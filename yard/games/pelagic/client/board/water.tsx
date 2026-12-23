@@ -51,7 +51,7 @@ import type { Own } from "./own.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
@@ -507,6 +507,11 @@ export function Water(props: Props) {
   const onButton = around(buttonAt(u, "act"));
   // Where the pointer that carries a fish to a place goes: on a phone the fish rides above the finger.
   const goesTo = (r: Rect): number => (phone ? Math.min(u.H - 20 - r.h / 2, r.y + overFinger(u)) : r.y);
+  /** The middle of a strike's place, for whoever drives the page: beside a fish that stands there now, or the drag that takes that fish up is too short to be one. */
+  const besideFish = (r: Rect): Rect => {
+    const mid = { x: r.x + r.w / 2, y: goesTo(r) + r.h / 2 };
+    return b.fish.some((f) => { const a = rest.figures.get(f.fig); return a !== undefined && Math.hypot(a.x - mid.x, a.y - mid.y) * k < 3 * MOVED; }) ? { ...r, x: r.x + (4 * MOVED) / k } : r;
+  };
 
   return (
     <>
@@ -520,7 +525,7 @@ export function Water(props: Props) {
       style={{ ...at(stage), overflow: "hidden", pointerEvents: "none", touchAction: "none" }}
     >
       {/* Where a held fish may be let go, each as its own box: read by a drag's test, and by a screen reader through its button. */}
-      {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} aria-hidden="true" style={{ ...at(scaled({ ...q.rect, y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
+      {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} aria-hidden="true" style={{ ...at(scaled({ ...(q.order.kind === "g" ? besideFish(q.rect) : q.rect), y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
       {b.fish.some((f) => f.act !== null) && <div data-drop={DROP.act} aria-hidden="true" style={{ ...at(scaled({ ...onButton, y: goesTo(onButton) }, k)), pointerEvents: "none" }} />}
 
       {/* No card of words stands over Maren, or over what is about to land on her (Tip.tsx `placeTip`). */}
@@ -1120,7 +1125,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   // what else it says of the turn, and wider than that while the numbers of its strikes leave it room.
   const under = u.phone && h.own !== null;
   const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
-  const word = letter(u, 14.5, 11);
+  const word = ruleLetter(u);
   const over = fallen(b);
   const rule = h.own === null || over ? null : <OwnRule own={h.own} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
   const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;

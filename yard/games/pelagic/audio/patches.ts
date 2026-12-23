@@ -393,6 +393,8 @@ const ONE: { readonly [K in One]: Patch } = {
   // ---- the round
   // A kin puts itself in the way: a shell turned to the blow.
   block: fx(420, -7, (s) => { s.rush(0, 0.1, 420, 900, 0.6, 0.8); s.shell(0.05, 330, 0.12, 0.8); s.shell(0.085, 262, 0.14, 0.8); s.boom(0.05, 105, 0.13, 0.5); }),
+  // One of hers sets out: a fin beats once, and the water it goes through; it is over as it lands, and the blow takes its place.
+  "strike.goes": fx(360, -13, (s) => { s.rush(0, 0.12, 900, 380, 0.5, 0.3, 1.2); s.rush(0.1, 0.23, 360, 1700, 0.9, 0.88, 1.2); }, 3),
   "strike.light": fx(320, -7, (s) => { blow(s, 135, 0.13, 0.02); }),
   "strike.mid": fx(480, -3, (s) => { blow(s, 92, 0.26, 0.025); s.tone({ type: "triangle", freq: D3, to: D2, at: 0.025, dur: 0.24, peak: 0.4, attack: 0.002 }); }),
   "strike.heavy": fx(1100, 5, (s) => { s.press(0.05, 0.7, 0.85); blow(s, 60, 0.75, 0.04); s.tone({ type: "triangle", freq: D3, to: D2 * 0.75, at: 0.04, dur: 0.6, peak: 0.6, attack: 0.002 }); s.grains({ at: 0.05, span: 0.3, count: 34, dur: [0.005, 0.02], freq: [350, 1600], q: 1.4, db: [-14, -4], accel: 1.5 }); s.bubbles(0.3, 0.55, 12, 220, 900, 0.35); }, 3, 0.6, 0.8),
@@ -553,6 +555,8 @@ const ONE: { readonly [K in One]: Patch } = {
   "card.home": fx(420, -11, (s) => { s.drop(0, up(D4, 7), 0.12, 0.8, 1.15); s.rush(0.01, 0.16, 2200, 900, 0.35, 0.3); s.drop(0.085, up(D5, 2), 0.09, 0.35, 1.1); }, 2),
   "card.better": fx(1050, -7, (s) => { for (const [i, st] of [0, 7, 12, 19].entries()) s.glass(i * 0.1, up(D5, st), 0.5, 0.6); s.rush(0, 0.5, 700, 2600, 0.35, 0.8); }, 1),
   "card.gone": fx(620, -9, (s) => { s.drop(0, up(D4, 7), 0.13, 0.8, 0.8); s.drop(0.11, D4, 0.2, 0.8, 0.7); s.rush(0, 0.4, 900, 260, 0.45, 0.3); }, 1),
+  // What was hers to win comes up out of the sand: a stir, and three things that slip out of it.
+  "won.out": fx(760, -9, (s) => { s.rush(0, 0.5, 260, 1100, 0.6, 0.5, 0.9); s.grains({ at: 0.01, span: 0.22, count: 22, dur: [0.004, 0.012], freq: [900, 3200], q: 2, db: [-20, -9], accel: 0.6 }); for (const [i, st] of [0, 5, 9].entries()) s.drop(0.03 + i * 0.09, up(D4, st - 5), 0.11, 0.7 + 0.1 * i, 1.35); s.bubbles(0.05, 0.42, 10, 380, 1200, 0.35); }, 2),
   "catch.in": fx(480, -9, (s) => clinks(s, 5, 2, 1)),
   "catch.out": fx(420, -10, (s) => clinks(s, 3, 5, -2)),
   // Something of hers to keep: a shell that rings like a bell.

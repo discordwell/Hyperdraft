@@ -27,7 +27,7 @@ export const ONES = [
   "look", "act", "stones", "arm", "aside", "grown", "spend",
   "ink.small", "ink.mid", "ink.big", "cloud.flash", "cloud.ghost", "cloud.scald", "cloud.plain",
   // The round
-  "block", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
+  "block", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt
   "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
@@ -41,7 +41,7 @@ export const ONES = [
   // One that has had enough for this turn: off in its own ink
   "hunt.jets",
   // The run
-  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
+  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "won.out", "keepsake", "day", "act.down",
   "ui.full",
 ] as const;
 export type One = (typeof ONES)[number];
@@ -83,8 +83,6 @@ const own = (e: Mech): (Partial<ToldOf> & { readonly colour?: Colour }) | undefi
 
 /** A body by its power and toughness together: a fry or a shelf fish, a grown fish, one of the great ones. */
 const bodyOf = (w: Was): "small" | "mid" | "big" => (w.power + w.toughness <= 4 ? "small" : w.power + w.toughness <= 9 ? "mid" : "big");
-/** Damage by how it is felt: a nip, a bite, a blow. */
-const weightOf = (n: number): "light" | "mid" | "heavy" => (n <= 3 ? "light" : n <= 9 ? "mid" : "heavy");
 
 /** A join by the body that joined (`own.was`); told without one, a card's own body is a grown fish and what a line made is small. */
 function joined(e: Mech): Ladder {
@@ -136,8 +134,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   sounds: "sounds",
   spend: "spend",
   block: "block",
-  // One of which nothing lands is stopped, as a guard stops a blow.
-  strike: (e) => (e.n > 0 ? `strike.${weightOf(e.n)}` : "guard.holds"),
+  // Each of hers is heard by its place in the row, a tone above the one before it (client/blow.ts `heardLanding`).
+  strike: "silent",
   blow: (e) => (e.n >= 6 ? "blow.heavy" : "blow.light"),
   // A guard that dies of it is heard as it sinks.
   guard: "guard.holds",
@@ -193,8 +191,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   // The card's own move is heard.
   back: "silent",
   given: "pump",
-  // The engine's own `hp` tells it (`cueOf`).
-  heals: "silent",
+  // Between two hunts it is heard as it is seen to come back (client/homing.tsx), so the engine's own `hp` tells none.
+  heals: "heal",
   // Nothing lands, and nothing more comes of it.
   missed: "silent",
   most: "silent",
@@ -205,6 +203,11 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   clasp: "boss.holds",
   "lets-go": "boss.closes",
 };
+
+// ---- between two hunts ---------------------------------------------------------------------------------------------------
+
+/** What is heard as a thing is seen to get where it goes (client/homing.tsx), and by no event. */
+export const HOMES = ["card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "won.out", "keepsake"] as const satisfies readonly One[];
 
 // ---- the engine's events -------------------------------------------------------------------------------------------------
 
@@ -218,14 +221,14 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   cardUpgraded: "silent",
   handFull: ["ui.full"],
   hit: "picked",
-  hp: "picked",
+  hp: "silent",
   mech: "picked",
   // The same sound as the fall's `arrives`: a kin told by both is heard once.
   arrived: ["kin.comes"],
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
-  gold: "picked",
+  gold: "silent",
   relic: "silent",
   turnStarted: ["turn.start"],
   day: ["day"],
@@ -287,7 +290,7 @@ export function cueOf(e: GameEvent): Cue | null {
     }
     case "cardMoved":
       // Where a card goes after its play is told by the fall: a join, a lay, an arm.
-      if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return "draw";
+      if (e.to === "hand" && (e.from === "unseen" || e.from === "window" || e.from === "discard")) return "draw";
       return e.from === "hand" && e.to === "resolving" ? "card.play" : null;
     case "hit": {
       // A foe's hits are the fall's to tell (`hit`, `strike`, `blow`), and a guard's (`guard`); this is Maren's own.
@@ -295,15 +298,11 @@ export function cueOf(e: GameEvent): Cue | null {
       const n = e.amount - (e.taken ?? 0) - e.absorbed;
       return n <= 0 ? null : wounded(n);
     }
-    case "hp":
-      return e.unit.unit === "player" && e.cause === "heal" && e.delta > 0 ? "heal" : null;
     case "encounterEnded":
       // A lost fight ends the run, which is heard.
       return e.result === "victory" ? "fight.won" : null;
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
-    case "gold":
-      return e.delta > 0 ? "catch.in" : null;
     default:
       return null;
   }
