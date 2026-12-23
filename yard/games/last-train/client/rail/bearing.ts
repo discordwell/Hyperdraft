@@ -11,7 +11,6 @@ import { STRENGTH } from "../../content/foes.ts";
 import { aspectOf } from "../art.tsx";
 import type { Marks } from "./marks.ts";
 import { out, over, thud } from "./marks.ts";
-import { gaitOf } from "./ride.ts";
 
 const DEG = Math.PI / 180;
 /** The spring up: so long before its drawing changes and so long after, so high, and so far over. */
@@ -20,6 +19,9 @@ const UP = { before: 90, after: 150, high: 0.16, turn: 15 * DEG } as const;
 const REARS = { up: 115, down: 45, rings: 260, high: 0.1, turn: 8 * DEG } as const;
 /** How near its way passes to another before it goes round, as a share of the two of them side by side; how far over or in front. */
 const ROUND = { near: 0.42, over: 0.6, before: 0.15 } as const;
+
+/** The dogs, however they run. */
+const DOGS: ReadonlySet<string> = new Set(["enemy/heeler", "enemy/coyote", "enemy/hound"]);
 
 /** The least a struck drawing stands (stage/director.ts `beat.reducedHold`). */
 const STANDS_MS = 80;
@@ -63,7 +65,7 @@ export class Bearing {
 
   /** `base` with what the foe `f` does itself at `t`, among `foes`, all of them that stand. */
   carry(f: StageFigure, base: Carry, t: number, foes: readonly StageFigure[]): Carry {
-    let { dy, turn, pose, lays } = base;
+    let { dy, turn } = base;
     const back = f.faces === "left" ? 1 : -1;
     const up = this.ups.get(f.id);
     if (up !== undefined) {
@@ -80,13 +82,12 @@ export class Bearing {
       const rings = u < REARS.up + REARS.down ? 0 : (1 - over(u, REARS.up + REARS.down, REARS.rings)) ** 2 * Math.sin((u - REARS.up - REARS.down) / 24);
       dy -= f.height * REARS.high * high;
       turn += back * (REARS.turn * high - 0.02 * rings);
-      if (gaitOf(f.art) !== "paws" && u < REARS.up + REARS.down + 170) pose = "attack";
       if (u > REARS.up + REARS.down + REARS.rings) this.rears.delete(f.id);
     }
     const goes = this.goesRound(f, foes);
     this.round.set(f.id, goes);
     dy += goes;
-    return { dx: base.dx, dy, turn, breathes: base.breathes, value: base.value, ...(pose === undefined ? {} : { pose }), ...(lays === undefined ? {} : { lays }) };
+    return { ...base, dy, turn };
   }
 
   /** Px down (up: less than 0) it goes round another whose place it is passing. */
@@ -99,7 +100,7 @@ export class Bearing {
       const side = ROUND.near * (f.height * aspectOf(f.art) + o.height * aspectOf(o.art));
       const u = 1 - (Math.abs(at.x - o.feet.x) / side) ** 2;
       if (u <= 0) continue;
-      const goes = gaitOf(f.art) === "paws" ? -ROUND.over * o.height * u : ROUND.before * o.height * u;
+      const goes = DOGS.has(f.art) ? -ROUND.over * o.height * u : ROUND.before * o.height * u;
       if (Math.abs(goes) > Math.abs(most)) most = goes;
     }
     return most;
