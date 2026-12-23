@@ -242,8 +242,8 @@ describe("a card played", () => {
       const to = moves.at(-1)!.to;
       const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid ? [{ at: st.laid[i]!.at, from: b.from }] : b.beat === "own" && b.move === "lays" && b.to?.startsWith(`${uid}|`) === true ? [{ at: st.laid[i]!.at, from: b.to.split("|")[1] }] : []));
       expect(flights, `${st.key}, a ${kind}`).toEqual(to === "resolving" || (kind === "follower" && to === "exhausted") ? [] : [{ at: st.laid[0]!.at, from: ZONE.hand }]);
-      // Its bowl counts it as it lands, 0.3 s after the drop (ADDENDUM 149, point 4): it lay 0.5 s in the air, as long as Maren's pose.
-      if (kind === "source") expect(st.laid.find((c) => c.beats.some((b) => b.beat === "card" && b.uid === uid))!.dur, st.key).toBe(LANDS_MS);
+      // It is there soon (ADDENDUM 149, point 4): a card flies as long as Maren's pose beside it, and that was 0.5 s.
+      for (const c of st.laid) if (c.beats.some((b) => b.beat === "pose")) expect(c.dur, st.key).toBe(LANDS_MS);
       kinds.add(String(kind));
     }
     expect([...kinds]).toEqual(expect.arrayContaining(["follower", "source", "trick"]));

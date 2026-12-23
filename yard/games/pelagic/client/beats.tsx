@@ -144,8 +144,8 @@ type Move = keyof typeof MS;
 const TURNED_MS = { stands: 640, goes: 120 } as const;
 
 /**
- * From a card let go to where it lands, in ms at Normal: a source over its bowl, a follower's card in the water, and Maren's
- * own move with it (ADDENDUM 149, point 4; the shell gives a pose 500, and the card flies as long as the pose it goes with).
+ * From a card let go to where it lands, in ms at Normal, and Maren's own move with it (ADDENDUM 149, point 4; the shell
+ * gives a pose 500, and a card flies as long as the pose it goes with). A source has its own (`lays`).
  */
 export const LANDS_MS = 300;
 /** From a card leaving a place to the next thing that happens (the shell's own time for it). */
