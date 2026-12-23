@@ -2,6 +2,8 @@
 
 One line each: what, how many fights, what it means. How: `count.mjs`, its first lines.
 
+- 23 Dec 06:57, a Gun brings 3, six places, the sailor who buys parts, hulls up to 16: 36 whole Hard runs, 16 won, 12 end in act 1 (Headlong 7, the Carrier 5), 7 in act 2, 1 in act 3. **Hull does not make act 3 hard**: One Pass, Closing In and The Other One cost 0.3 to 0.9 at 14 to 16.
+- 23 Dec 06:47, six places, the sailor who bought no parts: 71 whole Hard runs, 33 won, act 1 passed by 51; a match 2.1, an end 4.0 / 4.0 / 3.1. The sailor who buys parts won 16 of 30 on heavier hulls.
 - 23 Dec 06:10, **the weights on the rules with fourteen parts and one thing from each captain: 36 whole Hard runs of the strong player, 13 won, act 1 passed by 29.** A match costs 2.0 / 2.4 / 2.8 by act, an end 3.9 / 3.7 / 4.5, in 7.7 turns. He got away in 6 of 100 matches, Ambush in 56. Nobody is hit for two turns running in 4 of 100.
 - 23 Dec 05:55, Regular, 14 runs each: with 16 hull the strong player won 10 and whoever takes every card 0; with 24 hull 11 and 7; with 20 hull and a captain who gives two orders 11 and 7. It has both now.
 - 23 Dec 05:50, tables five and six, 72 whole Hard runs of the strong player: 31 won (43 of 100), act 1 passed by 59; a match costs 2 to 3, an end 2 to 4.

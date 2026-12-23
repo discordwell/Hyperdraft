@@ -16,6 +16,7 @@ import * as Voyage from './voyage.js'
 import { makeRoad } from './road.js'
 import { brief, cardFace } from './card.js'
 import { dealer, lifter } from './hand.js'
+import { title } from './title.js'
 
 const WHITE = '#ffffff' // never orange on black (the owner, 2026-12-23)
 const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
@@ -36,6 +37,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let swings = false // while she swings nothing is shown of what comes after, nor what the pointer rests on
   const pages = rules.VOYAGE && Voyage.pages(rules, words); let trip = null, wants = {} // the voyage he is on, and what he has chosen between two fights: a draft until he goes on
   let road = null // the road he sails, if the toy brings ROAD: road.js. It has its own sheet over the table, and its fights are played here
+  let fronts = false // the first page stands: nobody holds a run yet
   let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, woken = false, guide = null, during = 1 // during: the turn in which the last thing was done
   let D = [], base = [], held = null, gaze = null, hot = null, loads = null // on a board with six sides: the futures the wheel can choose from, the one looked at, the side pointed at, and what lies on her deck while a turn plays
 
@@ -54,7 +56,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
-    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw(); for (const id of sunk()) void sc.dies(id, true); if (!by && V.him && rules.over(S)) root.classList.add('ended')
+    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on && !fronts) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, says = fronts ? null : thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw(); for (const id of sunk()) void sc.dies(id, true); if (!by && V.him && rules.over(S)) root.classList.add('ended')
   }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
@@ -100,7 +102,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function refresh() {
     V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S).filter((k) => !guide || guide.only(k.key)); F = rules.over(S) ? null : future(rules, (guide?.open ? null : rules.veiled?.(S)) ?? S); now = rules.over(S) || V.me.sides ? {} : sides(rules, S); peek = null; gaze = null; held = null; no = null; going = true
     D = base = rules.over(S) || !rules.deals ? [] : dealt(S)
-    for (const k of legal) if (!k.card && !/^(send:|his)/.test(k.key) && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
+    for (const k of legal) if (!k.card && !/^(send:|load:|his)/.test(k.key) && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
     sc.parts?.(V.me.parts ?? [])
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }
@@ -345,8 +347,22 @@ export function mountTable(root, toy, words = {}, given = {}) {
   let his = null // what is left of him, while a turn plays; null: what the state says
   /** When he breaks off, and what then counts: only in a match, and not in a lesson. */
   const lasts = () => (guide || rules.over(S) ? null : words.lasts?.(V) ?? null)
-  function gauge() { const o = root.querySelector('.tb-him'); if (o && V.him) { const n = Math.max(0, busy ? his ?? V.him.hull : V.him.hull) /* counted down only while a turn is shown; at rest it is what he has, whichever way the turn was left (a stranger, 2026-12-23: "0" here and 1 in his box) */; o.querySelectorAll('i').forEach((q, i) => q.classList.toggle('on', i >= V.him.hullMax - n)); o.querySelector('b').textContent = n } const h = Math.max(0, busy ? hull : V.me.hull), b = top.querySelector('.tb-hull'); if (!b) return; b.querySelectorAll('i').forEach((q, i) => q.classList.toggle('on', i < h)); b.querySelector('b').textContent = h }
+  /** Both bars. While a turn is shown they are counted down from blow to blow; at rest each is what the state says, whichever way the turn was left (a stranger, 2026-12-23: "0" here and 1 in his box). */
+  function gauge() {
+    if (V.him) bar(root.querySelector('.tb-him'), busy ? his ?? V.him.hull : V.him.hull, (i) => V.him.hullMax - 1 - i); bar(top.querySelector('.tb-hull'), busy ? hull : V.me.hull, (i) => i)
+  }
+  /** A bar goes to n. In a turn its marks go out one after the other, the outermost first, each white for a moment, and the number counts along; what is mended comes back the same way. at(i): which mark in the row stands for the hull i + 1. (Polish 2, 2026-12-23: "loses its marks one by one at the moment of the blow, not all at once".) */
+  function bar(e, n, at) {
+    if (!e) return; n = Math.max(0, n); const all = e.querySelectorAll('i'), b = e.querySelector('b'), was = e.shown ?? n, less = n < was; e.shown = n
+    if (!busy || was === n && !e.runs) { if (e.runs) for (const q of [b, ...all]) for (const a of q.getAnimations()) a.cancel(); e.runs = 0; all.forEach((_, k) => all[at(k)].classList.toggle('on', k < n)); b.textContent = n; return }
+    for (let k = 0; k < Math.abs(n - was); k++) {
+      const i = less ? was - 1 - k : was + k, q = all[at(i)]; if (!q) continue; const from = getComputedStyle(q).backgroundColor, wait = (e.runs = (e.runs ?? 0) + 1) * 75 - 75, says = less ? i : i + 1; q.classList.toggle('on', !less)
+      q.animate([{ backgroundColor: from }, { backgroundColor: '#fff', scale: '1.5 1.7', offset: 0.12 }, { backgroundColor: '#fff', scale: '1.25 1.35', offset: 0.45 }, {}], { duration: 260, delay: wait, fill: 'backwards', easing: 'ease-out' }); b.animate(null, wait + 30).onfinish = () => { b.textContent = says; e.runs-- }
+    }
+    if (less) e.animate([{}, { translate: '-5px 0' }, { translate: '4px 1px' }, { translate: '-2px 0' }, {}], { duration: 240 })
+  }
   const ORDER = ['A', 'D', 'W', 'S', 'F', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
+  const PAIRS = ['A', 'D', 'Q', 'E', 'S', 'W', 'F', ''] // on the phone, with a part that brings more orders: two beside each other, port and starboard, less and more, and Fire below them. ("Swing to starboard now" lay outside the screen: a player on the phone, 2026-12-23)
   const chosen = () => { const o = legal.some((k) => k.to?.wheel) ? null : S.wheel; return o ? -o : 0 }
   const keyOf = (k) => k.hot ?? (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
   let row = [], rowOf = null // the places of the hand: [{ id, uid }], uid null when that card is laid
@@ -383,7 +399,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (busy) { raise(); return about() }
     top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull" title="Her hull"><span>${'<i class="on"></i>'.repeat(V.me.hullMax)}</span><b>${V.me.hull}</b><small>of ${V.me.hullMax}${phone ? '' : ` ${esc(her)}`}</small></div><span class="tb-turn">${(phone ? road?.title()?.replace(/ of \d+/, '') : road?.title()) ?? (trip && !guide ? `Fight ${trip.leg + 1} of ${Voyage.legs(rules)}, turn` : 'Turn')} ${V.turn}${lasts() ? ` of ${lasts().of}` : ''}</span>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${words.turn ? '<button data-do="how" title="How a turn goes">?</button>' : ''}${V.him ? `<div class="tb-him" data-do="him"><small>${esc(V.him.name ?? '')}</small><b>${V.him.hull}</b><span>${Array.from({ length: V.him.hullMax }, (_, i) => `<i class="on${lasts() && i === V.him.hullMax - lasts().half ? ' half' : ''}"></i>`).join('')}</span>${lasts() ? `<q>${esc(lasts().rule)}</q>` : ''}</div>${lasts()?.soon ? `<p class="tb-soon">${lasts().soon.map((l, i) => (i ? `<span>${esc(l)}</span>` : `<b>${esc(l)}</b>`)).join('')}</p>` : ''}` : ''}`; gauge()
     first.textContent = options.note?.(api) ?? V.note ?? (V.turn === 1 && !guide && !V.me.sides ? words.first ?? '' : '')
-    left.innerHTML = `<section class="tb-orders"><h3>Orders${V.crew ? `<span class="pips">${Array.from({ length: V.crew[1] }, (_, i) => `<i class="${i < V.crew[0] ? 'on' : ''}"></i>`).join('')}</span>` : ''}${V.out?.[0] > 2 ? `<small class="outs${V.out[0] < V.out[1] ? '' : ' full'}">${V.out[0]} of ${V.out[1]} out</small>` : ''}</h3>${standing.map((k) => `<button data-key="${esc(k.key)}" ${k.to?.wheel ? `data-wheel="${k.to.wheel}"` : ''} ${legal.some((q) => q.key === k.key) ? '' : 'disabled'}>${esc(k.text)}${k.to?.wheel && rules.OPEN && !wide ? comes(k.to.wheel) : ''}${k.to?.wheel && V.idle?.wheel ? `<small>${esc(V.idle.wheel)}</small>` : ''}<kbd>${keyOf(k)}</kbd></button>`).join('')}</section>${rules.deals ? D.length && rows() || '' : '<section class="tb-way"></section>'}`; way()
+    const two = phone && standing.some((k) => /^(tugs|ring):/.test(k.key)), list = two ? standing.toSorted((a, b) => PAIRS.indexOf(keyOf(a)) - PAIRS.indexOf(keyOf(b))) : standing
+    left.innerHTML = `<section class="tb-orders${two ? ' two' : ''}"><h3>Orders${V.crew ? `<span class="pips">${Array.from({ length: V.crew[1] }, (_, i) => `<i class="${i < V.crew[0] ? 'on' : ''}"></i>`).join('')}</span>` : ''}${V.out?.[0] > 2 ? `<small class="outs${V.out[0] < V.out[1] ? '' : ' full'}">${V.out[0]} of ${V.out[1]} out</small>` : ''}</h3>${list.map((k) => `<button data-key="${esc(k.key)}"${two ? ` aria-label="${esc(k.text)}"` : ''} ${k.to?.wheel ? `data-wheel="${k.to.wheel}"` : ''} ${legal.some((q) => q.key === k.key) ? '' : 'disabled'}>${two && k.brief ? `<span>${esc(k.brief)}</span>` : esc(k.text)}${k.to?.wheel && rules.OPEN && !wide ? comes(k.to.wheel) : ''}${k.to?.wheel && V.idle?.wheel ? `<small>${esc(V.idle.wheel)}</small>` : ''}<kbd>${keyOf(k)}</kbd></button>`).join('')}</section>${rules.deals ? D.length && rows() || '' : '<section class="tb-way"></section>'}`; way()
     const undoes = past.at(-1), can = legal.some((k) => k.kind === 'end')
     right.innerHTML = `<button data-do="undo" ${undoes ? '' : 'disabled'}>${undoes ? `Undo ${esc(undoes.text)}` : 'Undo'}</button><button class="tb-end" data-do="end" ${can ? '' : 'disabled'}><b>End turn</b><span></span></button>`; cost()
     const slots = places(laid), n = slots.length; laid = null; hand.style.setProperty('--n', n + (V.fleet?.length ?? 0) * 0.8)
@@ -607,8 +624,16 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } } }
   const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get held() { return drag?.uid ?? lifted }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, root, tag, fly, outline }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
-  begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result(); requestAnimationFrame(tick)
-  const pic = ([id, w]) => w.pic ?? id, fine = Math.min(2, Math.max(1.5, devicePixelRatio)); let shown = false
-  api.faces = faces({ draw: sc.cards.draw, size: [196 * fine, 172 * fine].map(Math.round), all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => road?.pics() ?? deals(), may: () => shown && !busy && !plays && sc.still }); if (!road?.on) api.faces.now(faced())
+  /** The first page (title.js), for a shell that writes the name and the buttons over it. Nobody orders anything there, and nothing of the table is seen. shows(): it is drawn. */
+  api.front = async (state, shows) => {
+    fronts = true; root.classList.add('front'); const step = () => new Promise((go) => setTimeout(go)) // it is made in steps, and between two of them the page answers
+    for (const great of ['me', rules.see(state).him.great]) { sc.shapes(great); await step() }
+    begin(state); sc.hear(false); sc.lend((stage) => title(stage, () => { shows(); void sc.cards.ready().finally(() => { pictured = true }) }))
+  }
+  /** From there into the run its holder has now. lessons: they come before it. */
+  api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); if (loud) sc.hear(true); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }
+  if (!options.front) { begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result() } requestAnimationFrame(tick)
+  const pic = ([id, w]) => w.pic ?? id, fine = Math.min(2, Math.max(1.5, devicePixelRatio)); let shown = false, pictured = !options.front // pictured: the shaders of the cards are there
+  api.faces = faces({ draw: sc.cards.draw, size: [196 * fine, 172 * fine].map(Math.round), all: [...Object.entries(cards), ...Object.entries(words.parts ?? {})].map(pic), first: () => road?.pics() ?? deals(), may: () => S && shown && pictured && !busy && !plays && sc.still }); if (S && !road?.on) api.faces.now(faced())
   return api
 }

@@ -67,16 +67,22 @@ export function makeCards({ R }) {
     const scene = new T.Scene(), sun = new T.DirectionalLight('#ffffff', 1), light = new Light({ glows: 60, streaks: 120, marks: 1, bits: 1 }), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 4000)
     sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0015; scene.add(sun, sun.target, light); return { scene, sun, light, cam }
   }
+  // What a picture is made of goes when it is done, but no material of it: with the last one of its kind three.js throws the shader away, and the next card made it anew (50 ms and more for every picture, 2026-12-23).
+  const metal = (geo, run = 0) => { const own = ownU(); own.uRun.value = run; const m = new T.Mesh(geo, steel(own, slabs)); m.castShadow = m.receiveShadow = true; return m }
+  /** The shaders of the pictures are made beside the page, before the first one is asked for: whoever draws without them holds the page up for as long as that takes. */
+  async function ready() {
+    const { scene, cam } = set ??= stage(), all = new T.Group(), rt = new T.WebGLRenderTarget(4, 4, { samples: 4 }), on = R.getRenderTarget(); all.add(metal(slabs.shapes().lid), body('corvette', boatOf('corvette'))); scene.add(all)
+    R.setRenderTarget(rt); const made = R.compileAsync(scene, cam); R.setRenderTarget(on); await made; all.removeFromParent(); rt.dispose()
+  }
   const picture = (pic, w, h, ROOM) => {
     if (!pic) return null; const { scene, sun, light, cam } = set ??= stage(), [round, up, f] = pic, all = new T.Group(), gone = [], shine = [], far = []; scene.add(all) // far: how far its flames go
     const put = (o, { at = [0, 0, 0], turn = 0, k = 1 } = {}) => { o.position.set(...at); o.rotation.set(...(Array.isArray(turn) ? turn : [0, -turn, 0])); o.scale.setScalar(k); all.add(o); o.updateMatrixWorld(true); return o }
-    const metal = (geo, run = 0) => { const own = ownU(); own.uRun.value = run; const m = new T.Mesh(geo, steel(own, slabs)); m.castShadow = m.receiveShadow = true; gone.push(m.material); return m }
     const a = {
       steel(shape, o = {}) { const geo = bake(shape, 6, 1.2); gone.push(geo); return put(metal(geo, o.run), o) },
       /** a part, with what burns of it, and whoever is out in a fight stands in it */
       fit(id) { const { make, engines = [], jets = [] } = FIT[id]; a.steel((g) => { g.card = g.home = true; make(g) }, { run: 1 }); for (const [x, y, z, r] of engines) a.flame([x, y, z], [x - 44, y, z], r); for (const [x, y, z, r] of jets) a.flame([x, y, z], [x, y, z + 40], r) },
       ship(name, o = {}) {
-        const it = BOATS[name] ? boatOf(name) : { ...boatOf('corvette'), jets: [], swarm: null }, b = put(body(name, it), o), { run = 0 } = o; b.fly?.(0, run, 1); gone.push(...b.skins); for (const m of b.children) if (!m.renderOrder) m.visible = false // the dark line round it is for the board: here it stands before nothing
+        const it = BOATS[name] ? boatOf(name) : { ...boatOf('corvette'), jets: [], swarm: null }, b = put(body(name, it), o), { run = 0 } = o; b.fly?.(0, run, 1); for (const m of b.children) if (!m.renderOrder) m.visible = false // the dark line round it is for the board: here it stands before nothing
         const jet = (X, Y, Z, r, q = 0) => { const m = (x, z) => b.localToWorld(V(X + x * Math.cos(q) - z * Math.sin(q), Y, Z + x * Math.sin(q) + z * Math.cos(q))); far.push(m(-r * (1 + 5 * run), 0).toArray()); shine.push(() => { const s = b.scale.x; light.streak(m(-r * (1 + 8 * run), 0), m(0, 0), r * 1.5 * s, INK.hersShot, 1, 0.05); light.streak(m(-r * (1 + 4 * run), 0), m(0, 0), r * 0.8 * s, INK.fire, 1, 0.1) }) }
         if (run) { if (it.swarm?.burns[1]) for (const [X, Y, Z, q] of b.where) jet(X + it.swarm.burns[0] * Math.cos(q), Y, Z + it.swarm.burns[0] * Math.sin(q), it.swarm.burns[1], q); for (const [X, Z, r] of it.jets) jet(X, 0.3, Z, r); if (!BOATS[name]) jet(-3.4, 0, 0, 1.6) }
         return b
@@ -108,5 +114,5 @@ export function makeCards({ R }) {
     const turn = upright ? -PI / 2 : 0, cv = picture([0, 72, (a) => a.her({ parts: list, turn })], w, h, { at: [0.5, 0.5], wide: 0.98, high: 0.98 })
     cv.bays = BAYS.map(({ x, s }) => { const p = V(x, 12, s * 36).applyAxisAngle(V(0, 1, 0), -turn).project(set.cam); return [(1 + p.x) / 2, (1 - p.y) / 2] }); return cv // where on the picture each bay lies, in parts of its width and height: her page puts names and presses there
   }
-  return { draw, above, ids: () => Object.keys(PICTURES) }
+  return { draw, above, ready, ids: () => Object.keys(PICTURES) }
 }
