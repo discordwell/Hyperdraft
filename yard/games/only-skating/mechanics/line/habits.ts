@@ -192,7 +192,10 @@ function against(es: EncSim): { readonly foe: EnemyState; readonly kind: Kind; r
 
 /** A trick has joined the line: whoever is against its kind hits her. */
 export function trickAgainst(es: EncSim, kind: Kind | null): void {
-  for (const { foe, n } of against(es).filter((b) => b.kind === kind)) dealHit(es, { src: "enemy", enemy: foe.uid }, { unit: "enemy", uid: foe.uid }, { unit: "player" }, n, true);
+  for (const { foe, n } of against(es).filter((b) => b.kind === kind)) {
+    emitMech(es, LINE, FOE_EV.against, n, () => `${foeName(es, foe.uid)} hits you.`, { foe: foe.uid });
+    dealHit(es, { src: "enemy", enemy: foe.uid }, { unit: "enemy", uid: foe.uid }, { unit: "player" }, n, true);
+  }
 }
 
 /** How many more tricks she may play this turn before each hits her, by the shortest patience standing, and what each costs from all who count. */

@@ -52,7 +52,7 @@ import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { flightOf, hurts, joltOf } from "./blows.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
-import { DIE, LEAVES, RISE, endsItself, isBelow } from "./skin/below/names.ts";
+import { DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
@@ -210,8 +210,8 @@ const isReceiver = (uid: number, at: At): boolean => [at.before, at.obs].some((o
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
 /** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cast.ts). */
 const WAGON_END = { ms: 1400, after: 140, watched: 1360 } as const;
-/** Old No's hammer on his floor: it is down this long after he lifts it, and he is back at rest at the end, ms at Normal. A sign swings up as it falls, and what comes next waits only for the first of that. */
-const HAMMER = { falls: 340, ms: 760 } as const;
+/** Old No's hammer on his floor, from the lift of it to when he stands at rest again, and a sign that whips down at her, ms at Normal. A sign swings up as the hammer falls, and what comes next waits only for the first of that. */
+const HAMMER = 900, WHIP = 420;
 const SIGN_UP = { ms: 620, seen: 260 } as const;
 /** A Handful is on the stage, still unseen, this long before it gets up: a figure has to stand there to move. */
 const UP_AFTER = 50;
@@ -324,12 +324,14 @@ function movedBeats(e: Mech, at: At): readonly Beat[] {
   if (thing === "sign" && e.about?.foe !== undefined) {
     // It strikes nobody, so it is a move of his own: an `attack` with no hit to land is only a step.
     const who = FIG.foe(e.about.foe as number);
-    return [{ beat: "turn", who }, { beat: "pose", who, pose: "attack", as: "attack", ms: HAMMER.ms }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER.falls, dip: 6 }, hold(HAMMER.falls, at.level)];
+    return [{ beat: "turn", who }, { beat: "pose", who, pose: STRIKES, as: "attack", ms: HAMMER }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER * STRIKES_AT, dip: 6 }, hold(HAMMER * STRIKES_AT, at.level)];
   }
   const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
   if (own !== undefined) return [...own.sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(own.ms, at.level)];
   return [{ beat: "sound", ...PLACE }, hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
 }
+/** One of Old No's signs whips down at her from where it stands: it is on a pole, and goes nowhere. What it does to her follows. */
+const whips = (sign: number, at: At): readonly Beat[] => [{ beat: "pose", who: FIG.foe(sign), pose: STRIKES, as: "attack", ms: WHIP }, { beat: "sound", sound: "foe.block", rate: 1.2, gain: -5, after: WHIP * STRIKES_AT }, hold(WHIP * STRIKES_AT, at.level)];
 /** Whether foe `uid`, whose `defeated` this is, went over on the fight's last blow. */
 function fellLast(uid: number, cue: EventCue, at: At): boolean {
   const { list, i } = placeOf(cue);
@@ -776,6 +778,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.closedIn: {
       // Whoever stands in front puts his boot into her as she comes by, and is back in his place for his own turn.
       const front = closesIn(cue) ? (at.view.encounter?.enemies.find((x) => x.hp > 0)?.uid as number | undefined) : undefined;
+      if (front !== undefined && at.level !== "off" && foesIn(at.before ?? at.obs).some((x) => x.uid === front && isSign(x.enemy as string))) return whips(front, at);
       return front === undefined || at.level === "off" ? [hold(HOLD.ride, at.level)] : [{ beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: "blow", weight: "small" }];
     }
     case LINE_EV.fired:
@@ -822,6 +825,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return e.about?.foe === undefined ? [] : [...stepsUp(e, cue, at), hold(HOLD.lifts, at.level), stamp(FIG.foe(e.about.foe as number), "shorthanded", e.n)];
     case FOE_EV.aimBroken:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "aim")];
+    case FOE_EV.against:
+      return e.about?.foe === undefined || at.level === "off" ? [] : whips(e.about.foe as number, at);
     case FOE_EV.gotUp:
       // On his feet, with what he has left said over him before anything else goes on.
       if (e.about?.foe === undefined) return [];

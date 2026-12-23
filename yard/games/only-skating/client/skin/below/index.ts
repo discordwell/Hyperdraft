@@ -8,7 +8,7 @@ import { inspector } from './inspector.ts';
 import { lost } from './lost.ts';
 import { oldNo } from './old-no.ts';
 import { noFlip, noGrind, noHands, noSpin } from './sign.ts';
-import { DIE, RISE, type BelowId } from './names.ts';
+import { DIE, RISE, STRIKES, STRIKES_AT, type BelowId } from './names.ts';
 import type { Move } from '../poses.ts';
 
 /** The people of the undercity, by their foe's id. Each is its own body (kit.ts), `tall` of a person's height at rest. */
@@ -44,12 +44,18 @@ export function belowRig(key: string, id: BelowId, rank: number) {
     if (act?.name === DIE) { dead = true; over = false; lie(false); show(time, 0, 0, act.at); return; }
     if (dead) lie(true);
     if (act?.name === RISE) { show(time, 0, 0, 1-ease(0, 1, act.at)); return; }
+    if (!dead) {
+      const u = act?.name === STRIKES ? act.at : 1, up = ease(0, STRIKES_AT-.12, u)*(1-ease(STRIKES_AT-.1, STRIKES_AT, u)), down = ease(STRIKES_AT-.1, STRIKES_AT, u)*(1-ease(STRIKES_AT+.14, 1, u));
+      // All of him comes off the floor with it, and down on it.
+      base.position.y = -.5+.05*up;
+      if (u < 1) { show(time, 1.3*down-.6*up, 0, 0); return; }
+    }
     show(time, dead ? 0 : attack, dead ? 0 : hit, dead ? 1 : 0);
   };
   const pose = (move: Move, t: number, a = +(move === 'attack'), h = +(move === 'hit')) => show(t, a, h, move === 'defeat' ? 1 : 0);
   animate(0, 0, 0);
   // Its place at rest: what moves in a shader has no box of its own.
   const rest = new T.Box3(new T.Vector3(-.4, -.5, -.3), new T.Vector3(.4, .5, .3));
-  return { root, pose, animate, plays: (name: string) => name === DIE || name === RISE, rest };
+  return { root, pose, animate, plays: (name: string) => name === DIE || name === RISE || name === STRIKES, rest };
 }
 export { ease };

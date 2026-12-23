@@ -29,7 +29,7 @@ import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
 import { fallenAt } from "../slice.tsx";
 import { BOSS_GOES, inLine } from "../skin/plays.ts";
-import { DIE, RISE } from "../skin/below/names.ts";
+import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
@@ -325,10 +325,22 @@ describe("Old No", () => {
   it("brings his hammer down on his floor, and a sign swings up out of it", () => {
     const s = fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED });
     const laid = take(s, "endTurn:ride").laid;
-    const moves = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who !== FIG.hero ? [{ who: b.who, pose: b.pose, at: c.at }] : [])));
-    expect(moves.map((m) => m.pose)).toEqual(["attack", RISE]);
+    const moves = laid.slice(laid.findIndex((c) => isMech(c, LINE, LINE_EV.spotMoved))).flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who !== FIG.hero ? [{ who: b.who, pose: b.pose, at: c.at }] : [])));
+    expect(moves.map((m) => m.pose)).toEqual([STRIKES, RISE]);
     expect(moves[0]!.who).toBe(FIG.foe(read(game, s).enc.enemies.find((x) => x.enemy === foe("old_no"))!.uid));
     expect(moves[1]!.at, "the hammer is seen to fall first").toBeGreaterThan(moves[0]!.at);
+  });
+
+  it("has the sign itself whip down at her for a trick of its kind, and as she rides by, from where it stands", () => {
+    const s = fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED }), sign = (read(game, s).enc.enemies.find((x) => x.enemy !== foe("old_no"))!);
+    const own = ({ [foe("no_spin")]: "ollie_180", [foe("no_grind")]: "five_o", [foe("no_flip")]: "ollie_flip", [foe("no_hands")]: "nose_grab" } as const)[sign.enemy as string]!;
+    const who = FIG.foe(sign.uid);
+    for (const laid of [plays(s, [own], [own]).steps[0]!.laid, take(plays(s, ["ollie"], ["ollie"]).state, "endTurn:ride").laid]) {
+      const whips = laid.findIndex((c) => c.beats.some((b) => b.beat === "pose" && b.who === who && b.pose === STRIKES)), hurts = laid.findIndex((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero));
+      expect(whips).toBeGreaterThanOrEqual(0);
+      expect(laid[hurts]!.at, "it is down before she feels it").toBeGreaterThan(laid[whips]!.at);
+      expect(beatsOf(laid, "attack").filter((b) => b.who === who), "it walks nowhere").toEqual([]);
+    }
   });
 
   // Regression (2026-12-23): he fell to pieces, the page said that he got back up, and he lay there for the rest of the
