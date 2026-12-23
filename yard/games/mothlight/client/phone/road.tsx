@@ -168,7 +168,7 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
           {stay("rest", props.rest, "Rest", restSaid(props), "Rest here")}
           <div>
             <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer">
-              <b className="display">Mend your wings</b>
+              <b className="display">Practise</b>
               <span>{upgradeWord(props.upgrades, "Upgrade")}</span>
             </ActionButton>
           </div>
@@ -204,7 +204,7 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
         </div>
         <Scrolls className="ph-dark-asks" region="answers">
           <h2>{choice.name}</h2>
-          <p>{choice.lines.map((l) => <span key={l}>{l}</span>)}</p>
+          <p>{choice.line}</p>
           {choice.answers.map((a) => <AnswerRow key={a.id} answer={a} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
         </Scrolls>
       </div>

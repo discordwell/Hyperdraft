@@ -28,7 +28,7 @@ export function Cove(props: { readonly box: DesignBox; readonly act: number; rea
       <h2 className="display" style={{ position: "absolute", left: 0, right: 0, top: 44, margin: 0, textAlign: "center", fontSize: 50, textShadow: shadowText }}>A quiet cove</h2>
       <Do x={400 * k} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
       <Do x={864 * k} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
-      <Do x={1328 * k} actionKey={props.study} control="study" name="Mend your wings" does={upgradeWord(props.upgrades, "Upgrade")} />
+      <Do x={1328 * k} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
     </Place>
   );
 }
