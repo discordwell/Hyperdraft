@@ -254,7 +254,7 @@ export function fights(s, i) {
   // torpedoes and flights are taken out
   doIt(both(() => {
     const out = [], cut = new Set(), take = (p, q, how) => { cut.add(q.id); out.push(() => { const torp = s.torps.includes(q); if (!torp && !s.him.ships.includes(q)) return; say({ t: 'work', id: sid(p), to: sid(q), n: 1, how }); if (torp) sunk(s, q); else them(s, () => { say({ t: 'hit', by: sid(p), to: sid(q), dmg: q.hull, stopped: 0, cell: [q.x, q.y], lost: true, card: q.card, his: 1 }); lose(s, q, 'destroyed') }) }) }
-    for (const p of mine()) { if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { take(p, q, 'clear'); continue } } const m = CARDS[p.card].clears && mark(s, p); if (m?.q && flight(m.q)) take(p, m.q, 'clear') }
+    for (const p of mine()) { if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { take(p, q, 'clear'); continue } } const m = CARDS[p.card].clears && mark(s, p); if (m?.q && flight(m.q) && !m.q.away) take(p, m.q, 'clear') }
     for (const q of s.aim ? s.him.ships.filter((r) => !cut.has(r.id) && works(s.him, i)(r) && them(s, () => busy(s, r))) : []) { // who strikes at a side of hers, under Hold Fire
       const m = them(s, () => mark(s, q)), c = m?.id === 'him' && typeof m.at === 'number' ? parry(s, m.at) : -1; if (c < 0) continue
       cut.add(q.id); halted.add(q.id); const n = count(s, c); out.push(() => { if (!s.him.ships.includes(q)) return; parries(s, c, [q.x, q.y]); them(s, () => hurt(s, q, n, 'gun')) })
@@ -264,7 +264,7 @@ export function fights(s, i) {
   // hits
   doIt(both(() => mine().flatMap((p) => {
     const K = CARDS[p.card], m = mark(s, p); if (!K.hits || !m || (K.loads && p.load <= 0)) return []
-    const beside = (q) => q !== p && (m.id === 'him' ? partOf(s.him, q.x, q.y) === m.at : m.f ? touches(m.f, q.x, q.y) : next1(m.q, q.x, q.y)), n = m.f && K.clears && isFlight(m.f) ? sizeOf(m.f) : K.hits + (K.leads ? all().filter(beside).length : 0), [x, y] = [p.x, p.y]; p.last = { id: m.id, at: m.at ?? null }; if (K.loads) p.load--
+    const beside = (q) => q !== p && (m.id === 'him' ? partOf(s.him, q.x, q.y) === m.at : m.f ? touches(m.f, q.x, q.y) : next1(m.q, q.x, q.y)), n = m.f && K.clears && isFlight(m.f) ? sizeOf(m.f) : K.hits + (K.leads ? all().filter(beside).length : 0), [x, y] = [p.x, p.y]; p.last = { id: m.id, at: m.at ?? null }; if (K.loads) { p.load--; if (K.away) p.away = 1 }
     return [() => {
       if (m.f ? !s.foes.includes(m.f) : m.q && !s.him.ships.includes(m.q)) return
       say({ t: 'work', id: sid(p), to: m.id, n, how: 'hit' })
@@ -412,7 +412,7 @@ export function bait(s, way, at) {
 }
 /** A shot of n that meets a ship of hers. Drones that cover take it for whoever is within three of them. */
 export function hurt(s, p, n, by) {
-  if (!s.ships.includes(p) || guarded(s, p, n, by)) return
+  if (!s.ships.includes(p) || p.away || guarded(s, p, n, by)) return
   if (!CARDS[p.card].covers) p = s.ships.find((q) => CARDS[q.card].covers && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) <= CARDS[q.card].covers) ?? p
   p.hull -= n; p.struck = 1; say({ t: 'hit', by, to: sid(p), ...(s.him && by?.[0] !== 'f' && { his: 1 }), dmg: n, stopped: 0, cell: [p.x, p.y], lost: p.hull <= 0, card: p.card }); if (p.hull <= 0) lose(s, p, 'destroyed')
 }
@@ -433,18 +433,20 @@ function racks(s) {
   const q = { id: s.next++, kind: 'mine', x, y, face: s.face, mine: 1, card: 'mine', n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }; s.torps.push(q); say({ t: 'new', piece: smallOf(q) })
 }
 /** The end of the turn at her bays: fuel is counted, and what lies in them goes out. */
+/** So many spaces lie from ship p to her hull: 1 is right beside her. */
+const offHer = (s, p) => { const [t, o] = rel(s, p.x, p.y); return Math.max(0, Math.abs(t) - 3) + Math.max(0, Math.abs(o) - 1) }
 export function bays(s) {
   racks(s)
   const tenders = s.ships.filter((p) => CARDS[p.card].mends), tended = (p) => tenders.some((t) => t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)
   for (const p of s.ships.slice()) {
     const K = CARDS[p.card], by = tended(p); if (by) { p.hull = p.of; if (K.loads && tenders.some((t) => CARDS[t.card].loads && t !== p && Math.abs(t.x - p.x) + Math.abs(t.y - p.y) <= CARDS[t.card].mends)) p.load = K.loads }
     if (K.heals && !p.struck) p.hull = p.of
-    const home = K.beside && partOf(s, p.x, p.y) !== null; if (home) { p.load = K.loads; p.fuel = fuelOf(s, K) }
+    const home = K.beside && offHer(s, p) <= K.beside; if (home) { p.load = K.loads; p.fuel = fuelOf(s, K) }
     if (p.fuel !== null && !by && !home && (p.fuel -= 1) <= 0) { const at = p.y * W + p.x; lose(s, p, 'fuel'); if (!grid(s)[at]) wreck(s, at, p.kind) } // a wreck: rubble like any other, one stops at it and hides in it, and whoever swings into it pays (the lead, 2026-12-23)
   }
   for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1 && !boarded(s, b)) leaves(s, b) // behind a bay that is held shut it waits until they let go (the lead, 2026-12-23)
   tube(s)
-  for (const p of s.ships) { p.sent = 0; p.back = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
+  for (const p of s.ships) { p.away = 0; p.sent = 0; p.back = null; p.prey = null; p.rests = p.twice ? 1 : 0; p.twice = 0; if (p.rests) say({ t: 'state', id: sid(p), is: 'rests' }); p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** Which way torpedo p flies on from here when it can still turn toward the other great ship: straight on when that brings it there, or when no turn does; else to the side on which it is there soonest. He is taken to go on straight, for a swing he has ordered is sealed. left: so many spaces it still runs this turn. gone: so many turns he has gone on since s. */
 /** What stands on a place of the grid is a torpedo of p's own side: they fly past one another. (Two of a Spread turned in the same turn, and the one behind ran into the one before it: 23 December.) */

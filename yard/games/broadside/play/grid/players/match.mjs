@@ -81,7 +81,7 @@ export function strikes(M, s) {
 export function quick(M, s, keep = 0) {
   if (s.over) return s
   const [best] = strikes(M, s); if (best && best.n > 0) for (const k of best.keys) M.act(s, k)
-  for (const p of M.ships(s, 1)) if (!p.sent) { const K = M.shipOf(p.card); if (K.beside && !p.load && [[2, -2], [0, -2], [-2, -2], [2, 2], [0, 2], [-2, 2]].some(([t, o]) => { const [x, y] = M.cell(s, t, o); return M.act(s, `send:s${p.id}:c${x + s.ox},${y + s.oy}`) })) continue; if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
+  for (const p of M.ships(s, 1)) if (!p.sent) { const K = M.shipOf(p.card); if (K.beside && !p.load && [2, 3].slice(0, K.beside).some((off) => [[2, -off], [0, -off], [-2, -off], [2, off], [0, off], [-2, off]].some(([t, o]) => { const [x, y] = M.cell(s, t, o); return M.act(s, `send:s${p.id}:c${x + s.ox},${y + s.oy}`) }))) continue; if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
   const h = M.him(s), [t, o] = M.rel(M.next(s, s.mass), h.x, h.y), before = t > 0 && t < 14 && Math.abs(o) < 3 /* he lies ahead: a torpedo leaves by the bow */, bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
   if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
   const load = () => { for (const b of bays) if (s.orders > keep) M.act(s, `load:${b}`) }
