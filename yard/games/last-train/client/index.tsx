@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
+import { heardIn } from "./heard.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
@@ -26,7 +27,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
-import { runSaid } from "./ran.ts";
+import { goesOn, runSaid } from "./ran.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
@@ -73,7 +74,7 @@ export const client: GameClient<Shape> = {
   views,
   turn,
   slice,
-  cues,
+  cues: heardIn(cues),
   stage,
   gestures,
   frames,
@@ -94,6 +95,7 @@ export const client: GameClient<Shape> = {
   // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
   sort: { observation: (o) => o.inner },
   runSaid,
+  goesOn,
   // The title's own poster on a phone held upright: the engine on the line at dusk.
   cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
 };

@@ -99,8 +99,6 @@ export function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipW
  * their ink the wares he would save for were the ones he could not read.
  */
 const NOT_YET: CSSProperties = { filter: "saturate(0.3)", opacity: 0.78 };
-/** The same for the shell's tile of a thing, over its look for a button that is shut. */
-const NOT_YET_TILE = `[data-offer][data-offer] > button:disabled { border-style: solid; filter: ${NOT_YET.filter}; opacity: ${NOT_YET.opacity} }`;
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
 export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean; readonly grown?: number }) {

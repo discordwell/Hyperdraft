@@ -8,6 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ActionKey, Difficulty, ViewProps, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
@@ -40,7 +41,7 @@ import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, dif
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
+import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, STANDS_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
 import { FindPlace, findLayout, findUnder } from "../find.tsx";
 import { offerOf, useComes } from "../going.ts";
 import { landLay, lostDim } from "../land.tsx";
@@ -166,11 +167,12 @@ export function PhoneTitle(props: Props) {
   const credits = (words.credits ?? []).length > 0;
   const going = goingOn(save);
   const row = [...(going === null ? ["NEW RUN"] : going.first ? [going.label, "NEW RUN"] : ["NEW RUN", going.label]), "SETTINGS", ...(credits ? ["CREDITS"] : [])];
-  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [save.said] : [], marks: Math.min(MARKS, store.past.last.length), link: START_LINK });
+  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [save.said] : [], marks: Math.min(MARKS, store.past.last.length), link: START_LINK, stands: going?.at != null });
   const button: CSSProperties = { ...BUTTON, padding: `0 ${L.pad}px` };
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })} style={button}>
       {going.label}
+      <GoesOn going={going} style={{ fontSize: STANDS_PX }} />
     </TipButton>
   );
   return (

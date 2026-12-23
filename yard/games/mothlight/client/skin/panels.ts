@@ -1,4 +1,4 @@
-// The shell's panels in the game's own hand (settings, credits, the rules, the plan, the deck): the night
+// The shell's panels in the game's own hand (credits, the rules, the plan, the deck): the night
 // the pages stand on, round buttons, and gold for what is chosen. The shell writes their words in capitals; here only the
 // first letter is.
 
@@ -6,7 +6,7 @@ const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
 
-const PANEL = `:is([data-region^="drawer-"], [data-region="wiki"] > [role="dialog"])`;
+const PANEL = `:is([data-region^="drawer-"]:not(.lamp-room), [data-region="wiki"] > [role="dialog"])`;
 const WORDS = `${PANEL} :is(h2, h3, legend, button:not(.wiki-row, .kw-link, [data-wiki-body] *, .deck *))`;
 const PRESS = `${PANEL} button:not(.wiki-row, .kw-link, .deck *)`;
 
@@ -15,7 +15,6 @@ ${PANEL} { background: linear-gradient(200deg, #12294c, rgb(${NIGHT}) 70%); bord
 /* The plan is a page of its own on one flat dark: the panel round it is that dark too. */
 ${PANEL}:has(iframe) { background: var(--ink); }
 ${PANEL}:not([data-sheet]) { padding: 16px 22px 0 !important; }
-[data-region="drawer-settings"]:not([data-sheet]) { width: 472px !important; }
 ${WORDS} { text-transform: lowercase; letter-spacing: 0.005em; }
 ${WORDS}::first-letter { text-transform: uppercase; }
 ${PANEL}:not([data-sheet]) h2 { font-size: 30px !important; }

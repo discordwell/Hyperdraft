@@ -91,8 +91,8 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const rest = down !== null && poses.includes(down) ? down : (poses[0] ?? "idle");
   const standIn = props.art.standIn(f.art)(STAND_IN_BOX);
   const own = { rest: props.art.figure(f.art, rest), idle: props.art.figure(f.art, poses[0] ?? "idle") };
-  const about = turnsAbout(props.art, f.art, f.faces);
-  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn), about && own.rest !== null), idle: useInk(own.idle ?? svgUrl(standIn), about && own.idle !== null) };
+  const about = (pose: string): boolean => turnsAbout(props.art, f.art, pose, f.faces);
+  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn), own.rest !== null && about(rest)), idle: useInk(own.idle ?? svgUrl(standIn), own.idle !== null && about(poses[0] ?? "idle")) };
   // Its stand-in stands in its place until its pictures are here and measured (markup made outside a browser never measures).
   const picture = typeof Image === "undefined" || (ink.rest !== null && ink.idle !== null) ? own.rest : null;
   const drawn = picture === null ? standIn : null;
@@ -106,7 +106,7 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
   const lain = f.lies === undefined ? null : lyingAt({ ...f.lies, over: 1 }, side, { h: at.height, x: 0, y: 0 }).shadow;
   const lies = f.turned === true ? ` rotate(${side * TURNED.lean}rad)` : "";
-  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${about && picture !== null ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens), ...(f.lies?.cut === undefined ? {} : { clipPath: `inset(${f.lies.cut * 100}% 0 0 0)` }) };
+  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${picture !== null && about(rest) ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens), ...(f.lies?.cut === undefined ? {} : { clipPath: `inset(${f.lies.cut * 100}% 0 0 0)` }) };
   const floor = (wide: number, style: CSSProperties) => <div style={{ position: "absolute", left: f.feet.x - wide / 2, top: f.feet.y - wide * 0.11, width: wide, height: wide * 0.22, borderRadius: "50%", ...style }} />;
   return (
     <>

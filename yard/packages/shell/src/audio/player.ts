@@ -508,7 +508,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // The element was fading out under the bed before (a bed wanted again within the crossfade): it plays on.
       if (m.pause !== null) clearTimeout(m.pause);
       m.pause = null;
-      if (el.paused) el.currentTime = 0;
+      if (el.paused && bed.goesOn !== true) el.currentTime = 0;
       m.source.disconnect();
       m.source.connect(gain);
       now.stop = (at) => {
@@ -656,6 +656,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /** The player's own hand on the page: the sound its table gives the touch (game.ts `GameAudio.touch`). */
   onTouch(a: SoundAsk): void {
     this.ask({ ...a, from: "touch" }, { snap: false, replay: -1, seq: -1 }, LEAD * 1000, 1, 0);
+  }
+
+  /** A volume let go in the settings: the game's own blow at it (game.ts `GameAudio.blow`), as soon as it is drawn; none is too late for it. */
+  onTried(a: SoundAsk): void {
+    if (this.ctx === null || this.audio.sounds[a.sound] === undefined) return this.onTouch(a);
+    void this.takesOf(a.sound).then(() => this.onTouch(a));
   }
 
   /** The page turned: the sound its table gives the turn (game.ts `GameAudio.page`). */

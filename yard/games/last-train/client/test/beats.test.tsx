@@ -19,6 +19,7 @@ import { EXAMPLE, card, fight } from "../../content/keys.ts";
 import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { audio } from "../audio.ts";
+import { heardIn } from "../heard.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
@@ -211,7 +212,7 @@ describe("the cue table on the train's whistle", () => {
     const gang = FIG.foe(gangOf(s));
     const { laid } = stepLaid(s, `play:${HB[0]}:${gang}`);
     const start = laid.find((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "play")!;
-    expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
+    expect(start.beats).toMatchObject([{ beat: "pose", who: FIG.hero, pose: "headbutt" }, { beat: "scenery", who: gang }, { beat: "attack", who: FIG.hero, at: [gang], hits: 1, swing: "shot", weight: "medium" }]);
   });
 });
 
@@ -246,10 +247,12 @@ describe("the cue table on the foes' turn", () => {
 describe("health given back", () => {
   // Regression (a film, 2026-12-23): it sounded like a wound, after every fight and at every drink.
   it("has a sound of its own, wherever it is given", () => {
-    expect(audio.beat!({ beat: "heal", who: FIG.hero, amount: 6 })).toBe("train.breath");
-    const board = { screen: { view: "board" }, run: { gold: 0, hp: 49 } };
-    const drink = cues.beats({ t: "event", event: { e: "hp", unit: { unit: "player" }, delta: 26, after: 75, cause: "heal" } } as unknown as Cue<LtEvent>, { level: "full", before: { inner: board }, obs: { inner: board, seam: [] }, view: { inner: { encounter: null } } } as never) as readonly Beat[];
-    expect(drink.map((b) => (b.beat === "sound" ? b.sound : b.beat))).toEqual(["train.breath"]);
+    const healed = (view: "board" | "encounter"): readonly string[] => {
+      const at = { screen: { view, enemies: [] }, run: { gold: 0, hp: 49 } };
+      const beats = heardIn(cues).beats({ t: "event", event: { e: "hp", unit: { unit: "player" }, delta: 26, after: 75, cause: "heal" } } as unknown as Cue<LtEvent>, { level: "full", before: { inner: at }, obs: { inner: at, seam: [] }, view: { inner: { encounter: null } } } as never) as readonly Beat[];
+      return beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : [audio.beat!(b) as string | null].flatMap((x) => x ?? [])));
+    };
+    expect([healed("board"), healed("encounter")]).toEqual([["mark.heals"], ["mark.heals"]]);
   });
 });
 

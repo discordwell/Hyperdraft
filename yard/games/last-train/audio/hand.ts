@@ -116,14 +116,18 @@ export const HAND = {
     flick(s, stops, 0.4, 2900);
   }),
 
-  // A card taken for the deck: snapped up off the plank.
-  "hand.card": fx(170, 0, (s) => {
-    flick(s, 0, 0.8, 2300);
-    struck(s, { at: 0, f: 610, peak: 0.35, ring: 0.02, modes: WOOD, dull: 1.2 });
-    paper(s, 0.008, 0.085, 1000, 2900, 0.55);
-    const snap = s.between(0.088, 0.1);
-    flick(s, snap, 0.7, 3100);
-    leather(s, snap, 0.5, 1100);
+  // A card taken for the deck: the conductor's punch bites through it and opens (going.ts `clipped`), and it is snapped up.
+  "hand.card": fx(250, 0, (s) => {
+    flick(s, 0, 0.9, 2200);
+    struck(s, { at: 0, f: 1180, peak: 0.5, ring: 0.03, modes: BAR });
+    struck(s, { at: 0, f: 560, peak: 0.3, ring: 0.02, modes: WOOD, dull: 1.2 });
+    const opens = s.between(0.068, 0.08);
+    flick(s, opens, 0.45, 3100);
+    struck(s, { at: opens, f: 1660, peak: 0.34, ring: 0.05, modes: BAR, dull: 0.9 });
+    paper(s, opens + 0.02, 0.085, 1000, 2900, 0.55);
+    const snap = opens + s.between(0.1, 0.112);
+    flick(s, snap, 0.6, 3100);
+    leather(s, snap, 0.45, 1100);
   }),
   // Paid: two notes counted off and the palm over them on the counter.
   "hand.pay": fx(270, -1, (s) => {
@@ -151,23 +155,26 @@ export const HAND = {
     iron(s, door, [1310, 1990, 2840], 0.11, 0.09);
     push(s, door, 150, 90, 0.06, 0.45);
   }, 2),
-  // A card made better: two pulls of the ratchet, and the bolt home. Nothing is hammered in her shed.
-  "hand.better": fx(560, -1, (s) => {
+  // A card made better: a bolt turned with a ratchet, two pulls of the handle, and tight. Nothing is hammered in her shed.
+  "hand.better": fx(420, -1, (s) => {
     let at = 0;
-    for (const [n, f] of [[4, 980], [3, 1120]] as const) {
-      for (let i = 0; i < n; i++) {
-        knock(s, at, 2300, 0.4, 0.005);
-        struck(s, { at, f: f + 45 * i, peak: 0.34, ring: 0.024, modes: BAR });
-        at += s.between(0.034, 0.04);
+    for (const teeth of [4, 3]) {
+      for (let i = 0; i < teeth; i++) {
+        const k = teeth === 4 ? 0.8 : 1;
+        knock(s, at, 2300, 0.45 * k, 0.005);
+        struck(s, { at, f: (teeth === 4 ? 980 : 1120) + 45 * i, peak: 0.36 * k, ring: 0.022, modes: BAR });
+        struck(s, { at, f: 430, peak: 0.24 * k, ring: 0.018, modes: WOOD });
+        at += s.between(0.026, 0.032);
       }
-      at += 0.04;
+      at += s.between(0.05, 0.062);
     }
-    const home = Math.max(0.34, at);
-    knock(s, home, 1350, 0.6, 0.012);
-    struck(s, { at: home, f: 470, peak: 0.7, ring: 0.1, modes: BAR, dull: 0.9 });
-    iron(s, home, [1490, 2230, 3370], 0.2, 0.12);
-    push(s, home, 165, 96, 0.06, 0.5);
-  }),
+    // The last of it bites, and the wrench creaks on it.
+    const tight = at - 0.03;
+    knock(s, tight, 1700, 0.7, 0.01);
+    struck(s, { at: tight, f: 640, peak: 0.6, ring: 0.07, modes: BAR, dull: 0.9 });
+    iron(s, tight, [1420, 2110, 3050], 0.13, 0.12);
+    push(s, tight, 160, 100, 0.05, 0.45);
+  }, 2),
   // A fitting put on: three teeth of a ratchet and the nut home.
   "hand.fitting": fx(400, -1, (s) => {
     let at = 0;
