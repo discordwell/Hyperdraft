@@ -547,9 +547,9 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:halved":
       return `${it === null ? "Its" : `${it}'s`} Creeped Out halves to ${n}.`;
     case "dread:footage":
-      return `Found Footage: ${it ?? "a thing"} takes ${n} Fright that went past another thing's nerve.`;
+      return `Found Footage: ${it ?? "a thing"} takes ${n} Fright that another thing had no need of.`;
     case "dread:nightLight":
-      return `Night Light: ${n} Fright past ${it === null ? "its" : `${it}'s`} nerve makes no panic.`;
+      return `Night Light: ${n} Fright more than ${it ?? "it"} breaks at brings no extra push.`;
     case "dread:held":
       return `${thing} runs in, and puts up ${n} ${n === 1 ? "bar" : "bars"}.`;
     case "dread:none":
@@ -772,7 +772,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     worth: () => FOE_HP * T.doll * FIGHT.turns * FIGHT.loose,
   },
   bedtime: {
-    text: () => `The thing with the most nerve starts each fight Creeped Out ${PLAIN.bedtime.creep + T.bedtime}. Creeped Out you give is ${T.bedtime} more.`,
+    text: () => `The thing hardest to break starts each fight Creeped Out ${PLAIN.bedtime.creep + T.bedtime}. Creeped Out you give is ${T.bedtime} more.`,
     worth: () => FOE_HP * T.bedtime * FIGHT.ticks * FIGHT.gives * FIGHT.loose * FIGHT.makers,
   },
   glow_stick: {
@@ -781,7 +781,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   },
   // The panic a landing past a nerve puts on a thing, each point of which pushes the bars once it is in.
   night_light: {
-    text: () => `${plainSaid("night_light")} Creeped Out past a thing's nerve makes no panic.`,
+    text: () => `${plainSaid("night_light")} Creeped Out brings no extra push.`,
     worth: () => BAR * FIGHT.stack * FIGHT.turns * FIGHT.past * FIGHT.makers,
   },
   // 2026-12-22: a first-time player could not read "Creeped Out lands once more on a Spooked thing for each Spooked on it."
@@ -792,7 +792,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the
   // price: a Creeped Out thing in the cage half the turns pushes more.
   found_footage: {
-    text: () => `${plainSaid("found_footage")} Creeped Out past a nerve lands on the loose thing nearest its own. Price: Creeped Out things push ${T.footagePush} more.`,
+    text: () => `${plainSaid("found_footage")} Creeped Out a thing has no need of lands on the loose thing nearest breaking. Price: Creeped Out things push ${T.footagePush} more.`,
     worth: () => (FOE_HP + BAR) * FIGHT.stack * FIGHT.late * FIGHT.turns * FIGHT.past * FIGHT.loose * FIGHT.makers - BAR * T.footagePush * FIGHT.turns * 0.5 * FIGHT.makers,
   },
 };

@@ -24,8 +24,8 @@ import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
-import { skins, SIGNS_CSS } from "./skin.tsx";
-import { Descent } from "./skin/theatre.tsx";
+import { voxel } from "./skin.tsx";
+import { Descent, lanternCss } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
@@ -33,7 +33,7 @@ import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
 import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
-import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
+import { GUIDE_CSS, cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
 import { terms } from "../wiki/terms.ts";
 
@@ -75,31 +75,23 @@ export const words: GameWords = {
   // The plate's shield is Guard, as every screen of this game says it (T7 r4 fixer, 2026-12-09, LN37 (2)).
   block: { word: "Guard", line: "A hit takes Guard before it takes health." },
   keywords: {
-    // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
-    // 2026-12-23, as asked: "Frees its block", what the player gets from it.
-    // A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so beside the course a card fires, not "works".
-    "Frees its block": "After the Work it is laid in, it stands beside the course. There it takes up no block, it fires at every Work, and a light stays lit.",
-    "Once a fight": "Once it fires, it is gone for the rest of the fight. It is back in your deck for the next.",
-    "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a tier for good, once for each card on loan.",
-    Width: "The number of blocks a card needs. A card that says none needs one. There’s no energy cost.",
-    Work: "Activate your row from left to right. Then enemies act.",
+    "Once a fight": "Once it activates, it is gone for the rest of the fight. It is back in your deck for the next.",
+    "On loan": "Lay it, and it goes back to the King once the fight is won. The card laid after it gains a level for good, once for each card on loan.",
     Guard: GUARD_LINE,
-    tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
+    level: `From low to high, the levels are ${LADDER}. Most cards' numbers grow with their level.`,
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
     // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
     Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
-    // 2026-12-22 (Bright as Day): the word is this game's own, read off what a card does (course/ops/row.ts `isAttack`).
-    attack: "A card that hits a foe and does not stay on its block. Its words say for how much.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore
     // while the seam holds any, and with none left the card does what it does (work.ts `faceOf`: no face on a seam dug
     // out). Said here, the rule every digger follows, since Keld's Heirloom's face has no words to spare.
-    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. A fire after the seam is dug out does what the card does, so a second fire is never lost. Digging makes noise.`,
+    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. With the seam dug out it does what its other words say, so a card that activates twice never wastes one. Digging makes noise.`,
     ore: "Spend ore at the forge between fights to upgrade cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
-    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
+    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it activates, or when it says so. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
     // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
     // A4 r2 integrator (2026-12-19, LN376, LN443; ask A3-keyword-words (4)): what the meadow's dark does to a foe in it
@@ -108,30 +100,33 @@ export const words: GameWords = {
     "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
     // A3 r1 (2026-12-12; the true-text judge's T1 to T3, LN159): a rule every card of a kind follows is the keyword's,
     // so each face holds its numbers in the words a card holds (`cards.words`).
-    Stays: "It keeps its block for the rest of the fight and fires at every Work.",
-    Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each time it fires after that.",
-    flat: "A wall lying flat at 0 health keeps its block and stands again the next time it fires.",
+    "each turn": "It stays on its block for the rest of the fight and activates every turn.",
+    Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each turn after that.",
+    "stands up again": "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
     // A4 r2 (2026-12-18; LN449, LN456): what Temper counts is said here, in the game's own sentence (course/ops/edges.ts),
     // only where it counts fewer than every edge.
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (1)): it said "a card that hits", and Drive Home,
-    // Swing and a dozen more hit and are no edge. An edge is the card whose words open with "Edge" (course/words.ts).
-    edge: `A card whose words open with Edge, like a Pick, a Mattock or a Chisel. Not every card that hits is an edge. Temper lifts edges.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
+    // Swing and a dozen more hit and are no tool.
+    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Temper and Anvil lift tools.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
 
 /** The notes a mouse opens are 17 px (2026-12-23, off a film). */
 const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 
-// The turns' dress, the blocks' look, what answers the pointer and the size of a card's signs and notes stand with the document, for every page.
+// The turns' dress, what answers the pointer and the size of a card's signs and notes stand with the document, for every page.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS + NO_CSS;
+  dress.textContent = TURN_CSS + ANSWERS_CSS + NOTES_CSS + NO_CSS + GUIDE_CSS;
   document.head.append(dress);
   // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
   // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.
   if (typeof window !== "undefined") watchNo();
 }
+
+/** The skin with the game's own rules: the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
+const dressed = { ...voxel, sheet: blockCss() + lanternCss() };
 
 export default defineGame<Shape>({
   id,
@@ -144,7 +139,7 @@ export default defineGame<Shape>({
   tutorial,
   boards,
   engine,
-  skin: skins,
+  skin: { skins: [dressed], pick: () => dressed },
   art,
   glyphs,
   views,
@@ -162,6 +157,8 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // Its hand goes aside for a raised card by itself (hand.tsx).
+  handMoves: { way: 0 },
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
   // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
   settleMs: 500,
@@ -172,5 +169,5 @@ export default defineGame<Shape>({
   runSaid,
   goesOn,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
-  cover: { scene: Descent },
+  cover: { scene: Descent, early: true },
 });

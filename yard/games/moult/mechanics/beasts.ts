@@ -39,13 +39,22 @@ const answers = (r: Rule): RuleOf<Rule> => RULES[r.is] as unknown as RuleOf<Rule
 export const traitsOf = (rules: readonly Rule[]): readonly TraitDef[] =>
   rules.flatMap((r) => { const { words } = answers(r); return words === null ? [] : [{ id: r.is, name: words.name, says: words.says(r) }]; });
 
-/** What a hit of hers does to this foe now in place of any harm ("Knocks off a body."), for the card to say; null where it does harm. */
-export function insteadOf(es: EncSim, foe: EnemyUid): string | null {
+/** What is true of a beast's rules and is not on the fight's page, for the wiki: each rule's name, and what else there is to it. */
+export function moreOf(e: EnemyDef): readonly { readonly name: string; readonly says: string }[] {
+  const rules = (e.mech?.[MOULT] as unknown as BeastData | undefined)?.rules ?? [];
+  const more = rules.flatMap((r) => { const { words } = answers(r), says = words?.more?.(r) ?? ""; return says === "" ? [] : [{ name: words!.name, says }]; });
+  const smells = e.traits?.find((t) => t.id === "smells_moult");
+  return smells !== undefined && e.pattern.actions.some(drawsBack) ? [...more, { name: smells.name, says: STAYS_DRAWN }] : more;
+}
+
+/** What a hit of hers does to this foe now in place of any harm ("Knocks off a body."), and by which rule, for the card to say; null where it does harm. */
+export type Instead = { readonly rule: string; readonly says: string };
+export function insteadOf(es: EncSim, foe: EnemyUid): Instead | null {
   const e = enemyByUid(es, foe), s = es.enc.mech?.[MOULT] as unknown as S | undefined;
   if (e === null || s === undefined) return null;
   const a = seen(es, s, e);
-  for (const r of dataOf(es, e.enemy).rules) { const says = answers(r).instead?.(a, r) ?? null; if (says !== null) return says; }
-  return e.block === 0 && e.hp <= (floorOf(a) ?? 0) ? "Down to a quarter: it takes no more." : null;
+  for (const r of dataOf(es, e.enemy).rules) { const says = answers(r).instead?.(a, r) ?? null; if (says !== null) return { rule: r.is, says }; }
+  return e.block === 0 && e.hp <= (floorOf(a) ?? 0) ? { rule: "keeps", says: "Down to a quarter: it takes no more." } : null;
 }
 
 /** The beasts' operations: what their own moves do beside core's words. */
@@ -203,6 +212,8 @@ function sips(es: EncSim, s: S, might: number): readonly { readonly uid: EnemyUi
   let left = might;
   return es.enc.enemies.flatMap((e) => { const a = seen(es, s, e), n = Math.min(left, total(a, (rule, r) => rule.sips?.(a, r))); left -= n; return n > 0 ? [{ uid: e.uid, n }] : []; });
 }
+/** The health a moult that gives so much Might costs her now by what the beasts have done to her. */
+export const tornBy = (es: EncSim, gives: number): number => { const s = es.enc.mech![MOULT] as unknown as S; return es.enc.enemies.reduce((n, e) => { const a = seen(es, s, e); return n + total(a, (rule, r) => rule.tears?.(a, r, gives)); }, 0); };
 /** What is left to her of the Might a moult would give her now. */
 export const keptOf = (es: EncSim, might: number): number => sips(es, es.enc.mech![MOULT] as unknown as S, might).reduce((left, x) => left - x.n, might);
 
@@ -219,22 +230,19 @@ function climbed(es: EncSim, s: S, gave: number): void {
   delete s.beasts.gluesNext;
   for (const { uid } of [...es.enc.piles.hand]) if ((defOf(es.game, es.run, uid).id as string) === GRUB) toExhausted(es, uid);
   const off: EnemyUid[] = [];
-  askAll(es, s, (rule, r, a) => { if (rule.moulted?.(a, r) === true) off.push(a.e.uid); });
+  askAll(es, s, (rule, r, a) => { if (rule.moulted?.(a, r, gave) === true) off.push(a.e.uid); });
   if (off.length > 0) defeatEnemies(es, off, "fled");
   show(es, s);
 }
 
 const CLIMBS: ReadonlySet<string> = new Set(["moult", "moultAt", "moultAgain", "halfMoult"]);
-/** Runs what may be a moult: what cannot smell her is passed over, and the beasts hear of it. `climbs`: it is one, if she can. */
+/** Runs what may be a moult, and the beasts hear of it. `climbs`: it is one, if she can. */
 function hearing<T>(es: EncSim, s: S, climbs: boolean, body: () => T): T {
   const before = s.moults, had = es.enc.player.statuses.grit;
-  const shut = es.enc.enemies.flatMap((e) => (e.intent !== null && !e.intent.hesitate && dataOf(es, e.enemy).blind.includes(e.intent.action as string) ? [e.intent] : []));
-  for (const i of shut) i.hesitate = true;
   const undone = climbs ? strapsUp(s) : 0;
   try {
     return body();
   } finally {
-    for (const i of shut) i.hesitate = false;
     if (s.moults > before) climbed(es, s, es.enc.player.statuses.grit - had);
     else if (undone > 0) Object.assign(s, { holds: s.holds - undone, beasts: Object.assign(s.beasts, { undone }) });
   }
@@ -302,8 +310,6 @@ const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.
 function marks(a: At): FoeTrait[] {
   const out: FoeTrait[] = [];
   ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? [])));
-  const { from, n } = drags(a.es);
-  if (a.es.enc.turn >= from - 2 && !young(a.es, a.e)) out.push({ id: "drags", name: "Dragging on", says: `From turn ${from} every foe gains ${n} Might as each turn starts.` });
   return out;
 }
 
@@ -320,7 +326,7 @@ export const stillToCome = (es: EncSim): readonly Coming[] => (es.enc.outcome ==
 // ---- round the moult ------------------------------------------------------------------------------------------------
 
 /** What the fight's page shows of the beasts beside what stands on each: cards glued in her hand, Shell her shell holds less for straps undone, whether the next card she plays does nothing, since a foe has it, whom the King's leg comes down on as things stand, and which of Perkin Loy's shells has still to come down, and the health no hit takes a foe below now. */
-export type BeastsView = { readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; readonly floors: Readonly<Record<number, number>>; readonly loy: { readonly stands: string | null; readonly next: string | null; readonly runsFor: { readonly shell: string; readonly keeps: number } | null } };
+export type BeastsView = { readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; /** Whom the Headsman cuts as things stand. */ readonly cuts: { readonly on: EnemyUid | "her"; readonly n: number } | null; /** Her back is sewn shut. */ readonly sewn: boolean; readonly floors: Readonly<Record<number, number>>; /** Of each foe that gains Might as a long fight goes on, from two turns before it does: from which turn, and how much each turn. */ readonly drags: Readonly<Record<number, { readonly from: number; readonly n: number }>>; readonly loy: { readonly stands: string | null; readonly next: string | null; readonly runsFor: { readonly shell: string; readonly keeps: number } | null } };
 /** The same, out of what a page sees of the fight. */
 export const beastsIn = (enc: { readonly mech?: Readonly<Record<string, unknown>> } | null): BeastsView | null => (enc?.mech?.[MOULT] as { readonly beasts?: BeastsView } | undefined)?.beasts ?? null;
 
@@ -337,6 +343,7 @@ const whose = (es: EncSim, s: S, says: (rule: RuleOf<Rule>, r: Rule, a: At) => b
 /** The foe that has the next card she plays; the one that has grown into her. */
 const eater = (es: EncSim, s: S): EnemyState | null => whose(es, s, (rule, r, a) => rule.eats?.(a, r));
 const rooted = (es: EncSim, s: S): EnemyState | null => whose(es, s, (rule, r, a) => rule.roots?.(a, r));
+const cutNow = (es: EncSim, s: S): BeastsView["cuts"] => es.enc.enemies.flatMap((e) => { const a = seen(es, s, e); return dataOf(es, e.enemy).rules.map((r) => answers(r).cuts?.(a, r) ?? null); }).find((x) => x !== null) ?? null;
 /** Whom a foe's blow is for where its move does not tell; her cast, if that stands in front of her. */
 function under(es: EncSim, s: S): BeastsView["under"] {
   for (const e of es.enc.enemies) {
@@ -530,9 +537,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
     },
     value: (es, s, worth) => (m.value?.(es, s, worth) ?? 0) + standing(es, s),
     observe: (es, s) => {
-      const view = m.observe!(es, s) as { readonly moult: { readonly smells: readonly EnemyUid[] } };
-      const smells = view.moult.smells.filter((uid) => { const e = foeAt(es, uid); return e !== null && !dataOf(es, e.enemy).blind.includes(shows(e) ?? ""); });
-      return { ...view, moult: { ...view.moult, smells, ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
+      const view = m.observe!(es, s) as { readonly moult: object };
+      return { ...view, moult: { ...view.moult, ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), cuts: cutNow(es, s), sewn: tornBy(es, 1) > 0, floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), drags: ((d) => Object.fromEntries(es.enc.turn < d.from - 2 ? [] : es.enc.enemies.filter((e) => !young(es, e)).map((e) => [e.uid, d])))(drags(es)), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
     },
   };
   return mechanic as unknown as Mechanic;

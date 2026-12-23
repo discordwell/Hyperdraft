@@ -147,6 +147,8 @@ export const say = {
   adds: (what: Adds["what"], after: number) => `adds:${what}:${Math.round(after)}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
+  /** A foe that burns down is `n` shorter. */
+  burns: (n: number) => `burns:${n}`,
   /** The sea falls quiet before the blow this move ends in. */
   hush: "hush",
   /** The water goes dark for an act's keeper; one comes up out of it (rise.ts). */

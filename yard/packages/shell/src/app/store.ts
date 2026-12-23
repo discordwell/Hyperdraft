@@ -16,6 +16,7 @@ import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettin
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
+import type { DesignBox } from "../layout/screens.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
@@ -25,6 +26,7 @@ import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
 import type { Settling } from "../ui/settle.ts";
 import { readGuide, readTaught, writeTaught } from "../wiki/taught.ts";
+import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
 import { standsAt } from "./stands.ts";
@@ -430,6 +432,8 @@ export class Store<G extends GameShape> {
   page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G>; readonly follow: (fn: () => void) => () => void } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot, follow: this.subscribe };
   /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
   turning: "goes" | "comes" | null = null;
+  /** The box the pages are drawn in (App.tsx), null before the first. */
+  box: DesignBox | null = null;
   /** The page that goes stands there until what the next one needs is here (`GameClient.needs`): a click on it goes nowhere, a key's too. */
   waits = false;
 
@@ -623,7 +627,7 @@ export class Store<G extends GameShape> {
 
   /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
   interceptsInput(): boolean {
-    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel";
+    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !pageHeld();
   }
 
   /** Whether the still moment after a replay the player did not start holds (`INERT_MS`): no action is taken until it is over, or `goOn`. */

@@ -2,7 +2,7 @@
 // lantern's sounds follow the lantern, and what a fight says in notes sits over its keeper's music.
 
 import { wickOf } from "../../mechanics/wick.ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
 import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import { RecordingWorld } from "../../../../packages/shell/node/audio-world.ts";
@@ -21,6 +21,7 @@ import { SCORES } from "../audio/tune.ts";
 import { GOING, voiceOf } from "../audio/voices.ts";
 import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
+import { fight as table, withEnergy } from "../../test/table.ts";
 import type { Rise, Trait } from "../../mechanics/foes.ts";
 import client from "../index.tsx";
 
@@ -293,7 +294,8 @@ describe("what is laid behind another sound", () => {
   // the two that `wick.catch` has in it, and of three eels that one slow frame brought two were heard, the shell playing a
   // sound once in 40 ms.
   it("keeps its distance at Fast, where no sound plays quicker", async () => {
-    const lit = steps.find((s) => s.heard.filter((h) => h.sound === "note.high" && (h.after ?? 0) >= 290).length > 1)!;
+    // A fight won on 1 energy, the lantern lit before it: the wick catches, and there is a note for each light.
+    const last = withEnergy(table(["beam", "fold", "fold", "fold"], { room: "1_steps", hp: 1, lit: 2 }), 2), lit = act(last, engine.legal(engine.observe(last)).find((l) => l.key.startsWith("play:1:"))!.key)!;
     const figure = (sound: string): boolean => sound === "wick.catch" || sound === "note.high";
     expect((await apart(lit, "fast", figure)).slice(0, 3)).toEqual([0, 290, 405]);
     const voices = (s: Step) => s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -2);
@@ -308,6 +310,10 @@ describe("the player's own hand on the page", () => {
     setInputKind("keys", undefined);
     const asked = [...(["over", "lift", "back", "refused"] as const).map((what) => audio.touch!(what, card)), audio.touch!("over", control("new-run")), audio.touch!("press", control("new-run"))];
     for (const a of asked) expect(Object.keys(audio.sounds)).toContain(a?.sound);
+    vi.useFakeTimers();
+    const over = [1, 2, 3, 4, 5, 6, 7, 8].map(() => (vi.advanceTimersByTime(600), audio.touch!("over", card)!.rate));
+    vi.useRealTimers();
+    for (let i = 1; i < over.length; i++) expect(over[i]).not.toBe(over[i - 1]);
     for (const id of ["end-turn", "endTurn:", "travel:1a", "takeCard:moth_beam", "play:3:e1"]) expect([id, audio.touch!("press", control(id))]).toEqual([id, null]);
   });
 });

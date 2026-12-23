@@ -114,7 +114,8 @@ The pool is as large as its jobs.
 **Nobody is given the story to write.** A game begins with names, rules, costs and choices, and no other line.
 
 - It may have up to five story pictures: the opening, the end of each act, the ending. Each is painted whole, and clear with the words covered.
-- A line is added only where a fresh player did not understand something and no picture can show it.
+- A line is added only where no picture can show it, and never because somebody new had to point at a thing to know it: a page is made for the
+  tenth hour and not for the first. The icon and its explanation are made better instead ([BAR.md](BAR.md), **words** and **explanation**).
 - A first gift, a shop or a rest is a place, not a person.
 
 ## 6. Finished

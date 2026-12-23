@@ -20,7 +20,8 @@ import type { ScaleWord } from "../scales.ts";
 import { stepsAt } from "../tiers.ts";
 import { counted } from "../standing.ts";
 import { leftInHand, reachedAtLeaf } from "./counts.ts";
-import { REACHED, is } from "./family.ts";
+import { is, reachedDo } from "./family.ts";
+import { levels } from "../who.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
 /** The leaf's price of one point of a foe's health (value.ts `FOE_HP`, the chassis's `EVAL_WEIGHTS.enemyHp`). */
@@ -72,14 +73,6 @@ export function onBlocks<S extends EdgeSlot & { readonly at: number }>(len: numb
   const out = new Array<S | null>(len).fill(null);
   for (const l of cards) if (l.at >= 0) out[l.at] = l;
   return out;
-}
-
-/**
- * Whether a card is an edge Temper counts, outside a Work (the first hand's deal, the leaf, the page): standing.ts
- * `counted` at its instance tier.
- */
-export function countedCard(cd: CourseCardData, tier: Tier, t: CourseTuning, starterTier: Tier, seamMetal: Tier): boolean {
-  return counted({ kind: cd.kind, tier }, t, starterTier, seamMetal);
 }
 
 /** The edges on the blocks past `after`, or in the next one alone, that Temper counts (`temperBar`'s bar read at each card's own metal), each as many as it counts as. */
@@ -140,7 +133,6 @@ const EDGES_SCALE: ScaleWord = "course:edges laid this Work";
 
 const SMALL = ["no", "one", "two", "three", "four", "five", "six"] as const;
 const numberWord = (n: number): string => SMALL[n] ?? String(n);
-const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${numberWord(n)} tiers`);
 
 /**
  * What Temper counts, as the rules say it (rule course.temper-row, course/index.ts; the page's keyword for an edge):
@@ -148,7 +140,7 @@ const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${numberWord(n)}
  * "edge" says it all.
  */
 export function edgeBarWords(t: CourseTuning, starter: Tier): string | null {
-  return t.temperBar === "every" ? null : `Temper counts only the edges ${barWords(t, starter)}`;
+  return t.temperBar === "every" ? null : `Temper counts only the tools ${barWords(t, starter)}`;
 }
 
 export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFromHand" | "asEdge"> = {
@@ -160,7 +152,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
     fire: (op, x) => {
       for (const b of x.reach(op.at, x.end)) if (x.edges[b]! > 0 || x.w.picks().has(b)) x.w.gain[b]! += stepsAt(op.n, x.s.tier);
     },
-    words: (op, s) => `${op.at === "next" ? "if the next card is an edge, it fires" : "every edge to its right fires"} ${tiersWord(s.n(op.n))} higher`,
+    words: (op, s) => (op.at === "next" ? `if the next card is a tool, it gains ${levels(s.n(op.n))}` : `tools to its right gain ${levels(s.n(op.n))}`),
     worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * atLeaf(op.at, thing, r.c.len),
     scales: () => [],
   },
@@ -182,7 +174,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         x.port.emit("honed", n, { card: s.uid, block: b });
       }
     },
-    words: (op, s) => `${op.at === "self" ? "it" : REACHED[op.at]} gains ${tiersWord(s.n(op.n))} each fire, all fight`,
+    words: (op, s) => (op.at === "self" ? `it gains ${levels(s.n(op.n))} each time it activates, all fight` : `${reachedDo(op.at, "gain", levels(s.n(op.n)))} each time ${op.at === "next" ? "it activates" : "they activate"}, all fight`),
     // As `tier` is priced at the leaf (value.ts `opYield`): one tier at the next fire of the card it is on.
     worth: (op, _n, thing, r) => FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * (op.at === "self" ? 1 : atLeaf(op.at, thing, r.c.len)),
     scales: () => [],
@@ -204,7 +196,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         x.port.emit("edgesUp", n, { card: x.s.uid, block: x.b });
       });
     },
-    words: (op, s) => `after a Work with ${op.at === "next" ? "an edge next to it" : "a later edge"}, edges gain ${tiersWord(s.n(op.n))} all fight`,
+    words: (op, s) => `each turn you lay a tool${op.at === "next" ? " next to it" : ""}, all tools gain ${levels(s.n(op.n))}`,
     // Its tiers on the edges a later Work lays anywhere, while a block is free to its right for the edge that earns them.
     worth: (op, _n, thing, r) => (reachedAtLeaf(op.at, thing, r.c.len) === 0 ? 0 : FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * r.c.len),
     scales: () => [],
@@ -226,7 +218,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
         }
       });
     },
-    words: () => "edges left in your hand fire too, one per edge in a row to its right",
+    words: () => "tools left in hand activate too: one for each tool laid right after it",
     worth: () => 0,
     scales: () => [EDGES_SCALE],
   },
@@ -240,7 +232,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFro
     },
     words: (op, s) => {
       const n = s.n(op.n);
-      return `${REACHED[op.at]} is an edge this Work, counts as ${numberWord(n)} more and gains ${tiersWord(n)}`;
+      return `${reachedDo(op.at, "gain", levels(n))} and counts as ${numberWord(n)} more ${n === 1 ? "tool" : "tools"}`;
     },
     worth: () => 0,
     scales: () => [],
