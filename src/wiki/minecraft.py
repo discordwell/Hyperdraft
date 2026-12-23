@@ -128,7 +128,7 @@ MANUAL = (
     ("turn", "The start, and a turn", (
         "Each begins with {HAND} cards. The second player has {MORE}, and the first player does not draw in their first turn.",
         "In your turn you draw a card. Then play cards, craft, act yourself and use your mobs, in any order.",
-        "A deck is {DECK} cards, {COPIES} of each.",
+        "A deck is {DECK} cards, and at most {COPIES} are the same.",
     ), (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
     ), "test_a_turn_as_the_wiki_tells_it"),

@@ -7,10 +7,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
-import { Arrow, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
+import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { fatesOf } from '../../kit/compare';
 import { still } from '../../kit/motion';
-import { Asked, Buried, Uses, drawn, fit, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Aims, Asked, Buried, Uses, drawn, fit, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { Blow, type Hit } from './Blow';
 import { doesOf } from './blows';
 import { Cord } from './Cord';
@@ -328,7 +328,7 @@ const nth = (n: number) => ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`;
 
 /** Spells and abilities on their way; of several, in which order they will happen. */
 function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] }) {
-  const { board, card, el } = usePlay<MagicBoard>();
+  const { board, card } = usePlay<MagicBoard>();
   const { stack } = board, spot = !full ? l.stack : l.phone ? { x: 318, y: l.lane.you - 40, k: 0.5 } : { x: 178, y: 392, k: 0.72 }, wide = l.phone ? 84 : full ? 74 : 146, most = l.phone ? 300 : full ? 150 : 560;
   if (!stack.length) return null;
   // Where it hides least, and least of all what the next one is aimed at.
@@ -349,7 +349,7 @@ function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] 
           </Thing>
         );
       })}
-      {stack[0].targets.filter((t) => t !== stack[0].id && el(`thing:${t}`)).map((t) => <Arrow key={t} from={stack[0].id} to={t} good={stack[0].by === 'you'} />)}
+      <Aims of={stack[0]} />
     </div>
   );
 }
