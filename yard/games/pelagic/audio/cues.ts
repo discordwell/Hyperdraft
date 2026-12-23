@@ -41,7 +41,7 @@ export const ONES = [
   // One that has had enough for this turn: off in its own ink
   "hunt.jets",
   // The run
-  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
+  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
   "ui.full",
 ] as const;
 export type One = (typeof ONES)[number];
@@ -212,9 +212,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
 export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" | "picked" } = {
   cardMoved: "picked",
   shuffled: ["shuffle"],
-  cardGained: ["card.gain"],
-  cardRemoved: ["card.gone"],
-  cardUpgraded: ["card.better"],
+  // What she gets, pays and betters between two hunts is heard as it is seen to get there (client/homing.tsx).
+  cardGained: "silent",
+  cardRemoved: "silent",
+  cardUpgraded: "silent",
   handFull: ["ui.full"],
   hit: "picked",
   hp: "picked",
@@ -225,7 +226,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   encounterEnded: "picked",
   runEnded: "picked",
   gold: "picked",
-  relic: ["keepsake"],
+  relic: "silent",
   turnStarted: ["turn.start"],
   day: ["day"],
   actStarted: ["act.down"],
@@ -302,7 +303,7 @@ export function cueOf(e: GameEvent): Cue | null {
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":
-      return e.delta > 0 ? "catch.in" : e.delta < 0 ? "catch.out" : null;
+      return e.delta > 0 ? "catch.in" : null;
     default:
       return null;
   }

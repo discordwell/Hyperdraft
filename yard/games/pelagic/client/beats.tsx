@@ -13,7 +13,6 @@ import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import type { Cause, FallEv, StrikeRef, ToldOf, Who } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
-import { offeredAs } from "./deck.tsx";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { LONGER, goesOf, heardAs } from "./ends.ts";
@@ -661,11 +660,6 @@ function counted(b: Beat, first: number, lv: MotionLevel | undefined): Beat {
 /** The events of the core's that mean the same wherever they come. */
 function coreBeats(e: GameEvent, at: At): readonly Beat[] {
   switch (e.e) {
-    // A card taken swims from the page it was offered on into her deck, on the bar.
-    case "cardGained": {
-      const from = offeredAs(at.before ?? at.obs, e.def);
-      return from === null ? [] : [{ beat: "card", ...from, to: "deck" }];
-    }
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
     case "encounterStarted":

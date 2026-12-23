@@ -23,6 +23,8 @@ export type Piece = {
   readonly only?: true
   readonly one?: { readonly stood: Stood, readonly ms: number, readonly from: number, readonly blinks: number }
 }
+/** A thing drawn in its own units and put in the picture, that a page may take out of it by its name (`data-own`) and put back. */
+export type Own = { readonly own: string, readonly x: number, readonly y: number, readonly k: number, readonly angle: number, readonly flip: boolean, readonly pieces: readonly Piece[] }
 
 export const still = (art: string, box?: Box): Piece => ({ art, box })
 export const moves = (art: string, box: Box | undefined, ...ways: readonly Way[]): Piece => ({ art, box, ways })
@@ -50,7 +52,8 @@ export const alive = (stood: Stood, { ms = LIMBS_MS, from = 0, blinks = BLINK_MS
 export const hangs = (x: number, y: number, ms: number, from = 0, turn = 0, about?: At): Way => ({ ms, from, back: true, ease: 'ease-in-out', steps: [{ x: -x, y: -y, turn: -turn }, { x, y, turn }], ...(about ? { about } : {}) })
 
 /** The pieces laid one over another, still. */
-export const flat = (pieces: readonly Piece[]) => pieces.map(p => p.only ? '' : p.art).join('')
+export const flat = (pieces: readonly (Piece | Own)[]): string => pieces.map(p => 'own' in p ? `<g transform="${putAt(p)}">${flat(p.pieces)}</g>` : p.only ? '' : p.art).join('')
+const putAt = ({ x, y, k, angle, flip }: Own) => `translate(${x} ${y}) rotate(${angle}) scale(${flip ? -k : k} ${k})`
 
 const short = (n: number) => Math.round(n*1000)/1000
 const step = ({ x = 0, y = 0, turn = 0, size = 1, tall = 1, lean = 0, seen }: Step) =>
@@ -75,7 +78,7 @@ const meets = (way: readonly Matrix[]) => way[0]!.every((v,i) => Math.abs(v-way.
  * The pieces as a page lays them, each with its way: `name` sets its moves apart from another drawing's. In the px of the
  * whole drawing, `w` by `h`; who shows it brings it to size.
  */
-export function living(name: string, pieces: readonly Piece[], w: number, h: number): string {
+export function living(name: string, pieces: readonly (Piece | Own)[], w: number, h: number): string {
   let rules = '', n = 0
   const goes = (way: string, ms: number, from: number, more: string) => `animation:${way} ${ms}ms ${more} both;animation-delay:${-from}ms;`
   const figure = ({ stood, ms, from, blinks }: NonNullable<Piece['one']>) => {
@@ -99,17 +102,18 @@ export function living(name: string, pieces: readonly Piece[], w: number, h: num
         return over ? `<div style="${layer}${l.style.replace(/transform-origin:[^;]*;/,'transform-origin:0 0;')}">${picture(l.paint,l.box)}${over}</div>` : picture(l.paint,l.box,l.style)
       }).join('') + '</div>'
   }
-  let out = ''
-  for (const { art, box = [0,0,w,h] as Box, ways = [], one } of pieces) {
+  const lay = (some: readonly (Piece | Own)[]): string => some.map(piece => 'own' in piece ? `<div data-own="${piece.own}" style="${layer}transform:${css(putAt(piece))};transform-origin:0 0">${lay(piece.pieces)}</div>` : laid(piece)).join('')
+  const laid = ({ art, box = [0,0,w,h] as Box, ways = [], one }: Piece): string => {
     let html = (one && figure(one)) ?? picture(art,box)
     for (const { ms, steps, about = [0,0], from = 0, ease = 'linear', once, back } of [...ways].reverse()) {
       const own = `${name}-${n++}`
       rules += rule(own,steps.map(step),i => steps[i]!.at ?? i/(steps.length-1))
       html = `<div style="${layer}transform-origin:${about[0]}px ${about[1]}px;${goes(own,ms,from,`${ease} ${once ? '' : 'infinite'}${back ? ' alternate' : ''}`)}">${html}</div>`
     }
-    out += html
+    return html
   }
-  return `<style>${rules}</style>${out}`
+  const all = lay(pieces)
+  return `<style>${rules}</style>${all}`
 }
 
 /** Every picture a living drawing is made of, by its address. */
