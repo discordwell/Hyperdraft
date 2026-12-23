@@ -39,7 +39,7 @@ import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
 import { partsAfter, receiverOf, velvetOf } from "./park.ts";
-import { landable } from "./payload.ts";
+import { landable, thingInReach } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
 import { spotWorth } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
@@ -130,12 +130,16 @@ const toRise = (es: EncSim, s: LineState): number =>
 /** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of each that gets back up. */
 const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s) + waiting(es).reduce((n, e) => n + e.hp, 0);
 
-/** What a line of these points and this bar takes off the foes, landed on the best one she may land on; `mult`, what the cards still to come add to its multiplier. */
+/** What a line of these points and this bar takes off the foes, landed on the best one she may land on, or on the thing in the row; `mult`, what the cards still to come add to its multiplier. */
 function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead, mult: number): number {
   const line: LineState = { ...s, trickPoints: tricks, plainPoints: plain, bar: { ...bar }, mult: s.mult + mult };
   let best = 0;
   for (const foe of landable(es, s)) best = Math.max(best, landingOf(es, line, foe as EnemyUid as number).takes);
-  return best;
+  const thing = thingInReach(es, s);
+  if (thing === null) return best;
+  // Suet's pot goes over at one landing of all its heat, so a line on its way there is worth its share of that. Read as nothing, no card is worth playing before a pot she can't tip this turn, and the player rides on behind her Block until they have closed in.
+  const way = thing.all === undefined ? 1 : Math.min(1, landingOf(es, line, null).deals / thing.all);
+  return Math.max(best, way * landingOf(es, line, null, thing).takes);
 }
 
 /**

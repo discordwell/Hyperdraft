@@ -24,7 +24,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import type { Words } from "../text/words.ts";
-import { moneyWord, pluralOf, relicWord, wordsOf } from "../text/words.ts";
+import { moneyWord, pluralOf, relicWord, sumSaid, wordsOf } from "../text/words.ts";
 import { drawFrom, rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
@@ -1075,7 +1075,7 @@ export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>
   // The game's own words for its money and its relic (ask beast T4-money-words: its map said "40 gold" of prize money).
   const w = wordsOf(game);
   const things = (prize.oneOf?.of ?? []).filter((t) => everGiven(game, t)).map((t) => thingSaid(t, w));
-  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${Math.min(prize.oneOf.shows, things.length)}: ${orList(things)}`]), ...card]);
+  const says = andList([...((prize.gold ?? 0) > 0 ? [sumSaid(w, prize.gold ?? 0)] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${Math.min(prize.oneOf.shows, things.length)}: ${orList(things)}`]), ...card]);
   return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
 }
 

@@ -1,0 +1,88 @@
+[
+ {
+  "out": "../in/look/usher-tows.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. An exact side view, level, like an engineer's elevation. At the left a very small round one-man boat of an old, cold court: massive, square-edged, black and slate, with one thin pale stepped line round it and one small square window lit warm. A taut steel cable runs from its stern to the right, and on it the boat tows a prize three times as large as itself: the torn-off ram of a warship of the second reference, a blunt block of olive, slate and bone plates on the stump of a beam.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/sentry.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the warship of the second reference, in the same size and the same place, but asleep: its bow shut, its engines cold and black. Under its bow a long straight lance of pale ivory ceramic in three lengths is run out far to the left, as long as half the ship. One hair-thin line of pale light at the root of the lance, nothing else lit.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-2.png"
+  ]
+ },
+ {
+  "out": "../in/look/face-usher.png",
+  "size": "1024x1536",
+  "transparent": false,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A real person, head and shoulders and what the hands do, painted in the same crisp gouache as the ship of the first reference and exactly like the woman and the man of the third and fourth reference, on the same plain dark plum ground, light from the upper left, the whole head well inside the picture. Beautiful, strange and at ease; no costume, no horror. Low Fever, an officer of an ancient, cold court who had a human body made for himself: a very tall, very straight, ageless man with skin of an exact, even, pale platinum colour, silver-white hair drawn back without one strand out of place, and a face so symmetrical that one looks twice. He is warm, and it shows: throat, ears, nose, lips and fingertips glow deep rose from inside through the skin. Eyes half closed with pleasure. A severe pale gold robe, and round it, clutched with both hands, an enormous cheap tartan wool blanket.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/people.png",
+   "../in/look/face-tam.png",
+   "../in/look/face-pim.png"
+  ]
+ },
+ {
+  "out": "../in/look/face-surgeon.png",
+  "size": "1024x1536",
+  "transparent": false,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A real person, head and shoulders and what the hands do, painted in the same crisp gouache as the ship of the first reference and exactly like the woman and the man of the third and fourth reference, on the same plain dark plum ground, light from the upper left, the whole head well inside the picture. Beautiful, strange and at ease; no costume, no horror. A surgeon who fits and takes off arms, a brisk, sure woman of fifty in a plain grey-green coat with the sleeves rolled up, looking up at somebody very large. In one hand she holds a flat open case, and in its dark lining is one clean empty hollow in the shape of a forearm and hand.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/people.png",
+   "../in/look/face-tam.png",
+   "../in/look/face-pim.png"
+  ]
+ },
+ {
+  "out": "../in/look/face-dock-master.png",
+  "size": "1024x1536",
+  "transparent": false,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. A real person, head and shoulders and what the hands do, painted in the same crisp gouache as the ship of the first reference and exactly like the woman and the man of the third and fourth reference, on the same plain dark plum ground, light from the upper left, the whole head well inside the picture. Beautiful, strange and at ease; no costume, no horror. The master of a dock, a heavy, tired, honest man of sixty in a dark work coat, looking up at somebody very large, a flat pale tablet with nothing on it under one arm, the other hand already half held out to shake on it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "key/people.png",
+   "../in/look/face-tam.png",
+   "../in/look/face-pim.png"
+  ]
+ },
+ {
+  "out": "../in/look/crane-broken.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. The crane of the station in the second reference seen from close, of the same pale plum-white metal: its mast on a short piece of the station's spine, the upper arm still standing, the forearm torn at the joint and hanging straight down by two steel cables, its grab open and empty.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/dock.png"
+  ]
+ },
+ {
+  "out": "../in/look/box-knocked.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. The red freight container of the second reference, seen exactly from its long side as it is there, as large as the picture allows, whole and shut. Three dents have been knocked into its long wall from INSIDE, so that they bulge outward towards us, close together near the right end, and through the seam of its door falls one thin line of warm light: somebody is in there.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/containers.png"
+  ]
+ },
+ {
+  "out": "../in/look/hire-tag.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A flat oblong tag of pale steel with rounded corners and a hole at one end, through it a plain loop of thin steel cable; one row of punched dots across it, no letters, no figures.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/dock.png"
+  ]
+ }
+]

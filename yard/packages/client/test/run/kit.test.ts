@@ -53,8 +53,9 @@ describe("the kit on the run bar and the blotter", () => {
     await assets();
     const store = board(3, [CHALK, BOOK], [RAIN]);
     const office = render(store);
-    // The run bar's slots, before the office picture's blotter in the markup.
-    const kit = from(office, 'data-region="kit"').split('data-region="blotter-kit"')[0]!;
+    // The slots hang under his leaf on every page but the office, where the pieces lie on the blotter.
+    const abroad = (s: Store): string => (s.goHub({ at: "map" }), render(s));
+    const kit = from(abroad(store), 'data-region="kit"');
     expect(kit).not.toBe("");
     const slots = [...kit.matchAll(/data-kit-slot="(full|empty)"/g)].map((m) => m[1]);
     expect(slots.slice(0, 4)).toEqual(["full", "full", "empty", "empty"]);
@@ -64,10 +65,10 @@ describe("the kit on the run bar and the blotter", () => {
     // The bare blotter in Act 3's office carries the same pieces.
     expect([...office.matchAll(/data-blotter-piece="([a-z]+)"/g)].map((m) => m[1])).toEqual(["book", "chalk"]);
     // Act 3 with nothing in the kit yet: the four slots, empty.
-    const bare = from(render(board(3, [], [RAIN])), 'data-region="kit"');
+    const bare = from(abroad(board(3, [], [RAIN])), 'data-region="kit"');
     expect(bare.match(/data-kit-slot="empty"/g)?.length).toBe(4);
     // Before the act that keeps a kit: no slots and no pieces on the blotter.
-    const act2 = render(board(2, null, []));
+    const act2 = render(board(2, null, [])) + abroad(board(2, null, []));
     expect(act2).not.toContain('data-region="kit"');
     expect(act2).not.toContain("data-blotter-piece");
   });

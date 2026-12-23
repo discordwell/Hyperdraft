@@ -26,7 +26,7 @@ import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
-import { BREATH, CLOSED_AT, COIN, FILE, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
+import { BOSS, BREATH, CLOSED_AT, COIN, FILE, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
 import { StageClock } from "../../stage/clock.ts";
 import { lossSize } from "../../shared/theme/weight.ts";
 import { stageReach } from "../../stage/reach.ts";
@@ -60,6 +60,15 @@ export const LOSS = { rise: 40, up: 160, stays: 420, goes: 120 } as const;
 
 /** How a fight ends: the case is closed, or he goes down in it. */
 export type Ending = "won" | "lost";
+
+/** How far a boss's entrance is (encounter/BossComes.tsx). */
+export type BossPhase = "dark" | "steps" | "light" | "name" | "table";
+
+/** What has become of a foe's intent as his side takes its turn: he does it, it is done, and his next one comes. */
+export type Deed = "does" | "done" | "next";
+
+/** What lies on the table comes back over this long as his name goes. */
+const TABLE = 160;
 
 /** A symbol's way home: up the side it is on and over the heads (a curve bent toward `by`), full size until it is over its ring, then pressed into it. */
 export type Flight = { readonly from: Point; readonly by: Point; readonly to: Rect; readonly t0: number; readonly t1: number };
@@ -205,6 +214,9 @@ export class EncounterFx {
   private version = 0;
   private looping = false;
   private readonly time: StageClock;
+  /** A boss on his way in as his fight opens; `t0` is his first step, null while others come before him. */
+  private boss: { readonly session: number; readonly uid: number; t0: number | null; lit: boolean } | null = null;
+  private readonly deeds = new Map<number, Deed>();
   /** The fight is ending, and once its case closes: when that began, and the words of its stamp. */
   private ending: { readonly session: number; readonly how: Ending; closes: { readonly t0: number; readonly words: string } | null } | null = null;
   /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
@@ -230,8 +242,10 @@ export class EncounterFx {
     this.store = store;
     this.locate = locate;
     this.time = new StageClock(store.clock, store.timeline);
+    this.awaitBoss();
     store.timeline.subscribe((d) => this.onCue(d));
     store.timeline.onSettle(() => {
+      if (!this.still) this.boss = null;
       dragOf(store).caught(null);
       this.letGo();
     });
@@ -297,9 +311,49 @@ export class EncounterFx {
     return { symbols, fills };
   }
 
+  /** What has become of the intent of foe `uid` in this replay; null while it only stands over him. */
+  deed(uid: number): Deed | null {
+    return this.deeds.get(uid) ?? null;
+  }
+
+  /** His intent is his until his blow lands, or his turn is over where he strikes nobody, and gone until all have struck. */
+  private follow(c: Delivered["cue"]): void {
+    const had = this.deeds.size === 0 ? "" : [...this.deeds].join();
+    if (c.t === "block" && c.block === "enemyAct" && typeof c.actor === "number") this.deeds.set(c.actor, c.edge === "start" ? "does" : "done");
+    else if (c.t === "event" && c.event.e === "hit" && c.within.includes("enemyAct") && typeof c.actor === "number") this.deeds.set(c.actor, "done");
+    else if (c.t === "event" && c.event.e === "intent" && c.event.actor !== null && this.deeds.get(c.event.actor) === "done") this.deeds.set(c.event.actor, "next");
+    if ([...this.deeds].join() !== had) this.bump();
+  }
+
   /** Whether nothing moves (motion off). */
   stands(): boolean {
     return this.still;
+  }
+
+  /** The boss who is coming in, and how far that is (encounter/BossComes.tsx): `dark` until his first step, `steps`, `light` as he walks in, his `name`, and `table` as all the rest comes back. With motion off his name alone. */
+  getBoss = (): BossPhase | null => {
+    const b = this.boss;
+    if (b === null || b.session !== this.store.getSnapshot().session) return null;
+    const t = b.t0 === null ? -1 : this.now() - b.t0;
+    if (this.still) return t >= 0 && t < BOSS.name ? "name" : null;
+    const named = BOSS.light + BOSS.comes + BOSS.name;
+    return t < 0 ? "dark" : t < BOSS.light ? "steps" : t < BOSS.light + BOSS.comes ? "light" : t < named ? "name" : t < named + TABLE ? "table" : null;
+  };
+
+  /** Who he is. */
+  bossUid(): number | null {
+    return this.boss?.uid ?? null;
+  }
+
+  /** Whether the fight now opening has a boss still to come. */
+  private awaitBoss(): void {
+    this.boss = null;
+    for (const { cue } of this.store.timeline.pending()) {
+      if (cue.t !== "event" || cue.event.e !== "arrived" || !cue.within.includes("encounterStart")) continue;
+      if (this.store.game.content.enemies[cue.event.def]?.role !== "boss") continue;
+      this.boss = { session: this.store.getSnapshot().session, uid: cue.event.enemy, t0: null, lit: false };
+      return;
+    }
   }
 
   /** The fight's last blow or stamp has fallen: its interface leaves the table. Null while it goes on. */
@@ -385,6 +439,7 @@ export class EncounterFx {
     this.placing = null;
     this.spending.clear();
     this.resolving.clear();
+    for (const [uid, deed] of this.deeds) if (deed !== "next") this.deeds.delete(uid);
     this.bump();
   }
 
@@ -404,9 +459,16 @@ export class EncounterFx {
         if (hand !== null && it.kind === "card") it.keys[it.keys.length - 1] = { ...it.keys[it.keys.length - 1]!, r: hand };
       }
       for (const [uid, a] of this.arrivals) if (t >= a.t1) this.arrivals.delete(uid);
+      const boss = this.boss;
+      const phase = this.getBoss();
+      if (boss !== null && phase === "light" && !boss.lit) {
+        boss.lit = true;
+        stageReach(this.store).get()?.enters(boss.uid);
+      }
+      if (phase === null && boss?.t0 !== null) this.boss = null;
       this.bump();
       const closing = this.ending?.closes ?? null;
-      if (this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
+      if (this.boss === null && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
         this.looping = false;
         return false;
       }
@@ -418,16 +480,27 @@ export class EncounterFx {
     if (d.replay !== this.replay) {
       this.replay = d.replay;
       this.ending = null;
+      this.deeds.clear();
+      this.awaitBoss();
       // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
       const held = d.view.encounter?.held;
       this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
       this.letGo();
     }
     const c = d.cue;
+    if (!d.snap) this.follow(c);
     if (c.t !== "event" && c.t !== "mark") return;
     if (c.t === "event") this.remember(c.event);
     if (c.t === "event" && (c.event.e === "stepWorked" || c.event.e === "beatOpened")) this.placing = null;
-    if (d.snap) return;
+    if (d.snap) {
+      this.boss = null;
+      return;
+    }
+    if (this.boss !== null && c.t === "event" && c.event.e === "arrived" && c.event.enemy === this.boss.uid) {
+      this.boss.t0 = this.time.of(d).t;
+      this.loop();
+      this.bump();
+    }
     const ends = this.ends(d);
     if (ends !== null && this.getEnding() === null) this.ending = { session: this.store.getSnapshot().session, how: ends, closes: null };
     const req = runEventCue(encounterCues, d) ?? runMarkCue(encounterMarkCues, d);
@@ -645,6 +718,12 @@ export class EncounterFx {
         const out = (req.blocked ? 1 : -1) * chest.side * (chest.w * 0.35 + size * 0.45);
         const row = req.nth === 0 ? { x: 0, y: 0 } : { x: -chest.side * 0.75 * size * (req.nth % 3), y: -0.8 * size * Math.floor(req.nth / 3) };
         const at = { x: Math.min(this.page.w - size, Math.max(size, chest.x + out + row.x)), y: Math.max(size, chest.y + row.y) };
+        // Never over what another of them is about to do: under it.
+        const wide = 0.3 * size * String(req.n).length;
+        for (const e of this.enc?.enemies ?? []) {
+          const says = e.uid === who ? null : this.locate(`[data-intent-of="${e.uid}"]`);
+          if (says !== null && at.x + wide > says.x && at.x - wide < says.x + says.w && at.y - LOSS.rise + size / 2 > says.y && at.y - LOSS.rise - size / 2 < says.y + says.h) at.y = says.y + says.h + LOSS.rise + size / 2 + 4;
+        }
         this.items.push({ kind: "loss", id: this.id("loss"), n: req.n, size, blocked: req.blocked, his, at, from: t0, until: t0 + LOSS.up + LOSS.stays + LOSS.goes });
         return;
       }
