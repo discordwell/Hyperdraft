@@ -8,11 +8,12 @@ import { Bits, burst, wool } from '../../magic/bits';
 import { clockOf, isLast } from '../../magic/clock';
 import { flares, gives, jolts, weigh } from '../../magic/felt';
 import type { Hit } from '../../magic/strikes';
+import type { Who } from '../../types';
 import { doesOf, motion, strikeOf, type Mark } from './blows';
 import { INK } from './cloth/dye';
 import { useComings } from './comings';
 import { blaze, rip } from './fire';
-import { SPELL, cuts, flings } from './flights';
+import { SPELL, cuts, flings, sewn } from './flights';
 import { coloursOf, unravel } from './threads';
 
 export type { Hit };
@@ -77,7 +78,7 @@ const AT_ONCE = { wind: 0, lands: 0, felt: 0 };
 export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: number } }[] }) {
   const { table, el, card, board } = usePlay<MagicBoard>();
   const { beat, beatMs, step, lookingBack } = table, own = useRef<HTMLDivElement>(null), sheet = useRef<HTMLCanvasElement>(null), [drawn, setDrawn] = useState<Drawn[]>([]), count = useRef(0);
-  const before = useRef<{ stack: MagicBoard['stack']; places: Map<string, { x: number; y: number; w: number; h: number }>; cards: Map<string, HTMLElement> } | null>(null);
+  const before = useRef<{ stack: MagicBoard['stack']; lives: Record<Who, number>; places: Map<string, { x: number; y: number; w: number; h: number }>; cards: Map<string, HTMLElement> } | null>(null);
   const bits = useRef<Bits | null>(null), there = useRef({ at: 0, from: null as number | null }); // when the last spell is where it goes; one that sweeps the cloth goes over it from there
   const stands0 = useRef<string[]>([]), flown = useRef<{ card: HTMLElement; to: { x: number; y: number }; pile: DOMRect | undefined; cut: HTMLElement | null; at: number } | null>(null);
   useEffect(() => {
@@ -148,9 +149,11 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
     const was = before.current, top = was?.stack[0], table = own.current?.parentElement, home = own.current?.getBoundingClientRect();
     flown.current = null;
     if (step?.kind !== 'resolve' || !was || !top || !table || !home || lookingBack) return;
-    const { does, n } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? null, much = Number(n) || 2, { wind, lands, felt } = still() ? AT_ONCE : SPELL, now = performance.now();
+    // One that names nobody ("each opponent loses 2 life") is for whom it took life from.
+    const takes = top.targets.length ? [] : (['foe', 'you'] as const).filter((who) => board[who].life < was.lives[who]).map((who) => board[who].id), whom = takes.length ? takes : top.targets;
+    const { does, n } = doesOf(top, top.card ? card(top.card) : undefined), mark = SPELLS[does] ?? (takes.length ? 'drain' : null), much = Number(n) || 2, { wind, lands, felt } = still() ? AT_ONCE : SPELL, now = performance.now();
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6, all = table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates');
-    const falls = mark ? top.targets.flatMap((t) => { const at = box(t) ?? was.places.get(t); return !at ? [] : t === board.you.id || t === board.foe.id ? [{ t, x: at.x, y: at.y + at.h * 0.14 /* under the number */, w: at.w * 0.8, h: at.h * 0.4, life: true }] : [{ t, ...at, life: false }]; }) : [];
+    const falls = mark ? whom.flatMap((t) => { const is = box(t) ?? was.places.get(t); return !is ? [] : t === board.you.id || t === board.foe.id ? [{ t, x: is.x, y: is.y + is.h * 0.14 /* under the number */, w: is.w * 0.8, h: is.h * 0.4, life: true }] : [{ t, ...is, life: false }]; }) : [];
     const stand = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].creatures, ...board[who].others])), fell = top.targets.length ? [] : stands0.current.filter((id) => !stand.has(id));
     const from = was.cards.get(top.id), pile = top.kind === 'spell' ? el(`zone:${top.by}.graveyard`)?.getBoundingClientRect() : undefined;
 
@@ -167,16 +170,18 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       return;
     }
     if (!falls.length) return;
-    const burn = does === 'burn', hard = burn || does === 'kill' || does === 'counter', first = falls[0], quick = hard ? lands : 0; // what helps, and what goes home, needs no blow
+    const burn = does === 'burn', hard = burn || does === 'kill' || does === 'counter' || takes.length > 0, first = falls[0], quick = hard ? lands : 0; // what helps, and what goes home, needs no blow
     // What a creature of theirs or yours does by itself comes out of it.
     const comes = !from && top.card ? was.places.get(top.card) ?? null : null;
     if (from && hard) flown.current = { card: from, to: { x: first.x + home.left, y: first.y + home.top }, pile, cut: does === 'counter' ? was.cards.get(first.t) ?? null : null, at: now };
     if (hard) say('swing', { after: Math.max(0, wind - 20) / 1000 });
-    say(burn ? 'burn' : does === 'grow' ? 'grow' : does === 'back' ? 'pull' : does === 'kill' ? 'slay' : 'snip', { pan: pan(first.x), after: Math.max(0, quick - (does === 'counter' ? 80 : 0)) / 1000, gain: burn ? Math.min(3, much * 0.6 - 1.5) : 0 });
+    say(burn ? 'burn' : does === 'grow' ? 'grow' : does === 'back' ? 'pull' : does === 'kill' || takes.length ? 'slay' : 'snip', { pan: pan(first.x), after: Math.max(0, quick - (does === 'counter' ? 80 : 0)) / 1000, gain: burn ? Math.min(3, much * 0.6 - 1.5) : 0 });
     there.current = { at: now + (hard ? felt : 60), from: null };
     const marks = falls.map(({ t, x, y, w, h, life }) => ({ w, h, life, mark: mark!, x, y, dx: comes && burn ? comes.x - x : 0, dy: comes && burn ? comes.y - y : 0, n: burn && card(t) ? Number(n) || null : null, size: burn ? 1 + Math.min(0.5, much * 0.08) : 1.1, late: quick, flew: comes && burn ? lands - wind : 0 }));
     draw(marks);
     if (still()) return;
+    // The thread it draws across the cloth, in its own colours: one sees who did it.
+    if (comes && !burn) bits.current?.add(marks.map((one, i) => sewn(comes.x, comes.y, { dx: one.x - comes.x, dy: one.y - comes.y, high: 40 + i * 22 }, Math.max(140, quick), coloursOf(el(`thing:${top.card}`)?.querySelector<HTMLCanvasElement>('.ty-on'))[0] ?? '#dcb25c', 6)));
     if (burn) for (const one of marks) burns(one, one.h * (0.94 + Math.min(0.3, much * 0.04)), one.w * 0.42, one.life && home.width < 700 ? 330 : undefined /* there it stands before the number */);
     for (const { t, x, y } of falls) {
       const struck = el(`thing:${t}`), body = struck?.querySelector<HTMLElement>('.ty-lift, .ty-pole'), at = was.places.get(top.id) ?? comes, blown = at && Math.hypot(x - at.x, y - at.y) > 90 ? { dx: x - at.x, dy: y - at.y } : { dx: 0.2, dy: 1 };
@@ -197,7 +202,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
   }, [step?.n]);
   useEffect(() => {
     const stack = step?.board.stack ?? [], ids = [...stands.map((s) => s.id), ...stack.map((i) => i.id)];
-    before.current = { stack, places: new Map(ids.flatMap((id) => { const at = box(id); return at ? [[id, at] as const] : []; })), cards: new Map(stack.flatMap(({ id }) => { const lies = el(`thing:${id}`); return lies ? [[id, lies] as const] : []; })) };
+    before.current = { stack, lives: { you: step?.board.you.life ?? 0, foe: step?.board.foe.life ?? 0 }, places: new Map(ids.flatMap((id) => { const at = box(id); return at ? [[id, at] as const] : []; })), cards: new Map(stack.flatMap(({ id }) => { const lies = el(`thing:${id}`); return lies ? [[id, lies] as const] : []; })) };
     stands0.current = stands.map((s) => s.id);
   });
 

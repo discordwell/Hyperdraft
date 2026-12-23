@@ -11,9 +11,9 @@
 .t-table[data-game=clankers] .t-read[data-up] .t-read-words { padding-top: 24px; border-radius: 0 0 4px 4px; }
 .t-table[data-game=clankers] .t-read[data-up] .t-read-words::before { content: ''; position: absolute; inset: 0 0 auto; height: 13px; background: linear-gradient(rgb(255 255 255 / .35), transparent 30%, rgb(0 0 0 / .25)), repeating-linear-gradient(118deg, #1d1a1c 0 14px, #f3bb2f 14px 28px); box-shadow: 0 2px 0 #161c1f; }
 .t-table[data-game=clankers] .t-read-name { font: 800 23px/1.05 var(--t-display); color: #ffd35c; }
-.t-table[data-game=clankers] .t-read-line { margin-top: -3px; font-size: 15px; opacity: .85; }
+.t-table[data-game=clankers] .t-read-line { margin-top: -3px; font-size: 16px; opacity: .85; }
 .t-table[data-game=clankers] .t-read-why { color: #ffb39b; }
-.t-table[data-game=clankers] .t-read-terms { font-size: 15.5px; opacity: .92; } .t-table[data-game=clankers] .t-read-terms dt { color: #ffd35c; }
+.t-table[data-game=clankers] .t-read-terms { font-size: 16px; opacity: .92; } .t-table[data-game=clankers] .t-read-terms dt { color: #ffd35c; }
 
 .t-table[data-game=clankers] .t-read .clk-sheet { aspect-ratio: auto; height: 90cqw; height: auto; }
 .t-table[data-game=clankers] .t-read .clk-sheet-in { height: 92cqw; overflow: visible; border: 0; background: none; filter: drop-shadow(0 7px 7px rgb(40 26 20 / .4)); }
@@ -28,4 +28,4 @@
 .t-table[data-game=clankers] .t-read .clk-layers li { grid-template-columns: 1fr auto auto 38px; gap: 5px; padding: 2px 6px 2px 8px; border: 0; border-radius: 3px; background: rgb(0 0 0 / .2); font: 600 16.5px/1.05 var(--t-display); }
 .t-table[data-game=clankers] .t-read .clk-layers li:first-child { background: rgb(255 211 92 / .2); }
 .t-table[data-game=clankers] .t-read .clk-layers .clk-sign { font-size: 12.5px; }
-.t-table[data-game=clankers] .t-read .clk-layers small { font-size: 14px; }
+.t-table[data-game=clankers] .t-read .clk-layers small { font-size: 16px; }

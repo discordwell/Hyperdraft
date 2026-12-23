@@ -11,6 +11,7 @@ import { BREEDS } from './Signs';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
 import './cats.css';
+import './read.css';
 import './lesson.css';
 
 const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'your couch', house: 'the house', next: 'the last trick' };
@@ -42,6 +43,7 @@ export default defineGame<CatsBoard>({
   fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,700;0,800;1,700;1,800&family=Alegreya+Sans:ital,wght@0,500;0,700;0,800;1,500&display=swap',
   Board,
   Face,
+  says: () => [],
   about: (card: CatCard, id, board) => {
     if (card.kind !== 'cat') return { text: card.text, flavour: card.flavor };
     const now = madeOf(id, board);
