@@ -98,7 +98,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}) });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}) });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
     partDid(es, "shrine_nose", nose);
