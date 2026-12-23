@@ -191,6 +191,8 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }
 .m-top { flex: none; height: calc(104 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(40 * var(--u)); }
 .m-offer .m-deal, .m-offer .m-things { flex: 1; }
+/* Never a scroller: a card that did not fit was cut off by it unseen, by the player and by the checks, which take a scroller at its word. */
+.m-offer .m-deal { overflow: visible; }
 .m-foot { display: flex; justify-content: center; min-height: calc(62 * var(--u)); }
 .m-paid { display: flex; align-items: center; gap: calc(32 * var(--u)); font-size: max(16px, calc(28 * var(--u))); white-space: nowrap; }
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
