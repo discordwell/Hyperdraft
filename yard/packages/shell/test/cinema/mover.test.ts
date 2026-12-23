@@ -115,4 +115,28 @@ describe("a figure the shell carries", () => {
     x = 0.5;
     expect(moves.animate(0, 0, 0, null, 0.5)).toEqual([0.5, 0]);
   });
+
+  // Regression (2026-12-23): where a page stood still for the whole of a move, the way home from it was divided by the
+  // none left of the one before, and the figure was drawn nowhere until it was over.
+  it("stands in its place after a move that began and ended between two frames", () => {
+    const m = mount(FOES, { env: { plays: goes } });
+    const moves = mover(hopper());
+    const draw = () => {
+      const d = m.driver.director, r = heroOf(m), act = d.actAt(r, m.now()), away = d.awayAt(r, m.now());
+      return { act, away, at: moves.animate(m.now() / 1000, 0, 0, act, away) };
+    };
+    // One is seen to begin, and is over and home by the next frame.
+    m.play(play(["e2"]));
+    while (draw().act === null) m.run(8, 8);
+    while (m.replayer.busy() || m.driver.director.moving(m.now())) m.run(8, 8);
+    expect(draw()).toMatchObject({ act: null, away: 0, at: [0, 0] });
+    // The next is not seen at all: the frame after it finds the figure on its way home.
+    m.play(play(["e1"]));
+    const missed = () => ({ act: m.driver.director.actAt(heroOf(m), m.now()), away: m.driver.director.awayAt(heroOf(m), m.now()) });
+    while (missed().act === null) m.run(8, 8);
+    while (missed().act !== null) m.run(8, 8);
+    const seen = draw();
+    expect(seen.away).toBeGreaterThan(0);
+    expect(seen.at.map((x) => x + 0)).toEqual([0, 0]);
+  });
 });

@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hover, TipWords } from "../src/ui/Tip.tsx";
-import { TIP_HOVER_MS, tips } from "../src/ui/Tip.tsx";
+import { TIP_HOVER_MS, moreUnder, tips } from "../src/ui/Tip.tsx";
 
 const el = () => ({ isConnected: true, getAttribute: () => null, matches: () => false }) as unknown as HTMLElement;
 
@@ -132,6 +132,25 @@ describe("a tooltip and a page that changes under a still mouse", () => {
     // Moving on inside it does not open it again once a press closed it.
     tips.clear();
     move();
+    wait();
+    expect(open()).toBeNull();
+  });
+
+  // Regression (2026-12-23): the pointer went to the place of a card that stood aside, the card came up under it, and its
+  // words stayed shut until the mouse moved again.
+  it("opens what comes up under the mouse in answer to its move, after the hover's wait and with no further move", () => {
+    const [aside, card] = [anchor("Set a Prop"), anchor("Cave-In")];
+    tips.hover(aside);
+    move();
+    tips.unhover(aside.id);
+    tips.hover(card);
+    tips.cameUp();
+    expect(open()).toBeNull();
+    wait();
+    expect(open()).toBe("Cave-In");
+    // With nothing newly entered there is nothing to open.
+    tips.clear();
+    tips.cameUp();
     wait();
     expect(open()).toBeNull();
   });
@@ -333,5 +352,13 @@ describe("a tooltip whose anchor leaves the page", () => {
     move();
     wait();
     expect(open()).toBeNull();
+  });
+});
+
+// Regression (2026-12-23, a phone's first act by finger): a long foe's words ended at the window's foot on a whole line.
+describe("a held explanation taller than its window", () => {
+  it("has more under its foot until it is scrolled to its end, and none where all of it shows", () => {
+    const at = (scrollTop: number, scrollHeight = 537) => moreUnder({ scrollHeight, scrollTop, clientHeight: 370 });
+    expect([at(0), at(120), at(167), at(166.4), at(0, 370)]).toEqual([true, true, false, false, false]);
   });
 });
