@@ -239,6 +239,19 @@ test("where a shot comes to an open rib, a container is said to stop it: until o
   expect(line(at(20), rules, null)).toBe(null);
 });
 
+test("that a dark city makes their blows larger is said once, by a ship that strikes, and it is what the rules do", async () => {
+  vi.resetModules();
+  const { line, learnt } = await import("../client/fight/teach.ts");
+  for (const what of ["cover", "cover2", "cover3"]) learnt(what);
+  const at = (lights: number, more: object = {}): State => board({ hand: ["palm"], foes: ["picket"], lights, turn: 2, ...more }), said = (s: State) => line(s as unknown as Fight, rules, null), blow = (s: State): number => (step(K, s, "end").state.foes[0]?.acts[0]?.n ?? 0);
+  expect(said(at(31))).toBe(null);
+  expect(said(at(30))).toEqual({ what: "harder", at: "f1", text: "The darker the city, the harder they strike: every blow is 1 larger now." });
+  expect(said(at(18))?.text).toContain("2 larger");
+  expect([blow(at(30)) - blow(at(31)), blow(at(18)) - blow(at(31))]).toEqual([1, 2]);
+  learnt("harder");
+  expect(said(at(30))).toBe(null);
+});
+
 test("an open wound is said to bleed on until a hand holds it: until one has, again when she has lost blood", async () => {
   // Nothing has been said yet.
   vi.resetModules();
