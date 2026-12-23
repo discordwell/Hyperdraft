@@ -36,5 +36,7 @@ export function bell(g, x, y, z, r, { long = r * 2.2, skin = INK.her, inner = IN
   hue(g, skin, KIND.bare, 0.5).spun(x, y, z, [[r * 0.94, 0], [r, 0.4], [r, 1.6], [r * 0.93, 1.8], [r * 0.80, long * 0.42], [r * 0.50, long * 0.80], [r * 0.46, long * 0.82], [r * 0.62, long * 0.86], [r * 0.62, long * 1.12], [0, long * 1.14]], 20)
   hue(g, inner, KIND.throat).spun(x, y, z, [[0, long * 0.74], [r * 0.40, long * 0.72], [r * 0.74, long * 0.36], [r * 0.94, 0]], 20)
 }
+/** what a torpedo or a mine lies on: two bars that are pushed out over the floor of the bay, their outer end at 0 */
+export const rail = (g, c, dark) => { for (const e of [-1, 1]) hue(g, c).box(e * 5.2, 0, -17, 2.2, 1.8, 34, { bev: 0.3 }); for (const z of [-30, -20, -10]) hue(g, dark).box(0, 0, z, 9, 1.1, 2.4, { bev: 0.2 }) }
 /** one shape; edge: how much wider than they are written the edges of its slabs are, for they are drawn as lines of light */
 export function bake(f, near = 13, edge = 2.2) { const g = new Shape(), slab = g.prism; g.prism = function (o, y0, y1, q = {}) { return slab.call(this, o, y0, y1, { edge: {}, ...q, bev: (q.bev ?? 0.5) * edge }) }; f(g); let low = 1e9; for (let i = 1; i < g.p.length; i += 3) low = Math.min(low, g.p[i]); g.p = g.p.map((v, i) => (i % 3 === 1 ? v - low : v) / near); const b = g.bake({ maxEdge: 0, ao: false }); b.scale(near, near, near); b.translate(0, low, 0); b.computeBoundingSphere(); return b }

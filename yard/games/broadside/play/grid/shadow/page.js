@@ -71,7 +71,6 @@ function pulls(t, m) {
 function ice(t, rubble, me) {
   const { low } = t.scene; t.scene.mass(t.seen.mass?.at ?? null); if (t.seen.mass) pulls(t, t.seen.mass)
   t.scene.heaps(...rubble) // blocks of ice and rock, on these cells and nowhere else: ../pieces/ridges.js
-  t.scene.opens(me.wake, me.shadow.filter((c) => !has(me.cells, c))) // her wake is the lane she leaves in the ice: the ice draws it, ../her/ring.js
   pane(t, me, EDGE, HERPANE, 1)
 }
 /** Where a great ship can be in the next two turns, as one pane that starts before its bow and widens (the lead, 2026-12-23: "the picture of the game"). Full where it goes for certain with End turn, faint where a swing decides it; a swing that is ordered leaves
@@ -190,7 +189,8 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
   const at = sc.flat(c.at), to = sc.flat([c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]), dir = holds === 'home' ? [to, at] : [at, to]
   if (holds !== 'gun') { sc.high.line(dir, 3, tone, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, sc.UP + 0.5) }
   const stuck = c.out && !c.next, early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
-  t.tag(at, sc.UP + 6, `<i>${short(id)}${stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `chip ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}${tone === THEIRS ? ' his' : ''}`).style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8')
+  const tag = t.tag(at, sc.UP + 6, `<i>${short(id)}${stuck ? '<em>way blocked</em>' : early ? '<em>lost before it fires</em>' : ''}</i>${holds === 'gun' && c.n ? `<b>${c.n}</b>` : ''}`, `chip ${holds}${shot ? ' struck' : ''}${shot?.lost ? ' gone' : ''}${tone === THEIRS ? ' his' : ''}`), late = sc.until(tone === THEIRS ? 'him' : 'me', c.bay); tag.style.setProperty('--tone', cards[id]?.tone ?? '#3f6fa8')
+  if (late) tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: late * 1000, fill: 'backwards' }) // the thing itself is seen going in, and then its name
 }
 /** Which of her bays is hit in the turn after this one, as things stand: the rows at the left say the side and no more (a stranger, 2026-12-23). Dashed and pale beside what is hit now. */
 function soon(t, me, turn) {
