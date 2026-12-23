@@ -7,11 +7,12 @@ import type { Laid } from "./bench.tsx";
 import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { TrainBar } from "./chart.tsx";
 import { PriceTag } from "./kit.tsx";
-import type { Head } from "./near.ts";
+import type { Laying } from "./near.ts";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ZONE, pageObs } from "./shape.tsx";
 import type { Given } from "./stop.tsx";
 import { HIS_BILL, givenLaid } from "./stop.tsx";
+import { useWayOn } from "./way.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 
@@ -53,14 +54,14 @@ export function openAt(m: Model): "out" | "sale" | null {
 /** The kinds of her whole deck, laid out for one to go. */
 const wholeDeck = (o: LtObs): readonly (readonly number[])[] => kindsOf(o, o.inner.run.deck.map((c) => c.uid as unknown as number));
 
-/** Her deck as it lies over the shop, or over the page of a stop that takes cards out of it: how many kinds, and the head over them; null: it is shut. */
-export function outOver(m: Model): { readonly n: number; readonly head: Head } | null {
+/** Her deck as it lies over the shop, or over the page of a stop that takes cards out of it; null: it is shut. */
+export function outOver(m: Model): Laying | null {
   const o = pageObs(m);
   if (o === null) return null;
-  if (o.inner.screen.view === "study") return takesOut(m) ? { n: wholeDeck(o).length, head: { title: takesHead(o.inner.screen.left), price: false } } : null;
+  if (o.inner.screen.view === "study") return takesOut(m) ? { n: wholeDeck(o).length, by: { lever: true }, head: { title: takesHead(o.inner.screen.left), price: false } } : null;
   const open = openAt(m);
   if (open === null) return null;
-  return open === "out" ? { n: wholeDeck(o).length, head: { title: REMOVE_WORDS.ask, price: true } } : { n: givenLaid(o, sellsOf(m)).length, head: { title: "Sell a card", price: false, under: SELL_UNDER } };
+  return open === "out" ? { n: wholeDeck(o).length, by: {}, head: { title: REMOVE_WORDS.ask, price: true } } : { n: givenLaid(o, sellsOf(m)).length, by: { feet: true }, head: { title: "Sell a card", price: false, under: SELL_UNDER } };
 }
 
 /** Over the cards of a stop that takes some out. */
@@ -122,13 +123,14 @@ export const takesOut = (m: Model): boolean => {
 export function TakenOut(props: Props) {
   const m = props.model;
   const o = pageObs(m);
+  const { lever, leaves } = useWayOn(m, props.box);
   if (o === null || o.inner.screen.view !== "study") return null;
   const { left } = o.inner.screen;
   const keys = outs(m);
-  const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
   return (
     <>
-      <Bench model={m} box={props.box} what="shop" zone={ZONE.remove} title={takesHead(left)} things={outLaid(o, (uid) => keys.get(uid) ?? null, null)} back={{ word: "DONE", tip: { title: "Done", line: "Keep the rest, and roll on." }, key: done, onward: true }} />
+      <Bench model={m} box={props.box} what="shop" zone={ZONE.remove} title={takesHead(left)} things={outLaid(o, (uid) => keys.get(uid) ?? null, null)} lever leaves={leaves} back={null} />
+      {lever}
       <TrainBar model={m} send={props.send} />
     </>
   );

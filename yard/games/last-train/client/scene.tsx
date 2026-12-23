@@ -329,7 +329,7 @@ export function nearScene(m: Model, box: DesignBox): StageScene | null {
   const run = trainNow(o);
   const hi = box.size.w + (box.bleed?.right ?? 0) - STRIP.edge;
   const laid = outOver(m) ?? workOver(o);
-  const on = (laid === null ? null : overCards(box, laid.n, "shop", laid.head, aspectOf(ART.engine))) ?? { rail: near.rail, x: near.train.x, w: near.train.engine };
+  const on = (laid === null ? null : overCards(box, laid.n, "shop", laid.by, laid.head, aspectOf(ART.engine))) ?? { rail: near.rail, x: near.train.x, w: near.train.engine };
   const engine = Math.min(on.w, (hi - on.x) / trainUnits(run.cars).units);
   const at = { cars: run.cars, rail: on.rail, engine, x: on.x };
   const scene = runningScene(box, "run", actOf(o), at);

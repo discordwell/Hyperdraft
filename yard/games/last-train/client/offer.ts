@@ -9,10 +9,7 @@
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
-import type { LeverPlace } from "./layout.tsx";
-import { LEVER, leverPlace } from "./layout.tsx";
-import { FLATCAR } from "./near.ts";
-import { phoneLeverPlace } from "./phone/fight.tsx";
+import { FLATCAR, leverAt } from "./near.ts";
 import { wrap } from "./phone/rect.tsx";
 
 /** What lies on the car: so many tickets, or fittings with what each says. */
@@ -91,7 +88,6 @@ export type OfferLay = {
   /** Where what is lettered on the car's side stands: its middle, or its left end; null where the plates leave it no room. */
   readonly side: { readonly x: number; readonly y: number; readonly px: number; readonly from: "middle" | "left" } | null;
   readonly healed: { readonly x: number; readonly y: number; readonly h: number; readonly px: number };
-  readonly lever: LeverPlace;
   /** How far his car drops back while the way on is pointed at. */
   readonly back: number;
 };
@@ -119,16 +115,15 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies): OfferLay {
   const d = DRAWN[phone ? "phone" : "desk"];
   const { w: W, h: H } = box.size;
   const s = H / d.h;
-  const lever = phone ? phoneLeverPlace(box.size) : leverPlace(box.size);
   // The row ends before the lever, and stands where it was drawn as far as that lets it.
-  const end = lever.hub.x - LEVER.left * lever.k - d.clear * s;
+  const end = leverAt(box).r.x - d.clear * s;
   const row = (n: number, w: number, gap: number, x: number) => {
     const wide = Math.min(w * s, (end - d.edge - (n - 1) * gap * s) / n);
     const all = n * wide + (n - 1) * gap * s;
     const from = Math.max(d.edge, Math.min((x * W) / d.w, end - all));
     return { wide, all, from, at: (i: number): number => from + i * (wide + gap * s) };
   };
-  const base = { phone, s, lever, back: (phone ? 34 : 90) * s, healed: { x: d.healed.x * s, y: rail + d.healed.y * s, h: d.healed.h * Math.max(s, phone ? 0.9 : 0.7), px: d.healed.px * Math.max(s, phone ? 0.9 : 0.7) } };
+  const base = { phone, s, back: (phone ? 34 : 90) * s, healed: { x: d.healed.x * s, y: rail + d.healed.y * s, h: d.healed.h * Math.max(s, phone ? 0.9 : 0.7), px: d.healed.px * Math.max(s, phone ? 0.9 : 0.7) } };
   const carAt = (middle: number, deck: number, long: number): Rect => ({ x: middle - long / 2, y: deck - long * FLATCAR.planks, w: long, h: long / FLATCAR.aspect });
   if ("tickets" in lies) {
     const n = Math.max(1, lies.tickets);

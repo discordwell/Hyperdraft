@@ -65,8 +65,8 @@ export type NotchFace = {
   readonly hotkey: string;
 };
 
-/** The way on from where she stands: the one face, its two words, and what of the page it leaves (page.ts `data-move-on`). */
-export type WayOn = { readonly key: ActionKey | null; readonly words: readonly [string, string]; readonly title: string; readonly line: string; readonly leaves: string };
+/** The way on from where she stands: the one face, its one or two words, and what of the page it leaves (page.ts `data-move-on`). */
+export type WayOn = { readonly key: ActionKey | null; readonly words: readonly string[]; readonly title: string; readonly line: string; readonly leaves: string };
 const FREE = { energy: 0, cinders: 0, why: null, burns: 0 } as const;
 
 // ---- the shapes --------------------------------------------------------------------------------------------------------
@@ -408,10 +408,10 @@ const Hurry = () => (
   </g>
 );
 
-/** What is written on the one face, in units: 34 tall, each word squeezed or stretched to its place. */
-const WayWords = (props: { readonly words: readonly [string, string] }) =>
-  props.words.map((word, i) => (
-    <Name key={word} x={[-80, -91][i]!} y={[-117, -84][i]!} size={34} w={word.length * 34 * 0.47}>
+/** What is written on the one face, in units: two words 34 tall, one 52, each squeezed or stretched to its place. */
+const WayWords = (props: { readonly words: readonly string[] }) =>
+  props.words.map((word, i, { length }) => (
+    <Name key={word} x={length === 1 ? -88 : [-80, -91][i]!} y={length === 1 ? -92 : [-117, -84][i]!} size={length === 1 ? 52 : 34} w={word.length * (length === 1 ? 52 : 34) * 0.47}>
       {word}
     </Name>
   ));
@@ -539,6 +539,8 @@ export type LeverProps = {
   readonly onLost?: () => void;
   /** A card of the hand is held: the lever stands over the places marked for it, which reach under its rim. */
   readonly over?: boolean;
+  /** How the whole of it comes and goes on a page of its own (way.tsx). */
+  readonly style?: CSSProperties;
   /** The turn is not hers: nothing is asked of the lever, so no notch of it is lit. */
   readonly rest?: boolean;
 };
@@ -547,6 +549,9 @@ export type LeverProps = {
 const PULL_SEEN = 520;
 /** How far over the arm of the last lever drawn stands, and how many levers are on the page: the page that comes has the same one. */
 let stood = 0, drawn = 0;
+
+/** Whether a lever stands on the page: the one a page that comes now has is then the same. */
+export const leverStands = (): boolean => drawn > 0;
 
 export function Lever(props: LeverProps) {
   const { at: place, phone, pulled } = props;
@@ -713,10 +718,17 @@ export function Lever(props: LeverProps) {
     props.onRest(n, true);
     if (!by.barred) sayTouch("lift", { kind: "control", id: LEVER_HEARD.tooth });
   };
-  /** The way on is pulled: the arm goes over, and falls home on the page that comes (going.ts `leave` for the one that goes). */
+  /** The way on is pulled: the arm goes over, and falls home on the page that comes (going.ts `leave` for the one that goes). Till then it stays the one rested on, though it takes no pointer and hears the mouse leave: what she leaves stays dim. */
+  const goes = useRef(false);
+  const restsOn = (n: Stop, on: boolean): void => void (goes.current || props.onRest(n, on));
   const goesOver = (): void => {
     const a = angle.current;
-    play((a >= TAKES.end - 1 ? PULLED : PULL).on.map(([t, to, ease], i) => (i === 0 ? [t, a] : [t, to, ease])), "on", fallsHome);
+    goes.current = true;
+    play((a >= TAKES.end - 1 ? PULLED : PULL).on.map(([t, to, ease], i) => (i === 0 ? [t, a] : [t, to, ease])), "on", () => {
+      goes.current = false;
+      props.onRest("on", false);
+      fallsHome();
+    });
   };
   /** The hand lets go: `pulls` false where the pointer was taken from it, which pulls nothing. */
   const letGo = (e: PointerEvent, pulls: boolean): void => {
@@ -727,8 +739,8 @@ export function Lever(props: LeverProps) {
     setStopped((was) => (was === null ? null : { ...was, held: false }));
     // The notch under the hand is not one it has come to rest on.
     press.current.at = pressed.current.at = { x: e.clientX, y: e.clientY };
-    if (by.notch !== null) props.onRest(by.notch, false);
     const key = pulls && by.notch !== null ? notches[by.notch].key : null;
+    if (by.notch !== null && !(one && key !== null)) props.onRest(by.notch, false);
     if (key !== null) {
       if (one) goesOver();
       store.send({ kind: "act", key });
@@ -754,7 +766,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} data-rest={rests && props.rest === true ? "" : undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} data-rest={rests && props.rest === true ? "" : undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})`, ...props.style }}>
       <style>{CSS}</style>
       {svg(
         <>
@@ -781,7 +793,7 @@ export function Lever(props: LeverProps) {
       <span aria-hidden="true" data-lever-takes="" data-action-key={pulled === null ? undefined : store.lastStep()?.key} style={over(HIT.casting, place)} />
       <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held || one ? {} : tip)} onPointerDown={(e) => (phone || one ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {stops.map((n) => (
-        <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />
+        <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={restsOn} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />
       ))}
       {svg(
         <>

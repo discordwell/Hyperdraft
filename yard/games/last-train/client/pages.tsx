@@ -31,7 +31,8 @@ import type { StoryPicture } from "./scenes.tsx";
 import { WholeScene } from "./scenes.tsx";
 import { opensOn, whenHere } from "./arrive.ts";
 import { Front, filesIn, painted } from "./staged.tsx";
-import { collecting, stopOf, stopPicture } from "./stop.tsx";
+import { collecting, stopPicture } from "./stop.tsx";
+import { stopOf } from "./stopnow.ts";
 import { phoneDrawerFace } from "./phone/pages.tsx";
 
 type Props = ViewProps<Shape>;

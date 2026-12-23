@@ -12,12 +12,12 @@ import type { Model, Shape } from "../shape.tsx";
 import type { PageKind } from "../../../../packages/shell/src/game.ts";
 import { stageScene } from "../scene.tsx";
 import { FIG, atStation, pageObs } from "../shape.tsx";
-import { stationLay, shopLay } from "../near.ts";
+import { leverAt, stationLay, shopLay } from "../near.ts";
 import { PHONES, attr, boxAt, drawnAt, redraw, tagsWith } from "./page-at.tsx";
 import { route } from "../pages.tsx";
 import { hand } from "../touch.ts";
 import { TAGGED_HEARD } from "../going.ts";
-import { TAP } from "../phone/rect.tsx";
+import { TAP, meets } from "../phone/rect.tsx";
 
 const DESKS = [{ w: 1728, h: 934 }, { w: 1440, h: 800 }, { w: 1024, h: 768 }, { w: 2560, h: 1300 }] as const;
 /** The page she comes to at a station, with this of her run. */
@@ -142,8 +142,9 @@ describe("her card", () => {
       expect(markup.includes("data-clopper"), `${size.w}`).toBe(L.purse !== null);
       if (L.purse === null) continue;
       expect(L.purse.x).toBeGreaterThan(L.sell.x + L.sell.w);
-      for (const f of L.fittings) expect(L.purse.x + L.purse.w).toBeLessThanOrEqual(f.r.x);
-      expect(L.purse.y).toBeGreaterThan(L.deck);
+      for (const r of [...L.fittings.map((f) => f.r), leverAt(boxAt(size, "desk")).r]) expect(meets(L.purse, r)).toBe(false);
+      // Its foot is under the page's, and its balance (clopper.tsx, a quarter of its width) stands on the page.
+      expect(L.purse.y + 0.24 * L.purse.h + 0.25 * L.purse.w).toBeLessThan(boxAt(size, "desk").size.h);
     }
   });
 });

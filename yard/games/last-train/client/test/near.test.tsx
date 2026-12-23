@@ -10,7 +10,7 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { KEYS_AT, meantBefore } from "../keys.ts";
-import { linesIn, middleIn, overCards, PLATE, shopLay } from "../near.ts";
+import { leverAt, middleIn, overCards, PLATE, plateNeeds, shopLay } from "../near.ts";
 import { WHY_AT } from "../../../../packages/shell/src/ui/refused.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { TAP_WHOLE } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -98,9 +98,9 @@ describe("the button under a card picked", () => {
 });
 
 describe("a fitting's plate in the shop", () => {
-  // Regression (the look at the stops, 2026-12-23): every plate ended over LEAVE, so the longest had its words at 12.6 px of the
-  // 16 a desk's page has, and half of most plates was empty.
-  it("has its words as large as the page's, whatever the fitting, is as tall as they need, and leaves LEAVE alone", () => {
+  // Regression (the look at the stops, 2026-12-23): every plate ended over the way out, so the longest had its words at 12.6 px
+  // of the 16 a desk's page has, and half of most plates was empty.
+  it("has its words as large as the page's, whatever the fitting, is as tall as they need, and leaves the lever alone", () => {
     let small = 0;
     let all = 0;
     for (const size of [{ w: 1728, h: 934 }, { w: 1920, h: 1080 }]) {
@@ -111,11 +111,9 @@ describe("a fitting's plate in the shop", () => {
         l.fittings.forEach((f, n) => {
           all++;
           if (f.px.words * box.scale < 15.9) small++;
-          const inner = f.r.w - 24 * l.s;
-          expect(f.plate.h, `${three[n]!.name} at ${size.w}`).toBeGreaterThanOrEqual(linesIn(three[n]!.text, f.px.words, inner) * f.px.words * PLATE.line * 0.9);
-          const foot = f.r.y + f.plate.y + f.plate.h;
-          expect(foot).toBeLessThanOrEqual(box.size.h);
-          if (f.r.x + f.r.w > l.leave.x) expect(foot, `${three[n]!.name} over LEAVE`).toBeLessThanOrEqual(l.leave.y);
+          expect(f.r.h, `${three[n]!.name} at ${size.w}`).toBeGreaterThanOrEqual(plateNeeds(three[n]!, f.r.w, f.px.words, PLATE.desk, f.words, f.px.name) - 0.5);
+          expect(f.r.y + f.r.h).toBeLessThanOrEqual(l.remove.y);
+          expect(f.r.x + f.r.w, `${three[n]!.name} beside the lever`).toBeLessThanOrEqual(leverAt(box).r.x);
         });
       }
     }
@@ -144,7 +142,7 @@ describe("a finger", () => {
     const box = boxAt({ w: 667, h: 375 });
     expect(box.scale).toBeLessThan(1);
     const l = shopLay(box, 5, []);
-    for (const r of [l.remove, l.sell, l.leave]) expect(r.h * box.scale).toBeGreaterThanOrEqual(43.9);
+    for (const r of [l.remove, l.sell]) expect(r.h * box.scale).toBeGreaterThanOrEqual(43.9);
     for (const [w, h] of [[118, 190], [140, 218], [160, 200]] as const) for (const px of wordSizes(w, h, true, box.scale).read) expect(px * box.scale).toBeGreaterThanOrEqual(10.95);
   });
 });
@@ -155,9 +153,9 @@ describe("her engine behind her deck laid out", () => {
     const LONG = 1164 / 415;
     for (const [form, size] of [...BOXES, ["phone", { w: 667, h: 375 }], ["phone", { w: 932, h: 430 }], ["desk", { w: 1920, h: 1080 }]] as const) {
       const box = boxAt(size, form);
-      for (const what of ["shop", "shed"] as const)
+      for (const [what, by] of [["shop", {}], ["shop", { feet: true }], ["shed", { lever: true }]] as const)
         for (const n of [3, 8, 12, 25]) {
-          const at = overCards(box, n, what, { title: "REMOVE A CARD", price: what === "shop" }, LONG);
+          const at = overCards(box, n, what, by, { title: "REMOVE A CARD", price: what === "shop" }, LONG);
           if (at === null) continue;
           const where = `${what} ${n} at ${size.w}`;
           expect(at.w, where).toBeGreaterThan(40);
@@ -167,6 +165,6 @@ describe("her engine behind her deck laid out", () => {
           expect(at.rail - at.w / LONG, where).toBeGreaterThanOrEqual(0);
         }
     }
-    expect(overCards(boxAt({ w: 1728, h: 934 }, "desk"), 5, "shop", { title: "REMOVE A CARD", price: true }, LONG)).toBeNull();
+    expect(overCards(boxAt({ w: 1728, h: 934 }, "desk"), 5, "shop", {}, { title: "REMOVE A CARD", price: true }, LONG)).toBeNull();
   });
 });

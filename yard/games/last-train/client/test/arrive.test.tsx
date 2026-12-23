@@ -19,7 +19,7 @@ import { nextPictures } from "../next.ts";
 import type { LtObs, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { RUN, SLOWS, runsAt } from "../sheet/layout.ts";
-import { ridersAt } from "../stop.tsx";
+import { ridersAt } from "../stopnow.ts";
 import { encounterOf } from "../table.tsx";
 import { redraw } from "./page-at.tsx";
 

@@ -30,7 +30,8 @@ import { pageObs } from "../shape.tsx";
 import { oneOn } from "../chart.tsx";
 import { postLay } from "../milepost.tsx";
 import { CARRIAGES, LIP } from "../wreck.tsx";
-import { STOP_LOW, askedMark, givenLaid, givenMarks, leftAfter, linesAt, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
+import { STOP_LOW, askedMark, givenLaid, givenMarks, leftAfter, linesAt, stopStaging, whichWords } from "../stop.tsx";
+import { wayKey, waysOf } from "../stopnow.ts";
 import { aspectDrawn, shownOf } from "../staged.tsx";
 import { PHONES, attr, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
 
