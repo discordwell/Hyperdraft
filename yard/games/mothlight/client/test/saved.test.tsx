@@ -56,6 +56,30 @@ describe("a run an earlier build saved", () => {
     expect(opened((s) => { s.run.gold = 12; }).gold).toBe(12);
   });
 
+  // Regression (a stranger, 2026-12-23): "I closed the page with 9 buttons and came back to 1, in the same fight." A won fight
+  // dropped the mark that a run is paid in buttons, and from then on each opening took its money for gold.
+  it("has the same money after a won fight, however often it is opened", () => {
+    let { state: s } = left((x) => { for (const e of (x.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies) e.hp = 1; });
+    for (let k = 0; k < 40 && s.screen.screen === "encounter"; k++) {
+      const legal = engine.legal(engine.observe(s)), r = engine.step(s, (legal.find((l) => /^play:.*>/.test(l.key)) ?? legal.find((l) => /^endTurn/.test(l.key)) ?? legal[0]!).key);
+      if (!r.ok) throw new Error(r.reason);
+      s = r.state;
+    }
+    expect(s.screen.screen).not.toBe("encounter");
+    const slot = { v: 2, game: client.ns, schema: engine.schema, contentHash: "an-earlier-build", variant: null, profile: null, kept: null, rec: null, undo: null };
+    const opened = (state: GameState): GameState => {
+      const o = openEnvelope<Shape>(JSON.stringify({ ...slot, state: { ...structuredClone(state), contentHash: "an-earlier-build" } }), now);
+      if (o.kind !== "ok") throw new Error(o.kind);
+      return o.envelope.state;
+    };
+    (s.run as { gold: number }).gold = 102;
+    expect(opened(s).run.gold).toBe(102);
+    // One the fault has already been at: few buttons, and no mark.
+    (s.run as { gold: number }).gold = 9;
+    delete (s.run.mech!["wick"] as Record<string, unknown>)["money"];
+    expect(opened(opened(s)).run.gold).toBe(9);
+  });
+
   it("is refused, and not half opened, when it holds a card the game has not", () => {
     const { slot } = left((s) => { for (const c of Object.values(s.run.deck)) (c as { card: string }).card = "gone"; });
     expect(openEnvelope<Shape>(slot, now).kind).toBe("stale");

@@ -12,9 +12,15 @@ const filled = (start: Mech | undefined, kept: Mech | undefined): Mech =>
   Object.fromEntries(Object.entries({ ...start, ...kept }).map(([id, now]) => [id, isRecord(start?.[id]) && isRecord(now) ? { ...start[id], ...now } : now]));
 const isRecord = (j: Json | undefined): j is { [k: string]: Json } => typeof j === "object" && j !== null && !Array.isArray(j);
 
-/** A run that was paid in gold goes on with buttons, ten gold to one, and so does the shop it stands in. */
+/** More than a run ever holds in buttons, and less than most held in gold. */
+const NO_BUTTONS = 40;
+
+/**
+ * A run that was paid in gold goes on with buttons, ten gold to one, and so does the shop it stands in. On 2026-12-23 a won
+ * fight dropped the mark that says which it is, so a run without it that holds few is one paid in buttons.
+ */
 function inButtons({ run, screen }: GameState): void {
-  if (lanternOf(run).money !== undefined) return;
+  if (lanternOf(run).money !== undefined || run.gold < NO_BUTTONS) return;
   const ten = (gold: number): number => Math.ceil(gold / 10);
   run.gold = ten(run.gold);
   if (screen.screen !== "fence") return;
