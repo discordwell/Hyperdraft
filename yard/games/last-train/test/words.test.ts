@@ -539,7 +539,7 @@ describe("the fittings' words (8.3)", () => {
   });
 
   it("the fittings the cold read failed say what they do in words read cold (asks T7-cold-words, T7-siding-cap)", () => {
-    expect(says("pressure_gauge")).toBe("Each turn, gain 1 Block for each colour your carriages show, and 1 energy if they show three or more.");
+    expect(says("pressure_gauge")).toBe("Each turn, gain 1 Block for every two colours your carriages show, and 1 energy if they show three or more.");
     expect(fittingWords([{ do: "while", what: "noSmoke" }])).toBe("You still see what a foe hidden in smoke will do.");
     expect(says("asbestos_gloves")).toBe("Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals 4 damage, and burns you for 1 if you hold it.");
     expect(fittingWords([{ do: "while", what: "moreCars", n: 2 }, { do: "while", what: "moreDraw", n: -1 }])).toBe("Two more carriages for your train. Draw 1 fewer card each turn.");

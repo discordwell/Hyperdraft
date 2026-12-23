@@ -24,8 +24,8 @@ export const FITTINGS = {
   brass_boiler: { name: "Brass Boiler", rarity: "common", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "energy", n: 1 }] }, { do: "while", what: "boilerEvery", n: 10 }] },
   pressure_gauge: {
     name: "Pressure Gauge", rarity: "common",
-    rules: [{ do: "on", hears: "pass", when: { count: "colours", least: 3 }, first: 1, then: [{ do: "energy", n: 1 }] }, { do: "on", hears: "pass", first: 1, then: [{ do: "block", n: 1, per: "colours" }] }],
-    says: "Each turn, gain {block} Block for each colour your carriages show, and {energy} energy if they show {on.least|word} or more.",
+    rules: [{ do: "on", hears: "pass", when: { count: "colours", least: 3 }, first: 1, then: [{ do: "energy", n: 1 }] }, { do: "on", hears: "pass", first: 1, then: [{ do: "block", n: 1, per: "colours", every: 2 }] }],
+    says: "Each turn, gain {block} Block for every {block.every|word} colours your carriages show, and {energy} energy if they show {on.least|word} or more.",
   },
   spark_arrestor: {
     name: "Spark Arrestor", rarity: "common",
@@ -87,7 +87,7 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "couple", from: "discard", n: 1 }] }],
     says: "As your {on#2.nth|nth} turn starts, couple the top card of your discard pile on an empty carriage. The first carriage destroyed each turn comes back to your hand.",
   },
-  iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "block", n: 2 }] }, { do: "while", what: "carHolds", n: 20 }] },
+  iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "block", n: 1 }] }, { do: "while", what: "carHolds", n: 20 }] },
   old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }], says: "Your train has {moreCars|word} more carriage." },
   cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 10 }] }], says: "Gain {scrip} more money after each fight." },
   grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you heal at Water, a random card is upgraded too." },

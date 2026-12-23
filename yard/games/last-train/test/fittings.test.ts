@@ -102,7 +102,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   pressure_gauge: () => {
     expect(beside("pressure_gauge", { cars: ["headbutt", "brace", "coal_shovel"] }, (f) => energy(f, ends(f)))).toEqual([4, 3]);
     expect(beside("pressure_gauge", { cars: ["headbutt", "brace", "headbutt"] }, (f) => energy(f, ends(f))), "two colours").toEqual([3, 3]);
-    expect(beside("pressure_gauge", { cars: ["headbutt", "headbutt", "coal_shovel"] }, (f) => block(f, ends(f))), "a Block a colour").toEqual([2, 0]);
+    expect(beside("pressure_gauge", { cars: ["headbutt", "headbutt", "coal_shovel"] }, (f) => block(f, ends(f))), "a Block for two colours").toEqual([1, 0]);
     // The turn's own pass, on a train still empty, was the one that gave the Block.
     expect(beside("pressure_gauge", { cars: ["headbutt", "brace", "coal_shovel"], hand: ["ash_hopper", "ash_hopper"] }, (f) => [energy(f, plays(f, 1, plays(f, 0))), block(f, plays(f, 1, plays(f, 0)))]), "once a turn, whatever its passes").toEqual([[6, 4], [5, 4]]);
   },
@@ -230,7 +230,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(opens("salvage_hook", (s) => idly(s, 2).map((x) => Object.keys(trainIn(x).cars).length)), "a card out of the discard pile on the second turn").toEqual([[0, 1, 1], [0, 0, 0]]);
   },
   iron_couplings: () => {
-    expect(beside("iron_couplings", { hand: ["headbutt", "headbutt"], hp: 50, foe: foe([hit(9)]) }, (f) => ends(f, `${f.hand[0]}@1,${f.hand[1]}@2`).run.hp), "2 Block a card coupled").toEqual([45, 41]);
+    expect(beside("iron_couplings", { hand: ["headbutt", "headbutt"], hp: 50, foe: foe([hit(9)]) }, (f) => ends(f, `${f.hand[0]}@1,${f.hand[1]}@2`).run.hp), "a Block a card coupled").toEqual([43, 41]);
     expect(beside("iron_couplings", { cars: ["brace"], hp: 50, foe: foe([onCar(18, "car:rear")]) }, (f) => ends(f).run.hp)).toEqual([50, 42]);
   },
   old_flatcar: () => expect(opens("old_flatcar", (s) => trainIn(s).flatcars)).toEqual([4, 3]),
