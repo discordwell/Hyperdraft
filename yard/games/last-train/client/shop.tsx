@@ -172,8 +172,8 @@ function Opens(props: { readonly r: Rect; readonly px: number; readonly stacked:
 /** What each of the two hangs by on a desk, bolted to the foot of the car's side: `h` px tall itself. */
 const Straps = (props: { readonly h: number }) => (
   <>
-    {["12%", "82%"].map((left) => (
-      <span key={left} aria-hidden="true" style={{ position: "absolute", left, bottom: "90%", width: props.h * 0.24, height: props.h * 0.36, zIndex: -2, boxSizing: "border-box", border: "2px solid var(--game-ink-plum-deep)", borderRadius: 3, background: `radial-gradient(circle at 50% ${props.h * 0.11}px, var(--game-ink-plum-deep) 0 ${props.h * 0.045}px, transparent ${props.h * 0.055}px), var(--game-ink-steel)` }} />
+    {["11%", "83%"].map((left) => (
+      <span key={left} aria-hidden="true" style={{ position: "absolute", left, bottom: "90%", width: props.h * 0.36, height: props.h * 0.4, zIndex: -2, boxSizing: "border-box", border: "2px solid var(--game-ink-plum-deep)", borderRadius: 3, background: `radial-gradient(circle at 50% ${props.h * 0.13}px, var(--game-ink-plum-deep) 0 ${props.h * 0.06}px, transparent ${props.h * 0.07}px), var(--game-ink-steel)` }} />
     ))}
   </>
 );
