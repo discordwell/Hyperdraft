@@ -356,10 +356,10 @@ export const pouch = part({
 /** Whether `b` hangs from `a`: in it, or in a hand that hangs from it. */
 export const mother = part({
   id: "mother", name: "Feeder Artery", family: "grown", rarity: "common", looks: "arm", grip: 2, places: 1, n: { x: 2 },
-  text: "A hand it holds has {x:times} its grip, and does not tire.",
+  text: "Put it on a hand that holds something: that hand has {x:times} its grip, and does not tire.", gives: "hand",
   job: "multiplies one hand",
   on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g * n.x : g) },
-  own: { name: "Long Artery", grip: 4, text: "So it is with every other hand that a hand holds.", on: { lend: (c, _a, n, g, b) => (c.holders(b.id).length > 0 ? g * n.x : g) } },
+  own: { name: "Long Artery", grip: 4, text: "So it is with every other hand that a hand holds.", gives: "anywhere", on: { lend: (c, _a, n, g, b) => (c.holders(b.id).length > 0 ? g * n.x : g) } },
   metal: {
     name: "Lasting Strength", grip: 4, text: "When it lets go, that hand keeps the grip it had, once a fight.",
     on: {
@@ -402,7 +402,7 @@ export const greenThumb = part({
   job: "the plain way to a big thing",
   on: { work: (c, a, n, id) => { const x = c.thing(id); if (x) c.grow(x, n.x, a.id); } },
   own: {
-    name: "Muscle Factor", grip: 5, text: "A hand it holds gains {gain} grip a turn, and does not tire.",
+    name: "Muscle Factor", grip: 5, text: "Put it on a hand that holds something: that hand gains {gain} grip a turn, and does not tire.",
     on: { after: (c, a, n) => { for (const id of c.held(a)) { const b = c.hand(id); if (b) c.grip(b, n.gain); } } },
   },
   metal: {

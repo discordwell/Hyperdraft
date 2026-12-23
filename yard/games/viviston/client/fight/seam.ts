@@ -25,7 +25,7 @@ export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 export type Told = { readonly title: string; readonly words: string; /** A foe: what it does at the end of this turn, and what is known of the next. */ readonly now?: string; readonly next?: string };
 
 /** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
-export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** What her wounds take when the turn after this one ends, if no hand is put on them before: at least and at most, for nobody may know where a shot comes. */ readonly bleeds: readonly [number, number] };
+export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; };
 
 /** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (2026-12-22). */
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
@@ -85,6 +85,8 @@ export interface Rules {
   arm(f: Fight, hand: Hand): { readonly kind: string; readonly name: string; readonly text: string } | null;
   /** Whether this hand can let go now and hold something else, that is not only another hand. */
   changes(f: Fight, hand: Hand): boolean;
+  /** Whether all this hand gives, it gives to a hand it holds: on a ship it is a plain one. */
+  forHand(hand: Hand): boolean;
   /** Whether this hand is one that throws other hands. */
   tosses(hand: Hand): boolean;
   /** Why what is taken up cannot go to a thing, and what to do instead: null when there is nothing to say. */
@@ -95,6 +97,9 @@ export interface Rules {
   next(f: Fight): Next | null;
   /** What stands with those aboard whose word runs out in a fight, and whether it has: what somebody has bet on it, how many turns somebody still keeps quiet. */
   stands(f: Fight): readonly { readonly says: string; readonly lost: boolean }[];
+  /** So many containers she sets out with, and so many lights each that is left lights again at the last stop. */
+  readonly cargo: number;
+  readonly relights: number;
   /** The first turn whose end puts out a light. */
   readonly dark: number;
   /** What a whole container takes, and over which ribs hers are stacked as a fight begins, one after the other. */
@@ -129,6 +134,8 @@ export const foeOf = (f: Fight, id: string | null | undefined): Foe | undefined 
 /** Who is caught in this fight, by name. */
 export const caughtIn = (rules: Pick<Rules, "caught">, f: Fight) => (id: string): boolean => { const x = foeOf(f, id); return x !== undefined && rules.caught(f, x); };
 export const thingOf = (f: Fight, id: string | null | undefined): Thing | undefined => f.things.find((x) => x.id === id);
+/** Her containers in this fight, on her back, in a hand or before a rib. */
+export const crates = (f: Fight): number => f.things.reduce((n, x) => n + (x.kind === "crate" ? 1 : 0), 0);
 export const handOf = (f: Fight, id: string | null | undefined): Hand | undefined => f.arms.find((x) => x.id === id);
 export const isWound = (id: string): boolean => /^w\d$/.test(id);
 export const RIBS = 5;

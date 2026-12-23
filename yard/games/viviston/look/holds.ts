@@ -8,3 +8,5 @@ export const holds = (front: boolean): string => url(front ? 'hold-up-front' : '
 export const PALM = { hand: { w: 339, h: 760, wrist: { x: 81, y: 707 }, half: 60, pinch: { x: 140, y: 299 } }, src: url('hold-palm'), level: -1.17, down: -2.3 };
 /** Open and empty, upright: a hand that has nothing yet, or that wants nothing (asked for so, 2026-12-23). */
 export const EMPTY = { hand: { w: 360, h: 641, wrist: { x: 225, y: 595 }, half: 56, heel: 470, pinch: { x: 180, y: 250 } }, src: url('hand-empty') };
+/** That hand shut, its fingers to the right: laid on the wrist of the open one it is that hand, closed on what it was given (asked for so, 2026-12-23). */
+export const SHUT = { hand: { w: 608, h: 456, wrist: { x: 74, y: 159.5 }, half: 72.5, pinch: { x: 74, y: 159.5 } }, src: url('hand-fist') };

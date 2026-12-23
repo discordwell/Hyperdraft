@@ -475,7 +475,7 @@ export type FoeHooks<N = Numbers> = {
  * What a way changes. A hook given here takes the place of the part's own of that name. Its text stands under the part's own, unless it
  * begins with "Instead:"; then it takes their place.
  */
-export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N> };
+export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N>; /** Grown so, it gives something wherever it is put. */ readonly gives?: "anywhere" };
 /** What the words cannot say because it changes: a line under them, its numbers counted from the state. null: there is nothing to say now. */
 export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers | null };
 
@@ -492,6 +492,8 @@ export type PartOf<N> = {
   /** What it looks like on her: a name in the ship's `KINDS`. */
   readonly looks: string;
   readonly job: string;
+  /** All it gives, it gives to a hand it holds, and nothing to a ship or a thing: its sentence begins with where it goes, and the hands light up for it (asked for so, 2026-12-23). */
+  readonly gives?: "hand";
   /** It is made in a fight and gone when it is empty. */
   readonly brief?: boolean;
   /** Absent: it cannot grow further. */

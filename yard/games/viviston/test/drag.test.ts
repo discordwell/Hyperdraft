@@ -84,7 +84,7 @@ test("a hand that goes over to something else says before it is let go what it l
   const more = board({ ...FULL, on: { a0: "f1", a1: "w1" } });
   expect(does(more, "move:a1:f1")).toBe("Lets go of the wound. Holds: 8 of 4.");
   // Whoever holds this hand loses it, and that is said as well.
-  expect(does(board({ ...FULL, on: { a0: "f1", a1: "a0" } }), "move:a0:w1")).toMatch(/^Frees the Raider\. The hand on it lets go too\. Holds/);
+  expect(does(board({ ...FULL, on: { a0: "f1", a1: "a0" } }), "move:a0:w1")).toMatch(/^Frees the Raider\. The hand on it lets go too\. Closes 5 of 8\.$/);
   // Of two of a kind it says which one it takes.
   const pickets = board({ ...FULL, foes: [{ kind: "picket", hull: 30, pull: 9 }, { kind: "picket", hull: 30, pull: 4 }], on: { a0: "f1" } });
   expect(does(pickets, "move:a0:f2")).toBe("Lets go of the Raider. Catches this one.");
@@ -252,6 +252,37 @@ test("that a dark city makes their blows larger is said once, by a ship that str
   expect(said(at(30))).toBe(null);
 });
 
+test("what her containers are for is said once, when the first is gone, and not in the last fight, where they have lit their lights", async () => {
+  vi.resetModules();
+  const { line, learnt } = await import("../client/fight/teach.ts");
+  const at = (more: object = {}): Fight => ({ ...board({ hand: ["palm"], foes: [{ kind: "picket", acts: [] }], crates: 3, turn: 2 }), ...more }) as unknown as Fight, said = (f: Fight, fewer: boolean) => line(f, rules, null, new Map(), fewer);
+  expect(said(at(), false)).toBe(null);
+  const it = said(at(), true);
+  expect([it?.what, it?.text]).toEqual(["cargo", "Throw them, pay with them: each container left at the end is one more light for the city."]);
+  expect(at().things.find((x) => x.id === it?.at)?.kind).toBe("crate");
+  // With none left it stands by the end of the turn.
+  expect(said(at({ things: [] }), true)?.at).toBe("end");
+  expect(said(at({ city: 12 }), true)).toBe(null);
+  learnt("cargo");
+  expect(said(at(), true)).toBe(null);
+});
+
+test("a part whose gift is for a hand says first where it goes, and over a ship that only its grip counts there", () => {
+  const all = Object.values(PARTS).filter((p) => p.gives === "hand");
+  expect(all.map((p) => p.id).sort()).toEqual(["goodBoots", "growingPains", "hatStand", "mother", "somebodysAnchor"]);
+  for (const p of all) expect(p.text, p.id).toMatch(p.id === "growingPains" ? /^Put it on any other hand: / : /^Put it on a hand that holds something: /);
+  const over = (card: string, to = "f1"): string => does(board({ hand: [card, "palm"], foes: [{ kind: "picket", pull: 20 }], wounds: { 2: 9 }, on: { a1: "f1" }, turn: 2 }), `grab:a0:${to}`);
+  expect(over("goodBoots")).toBe("Holds: 7 of 20. Only its grip counts here. Overdrive is for another hand");
+  expect(over("goodBoots", "w2")).toBe("Closes 4 of 9. Only its grip counts here. Overdrive is for another hand");
+  expect(over("goodBoots", "a1")).toBe("Holds this hand");
+  // Brought to an empty hand it is told what is missing, and is not sent to a ship; the hands at work light up.
+  const s = board({ hand: ["goodBoots", "palm", "palm"], foes: ["picket"], on: { a1: "f1" }, turn: 2 });
+  expect(keys(K, s)).not.toContain("grab:a0:a2");
+  expect(rules.refuses(s as unknown as Fight, "a0", "a2")).toEqual({ text: "That hand is empty. Let it hold something first, then put this one on it.", light: ["a1"] });
+  // What has grown so that it gives something on a ship too is not said to be of no use there.
+  for (const card of ["palm:4", "growingPains+metal", "mother+own"]) expect(over(card), card).toMatch(/^Holds: \d+ of 20$/);
+});
+
 test("an open wound is said to bleed on until a hand holds it: until one has, again when she has lost blood", async () => {
   // Nothing has been said yet.
   vi.resetModules();
@@ -259,6 +290,10 @@ test("an open wound is said to bleed on until a hand holds it: until one has, ag
   const at = (blood: number, wounds: Readonly<Record<number, number>>, more: object = {}): State => board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }], wounds, blood, turn: 3, ...more }), said = (s: State) => says(s as unknown as Fight, rules, null);
   // Of two it is the worse one.
   expect(said(at(70, { 0: 4, 2: 13 }))).toEqual({ what: "wound", at: "w2", text: "Bleeds 13 a turn, less the grip of a hand on it." });
+  // The number in the note is the one in the wound: of one that is struck this turn, which will be larger, it is not said yet.
+  const struck = { foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 2 }] }], crates: 0 };
+  expect(said(at(70, { 2: 13 }, struck))).toBe(null);
+  expect(said(at(70, { 0: 4, 2: 13 }, struck))).toEqual({ what: "wound", at: "w0", text: "Bleeds 4 a turn, less the grip of a hand on it." });
   past("wound");
   expect(said(at(70, { 2: 13 }))?.what).not.toBe("wound2");
   const s = at(50, { 2: 13 });
@@ -442,7 +477,7 @@ test("what the plate, the ring, the number or the rib already say of an order is
   const both = (b: State, key: string): [string, string] => { const f = b as unknown as Fight, it = rules.tries(f, key), end = rules.ends(it.state), m = moveOf(key) as Move; expect(keys(K, b), key).toContain(key); return [effect(m, f, it, end, rules), effect(m, f, it, end, rules, { brief: true })]; };
   expect(both(s, "grab:a0:f2")).toEqual(["Holds: 3 of 9", ""]);
   expect(both(s, "grab:a1:f2")).toEqual(["Catches it", ""]);
-  expect(both(s, "grab:a0:w1")).toEqual(["Holds: bleeds 2", ""]);
+  expect(both(s, "grab:a0:w1")).toEqual(["Closes 3 of 5", ""]);
   expect(both(s, "grab:a1:w1")).toEqual(["Holds it shut", ""]);
   expect(both(s, `grab:a0:${box}`)[1]).toBe("");
   expect(both(s, "move:a2:f2")).toEqual(["Frees the Raider. Catches this one.", "Frees the Raider."]);
