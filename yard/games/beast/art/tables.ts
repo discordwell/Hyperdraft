@@ -424,8 +424,8 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_crawler: actThing({
     name: "Shutter Crawler", act: 3, height: 0.3, noun: "crawler", wide: true,
     kind: "a flat thing that squeezes up under the loading dock's shutters",
-    look: "A wide, flat, pale thing like a rolled-out rug, thin enough to slide under a door, with a row of small grey hands along its front edge and two small eyes at its middle. It is read by its silhouette: a flat wide shape with a fringe of small hands",
-    caged: "folded up into a heap on the cage's floor, its small hands tucked in, its two eyes peeking out, sulking",
+    look: "A wide, flat, pale thing like a rolled-out rug, thin enough to slide under a door, with a row of small pale hands along its front edge, which is humped up in the middle. It is dark under there, and nothing else of it is to be seen. It is read by its silhouette: a flat wide shape with a fringe of small hands",
+    caged: "lying quite still along the foot of the bars, its small hands flat on the floor in front of the dark under its edge",
   }),
   beast_a3_fence_walker: { ...FENCE_WALKER, poses: { ...FENCE_WALKER.poses, defeat: CAGED("folded up in the cage with its four stilts bent double round it and its face-plate turned to the bars, sulking", TALL_CAGE) } },
   beast_a3_big_moth: actThing({

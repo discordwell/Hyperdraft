@@ -7,7 +7,7 @@ import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.
 // and palette (kit.ts), by kind: the key behind `enemy/` and `beast_` (the kennel dog, fence walker and Thing from the
 // Bottom under the style's ids, client/art.tsx `STYLE_ART`).
 
-const { sin, cos, PI } = Math;
+const { sin, cos, max, PI } = Math;
 const silver = coat(0xdcebf2, .46, .22);
 
 function turned(profile: [number, number][], segments = 32) {
@@ -480,11 +480,12 @@ const gateGuard: Build = kit => {
 };
 
 const crawlerPlum = coat(0x66546f, .2, .08), crawlerMottle = coat(0x8f829d, .12, .08);
-const crawlerLilac = coat(0xcdb9d6, .08, .18), crawlerCrease = coat(0x493d55, .26, .08);
+const crawlerLilac = coat(0xcdb9d6, .08, .18), crawlerCrease = coat(0x493d55, .26, .08), underEdge = coat(0x070a12, 0, 0);
 const putty = crawlerPlum, mottle = crawlerMottle, smallHand = crawlerLilac;
 
-// Shutter Crawler — a short plum-grey rug with a high curled back, lilac mottling and six pale hands.
-// Ripples and pats the floor, rears up to grab an ankle with two hands, squashes flat and tucks the fringe in. Before a grab its
+// Shutter Crawler — a short plum-grey rug with a high curled back, lilac mottling and six pale hands, two of them out of
+// the dark under its front edge. It had two ball eyes there (2026-12-22): nothing else of it is to be seen now.
+// Lies still while one hand and then the next feels along the floor, rears up to grab an ankle with two hands, squashes flat and tucks the fringe in. Before a grab its
 // front is up off the floor like a lifted shutter (`lifts`), its hands hanging from it.
 const shutterCrawler: Build = kit => {
   const { body, joint, move } = kit;
@@ -514,11 +515,16 @@ const shutterCrawler: Build = kit => {
     edge.ball(putty, i * 12.25, .16, 16 - .58 * i ** 2, 10.2, 4.28, 7.3);
     if (i) edge.ball(mottle, i * 12.3, 3.78, 12 + 3 * sin(i * 2), 5 + 2 * cos(i * 3), 1, 4);
   }
-  for (const side of sides) {
-    edge.ball(putty, side * 6.3, 5.6, 9, 8.62, 8.18, 8.65);
-    edge.ball(mottle, side * 6.3, 8.6, 13, 6.52, 5.9, 5.38);
-  }
-  kit.eyes(edge, 10.1, 16.9, 6.35, 5.12, false, crawlerLilac);
+  // The edge is humped up in the middle, and it is dark under it.
+  const arch: Point[] = [];
+  for (let i = 0; i <= 12; i++) { const a = PI * i / 12; arch.push([-25 * cos(a), -2 + 9.6 * sin(a) ** .8, 21 - 2 * sin(a)]); }
+  edge.cord(putty, 2.7, ...arch);
+  for (const side of sides) edge.ball(putty, side * 14, 3, 11, 14, 5, 11, -side * .2);
+  edge.ball(putty, 0, 4.4, 9, 22, 5.6, 13);
+  const dark = new THREE.CircleGeometry(1, 28, 0, PI).scale(23, 8, 1), faces = dark.getAttribute('normal');
+  // Turned down, so its rim light does not show as the edge comes up.
+  for (let i = 0; i < faces.count; i++) faces.setXYZ(i, 0, -.5, .866);
+  edge.shape(underEdge, dark, 0, -2.4, 21.6);
   move((time, charge, hit) => {
     const attack = charge * (1 - hit);
     body.rotation.x = body.rotation.z = 0;
@@ -527,8 +533,8 @@ const shutterCrawler: Build = kit => {
     sheet.scale.y = 1 - .47 * hit;
     sheet.position.y = 8.7 * sheet.scale.y + .52 * hit;
     const up = kit.stands('lifts', time);
-    sheet.rotation.x = .055 + .015 * sin(time * 3.5) - .49 * attack - .62 * up;
-    edge.rotation.set(.037 + .035 * sin(time * 3.5 - 1.5) * (1 - up) - .65 * attack + .1 * up, -.13 * attack, .017 * cos(time * 3.5));
+    sheet.rotation.x = .055 + .01 * sin(time * 1.1) - .49 * attack - .62 * up;
+    edge.rotation.set(.037 + .012 * sin(time * 1.1 - 1.5) * (1 - up) - .65 * attack + .1 * up, -.13 * attack, 0);
   });
   for (let i = 0; i < 6; i++) {
     const x = (i - 2.5) * 11.42, z = 18 - .002 * x ** 2;
@@ -540,7 +546,7 @@ const shutterCrawler: Build = kit => {
     move((time, charge, hit) => {
       const attack = charge * (1 - hit);
       const up = kit.stands('lifts', time);
-      const pat = (.5 + .5 * sin(time * 5 - i * .89)) ** 3 * (1 - attack) * (1 - hit) * (1 - up);
+      const pat = max(0, sin(time * .9 - i * 2.4)) ** 8 * (1 - attack) * (1 - hit) * (1 - up);
       const yaw = x * .006 - Math.sign(x) * hit * 1.45;
       if (wrist) {
         wrist.rotation.set(1.04 * attack, -(i === 0 ? .61 : .85) * attack, 0);
