@@ -23,7 +23,7 @@ import { windMs } from "../blow.ts";
 import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { WorksNow } from "./works.ts";
-import { newWorks, stepWorks, works } from "./works.ts";
+import { isHeld, newWorks, stepWorks, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
@@ -755,7 +755,7 @@ export class Scene {
       this.bits.push({ kind: "spark", x, y, vx: Math.cos(t) * s, vy: Math.sin(t) * s, r: 4.5, life: 0.4 + 0.2 * this.rand(), age: 0, col });
     }
   }
-  private fizz(x: number, y: number, n = 8): void {
+  fizz(x: number, y: number, n = 8): void {
     if (this.calm) return;
     for (let i = 0; i < n; i++) this.bits.push({ kind: "bubble", x: x + (this.rand() - 0.5) * 40, y: y + (this.rand() - 0.5) * 26, vx: (this.rand() - 0.5) * 60, vy: -40 - 60 * this.rand(), r: 2.5 + 4 * this.rand(), life: 1.2, age: 0 });
   }
@@ -869,11 +869,12 @@ export class Scene {
           rushes(this, a, () => this.runWay(a, at), secs, (go) => this.clawed(id, a.x, this.runEnd(id, at).x, go));
           return;
         }
-        // The kin that holds it comes to meet it.
-        const M = this.between(a, at);
-        if (!this.calm) at.play = { coil: 1, lie: 0, sleep: 0 };
+        // The kin that holds it comes to meet it, but one Maren has hold of.
+        const kept = isHeld(this, at.id);
+        const M = kept ? { x: at.x - at.w * 0.42, y: at.y } : this.between(a, at);
+        if (!this.calm) at.play = kept ? { hit: 0.5, lie: 0, sleep: 0 } : { coil: 1, lie: 0, sleep: 0 };
         rushes(this, a, () => straight(this.nose(a), M), secs, (go) => {
-          if (this.calm) return;
+          if (this.calm || kept) return;
           at.play = { strike: 1, coil: 0 };
           this.glide(at, { x: M.x + at.w * 0.42, y: M.y }, go, quick);
         });
@@ -1006,7 +1007,7 @@ export class Scene {
         a.swell = 0.26;
         this.ring(a.x, a.y, a.w * 0.44);
         // While the turn plays its plate already says what it comes to.
-        if (n > 0) this.tally(a.id, { x: a.x + 20, y: a.y - a.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "flies");
+        if (n > 0) this.tally(a.id, { x: a.x + 20, y: a.y - a.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "counts");
         return;
       case "bolt": {
         if (at === undefined) return;
@@ -2129,6 +2130,8 @@ export class Scene {
     const last = this.drops.findLast((d) => d.good && d.age < 0.3);
     if (last !== undefined) {
       last.last = true;
+      // One that is felled away from its place, by a bite it swam into, has it by its body all the same.
+      if (Math.hypot(last.x - a.x, last.y - a.y) > a.w) Object.assign(last, { x: a.x, y: a.y - a.h * 0.5 });
       this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
     }
     const { m } = this, hunt = huntOf(this.board.hunter!.foe.enemy as string), one = FIGHTS.find((f) => f.key === hunt)?.tier === "normal";
@@ -2222,7 +2225,7 @@ export class Scene {
     for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
     const [hold, lands] = this.calm ? [0, 0] : [secs * HERS.holds, secs * HERS.lands];
-    const to = { x: a.x + 34, y: this.m.food.y - a.h * 0.42, rot: -0.5 };
+    const to = { x: a.x + 34, y: this.m.food.y - a.h * 0.6, rot: -0.5 };
     a.end = { goes: "slack", at: this.clock, hold, secs: lands, rest: Math.min(0.4, secs - lands), from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, hers: true };
     if (this.calm) return;
     this.boss.hush = this.clock + hold;
