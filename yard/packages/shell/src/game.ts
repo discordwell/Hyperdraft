@@ -1151,10 +1151,13 @@ export type CardFace = {
 /** One icon with its number, an icon alone, or a number or sign alone. */
 export type CardMark = { readonly glyph?: string; readonly text?: string };
 
+/** What a slot is drawn on: the page's form, and the face's width in design px. The shell always says it; a test that draws a slot by itself need not. */
+export type SlotAt = { readonly form: Form; readonly w: number };
+
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
 export type CardSlots = {
-  readonly cost?: (face: CardFace) => ReactNode;
-  readonly rarity?: (face: CardFace) => ReactNode;
+  readonly cost?: (face: CardFace, at?: SlotAt) => ReactNode;
+  readonly rarity?: (face: CardFace, at?: SlotAt) => ReactNode;
   /**
    * How much of the title bar's right end the game's rarity mark takes, in design px, at a face `w` wide: the title
    * stops short of it (ask T7-rarity-pin: a tag pinned at the face's top right stood over the end of a long name on a
@@ -1168,9 +1171,9 @@ export type CardSlots = {
    */
   readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; /** Its words as they break there, where that is not as they are. */ readonly text?: string } | null;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
-  readonly pinned?: (what: string, h: number) => ReactNode;
+  readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
-  readonly band?: (face: CardFace, small?: boolean) => ReactNode;
+  readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**
    * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
    * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").

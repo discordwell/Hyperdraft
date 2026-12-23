@@ -105,7 +105,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
 
 - A game that draws a strip across the foot of its cards (`band` in the skin's `card`) answers null for a card with nothing to
   stand there, and that card's words and picture have the room.
-
+- What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
+  phone, and how wide the card is.
 - A name that is too long for its face tries smaller letters on up to three lines before it breaks inside a word.
 - A card prints its rules in the letters of what it stands in, so inside a button (a reward, a shop) it takes the display face
   and in the deck's list the body's. `card` in the skin's `fonts.faces` names one face for them wherever the card stands.
