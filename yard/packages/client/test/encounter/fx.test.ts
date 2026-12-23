@@ -50,8 +50,10 @@ describe("the effects layer", () => {
     }
     expect(sawWaiting).toBe(true);
     expect([...landed.keys()].sort()).toEqual(["book", "lens", "lips"]);
-    // A skip folds the rest at once, and nothing stays in the air.
+    // A skip folds the rest at once, and nothing stays in the air; what had begun and ends by itself runs out.
     store.timeline.finish();
+    expect(tokens()).toEqual([]);
+    clock.advance(1000);
     expect(fx.active()).toEqual([]);
     expect(fx.spending.size).toBe(0);
     expect(fx.incoming("who_sent_you" as never)).toBe(0);
@@ -82,6 +84,9 @@ describe("the effects layer", () => {
     expect(card?.kind === "card" && card.uid === jab).toBe(true);
     for (let t = 0; t < 1000 && store.timeline.busy(); t += 20) clock.advance(20);
     expect(page.asked).toContain("[data-pile=\"discard\"]");
+    // The card's flight to the pile holds nothing up: it runs on past the play.
+    expect(fx.active().map((it) => it.kind)).toContain("card");
+    clock.advance(1000);
     expect(fx.active()).toEqual([]);
   });
 
@@ -128,6 +133,7 @@ describe("the effects layer", () => {
     }
     expect(lit).toBe(1);
     expect(page.asked).toContain(`[data-region=in-play] [data-card-uid="${temper}"]`);
+    clock.advance(1000);
     expect(fx.active()).toEqual([]);
   });
 

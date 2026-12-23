@@ -14,7 +14,7 @@ import { CAST_FIGURES } from "../../src/assets/cast.ts";
 import { encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import { figureCounts } from "../../src/shared/layout/figures.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
-import { ACT_LEAD, windowPause } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, HARD_LEAD, stopOf } from "../../src/shared/theme/weight.ts";
 import type { AugiePose } from "../../src/shared/theme/poses.ts";
 import type { ActorView } from "../../src/stage/actors.ts";
 import type { DirectorEnv, Rig, Who } from "../../src/stage/director.ts";
@@ -119,7 +119,7 @@ function blowAt(id: string, kind: string, how: HowDone, n: number, i: number, sp
   d.blowAt = lead;
   d.actHits = 1;
   d.actStart(uid, 0);
-  d.hit("augie", 7, 0, uid, lead, 220 + windowPause(7, r.weight));
+  d.hit("augie", 7, 0, uid, lead, 220 + stopOf(7, r.weight));
   const opts = { now: 0, reduced: false, drunk: 0, idles: false, level, scale: 1 } as const;
   const sa = sample(r, lead, opts);
   const sv = sample(rigOf("augie"), lead, opts);
@@ -159,12 +159,12 @@ describe("a blow reaches the man it hits", () => {
     expect(misses.slice(0, 20), `${misses.length} of ${checked} miss`).toEqual([]);
   });
 
-  it("leaves a shot and a thrown bottle where they stand, their acts no longer", () => {
+  it("leaves a shot and a thrown bottle where they stand, a bottle's act no longer and a shot's by the gun coming level", () => {
     for (const kind of ["torpedo", "coyle", "jungle_buzzard", "bootlegger"]) {
       const how = hows(kind)[0]!;
       const b = blowAt(kind, kind, how, 3, 2, { x: 0.2, pose: "idle" }, "light");
       expect(b.approach, kind).toBe(0);
-      expect(b.lead, kind).toBe(ACT_LEAD[b.weight]);
+      expect(b.lead, kind).toBe(how === "gun" ? HARD_LEAD : ACT_LEAD[b.weight]);
     }
   });
 });

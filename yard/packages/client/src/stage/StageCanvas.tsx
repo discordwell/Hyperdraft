@@ -21,7 +21,7 @@ import type { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
-import { stageReach } from "./reach.ts";
+import { stageReach, stageStands } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
 import type { StageScene } from "./scene.ts";
@@ -143,6 +143,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);
       unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
+      void a.ready().then(() => !cancelled && stageStands(store).set(true));
     });
     return () => {
       cancelled = true;
@@ -152,6 +153,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       app.current = null;
       stageFit(store).set(1);
       stageReach(store).set(null);
+      stageStands(store).set(false);
       if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through layout below.

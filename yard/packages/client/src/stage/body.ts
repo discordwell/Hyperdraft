@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { ahead } from "../shared/assets/ahead.ts";
 import { fileAt } from "../shared/assets/carried.ts";
-import { JOINTED_FALL_MS } from "./director.ts";
+import { FALL } from "../shared/timeline/durations.ts";
 import type { Act, Head, Joint, Mesh, Pose, Slow, Strike, Turn } from "./body-file.ts";
 import { JOINTS, unpack } from "./body-file.ts";
 import { MADE } from "./made.ts";
@@ -306,7 +306,7 @@ function actOf(body: Body, pose: string, dir: 1 | -1): Act {
  * Seconds he takes to go down by his joints, and how far down he is `s` seconds into it: faster and faster, with a small
  * bounce as he lands. The blow has him leaning already as he starts: from upright he stood up straight again before he fell.
  */
-const FALLS = JOINTED_FALL_MS / 1000;
+const FALLS = FALL / 1000;
 const LEANT = 0.24;
 export const down = (s: number): number => (s < FALLS ? LEANT + (1 - LEANT) * (s / FALLS) ** 1.7 : 1 - 0.05 * settle(s - FALLS, 9, 20) * Math.min(1, (s - FALLS) * 30));
 
