@@ -229,7 +229,6 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   turn,
   // A card taken back by UNDO glides home from the cards out this turn, and is heard (asked 2026-12-23).
-  handMoves: { undone: 170 },
 };
 
 /**
