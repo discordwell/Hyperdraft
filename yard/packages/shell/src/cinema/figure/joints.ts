@@ -11,7 +11,7 @@ import * as THREE from "three";
 export type Hangs = { readonly on: string; readonly stiff: number; readonly slow: number; readonly thigh?: number; readonly leg?: number };
 /** What is joined to another thing by a pin, the second of two boards, a jaw, a lid: the joint that thing hangs on; and in degrees further open than the file has it, how far it falls open as he is struck, how far it opens and shuts as he stands, and where it is once he lies (below 0: shut further). */
 export type Hinge = { readonly on: string; readonly gape?: number; readonly breath?: number; readonly shut?: number };
-type Says = { readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number };
+type Says = { readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number } };
 
 /** Which joint each is on, whatever side it is of. */
 const ON: Readonly<Record<string, string>> = { body: "hips", crown: "body", sleeve: "body", fore: "sleeve", fist: "fore", leg: "hips", shin: "leg", shoe: "shin" };
@@ -19,6 +19,12 @@ const SIDE = /-?1$/;
 
 const saysOf = (scene: THREE.Object3D): Says => (scene.userData as { readonly figure?: Says }).figure ?? {};
 export const crouchIn = (scene: THREE.Object3D): number => saysOf(scene).crouch ?? 1;
+/** For a body of rings on many feet (crawl.ts): which of its rings stays where it is as its front goes up, counted from its head. Null for any other. */
+export type Crawl = { readonly root: number };
+export const crawlIn = (scene: THREE.Object3D): Crawl | null => {
+  const { kind, crawl } = saysOf(scene);
+  return kind === "crawl" ? { root: crawl?.root ?? 7 } : null;
+};
 export const hangsIn = (scene: THREE.Object3D): Readonly<Record<string, Hangs>> => saysOf(scene).hangs ?? {};
 /** What of him is on a hinge, by its joint, and which hand has hold of it. */
 export function hingeIn(scene: THREE.Object3D): (Hinge & { readonly name: string; readonly hand: string | null }) | null {
@@ -26,7 +32,7 @@ export function hingeIn(scene: THREE.Object3D): (Hinge & { readonly name: string
   return first === undefined ? null : { ...first[1], name: first[0], hand: Object.entries(says.holds ?? {}).find(([, thing]) => thing === first[0])?.[0] ?? null };
 }
 
-/** Hangs the joints of such a file on each other, each staying where it stands; any other file is let be. */
+/** Hangs the joints of such a file on each other, each staying where it stands; any other file is let be, and of one made of rings (crawl.ts) all but what swings on it. */
 export function joined(scene: THREE.Object3D): void {
   const joints: THREE.Object3D[] = [];
   scene.traverse((node) => {
@@ -38,7 +44,7 @@ export function joined(scene: THREE.Object3D): void {
   for (const [thing, { on }] of [...Object.entries(says.hangs ?? {}), ...Object.entries(says.hinge ?? {})]) over[thing] = on;
   scene.updateMatrixWorld(true);
   for (const joint of joints) {
-    const side = SIDE.exec(joint.name)?.[0] ?? "", on = ON[joint.name.replace(SIDE, "")];
+    const side = SIDE.exec(joint.name)?.[0] ?? "", on = says.kind === "crawl" ? undefined : ON[joint.name.replace(SIDE, "")];
     const above = joints.find((j) => j.name === (over[joint.name] ?? (on === undefined ? "" : on + (/^(hips|body)$/.test(on) ? "" : side))));
     if (above !== undefined && joint.parent !== above) above.attach(joint);
   }
