@@ -8,6 +8,7 @@
 
 import { CAGE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
+import type { BeastSound } from "../audio/cues.ts";
 import type { BeastObs } from "./shape.tsx";
 import type { Won } from "./skin/acts.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
@@ -48,6 +49,15 @@ export function wonAct(last: LastDoor | null, o: Pick<BeastObs, "run" | "paid"> 
   if (all >= 3 && cells.length > 1) return all === 3 ? "won_3" : all === 4 ? "won_4" : "won_5";
   return all >= 3 ? "won_there" : "won_leans";
 }
+
+/**
+ * What is heard of it as it is seen (skin/motions.ts), ms after he turns to the lens: his arm on the rail, his finger's two
+ * jabs, his cloth, his soles after the hop. A boss's thumb is heard as the win alone.
+ */
+export const WON_SOUND: Readonly<Record<Won, { readonly sound: BeastSound; readonly after: number } | null>> = {
+  won_thumb: null, won_leans: { sound: "won.rail", after: 420 }, won_there: { sound: "won.jabs", after: 260 }, won_wipes: { sound: "won.wipes", after: 210 },
+  won_tall: { sound: "won.lands", after: 430 }, won_3: { sound: "won.lands", after: 430 }, won_4: { sound: "won.lands", after: 430 }, won_5: { sound: "won.lands", after: 430 },
+};
 
 /** How big the slam is of a door that shuts in `heads` (skin/foe-bodies.ts `slamOf`): one that wins is never a small one. */
 export const slamFor = (last: LastDoor | null, heads: number): number => (last === "boss" ? 1 : Math.max(last === null ? 0 : 0.5, slamOf(heads)));

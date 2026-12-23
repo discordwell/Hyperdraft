@@ -135,14 +135,16 @@ describe("act three on the plan", () => {
     const lines = story.scenes.find((s) => s.key === "a3-end")!.lines!;
     const ending = ACT_THREE.act.ending ?? [];
     expect(ending.length).toBe(11);
-    const said = ending.flatMap((slot) => slot.flatMap((c) => (Array.isArray(c.says) ? c.says : [])));
-    expect(said.map((l) => l.says).sort()).toEqual(lines.map((l) => l.text).sort());
+    // A page whose cage stands open says what the same page with somebody in it says, and is shown in its place.
+    const saidOn = (page: (panel: string) => boolean) => ending.flatMap((slot) => slot.flatMap((c) => (page(c.panel) && Array.isArray(c.says) ? c.says.map((l) => l.says) : [])));
+    expect(saidOn((p) => p !== "scene/a3-end-loose").sort()).toEqual(lines.map((l) => l.text).sort());
+    expect(saidOn((p) => p === "scene/a3-end-loose")).toEqual(saidOn((p) => p === "scene/a3-end"));
     expect((ACT_THREE.act.opening ?? []).length).toBeGreaterThan(0);
     expect(ACT_THREE.act.closing).toBeUndefined();
   });
 
   // Regression (the coordinator, 2026-12-23): a run that walked past SCP-3125's room ended on nine lines over one picture
-  // of the yard, with SCP-3125 in a cage that run never shut.
+  // of the yard, with SCP-3125 in a cage that run never shut. So did one that read the script through with all five loose.
   it("shows each moment of its ending in a picture of its own, and SCP-3125 caged only where the run caged it", () => {
     const shown = (ACT_THREE.act.ending ?? []).map((slot) => slot.map((c) => ({ panel: c.panel, needs: c.when.length > 0 })));
     const passed = shown.flatMap((slot) => slot.filter((c) => !c.needs).map((c) => c.panel));
@@ -150,8 +152,8 @@ describe("act three on the plan", () => {
     expect(passed).not.toContain("scene/a3-end");
     // Beaten in its room, it has two pages: he shows it to everybody, and it asks them not to look.
     const beaten = shown.flatMap((slot) => slot.filter((c) => c.needs).map((c) => c.panel));
-    expect(beaten.filter((p) => p === "scene/a3-end").length).toBe(2);
-    expect(new Set([...beaten, ...passed]).size).toBe(beaten.length + passed.length - 1);
+    for (const page of ["scene/a3-end", "scene/a3-end-loose"]) expect(beaten.filter((p) => p === page).length, page).toBe(2);
+    expect(new Set([...beaten, ...passed]).size).toBe(beaten.length + passed.length - 2);
   });
 });
 
@@ -934,5 +936,5 @@ describe("whole runs of act three", () => {
           const r = playRun(joined, n, difficulty, rand(n), { cap: 60_000, deep: false, policy });
           expect([n, r.result]).not.toEqual([n, "capped"]);
         }
-      }, 300_000);
+      });
 });
