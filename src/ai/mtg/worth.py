@@ -73,7 +73,7 @@ NOTES: dict[str, Note] = {
     "Gene Pollinator": Note(stays=0.0), "Gran-Gran": Note(stays=1.5), "Harvester of Misery": Note(hand=5.0, stays=0.0),
     "Icetill Explorer": Note(stays=2.0), "Keen-Eyed Curator": Note(stays=0.5), "Marang River Regent": Note(hand=7.0, stays=0.0),
     "Mightform Harmonizer": Note(stays=1.5), "Ouroboroid": Note(stays=5.0), "Qarsi Revenant": Note(stays=0.5),
-    "Beza, the Bounding Spring": Note(hand=5.5, stays=0.0), "Clarion Conqueror": Note(hand=4.6, stays=1.5), "Elixir": Note(hand=3.0, stays=5.0), "Lyra Dawnbringer": Note(hand=6.5, stays=0.0),
+    "Beza, the Bounding Spring": Note(hand=5.5, stays=0.0), "Clarion Conqueror": Note(hand=4.6, stays=1.5), "Elixir": Note(hand=3.0, stays=5.0), "Feldon's Cane": Note(hand=2.2, stays=2.0), "Lyra Dawnbringer": Note(hand=6.5, stays=0.0),
     "Dragonfly Swarm": Note(hand=3.6, stays=0.8), "Tolarian Terror": Note(hand=4.5, stays=0.8),
     "Quantum Riddler": Note(hand=6.5, stays=1.0), "Sentinel of the Nameless City": Note(stays=1.5),
     "Spider Manifestation": Note(stays=0.0), "The Unagi of Kyoshi Island": Note(6.0, 2.0, "late"),
