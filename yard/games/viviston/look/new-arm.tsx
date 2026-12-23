@@ -34,7 +34,7 @@ type Told = { readonly kinds: readonly string[]; readonly laid: DesignBox; reado
 /** All of them, sixty times a second. Those that come and go are behind her, and those that stand grow out of her. */
 function grown(told: { readonly current: Told }): () => void {
   const host = (into: HTMLElement): HTMLDivElement => { const el = Object.assign(document.createElement('div'), { className: 'hf-hold-layer' }); into.append(el); return el; };
-  const [deep, high] = [host(under().hold), host(under().front)] as const, [below, over] = [deep, high].map((h) => (body.cranes ?? body.arms)(h)) as [Arms, Arms], still = calm(), k0 = pace(), began = performance.now();
+  const [deep, high] = [host(under().hold), host(under().front)] as const, [below, over] = [deep, high].map((h) => body.arms(h)) as [Arms, Arms], still = calm(), k0 = pace(), began = performance.now();
   const things = new Map<string, HTMLImageElement>(), stood = new Map<string, number>(); let size = '', frame = 0, last = began, left: number | null = null;
   const draw = (now: number): void => {
     frame = requestAnimationFrame(draw); const ship = her(), { kinds, laid, near, taken, far } = told.current, k = laid.scale, dt = Math.min(0.1, (now - last) / 1000); last = now; if (ship == null) return;

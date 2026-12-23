@@ -6,7 +6,7 @@ import { bear, her, placeOf, under } from '../client/her-layer.tsx';
 import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
 import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room } from './calls/call.ts';
-import { PALM, type Rest, restsAt } from './rests.ts';
+import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
 
 /** How long a hand takes to the thing, at the pointer's press and by itself; how long it then goes by itself, lays down what the pointer has brought, or brings it back; how long a hand folds; how closely what it has goes after the pointer; how long all of it takes to go with its page: ms. */
 const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170, sinks: 200 } as const;
@@ -59,7 +59,7 @@ export class Calling {
   /** `box`: the page the scene is laid for, as it lies in the window, and where she lies on that. */
   lies(arms: number, { scale: k, offset }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: Room['box']): void {
     const on = ([x, y]: readonly [number, number]): Spot => ({ x: x * k + offset.x, y: y * k + offset.y });
-    this.many = Math.min(7, Math.max(1, arms)); this.long = stand.w * k; this.mid = stand.x * k + offset.x; this.works = [];
+    this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * k; this.mid = stand.x * k + offset.x; this.works = [];
     this.room = { mid: on(mid), side: on(side), unit: unit * k, box: about };
     this.dots = Math.min(2, devicePixelRatio); for (const c of [this.canvas, this.back]) { c.width = Math.round(innerWidth * this.dots); c.height = Math.round(innerHeight * this.dots); } this.arms.size(innerWidth, innerHeight, devicePixelRatio);
   }
@@ -118,7 +118,8 @@ export class Calling {
   /** Where a container hangs that is set down: the middle of its upper edge. */
   private set({ to, turn, wide, n = 1 }: Extract<Deed, { takes: 'box' }>): Spot { const h = n * HIGH * wide; return { x: to.x + Math.sin(turn) * h, y: to.y - Math.cos(turn) * h }; }
   private end(deed: Deed): Spot { return deed.takes === 'box' ? this.set(deed) : deed.to; }
-  private rest(i: number): Rest | null { return restsAt(i, this.many, this.mid, this.long); }
+  private rest(i: number): Rest | null { return restsAt(i, this.row); }
+  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long }; }
   /** The free arm nearest to all of these places that does not grow out of her right under the first: it would have to bend back on itself. */
   private free(over: readonly number[], least = 0.16): number {
     const bad = (i: number): number => { const x = this.rest(i)?.root.x ?? 0; return over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };
@@ -140,8 +141,7 @@ export class Calling {
     moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
     const reaches: Reach[] = [], stirs = busy || this.pointed === null ? null : this.stirs(this.pointed);
     for (let i = 0; i < this.many; this.palms.set(i, reaches.findLast((r) => r.id === `call${i}`)?.palm ?? { x: 0, y: 0 }), i++) {
-      const rest = this.rest(i); if (rest === null) continue;
-      const size = PALM * this.long, lies: Reach = { id: `call${i}`, looks: 'palm', metal: false, root: rest.root, out: rest.out, tone: 0, palm: { x: rest.palm.x, y: rest.palm.y + (how.calm ? 0 : (1.5 / 1382) * this.long * Math.sin(t / 900 + i)) }, on: null, size, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0 };
+      const it = atRest(`call${i}`, i, this.row, how.calm ? null : t); if (it === null) continue; const { rest, lies } = it;
       const work = moment.hands?.[this.works.indexOf(i)], has = carried?.arm === i && !(carried.box !== null && carried.done !== null) && !this.drawn(carried); if (moment.hands === null && !has) continue; const does = work !== undefined ? 'works' : has ? 'has' : 'lies', was = this.turns.get(i);
       if (was?.does !== does) this.turns.set(i, { does, since: was === undefined ? -Infinity : now, from: this.palms.get(i) ?? lies.palm });
       // From one thing to the next a hand goes over in a bow, and has nothing on the way.
