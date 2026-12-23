@@ -68,6 +68,12 @@ describe("the lesson", () => {
     if (n !== 5) for (const w of right(n)) expect(w.seen.at(-1)!.o.run.hp).toBe(w.seen[0]!.o.run.hp);
   });
 
+  // "Moult now." stood there after she had moulted, 2026-12-23.
+  it.each(all)("$n, $name: asks for nothing that cannot be done", ({ ways }) => {
+    const can = (s: Seen, what: string): boolean => what === "look" || s.o.legal.some(({ action: a }) => (what === "moult" ? a.t === "mech" : what === "end" ? a.t === "endTurn" : a.t === "play" && enc(s).hand.some((c) => c.uid === a.card && (c.card as string) === what)));
+    for (const w of ways) for (const s of w.seen) if (!isEnd(s.lesson.now)) expect(s.lesson.now.does.filter((x) => !can(s, x)), `${w.keys.join(", ")}: ${s.lesson.now.says}`).toEqual([]);
+  });
+
   it.each(all)("$n, $name: can be got wrong, and a blow that lands is never the right end of a step that asks for Shell", ({ n, ways }) => {
     expect(wrong(n).length).toBeGreaterThan(0);
     if (n !== 5) for (const w of ways) if (lost(w) > 0) expect(w.end.ends).toBe("wrong");
