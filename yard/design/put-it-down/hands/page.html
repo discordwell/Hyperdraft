@@ -109,7 +109,7 @@ const GL = {
   pleased: (c) => `<path d="M0 -13v24M-12 -1h24" stroke="${c}" stroke-width="6"/>`,
 }
 GL.stamp = GL.shout
-const WORD = { shout: (n) => `nerve -${n}`, stamp: (n) => n ? `nerve -${n}` : `hears ${SOFT + 1}+`, thing: (n) => `lays ${n}`, seal: () => 'seals it', play: (n) => `plays ${n}/${VERSES}`, sleep: (n) => `sleeps +${n}`, sit: () => 'sits on it', hang: (n) => `Bo arms -${n}`, pleased: (n) => `want +${n}` }
+const WORD = { shout: (n) => n ? `nerve -${n}` : 'quiet', stamp: (n) => n ? `nerve -${n}` : `hears ${SOFT + 1}+`, thing: (n) => `lays ${n}`, seal: () => 'seals it', play: (n) => `plays ${n}/${VERSES}`, sleep: (n) => `sleeps +${n}`, sit: () => 'sits on it', hang: (n) => `Bo arms -${n}`, pleased: (n) => `want +${n}` }
 const ABOUT = {
   aunt: `Aunt wants a sideboard. Standing: she comes and lays things on it. Each makes it 1 arm heavier for both, and she wants ${GETS} more.`,
   pupil: `Pupil wants to play it. Standing: she comes and plays. After ${VERSES} verses she is content, goes, and nerve +4. The others hear it and come 2 nearer.`,
@@ -166,7 +166,7 @@ function plate(s, p, f) {
   const w = 168
   let o = `<rect x="${-w / 2}" y="8" width="${w}" height="20" rx="10" fill="#8b8f8c"/><rect x="${-w / 2}" y="8" width="${w * p.want / p.wantMax}" height="20" rx="10" fill="${HUE[p.kind][0]}"/><text x="0" y="25" text-anchor="middle" font-size="20" style="fill:#fff">want ${p.want}</text>`
   const row = (which, y) => {
-    const a = pl[which], lit = s.up === (which === 'up'), good = a.do === 'sleep' || a.do === 'play', far = lit && idle && ['thing', 'seal', 'play', 'sit', 'hang'].includes(a.do)
+    const a = pl[which], lit = s.up === (which === 'up'), good = a.do === 'sleep' || a.do === 'play' || a.do === 'shout' && !a.n, far = lit && idle && ['thing', 'seal', 'play', 'sit', 'hang'].includes(a.do)
     const b = plan(s, p, 1)[which], nx = ['shout', 'thing'].includes(b.do) && p.kind !== 'porter' ? '› ' + b.n : ''
     const bg = !lit ? '#e9e8e3' : '#fff', c = !lit ? '#a2a5a6' : far ? '#a2a5a6' : good ? '#2c7f45' : a.do === 'pleased' ? '#8b6f1f' : '#c8322f'
     return `<g opacity="${lit ? 1 : .62}"><rect x="${-w / 2}" y="${y}" width="${w}" height="33" rx="8" fill="${bg}" ${lit ? `stroke="${c}" stroke-width="3"` : ''}/><path d="${which === 'up' ? `M${-w / 2 + 7} ${y + 22}h12l-6 -12z` : `M${-w / 2 + 7} ${y + 11}h12l-6 12z`}" fill="${lit ? '#23262b' : '#a2a5a6'}"/><g transform="translate(${-w / 2 + 39},${y + 17}) scale(.8)">${GL[a.do](c)}</g><text x="${-w / 2 + 57}" y="${y + 23}" font-size="${17}" style="fill:${c}">${far ? 'too far' : WORD[a.do](a.n)}</text>${nx ? `<text x="${w / 2 - 6}" y="${y + 23}" text-anchor="end" font-size="15" style="fill:#5a5e66">${nx}</text>` : ''}</g>`

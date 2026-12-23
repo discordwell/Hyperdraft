@@ -107,7 +107,7 @@ export const orderOf = (p, k = 0) => ORDERS[(p.n + k) % ORDERS.length]
 export const wouldStand = (s) => STAND * s.stood
 
 // What one of them does next, for either state; k turns further on, as far as it is known. n: how much.
-const AUNT = [1, 5, 2], PUPIL = [2, 1], BAILIFF = [2, 7, 4], LAYS = [1, 2]
+const AUNT = [1, 4, 0], PUPIL = [1, 0], BAILIFF = [2, 7, 4], LAYS = [1, 2]
 export function plan(s, p, k = 0) {
   const n = p.n + k, order = orderOf(p, k), obey = (w) => order === w ? { do: 'pleased', n: GETS } : { do: 'shout', n: DISOBEY }
   switch (p.kind) {
@@ -266,7 +266,7 @@ function endTurn(s, ev) {
       const d = p.x - s.pos, pace = k.pace + music
       if (Math.abs(d) > REACH) { p.x -= Math.sign(d) * Math.min(pace, Math.abs(d) - REACH); note(s, ev, { t: 'comes', who: p.id, from, to: p.x }) }
     }
-    if (what.do === 'shout') { note(s, ev, { t: 'shout', who: p.id, n: what.n }); hurt(s, ev, what.n, p.id) }
+    if (what.do === 'shout') { if (what.n) note(s, ev, { t: 'shout', who: p.id, n: what.n }); hurt(s, ev, what.n, p.id) }
     else if (what.do === 'stamp') { if (what.n) { note(s, ev, { t: 'shout', who: p.id, n: what.n }); hurt(s, ev, what.n, p.id) } }
     else if (what.do === 'pleased' || what.do === 'sleep') gets(s, ev, p)
     else if (beside(s, p)) {

@@ -37,8 +37,8 @@ Calm takes the place of nerve until the turn is over. Who wants nothing any more
 
 | | wants | want | comes | ▲ in the air | ▼ standing, beside it |
 |---|---|---|---|---|---|
-| Aunt, round | a sideboard | 18 | 4 | nerve 1, 5, 2 | lays 1, then 2 things on it: each 1 arm heavier for both, to lift and to hold |
-| Pupil, pointed | to play it | 12 | 6 | nerve 2, 1 | plays; the others come 2 nearer. After 3 verses content: goes, nerve +4 |
+| Aunt, round | a sideboard | 18 | 4 | nerve 1, 4, then quiet | lays 1, then 2 things on it: each 1 arm heavier for both, to lift and to hold |
+| Pupil, pointed | to play it | 12 | 6 | nerve 1, then quiet | plays; the others come 2 nearer. After 3 verses content: goes, nerve +4 |
 | Bailiff, square | to keep it | 15 | 4 | nerve 2, 7, 4 | a seal; lifting tears it, nerve 4 each |
 | Sleeper, low | quiet | 12 | - | 2 nerve for each step after the third in a turn | the same; if there was none, he sleeps (+3) |
 | Sitter, tall | a seat | 10 | 5 | if beside: hangs on it, Bo 2 arms | sits on it: no lifting until he is pushed off |
@@ -59,29 +59,31 @@ round. *Up and down*: Let go x2, And up, Louder. Between two: On three (lift and
 
 | | always up | always down | by turns | walk, then rest | looks at this turn | and at the next |
 |---|---|---|---|---|---|---|
-| First, plain | 0% | 88% | 0% | 62% | 91%, 5.4 turns | 100%, 5.2 turns |
-| First, keep it up | 1% | 0% | 4% | 4% | 95%, 2.8 turns | 100%, 2.6 turns |
-| First, leave it standing | 0% | 100% | 34% | 0% | 100%, 4.9 turns | 100%, 4.5 turns |
-| First, up and down | 0% | 2% | 0% | 0% | 97%, 3.8 turns | 100%, 3.5 turns |
+| First, plain | 0% | 88% | 0% | 63% | 96%, 5.7 turns | 100%, 5.2 turns |
+| First, keep it up | 1% | 0% | 4% | 4% | 95%, 2.8 turns | 100%, 2.5 turns |
+| First, leave it standing | 0% | 100% | 34% | 1% | 100%, 5.0 turns | 100%, 4.4 turns |
+| First, up and down | 0% | 2% | 0% | 0% | 98%, 3.9 turns | 100%, 3.4 turns |
 | Hard, plain | 0% | 0% | 0% | 0% | 99%, 9.0 turns | 100%, 7.6 turns |
 | Hard, keep it up | 0% | 0% | 2% | 0% | 100%, 4.7 turns | 100%, 4.0 turns |
 | Hard, leave it standing | 0% | 0% | 0% | 0% | 100%, 5.6 turns | 100%, 4.7 turns |
 | Hard, up and down | 0% | 0% | 0% | 0% | 99%, 5.6 turns | 100%, 4.5 turns |
-| Boss, plain | 0% | 0% | 0% | 0% | 56%, 8.6 turns | 83%, 8.3 turns |
-| Boss, keep it up | 0% | 0% | 1% | 0% | 78%, 4.7 turns | 100%, 4.0 turns |
-| Boss, leave it standing | 0% | 0% | 0% | 0% | 81%, 8.2 turns | 92%, 7.6 turns |
-| Boss, up and down | 0% | 0% | 0% | 0% | 52%, 7.0 turns | 92%, 6.0 turns |
+| Boss, plain | 0% | 0% | 0% | 0% | 54%, 8.5 turns | 88%, 8.6 turns |
+| Boss, keep it up | 0% | 0% | 1% | 0% | 83%, 4.8 turns | 100%, 4.0 turns |
+| Boss, leave it standing | 0% | 0% | 0% | 0% | 81%, 8.2 turns | 96%, 7.5 turns |
+| Boss, up and down | 0% | 0% | 0% | 0% | 53%, 7.0 turns | 96%, 6.0 turns |
 
-Always up never gets there: the arms give out in the second or third turn. Always down wins the First fight and no other: standing costs more each time.
+Always up: the arms give out in the second turn. Always down: enough for the First fight with two of the decks, and for nothing after it.
 
-## What a judge will ask
+## What a judge will ask (709 wins of the player who looks at the next turn too, 60 fights for each fight and deck)
 
-- **Always done?** After a long walk it is set down, nearly always. **Never done?** Holding it in the air for three turns on end; two happen.
-- **What do all wins share?** With the plain deck every Hard win ended turns both ways, about two in five in the air. No win was without a lift.
-- **Safe to wait?** One turn, standing, with nobody within reach. The second costs 4 and they have come. In the air never.
+- **Always done?** In the First fight a walk of six steps or more ends standing, three times in four. In Hard and Boss a turn ends in the air two times in
+  five, and which turn differs from fight to fight; but the boss is obeyed in his first three turns nearly always. **Never done?** Ending two turns in the
+  air on end is rare: one win in eight with the plain deck.
+- **What do all wins share?** It was set down at least once in all but 5. With the plain deck every win over Hard and Boss ended turns both ways.
+- **Safe to wait?** One turn, standing, with nobody near enough to reach it. The second costs 4, and by then they have come. In the air, nowhere.
 
 ## Cut, and why
 
-Tilt of the piano as a rule (another toy has it; here it only shows whose arms are going). People blocking the way (it became a puzzle of places).
-Resting in every standing turn whatever the hands did: then lift, walk, set down was right every turn. Free first standing after each lift is kept, though
-it still feeds that habit: see the weak side in the numbers of the First fight, where only one turn in four ends in the air.
+The tilt as a rule (another toy has it; here it only shows whose arms are going). People who block the way (a puzzle of places). Rest for everybody at the
+end of a standing turn whatever the hands did (then lift, walk, set down was right every turn). A holding cost of 2 and 3 with a cheap lift (nobody
+ever stayed up). Still weak: the First fight leans to the floor, only one turn in five ends in the air.
