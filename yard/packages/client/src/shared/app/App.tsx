@@ -331,11 +331,14 @@ export function App() {
       {lit > 0 && <LampUp key={lit} />}
       {fight !== null && snap.actCard !== null && <fight.ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act card's hold, then the opening; any cutscene over all. */}
-      {run !== null && snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <run.HealBeat {...snap.seam.plan.heal} before={snap.seam.plan.before} next={() => store.advanceSeam()} />}
+      {run !== null && snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <run.HealBeat {...snap.seam.plan.heal} over={snap.seam.plan.closing} next={() => store.advanceSeam()} />}
       {run !== null && snap.seam?.phase === "act" && <run.ActBeat next={() => store.advanceSeam()} />}
       {run !== null && snap.cutscene !== null && <run.CutscenePlayer scene={snap.cutscene} next={() => store.advanceCutscene()} />}
-      {run !== null && snap.drawer !== null && <run.Drawers kind={snap.drawer} />}
+      {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
+      {run !== null && snap.screen !== "encounter" && <run.Flights />}
+      {run !== null && snap.screen !== "encounter" && <run.Stamped />}
+      {run !== null && <run.GoThere frame={f} />}
       </div>
       {wikiPart !== null && <wikiPart.WikiLayer />}
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}

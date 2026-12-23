@@ -36,7 +36,7 @@ type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
 function Group(props: { readonly title: string; readonly note?: string; readonly children: ReactNode }) {
   return (
-    <fieldset className="col" style={{ gap: 8, border: 0, borderTop: "var(--stroke-hair) solid var(--paper)", margin: 0, padding: "12px 0 0" }}>
+    <fieldset className="col" style={{ gap: 8, border: 0, borderTop: "var(--stroke-hair) solid currentColor", margin: 0, padding: "12px 0 0" }}>
       <legend className="kicker" style={{ padding: "0 6px 0 0" }}>
         {props.title}
       </legend>
@@ -81,7 +81,7 @@ export function Settings() {
                 value={s.volumes[b.bus]}
                 data-volume={b.bus}
                 aria-label={`${b.label} volume`}
-                style={{ flex: 1, accentColor: "var(--spot)" }}
+                style={{ flex: 1, accentColor: "var(--hot)" }}
                 onChange={(e) => store.setSettings({ volumes: { ...s.volumes, [b.bus]: Number(e.currentTarget.value) } })}
               />
               <span className="num" style={{ width: 40, textAlign: "right" }}>
