@@ -1,13 +1,15 @@
 // press.js: every press is answered within the picture it was made in, seen and heard, and all by one family. (Polish 11, 2026-12-23: "Every button answers in picture and sound, all of one family; a refusal has its own.")
-// Down: the button gives way (table.css, :active). Given: a light runs off its rim, on the button that stands there afterwards when the page was written anew. Refused: it shakes, and says why where it knows. The sounds are the sound hand's (../her/voice.js): whoever answers with one of his own has said it by the time the click is over, and every other press is `pressed`.
-const RIM = [{ opacity: 1, boxShadow: '0 0 0 1.5px #ffffff, inset 0 0 0 40px #ffffff59' }, { opacity: 1, offset: 0.35 }, { boxShadow: '0 0 0 9px #ffffff00, inset 0 0 0 40px #ffffff00' }], SHAKE = [{}, { translate: '-4px 0' }, { translate: '4px 0' }, { translate: '-2px 0' }, {}]
+// Down: the button gives way (table.css, :active). Given: a light runs off its rim, on the button that stands there afterwards when the page was written anew. Refused: it stops against its lock, and says why where it knows. The sounds are the sound hand's (../her/voice.js): whoever answers with one of his own has said it by the time the click is over, and every other press is `pressed`.
+const RIM = [{ opacity: 1, boxShadow: '0 0 0 1.5px #ffffff, inset 0 0 0 40px #ffffff59' }, { opacity: 1, offset: 0.35 }, { boxShadow: '0 0 0 9px #ffffff00, inset 0 0 0 40px #ffffff00' }]
+/** Her No: she is heavy. What does not go gives three points, stops against its lock and settles back, once: a button down, a lift up. (The lead, 2026-12-23: "gives 3 px, stops against its lock with a dull clunk and settles back, once"; five of ten games shake it.) */
+const LOCK = (by) => [{ translate: '0 0', easing: 'cubic-bezier(.2,.7,.6,1)' }, { translate: `0 ${by}px`, offset: 0.2 }, { translate: `0 ${by}px`, offset: 0.42, easing: 'cubic-bezier(.4,0,.3,1)' }, { translate: '0 0' }]
 
 export function presses(root, sc) {
   const same = (b) => { if (b.isConnected && b.offsetWidth) return b; const [k, v] = Object.entries(b.dataset).find(([k]) => k !== 'why') ?? []; return k ? root.querySelector(`[data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(v)}"]`) : null }
   /** The light on the button that was pressed, by a hand or by its key. */
   function gives(b) { const e = b && same(b); if (e?.offsetWidth) e.animate(RIM, { duration: 340, easing: 'cubic-bezier(.1,.6,.3,1)' }) }
-  /** What does not go: a shake, a sound of its own, and why, for as long as one reads it. */
-  function balks(b) { sc.sound('dead'); if (!b) return; for (const q of root.querySelectorAll('.asked')) q.classList.remove('asked'); b.animate(SHAKE, { duration: 220 }); b.classList.add('asked'); b.animate(null, 1800).onfinish = () => b.classList.remove('asked') }
+  /** What does not go: her No, its clunk, and why, for as long as one reads it. */
+  function balks(b) { sc.sound('dead'); if (!b) return; for (const q of root.querySelectorAll('.asked')) q.classList.remove('asked'); for (const e of b.matches('.card') ? [b, root.querySelector('.tb-lift .card')] : [b]) e?.animate(LOCK(b.matches('.card') ? -3 : 3), { duration: 260 }); b.classList.add('asked'); b.animate(null, 1800).onfinish = () => b.classList.remove('asked') }
   addEventListener('click', (e) => { const b = e.target.closest?.('button, [data-do], [data-stop]'); if (b) { sc.voice.pressed(e.timeStamp); gives(b) } })
   addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:disabled'); if (b) balks(b) }, true)
   // Pointed at: within 80 ms its edge catches light, and a soft tick. (The list of 2026-12-23, 8.) A card answers by standing up large, and ticks too

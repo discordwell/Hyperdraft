@@ -18,7 +18,8 @@ export function bayOf(G, s, x, y, way) { const [dx, dy] = G.B.dirs[s.face], t = 
 /** [{ key, why }] for ship p. see: what look() gave for this state. '' stays: as it is, where it is. */
 export function sendings(G, s, p, see, T = {}) {
   if (p.sent) return [{ key: '', why: 'stays' }]
-  const K = G.shipOf(p.card), id = `send:s${p.id}`, out = [{ key: '', why: 'stays' }], had = new Set(), { g, black, then } = see, to = G.ways(s, p, g), { W, H } = G
+  if (p.back) { s = G.recalled(s, p); p = s.ships.find((q) => q.id === p.id) } // as a turn begins it has gone on to whom it worked on: where else it could go is reckoned from where it was
+  const K = G.shipOf(p.card), id = `send:s${p.id}`, out = [{ key: '', why: 'stays' }], had = new Set(), { g, black, then } = see, to = G.ways(s, p), { W, H } = G
   const add = (key, why) => { if (!had.has(key)) { had.add(key); out.push({ key: `${id}:${key}`, why }) } }
   const place = (x, y, why) => { if (x >= 0 && y >= 0 && x < W && y < H && to.has(y * W + x)) { add(`c${x + s.ox},${y + s.oy}`, why); return true } return false }
   /** The nearest it can come to a place. */

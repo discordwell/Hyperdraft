@@ -1,6 +1,7 @@
 // lift.js: the hand is the edge of her deck. (The lead, 2026-12-23, letter 32.) Along the whole lower edge of the picture lies her deck, seen a little from above; a card is a lift that has come up through its hatch, and what it is one sees by its outline:
 // a ship is a wide platform with the ship on it, what is launched stands nose up in a tube, a gun stands on a square mount, an order is a low plate of her bridge with nothing on it. The words stand on the wall of the lift. What cannot be laid stands lower, and in the shadow.
-import { brief, dots } from './card.js'
+import { brief } from './card.js'
+import { price } from './weld.js'
 import { tokens } from '../pieces/palette.js'
 import CSS from './lift.css?inline'
 
@@ -32,7 +33,7 @@ const sign = (id) => (SIGNS[id] ? `<svg class="sign" viewBox="0 0 64 64" aria-hi
 /** One place in the hand with its hatch: `card` is the html of its lift, or nothing: then the hatch is shut. */
 export const slot = (form, card = '') => `<div class="slot ${form}${card ? '' : ' shut'}"><i class="hatch"><b></b><b></b></i>${card}</div>`
 /** w: its words, as card.js has them. uid: which card. key: its number. why: what a grey one says of itself, once it is looked at. */
-export const lift = (id, w, form, { cls = '', uid, key, why = '' }) => slot(form, `<div class="card lift ${form}${cls}" data-uid="${esc(uid)}" data-thing="${esc(w.pic ?? id)}"><i class="pad"></i><i class="thing"></i><i class="rim"></i><div class="wall">${form === 'plate' ? sign(w.pic ?? id) : ''}<header>${esc(w.name)}${dots(w.cost)}</header><p class="brief">${esc(brief(w) || w.text)}</p><p class="all">${esc(w.text)}</p>${why ? `<strong>${esc(why)}</strong>` : ''}<footer>${esc(w.goes)}<kbd>${key}</kbd></footer></div></div>`)
+export const lift = (id, w, form, { cls = '', uid, key, why = '' }) => slot(form, `<div class="card lift ${form}${cls}" data-uid="${esc(uid)}" data-thing="${esc(w.pic ?? id)}"><i class="pad"></i><i class="thing"></i><i class="rim"></i><div class="wall">${form === 'plate' ? sign(w.pic ?? id) : ''}<header>${esc(w.name)}${price(w)}</header><p class="brief">${esc(brief(w) || w.text)}</p><p class="all">${esc(w.text)}</p>${why ? `<strong>${esc(why)}</strong>` : ''}<footer>${esc(w.goes)}<kbd>${key}</kbd></footer></div></div>`)
 
 /** Her deck, w points wide: what lies behind the lifts, and the edge before them. Large plates, a seam here and there, one hard light. */
 export function deck(w, phone) {

@@ -18,7 +18,7 @@ declare module "*/run/road.mjs" {
     readonly chart: { readonly rows: readonly (readonly Stop[])[]; readonly end: string; readonly cross: readonly (readonly number[])[] };
   };
   /** Who waits in a match, as he stands on the map. */
-  export type Captain = { readonly name: string; readonly about: string; readonly asks: string; /** he holds the end of an act, and does not get away */ readonly stays?: number; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[] };
+  export type Captain = { readonly name: string; readonly about: string; readonly asks: string; /** he holds the end of an act, and does not get away */ readonly stays?: number; /** from this turn on he comes for her */ readonly chase?: number; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[] };
   /** The fights of an act: who stands at the first stop, by what is carried; the other short ones by it; the captains; those who hold its end. */
   export type Fights = { readonly first?: readonly string[]; readonly kinds: readonly (readonly string[])[]; readonly captains: readonly string[]; readonly end: readonly string[] };
   /** What a fight began with and every key that was played in it: enough to play it again. */
@@ -58,11 +58,16 @@ declare module "*/shadow/rules.mjs" {
   export const VOYAGE: { readonly deck: readonly string[] } | undefined;
   /** Who comes in a fight: [after which turn, who, ...]. */
   export const FOES_OF: Readonly<Record<string, readonly (readonly [number, string, ...unknown[]])[]>>;
-  export const ROAD: { readonly trades: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, Rarity]>>; /** the act a card or a part first comes in, 1 to 3 */ readonly from: Readonly<Record<string, number>>; readonly drilled: Readonly<Record<string, string>>; readonly parts: Readonly<Record<string, string>>; readonly ways: readonly string[]; readonly lineups: readonly { readonly id: string; readonly name: string }[] };
+  export const ROAD: { readonly acts: readonly { readonly captains: readonly string[] }[]; readonly trades: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, Rarity]>>; /** the act a card or a part first comes in, 1 to 3 */ readonly from: Readonly<Record<string, number>>; readonly drilled: Readonly<Record<string, string>>; readonly parts: Readonly<Record<string, string>>; readonly ways: readonly string[]; readonly lineups: readonly { readonly id: string; readonly name: string }[] };
   export function start(seed: number, fight: string, hard: Hard, more?: object): Fight;
   /** The same fight from the other chair; and what whoever sits in a chair may know. */
   export function turned(s: Fight): Fight;
   export function veiled(s: Fight): Fight;
+  /** How it ended, once it has. */
+  export function over(s: Fight): object | null | undefined;
+  /** What may be done now. */
+  export function legal(s: Fight): readonly { readonly key: string }[];
+  export function step(s: Fight, key: string): { readonly state: Fight; readonly events: readonly object[] };
   /** Every match by itself, and whoever commands the other ship in it. */
   export const MATCHES: readonly { readonly id: string; readonly name: string }[];
   export function see(s: Fight): { readonly turn: number; readonly me: { readonly hull: number } };
@@ -139,4 +144,12 @@ declare module "*/run/table.mjs" {
   export const SIGNALS: Readonly<Record<string, { readonly name: string; readonly acts: readonly number[]; readonly choices: Readonly<Record<string, Choice>> }>>;
   export const RARE: Readonly<Record<Rarity, string>>;
   export function told(choice: Choice, trades?: readonly string[]): { readonly costs: string; readonly gives: string };
+}
+
+/** A turn as the page shows it: what lies on the board, and what happens there one after another. */
+declare module "*/board/acts.js" {
+  export function acts(events: readonly object[], before: readonly object[]): object[];
+}
+declare module "*/board/future.js" {
+  export function bodies(view: object): object[];
 }

@@ -81,33 +81,36 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
-**What each costs her** (23 December, 07:34 UTC, the strong player, 14 matches each, 12 hull, give or take 1; then in how many she was lost and in how many he got away). With the first deck, and with a deck of 21 (act 2, two parts) or 27 (act 3, three parts). Act 1 is from 08:20 UTC, 16 or 17 matches each, after they come from turn five on.
+**What each costs her** (23 December, 11:30 UTC: 80 whole Hard runs of the strong player with the tube in both bows, Bulkheads and fuller runs, 54 of 100 won; 12 hull, give or take 0.6; a captain of act 1 is met in act 2 as well).
 
-| Captain | His hull | First deck | Deck of his act |
-|---|---|---|---|
-| Headlong | 6 | 3.4, 1, 0 |  |
-| Long Fuse | 13 | 3.6, 1, 0 |  |
-| Full Side | 11 | 4.1, 2, 0 |  |
-| Interceptor | 6 | 6.2, 0, 3 |  |
-| Held Fire | 9 | 1.5, 0, 0 |  |
-| Sealed | 7 | 5.2, 0, 0 |  |
-| Ambush | 10 | 4.9, 2, 0 |  |
-| The Carrier | 10 | 9.8, 11, 0 |  |
-| Mine Belt | 12 | 8.8, 7, 5 | 2.7, 0, 1 |
-| Close Escort | 16 | 6.1, 2, 3 | 2.1, 0, 0 |
-| Long Range | 11 | 7.8, 6, 1 | 7.9, 6, 0 |
-| Boarder | 9 | 7.8, 5, 0 | 4.4, 1, 0 |
-| In and Out | 10 | 5.0, 2, 4 | 3.9, 1, 0 |
-| Spearhead | 8 | 9.8, 10, 1 | 6.4, 5, 0 |
-| The Salvo | 15 | 10.4, 8, 0 | 6.7, 2, 0 |
-| Twice Over | 10 | 11.7, 13, 1 | 5.6, 3, 0 |
-| Dead Stop | 16 | 7.6, 3, 11 | 3.4, 1, 1 |
-| Blind Side | 16 | 10.4, 9, 2 | 3.6, 0, 0 |
-| Second Pass | 16 | 6.6, 2, 3 | 4.3, 1, 0 |
-| Closing In | 13 | 6.8, 4, 8 | 3.5, 1, 0 |
-| The Other One | 16 | 11.5, 13, 0 | 4.9, 1, 0 |
+| Captain | His hull | Met | Costs | She is lost, of 100 | Turns |
+|---|---|---|---|---|---|
+| Headlong | 8 | 45 | 1.7 | 0 | 6.0 |
+| Long Fuse | 12 | 55 | 4.6 | 22 | 6.5 |
+| Full Side | 14 | 42 | 2.1 | 2 | 7.0 |
+| Interceptor | 7 | 36 | 1.9 | 3 | 7.0 |
+| Held Fire | 12 | 39 | 2.2 | 3 | 6.5 |
+| Sealed | 7 | 33 | 1.9 | 0 | 5.0 |
+| Ambush | 11 | 37 | 2.7 | 5 | 5.5 |
+| The Carrier | 12 | 63 | 1.6 | 0 | 7.8 |
+| Mine Belt | 15 | 27 | 2.2 | 4 | 8.1 |
+| Close Escort | 16 | 28 | 2.3 | 11 | 8.8 |
+| Long Range | 10 | 29 | 3.1 | 10 | 5.7 |
+| Boarder | 10 | 23 | 2.9 | 0 | 5.3 |
+| In and Out | 13 | 27 | 2.6 | 7 | 8.7 |
+| Spearhead | 8 | 28 | 2.1 | 4 | 4.4 |
+| The Salvo | 14 | 53 | 2.9 | 4 | 7.3 |
+| Twice Over | 11 | 17 | 1.8 | 6 | 7.6 |
+| Dead Stop | 16 | 16 | 2.7 | 0 | 8.4 |
+| Blind Side | 16 | 29 | 3.4 | 10 | 6.6 |
+| Second Pass | 16 | 27 | 2.1 | 4 | 7.5 |
+| Closing In | 16 | 18 | 2.2 | 0 | 7.7 |
+| The Other One | 16 | 46 | 3.5 | 7 | 6.4 |
 
-**What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes. 36 runs of the strong player on 23 December, 06:07 UTC, after the wishes: 33 of 100 won, a match 2.3 of 12, an end 4.4.
+**Read that table with care** (23 December). In 80 runs a captain of act 3 is met 16 to 30 times, give or take 1 hull. 48 matches each, on the decks he was really met with and her hull whole: Twice Over 4.4 (the table says 1.8), Dead Stop 3.9, Closing In 2.8, Second Pass 2.1.
+**It matters whom she meets first.** The captains of act 1 come in any order. Long Fuse cost 7.4 as the first, with half of those runs lost, and 2.6 as the third: with two strong torpedoes of each kind he has five on the board by turn three, and the first deck has two Fighters. He has one of each kind now: 3.6 where he cost 4.4, on the decks of the first and second captain; Held Fire costs 2.4 there. Count a captain of act 1 on early decks, not on all of act 1: there the same Long Fuse cost 2.1.
+
+**What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes.
 **The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name.
 On the map one sees who he is before choosing him: name, hull, parts, what his deck holds. **What one takes after a won match comes out of his deck, and a part off his ship.**
 

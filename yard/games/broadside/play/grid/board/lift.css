@@ -4,12 +4,13 @@
 .tb-hand{position:absolute;left:244px;right:244px;bottom:calc(var(--lip) - 3px);display:flex;justify-content:center;align-items:flex-end;gap:12px;pointer-events:none}.tb-hand.broad{left:20px}
 .phone .tb-hand{left:124px;right:124px;bottom:calc(var(--lip) - 2px);gap:5px}.phone .tb-hand.broad{left:8px;right:128px}
 /* one place in the hand: its hatch, and the two halves of its lid */
-.slot{position:relative;display:grid;align-items:end;min-width:0;flex:0 var(--gives) var(--wide)}
-.slot.ship{--wide:244px;--gives:2}.slot.tube{--wide:166px;--gives:.7}.slot.mount{--wide:186px;--gives:1.2}.slot.plate{--wide:166px;--gives:.7}
+.slot{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:end;min-width:0;flex:0 var(--gives) var(--wide)}
+.slot.ship{--wide:244px;--gives:1.4}.slot.tube{--wide:166px;--gives:.8}.slot.mount{--wide:186px;--gives:1.1}.slot.plate{--wide:166px;--gives:.8}
 .phone .slot.ship{--wide:142px}.phone .slot.tube{--wide:98px}.phone .slot.mount{--wide:116px}.phone .slot.plate{--wide:104px}
 .hatch{position:absolute;left:-5px;right:-5px;bottom:3px;height:var(--back);background:var(--her-dark);overflow:hidden}.phone .hatch{left:-2.5px;right:-2.5px;bottom:2px}
 .hatch::before{content:'';position:absolute;inset:0;border:solid var(--lamp);border-width:0 3px}.phone .hatch::before{border-width:0 1.5px}.slot:has(.off) .hatch::before{border-color:#4d5870}
 .hatch b{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(var(--her-edge),var(--her-edge)) 0 0/100% 1.4px no-repeat,var(--hers-too);transform:scaleX(0)}.hatch b:first-child{left:0;transform-origin:0 50%}.hatch b:last-child{right:0;transform-origin:100% 50%;box-shadow:-1px 0 var(--her-dark)}
+.tight .slot{flex:1 1 0}.tb:not(.phone) .tight .card.lift .wall footer{font-size:0}.tb:not(.phone) .tight{gap:10px}.tight .card.lift:not(.plate) .wall header{display:block}.tight .lift:not(.plate) header .costs{display:inline-flex;margin-left:6px;vertical-align:.08em}@media(max-width:760px){.phone .tight .card.lift{--side:4px}.phone .tight .card.lift .wall header{font-size:14px}.phone .tight .sign{opacity:.45}}
 /* the lift: its platform, the thing on it, and the wall with the words */
 .card.lift{--wall:#46526b;--lit:#66738a;--dim:#2a3346;--floor:#5b6880;--rim:var(--her);--edge:var(--her-edge);--stands:56px;--pad:42px;--high:92px;--side:12px;--seen:150px;
   position:relative;width:100%;height:auto;padding:var(--stands) 0 0;border-radius:0;background:none;box-shadow:none;overflow:visible;display:block;outline:0;transition:transform .12s}
@@ -37,18 +38,18 @@
 /* what cannot be laid stands lower, out of the light, and keeps its words */
 .lift.off{--wall:#1c2331;--lit:#2a3446;--dim:#131924;--floor:#2f3540;--rim:#625c55;--edge:#8a857c;filter:none}.tb-hand .lift.off{transform:translateY(var(--sunk,22px))}.lift.off .wall{color:#bfc9dc}.card.lift.off .wall header{color:#cfd8e8}.tb-hand .lift.off:not(.plate)>i{transform:translateY(18px)}.phone .tb-hand .lift.off:not(.plate)>i{transform:translateY(10px)}.lift.off .thing{filter:brightness(.5)}.tb-hand .lift.off footer{visibility:hidden}
 /* the sign of an order, painted on the steel */
-.sign{position:absolute;right:11px;top:9px;width:40px;height:40px;fill:var(--hers-too)}.card.lift.plate .wall header{flex-wrap:wrap;align-content:start;gap:7px 0;height:36px}.lift.plate header .costs{flex:1 0 100%;height:12px}.lift.off .sign{fill:#626f86}
+.sign{position:absolute;z-index:1;right:11px;top:9px;width:40px;height:40px;fill:var(--hers-too)}.card.lift.plate .wall header{flex-wrap:wrap;align-content:start;gap:7px 0;height:36px}.lift.plate header .costs{flex:1 0 100%;height:12px}.lift.off .sign{fill:#626f86}
 .phone .sign{right:6px;top:5px;width:23px;height:23px}.phone .card.lift.plate .wall header{height:26px;gap:3px 0}.phone .lift.plate header .costs{height:8px}
 /* what is held, or looked at: the light falls on it */
 .tb-hand .lift.up,.tb-lift .lift{transform:translateY(-12px)}.tb-hand .lift.up.off,.tb-lift .lift.off{transform:none}.phone .tb-lift .lift:not(.off){transform:translateY(-6px)}
 .lift.up:not(.off),.tb-lift .lift:not(.off){--wall:#54617c;--lit:#8d9ab0;--floor:#6f7d96;--rim:#ece4d6;--edge:#fff}
 .tb-lift{position:absolute;z-index:6;pointer-events:none}.tb-lift .brief{display:none!important}.card.lift .wall strong{display:block;margin:8px var(--side) 2px;padding:5px 8px;border-radius:0;font:600 16px/1.2 Barlow;background:#fff;color:#14203a}
 .phone .tb-lift .card.lift .wall p{font-size:12.2px;line-height:1.14}.phone .card.lift .wall strong{margin:5px 6px 2px;padding:3px 5px;font-size:11.5px}.phone .tb-lift .card.lift .wall footer{font-size:11.6px;line-height:1.1;padding-top:3px;color:#dbe3f2}
-/* what a bettered one has: a second plate under its name, welded on (2026-12-23: a seam down the wall ran through the words) */
+/* what a bettered one has: a second plate under its name, welded on with the seam every refitted card has (weld.js). Its sentence is whole: a plate round the new words broke it in two, and the hand is read every second (2026-12-23) */
 .lift.welded{--second:#65738f}.lift.welded.off{--second:#2b3547}:is(.lift.up,.tb-lift .lift).welded:not(.off){--second:#7382a0}
-.card.lift.welded .wall header{isolation:isolate;padding-bottom:7px;margin-bottom:1px}.welded header::before,.welded header::after{content:'';position:absolute;z-index:-1;left:0;right:0}
-.welded header::before{top:0;bottom:0;background:var(--second);clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}.welded header::after{right:9px;bottom:-2px;height:4px;background:repeating-linear-gradient(100deg,var(--rim) 0 4px,var(--dim) 4px 7px)}
-.phone .card.lift.welded .wall header{padding-bottom:3px}.phone .welded header::before{clip-path:polygon(0 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%)}.phone .welded header::after{right:5px;bottom:-1.5px;height:2.5px;background:repeating-linear-gradient(100deg,var(--rim) 0 2.5px,var(--dim) 2.5px 4.5px)}
+.card.lift.welded .wall header{isolation:isolate;padding-bottom:7px;margin-bottom:2px}.welded header::before,.welded header::after{content:'';position:absolute;z-index:-1;left:0;right:0}
+.welded header::before{top:0;bottom:0;background:var(--second)}.welded header::after{bottom:-3px;border-bottom:4px solid transparent;border-image:var(--weld) 4 round;border-image-width:0 0 4px}.lift.welded.off header::after{filter:brightness(.5)}
+.phone .card.lift.welded .wall header{padding-bottom:3px}.phone .welded header::after{bottom:-2px;border-bottom-width:3px;border-image-width:0 0 3px}
 /* the thing in a hand, on its way to its place: the lift stays */
 .tb-ghost .card.lift{pointer-events:none;transform-origin:var(--gx,50%) var(--gy,50%);transform:translate(var(--sx,0),var(--sy,0)) rotate(var(--lean,0deg)) scale(var(--small,1));transition:transform .13s cubic-bezier(.2,.8,.3,1)}.tb-ghost .lift:not(.plate){padding:0;height:var(--high)}.tb-ghost .lift:not(.plate) .thing{top:0}.tb-ghost .lift.plate .wall :is(p,strong,footer){display:none}
 .tb-hand .away{opacity:1}.tb-hand .away .thing{visibility:hidden}.tb-hand .away.plate{transform:translateY(calc(100% - 26px))}
