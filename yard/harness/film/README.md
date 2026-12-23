@@ -12,6 +12,7 @@ All commands: `pnpm yard film COMMAND NAME ...`, from `yard/`. NAME is the game;
 | `size NAME 844x390` | Another size of the page, without a new start. |
 | `sounds NAME [40]` | The last sounds that were started. |
 | `stop NAME` | Closes, keeps the save, writes `session-N/`. Do this whenever you think for longer. After 12 minutes of silence it does it by itself. A game that `start` served goes on being served, as `yard play` says. |
+| `check NAME [URL]` | The game plays itself for 45 s, by its own gestures, and one line says its loudness, the longest hole in its music and which pages changed in one frame. `pnpm yard playable` says the same line of every build. |
 | `games [URL or FOLDER ...]` | No playing: all games side by side, one sheet each of title, fight, map, reward, shop and settings, for what two of them have in common. Without a name, the games built in this checkout. A game whose page gives no frames has its title only. |
 | `who` | Who has a place now. A machine has two for all who work on it, a Mac three; one while the owner plays there. |
 

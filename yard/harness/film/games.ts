@@ -33,15 +33,15 @@ const DIST = fileURLToPath(new URL("../../packages/shell/dist/", import.meta.url
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const nameOf = (at: string): string => basename(at.replace(/[?#].*$/, "").replace(/(?:index\.html|\/)+$/, ""));
 
-export async function filmGames(named: readonly string[], port = 5830): Promise<number> {
+export async function filmGames(named: readonly string[]): Promise<number> {
   const games = named.length > 0 ? named : readdirSync(DIST).filter((g) => !/^(?:bench|stub|probe)/.test(g)).map((g) => join(DIST, g));
   if (games.length === 0) throw new Error("no game named and none built here (pnpm yard play <game> builds one)");
   const out = join(tmpdir(), "yard-games");
   mkdirSync(out, { recursive: true });
   const browser = await launch();
   const stills = new Map<string, string>();
-  const one = async (at: string, i: number): Promise<void> => {
-    const host = /^https?:/.test(at) ? null : statSync(at).isDirectory() ? await serve(port + i, at) : null;
+  const one = async (at: string): Promise<void> => {
+    const host = /^https?:/.test(at) ? null : statSync(at).isDirectory() ? await serve(0, at) : null;
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     try {
       const url = new URL(host?.url ?? at);
@@ -69,8 +69,8 @@ export async function filmGames(named: readonly string[], port = 5830): Promise<
     }
   };
   try {
-    const left = [...games.entries()];
-    await Promise.all([0, 1, 2].map(async () => { for (let n = left.shift(); n !== undefined; n = left.shift()) await one(n[1], n[0]); }));
+    const left = [...games];
+    await Promise.all([0, 1, 2].map(async () => { for (let at = left.shift(); at !== undefined; at = left.shift()) await one(at); }));
     const page = await browser.newPage({ viewport: { width: 1920, height: 400 } });
     for (const sheet of Object.keys(SHEETS)) {
       const tiles = games.map((g) => {

@@ -18,7 +18,7 @@ const timed = (over: Partial<Timed> = {}): Timed => ({ code: 0, out: "", err: ""
 const outOf = (args: readonly string[]): string => args[args.indexOf("--out") + 1]!;
 const json = (args: readonly string[], v: unknown, code = 0): Timed => (writeFileSync(outOf(args), JSON.stringify(v)), timed({ code }));
 
-type Part = "types" | "walk" | "build" | "pages" | "run" | "touch";
+type Part = "types" | "walk" | "build" | "pages" | "run" | "touch" | "sound";
 type Script = Partial<Record<Part, (args: readonly string[], nth: number) => Timed>>;
 
 let calls: string[] = [];
@@ -31,13 +31,15 @@ const good: Required<Script> = {
   pages: (a) => json(a, { pages: 10, kinds: 3, failed: [], threw: null, advice: [] } satisfies FirstPages),
   run: (a) => json(a, { game: "stub", seed: 1, said: "a run played in a browser: won in 9 actions", finding: null, logged: [], notes: [] } satisfies PageRun),
   touch: (a) => json(a, { game: "stub", said: "3 of 3 cards used once", lines: [], seconds: 2, laps: {} } satisfies Touched),
+  sound: () => timed({ out: "45 s of play: -18 LUFS" }),
 };
 
 /** Asks the question of the stub with these parts' answers in place of the good ones. */
-function ask(script: Script, changed: readonly string[] = [], manifest = stub): Promise<Playable> {
+function ask(script: Script, changed: readonly string[] = [], manifest = stub, sound = false): Promise<Playable> {
   const nth = new Map<string, number>();
   return playable({
     cards: true,
+    sound,
     manifest,
     changed,
     commit: "abc",
@@ -56,6 +58,12 @@ describe("whether a game can be played through", () => {
     expect(p).toMatchObject({ game: "stub", commit: "abc", findings: [], advice: [], machine: null });
     expect(p.said).toBe("60 of 60 runs to an end at real health; its client builds; a run played in a browser: won in 9 actions; 3 of 3 cards used once");
     expect([...calls].sort()).toEqual(["build", "pages", "run", "touch", "types", "types", "walk"]);
+  });
+
+  it("says how the build sounds where asked, and holds nothing for it", async () => {
+    const told = async (script: Script) => (({ findings, machine, advice }) => ({ findings, machine, said: advice.map((a) => a.message) }))(await ask(script, [], stub, true));
+    expect(await told({})).toEqual({ findings: [], machine: null, said: ["45 s of play: -18 LUFS"] });
+    expect(await told({ sound: () => timed({ code: 1, err: "No place yet." }) })).toEqual({ findings: [], machine: null, said: ["how it sounds was not measured: No place yet."] });
   });
 
   it("is no for a run that crashes, with the run to walk again, walked again alone before it counts", async () => {
