@@ -1269,7 +1269,8 @@ function Meant(props: { readonly then: IntentView | null; readonly now: boolean;
   const place = own === null ? null : props.words!(own.w, own.h);
   return (
     <>
-      {own !== null && <div style={{ position: "absolute", left: place!.x, top: place!.y, width: own.w, zIndex: "var(--z-live)", ...column }}>{words}</div>}
+      {/* Over a sign's press, which on a phone reaches past the sign itself and onto these. */}
+      {own !== null && <div style={{ position: "absolute", left: place!.x, top: place!.y, width: own.w, zIndex: "calc(var(--z-live) + 1)", ...column }}>{words}</div>}
       <div style={{ position: "absolute", left: point.x, top: point.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(worded ? column : {}) }}>
         {own === null && words}
         <IntentRow figure={props.figure} intent={intent} u={props.u} {...(point.w === undefined ? {} : { joined: tip })} {...(props.later ? { style: { opacity: 0.6 } } : {})} />
