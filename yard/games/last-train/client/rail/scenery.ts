@@ -254,12 +254,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (blow !== null) {
       const f = scene?.figures.find((x) => x.id === who);
       if (f === undefined) return true;
-      const n = b.n ?? 0, first = blow[1] === "drives";
+      const n = b.n ?? 0, first = blow[1] === "drives", at = figure(who);
       const on = (): Point => {
         const s = n === 0 ? null : figure(FIG.car(n));
         return s === null ? met(FIG.hero) : { x: s.x, y: s.y - 0.5 * s.h };
       };
-      drives.strikes(f, { lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: on, k });
+      drives.strikes(f, { lands: t + dur, pace: Math.min(1, dur / (first ? DRIVES_MS : AGAIN_MS)), first, size: Number(blow[2]) as Size, at: () => figure(who), hangs: () => lost.hangs(who), to: on, room: at === null ? 0 : f.faces === "right" ? at.x - at.w / 2 - view.left : view.right - at.x - at.w / 2, k });
       return true;
     }
     const at = figure(who);
@@ -299,6 +299,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     place(s, v) {
       const was = running;
       const first = scene === null;
+      const stood = scene?.figures ?? [];
       const now = first || !moving || snapped;
       snapped = false;
       scene = s;
@@ -328,6 +329,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const k = running.engine / FULL_ENGINE;
         opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
         travel.open(2.3);
+        // What the flatcars carried on the road, and the fight finds them without.
+        const loads = stood.flatMap((f) => (flatcarOfFigure(f.id) === null || s.figures.every((x) => x.id !== f.id || x.art === f.art) ? [] : [{ n: flatcarOfFigure(f.id)!, art: f.art, place: () => inPlace(f.id) }]));
+        lost.sinks(loads.sort((x, y) => x.n - y.n), () => travel.clock);
       }
       // A turn the lesson brings back (lesson.ts).
       if (!first && moving && running.page === "fight" && was.page === "fight" && was.fight === running.fight && (running.turn ?? 0) < (was.turn ?? 0)) travel.back();

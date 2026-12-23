@@ -5,7 +5,7 @@
 // hangs from the hook until the hook lets it go. The page's train has already changed when
 // any of this is seen, so each is a second drawing of the carriage, off the picture the stage has in hand.
 
-import { Container, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { DROPS_MS, HANGS_MS } from "../blow.ts";
 import { ART } from "../shape.tsx";
@@ -30,6 +30,11 @@ const ASKEW = 0.13;
 const REELS_MS = 240;
 const HANGS = 0.5;
 const HUNG = 0.62;
+/** Where a bare flatcar's deck is, as a share of its height, and more px than a window has. */
+const DECK = 0.7;
+const WIDEST = 4000;
+/** A load goes down into its flatcar for so long, each so long after the one before it; the page's own ms, at any pace. */
+const SINKS = { ms: 120, apart: 40 } as const;
 
 /** Where what a hook holds hangs from, by the picture shown: shares of the whole picture's width and height. */
 const HOOKS: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
@@ -48,6 +53,9 @@ export class Lost {
   /** Behind the figures, and before them. */
   readonly back = new Container();
   readonly front = new Container();
+  /** The loads going down behind their flatcars' sides, drawn over the decks alone. */
+  private readonly sinking = new Container();
+  private readonly decks = new Graphics();
   /** What comes off on the far side of the train. */
   private readonly beyond = new Marks();
   /** Where each crane's hook is drawn this frame, and how many stage px one of its drawing's is. */
@@ -62,7 +70,8 @@ export class Lost {
   constructor(outlines: Outlines, marks: Marks) {
     this.outlines = outlines;
     this.marks = marks;
-    this.back.addChild(this.beyond.root);
+    this.sinking.mask = this.decks;
+    this.back.addChild(this.decks, this.sinking, this.beyond.root);
   }
 
   /** Where `crane`'s hook hangs, on the stage. */
@@ -114,6 +123,30 @@ export class Lost {
       pen.at(at.x - at.w / 2, at.y - 0.16 * at.h, 0, k * (1 - u)).poly(star(24, 0.4, 7, 0.2), DRAW.lamp, 3 * k);
     });
     thud(this.marks, lands, place, 2, k);
+  }
+
+  /**
+   * What a train on the road carries goes down into its flatcars as a fight opens, front to back (2026-12-23, as asked:
+   * "crates sink into the flatcars one after another from the front, 120 ms each, 40 apart"). It was gone in one picture.
+   * `clock`: the page's own time; it counts from the first picture of the fight.
+   */
+  sinks(loads: readonly { readonly art: string; readonly place: () => Standing | null }[], clock: () => number): void {
+    let first: number | null = null;
+    loads.forEach(({ art, place }, i) => {
+      const at = place(), o = this.outlines.of(art);
+      if (at === null || o === null || bare(art)) return;
+      const { left, right, top, bottom } = o.art;
+      this.copy(art, at, this.sinking, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, (s) => {
+        first ??= clock();
+        const on = place(), u = over(clock(), first + i * SINKS.apart, SINKS.ms);
+        if (on === null || u >= 1) return false;
+        const size = on.w / (right - left), h = (bottom - top) * size;
+        s.scale.set(size);
+        s.position.set(on.x, on.y - h / 2 + u * u * (h - DECK * on.h));
+        this.decks.clear().rect(on.x - 4 * WIDEST, on.y - DECK * on.h - WIDEST, 8 * WIDEST, WIDEST).fill(0xffffff);
+        return true;
+      });
+    });
   }
 
   /**

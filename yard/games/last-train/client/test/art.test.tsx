@@ -231,7 +231,8 @@ describe("the figures", () => {
   // LN328, LN342, LN368: no Theatre is merged, so the stage table names no renderer and the 2D stage draws.
   it("names no renderer, flashes a struck figure toward white fire, leaves the beaten behind, stands each place as a picture on its rail", () => {
     expect("renderer" in stage).toBe(false);
-    expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "slides", enters: "slides" });
+    expect(stage.looks("enemy/devil")).toMatchObject({ hit: "flash", defeat: "slides", enters: "slides" });
+    expect(stage.looks("enemy/devil").leaps).toBeUndefined();
     // On wheels it never leaves its rail to strike.
     for (const id of ["hangman", "hook_car", "slag_ladle", "town_model", "company_town"]) expect(stage.looks(`enemy/${id}`).leaps, id).toBeUndefined();
     // A blow painted with its burst in it is seen from its contact on; a dog's leap is his whole way there.

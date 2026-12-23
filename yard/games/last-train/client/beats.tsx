@@ -674,7 +674,9 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     // The chart opens over the land a fight was won on: at an act's end once its pictures are gone through, which hold the replay.
     case "day":
       return [...(at.before?.inner.screen.view === "reward" && at.obs?.inner.screen.view === "board" ? [heard("chart.open")] : []), { beat: "cut" }];
+    // The loads go down into their flatcars (rail/scenery.ts `place`): a soft knock of wood as the first does.
     case "encounterStarted":
+      return [heard("wood.0", { rate: 0.8, gain: -8 }), { beat: "cut" }];
     case "runEnded":
       return [{ beat: "cut" }];
     default:

@@ -51,6 +51,14 @@ export const DRIVES_MS = 330;
 export const HANGS_MS = 190;
 export const HOOKED_MS = 300;
 
+/**
+ * Beaten, a foe keeps his plate this long from the blow's contact, his health run out on it, and then it falls off as he
+ * goes, in ms at Normal (2026-12-23, as asked: "the plate stays 260 ms from contact, bar runs to 0 in 120, then it falls
+ * off with him; signs of intent go first").
+ */
+export const PLATE_STAYS_MS = 260;
+export const PLATE_FALLS_MS = 95;
+
 /** How much Block each iron plate on the engine's side stands for, and how many there are at most. */
 const PLATE = 3;
 export const PLATES = 6;

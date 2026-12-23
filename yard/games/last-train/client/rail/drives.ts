@@ -17,8 +17,8 @@ const DEG = Math.PI / 180;
 /** Back against the brake, on at the train, and home, ms at Normal; it is stopped this long before what it throws lands. */
 const LEGS = { back: 200, on: 120, home: 240 } as const;
 const STOPS = DRIVES_MS - LEGS.back - LEGS.on;
-/** How far back and how far on, px at most and as a share of its height; how long it stands there before it rolls home. */
-const BACK = { px: 34, share: 0.16 } as const;
+/** How far back and how far on, px at most and as a share of its height, and back no further than the page has room behind it, `least` at any rate; how long it stands there before it rolls home. */
+const BACK = { px: 34, share: 0.16, least: 16 } as const;
 const ON = { px: 90, share: 0.42 } as const;
 const STANDS_MS = 40;
 /** How far its nose goes up on the way back, and down as it is stopped. */
@@ -80,12 +80,12 @@ export class Drives {
   /**
    * `f` strikes at `lands`, for the first time in its act (`first`) or again while it is still out there; `pace` ms of the
    * stage's time to one at Normal. `at`: where it stands as each frame is drawn; `hangs`: where its own hook hangs, if it
-   * has one; `to`: what it strikes.
+   * has one; `to`: what it strikes; `room`: from its back to the page's edge.
    */
-  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly k: number }): void {
+  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly k: number }): void {
     const { lands, pace, at, k } = o;
     const dir = f.faces === "right" ? 1 : -1;
-    const back = -Math.min(BACK.px, BACK.share * f.height), on = Math.min(ON.px, ON.share * f.height);
+    const back = -Math.min(BACK.px, BACK.share * f.height, Math.max(BACK.least, o.room)), on = Math.min(ON.px, ON.share * f.height);
     const stops = lands - STOPS * pace, sets = stops - LEGS.on * pace, from = sets - LEGS.back * pace;
     const was = o.first ? undefined : this.drives.get(f.id);
     const d: Drive = was ?? { legs: [], stopped: [], back };
