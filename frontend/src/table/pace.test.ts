@@ -4,9 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { loadGame } from './module';
-import { Falls, fallsOn, tellingOf } from './pace';
+import { Falls, PACE_MS, fallsOn, tellingOf, type Listener, type Reader, type Telling } from './pace';
 import type { Board, Step } from './types';
-import { PACE_MS } from './useTable';
 
 const recorded = import.meta.glob<Recorded[]>('./recorded/*.json', { eager: true, import: 'default' });
 /** A step as it was sent, with what it changed on the board in place of the whole board. */
@@ -27,19 +26,29 @@ function stepsOf(kept: readonly Recorded[]): Step[] {
   return steps;
 }
 
+const THEIRS = { others: (s: Step | undefined) => s?.by === 'foe', read: () => true, waited: 0 };
+/** The steps told one after another, the last of which is to be looked at. */
+function inTurn(steps: Step[], game: Reader, to: Partial<Listener> = {}): Telling[] {
+  const told: Telling[] = [];
+  for (let n = 1; n < steps.length; n++) told[n] = tellingOf(steps, n, game, { ...THEIRS, ...to, still: told[n - 1]?.still });
+  return told;
+}
+
 /** What is told between two moves of the person, in seconds; with the shortest time anything had that fell on them. */
 async function turnsOf(game: string, read: boolean) {
   const module = (await loadGame(game))!;
   const steps = stepsOf(recorded[`./recorded/${game}.json`]);
   const turns: number[] = [];
-  let waited = 0, blow = Infinity;
+  let waited = 0, blow = Infinity, still = 0;
   for (let n = 1; n <= steps.length; n++) {
     if (steps[n]?.by !== 'foe' && waited) {
       turns.push(waited * PACE_MS / 1000);
       waited = 0;
     }
-    if (steps[n]?.by !== 'foe') continue;
-    const told = tellingOf(steps, n, module, { others: (s) => s?.by === 'foe', read: () => read, waited });
+    if (!steps[n]) continue;
+    const told = tellingOf(steps, n, module, { ...THEIRS, read: () => read, waited, still });
+    still = told.still;
+    if (steps[n].by !== 'foe') continue;
     const all = told.before + told.stands + told.beats.reduce((sum, b) => sum + b, 0);
     waited += all;
     if (fallsOn(steps[n - 1].board, steps[n].board, [], module.dies) === Falls.OnYou) blow = Math.min(blow, all * PACE_MS / 1000);
@@ -61,9 +70,9 @@ describe('the length of the other side\'s turn', () => {
   it('what their last deed brought has come to rest before your turn is called, though steps nobody sees lie between', () => {
     const board = (minions: string[], phase = 'main') => ({ turn: 1, active: 'foe', phase, you: { life: 20 }, foe: { life: 20, minions }, cards: { wolf: { name: 'Wolf' } } }) as unknown as Board;
     const steps = stepsOf([{ by: 'you', kind: 'end', board: board([]) }, { by: 'foe', kind: 'resolve', board: board(['wolf']) }, { by: null, kind: 'still', board: board(['wolf'], 'fight') }, { by: 'foe', kind: 'attack', board: board(['wolf'], 'end') }, { by: 'you', kind: 'turn', board: board(['wolf']) }]);
-    const to = { others: (s: Step | undefined) => s?.by === 'foe', read: () => true, waited: 0 };
-    expect(tellingOf(steps, 4, { leaves: ({ kind }) => (kind === 'resolve' ? 0.4 : 0) }, to).before).toBe(0.4);
-    expect(tellingOf(steps, 4, {}, to).before).toBe(0);
+    const waits = (game: Reader) => inTurn(steps, game).slice(2).reduce((sum, { before }) => sum + before, 0);
+    expect(waits({ leaves: ({ kind }) => (kind === 'resolve' ? 0.4 : 0) })).toBeGreaterThanOrEqual(0.4);
+    expect(waits({})).toBeLessThan(0.2);
   });
 
   it('what their last deed took from you is seen before your turn is called', () => {
@@ -76,6 +85,37 @@ describe('the length of the other side\'s turn', () => {
     const told = (n: number) => tellingOf(steps, n, {}, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
     expect(told(3).before * PACE_MS).toBeGreaterThan(300);
     expect(told(4).before).toBe(0); // your own move never waits
+  });
+
+  describe('what has fallen is down before anything else begins', () => {
+    const side = { life: 20, hand: [], graveyard: [] as string[] };
+    const board = (mine: string[]) => ({ cards: { a: { name: 'Ant' }, b: { name: 'Bat' } }, you: { ...side, minions: mine, graveyard: ['a', 'b'].filter((id) => !mine.includes(id)) }, foe: side } as unknown as Board);
+    const struck = (after: Partial<Step>, game: Reader = {}, to: Partial<Listener> = {}) => inTurn(stepsOf([
+      { board: board(['a', 'b']) }, { by: 'foe', kind: 'attack', source: 'x', targets: ['a'], board: board(['b']) }, { by: 'foe', kind: 'attack', source: 'y', targets: ['b'], board: board([]), ...after },
+    ]), game, to)[2].before * (to.pace ?? PACE_MS);
+
+    it('their next blow waits for it, and less when all goes faster', () => {
+      expect(struck({})).toBeGreaterThan(400);
+      expect(struck({}, {}, { pace: 650 })).toBeLessThan(struck({}) * 0.75);
+    });
+    it('also where the blow lands late in its step', () => {
+      expect(struck({}, { lands: () => 200 })).toBeGreaterThan(struck({}, { lands: () => 0 }) + 150);
+    });
+    it('but not when it has long been down, while other beats went by', () => {
+      const beats = (after: number) => stepsOf([
+        { board: board(['a', 'b']) },
+        { by: 'foe', kind: 'spell', board: board(['b']), beats: [{ kind: 'strike', source: 'x', targets: ['a'], lasts: 0.3, set: { 'you.minions': ['b'], 'you.graveyard': ['a'] } }, ...Array.from({ length: after }, () => ({ kind: 'draw', by: 'foe' as const, set: {} }))] },
+        { by: 'foe', kind: 'attack', source: 'y', targets: ['b'], board: board([]) },
+      ]);
+      expect(inTurn(beats(0), {})[2].before).toBeGreaterThan(inTurn(beats(5), {})[2].before + 0.1);
+    });
+    it('and what comes with a moment of its own is waited for as long as its game says', () => {
+      const grows = [{ board: board(['a', 'b']) }, { by: 'foe' as const, kind: 'evolve', board: board(['a', 'b']) }, { by: 'foe' as const, kind: 'attack', source: 'y', targets: ['b'], board: board(['a']) }];
+      expect(inTurn(stepsOf(grows), { leaves: ({ kind }) => (kind === 'evolve' ? 0.7 : 0) })[2].before).toBeCloseTo(0.7);
+    });
+    it('your own move waits for nothing', () => {
+      expect(struck({ by: 'you' })).toBe(0);
+    });
   });
 
   it('a card nobody has read stands as long as its words take, also where they are left out beside its printed face', () => {

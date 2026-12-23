@@ -10,12 +10,9 @@ import { brought } from './ahead';
 import { TableError, table } from './api';
 import { cardOf, type Held } from './beats';
 import { markRead, wasRead } from './memory';
-import type { GameModule } from './module';
-import { inPart, printed, tellingOf } from './pace';
+import { PACE_MS, inPart, printed, tellingOf, type Reader } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 
-/** What all the times in `pace.ts` are parts of. */
-export const PACE_MS = 1300;
 /** Held up for so much of the pace, a card has been read. */
 const SEEN = 0.3;
 const WAIT_S = 20;
@@ -87,7 +84,7 @@ export interface Table<B extends Board = Board> {
 const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || page.guest?.name === null);
 
 /** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
-export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'> | null): Table<B> {
+export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Reader | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
@@ -168,13 +165,19 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const next = steps[shown + 1] as Step<B> | undefined;
   const others = useCallback((s: Step | undefined) => s?.by === 'foe' || (watch && s?.by === 'you'), [watch]);
   const going = useRef<{ by: Step['by']; parts: number }>({ by: null, parts: 0 }); // how long one side has been told without a break
-  const told = useMemo(() => (!next || !current ? null : tellingOf(steps, next.n, (game ?? {}) as Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'>, {
-    others,
-    read: (name, text) => wasRead(gameId, name, text),
-    waited: next.by === null || next.by === going.current.by ? going.current.parts : 0,
-  // Not on `steps`: those before `next` do not change.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  })), [next, current, game, others, gameId]);
+  const rest = useRef({ n: -1, at: 0, still: 0 }); // what the step on the screen had still falling as it came there
+  const told = useMemo(() => {
+    if (!next || !current) return null;
+    const { n, at, still } = rest.current;
+    return tellingOf(steps, next.n, (game ?? {}) as Reader<B>, {
+      others, pace,
+      read: (name, text) => wasRead(gameId, name, text),
+      waited: next.by === null || next.by === going.current.by ? going.current.parts : 0,
+      still: n !== current.n ? 0 : others(next) ? still : Math.max(0, still - (Date.now() - at) / pace), // before a move of your own time has gone by that nothing was told in
+    });
+    // Not on `steps`: those before `next` do not change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [next, current, game, others, gameId, pace]);
   const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
   const stopped = paused || waits || game === null;
   const came = useRef({ step: -1, at: 0 }); // when the step on the screen came there
@@ -189,6 +192,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       const { by, parts } = going.current;
       const takes = before + stands + beats.reduce((sum, b) => sum + b, 0);
       going.current = next.by === null || next.by === by ? { by, parts: parts + takes } : { by: next.by, parts: takes };
+      rest.current = { n: next.n, at: Date.now(), still: told?.still ?? 0 };
       show(next.n);
     };
     let ms: number;
