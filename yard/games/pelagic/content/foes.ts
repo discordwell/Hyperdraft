@@ -224,12 +224,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[light(3), light(2), light(2)], [heavy(7), light(2)]], frenzy: true } },
   // Who bleeds this turn, she or he: a strike of hers sets his pack on him, and a strike of his that gets past her guards sets it
   // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. His own strikes
-  // are few and thick early, then a light one beside the thick, which is the one that is let through.
-  "boss-1b": { name: "Gloves", health: 62,
-    own: { word: "blood", at: 34, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
+  // are few and thick early, then a light one beside the thick, which is the one that is let through. Once he cannot stop
+  // bleeding the pack has him every turn, and her only if she bled: a clean turn is worth all of them, and so is a pack left alive.
+  "boss-1b": { name: "Gloves", health: 58,
+    own: { word: "blood", at: 32, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
     turns: [[grow(1)], [light(2), light(2)], [heavy(7)], [light(4), light(2)], [heavy(9, "through"), light(2)], [light(6), light(3)], [heavy(11, "through"), light(3)]],
     frenzy: [[heavy(10), light(5), light(2)]],
-    turned: { turns: [[heavy(8, "through"), light(4), light(2)]], frenzy: true } },
+    turned: { turns: [[heavy(9, "through"), light(5), light(3)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // What to ink with, and when: each cloud is a strike in the turn after, so the last ink before the end is free and every other one is owed.
   "a2-first-lamp": { name: "Dragonfish", health: 58,
@@ -301,12 +302,12 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
     turned: { turns: [[light(8), heavy(10), light(4)], [heavy(13), light(6), light(4)], [light(8), heavy(12), light(5)]], frenzy: true, answers: [light(7), heavy(8), light(3)] } },
   // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
-  // From then on she squeezes, and an arm that is still free comes too: a sixth, a seventh and an eighth are there to be had.
+  // From then on she squeezes beside her strikes, and a squeeze is an arm more: a sixth, a seventh and an eighth are hers unasked.
   "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
     own: { word: "clasp", at: 5, most: 8, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
     turns: [[grow(1)], [light(4), light(3)], [heavy(11), light(3)], [light(5), light(5), light(3)], [heavy(13), light(4), light(3)], [light(7), light(5), light(4)], [heavy(15), light(5), light(4)]],
     frenzy: [[light(8), heavy(14), light(6)]],
-    turned: { turns: [[squeeze(3), light(3)], [squeeze(5), light(5)], [squeeze(8), light(6)], [squeeze(11), light(7)], [squeeze(15), light(8)]], frenzy: true } },
+    turned: { turns: [[squeeze(3), light(3), light(2)], [squeeze(4), light(4), light(3)], [squeeze(6), light(5), light(4)], [squeeze(8), light(6), light(5)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes and who eats, turn about: what struck it last turn is worth half of what a fresh one is until it has eaten.
   "a3-first-slime": { name: "Hagfish Knot", health: 88,

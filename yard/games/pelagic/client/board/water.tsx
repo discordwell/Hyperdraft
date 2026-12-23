@@ -222,7 +222,7 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
   );
 }
 
-/** Where on his life Gloves' pack goes mad: a notch in the bar, and a fin that stands on it, as one stands out of the water. */
+/** Where on his life Gloves cannot stop bleeding any more: a notch in the bar, and a fin that stands on it, as one stands out of the water. */
 function FinMark(props: { readonly at: string; readonly turns: boolean; readonly size: number }) {
   const { size, turns } = props;
   const w = Math.round(size * (turns ? 0.74 : 0.6));
@@ -1224,8 +1224,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
   }
   return (
     <span data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-      {/* Once his pack is mad it goes by no blood, and only what it does now is so. */}
-      {!(props.own.word === "blood" && props.own.turned && now !== null) && <span>{says}</span>}
+      <span>{says}</span>
       {now !== null && <span style={{ fontWeight: 800, color: "var(--game-hunt)" }}>{now}</span>}
       {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. */}
       {later !== null && <span data-own-later="" data-turns={turns ? "" : undefined} style={{ margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}
@@ -1249,7 +1248,7 @@ function FOLDED(own: Own): string | null {
     case "sword": return own.turned ? "His sword is broken" : "A guard that lives keeps his sword";
     case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
     case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
-    case "blood": return own.turned ? "His pack bites you both" : "His pack bites whoever bled";
+    case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
     case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
     case "barrels": return "It takes your smallest each turn";
     case "bites": return "The small ones bite your biggest";

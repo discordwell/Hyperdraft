@@ -715,7 +715,7 @@ describe("Gloves", () => {
     expect(w.dealt).toBe(strike + 2);
   });
 
-  it("at his mark his pack goes mad from the next turn on: more come, and all of them bite both", () => {
+  it("at his mark he cannot stop bleeding: more of his pack come, they bite him in every turn from then on, and her only if she has bled", () => {
     const w = new Water({ hunt: "boss-1b", floor: ["sperm-whale"], health: 200 });
     const e = w.es.enc.enemies[0]! as { hp: number };
     const mark = Number(/^At (\d+) health/.exec(own(w).later!)![1]);
@@ -725,8 +725,39 @@ describe("Gloves", () => {
     // The rest of them stay away from then on.
     const before = w.kin.length;
     w.take({ t: "endTurn", payload: `${id}:s` });
-    expect([w.kin.length, own(w).now]).toEqual([before + 2, "His pack is mad: it bites you both every turn."]);
+    expect([w.kin.length, own(w).now]).toEqual([before + 2, "He cannot stop bleeding."]);
     expect(new Set(pack(w).map(String))).toEqual(new Set(["true,true"]));
+    // With all three of his strikes stopped they are at him alone, and nobody of hers has touched him.
+    w.s.followers = new Water({ floor: ["sperm-whale", "sperm-whale", "sperm-whale"] }).s.followers;
+    const walls = strikesOn(w.es, w.s, []).flatMap((x) => (typeof x.ref === "string" ? [x.ref] : [])).map((ref, i) => `${w.s.followers[i]!.id}:g>${ref}`).join(",");
+    expect(new Set(pack(w, walls).map(String))).toEqual(new Set(["false,true"]));
+    alone(w);
+    expect(own(w).now).toBe("He cannot stop bleeding, but none of his pack is left.");
+  });
+
+  // Regression (a player by hand, 2026-12-23): his plate said that he frenzies "from turn 8 at the latest", and not that he
+  // does so the turn after he is at his mark, so half of what crossing it costs was found out by crossing it.
+  it("the orders that turn him say before the turn ends how hard he strikes in the next", () => {
+    const w = new Water({ hunt: "boss-1b", floor: ["sperm-whale"], health: 200 });
+    (w.es.enc.enemies[0]! as { hp: number }).hp = Number(/^At (\d+) health/.exec(own(w).later!)![1]) + 1;
+    const orders = `${w.follower("sperm-whale").id}:s`;
+    const said = endAhead(w.es, orders)!.own!.now!;
+    w.take({ t: "endTurn", payload: orders });
+    const [first, second, third] = comes(w);
+    expect([own(w).turned, said]).toEqual([w.es.enc.turn, `He cannot stop bleeding. Next turn two more of his pack come, and he strikes for ${first}, ${second} and ${third}.`]);
+  });
+
+  // Regression (a player by hand, 2026-12-23): "Gloves is defeated", and then "Silky 6 hits for 2: 2 stopped, and you take nothing", though nothing guarded.
+  it("the one of his pack that bites him dead has hit nobody after it", () => {
+    const w = new Water({ hunt: "boss-1b", floor: ["sperm-whale"], health: 200 });
+    (w.es.enc.enemies[0]! as { hp: number }).hp = w.follower("sperm-whale").power + 1;
+    const before = observe(w.game, w.state);
+    w.heard = [];
+    w.end([["sperm-whale", "s"]]);
+    const lines = narrate(w.heard as never, before, observe(w.game, w.state));
+    const dead = lines.findIndex((x) => x.includes("is defeated"));
+    const bite = lines.filter((x) => x.includes("Gloves") && /Silky/.test(x));
+    expect([dead >= 0, lines.slice(dead).filter((x) => x.includes("hits for")), bite.length]).toEqual([true, [], 1]);
   });
 });
 
@@ -858,6 +889,28 @@ describe("Mother Holdfast", () => {
     // An order to guard it is refused.
     const { ref } = strikesOn(w.es, w.s, []).find((x) => x.flags.includes("squeeze"))!;
     expect(endAhead(w.es, `${w.follower("sperm-whale").id}:g>${String(ref)}`)).toBeNull();
+  });
+
+  // Regression (a player by hand, 2026-12-23): "each strike that reaches you holds on", and the squeeze reached her and took no hold.
+  it("a squeeze reaches Maren, so it is one arm more", () => {
+    const w = mother(["sperm-whale"]);
+    while (own(w).turned === null && w.state.screen.screen === "encounter") w.end();
+    w.s.followers = new Water({ floor: ["sperm-whale^30", "sperm-whale^30", "sperm-whale^30"] }).s.followers;
+    const { n } = own(w).count!;
+    const lights = strikesOn(w.es, w.s, []).filter((x) => !x.flags.includes("squeeze")).map((x, i) => `${w.s.followers[i]!.id}:g>${String(x.ref)}`).join(",");
+    expect(endAhead(w.es, lights)!.own!.count!.n).toBe(Math.min(n + 1, own(w).count!.of!));
+  });
+
+  // Regression (a player by hand, 2026-12-23): nothing said before the fifth arm that she frenzies with it, or how hard she squeezes.
+  it("the orders that bring the fifth arm say how hard she squeezes and strikes in the next turn", () => {
+    const w = mother(["sperm-whale"]);
+    let said = "";
+    while (own(w).turned === null) {
+      said = endAhead(w.es, "")!.own!.now!;
+      w.end();
+    }
+    const [squeeze, ...others] = comes(w);
+    expect(said).toBe(`Whisk is out. Next turn she squeezes for ${squeeze}, and strikes for ${others.join(" and ")}.`);
   });
 });
 
