@@ -81,33 +81,33 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
-**What each costs her** (23 December, 11:30 UTC: 80 whole Hard runs of the strong player with the tube in both bows, Bulkheads and fuller runs, 54 of 100 won; 12 hull, give or take 0.6; a captain of act 1 is met in act 2 as well).
+**What each costs her** (23 December, 12:13 UTC: 80 whole Hard runs of the strong player on the rules of now, 56 of 100 won; in brackets the 80 runs an hour before, 54 won, when Long Fuse had two strong torpedoes of each kind, Second Pass went by further off, Full Side had 14 hull and Long Range 10; 12 hull, give or take 0.6; a captain of act 1 is met in act 2 as well).
 
 | Captain | His hull | Met | Costs | She is lost, of 100 | Turns |
 |---|---|---|---|---|---|
-| Headlong | 8 | 45 | 1.7 | 0 | 6.0 |
-| Long Fuse | 12 | 55 | 4.6 | 22 | 6.5 |
-| Full Side | 14 | 42 | 2.1 | 2 | 7.0 |
-| Interceptor | 7 | 36 | 1.9 | 3 | 7.0 |
-| Held Fire | 12 | 39 | 2.2 | 3 | 6.5 |
-| Sealed | 7 | 33 | 1.9 | 0 | 5.0 |
-| Ambush | 11 | 37 | 2.7 | 5 | 5.5 |
-| The Carrier | 12 | 63 | 1.6 | 0 | 7.8 |
-| Mine Belt | 15 | 27 | 2.2 | 4 | 8.1 |
-| Close Escort | 16 | 28 | 2.3 | 11 | 8.8 |
-| Long Range | 10 | 29 | 3.1 | 10 | 5.7 |
-| Boarder | 10 | 23 | 2.9 | 0 | 5.3 |
-| In and Out | 13 | 27 | 2.6 | 7 | 8.7 |
-| Spearhead | 8 | 28 | 2.1 | 4 | 4.4 |
-| The Salvo | 14 | 53 | 2.9 | 4 | 7.3 |
-| Twice Over | 11 | 17 | 1.8 | 6 | 7.6 |
-| Dead Stop | 16 | 16 | 2.7 | 0 | 8.4 |
-| Blind Side | 16 | 29 | 3.4 | 10 | 6.6 |
-| Second Pass | 16 | 27 | 2.1 | 4 | 7.5 |
-| Closing In | 16 | 18 | 2.2 | 0 | 7.7 |
-| The Other One | 16 | 46 | 3.5 | 7 | 6.4 |
+| Headlong | 8 | 52 (45) | 1.7 (1.7) | 2 (0) | 5.7 |
+| Long Fuse | 12 | 51 (55) | 3.0 (4.6) | 10 (22) | 6.3 |
+| Full Side | 9 | 48 (42) | 1.7 (2.1) | 4 (2) | 7.0 |
+| Interceptor | 7 | 47 (36) | 2.5 (1.9) | 2 (3) | 7.9 |
+| Held Fire | 12 | 43 (39) | 1.5 (2.2) | 0 (3) | 6.1 |
+| Sealed | 7 | 44 (33) | 2.1 (1.9) | 2 (0) | 5.2 |
+| Ambush | 11 | 37 (37) | 2.8 (2.7) | 3 (5) | 5.7 |
+| The Carrier | 12 | 69 (63) | 1.4 (1.6) | 0 (0) | 7.7 |
+| Mine Belt | 15 | 36 (27) | 2.1 (2.2) | 3 (4) | 8.5 |
+| Close Escort | 16 | 34 (28) | 2.3 (2.3) | 3 (11) | 8.7 |
+| Long Range | 13 | 26 (29) | 2.3 (3.1) | 4 (10) | 7.1 |
+| Boarder | 10 | 27 (23) | 2.3 (2.9) | 0 (0) | 4.8 |
+| In and Out | 13 | 23 (27) | 1.9 (2.6) | 0 (7) | 9.5 |
+| Spearhead | 8 | 34 (28) | 2.8 (2.1) | 0 (4) | 4.7 |
+| The Salvo | 14 | 66 (53) | 3.5 (2.9) | 12 (4) | 7.6 |
+| Twice Over | 11 | 28 (17) | 1.8 (1.8) | 0 (6) | 7.7 |
+| Dead Stop | 16 | 27 (16) | 4.1 (2.7) | 11 (0) | 8.2 |
+| Blind Side | 16 | 28 (29) | 2.0 (3.4) | 0 (10) | 6.8 |
+| Second Pass | 16 | 22 (27) | 1.5 (2.1) | 0 (4) | 7.5 |
+| Closing In | 16 | 25 (18) | 2.8 (2.2) | 0 (0) | 8.4 |
+| The Other One | 16 | 55 (46) | 5.9 (3.5) | 18 (7) | 7.4 |
 
-**Read that table with care** (23 December). In 80 runs a captain of act 3 is met 16 to 30 times, give or take 1 hull. 48 matches each, on the decks he was really met with and her hull whole: Twice Over 4.4 (the table says 1.8), Dead Stop 3.9, Closing In 2.8, Second Pass 2.1.
+**Read that table with care** (23 December). In 80 runs a captain of act 3 is met 16 to 30 times, give or take 1 hull: Blind Side cost 3.4 and then 2.0, The Other One 3.5 and then 5.9, and nobody had touched them. A replay of single matches is no surer: 48 openings gave Twice Over 4.4 with two sets of decks, 56 others 2.6. Other decks on the same seeds are no second sample. Compare two versions of a captain on the same decks and seeds; believe a cost by itself only after 100 matches or more.
 **It matters whom she meets first.** The captains of act 1 come in any order. Long Fuse cost 7.4 as the first, with half of those runs lost, and 2.6 as the third: with two strong torpedoes of each kind he has five on the board by turn three, and the first deck has two Fighters. He has one of each kind now: 3.6 where he cost 4.4, on the decks of the first and second captain; Held Fire costs 2.4 there. Count a captain of act 1 on early decks, not on all of act 1: there the same Long Fuse cost 2.1.
 
 **What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes.
@@ -141,7 +141,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Bombers | 1 | returns, when they come aboard or lie by a Repair Ship | 1.1 | 4.2 (3.0), 0.4 bays |
 | Fighters | 1 | saves; denies (a torpedo or a flight taken out) | 1.1 | 1.5 (1.2), 0.4 bays |
 | Lead Flight | 1 | saves, and more for every ship beside it | 0.7 | 1.7 (1.2) |
-| Guard Flight | 1 | denies: one torpedo or flight a turn | 0.9 | no hits |
+| Guard Flight | 1 | denies: the first hit a turn on one ship, or on her | 0.9 as it was before | no hits |
 | Pusher | 1 | denies: a small ship is out of its place, he is a space from where he aimed | 1.2 | no hits |
 | Boarding Pod | 1 | denies for good: a bay or a small ship is taken | 0.8 | 0.5 |
 | Repair Ship | 1 | returns: bombs, fuel and hull without the way home | 1.0 | no hits |
@@ -158,7 +158,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Recall | 0 | returns: flights are fresh in the hand | 0.7 | an order each, when they are laid again |
 | Scramble | 0 | gives two cards | 0.5 | |
 | Full Burn, Swing Now | 1, 2 | give a move, or the turn a swing waits | 1.2, 0.5 | no hits; or a ram: he is hit for 5 |
-| Grapple | 1 | denies one ship two turns | 0.5 | |
+| Grapple | 1 | denies one ship two turns, or keeps the other great ship where it lies (23 December) | 0.5 before that | |
 | Seal the Bays | 1 | denies: a turn of his small hits does nothing | 0.8 | 0.5 hull |
 
 | Part | Does | Worth a match, in hull |
@@ -167,7 +167,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Gun Deck | every loaded gun works every turn without an order, within three spaces (since 23 December; before that it gave two guns every turn) | +2.0 (24 pairs, 1.0 either way) |
 | Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
-| Magazine | gives two layings before the first turn, and 2 more on every torpedo | 1.5 (0.4 with 1 more; the players hand, 23 December) |
+| Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
 | Repair Crew | returns a bay | 0.3 |
 | Mine Rack | gives a mine every third turn | 0.3 |

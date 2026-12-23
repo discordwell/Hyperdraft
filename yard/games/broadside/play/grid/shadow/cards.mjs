@@ -7,7 +7,7 @@ export const CARDS = {
   bombers: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, hits: 4, loads: 1, fuel: 4 },
   drones: { cost: 1, ship: 1, fly: 1, go: 5, hull: 1, hits: 1, flights: 2, stays: 1 }, // stays: there is no way back aboard
   lead: { cost: 1, ship: 1, fly: 1, go: 6, hull: 1, hits: 1, leads: 1, fuel: 3 },
-  guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, near: 3, fuel: 4 },
+  guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, fuel: 4 },
   // escorts
   corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
@@ -26,7 +26,7 @@ export const CARDS = {
   long: { cost: 2, gun: 1, brings: 4, through: 1 },
   close: { cost: 1, gun: 1, brings: 3, itself: 1, reach: 3 }, // itself: no Fire is needed, and it stays loaded. (reach: until 23 December it reached whoever lay right beside it, and did 1.3 hull a match less)
   // orders
-  grapple: { cost: 1, order: 'foe', within: 3, turns: 2 },
+  grapple: { cost: 1, order: 'foe', within: 4, turns: 2 }, // great: from hull to hull, on the other great ship. There it hangs at its side as a thing of its own (claw), and lets go when that is broken
   scramble: { cost: 0, order: 'me', flights: 2 },
   aboard: { cost: 0, order: 'me' },
   again: { cost: 2, order: 'me' },
@@ -35,6 +35,7 @@ export const CARDS = {
   over: { cost: 2, order: 'wheel' }, // once a fight
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
+  claw: { cost: 0, order: 'none', fly: 1, stays: 1, go: 0, hull: 1 }, // the Grapple that holds a great ship, as it hangs there: no card. Guns keep clear of it as of a flight, and whoever takes out flights takes it off
   jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
 }
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
@@ -77,7 +78,7 @@ export const PARTS = {
   bunkers: { go: 1 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7, less: 2 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. less: so much armor her bow is short of, in a match
-  magazine: { bays: [0, 3], hits: 2 }, // bays: a Torpedo lies in each when a fight begins, whatever the deck is. hits: on every torpedo of hers
+  magazine: { hits: 2, seeks: 1 }, // hits: on every torpedo of hers. seeks: each turns toward the other great ship, once (ships.mjs, heading)
   bowTugs: { cost: 2 }, // once a fight the wheel answers this turn, for so many orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn
