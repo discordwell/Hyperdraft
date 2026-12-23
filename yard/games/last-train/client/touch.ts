@@ -105,6 +105,9 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
   let heard = Number.NEGATIVE_INFINITY;
   let quiet = Number.NEGATIVE_INFINITY;
   let n = 0;
+  /** The step the page stands on, and the card the hand has lifted since. */
+  let step = -1;
+  let up: { readonly card: string; readonly step: number } | null = null;
   const wander = (a: Ask): Ask => ({ ...a, rate: (a.rate ?? 1) * WANDER[n++ % WANDER.length]! });
   const of = (what: Touch, on: Touched): Ask | null => {
     switch (what) {
@@ -129,12 +132,19 @@ export function hand(now: () => number, kind: () => InputKind = inputKind) {
   return {
     touch: (what: Touch, on: Touched): Ask | null => {
       const a = of(what, on);
+      if (what !== "over") up = what === "lift" && on.kind === "card" ? { card: on.id, step } : null;
       if (a === null) return null;
       if (what !== "over") heard = now();
       quiet = now() + (what === "over" ? SWEEP : AFTER_ONE);
       return a;
     },
     over: (from: string | null, to: string | null): Ask | null => alone(turned(from, to)),
-    model: (from: Model, to: Model): Ask | null => alone(changed(from, to)),
+    model: (from: Model, to: Model): Ask | null => {
+      step = to.shell.revision;
+      // Dragged out over the open field and let go there, a card that could be for either of two foes is put down in its
+      // row again and stands ready: it was never out of the hand, and only the page says that it lies there.
+      const stands = to.aim !== null && to.aim !== from.aim && up?.card === String(to.aim) && up.step === from.shell.revision && step === from.shell.revision;
+      return alone(stands ? wander(ask("hand.back")) : changed(from, to));
+    },
   };
 }
