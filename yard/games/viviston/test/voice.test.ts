@@ -1,0 +1,38 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Ev, Fight } from "../client/fight/seam.ts";
+
+const heard: unknown[][] = [];
+vi.mock("../client/sound/mouth.ts", () => ({ sound: new Proxy({}, { get: (_, name) => (...with_: unknown[]) => void heard.push([name, ...with_]) }) }));
+const { creeping, voice } = await import("../client/fight/voice.ts");
+
+const foe = (id: string, kind: string, acts: Fight["foes"][number]["acts"] = []): Fight["foes"][number] => ({ id, kind, hull: 9, max: 9, slot: 0, rib: null, tame: false, acts });
+const hand = (on: string | null): Fight["arms"][number] => ({ id: "a1", card: "palm", grip: 3, on, acted: false, limp: false });
+const fight = (foes: Fight["foes"], arms: Fight["arms"] = [hand(null)]): Fight => ({ turn: 1, blood: 9, max: 9, arms, foes, things: [], wounds: [], over: null });
+/** What is heard of one event, with these ships there. */
+const of = (foes: Fight["foes"], e: Ev): unknown[][] => {
+  const v = voice();
+  v.knows(fight(foes));
+  heard.length = 0;
+  v.say(e);
+  return [...heard];
+};
+beforeEach(() => void (heard.length = 0));
+
+test("whoever strikes her is heard by the weapon it has, and by whose it is", () => {
+  const there = [foe("f1", "picket"), foe("f2", "boom"), foe("f3", "turretA")];
+  const blow = (by: string): unknown => of(there, { t: "wound", by, rib: 2, n: 5 })[0];
+  expect([blow("f1"), blow("f2"), blow("f3")]).toEqual([["blow", "ram", 5, { whose: "melk" }], ["blow", "saw", 5, { whose: "bitaxi" }], ["blow", "guillotine", 5, { whose: "court" }]]);
+});
+test("a blow that is held at her shield is not in the rib", () => {
+  expect(of([foe("f1", "picket")], { t: "blank", by: "f1", rib: 2, n: 5 }).map(([name]) => name)).toEqual(["stops"]);
+});
+test("what they do among themselves is not heard: nothing carries it", () => {
+  expect(of([foe("f1", "hospital")], { t: "act", by: "f1", act: "nurse" })).toEqual([]);
+});
+test("a missile comes nearer as her hands are spent, and by the turn; nothing creeps without one, or once it is over", () => {
+  const slug = foe("f1", "tagalong", [{ t: "shot", rib: 1, n: 4 }]), fire = (turns: number) => foe("f2", "fireship", [{ t: "blast", rib: 1, n: 9, in: turns }]);
+  expect(creeping(fight([foe("f1", "picket", [{ t: "shot", rib: 1, n: 4 }])]))).toBeNull();
+  expect(creeping({ ...fight([slug]), over: "won" })).toBeNull();
+  expect(creeping(fight([slug], [hand("f1")]))!).toBeGreaterThan(creeping(fight([slug]))!);
+  expect(creeping(fight([fire(0)]))!).toBeGreaterThan(creeping(fight([fire(2)]))!);
+});

@@ -109,10 +109,12 @@ for (const [name, list] of PLACES) {
     });
   }
 }
-const of = (who: People): readonly (readonly [Sound, string])[] => [[`comes.${who}`, "Comes alongside"], [`shot.${who}`, "Strikes us"], [`grip.${who}`, "A hand closes on it"], [`squeeze.${who}`, "Presses"], [`caught.${who}`, "Held fast"], [`hull.${who}`, "Breaks"]];
+const of = (who: People): readonly (readonly [Sound, string])[] => [[`comes.${who}`, "Comes alongside"], [`grip.${who}`, "A hand closes on it"], [`squeeze.${who}`, "Presses"], [`caught.${who}`, "Held fast"], [`hull.${who}`, "Breaks"]];
 const SOUNDS: readonly (readonly [string, readonly (readonly [Sound, string])[]])[] = [
   ["Her hands", [["arm", "An arm goes out"], ["letGo", "Lets go"], ["tumble", "Throws"]]],
   ["Shields", [["through", "A hand goes slowly through"], ["stops", "Something fast stops"], ["burn", "Two of them rub"]]],
+  ["Their weapons", [["ram.melk", "Ram, Melk"], ["ram.court", "Ram, Court"], ["hammer.melk", "Hammer, Melk"], ["hammer.bitaxi", "Hammer, Bitaxi"], ["hammer.court", "Hammer, Court"], ["saw.melk", "Saw, Melk"], ["saw.bitaxi", "Saw, Bitaxi"], ["press.melk", "Press, Melk"], ["press.court", "Press, Court"], ["guillotine.melk", "Guillotine, Melk"], ["guillotine.court", "Guillotine, Court"], ["weight.melk", "Weight, Melk"], ["weight.court", "Weight, Court"], ["lance.bitaxi", "Lance, Bitaxi"], ["lance.court", "Lance, Court"], ["drill.melk", "Drill, Melk"], ["drill.bitaxi", "Drill, Bitaxi"], ["blade.bitaxi", "Blade, Bitaxi"], ["blade.court", "Blade, Court"], ["shears.bitaxi", "Shears, Bitaxi"], ["creeps", "A missile creeps"], ["missile.melk", "Missile, Melk"], ["missile.bitaxi", "Missile, Bitaxi"]]],
+  ["What they take with", [["hook", "Hook"], ["magnet", "Magnet"], ["scoop", "Scoop"], ["net", "Net"], ["noose", "Noose"]]],
   ["The Melk", of("melk")],
   ["The Bitaxi", of("bitaxi")],
   ["The Lishanist Court", [...of("court"), ["absolute", "The last ship is met"]]],
@@ -127,7 +129,8 @@ for (const [name, list] of SOUNDS) {
   for (const [id, says] of list) make("button", row, says).addEventListener("click", () => void play(id));
 }
 // A turn with each of them, to hear the sounds against each other and against the bed they are heard over.
-const turn = (who: People): readonly (readonly [number, Sound])[] => [[0, "take"], [500, "arm"], [900, "through"], [1900, `grip.${who}`], [3100, `squeeze.${who}`], [3500, `caught.${who}`], [6200, "take"], [6600, "leaves"], [7800, "tumble"], [8700, "burst"], [8760, `squeeze.${who}`], [10800, "burn"], [12300, "brace"], [13600, "stops"], [14400, `shot.${who}`], [14480, "wound"], [16400, "rush"], [17300, "take"], [17600, "shut"], [19300, "arm"], [20000, `grip.${who}`], [21200, `squeeze.${who}`], [21600, `hull.${who}`], [25500, "eat"], [28900, "day"], [29700, "day"]];
+const WITH = { melk: "ram.melk", bitaxi: "lance.bitaxi", court: "guillotine.court" } as const satisfies Record<People, Sound>;
+const turn = (who: People): readonly (readonly [number, Sound])[] => [[0, "take"], [500, "arm"], [900, "through"], [1900, `grip.${who}`], [3100, `squeeze.${who}`], [3500, `caught.${who}`], [6200, "take"], [6600, "leaves"], [7800, "tumble"], [8700, "burst"], [8760, `squeeze.${who}`], [10800, "burn"], [12300, "brace"], [13600, "stops"], [14000, "through"], [14600, WITH[who]], [14680, "wound"], [16400, "rush"], [17300, "take"], [17600, "shut"], [19300, "arm"], [20000, `grip.${who}`], [21200, `squeeze.${who}`], [21600, `hull.${who}`], [25500, "eat"], [28900, "day"], [29700, "day"]];
 make("h2", main, "A whole turn");
 const turns = make("div", main, "", "row");
 for (const [who, says, over] of [["melk", "With the Melk", "fight.1"], ["bitaxi", "With the Bitaxi", "fight.2"], ["court", "With the Court", "fight.3"]] as const)

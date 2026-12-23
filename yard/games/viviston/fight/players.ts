@@ -130,14 +130,19 @@ function dusk(k: Known, s: State): number {
 const answersDrops = (f: Fight): boolean => f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
 /** Whether a hand has words for throwing a foe that it has just taken hold of. */
 const throwsAtOnce = (f: Fight, a: Arm): boolean => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.again !== undefined && d.on.flies !== undefined);
+/** Whether somebody aboard has words for what begins to drift: then what a hand lets go of may go to another, which can throw it this turn. */
+const answersDrift = (k: Known, s: State): boolean => s.people.some((p) => k.people.get(p.id)?.on.drifts !== undefined);
 /** Otherwise taking an act back is worth no look. */
-const idle = (f: Fight, key: string, answers: boolean): boolean => !answers && key.startsWith("drop:") && f.hand(key.slice(5))?.acted === true;
+const idle = (f: Fight, key: string, answers: boolean, handsOn: boolean): boolean => {
+  const a = !answers && key.startsWith("drop:") ? f.hand(key.slice(5)) : undefined;
+  return a?.acted === true && !(handsOn && f.thing(a.on) !== undefined);
+};
 
 /** Hands that are alike in all that matters now. */
 const alike = (a: Arm): string => `${a.card} ${a.way} ${a.grip} ${a.on} ${a.also.length} ${a.acted} ${a.limp} ${a.learned.length} ${a.at < 0} ${JSON.stringify(a.memo)}`;
 /**
  * What is worth a look now: each act, one for hands that are alike; and as one move, taking a thing and standing it before a shot or
- * throwing it at once, taking hold and letting go where that has an answer, and laying as many hands on a foe as it takes to catch it.
+ * throwing it at once, by itself or through somebody who gives it to another hand, taking hold and letting go where that has an answer, and laying as many hands on a foe as it takes to catch it.
  */
 function moves(k: Known, s: State): readonly (readonly string[])[] {
   const f = new Fight(k, s);
@@ -155,10 +160,10 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   const bare = comes.flatMap((n, r) => (n > 0 && f.front(r) === undefined ? [r] : [])).sort((p, q) => (comes[q] ?? 0) - (comes[p] ?? 0));
   const out: string[][] = [];
   const crated = new Set<string>();
-  const answers = answersDrops(f);
+  const answers = answersDrops(f), handsOn = answersDrift(k, s);
   for (const key of f.keys()) {
     const [verb, who = "", to = ""] = key.split(":");
-    if (key === "end" || twins.has(who) || idle(f, key, answers)) continue;
+    if (key === "end" || twins.has(who) || idle(f, key, answers, handsOn)) continue;
     if (verb === "put" && !bare.includes(Number(to))) continue;
     const x = verb === "grab" || verb === "move" ? f.thing(to) : undefined;
     const drop = `drop:${who}`;
@@ -178,6 +183,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     }
     for (const rib of bare.slice(0, 2)) if (x.home !== rib) out.push([key, `put:${to}:${rib}`]);
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
+    if (handsOn) for (const g of s.foes) out.push([key, drop, `throw:${to}:${g.id}`]);
   }
   const free = s.arms.filter((a) => a.on === null && !a.acted && !a.limp);
   /** As many hands on a foe as catch it, the strongest first, or this one before all others; and how much grip is wanting still. */
@@ -259,10 +265,10 @@ function wander(k: Known, from: Turn, long: number, d: Roll): Turn {
   for (let i = 0; i < long && !shows && s.over === null; i++) {
     const by = new Map<string, string[]>();
     const f = new Fight(k, s);
-    const answers = answersDrops(f);
+    const answers = answersDrops(f), handsOn = answersDrift(k, s);
     for (const key of f.keys()) {
       const verb = key.slice(0, key.indexOf(":"));
-      if (key === "end" || idle(f, key, answers)) continue;
+      if (key === "end" || idle(f, key, answers, handsOn)) continue;
       const had = by.get(verb);
       if (had) had.push(key);
       else by.set(verb, [key]);
