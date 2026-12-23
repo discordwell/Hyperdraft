@@ -30,7 +30,8 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
-import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
+import { discardOf, drawPileOf } from "../deck.tsx";
+import { FORGE_LINE, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
 import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
 import { chipNamePx, encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
@@ -2137,9 +2138,9 @@ describe("the draw and discard piles", () => {
       return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.drawers[name]!, { box: b.box, model, send: () => {} })));
     };
     const shown = drawer("discard", s);
-    for (const c of discardOf(o)) expect(shown).toContain(`data-card="${html(c.name)}"`);
+    for (const c of discardOf(o)) expect(shown).toContain(`>${html(c.name)}</span>`);
     const draw = drawer("draw", s);
-    for (const c of drawPileOf(o)) expect(draw).toContain(`data-card-uid="${c.uid}"`);
+    for (const c of drawPileOf(o)) expect(draw).toContain(`>${html(c.name)}</span>`);
     // An empty pile's drawer says so.
     expect(drawer("discard", s0)).toContain("No cards are in the discard pile.");
     // The shell titles each drawer by the game's words.

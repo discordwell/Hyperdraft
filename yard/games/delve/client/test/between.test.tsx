@@ -1140,10 +1140,15 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
   });
 
-  it("in the deck's drawer: every card of the deck", () => {
+  it("in the deck's drawer: every kind of card in the deck", () => {
     const store = storeOf(frame("run"));
     const deck = viewOf(store, client.views.drawers[DRAWER.deck]!);
-    expect(peeks(deck)).toBe(engine.observe(frame("run")).inner.run.deck.length);
+    const held = engine.observe(frame("run")).inner.run.deck, kinds = new Set(held.map((c) => `${c.card}:${c.tier}`));
+    expect(peeks(deck)).toBe(kinds.size);
+    // Those just alike stand once, with how many there are.
+    const more = [...deck.matchAll(/data-alike="(\d+)"/g)].map((m) => Number(m[1]) - 1);
+    expect(more.length).toBeGreaterThan(0);
+    expect(more.reduce((n, x) => n + x, kinds.size)).toBe(held.length);
   });
 });
 
