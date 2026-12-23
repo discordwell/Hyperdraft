@@ -624,8 +624,8 @@ function Run(props: Props) {
 /**
  * The place's name on a slab over the map, what the digging is for its tooltip (T7 r9 p1 fixer, 2026-12-11,
  * looker-first-timer F7, put the line on the page it is done). G2 (2026-12-12, L60): the line stood at rest under the
- * name, seven of the run page's 31 words where its budget is 24, saying what the map under it shows. A rest just taken
- * is said by her plate, on whatever page it went on to (frame/herself.tsx `Rested`). It stands over the middle of the map,
+ * name, seven of the run page's 31 words where its budget is 24, saying what the map under it shows. A night just
+ * slept is said on the rest's own page (bunk.tsx). It stands over the middle of the map,
  * `x`, and in a window too narrow for that further left, so it ends where the map does, `to`, before the forge.
  */
 export function RunHead(props: { readonly o: Observation; readonly x: number; readonly to: number }) {

@@ -1,5 +1,5 @@
 // What her belt says of what hangs on it (frame/frame.tsx draws it): the ore by its metal and what a fight has dug of it, what
-// gold is for, what a keeper's thing does, and what a rest gave back. The belt stays glyphs, numbers and pictures: no word at rest.
+// gold is for, and what a keeper's thing does. The belt stays glyphs, numbers and pictures: no word at rest.
 
 import type { CSSProperties } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -7,7 +7,7 @@ import { KIT_DOES, pieceOf } from "../content/kit.ts";
 import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import type { DelveObs, Model } from "./shape.tsx";
+import type { DelveObs } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { playedGame } from "./table.tsx";
 
@@ -91,9 +91,6 @@ export function oreItems(o: DelveObs, landed?: number): readonly { readonly meta
   return all.map((x) => ({ ...x, dug: dug !== null && dug.metal === x.metal ? dug.n : 0 }));
 }
 
-/** The health a rest gave back, as it is said by her plate. */
-export const restedWords = (n: number): string => `You rested and got back ${n} health.`;
-
 /** What gold is for: the trader, where it is spent (LN28), and the events whose choices cost it. */
 // A4 r4 fixer (2026-12-20; L102): a stall sells keepsakes beside its cards, and some events cost gold (content/events.ts).
 export const GOLD_LINE = "Spend it at a stall on cards and keepsakes, or to take a card out of your deck. Some events cost gold too.";
@@ -106,13 +103,3 @@ export const kitDoes = (flag: string): string => {
   const piece = pieceOf(flag);
   return piece === null ? "" : KIT_DOES[piece];
 };
-
-/**
- * Whether the page is the rest's own (views.tsx `route`: a night just slept, the run back on the map), which says what the
- * bunk gave back on its own mark. Regression (G2 r1 p1, looker-screen 7): the rest's page said "+21" twice, on the bar
- * beside the health and on the bunk's mark under it, each with the same sentence.
- */
-export function onRestPage(model: Pick<Model, "rested" | "shown" | "obs">): boolean {
-  const view = (model.shown ?? model.obs)?.inner.screen.view;
-  return model.rested > 0 && view !== undefined && view !== "encounter" && view !== "reward" && view !== "fence" && view !== "over";
-}

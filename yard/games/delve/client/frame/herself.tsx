@@ -4,12 +4,9 @@
 import { useMemo } from "react";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { usePixels } from "../card.tsx";
-import { onRestPage, restedWords } from "../bar.tsx";
 import { plateInks } from "../fight.tsx";
 import { Cells, cellOf } from "../painted.tsx";
 import { moving } from "../plate-moves.tsx";
@@ -18,7 +15,7 @@ import type { Model } from "../shape.tsx";
 import { PLACE, bedsOf } from "../skin/cut.ts";
 import { figure } from "../skin/cast.ts";
 import { lampPost } from "../skin/land.ts";
-import { GROUND, INK } from "../skin.tsx";
+import { GROUND } from "../skin.tsx";
 import { Raster, cached, noise } from "../skin/voxels.ts";
 import { ledge } from "./draw.ts";
 import { NARROW, PAST, STONE, WALL, phoneRoom } from "./room.ts";
@@ -99,22 +96,6 @@ export function Herself(props: { readonly model: Model; readonly hers: Hers; rea
         </span>
       )}
       <Plate plate={moving({ figure: HERO, hp, maxHp: max, block: 0, owner: "hero", statuses: [], intent: null, tip: heroSaid(hp, max).line }, phone ? PHONE.u : 1)} name="Wren" rect={plate} clear emptyRow={false} style={{ ...plateInks(phone), pointerEvents: "auto" }} {...(phone ? { u: PHONE.u } : {})} />
-      <Rested model={model} plate={plate} />
     </div>
-  );
-}
-
-/**
- * A rest just taken: "+N" by her plate, its sentence a tooltip, on whatever page the rest went on to, until the next step.
- * A1 r2 (2026-12-12, verifier finding 5): every rest the sim took went straight on into a fight, and its heal was said only
- * on the run page, which that step never shows. It stands left of her boots, where no foe and no word of a page is.
- */
-export function Rested(props: { readonly model: Model; readonly plate: Rect }) {
-  const { model, plate } = props, tip = useTip({ title: "Rest", line: restedWords(model.rested) });
-  if (model.rested <= 0 || onRestPage(model)) return null;
-  return (
-    <span {...tip} data-rested={String(model.rested)} role="img" aria-label={restedWords(model.rested)} className="display" style={{ position: "absolute", left: plate.x, bottom: `calc(100% - ${plate.y - 4}px)`, display: "inline-flex", alignItems: "center", gap: 3, padding: "3px 6px", background: INK.panel, color: INK.paper, borderRadius: 4, fontSize: 18, lineHeight: 1.1, pointerEvents: "auto", zIndex: 2 }}>
-      <Glyph name="health" size={18} />{`+${model.rested}`}
-    </span>
   );
 }
