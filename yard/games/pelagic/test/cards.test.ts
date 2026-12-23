@@ -1528,7 +1528,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       // Two whales do not send each other round for ever. The old one joins first, and has the larvacean leave; it has left once then, and is not sent again.
       [{ floor: ["beaked-whale", "giant-larvacean"], hand: ["beaked-whale"] }, (w) => w.cast("beaked-whale"), { food: 3 }],
     ],
-    // Young 4. The first time it joins each turn and each time it strikes, every other follower leaves and joins again, with all it has grown.
+    // Young 4. The first time it joins and the first time it strikes each turn, every other follower leaves and joins again, with all it has grown.
     practised: [
       [{ floor: ["wreckfish^2", "beaked-whale+"] }, (w) => w.end([["beaked-whale", "s"]]), { food: 2, dealt: 5 }],
       // Those that were told to strike beside it still do, once, whichever joined first; and a guard still guards.

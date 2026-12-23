@@ -23,8 +23,8 @@ describe("what a card held says of the things' rules", () => {
   });
 
   it("an Office Chair says what rolls on, and to whom", () => {
-    const f = foeFight([{ key: "chair", fright: 7 }, "guard"], ["surprise"]);
-    expect(aimed(f, 0).line).toBe("Office Chair rolls 5 Fright on to Night Guard.");
+    const f = foeFight([{ key: "chair", fright: 7 }, "monitor"], ["surprise"]);
+    expect(aimed(f, 0).line).toBe("Office Chair rolls 5 Fright on to The Hall Monitor.");
     expect(playIn(f, 0, 0).said).toEqual([aimed(f, 0).line]);
   });
 

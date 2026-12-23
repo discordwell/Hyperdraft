@@ -393,8 +393,10 @@ export const GOLD: Cards = {
       rule: ["joins once: rejoin_all()"],
     },
     practised: {
-      text: "Young 4. The first time it joins each turn and each time it strikes, every other follower leaves and joins again, with all it has grown.",
-      rule: ["joins once: rejoin_all()", "strikes: rejoin_all()"],
+      // Once a turn on its strike too: with a Moray, who has it strike as she joins, each strike brought her back and every
+      // hunt was over at a press (run 5201, played by hand, 2026-12-23: nine of them, "dull after the first").
+      text: "Young 4. The first time it joins and the first time it strikes each turn, every other follower leaves and joins again, with all it has grown.",
+      rule: ["joins once: rejoin_all()", "strikes once: rejoin_all()"],
     },
     fact: "One held its breath for three hours and forty-two minutes.",
   }),

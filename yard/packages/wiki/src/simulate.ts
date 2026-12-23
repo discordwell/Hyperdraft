@@ -33,6 +33,10 @@ export type Sighting = { readonly at: number; readonly action: ActionId; readonl
 export type Track = {
   /** The action first shown at each pattern position. */
   readonly actions: Map<number, ActionId>;
+  /** The moves its slot had it make before its order (core `EnemySlot.opensWith`), in order, by how many were still to come: no place of the order is theirs. */
+  readonly opened?: Map<number, ActionId>;
+  /** A slot of the fight brought it, as it began or with a wave: one that was called in begins where who called it has it. */
+  readonly slot?: boolean;
   /**
    * The positions where a move the game's own rule chose stood in the pattern's place (core `FoeRules.move`): the order
    * runs on under it, and the foe's page says the rule beside its order (2026-12-22, Delve!'s Hall Miner with full arms).
@@ -116,6 +120,12 @@ function baseAction(pattern: PatternDef, cursor: PatternCursor): ActionId | null
   return then.kind === "cycle" ? then.order[(at - pattern.opener.length) % then.order.length]! : cursor.lastPick;
 }
 
+/** Where a foe came from, as core writes it for one its case's own slots bring (encounter.ts, waves.ts `EnemyOrigin`): the first wave's, or a later one's. */
+const BY_SLOT = /^(?:s\d+|w\d+(?:r\d+)?s\d+)$/;
+
+/** Whether it still makes a move its slot has it open with, or shows none yet: `taken` counts none of those, so it stands where the slot put it. */
+const beforeOrder = (cursor: PatternCursor): boolean => cursor.taken <= (cursor.from ?? 0);
+
 function filledSteps(enc: EncounterState): ReadonlySet<string> {
   const filled = new Set<string>(progressSteps(enc.progress).filter((s) => s.filled).map((s) => s.key));
   if (enc.progress.optional?.filled === true) filled.add(enc.progress.optional.def.key);
@@ -128,12 +138,17 @@ function see(fight: Fight, state: GameState, enc: EncounterState, actor: IntentA
   if (actor.actor === "enemy" && e === undefined) return;
   const { cursor, intent } = e ?? enc.scene;
   const pattern = e === undefined ? (fight.content.cases[enc.caseId]?.scene.pattern ?? null) : fight.content.enemies[e.enemy]!.pattern;
-  if (intent === null || pattern === null || cursor.taken === 0) return;
+  if (intent === null || pattern === null) return;
   let track = fight.scene;
   if (e !== undefined) {
-    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), ruled: new Set<number>(), acted: [], shown: [], flags: fight.flags, pieces: fight.pieces } };
+    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), opened: new Map(), slot: BY_SLOT.test(e.origin), ruled: new Set<number>(), acted: [], shown: [], flags: fight.flags, pieces: fight.pieces } };
     fight.enemies.set(e.uid, live);
     track = live.track;
+  }
+  if (beforeOrder(cursor)) {
+    const left = cursor.first?.length ?? 0;
+    if (track.opened?.has(left) === false) track.opened.set(left, intent.action);
+    return;
   }
   const at = cursor.taken - 1;
   const base = baseAction(pattern, cursor);
@@ -175,7 +190,7 @@ function recordActing(fight: Fight, game: Game, state: GameState, action: Extrac
     const e = at.enc.enemies.find((x) => x.uid === uid);
     const nameOf = (id: ActionId): string => fight.content.enemies[fight.enemies.get(uid)!.enemy]!.pattern.actions.find((m) => m.id === id)!.name;
     const says = track === undefined ? undefined : mechFoePuts(game, fight.enemies.get(uid)!.enemy)?.says;
-    if (track?.acted === undefined || says === undefined) return;
+    if (track?.acted === undefined || says === undefined || (e !== undefined && beforeOrder(e.cursor))) return;
     if (moment === "runs") held.set(uid, fight.readings[says]?.({ enc: at.enc, uid, made: track.acted.filter((a) => a.made || a.holds === "made").map((a) => nameOf(a.action)) }) ?? null);
     else if (moment !== "comes" && e?.intent != null) track.acted.push({ action: e.intent.action, base: baseAction(fight.content.enemies[e.enemy]!.pattern, e.cursor), made: moment === "ran", holds: held.get(uid) ?? null });
   });
@@ -283,17 +298,36 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
         });
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} differ` };
     }
+    case "opensWith": {
+      let seen = 0;
+      let bad = 0;
+      for (const t of tracks) {
+        const opened = [...(t.opened?.values() ?? [])];
+        if (opened.length === 0) continue;
+        const on = Math.min(...t.actions.keys());
+        seen++;
+        // A fight that ends sooner shows the start of an opening.
+        if (!claim.openings.some((o) => opened.every((got, i) => setByFight.includes(got) || (o.moves[i] !== undefined && is(got, o.moves[i]))) && (on === Infinity || on === o.from))) bad++;
+      }
+      return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} differ` };
+    }
+    case "starts": {
+      const began = tracks.filter((t) => t.slot === true && (t.opened?.size ?? 0) === 0 && t.actions.size > 0).map((t) => Math.min(...t.actions.keys()));
+      const bad = began.filter((at) => !claim.at.includes(at)).length;
+      return { claim, ok: began.length > 0 && bad === 0, seen: began.length, measured: null, detail: began.length === 0 ? "never seen" : `${bad} of ${began.length} begin elsewhere` };
+    }
     case "cycle": {
       let seen = 0;
       let bad = 0;
+      const stands = (got: ActionId, want: ActionId): boolean => is(got, want) || (claim.sizes?.some((all) => all.includes(want) && all.some((x) => is(got, x))) ?? false);
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.after || setByFight.includes(got)) continue;
+          if (i < claim.once.length || setByFight.includes(got)) continue;
           // A move the game's own rule shows stands in the order's place, and the order runs on under it: one the rule
           // chose of the order's (`Track.ruled`), or one that no order holds (2026-12-22, Delve!'s Crawler over block 1).
-          if (t.ruled?.has(i) === true || !claim.order.some((want) => is(got, want))) continue;
+          if (t.ruled?.has(i) === true || ![...claim.once, ...claim.order].some((want) => stands(got, want))) continue;
           seen++;
-          if (!is(got, claim.order[(i - claim.after) % claim.order.length]!)) bad++;
+          if (!stands(got, claim.order[(i - claim.once.length) % claim.order.length]!)) bad++;
         }
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} out of order` };
     }
