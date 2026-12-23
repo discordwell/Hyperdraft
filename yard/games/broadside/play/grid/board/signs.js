@@ -1,4 +1,4 @@
-// The only signs that stand on the board by themselves: what a turn takes. A red −N on her there where it will go, a pale −N on a foe there where it will go; on a side of his how much of what comes there goes through, "−2 of 8", and "0 of 4" where his armor takes it all; a cross on a thing of his that will be gone, and what she will lose lies torn, in a broken ring. One sign for one place.
+// The only signs that stand on the board by themselves: what a turn takes. A red −N on her there where it will go, a pale −N on a foe there where it will go; on a side of his too, and "3 of 6" where 3 come and his armor takes 6, as at a small foe; a cross on a thing of his that will be gone, and what she will lose lies torn, in a broken ring. One sign for one place.
 // Everything else is told by the thing itself, or when one points at it. (The lead, 2026-12-23, letter 42: a stranger on turn 4 "no longer saw the ships" for the labels.)
 import { bodies } from './future.js'
 import { HARM } from './tones.js'
@@ -22,7 +22,7 @@ export function taken({ seen, turns: [turn] }) {
     else if (body.has(e.to) && (e.dmg > 0 || e.took > 0)) { add(e.to, '', body.get(e.to).at, e.dmg || e.n, e.by); if (!e.dmg) marks.get(`${e.to} `).of = e.size } // of: a foe that takes less than its size in a turn loses nothing by it, so there stands how much of it is reached, "3 of 5", and no −3
   }
   for (const e of turn?.gone ?? []) if (GONE.has(e.why) && body.has(e.id)) crosses.push({ to: e.id, cells: body.get(e.id).cells, mine: e.id === 'me' || !!body.get(e.id).mine })
-  for (const m of marks.values()) if (m.all) m.at = from(great.him, m.u / m.all, crosses.some((c) => c.to === 'him' && great.him.bays[c.bay]?.side === m.place) ? 0 /* a bay there has its cross: the number stands behind it, along the middle of him */ : END[m.place][1])
+  for (const m of marks.values()) if (m.all) m.armor = great.him.armor?.[m.place]?.armor ?? 0, m.at = from(great.him, m.u / m.all, crosses.some((c) => c.to === 'him' && great.him.bays[c.bay]?.side === m.place) ? 0 /* a bay there has its cross: the number stands behind it, along the middle of him */ : END[m.place][1])
   const gone = new Set(crosses.filter((c) => c.bay === undefined).map((c) => c.to))
   return { marks: [...marks.values()].filter((m) => !gone.has(m.to) || great[m.to]), crosses: crosses.filter((c, i) => crosses.findIndex((o) => o.to === c.to && o.bay === c.bay) === i) }
 }
@@ -40,8 +40,8 @@ function torn(t, cells, up) {
   for (const s of [1, -1]) { const e = (k) => m + s * (gap + k), side = long ? [[e(j), u], [s > 0 ? a : l, u], [s > 0 ? a : l, b], [e(-j * 0.2), b]] : [[l, e(j)], [l, s > 0 ? b : u], [a, s > 0 ? b : u], [a, e(-j * 0.2)]]; for (const [w, tone, y] of [[10, '#0b1020', 0], [5, HARM, 0.2]]) high.line(side, w, tone, 1, { y: up + y }) }
 }
 const mid = (cells) => [0, 1].map((i) => cells.reduce((n, c) => n + c[i], 0) / cells.length)
-/** What a mark says: "3 of 5" of a small foe, that is reached by 3 and breaks at 5; "−2 of 8" of a side of his, 8 come and 2 go through, and "0 of 4". */
-export const amount = (m) => (m.of ? `${m.n} of ${m.of}` : `${m.n ? `−${m.n}` : '0'}${m.all > m.n ? ` of ${m.all}` : ''}`)
+/** What a mark says: "3 of 5" of a small foe, that is reached by 3 and breaks at 5; "3 of 6" of a side of his whose armor takes 6; and −2 as soon as 2 go through. One look, one meaning: so much of what it takes is there. ("0 of 6" stood there for a quarter of an hour, none of six through, and "of" meant two things.) */
+export const amount = (m) => (m.of ? `${m.n} of ${m.of}` : m.n ? `−${m.n}` : `${m.all} of ${Math.max(m.all, m.armor)}`)
 /** left: what is left of the blow of this or that one with what is held or pointed at; it stands beside the number that it changes. Gives where the crosses lie, [place, height, half its size]: no number lies on one. */
 export function signs(t, f, left = new Map()) {
   const { flat, px, S, UP } = t.scene, { marks, crosses } = taken(f), hers = (id) => id === 'me' || bodies(f.seen).find((b) => b.id === id)?.mine; t.scene.doomed(new Set(crosses.filter((c) => c.mine && c.to !== 'me' && c.to !== t.held).map((c) => c.to)))
