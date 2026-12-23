@@ -44,12 +44,15 @@ const mid = (cells) => [0, 1].map((i) => cells.reduce((n, c) => n + c[i], 0) / c
 export const amount = (m) => (m.of ? `${m.n} of ${m.of}` : m.n ? `−${m.n}` : `${m.all} of ${Math.max(m.all, m.armor)}`)
 /** left: what is left of the blow of this or that one with what is held or pointed at; it stands beside the number that it changes. Gives where the crosses lie, [place, height, half its size]: no number lies on one. */
 export function signs(t, f, left = new Map()) {
-  const { flat, px, S, UP } = t.scene, { marks, crosses } = taken(f), hers = (id) => id === 'me' || bodies(f.seen).find((b) => b.id === id)?.mine; t.scene.doomed(new Set(crosses.filter((c) => c.mine && c.to !== 'me' && c.to !== t.held).map((c) => c.to)))
+  const { flat, px, S, UP } = t.scene, { marks, crosses } = taken(f), all = bodies(f.seen), hers = (id) => id === 'me' || all.find((b) => b.id === id)?.mine; t.scene.doomed(new Set(crosses.filter((c) => c.mine && c.to !== 'me' && c.to !== t.held).map((c) => c.to)))
   const lie = crosses.map((c) => [flat(mid(c.cells)), c.to === 'me' || c.to === 'him' ? UP + 1 : 6, c.cells.length > 9 ? 3 : c.cells.length > 3 ? 1.6 : 1]); crosses.forEach((c, i) => (c.mine ? torn(t, c.cells, lie[i][1]) : cross(t, ...lie[i])))
   for (const m of marks) {
     const g = m.to === 'me' || m.to === 'him', at = flat(m.at), then = m.to === 'me' && [...m.by.keys()].some((id) => left.has(id)) ? [...m.by].reduce((n, [id, k]) => n + (left.get(id) ?? k), 0) : null
     const e = t.tag(at, g ? UP + 6 : 4, `${amount(m)}${then === null || then === m.n ? '' : `<i>${then ? `−${then}` : '0'}</i>`}`, `less${hers(m.to) ? ' harm' : m.n ? '' : ' none'}`); e.dataset.of = m.to; e.dataset.at = m.place; e.dataset.n = m.n
-    if (!g) { const [u, v] = px(at, 0), [x, y] = px([at[0] + S, at[1]], 0), [p, q] = px([at[0], at[1] + S], 0); e.style.marginTop = `${-Math.round(0.5 * Math.max(Math.abs(y - v), Math.abs(q - v)) + 13)}px` } // over the ship, and not on it
+    if (!g) { // over the ship, and not on it; where somebody lies there, under it or beside it, on the side that is free (act 1 by hand, 2026-12-23: the "−1" of a Corvette stood past his Fighters at her bow, and End turn cost no hull)
+      const [u, v] = px(at, 0), next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const [x, y] = px([at[0] + a * S, at[1] + b * S], 0); return { x: x - u, y: y - v, taken: all.some((o) => o.id !== m.to && o.cells.some((c) => c[0] === m.at[0] + a && c[1] === m.at[1] + b)) } }).sort((a, b) => a.y - b.y || a.x - b.x)
+      const { x, y } = [next[0], next[3], next[2], next[1]].find((q) => !q.taken) ?? next[0]; if (Math.abs(y) > Math.abs(x)) e.style.marginTop = `${Math.round(0.5 * y + 13 * Math.sign(y))}px`; else e.style.marginLeft = `${Math.round(0.5 * x + 24 * Math.sign(x))}px`
+    }
   }
   return lie.map(([at, up, k]) => [at, up, S * 0.3 * k])
 }
