@@ -428,8 +428,8 @@ function undone(t, f, now) {
   let hull = f.seen.me.hull; const out = []; for (const s of q.sides.filter((s) => s.n).sort((a, b) => b.n - a.n)) { if (hull <= 0) break; hull -= s.n; out.push(s.side.startsWith('falls') ? (kinds[s.side.slice(6)]?.falls ?? kinds[s.side.slice(6)]?.name) : `${[...new Set(s.by)].map((k) => some(s.by.filter((b) => b === k))).join(' and ')} at ${/^(port|star)/.test(s.side) ? s.side : `her ${s.side}`}`) }
   return [out.join(', '), now && live?.state === t.state && live.all.length && 'something can still stop it'].filter(Boolean)
 }
-/** Under End turn: what the END after this one costs, so that it is said on the phone too, where the rows do not stand. */
-const then = (f) => { const q = losses(f)[1]; return q?.lost ? 'next turn lost' : q?.n ? `next turn −${q.n}` : '' }
+/** Under End turn: what the END after this one costs, so that it is said on the phone too, where the rows do not stand. With a captain there also the most he can bring with what is out and loaded. (The lead, 2026-12-23: "next turn −1, up to −8"; a fresh player had read −1, and it was 7.) */
+const then = (f) => { const q = losses(f)[1], most = f.seen.later?.most ?? 0; return q?.lost ? 'next turn lost' : most > (q?.n ?? 0) ? `next turn ${q?.n ? `−${q.n}, ` : ''}up to −${most}` : q?.n ? `next turn −${q.n}` : '' }
 /** Who keeps her from going or from swinging, at this END and at the one after: [now, next]. Rammed, she lies still a turn; his hull or the dark mass can lie where hers would come. */
 const held = (f) => { if (!f.seen.him && !f.seen.mass) return []; return [0, 1].map((i) => { const was = i ? f.turns[0]?.state : f.state, by = was?.still === 1 && !was.dash ? 'the ram' : f.turns[i]?.events.find((e) => e.t === 'held' && e.id === 'me')?.by; return by === 'him' ? f.seen.him.name || 'the captain' : by === 'mass' ? 'the dark mass' : by }) }
 const band = (t, c, k) => { const { low } = t.scene; for (const q of c.cells) low.hatch(t.scene.poly(q), HARM, (c.in === 1 ? 0.8 : 0.55) * k, 0.66); t.outline(low, c.cells, HARM, k, { w: k === 1 ? 3.6 : 2, dash: c.in === 1 ? 0 : 9, y: 0.82 }) }
