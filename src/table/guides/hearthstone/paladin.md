@@ -6,6 +6,8 @@ Early, burn your Glows: Candle Priestess, Banner Bearer, Drill Captain. Each one
 
 In the middle, Muster, then Drill Captain. Use the power every turn. Break of Day clears small enemies and leaves your line standing, for it hits only them.
 
+You need time: of the matches that end within seven turns each you win one in three, of the longer ones more than half.
+
 Late, The Field Marshal in play makes every new Retainer attack minions at once, with Shield; Lord of the Castle fills your side.
 
 ## What to keep
