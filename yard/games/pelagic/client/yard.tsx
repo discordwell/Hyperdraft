@@ -12,7 +12,7 @@ import type { ActionKey, DesignBox, Send, Settings, Size } from "../../../packag
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
+import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
 import { DEEP } from "./later.tsx";
 import { paceOf } from "./offered.tsx";
@@ -81,6 +81,7 @@ const CSS = `
 [data-yard] [data-up] .yard-name { color: var(--game-lit); }
 [data-yard] [data-learner] > button:focus-visible .yard-name { text-decoration: underline 2px; text-underline-offset: 3px; }
 [data-yard] .yard-pair { cursor: pointer; }
+[data-yard] [data-was] .card-new { background: var(--yard-goes); box-shadow: 0 0 0 2px var(--yard-goes); --yard-goes: color-mix(in srgb, var(--ink) 15%, transparent); }
 [data-yard] button[data-learner]:hover:not(:focus-visible) { outline: none; }
 [data-yard="still"] * { transition: none !important; }
 @keyframes yard-was { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } 45% { opacity: 1; } }
@@ -112,14 +113,14 @@ function Two(props: { readonly of: Learner; readonly high: number; readonly zone
   const drawn = phone ? 1 : DRAWN, room = Math.round(high * (phone ? PHONE_HOOP : PAIR.hoop)), ry = Math.round(high * 0.27), rx = Math.round(ry * 0.3);
   return (
     <>
-      <span data-was="" style={{ display: "block" }}><Face face={faceOf(of.was, of.was.uid)} high={high} zone={zone} drawn={drawn} /></span>
+      <span data-was="" style={{ display: "block" }}><Face face={besideThe(faceOf(of.was, of.was.uid), of.up)} high={high} zone={zone} drawn={drawn} /></span>
       <span aria-hidden="true" style={{ position: "relative", flex: "none", display: "grid", placeItems: "center", width: room, height: 2 * ry + 20 }}>
         {!phone && it !== null && <span data-hoop="" style={{ position: "absolute", left: "50%", top: "50%", width: 2 * rx + 20, height: 2 * ry + 20, marginLeft: -rx - 10, marginTop: -ry - 10 }} dangerouslySetInnerHTML={{ __html: it.hoopArt(props.act, rx * 2, ry * 2, false) + `<i style="position:absolute;inset:0">${it.hoopArt(props.act, rx * 2, ry * 2, true)}</i>` }} />}
         <span className="display" style={{ position: "relative", fontSize: phone ? 20 : 52, lineHeight: 1, WebkitTextStroke: "7px var(--ink)", paintOrder: "stroke fill" }}>→</span>
       </span>
       <span data-becomes="" style={{ position: "relative", display: "flex" }}>
         <StaysHome uid={of.was.uid} />
-        <Face face={betterThan(of.up, of.was)} high={high} drawn={drawn} />
+        <Face face={besideThe(of.up, of.was)} high={high} drawn={drawn} />
       </span>
     </>
   );

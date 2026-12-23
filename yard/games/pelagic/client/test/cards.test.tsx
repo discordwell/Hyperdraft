@@ -109,10 +109,17 @@ describe("every card of the pool, at both tiers", () => {
     const marked = (a: string, b: string) => newIn(a, b).flat().flatMap((p) => (p.fresh ? [p.text] : []));
     expect(marked(was, now)).toEqual(["1 and is Stung"]);
     expect(marked(saidAs(was, now), now)).toEqual(["and is Stung 1."]);
+    // Two words that are the same by chance between two changes are part of the change.
+    const [nip, better] = ["2 damage to a foe. If that sinks it, drop 1 more food.", "2 damage to a foe, and 1 more for each trick before it this turn."];
+    expect(marked(saidAs(nip, better), better)).toEqual(["and 1 more for each trick before it this turn."]);
+    expect(marked(saidAs(better, nip), nip)).toEqual(["If that sinks it, drop 1 more food."]);
+    // What it said, in its order, and nothing it did not say.
     const words = (text: string) => text.split(/\s+/).map((w) => w.replace(/[.,:;]+$/, ""));
     for (const def of POOL) {
       const [a, b] = [printedFaceOf(def.id, 0)!.text, printedFaceOf(def.id, TOP)!.text];
-      expect(words(saidAs(a, b)), def.id).toEqual(words(a));
+      let at = 0;
+      const said = words(a);
+      for (const w of words(saidAs(a, b)).filter((x) => x !== "")) expect((at = said.indexOf(w, at) + 1), `${def.id}: ${w}`).toBeGreaterThan(0);
     }
   });
 

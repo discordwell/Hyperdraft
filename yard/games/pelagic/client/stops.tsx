@@ -74,7 +74,8 @@ export const STOP_WORDS = {
   restTip: (n: number) => (n > 0 ? { title: `Rest: heal ${n}`, line: `Sleep in the den and get ${n} health back.` } : { title: "Rest", line: "You are at full health: a rest heals nothing." }),
   practiseLine: "Improve a card",
   practiseTip: { title: "Practise", line: "Improve one card of the gang. Each is shown beside what it becomes." },
-  practiseLeft: (n: number) => (n === 1 ? "Pick a card to improve." : `Pick ${n} cards to improve.`),
+  /** That a press does it, and to one card alone, was not seen from the page (a stranger's look, 2026-12-23). */
+  practiseLeft: (n: number) => `Look at each, then press one to practise it.${n === 1 ? "" : ` ${n} to go.`}`,
   takeCard: (name: string) => ({ title: `Take ${name}`, line: "It joins the gang's deck." }),
   takeKeepsake: (name: string) => ({ title: `Take ${name}`, line: "A keepsake works for the rest of the run." }),
   skipTip: { title: "Skip", line: "Take no card, and go on." },
@@ -82,7 +83,7 @@ export const STOP_WORDS = {
   doneTip: { title: "Done", line: "Go on from the den." },
   backTip: { title: "Back", line: "Back to rest or practise: nothing is improved." },
   /** An Unknown's step after a way that asks a card, by the step (mechanics/fall/gang.ts `pendingOffers`). */
-  step: { give: "Pick one to give up.", practise: "Pick a card to practise.", out: "Pick a card to leave out.", take: "Pick a card to take." } as Readonly<Record<string, string>>,
+  step: { give: "Pick one to give up.", practise: "Look at each, then press one to practise it.", out: "Pick a card to leave out.", take: "Pick a card to take." } as Readonly<Record<string, string>>,
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").

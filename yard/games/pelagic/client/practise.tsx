@@ -14,7 +14,7 @@ import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
-import { Title, stopLayout } from "./stops.tsx";
+import { STOP_WORDS, Title, stopLayout } from "./stops.tsx";
 import { YardPage, learners } from "./yard.tsx";
 
 export const PRACTISE_WORDS = {
@@ -85,6 +85,7 @@ export function Practise(props: ViewProps<Shape>) {
   const said = (
     <span className="row" style={{ gap: "2px 16px", alignItems: "center", justifyContent: "center" }}>
       <Cost n={o.deck?.practice ?? 0} on={cards.map((c) => c.key)} />
+      <span style={{ fontSize: "var(--fs-md)" }}>{STOP_WORDS.practiseLeft(1)}</span>
       {o.deck !== null && <span style={{ fontSize: "var(--fs-md)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
     </span>
   );

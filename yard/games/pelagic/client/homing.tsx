@@ -546,6 +546,8 @@ function practised(g: Going, pair: Element): ((at: number) => void) | null {
   g.layer.appendChild(film.el);
   const near = half(true);
   away(g, old);
+  // On its way in it is only what it was: what goes from its words is marked on the page (yard.tsx).
+  for (const goes of a.el.querySelectorAll("mark.card-new")) goes.className = "";
   const news = fresh(a.el, b.el);
   for (const n of news) Object.assign(n.style, { display: "inline-block", willChange: "transform" });
   // How far each swells: a long one no further than the card's own edge, which cut its first and last letters off.
