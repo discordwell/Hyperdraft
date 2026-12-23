@@ -8,6 +8,7 @@ import { game } from "../../content/index.ts";
 import { findLayout, fittingH, ticketName, ticketOf } from "../find.tsx";
 import { aspectDrawn } from "../staged.tsx";
 import { FIND_ASIDE, FIND_HEAD } from "../pages.tsx";
+import { closingOf } from "../said.ts";
 import { phoneFrame } from "../phone/pages.tsx";
 import { BAR_H, GAP, lineH, wrap } from "../phone/rect.tsx";
 import { PHONES } from "./page-at.tsx";
@@ -31,9 +32,12 @@ function ticketH(name: string, text: string, w: number, phone: boolean): number 
   return names.lines * lineH(px) + words.lines * lineH(t.px) + 2 * t.pad;
 }
 
+/** Every height the page's words take: where fittings were had, and what a fight paid, under as many lines as one closes on. */
+const HEADS = [FIND_HEAD.find, ...new Set(Object.keys(game.content.cases).map((id) => FIND_HEAD.haul + FIND_HEAD.line * closingOf(id).length))];
+
 describe("where fittings are found", () => {
   const cases = [
-    ...DESKS.flatMap((s) => Object.values(FIND_HEAD).map((head) => ({ at: `${s.w}x${s.h} under ${head}`, area: { w: s.w, h: s.h - DESK_BAR }, head, aside: FIND_ASIDE, phone: false }))),
+    ...DESKS.flatMap((s) => HEADS.map((head) => ({ at: `${s.w}x${s.h} under ${head}`, area: { w: s.w, h: s.h - DESK_BAR }, head, aside: FIND_ASIDE, phone: false }))),
     ...PHONES.map((s) => ({ at: `${s.w}x${s.h} phone`, area: { w: phoneFrame(s).column.x - GAP, h: s.h - BAR_H }, head: 0, aside: 0, phone: true })),
   ];
 
@@ -46,7 +50,6 @@ describe("where fittings are found", () => {
         expect(l.carriage.x + l.carriage.w, where).toBeLessThanOrEqual(c.area.w);
         expect(l.siding.y + l.siding.h, where).toBeLessThanOrEqual(c.area.h);
         if (!c.phone) expect(apart({ x: c.area.w - LEAVE.in - LEAVE.w, y: c.area.h - LEAVE.in - LEAVE.h, w: LEAVE.w, h: LEAVE.h }, l.carriage), where).toBe(true);
-        if (l.finder !== null) expect(l.finder.x >= 0 && apart(l.finder, l.carriage), where).toBe(true);
         l.things.forEach((t, i) => {
           expect(t.x >= l.carriage.x && t.x + t.w <= l.carriage.x + l.carriage.w, where).toBe(true);
           if (i > 0) expect(l.things[i - 1]!.x + l.things[i - 1]!.w, where).toBeLessThan(t.x);

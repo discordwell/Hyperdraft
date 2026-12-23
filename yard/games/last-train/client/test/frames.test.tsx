@@ -12,7 +12,6 @@ import { legalAction, observe } from "../../../../packages/core/src/index.ts";
 import { introLine, introScreens } from "../../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import ownerWords from "../../bible/owner-words.json" with { type: "json" };
-import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { card } from "../../content/keys.ts";
 import type { TrainState } from "../../mechanics/types.ts";
@@ -21,7 +20,7 @@ import { engine } from "../engine.tsx";
 import { choiceAt, firstFight, frames } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
 import type { LtState } from "../shape.tsx";
-import { ACT_CARD, troubleOf } from "../shape.tsx";
+import { ACT_CARD, inPictures, troubleOf } from "../shape.tsx";
 import { TITLE_LINE } from "../title.tsx";
 
 const all = frames.scripted();
@@ -95,14 +94,6 @@ describe("this client's scripted frames", () => {
     expect(ownerWords.map((w) => w.text).filter((t) => !said.includes(t))).toEqual([]);
   });
 
-  it("goes on from each act's opening into the talk aboard as it begins", () => {
-    for (const act of game.content.acts.slice(1)) {
-      const call = story.scenes.find((s) => s.act === act.act && s.slot === "call")!;
-      const said = (act.opening ?? []).flatMap((slot) => [slot[0]!.says ?? []].flat()).map((l) => l.says);
-      expect(said.slice(-call.lines!.length), `act ${act.act}`).toEqual(call.lines!.map((l) => l.text));
-    }
-  });
-
   it("holds every case of the pack's first turn, in its act, with its staging blow at each motion level", () => {
     for (const c of Object.values(game.content.cases)) {
       const mine = all.filter((f) => f.tags.includes(encounterTag(c.id)));
@@ -157,7 +148,7 @@ describe("this client's scripted frames", () => {
       seam.forEach((f, k) => {
         const s = f.save as LtState;
         expect(f.tags).toContain(`seam:${k}`);
-        expect(s.seam.length).toBe(seam.length);
+        expect(inPictures(s.seam).length).toBe(seam.length);
         expect(s.inner.run.act, f.id).toBe(next.act);
       });
       const shown = (seam[0]!.save as LtState).seam.map((p) => p.panel);

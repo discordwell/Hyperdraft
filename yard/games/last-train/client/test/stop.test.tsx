@@ -157,13 +157,13 @@ describe("a stop on its page", () => {
     }
   });
 
-  it("says its scene on its own page and not over it, and plays its answer after", () => {
+  it("says its scene on its own page and not over it, and goes straight on to what a choice gives unless someone answers", () => {
+    const answered: string[] = [];
     for (const [name, s] of stops(PLAY)) {
       const { store, model } = at(s, "desk", BOXES[0]![1]);
       expect(client.views.over?.(model) ?? null, name).toBeNull();
       const [first] = waysOf(asks(s)).choices;
       const answer = linesAt(asks(s).kind === "deal" ? "deal/taken" : `${asks(s).key}/${first!.payload.slice("road:".length)}`);
-      if (answer.length === 0) continue;
       const now = () => pageObs(modelOf(store))!.road!.stop;
       const says = (): string => client.views.over?.(modelOf(store))?.says?.join(" ") ?? "";
       press(store, wayKey(first!));
@@ -171,8 +171,11 @@ describe("a stop on its page", () => {
       if (now()?.asking === true) press(store, wayKey(waysOf(now()!).choices[0]!));
       if (now()?.asking === true) press(store, wayKey(waysOf(now()!).past));
       const said = says();
+      if (answer.length === 0) expect(client.views.over?.(modelOf(store)) ?? null, name).toBeNull();
+      else answered.push(name);
       for (const l of answer) expect(said, name).toContain(l.text);
     }
+    expect(answered).toEqual(["a1-desk"]);
   });
 });
 
@@ -214,19 +217,16 @@ describe("the riders", () => {
     }
   });
 
-  it("the one she takes is seen aboard and the other seen left, whether or not anything is said", () => {
+  it("the one she takes rides at once, with no page between her and the chart", () => {
     for (const act of [1, 2, 3] as const) {
       const s = standing("pickup", { ...PLAY, act });
-      const [one, other] = met(s) as [RiderKey, RiderKey];
-      for (const [took, left] of [[one, other], [other, one]] as const)
-        for (const [form, size] of BOXES) {
-          const { store } = at(s, form, size);
-          press(store, `mech:train:road:${took}`);
-          const over = redrawOver(store, size, form);
-          const picture = over.slice(over.indexOf('data-region="scene'));
-          expect(drawn(picture, took), `${took} aboard on ${form} ${size.w}x${size.h}`).toBeGreaterThan(0);
-          expect(drawn(picture, left), `${left} left on ${form} ${size.w}x${size.h}`).toBeGreaterThan(0);
-        }
+      const { store } = at(s, "desk", BOXES[0]![1]);
+      const [took] = met(s);
+      press(store, `mech:train:road:${took!}`);
+      const m = modelOf(store);
+      expect(client.views.over?.(m) ?? null).toBeNull();
+      expect(m.obs!.inner.screen.view).toBe("board");
+      expect(pageObs(m)!.road!.train.riders).toContain(took);
     }
   });
 });
@@ -251,18 +251,18 @@ describe("what the Devil is owed", () => {
   }
 
   // Act 3 opens straight on a fight, and the page knew no train of hers in a fight: the carriages he takes were never drawn, and the act's title showed three bare ones.
-  it("as Act 3 opens, the carriages with his bills on are seen let go, his line under them", () => {
+  it("as Act 3 opens, the carriages with his bills on are seen let go, the word why under them", () => {
     for (const n of [1, 2]) {
       const { state, key } = lastOfAct2(n);
       const { store } = at(state, "desk", BOXES[0]![1]);
       press(store, key);
       const says = (): string => client.views.over?.(modelOf(store))?.says?.join(" ") ?? "";
       const heard = [says()];
-      for (let i = 0; i < 12 && !says().includes("He wasn't asking."); i++) {
+      for (let i = 0; i < 12 && !says().includes("Those had his bill of sale on them."); i++) {
         store.send({ kind: "local", msg: { t: "seam" } });
         heard.push(says());
       }
-      expect(says()).toContain("He wasn't asking.");
+      expect(says()).toContain("Those had his bill of sale on them.");
       // Regression (2026-12-22, the page as played): between the fights he was named as his last fight names him.
       expect(heard.join(" ")).toContain("The Devil: ");
       expect(heard.join(" ")).not.toContain("The Devil Himself");

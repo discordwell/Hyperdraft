@@ -208,12 +208,11 @@ describe("the pages between fights", () => {
     for (const r of relicsOffered(o.screen.choice)) expect(html).toContain(`data-offer="relic/${r.relic}"`);
   });
 
-  it("draws the Cash Cow's shop: her line for the act, every card and fitting at its price, a removal and LEAVE", () => {
+  it("draws the Cash Cow's shop: every card and fitting at its price, a removal and LEAVE", () => {
     const m = modelOf(seen.shop!);
     expect(route(m)).toEqual({ view: "service", service: "fence" });
     const html = draw(m, Shop);
     expectPage(m, html);
-    saysWhole(html, story.strings!.find((x) => x.path === `shop/act-${m.obs!.inner.run.act}`)!.text);
     // Each price drawn is said of the action that pays it (B5.29-page-says).
     const o = m.obs!.inner;
     if (o.screen.view !== "fence") throw new Error("not the shop");
@@ -229,7 +228,7 @@ describe("the pages between fights", () => {
     expectPage(m, draw(m, Shed));
   });
 
-  it("draws the water tower's rest: what it healed, Clinker's line, and the chart's ways on", () => {
+  it("draws the water tower's rest: what it healed, and the chart's ways on", () => {
     const { before, after } = rested!;
     const heal = after.run.hp - before.run.hp;
     expect(heal).toBeGreaterThan(0);
@@ -238,34 +237,8 @@ describe("the pages between fights", () => {
     const html = draw(m, Rest);
     expectPage(m, html);
     expect(html).toContain(`+${heal}`);
-    saysWhole(html, story.strings!.find((x) => x.path === "water/line")!.text);
-  });
-
-  // screen.dress (L61-dress, the early slice's gate, 2026-12-14): Clinker's water tower line was one caption of 15 words
-  // with his name, the Cash Cow's of 17. Each is said a sentence a caption, every word of the bible's kept, and no
-  // caption over a page holds more than twelve words with its speaker's name.
-  it("says the stoker's and the Cash Cow's lines in captions of twelve words or fewer, every word kept", () => {
-    const shop = draw(modelOf(seen.shop!), Shop);
-    const { after, before } = rested!;
-    const rest = draw(modelOf(after, { rest: { heal: after.run.hp - before.run.hp } }), Rest);
-    for (const html of [shop, rest]) {
-      const caps = captionsOf(html);
-      expect(caps.length).toBeGreaterThan(0);
-      for (const c of caps) expect(c.split(/\s+/).filter((w) => w !== "").length, c).toBeLessThanOrEqual(12);
-    }
   });
 });
-
-/** Each caption a page draws, as the words a player reads in it (its speaker's name and its line). */
-function captionsOf(html: string): string[] {
-  return [...html.matchAll(/<p data-caption=""[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim());
-}
-
-/** The page says a bible line whole: every sentence of it, in order, in its captions. */
-function saysWhole(html: string, line: string): void {
-  const said = captionsOf(html).join(" ");
-  for (const sentence of line.match(/[^.?!]+[.?!]+/g) ?? [line]) expect(said).toContain(sentence.trim());
-}
 
 describe("the run's end", () => {
   it("draws the run won with the money on screen and TITLE", () => {
@@ -276,7 +249,14 @@ describe("the run's end", () => {
     const pictures = seamPictures(m.obs);
     expect(pictures.length).toBeGreaterThan(1);
     for (let n = 0; n < pictures.length; n++) expect(over({ ...m, seamAt: n })?.name).toBe(`${SCENE_OVER}:${n + 1}`);
-    expect(pictures.flatMap((x) => x.lines.map((l) => l.text)).join(" ")).toContain("Let it.");
+    expect(pictures.flatMap((x) => x.lines.map((l) => l.text))).toEqual(story.scenes.find((x) => x.slot === "ending")!.lines!.filter((l) => l.text !== "" && l.only === undefined).map((l) => l.text));
+    // One nobody speaks in is a picture alone: no band kept for captions, and the way on over it.
+    for (const [n, x] of pictures.entries()) {
+      const at = { ...m, seamAt: n };
+      const page = draw(at, over(at)!.view);
+      expect(page).toContain('data-control="scene-continue"');
+      expect(page.includes("data-caption"), String(x.picture)).toBe(x.lines.length > 0);
+    }
     const last = { ...m, seamAt: pictures.length };
     expect(over(last)).toBeNull();
     const html = draw(last, Ending);

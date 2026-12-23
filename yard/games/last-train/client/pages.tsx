@@ -29,7 +29,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { STRIP } from "./strip.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible, bossName } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTH } from "../content/keys.ts";
@@ -376,7 +376,8 @@ export function fittingsOf(m: Model): readonly Found[] | null {
 export function foundAt(o: Observation): string {
   const { map } = o.run;
   const here = map?.stops.find((s) => s.id === map.at);
-  return here === undefined || here.name === undefined || here.kind === "find" ? bible("find/title") : here.name;
+  if (here === undefined || here.kind === "find") return bible("find/title");
+  return here.name ?? bossName(o.run.act) ?? "";
 }
 
 /** The room the page's words take over the place where fittings are found: a fight's heading and what it paid, each line said as it closed, or the name of where they were had. */

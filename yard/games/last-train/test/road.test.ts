@@ -231,11 +231,8 @@ describe("the riders", () => {
       const then = asks(next).ways.slice(0, -1).map((w) => w.payload.slice("road:".length));
       expect(then[0]).toBe(two[1]);
       expect(two).not.toContain(then[1]);
-      // She says something else the second time she is come to, and what she said the first time is said once.
-      const words = [`ride/${two[1]!}`, `ride/${two[1]!}/again`].map((id) => JSON.stringify(STOP_SCENES[id]));
-      expect(asks(next).scenes).toContain(`ride/${two[1]!}/again`);
-      expect(asks(next).scenes).toContain(`ride/${then[1]!}`);
-      expect(words[0]).not.toBe(words[1]);
+      // What she said the first time is said once: come to again she says nothing, and the one beside her hails.
+      expect(asks(next).scenes).toEqual([`ride/${then[1]!}`]);
     }
   });
 
@@ -464,15 +461,6 @@ describe("a stop that asks which one", () => {
     const two = choose(one, `it/${uidOf(one, "Dead Man's Switch")}`).state;
     expect(changed(one, two)).toEqual({ cards: -1, money: Math.floor(cardPrice.rare / 2) });
     expect(choose(two, "enough").state.run.day).toBe(at.run.day + 1);
-  });
-
-  // Its answer was said only as the last thing she could sell went, so nobody heard it.
-  it("a stop that takes as many as she likes answers her when she says that is all", () => {
-    for (const [stands, choice] of [["a3-auction", "sell"], ["a3-tent", "repent"]] as const) {
-      const at = choose(standing("unknown", { ...RICH, act: 3, stands }), choice).state;
-      const done = choose(choose(at, `it/${uidOf(at, "Headbutt")}`).state, "enough").state;
-      expect(mapView(game, done.run)!.scenes!.map((x) => x.id)).toEqual([`${stands}/${choice}`]);
-    }
   });
 
   it("Death takes a rare card or a fitting for his favour, and nothing else", () => {

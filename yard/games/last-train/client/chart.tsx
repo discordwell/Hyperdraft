@@ -457,7 +457,8 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
   const [around, gap] = phone ? [16, 6] : [26, 8];
   // A note alone takes less of a phone's chart than a choice does.
   const note = parts.choice.length === 0 && parts.plain.length === 0;
-  return { node: rows.map((r) => r.node), w: phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
+  const small = drink !== null && rows.length === 1;
+  return { node: rows.map((r) => r.node), w: small ? (phone ? 104 : 140) : phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
 }
 
 /** A drink taken: what it healed. */

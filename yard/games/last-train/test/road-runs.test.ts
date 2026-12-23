@@ -209,20 +209,20 @@ describe("no line is said that a run has made false", () => {
       const run = { ...initialRun(game, { seed: seed(1), difficulty: "regular" }), act: 2 as const, day: row + 1 };
       return JSON.stringify(dayScenes(game, { ...run, flags: billed ? [BILLED] : [] }, []));
     };
-    expect([shown(true).includes("We've done business before"), shown(false).includes("We've done business before")]).toEqual([true, false]);
+    expect([shown(true).includes("I'll tear your bill up"), shown(false).includes("I'll tear your bill up")]).toEqual([true, false]);
     // As Act 3 opens he has collected, or there was nothing to collect.
     const act3 = game.content.acts[2]!.opening!;
     const says = (billed: boolean): string => JSON.stringify(act3.map((slot) => slot.find((p) => p.when.every((c) => c.cond !== "flag" || c.set === billed))));
-    expect([says(true).includes("He wasn't asking."), says(false).includes("He wasn't asking.")]).toEqual([true, false]);
+    expect([says(true).includes("his bill of sale on them"), says(false).includes("his bill of sale on them")]).toEqual([true, false]);
   });
 
-  it("a rider come to twice does not meet her twice, and one taken is answered by her own lines", () => {
+  it("a rider come to twice does not meet her twice", () => {
     const first = standing("pickup", { act: 1 });
     const [a, b] = stopNow(game, first.run)!.ways.map((w) => w.payload.slice("road:".length)) as [string, string];
     const shown = (s: GameState): string[] => (mapView(game, s.run)?.scenes ?? []).map((x) => x.id);
     expect(stopNow(game, first.run)!.scenes).toEqual([`ride/${a}`, `ride/${b}`]);
     const again = standing("pickup", { act: 1, train: { riders: [a], road: { left: [b] } } });
-    expect(shown(again)[0]).toBe(`ride/${b}/again`);
+    expect(shown(again)).toHaveLength(1);
     expect(shown(again)).not.toContain(`ride/${b}`);
   });
 });

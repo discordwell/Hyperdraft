@@ -281,7 +281,7 @@ describe("the pages between fights on a phone", () => {
   // Regression (2026-12-22): at 712 by 300 the window's foot cut every price at the shop in half.
   it("stands every price at the shop whole on the page, at every phone size", () => {
     for (const size of PHONES) {
-      const l = phoneShopLayout(size, { cards: 5, relics: 2, removal: true, sells: true, line: "" });
+      const l = phoneShopLayout(size, { cards: 5, relics: 2, removal: true, sells: true });
       const prices = l.parts.filter((p) => p.name.startsWith("price"));
       expect(prices.length).toBeGreaterThan(0);
       for (const p of prices) {
