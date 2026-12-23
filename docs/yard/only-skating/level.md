@@ -22,16 +22,17 @@ On Regular a newcomer reaches Act 2 on a first or second try.
 nothing to a strong deck and the end of a middling one. These ask something of every deck, and more of a quick one:
 
 1. *Rooms, not health.* A landing reaches only those who stand there, so a fight is as long as its rooms. Every ordinary
-   fight of Act 2 has two; of Act 3's fifteen, eight have three and five have two (`WAVES2`, `WAVES3`). The Oathless are
+   fight of Act 2 has two; of Act 3's fifteen, eleven have three and four have two (`WAVES2`, `WAVES3`). The Oathless are
    four, one behind the other.
 2. *Whoever steps in swings as he comes.* A landing clears a room, and whoever comes next sits their turn out, so without this
    a deck that clears a room a turn meets no blow at all. NEXT IN says the hit from the first turn, and her Block meets it.
    It is not done twice: where the place itself charges for a landing or for coming in, only the last one swings, or nobody.
    Nor is it done at the Field Kitchen and the Crater, the two dearest rooms of Act 2 without it.
-3. *Play a card first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
+3. *In Act 3 whoever steps in does his own trick too* (below).
+4. *Play a card first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
-4. *A trick again is worth less* (below).
-5. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
+5. *A trick again is worth less* (below).
+6. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
    Suet, a floor that has to be marked three times over, and a Receiver that stands up again out of reach.
 
 **The numbers** (`content/level.ts`), a foe's written health and hits times these:
@@ -56,6 +57,7 @@ then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counte
 | Lord Alabaster | 41, 5.2 turns, none of 5 lost; 5 of 6 with floors of 1,700 to 3,400 | 34 (30 in the middle), 5.5 turns, none of 8 lost |
 | the Last Park | 33 for those who won, 9.4 turns, 4 of 8 lost | 20, 8.2 turns, 2 of 6 lost |
 
+@@ACT3@@
 ## Tried and not kept
 
 - *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
@@ -66,6 +68,7 @@ then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counte
   third lighter and grows.
 - *Marks at 1, 2 and 3.* It asked most of whoever plays most, which is right, but it took about 10 more from a middling deck.
 
+@@TRIED@@
 ## What a count can tell
 
 Thirty runs tell a wall from a door and nothing finer. If a player truly wins 40 of 100, thirty runs show anything from 7 to

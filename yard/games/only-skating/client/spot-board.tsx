@@ -13,7 +13,9 @@ import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { game } from "../content/index.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
 import { payWords, rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
@@ -23,8 +25,8 @@ import { GOES_WITH_IT, HOLD } from "./beats.tsx";
 import { BestLine, Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, ON_PAPER, WOULD_GO, wayInk, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
-import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, Share } from "./shape.tsx";
-import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
+import type { End, FightLayout, GlyphName, Landed, LineTurn, LineView, Paid, PlacePaid, Share } from "./shape.tsx";
+import { ART, CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
@@ -65,7 +67,7 @@ export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; re
 }
 
 /** Where a pay goes on the page: her purse, her deck, her parts, her health or the map. */
-function goesTo(p: SpotPay): string | null {
+export function goesTo(p: SpotPay): string | null {
   const field = (v: string): string => `[data-value-of="${v}"]`;
   switch (p.pays) {
     case "coin":
@@ -75,7 +77,9 @@ function goesTo(p: SpotPay): string | null {
     case "tip":
       return `[data-control="${CONTROL.map}"]`;
     case "here":
-      return null;
+      return p.later === true ? `[data-control="${CONTROL.map}"]` : null;
+    case "part":
+      return `[data-region="parts"]`;
     default:
       return `[data-control="${CONTROL.deck}"]`;
   }
@@ -94,6 +98,40 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
         <Glyph key={g} name={g} size={props.size} />
       ))}
       {n}
+    </span>
+  );
+}
+
+/** Once the fight is over: what comes on a page of its own, or is in her purse and on her line already. */
+const SEEN_ELSEWHERE: ReadonlySet<SpotPay["pays"]> = new Set<SpotPay["pays"]>(["coin", "better", "card", "rare", "fixed", "fix", "throw", "double"]);
+
+/**
+ * Who paid, on a page of the fight's pay: the place by its name, and what it paid for the trick, in the board's own words;
+ * on the page that is there for one of them, that one alone. What she has now or has coming flies from here to where it
+ * goes (takings.tsx).
+ */
+export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: boolean; readonly phone?: boolean }) {
+  const { paid } = props;
+  const px = props.phone === true ? 16 : props.large === true ? 26 : 20;
+  let part = 0;
+  return (
+    <span data-place-pays="" className="display" style={{ ...PAY_STAMP, display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 12, fontSize: px, whiteSpace: "nowrap", flexShrink: 0 }}>
+      <span style={{ opacity: 0.7 }}>{paid.place}</span>
+      {paid.pays.map((p, i) => {
+        if (paid.here !== null && paid.here !== i) return null;
+        const to = SEEN_ELSEWHERE.has(p.pays) ? null : goesTo(p);
+        const id = p.pays === "part" ? paid.parts[part++] : undefined;
+        const got = id === undefined ? undefined : game.content.relics[id as keyof typeof game.content.relics];
+        const few = paid.here !== null || paid.pays.length <= WORDED;
+        return (
+          <span key={i} data-spot-pays={p.pays} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <span {...(to === null ? {} : { "data-flies-to": to })} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+              {got !== undefined ? <ThingHeld thing={{ picture: ART.part(id!), name: got.name, text: "" }} size={px + 8} /> : few ? payMark(p).glyphs.map((g) => <Glyph key={g} name={g} size={px} />) : <PayMark pay={p} size={px} />}
+            </span>
+            {few && <span>{got?.name ?? payOf(p).short ?? payOf(p).words}</span>}
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -143,7 +181,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const p = props.phone === true;
   const look = p ? TOUCH : DESK;
   const row = rowOf(trick.key);
-  const pays = trick.still ? [] : (row?.pays ?? []);
+  const pays = trick.pays;
   const up = paid !== null && paid.to === null && row?.again !== true;
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
@@ -312,7 +350,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (paid !== null && paid.to === null) strike();
     const name = paid?.thing ?? own;
     if (name === null || paid === null) return;
-    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (name === "bag" ? GOES_WITH_IT : HOLD.trick) / 1000, where(paid.foe));
+    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (name === "bag" ? GOES_WITH_IT : HOLD.trick) / 1000, where(paid.foe), paid.rests);
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
   }, [when]);
@@ -511,7 +549,7 @@ export function PayFlight(props: { readonly paid: Paid | null; readonly wide: nu
         const eased = far * far * (3 - 2 * far);
         const x = goal === null ? from.x : from.x + (goal.x - from.x) * eased;
         const y = (goal === null ? from.y : from.y + (goal.y - from.y) * eased) + Math.sin(far * Math.PI) * (phone ? 24 : 60) + (still ? i * 30 : 0);
-        if (payMark(p).glyphs.length === 0 || far >= 1) return null;
+        if (payMark(p).glyphs.length === 0 || far >= 1 || (paid.over === true && p.pays !== "coin" && p.pays !== "better")) return null;
         return (
           <span key={i} className="display" style={{ position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) scale(${1 + 0.35 * Math.sin(far * Math.PI)})`, ...PAY_STAMP, fontSize: phone ? 15 : 24 }}>
             <PayMark pay={p} size={phone ? 16 : 26} />
