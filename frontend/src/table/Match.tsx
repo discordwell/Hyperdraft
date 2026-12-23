@@ -255,7 +255,7 @@ function SoundSwitch({ game }: { game: string }) {
     <>
       <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>
       {on && hasRooms(game) && (
-        <button type="button" className="t-icon t-place" aria-label={`The sound of the place: ${LOUD_WORDS[loud]}`} title={`The sound of the place: ${LOUD_WORDS[loud]}`} onClick={() => setLoud(turnPlace(loud))}><PlaceSign loud={loud} /></button>
+        <button type="button" className="t-icon t-air" aria-label={`The sound of the place: ${LOUD_WORDS[loud]}`} title={`The sound of the place: ${LOUD_WORDS[loud]}`} onClick={() => setLoud(turnPlace(loud))}><PlaceSign loud={loud} /></button>
       )}
     </>
   );
@@ -324,7 +324,7 @@ function PlaceInMenu({ game }: { game: string }) {
     setLoud(next);
   };
   return (
-    <div className="t-menu-pace t-menu-place" role="group" aria-label="The sound of the place">
+    <div className="t-menu-pace t-menu-air" role="group" aria-label="The sound of the place">
       <span>The place</span>
       {LOUDS.map((l) => <button key={l} type="button" className="t-button" aria-pressed={l === loud} onClick={() => choose(l)}>{l === 'made' ? 'As made' : l === 'quiet' ? 'Quiet' : 'Off'}</button>)}
     </div>
