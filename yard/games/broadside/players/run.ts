@@ -12,7 +12,7 @@ const pilot = (plan: string) => (_seed: number) => {
   const plays = player("looks");
   let keys: string[] = [];
   return (s: Run): string => {
-    if (keys.length === 0) keys = s.place === "fight" && s.fight !== null ? [...plays(s.fight), "end"] : [...sails.keys(s)];
+    if (keys.length === 0) keys = s.place === "fight" && s.fight !== null ? (s.fight.waits ? ["his"] : [...plays(s.fight), "end"]) : [...sails.keys(s)];
     return keys.shift()!;
   };
 };

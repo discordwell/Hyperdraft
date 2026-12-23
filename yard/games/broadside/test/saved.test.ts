@@ -33,7 +33,7 @@ function played(done: (s: Run) => boolean, seed = 7): { readonly state: Run; rea
 }
 const inFight = played((s) => s.place === "fight" && (s.fight as { turn?: number }).turn !== 1 && s.fight !== null).state;
 
-type Match = { readonly captain: { readonly temper: string }; readonly waits: number; readonly him: { readonly deck: readonly string[] } };
+type Match = { readonly captain: object; readonly waits: number; readonly him: { readonly deck: readonly string[] } };
 /** A run as its first match begins: the map leads there, and the short fights before it are won by whoever plays by lot. */
 function met(): Run {
   for (let seed = 1; seed < 200; seed++) {
@@ -96,7 +96,7 @@ describe("a match that is over", () => {
 
 describe("a match against a captain", () => {
   /** What the page does after every turn: he thinks from what he may know, and all his orders are one key. */
-  const his = (s: Run): string => { const f = s.fight as Match; return `his:${captain(fight.veiled(fight.turned(f)), f.captain.temper, "regular").join(";")}`; };
+  const his = (s: Run): string => `his:${captain(fight.veiled(fight.turned(s.fight!))).join(";")}`;
   const step = (s: Run, key: string): Run => { const r = engine.step(s, key as ActionKey); if (!r.ok) throw new Error(`${key}: ${r.reason}`); return r.state; };
   const waits = (s: Run): boolean => (s.fight as Match).waits === 1;
   const began = met();

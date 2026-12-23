@@ -31,7 +31,7 @@ export function acts(events, bodies) {
     else if (e.t === 'work') now = push({ do: 'work', id: e.id, to: e.to, n: null, by: e.n, how: e.how, at: at.get(e.to) })
     else if (e.t === 'home') { push({ do: 'home', id: e.id, bay: e.bay }); now = null }
     else if (e.t === 'gone' && e.why === 'home') now = null // it is aboard
-    else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece }) }
+    else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece, bay: e.bay, of: e.his ? 'him' : 'me' }) }
     else if (e.t === 'order') { push({ do: 'order', ...e }); now = null }
   }
   for (const a of out) { const all = a.n ?? a.lines?.length ?? 0; for (const d of [...a.does, ...a.with]) { d.f = all ? d.n / all : a.do === 'shot' || a.do === 'strike' || a.do === 'work' ? 1 : 0.6; delete d.n } }

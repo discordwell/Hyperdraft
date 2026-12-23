@@ -10,22 +10,21 @@ const GREAT = { long: 96, at: [-13, 0, 13], y: 7.5, r: 2.1, in: 42, out: 62 }
 
 function hull(g) {
   // the spine: one low beam from end to end, and two long slabs on it with a slit between them
-  hue(g, O.side).prism(cut(-150, 150, 17, 6), -16, 8, { bev: 0.6 })
+  hue(g, O.side).prism(cut(-150, 150, 21, 6), -16, 6, { bev: 0.6 })
   g.sides((s) => {
-    for (const [a, b, y] of [[-146, -72, 12], [-70, 28, 13], [30, 146, 12]]) { hue(g, O.deck).prism(rect(a, b, s * 1.6, s * 15.5), 7.5, y, { bev: 0.6 }); hue(g, O.slab).prism(rect(a + 5, b - 5, s * 3.2, s * 11), y - 0.2, y + 2.4, { bev: 0.5 }) }
-    hue(g, O.red).prism(rect(-138, 104, s * 12.2, s * 14.6), 11.5, 13.6, { bev: 0.4 }) // one long line of red down each side of it
+    for (const [a, b, y] of [[-146, -72, 12], [-70, 28, 13], [30, 146, 12]]) hue(g, O.deck).prism(rect(a, b, s * 1.8, s * 19.5), 5.5, y, { bev: 0.8 })
     // and to each side of the spine a rail as long as he is, on which the bays hang
-    hue(g, O.slab).prism(rect(-146, 118, s * 47, s * 54), -13, -5, { bev: 0.7 }); hue(g, O.edge).prism(rect(-146, 118, s * 53, s * 54.2), -5.2, -4.2, { bev: 0.2 })
-    for (const x of [-63, 35]) { hue(g, O.side).prism(rect(x - 3.4, x + 3.4, s * 15, s * 48), -12, -6, { bev: 0.5 }); hue(g, O.slab).prism(rect(x - 14, x + 14, s * 16, s * 21), -8, 5, { bev: 0.6 }) }
+    hue(g, O.slab).prism(rect(-146, 118, s * 43, s * 56), -14, -4, { bev: 0.8 })
+    for (const x of [-63, 35]) hue(g, O.side).prism(rect(x - 9, x + 9, s * 19, s * 45), -13, -6, { bev: 0.6 })
   })
   hue(g, O.dark, KIND.hollow).prism(rect(-140, 140, -1.6, 1.6), 7, 8.3, { bev: 0 })
   for (const { x, s } of BAYS) {
     hue(g, O.side).prism(rect(x - MOUTH - 5, x + MOUTH + 5, s * 16, s * WIDE), -15, FLOOR, { bev: 0.8 }); hue(g, O.slab).prism(rect(x - MOUTH - 5, x + MOUTH + 5, s * 16, s * BACK), FLOOR, DECK, { bev: 0.6 })
     for (const e of [-1, 1]) {
       hue(g, O.slab).prism(rect(x + e * MOUTH, x + e * (MOUTH + 5.4), s * BACK, s * WIDE), -10, DECK - 1, { bev: 0.7 }); hue(g, O.red).prism(rect(x + e * (MOUTH + 0.6), x + e * (MOUTH + 4.6), s * (BACK + 2), s * (WIDE + 1.4)), DECK - 1.2, DECK + 1.2, { bev: 0.5 }) // the cheeks of a bay are red, so that one can count them
-      hue(g, '#ffffff', KIND.lamp).box(x + e * (MOUTH - 0.9), FLOOR + 0.1, s * 40, 0.9, 0.7, 30, { bev: 0 })
+      hue(g, INK.lamp, KIND.lamp).box(x + e * (MOUTH - 1.3), FLOOR + 0.1, s * 40, 2.6, 0.7, 34, { bev: 0 })
     }
-    hue(g, O.deep, KIND.floor).box(x, FLOOR, s * 40, 2 * MOUTH, 0.12, 35, { bev: 0 }); hue(g, O.red).prism(rect(x - MOUTH, x + MOUTH, s * (WIDE - 1), s * (WIDE + 1)), -9, -1, { bev: 0.5 })
+    hue(g, '#4a3230', KIND.floor).box(x, FLOOR, s * 40, 2 * MOUTH, 0.12, 35, { bev: 0 }); hue(g, INK.lamp, KIND.lamp).box(x, FLOOR + 0.1, s * (BACK + 1.6), 2 * MOUTH, 0.7, 2.6, { bev: 0 }); hue(g, O.red).prism(rect(x - MOUTH, x + MOUTH, s * (WIDE - 1), s * (WIDE + 1)), -9, -1, { bev: 0.5 })
   }
   // where he is steered from: long and flat, at the end of his spine and not in the middle
   steps(g, (d) => cut(-128 + d, -76 - d, 8 - d * 0.6, 3), 13.5, 19, O.deck, 2, 1.4); steps(g, (d) => cut(-122 + d, -92 - d, 5 - d * 0.5, 2), 19, 22.5, O.slab, 2, 1); hue(g, O.dark, KIND.hollow).box(-91.4, 19.6, 0, 1.2, 1.4, 7, { bev: 0 })
@@ -33,11 +32,11 @@ function hull(g) {
 }
 /** Three plates to a side, one behind the other, each as thick as a bay is wide and swept back from the slit between the two halves of his bow */
 function bow(g) {
-  for (const [i, [tip, end, z, t, y]] of [[180, 121, 55, 13, 9], [161, 117, 44, 11, 14], [143, 114, 33, 10, 18]].entries()) g.sides((s) => {
+  for (const [i, [tip, end, z, t, y]] of [[180, 124, 56, 21, 7], [158, 118, 45, 19, 13], [135, 112, 34, 17, 19]].entries()) g.sides((s) => {
     const o = (d) => [[tip - 2 - d, s * (6 + d)], [tip - d, s * (11 + d)], [end + 3 - d, s * (z - d * 0.3)], [end - t + 6 + d, s * (z - d)], [end - t + 6 + d, s * (z - 9 + d)], [tip - t - 4 + d, s * (6 + d)]], p = s > 0 ? o : (d) => o(d).reverse()
-    hue(g, O.side).prism(p(0), -18 + 3 * i, y - 4, { bev: 0.9 }); hue(g, i === 1 ? O.slab : O.deck, KIND.bare, 0.25).prism(p(1.6), y - 4.2, y, { bev: 0.9 })
+    hue(g, O.side).prism(p(0), -18 + 3 * i, y - 4, { bev: 0.9 }); hue(g, i === 1 ? O.slab : O.deck).prism(p(1.6), y - 4.2, y, { bev: 0.9 })
   })
-  hue(g, O.red).prism(cut(112, 158, 3.2, 2), 6, 15, { bev: 0.6 })
+  hue(g, O.red).prism(cut(100, 156, 4.2, 2), 6, 16, { bev: 0.6 })
 }
 /** Nothing over it and nothing beside it: a thin frame, four engines, and what feeds them */
 function stern(g) {

@@ -48,10 +48,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     V = rules.see(S); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw()
   }
-  let mind = null // the captain on the other side orders first: his orders, while he thinks. `options.captain(state, table)` gives their key, or the rules have one of their own
+  let mind = null // the captain on the other side orders first: his orders, while he thinks. `options.captain(state)` gives their key, or the rules have one of their own
   function thinks() {
     if (rules.over(S) || !V.waits) return null
-    const at = S; return mind = Promise.resolve(options.captain?.(at, api) ?? 'his').then((key) => { if (S !== at) return null; mind = null; if (road && !road.plays(key)) return null; const before = bodies(V), { state, events } = rules.step(S, key); S = state; refresh(); return { before, events } })
+    const at = S; return mind = Promise.resolve(options.captain?.(at) ?? 'his').then((key) => { if (S !== at) return null; mind = null; if (road && !road.plays(key)) return null; const before = bodies(V), { state, events } = rules.step(S, key); S = state; refresh(); return { before, events } })
   }
   /** With six sides the camera stands as near to her as whoever sails against her lets it: at the beginning of a turn the picture holds every one of them, where each goes next, and her own course for two turns. It
    *  moves while a turn plays, and stands while somebody thinks. (Asked for on 2026-12-22: "she is small there … make her as large as the game allows".) */

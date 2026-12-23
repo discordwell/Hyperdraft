@@ -3,7 +3,6 @@ import { mountTable } from '../board/table.js'
 import { future as coming } from '../board/future.js'
 import { refresher } from '../board/refresher.js'
 import { captaining } from '../players/captain.mjs'
-import { HARD, REGULAR } from '../players/match.mjs'
 import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { WORDS } from './words.mjs'
@@ -26,15 +25,15 @@ const far = (me, [x, y]) => Math.abs(x - me.at[0]) + Math.abs(y - me.at[1])
 /** What the two dark places are is said on turn one; after that they need no word. */
 function ahead(t, f) {
   const next = f.turns[0], me = f.seen.me, after = next.after.me
-  was = { me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }; if (f.seen.turn === 1) broke = []
-  ice(t, me, after)
+  was = { rubble: [f.seen.rubble, next.after.rubble], me, then: after, bays: f.seen.me.bays, falls: (f.seen.falls ?? []).filter((c) => c.in === 1) }; if (f.seen.turn === 1) broke = []
+  ice(t, was.rubble, me, after)
   const { low } = t.scene, arrow = (q, size, color, text, cls, past) => { const [x, z] = t.scene.flat(from(q, 3.45, 0)), a = t.scene.face(q.face); low.tip([x, z], a, size, color, 1); if (f.seen.turn === 1) t.tag(t.scene.flat(from(q, past ? 4.5 : 2.4, 0)), 0, text, `${cls}${past ? ' past' : ''}`) }
   if (!same(me.at, after.at) || me.face !== after.face) arrow(after, 30, EDGE, 'next turn', 'when', me.face !== after.face)
   const last = f.turns[1]?.after.me; if (last && (!same(last.at, after.at) || last.face !== after.face)) arrow(last, 22, THEN, 'the turn after', 'when two', true)
 }
-function ice(t, me, after) {
+function ice(t, rubble, me, after) {
   const { low } = t.scene
-  t.scene.heaps(me.ridge, after.ridge) // ice pressed up, one wall where the cells touch: ../pieces/ridges.js
+  t.scene.heaps(...rubble) // blocks of ice and rock, on these cells and nowhere else: ../pieces/ridges.js
   const dark = me.shadow.filter((c) => !has(me.cells, c))
   t.scene.opens(me.wake, dark) // her wake is the lane she leaves in the ice, and where she comes down next it is breaking already: the ice draws both, ../her/ring.js
   const then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
@@ -54,7 +53,7 @@ function cracks(t, cells, wide = false) {
 // ---------------------------------------------------------------- her bays, the foes, who comes
 function marks(t, future) {
   const sc = t.scene, v = t.seen
-  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.me, was.then); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
+  if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me, was.then); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
   if (now.him) captain(t, now.him, turn)
@@ -121,7 +120,7 @@ function soon(t, me, turn) {
 /** The other great ship: his way as certain as hers and never like it, where he can lie the turn after (one of them is true), what lies in his bays, and his armor. */
 function captain(t, him, turn) {
   const { low, high, UP } = t.scene, way = him.shadow.filter((c) => !has(him.cells, c)), arrow = (cells, size, k) => { const mid = cells.reduce((a, c) => [a[0] + c[0] / cells.length, a[1] + c[1] / cells.length], [0, 0]); return { mid, size, k } }
-  for (const c of way) low.poly(t.scene.poly(c), THEIRS, 0.26, 0.35); if (way.length) t.outline(low, way, THEIRS, 1, { w: 2.8, y: 1.1 })
+  for (const c of way) low.poly(t.scene.poly(c), THEIRS, 0.42, 0.35); if (way.length) t.outline(low, way, PLATE, 1, { w: 2.4, y: 1.1 })
   for (const { by, cells } of him.cone ?? []) { const sure = him.cone.length === 1, wide = Math.max(...cells.map((c) => c[0])) - Math.min(...cells.map((c) => c[0])) > 3; t.outline(low, cells, THEIRS, sure ? 0.95 : 0.7, { w: 2.2, dash: 10, y: 0.7 })
     const f = (him.face + (by && wide !== (him.facing[0] !== 0) ? by + 4 : 0)) % 4, d = [[1, 0], [0, 1], [-1, 0], [0, -1]][f], { mid } = arrow(cells); low.tip(t.scene.flat([mid[0] + d[0] * 3, mid[1] + d[1] * 3]), t.scene.face(f), 20, THEIRS, sure ? 1 : 0.6) }
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0) shot.set(h.bay, { lost: h.lost })
@@ -135,7 +134,7 @@ function armor(t, g, mine, shows) {
   const { high, flat, UP } = t.scene, bad = mine ? HARM : HERS, at = { port: [0, -1], starboard: [0, 1], bow: [1, 0], stern: [-1, 0] }
   for (const [side, [a, o]] of Object.entries(at)) {
     const { armor: n, reached, through } = g.armor[side], used = Math.min(n, reached), line = (d, w, color, k) => high.line(a ? [flat(from(g, a * (3.5 + d), -1.3)), flat(from(g, a * (3.5 + d), 1.3))] : [flat(from(g, -3.3, o * (1.5 + d))), flat(from(g, 3.1, o * (1.5 + d)))], w, color, k, { y: UP * 0.6 })
-    for (let i = 0; i < n; i++) line(0.12 + i * 0.13, 3.6, i >= n - used ? bad : mine ? EDGE : PLATE, i >= n - used ? 0.95 : 0.8)
+    for (let i = 0; i < n; i++) line(0.12 + i * 0.11, i >= n - used ? 2.4 : 1.5, i >= n - used ? bad : mine ? EDGE : PLATE, i >= n - used ? 1 : 0.6)
     if (!reached && !shows) continue
     const spot = flat(from(g, a * 5, o * 2.5)); t.tag(spot, 0, reached ? `<b>${reached}</b><i>${n}</i>${through ? `<em>−${through}</em>` : ''}` : `<i>${n}</i>`, `armor${mine ? ' hers' : ' his'}${through ? ' through' : ''}${n ? '' : ' bare'}`)
   }
@@ -219,9 +218,9 @@ function land(what, d, t) {
 const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on; show(t, () => { seen(true); if (t.road?.back(was)) return; t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-/** The captain thinks a few milliseconds at a time, so that the turn that is being seen does not stand still. How far he looks stands with him (captains.mjs); on Regular it is one turn. A run that is opened again in a match asks him before this page has its table, so the table comes along. */
-const thinks = (s, table) => new Promise((done) => {
-  const hard = (table.road?.on ? table.road.state.hard : table.choice.hard) === 'hard', it = captaining(rules.veiled(rules.turned(s)), s.captain.temper, hard ? { ...HARD, far: s.captain.far ?? HARD.far } : REGULAR)
+/** The captain thinks a few milliseconds at a time, so that the turn that is being seen does not stand still. How far he looks stands in the state: his own (captains.mjs), and one turn on Regular. */
+const thinks = (s) => new Promise((done) => {
+  const it = captaining(rules.veiled(rules.turned(s)))
   const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders; the plain one does', e); done('his') } }
   more()
 })

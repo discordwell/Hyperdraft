@@ -3,7 +3,7 @@
 
 /** Sections of her hull, the same in all three acts. */
 export const HULL = { hard: 12, regular: 16 }
-export const REGULAR = { mended: 2 }
+export const REGULAR = { mended: 2, captain: 4 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
  *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
@@ -29,13 +29,13 @@ export const KINDS = 3
 /** She sets out with the first deck, this much steel, and one card of three on her deck: one of each kind, refitted. */
 export const START = { steel: 20, offer: { odds: { plain: 1, seldom: 1 }, refitted: 1 } }
 
-/** A short fight: one of three, all of what the foe carried, or none. Steel is cut out of the wrecks. Nothing mends her on the way but Cover, a foundry and what has a price: a match hurts her for the rest of the road. */
+/** A short fight: one of three, all of what the foe carried, or none. Steel is cut out of the wrecks. Nothing mends her on the way but Cover, a foundry, the plates of a captain who is beaten and what has a price. */
 export const FIGHT = {
   steel: 10, mended: 0,
   offer: { cards: 3, odds: { plain: 62, seldom: 33, old: 5 }, refitted: [0, 0.25, 0.5] /* by act: how likely a card comes refitted */ },
 }
-/** A captain who is beaten: one of three out of his own deck, or none, and a part off his ship, or none. `best`: so many of the three are the rarest he has, so that what one has seen in his deck before is no matter of luck. One who has got away leaves nothing. */
-export const CAPTAIN = { steel: 20, mended: 0, offer: { cards: 3, best: 1 } }
+/** A captain who is beaten: one of three out of his own deck, or none, and a part off his ship, or none. `best`: so many of the three are the rarest he has, so that what one has seen in his deck before is no matter of luck. One who has got away leaves nothing. His plates mend her: by the count of 23 December 2026 no Hard run was won while they did not. */
+export const CAPTAIN = { steel: 20, mended: 3, offer: { cards: 3, best: 1 } }
 /** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and of his deck the three rarest lie there. */
 export const END = { steel: 40, mended: 'whole', offer: { cards: 3, best: 3 } }
 /** The fight that brings her down to this share of her hull has jammed a hold. */

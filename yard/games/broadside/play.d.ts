@@ -74,9 +74,9 @@ declare module "*/players/who.mjs" {
 }
 
 declare module "*/players/captain.mjs" {
-  import type { Fight, Hard } from "*/run/road.mjs";
+  import type { Fight } from "*/run/road.mjs";
   /** His orders for one turn, from what he may know in his own chair: the same state, the same orders. */
-  export function captain(state: Fight, temper: unknown, how?: Hard | object): readonly string[];
+  export function captain(state: Fight): readonly string[];
 }
 
 declare module "*/pieces/palette.js" {

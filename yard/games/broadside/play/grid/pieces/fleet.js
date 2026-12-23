@@ -6,7 +6,7 @@ const PI = Math.PI, both = (o) => [...o, ...o.slice().reverse().map(([x, z]) => 
 
 /** the paint of both sides, in one place, so that another manner is one change. edge: the line round a ship, by which it stands off whatever it lies before */
 export const PAINT = {
-  ours: { side: INK.hersToo, deck: INK.hers, slab: INK.hers, dark: INK.herDark, mark: INK.hersMark, edge: INK.space },
+  ours: { side: INK.hersSide, deck: INK.hers, slab: INK.hersToo, dark: INK.herDark, mark: INK.hersMark, edge: INK.space },
   theirs: { side: INK.foeToo, deck: INK.foe, slab: INK.foe, dark: INK.himDark, mark: INK.foeMark, edge: INK.himEdge },
 }
 
@@ -22,7 +22,7 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
   const drum = (g, x, y, z, r, h, c, shine = 0.12, seg = 16) => edge(g, () => hue(g, c, shine).at(x, y, z, 0, () => g.lathe([[r, 0], [r, h * 0.8], [r * 0.86, h], [0, h]], seg)))
   const bar = (g, a, b, r, c) => edge(g, () => hue(g, c, 0.08).pipe([a, b], r, r, 8))
   /** an engine: a case, and a bell behind it that is dark inside. What burns in it is a light: `jets` */
-  const engine = (g, x, z, r, c, dark, y = 0.3, long = r * 2.2) => { edge(g, () => hue(g, c, 0.12).spun(x, y, z, [[r * 0.98, 0], [r, 0.3], [r * 0.66, long * 0.45], [r * 0.94, long * 0.5], [r * 0.94, long], [0, long]], 14)); hue(g, dark, 0).spun(x, y, z, [[0, r * 0.5], [r * 0.9, 0.02]], 14) }
+  const engine = (g, x, z, r, c, dark, y = 0.3, long = r * 2.2) => { edge(g, () => hue(g, c, 0.12).spun(x, y, z, [[r * 0.98, 0], [r, 0.3], [r * 0.66, long * 0.45], [r * 0.94, long * 0.5], [r * 0.94, long], [0, long]], 14)); hue(g, dark, 0).spun(x, y, z, [[0, r * 0.5], [r * 0.9, 0.02]], 14); hue(g, INK.fire, 1).spun(x, y, z, [[0, -r * 0.95], [r * 0.5, -r * 0.8], [r * 0.78, -r * 0.3], [r * 0.7, 0], [0, 0.1]], 12) }
   const tin = (g, x, y, z, s, c, h) => { drum(g, x, y, z, 1.05 * s, 0.8 * s, c, 0.2, 12); for (let i = 0; i < 6; i++) { const a = i * PI / 3; bar(g, [x + Math.cos(a) * 0.9 * s, y + 0.4 * s, z + Math.sin(a) * 0.9 * s], [x + Math.cos(a) * 1.7 * s, y + 0.4 * s, z + Math.sin(a) * 1.7 * s], 0.17 * s, h) } }
   const fish = (g, r, l, side, nose, ring) => { edge(g, () => hue(g, side, 0.2).spun(0, 0, 0, [[0, -l / 2], [r * 0.7, -l / 2], [r, -l * 0.42], [r, l * 0.2]], 12)); edge(g, () => hue(g, nose, 1).spun(0, 0, 0, [[r, l * 0.2], [r, l * 0.32], [r * 0.8, l * 0.43], [0.05, l / 2]], 12)); hue(g, ring, 0.4).spun(0, 0, 0, [[r * 1.08, -l * 0.1], [r * 1.08, 0]], 12); for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; bar(g, [-l * 0.36, 0, 0], [-l * 0.5, Math.sin(a) * r * 2, Math.cos(a) * r * 2], 0.24, side) } }
   const mark = (g, x, y, z, l, w, c = E.mark, k = 0.8) => hue(g, c, k).box(x, y, z, l, 0.12, w, { bev: 0 })
@@ -57,7 +57,7 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
     /** a block that nobody pushes away, two turrets side by side, and their barrels far out before it */
     frigate(g) {
       slab(g, both([[-10.6, 0], [-10.6, 4.4], [-9, 6.4], [4.6, 6.4], [8, 4], [8, 0]]), -1.8, 2, O.side, 0.45); top(g, both([[-9.6, 0], [-9.6, 4], [-8.4, 5.4], [4.2, 5.4], [7, 3.4], [7, 0]]), 2, O.deck); slab(g, both([[-9, 0], [-9, 2], [-3.4, 2.2], [-3.4, 0]]), 2, 4, O.slab, 0.3)
-      g.sides((s) => { drum(g, 1.4, 2.1, s * 3.2, 2.7, 1.7, O.slab, 0.2, 8); for (const d of [-0.85, 0.85]) bar(g, [2.6, 3.1, s * 3.2 + d], [14.4, 3.1, s * 3.2 + d], 0.5, O.dark); engine(g, -13.6, s * 3.6, 2.2, O.slab, O.dark, 0.2) })
+      g.sides((s) => { drum(g, 1.4, 2.1, s * 3.2, 2.7, 1.7, O.slab, 0.2, 8); for (const d of [-0.85, 0.85]) bar(g, [2.6, 3.1, s * 3.2 + d], [14.4, 3.1, s * 3.2 + d], 0.5, O.side); engine(g, -13.6, s * 3.6, 2.2, O.slab, O.dark, 0.2) })
     },
     /** a ring, and whoever is hurt lies in it. Four arms reach in */
     tender(g) {

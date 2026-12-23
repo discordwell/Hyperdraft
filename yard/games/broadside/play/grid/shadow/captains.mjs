@@ -3,6 +3,7 @@
 // name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away.
 // temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. asks: what he asks of whoever meets him, in a sentence for a reader (../../../wiki/pages.ts).
 import { TEMPERS } from '../players/tempers.mjs'
+import { HULL } from './tuning.mjs'
 
 const n = (k, ...ids) => ids.flatMap((id) => Array(k).fill(id)), like = (id, more = {}) => ({ ...TEMPERS[id], ...more })
 
@@ -55,3 +56,4 @@ export const CAPTAINS = [[
     asks: 'A ship like yours, with some of every kind of card, all of them refitted.',
     deck: [...n(2, 'corvette2', 'torpedo2', 'gun2'), ...n(1, 'fighters2', 'bombers2', 'lead2', 'frigate2', 'destroyer2', 'decoy2', 'tug2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
+for (const c of CAPTAINS.flat()) c.hull = HULL[c.id] ?? c.hull

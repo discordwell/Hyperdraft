@@ -20,12 +20,13 @@ export const steel = (own, { edge }, kind = '') => new T.ShaderMaterial({ lights
     float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
     /** which piece of plate this is, when it breaks: pieces with straight sides, each with a number of its own */
     float piece(vec2 p){ vec2 i = floor(p); float d = 9.0, h = 0.0; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 c = i + vec2(x, y); vec2 o = c + vec2(hash(c), hash(c + 7.3)) - p; float l = dot(o, o); if(l < d){ d = l; h = hash(c + 31.0); } } return h; }
-    void main(){ vec3 N = normalize(vN), c = back(vC); float k = vKind, sun = smoothstep(0.35, 0.65, dot(N, uSun) > 0.0 ? sunOn(1) : 0.0), well = clamp(living(vL.xz), 0.0, 1.0);
-      if(k > 2.5 && k < 3.5 || k > 5.5 && k < 6.5) c = mix(c*0.3, ${vec(INK.lamp)}, step(0.5, well)); // an open bay is lit, all of it
+    void main(){ vec3 N = normalize(vN), c = back(vC); float k = vKind, up = dot(N, uSun), sun = up > 0.3 ? smoothstep(0.35, 0.65, sunOn(1)) : step(0.0, up) /* so flat to the sun a face throws a shadow on itself, in spots */, well = clamp(living(vL.xz), 0.0, 1.0);
+      if(k > 2.5 && k < 3.5) c = mix(c*0.3, ${vec(INK.lamp)}, step(0.5, well)); // the lamps of an open bay
+      else if(k > 5.5 && k < 6.5) { float in1 = min(22.0 - abs(vL.x + 14.0 - 98.0*floor((vL.x + 63.0)/98.0)), abs(vL.z) - 24.0); c = well < 0.5 ? ${vec(INK.space)} : mix(c, ${vec(INK.lamp)}, in1 < 8.0 ? 0.40 : 0.0); } // its floor, and as far as their light goes on it
       else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, uLine, 0.75*sun) : c; // a gun: dark, and one line of light along it
       else if(k > 4.5 && k < 5.5) c = vNow.y >= 0.0 && vNow.y < 0.5 ? ${vec(INK.fire)} : c;
       else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
       else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, uLine, N, uSun, sun);
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
-      if(k < 2.5 || k > 3.5 && k < 5.0){ float h = piece(vL.xz*0.13 + vL.y*0.05); if(h > 0.30 + 0.75*well) c = h > 0.94 + 0.5*well ? ${vec(INK.lamp)} : ${vec(INK.space)}; } // where it has been hurt pieces are gone, and one sees in
+      if(well < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.80 ? ${vec(INK.space)} : piece(vL.xz*0.15 + vL.y*0.07) > 0.965 ? ${vec(INK.fire)} : c*0.44; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
       gl_FragColor = vec4(c*(1.0 - 0.22*uHush), 1.0); }` })

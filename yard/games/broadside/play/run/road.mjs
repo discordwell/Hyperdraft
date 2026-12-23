@@ -200,7 +200,7 @@ export function road(toy) {
     if (kind === 'end') {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }
       s.act++; s.at = 0; s.way = []; s.ordered = null; s.hull = s.of; s.chart = charted(s)
-    } else mend(s, s.hard === 'hard' ? pays.mended : REGULAR.mended)
+    } else if (won || s.hard !== 'hard') mend(s, s.hard === 'hard' ? pays.mended : kind === 'captain' && won ? REGULAR.captain : REGULAR.mended)
     s.here = { won: { ...brings, mended: s.hull - left }, ...lies }; s.place = 'stop'
   }
 
