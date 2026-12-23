@@ -263,7 +263,7 @@ function init(es: EncSim): Json {
   const pile = es.enc.piles.unseen;
   const lightsNothing = (d: CourseCardData): boolean => {
     if (!isLight(d)) return false;
-    if ((data?.colour ?? []).includes("lit")) return true;
+    if (data?.litWhen !== undefined && es.run.flags.includes(data.litWhen as never)) return true;
     const foes = es.enc.enemies;
     return place === "fell" ? foes.length < 2 : place === "salt" ? !foes.some((e) => isNight(es.game, e.enemy)) : false;
   };

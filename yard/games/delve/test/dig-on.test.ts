@@ -147,11 +147,18 @@ describe("dig on (rule course.dig-on)", () => {
         s = press(s, KEY);
       }
       const boss = game.content.acts.find((a) => a.act === act)!.boss.fallback;
-      const held = cloneState(s);
-      startEncounter({ game, state: held, log: createLog(false) }, { caseId: boss, soured: false, street: null });
-      const he = read(work(held, "", game).state, game).enc.enemies[0]!;
-      expect([act, he.enemy, he.maxHp, he.statuses[RISE] ?? 0]).toEqual([act, waitsIn(s.run)!.kind, shown, rise]);
-      expect(rise, `act ${act}`).toBe(Math.floor(waitsIn(s.run)!.more! / noiseTuning(game).moreAHit));
+      const steps = (more: number) => {
+        const held = cloneState(s);
+        (held.run.mech![NOISE] as unknown as NoiseRun).waits = { ...waitsIn(s.run)!, more };
+        startEncounter({ game, state: held, log: createLog(false) }, { caseId: boss, soured: false, street: null });
+        const he = read(work(held, "", game).state, game).enc.enemies[0]!;
+        return { kind: he.enemy, hp: he.maxHp, rise: (he.statuses as Readonly<Record<string, number>>)[RISE] ?? 0 };
+      };
+      const fed = waitsIn(s.run)!.more!;
+      expect([act, steps(fed).kind, steps(fed).hp]).toEqual([act, waitsIn(s.run)!.kind, shown]);
+      // Less what the boss's own fight gives him by then.
+      expect([act, steps(fed).rise - steps(0).rise]).toEqual([act, rise]);
+      expect(rise, `act ${act}`).toBe(Math.floor(fed / noiseTuning(game).moreAHit));
       expect(rise, `act ${act}`).toBeGreaterThan(0);
     }
   });

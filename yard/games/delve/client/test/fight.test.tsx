@@ -1438,7 +1438,7 @@ describe("a card's line of glyphs, op by op", () => {
     expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
     // 2026-12-23: Temper's face says what its first Work gives and, by the sign of what grows, what each Work adds, both at its own metal;
     // laid, this Work's.
-    for (const own of [1, 2, 3, 4]) expect(faceLine(temper, own, 1, t), `Temper at ${own}`).toMatch(new RegExp(`tier\\}\\+${temperStep(t, 1, own)}\\{.*spike\\}\\+${temperStep(t, 1, own)}$`));
+    for (const own of [1, 2, 3, 4]) for (const sign of ["tier", "spike"]) expect(faceLine(temper, own, 1, t), `Temper at ${own}`).toContain(`{glyph:${sign}}+${temperStep(t, 1, own)}`);
     expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 2, 1))).toContain("+3");
     for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
   });

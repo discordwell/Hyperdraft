@@ -33,13 +33,13 @@ describe("the page a run is planned from", () => {
 
   it("says what a fight and a boss heal on Hard beside what they heal on Regular", () => {
     const { healAfterCase: after, bossHealMissing: boss } = delve.content.economy;
-    expect([after, boss]).toEqual([{ regular: 18, hard: 12 }, { regular: 10000, hard: 9000 }]);
-    // 2026-12-23: an act may state its own (core `ActDef.healAfterCase`), as Delve!'s later two do.
-    for (const stop of ["hollow", "vein"]) expect(linesOf(plan, stop)).toContain("Heals 18 health (on Hard 12 in Act 1, 8 in Act 2 and 6 in Act 3).");
-    expect(linesOf(plan, "boss")).toContain("Heals all the health you have lost. On Hard it heals 12 in Act 1 and 8 in Act 2, then nine tenths of the rest.");
-    // Where every act heals the same it is one number.
-    const same = { ...delve, content: { ...delve.content, acts: delve.content.acts.map(({ healAfterCase: _, ...a }) => a) } } as unknown as Game;
-    expect(linesOf(planOf(same, "Delve!", delvePlan), "hollow")).toContain("Heals 18 health (12 on Hard).");
+    expect([after, boss]).toEqual([{ regular: 18, hard: 6 }, { regular: 10000, hard: 9000 }]);
+    for (const stop of ["hollow", "vein"]) expect(linesOf(plan, stop)).toContain("Heals 18 health (6 on Hard).");
+    expect(linesOf(plan, "boss")).toContain("Heals all the health you have lost. On Hard it heals 6, then nine tenths of the rest.");
+    // 2026-12-23: an act may state its own (core `ActDef.healAfterCase`).
+    const apart = { ...delve, content: { ...delve.content, acts: delve.content.acts.map((a) => ({ ...a, healAfterCase: { regular: 18, hard: [12, 8, 6][a.act - 1]! } })) } } as unknown as Game;
+    expect(linesOf(planOf(apart, "Delve!", delvePlan), "hollow")).toContain("Heals 18 health (on Hard 12 in Act 1, 8 in Act 2 and 6 in Act 3).");
+    expect(linesOf(planOf(apart, "Delve!", delvePlan), "boss")).toContain("Heals all the health you have lost. On Hard it heals 12 in Act 1 and 8 in Act 2, then nine tenths of the rest.");
     // A fight that heals nothing on either has no such line, and its boss gives back a share alone.
     const quiet = planOf(beast, "Everybody Back In", beastPlan);
     expect(linesOf(quiet, "boss")).toContain("Heals all the health you have lost (nine tenths of it on Hard).");
