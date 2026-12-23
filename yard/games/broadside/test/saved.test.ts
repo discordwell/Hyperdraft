@@ -24,7 +24,7 @@ function played(done: (s: Run) => boolean, seed = 7): { readonly state: Run; rea
   let n = seed;
   const keys: string[] = [];
   for (let i = 0; i < 4000 && !done(state); i++) {
-    const legal = run.legal(state);
+    const legal = run.legal(state).filter((k) => !(k as { again?: boolean }).again); // a ship that was sent this turn is not sent anew
     n = (Math.imul(n, 1103515245) + 12345) >>> 0;
     const key = legal.find((k) => k.key === "sail")?.key ?? legal[(n >>> 8) % legal.length]!.key;
     keys.push(key);
