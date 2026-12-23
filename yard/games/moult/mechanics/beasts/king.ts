@@ -16,15 +16,18 @@ export type KingRule =
   | { readonly is: "sours"; readonly n: number }
   | { readonly is: "drinks"; readonly heals: number; readonly might: number }
   /** The move it looks in. */
-  | { readonly is: "courses"; readonly on: string }
+  | { readonly is: "courses"; readonly on: string; readonly under: number }
   | { readonly is: "doors"; readonly on: string; readonly shell: number }
-  | { readonly is: "loads"; readonly on: string; readonly n: number }
+  /** What each turn puts in, and how many it fires at once. */
+  | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
   | { readonly is: "barbers"; readonly heals: number }
   | { readonly is: "tastes" }
-  | { readonly is: "heads"; readonly under: number }
+  /** The health it wants her under as the fight starts, and what each turn adds. */
+  | { readonly is: "heads"; readonly under: number; readonly more: number }
   | { readonly is: "begs"; readonly n: number; readonly more: number }
   /** The knight and what he carries; what it does once it has only her. */
-  | { readonly is: "minds"; readonly what: string }
+  /** `more`: what each hit on that one puts on its next blow. */
+  | { readonly is: "minds"; readonly what: string; readonly more: number }
   | { readonly is: "roots"; readonly in: string; readonly shell: number; readonly n: number; readonly more: number }
   | { readonly is: "pair"; readonly of: string }
   /** It goes when nobody but these is left. */
@@ -38,8 +41,8 @@ export type KingRule =
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
-/** A Courser that looks and sees her with nothing on, or did. */
-const seesYou = (a: At, on: string): boolean => a.mine.in || (shows(a.e) === on && soft(a.es));
+/** A Courser that looks and sees her with too little on, or did. */
+const seesYou = (a: At, r: { readonly on: string; readonly under: number }): boolean => a.mine.in || (shows(a.e) === r.on && a.es.enc.player.block < r.under);
 const others = (a: At, of: string): EnemyState[] => a.es.enc.enemies.filter((e) => e.uid !== a.e.uid && (e.enemy as string) === of);
 
 /** She breaks one, and it tears the other in two: once the turn is over it holds two whole ones again. */
@@ -114,18 +117,18 @@ export const KING: Table<KingRule> = {
   },
   // in: it saw her Soft.
   courses: {
-    words: { name: "Has to stop to see", says: () => "It stops to look. If you end that turn Soft, its next run does double." },
-    size: (a, r, move, n) => (move !== r.on && seesYou(a, r.on) ? 2 * n : n),
+    words: { name: "Has to stop to see", says: (r) => `It stops to look. If you end that turn with less than ${r.under} Shell on, its next run does double.` },
+    size: (a, r, move, n) => (move !== r.on && seesYou(a, r) ? 2 * n : n),
     dusk(a, r) {
-      if (shows(a.e) !== r.on || !soft(a.es)) return;
+      if (shows(a.e) !== r.on || !seesYou(a, r)) return;
       a.mine.in = true;
-      say(a, "seen", 1, "Has seen you Soft.");
+      say(a, "seen", 1, "Has seen you.");
     },
     acted: (a, r, move) => void (move !== r.on && (a.mine.in = false)),
     marks(a, r) {
       const next = a.order(1), { n, times } = a.hitsNext();
       return [
-        ...(seesYou(a, r.on) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
+        ...(seesYou(a, r) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
         { id: "next", name: "Next turn", says: next === r.on ? "It stops to look." : `Runs you down ${n}, ${times} times.` },
       ];
     },
@@ -139,8 +142,10 @@ export const KING: Table<KingRule> = {
   },
   // n: turns it has loaded.
   loads: {
-    words: { name: "Loads", says: (r) => `It loads ${r.n} a turn, and fires all of it on the fourth, or when you moult. Then it begins again.` },
-    put: (a, r) => (a.mine.n >= 3 ? "fires" : r.on),
+    words: { name: "Loads", says: (r) => `It loads ${r.n} a turn. With ${r.n * r.full} in the claw, or when you moult, it fires all of it. Then it begins again.` },
+    // It has loaded once before she came.
+    from: () => 1,
+    put: (a, r) => (a.mine.n >= r.full - 1 ? "fires" : r.on),
     size: (a, r, move, n) => (move === r.on ? n : r.n * (a.mine.n + 1)),
     acted: (a, r, move) => void (a.mine.n = move === r.on ? a.mine.n + 1 : 0),
     marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }],
@@ -163,13 +168,14 @@ export const KING: Table<KingRule> = {
     marks: ({ mine }) => (mine.in ? [{ id: "fed", name: "Has had its taste", says: "Your cards work for the rest of this turn." }] : [{ id: "hungry", name: "Tastes the next card", says: "It will do nothing." }]),
   },
   heads: {
-    words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead.` },
+    words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead. Each turn that is ${r.more} more.` },
+    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `If its blow reaches your health and leaves you under ${lineOf(a, r)}, you are dead.` }],
     landed(a, r, hit) {
-      if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= r.under) return;
+      if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= lineOf(a, r)) return;
       say(a, "head", 1, "Takes your head.");
       loseHp(a.es, PLAYER, a.es.run.hp, { src: "enemy", enemy: a.e.uid });
     },
-    worth: (a, r) => (a.es.run.hp < r.under + 12 ? -8 : 0),
+    worth: (a, r) => (a.es.run.hp < lineOf(a, r) + 12 ? -8 : 0),
   },
   // in: it is on her.
   begs: {
@@ -183,8 +189,17 @@ export const KING: Table<KingRule> = {
   },
 
   // ---- hard fights ----
+  // n: hits on the Sac since its last blow.
   minds: {
-    words: { name: "Minds the Sac", says: () => "All its Shell goes on the Sac. Kill the Sac and it gives up. Kill it first and the Sac grows into you." },
+    words: { name: "Minds the Sac", says: (r) => `Each hit on the Sac makes its next blow ${r.more} harder. Kill the Sac and it gives up. Kill it first and the Sac grows into you.` },
+    size: (a, r, _move, n) => n + r.more * a.mine.n,
+    blow(a, r, hit) {
+      if ((enemyByUid(a.es, hit.foe)?.enemy as string | undefined) !== r.what) return;
+      a.mine.n += 1;
+      if (a.mine.n === 1) say(a, "angered", r.more, "Will hit harder for that.");
+    },
+    acted: (a, _r, move) => void (move !== "fans" && (a.mine.n = 0)),
+    marks: (a, r) => (a.mine.n > 0 ? [{ id: "angered", name: "Hits on the Sac", n: a.mine.n, says: `Its next blow does ${r.more * a.mine.n} more.` }] : []),
     mourns(a, r, fallen) {
       if ((fallen.enemy as string) !== r.what) return;
       say(a, "sits", 1, "Puts the sword down.");
@@ -269,10 +284,10 @@ export const KING: Table<KingRule> = {
       if (move.endsWith(WITH_GUARDS)) a.mine.more += 1;
       a.mine.flat = false;
     },
-    marks(a, r) {
+    marks(a) {
       const now = ORDERS[orderOf(a, a.es.enc.turn)]!, next = ORDERS[orderOf(a, a.es.enc.turn + 1)]!;
       return [
-        { id: "order", name: now.name, says: a.mine.flat ? "Broken: the guards come." : `${now.by} and you break it: the guards come, for ${r.guards + r.more * a.mine.more}.` },
+        { id: "order", name: now.name, says: a.mine.flat ? "Broken: the guards come." : `${now.by} and you break it.` },
         { id: "orderNext", name: `Next turn: ${next.name.toLowerCase()}`, says: `${next.by} then and you break it.` },
       ];
     },
@@ -331,6 +346,8 @@ export const KING: Table<KingRule> = {
   },
 };
 
+/** The health under which the Headsman's blow kills her, this turn. */
+const lineOf = (a: At, r: { readonly under: number; readonly more: number }): number => r.under + r.more * (a.es.enc.turn - 1);
 const first = (a: At, of: string): EnemyState | null => others(a, of)[0] ?? null;
 
 export const KING_DEEDS = {

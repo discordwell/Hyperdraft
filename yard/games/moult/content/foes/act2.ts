@@ -15,14 +15,14 @@ export const beasts2: EnemyDef[] = [
   // ---- ordinary ----
   beast("victuallers_man", "Victualler's Man", {
     acts, hp: 48,
-    moves: [move("sharpens", "Sharpens", null, does("sharpens", 4))],
+    moves: [move("sharpens", "Sharpens", null, does("sharpens", 3))],
     put: [move("opens", "Wedge and mallet", "hatchet", strikes(13))],
     lunge: move("lunge", "Cuts", "knife", strikes(8)),
-    rules: [{ is: "waits", n: 4, until: 5 }],
+    rules: [{ is: "waits", n: 3, until: 5 }],
   }),
   beast("sabre_wasp", "Sabre Wasp", {
     acts, hp: 82,
-    moves: [move("buffets", "Buffets", "club", strikes(11)), move("feels", "Feels you over", null, winds()), move("drill", "Drill", "knife", strikes(15), does("lays", 12))],
+    moves: [move("feels", "Feels you over", null, winds()), move("drill", "Drill", "knife", strikes(15), does("lays", 12)), move("buffets", "Buffets", "club", strikes(11))],
     lunge: move("lunge", "Stabs", "knife", strikes(14)),
     rules: [{ is: "lays", shell: 12 }], grows: { drill: 3 },
   }),
@@ -77,7 +77,7 @@ export const beasts2: EnemyDef[] = [
     acts, hp: 195, role: "elite",
     moves: [move("jab", "Fist, bang", "fist", strikes(9), bang(9)), move("folds", "Folds the arm back", null, winds()), move("blow", "Fist, bang", "fist", strikes(18), bang(18))],
     lunge: move("lunge", "The other fist", "fist", strikes(16)),
-    rules: [{ is: "bangs", cracks: 2 }], grows: { jab: 3, blow: 3 },
+    rules: [{ is: "bangs", cracks: 3 }], grows: { jab: 3, blow: 3 },
   }),
   ...SUITS.map(([id, name, hp, hit], at) => beast(id, name, {
     acts, hp, role: "elite" as const,
@@ -90,7 +90,7 @@ export const beasts2: EnemyDef[] = [
     acts, hp: 205, role: "elite",
     moves: [move("butts", "Butts", "club", strikes(15)), move("plaster", "Drops plaster", "earth", strikes(9, 2)), move("listens", "Listens", null, does("listens"))],
     lunge: move("lunge", "Falls on you", "club", strikes(17)),
-    rules: [{ is: "knocks", at: 8, falls: 25, more: 10 }],
+    rules: [{ is: "knocks", at: 8, falls: 20, more: 5 }],
   }),
 
   // ---- bosses ----
@@ -125,9 +125,9 @@ export const fights2: CaseDef[] = [
   fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle", "blackbeetle@feelers"),
   fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"),
   fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"),
-  fight(2, "a2_drill", "Sabre Wasp and Dubber", "normal", "sabre_wasp", "dubber"),
+  fight(2, "a2_drill", "Sabre Wasp and Dubber", "normal", "sabre_wasp", "dubber@picks"),
   fight(2, "a2_chinches", "Two Chinches", "normal", "chinch", "chinch"),
-  fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp@feels"),
+  fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp"),
   fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs", "blackbeetle@feelers"),
   fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out", "chucker_out@boots"),
   fight(2, "a2_clutch", "Earwig and Chinch", "normal", "earwig", "chinch"),
