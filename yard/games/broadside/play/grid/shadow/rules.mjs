@@ -207,7 +207,7 @@ function runOf(s, id, far = 3, by = 0) {
   const out = []; let q = given(s, by), dx = 0, dy = 0
   for (let i = 1; i <= far && !q.over; i++) {
     const a = ahead(q), cells = [], turns = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
-    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'turn' && e.id === id) turns.push({ at: put(e.at), face: e.face }); if (e.t === 'go' && e.id === id) cells.push(put(e.at)); if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
+    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) { cells.push(put(e.piece.at)); far++ } /* the turn in which it leaves its bay is not yet one of its way: it was drawn as one that hits nobody, and hit him in its third (measured 23 December: 326 of 6202) */ if (e.t === 'turn' && e.id === id) turns.push({ at: put(e.at), face: e.face }); if (e.t === 'go' && e.id === id) cells.push(put(e.at)); if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
     out.push({ in: i, cells, meets, n, ...(turns.length && { turns }) }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
   }
   return out
