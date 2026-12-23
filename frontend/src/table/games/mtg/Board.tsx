@@ -103,13 +103,13 @@ interface Stand {
 function bodies(board: MagicBoard, ids: string[], l: Layout, mine: boolean): Body[] {
   const out: Body[] = [], piles = new Map<string, Body>();
   for (const id of ids) {
-    const card = board.cards[id], { w, h: own } = sizeOf(card), h = own + (card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0);
+    const card = board.cards[id], { w, h: own } = sizeOf(card), air = card?.keywords?.includes('flying') ? (l.phone ? 14 : 28) : 0;
     const like = card?.token ? `${card.name} ${card.power}/${card.toughness} ${!!card.tapped} ${!!card.sick}` : null, there = like === null ? undefined : piles.get(like);
     if (there && there.ids.length < 6) {
       there.ids.push(id);
       continue;
     }
-    const body = { ids: [id], w, h, tag: tagOf(card, l.phone, mine) };
+    const body = { ids: [id], w, h: own + air, air, tag: tagOf(card, l.phone, mine) };
     out.push(body);
     if (like) piles.set(like, body);
   }

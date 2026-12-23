@@ -20,6 +20,9 @@ describe('a fight at a desk is no smaller than the peace before it', () => {
     for (const [, { x, k }] of besides(3, banners)!) expect(Math.abs(x - l.W / 2) - (190 * k) / 2).toBeGreaterThan(250);
     expect(besides(7, abreast(l, [250, 250, 250]))).toBeNull();
   });
+  it('the head of one that flies stays on the board, in the back rank too', () => {
+    for (const h of [120, 234, 260]) for (const [, { y, k }] of line([{ ...body('bat', 100, h + 28), air: 28 }], { ...l.row.foe, y: l.row.foe.y - l.row.foe.rise }, 8, 0).spots) expect(y - 28 - h * k).toBeGreaterThanOrEqual(8);
+  });
   it('banners are as wide as who fights on them, and keep to the middle however many they are', () => {
     expect(abreast(l, [250, 180]).map((b) => b.w)).toEqual([250, 180]);
     const many = abreast(l, Array(8).fill(250));

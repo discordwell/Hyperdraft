@@ -92,6 +92,8 @@ export interface Body {
   /** Its picture at full size. */
   w: number;
   h: number;
+  /** How far over its foot it flies, however large it is; `h` counts it in. */
+  air?: number;
   /** What its numbers and signs need, at least. */
   tag: number;
 }
@@ -105,11 +107,12 @@ export interface Spot extends Foot {
 /** How close they stand, as a part of their width with the cloth they are sewn on: apart, or at the worst one a little before the other. */
 const APART = 1.08, SQUEEZE = 0.8, CLOTH = 20;
 const BEHIND = 17;
+const HEM = 8; // the cloth round a head
 
 /** Side by side in the order they came, so that nobody changes places when one leaves. */
 export function line(list: Body[], { x0, x1, y, k: most, few = most, tall = y }: Row, z: number, step: number): { k: number; spots: [string, Spot][] } {
   let k = Math.max(few, most), close = APART;
-  const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), y / b.h); // its head stays on the board
+  const room = x1 - x0, high = (b: Body) => Math.min(k, Math.max(Math.min(k, most), tall / b.h), (y - (b.air ?? 0) - HEM) / (b.h - (b.air ?? 0))); // its head stays on the board
   const own = (b: Body) => Math.max((b.w + CLOTH) * close * high(b) + (b.ids.length - 1) * BEHIND, b.tag);
   const wide = () => list.reduce((sum, b) => sum + own(b), 0);
   while (k > most * 0.34 && wide() > room) {
