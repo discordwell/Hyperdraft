@@ -38,12 +38,12 @@ export function make(kind, { square = 50, guns = 5 } = {}) {
 export function pose(p, o = {}) { Object.assign(p.at0, o); if ('hurt' in o) wounds(p); put(p); return p }
 export function cast(on) { U.uCast.value = on ? 1 : 0 }
 /** does she travel over this board, or does it go by under her: ring.js */
-export const travels = (on) => lane.begins(on), opens = (cells, S) => lane.tells(cells, S)
+export const travels = (on) => lane.begins(on), opens = (cells, S, under) => lane.tells(cells, S, under)
 /** Her own lights: every lamp and window of hers. */
 let awake = 1; export function lamps(on) { awake = on ? 1 : 0 }
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent() }
 /** what her guns are: { starboard: ['shut' | 'open' | 'loaded' | 'ready', ...], port, bow, stern }, each from the bow. A list of four to six for a side gives her that many groups of three there; a shorter one is spread over what she has. A toy with six sides says 'port bow' and 'port stern', which are one row of hers */
-export function arm(p, said) { const both = (s) => said[s] ?? [...(said[`${s} bow`] ?? []), ...(said[`${s} stern`] ?? [])], sides = { bow: said.bow, port: both('port'), starboard: both('starboard'), stern: said.stern }, n = Math.max(sides.port?.length ?? 0, sides.starboard?.length ?? 0); if (n > 3 && n < 7 && n !== p.groups) build(p, n); for (const side in sides) { const l = sides[side], own = p.guns.filter((g) => g.side === side); if (l?.length) own.forEach((g, i) => { g.want = LOOKS[l[Math.floor(i / own.length * l.length)]] ?? LOOKS.shut }) } }
+export function arm(p, said) { const both = (s) => said[s] ?? [...(said[`${s} bow`] ?? []), ...(said[`${s} stern`] ?? [])], sides = { bow: said.bow, port: both('port'), starboard: both('starboard'), stern: said.stern }, n = Math.max(sides.port?.length ?? 0, sides.starboard?.length ?? 0); if (n > 3 && n < 7 && n !== p.groups) build(p, n); for (const side in sides) { const l = sides[side], own = p.guns.filter((g) => g.side === side); if (l?.length) own.forEach((g, i) => { g.want = LOOKS[l[Math.floor(i / own.length * l.length)].split(' ')[0]] ?? LOOKS.shut }) } }
 
 // ---- her lights go out
 /** the middle of each district, in metres */
