@@ -25,6 +25,10 @@ const thingOf = (pressed: Element): HTMLElement | null => {
   return thing instanceof HTMLElement ? thing : null;
 };
 
+/** Where the last card given on a dark page lay as it was pressed. An answer there is told by the page itself (road/deeds.tsx), and a phone's card is read in a sheet that is gone by then. */
+let lay: DOMRect | null = null;
+export const pickedAt = (): DOMRect | null => lay;
+
 /**
  * `pressed`: the control of an action of the game's, as it is pressed. `page`: the page it stands on, which may be about to
  * go. `over`: what the thing flies over, where it does not lie on the page itself (a phone's sheet), and whether it is
@@ -32,6 +36,7 @@ const thingOf = (pressed: Element): HTMLElement | null => {
  */
 export function takeAway(pressed: Element, page: HTMLElement, pace: number, over?: { readonly home: HTMLElement; readonly sews: boolean }): void {
   const thing = thingOf(pressed), home = over?.home ?? page.parentElement;
+  if (page.dataset["region"] === "dark") { lay = thing?.getBoundingClientRect() ?? null; return; }
   if (pace === 0 || thing === null || home === null || typeof thing.animate !== "function") return;
   // A phone's card is read over the page that burns it.
   const burns = (page.contains(pressed) ? pressed.closest('[data-zone="burn"]') : page.querySelector('[data-zone="burn"]')) !== null, card = thing.matches(".card");

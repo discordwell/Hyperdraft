@@ -15,6 +15,7 @@ import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeCalm } from "../phone/calm.ts";
 import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
+import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import { drewSea } from "../drawn.ts";
@@ -164,7 +165,7 @@ function makeTold() {
       if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
       if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
       for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
-      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
+      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : k === "worn" ? 640 : 380);
     },
     /** Its mouth opens at `t`: `n` more go down it, or all it holds come up. */
     gapes(t: number, id: string, n: number | "up") {
@@ -320,7 +321,7 @@ export function Crossing(props: StageProps) {
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
         const size = tall * UNIT, down = rig.kind === "down";
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: told.at(stamp, rig.who, fell?.[2]), swing: own && !reduced ? quake.swing(stamp) : 0,
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0,
           x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
           y: (h / 2 - pose.y + tall * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
           ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * (own ? at.face : 1), sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
@@ -347,6 +348,7 @@ export function Crossing(props: StageProps) {
       facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
+      now.onAway?.(director.away(stamp));
     }
 
     update.current = () => {

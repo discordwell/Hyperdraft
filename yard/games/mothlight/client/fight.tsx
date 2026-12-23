@@ -34,6 +34,7 @@ import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } fr
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, standsOf } from "./flight.tsx";
+import { Rises } from "./rises.tsx";
 import { useLanded } from "./sums.ts";
 import { whyNot } from "./wiki.tsx";
 import type { After, Outcome } from "./outcome.tsx";
@@ -297,6 +298,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         places={places}
         kindWord={(c) => c.face.kind === "power"}
       />
+      <Rises played={m.played} replays={m.shown !== m.obs} stands={standsOf(held.hand, spots, l.hand)} pace={paceOf(m)} />
     </div>
   );
 }

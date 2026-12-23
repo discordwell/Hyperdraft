@@ -14,7 +14,7 @@ import { useStore } from "../../app/context.tsx";
 import { PHONE } from "../../theme/css.ts";
 import { ActionButton } from "../Button.tsx";
 import { at } from "../place.ts";
-import { arrivedStyle, useArrived } from "../presence.ts";
+import { arrivedStyle, useAlong } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
 import { HpAfter, HpBar, HpNumbers, Shield, StatusRow, usePlateText } from "./PlateParts.tsx";
@@ -41,7 +41,7 @@ export function Plate(props: {
   const p = props.plate;
   const u = props.u ?? 1;
   // Its figure first: a plate never stands under an empty spot (ui/presence.ts).
-  const arrived = useArrived(p.figure);
+  const arrived = useAlong(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
   // A foe is a thing with a page where the game names it (`PlateModel.page`, `e:<foe>`; the kit's GRAMMAR.md).
