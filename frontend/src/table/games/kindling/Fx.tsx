@@ -56,7 +56,8 @@ export function Fx() {
       add: (draw, ms, of) => {
         const key = `${++count.current}`;
         setItems((was) => [...was, { key, draw, of }]);
-        setTimeout(() => setItems((was) => was.filter((i) => i.key !== key)), ms);
+        // Counted from the first picture of it, as its movement is: where that comes late, it does not go before it has arrived.
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => setItems((was) => was.filter((i) => i.key !== key)), ms)));
       },
       ends: (of) => setItems((was) => was.filter((i) => i.of !== of)),
     });
@@ -69,6 +70,10 @@ export function Fx() {
     for (const w of SIDES) {
       for (const id of [board[w].front, ...board[w].bench, ...board[w].ghosts]) {
         const at = id && stands(el(`thing:${id}`), base);
+        if (at) stood.current.set(id, at);
+      }
+      for (const id of board[w].hand ?? []) {
+        const at = place(el(`thing:${id}`), base);
         if (at) stood.current.set(id, at);
       }
       for (const id of [board[w].front, ...board[w].bench]) {
@@ -203,6 +208,12 @@ function show(beat: Beat, s: Stage) {
       const cup = own[i] && s.seen(own[i]);
       return <Light key={i} of={l} from={from} to={cup || { x: base.x, y: base.y + base.h / 2 }} i={i} unit={unit} delay={delay} />;
     });
+  };
+  const goesTo = (from: { x: number; y: number }, card: Card | undefined) => {
+    const ms = between(160, s.ms * 0.45, 300);
+    for (const to of (b.reaches ?? []).map(s.thing)) {
+      if (to) s.add(<Comet from={from} to={to} size={54 * unit} colour={COLOURS[card?.gives?.[0] ?? 'sun']} ms={ms} delay={s.ms - ms} />, s.ms + 80);
+    }
   };
 
   switch (b.kind) {
@@ -429,13 +440,12 @@ function show(beat: Beat, s: Stage) {
     }
     case 'charm': {
       const card = cardOf(b.id);
-      const at: { x: number; y: number } = s.landed && s.landed.id === b.id ? s.landed : { x: 864 * unit, y: 380 * unit };
-      if (card && b.who === 'you') s.add(<><span className="kin-charm" style={{ left: px(at.x), top: px(at.y), '--w': px(150 * unit) } as CSSProperties}><Slip id={b.id ?? ''} card={card} size="hand" /><i /></span>
+      const table = s.room && s.seen(s.room), dropped = s.landed?.id === b.id ? s.landed : null;
+      const at = dropped ?? (table ? { x: table.x, y: table.h * 0.44 } : { x: 0, y: 0 });
+      const from = dropped ?? s.was(b.id) ?? at; // aimed from the hand, it comes out over the table first
+      if (card && b.who === 'you') s.add(<><span className="kin-charm" style={{ left: px(at.x), top: px(at.y), '--w': px(150 * unit), '--dx': px(from.x - at.x), '--dy': px(from.y - at.y) } as CSSProperties}><Slip id={b.id ?? ''} card={card} size="hand" /><i /></span>
         <Sparks x={at.x} y={at.y} w={150 * unit} h={170 * unit} n={12} size={12 * unit} colours={['#fff3b0', COLOURS[card.gives?.[0] ?? 'sun']]} delay={200} /></>, 1100);
-      const from = b.who === 'you' ? at : s.shown() ?? s.rect('kin:hand:foe') ?? at, goes = between(160, s.ms * 0.45, 300);
-      for (const to of (b.reaches ?? []).map(s.thing)) {
-        if (to) s.add(<Comet from={from} to={to} size={54 * unit} colour={COLOURS[card?.gives?.[0] ?? 'sun']} ms={goes} delay={s.ms - goes} />, s.ms + 80);
-      }
+      goesTo(b.who === 'you' ? at : s.shown() ?? s.rect('kin:hand:foe') ?? at, card);
       return;
     }
     case 'place': {
@@ -462,6 +472,7 @@ function show(beat: Beat, s: Stage) {
       const at = s.thing(b.id);
       const of = ({ sleep: 'asleep', hold: 'held', burn: 'burns', guard: 'guard', rage: 'damage_up', power: 'power' } as const)[b.kind];
       if (at) s.add(<span className="kin-becomes" style={{ left: px(at.x), top: px(at.y - at.h * 0.15), '--s': px(76 * unit) } as CSSProperties}><StateSign of={of} n={b.n} /></span>, 950);
+      if (at) goesTo(at, cardOf(b.id));
       return;
     }
     default:

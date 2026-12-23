@@ -274,6 +274,9 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
 
   const last = table.steps[table.steps.length - 1]?.board; // the other side's cards are known here before they are shown
   useEffect(() => fetchPaintings(last?.cards ?? {}), [last]);
+  useEffect(() => {
+    if (last) stage.current?.foresee([...last.foe.boats, ...last.you.hand].flatMap((id) => (last.cards[id]?.kind === 'boat' ? [hullOf(last.cards[id])] : [])));
+  }, [last]);
 
   const then = forecast(play, held, shot);
   const may = risks(board, held, mark, shot, aim);

@@ -1,11 +1,13 @@
 /** What is seen and heard of a match, over one that was played (`table/recorded/depths.json`). */
 import { expect, it, vi } from 'vitest';
 import { heardIn } from '../../heard';
+import { played } from '../../beats';
+import { follow } from '../../lesson';
 import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
-import type { Board as AnyBoard, Step } from '../../types';
+import type { Board as AnyBoard, Move, Step } from '../../types';
 import game from '.';
-import { beat } from './beats';
+import { beat, tell } from './beats';
 import type { DepthsBoard } from './board';
 import sound from './sound';
 
@@ -52,9 +54,32 @@ it('sends the shot back of a guard so that it lands with its own number', () => 
   }
 });
 
+it('shows a shape that fires and gives itself away as the boat it is, before its torpedo is on the way', () => {
+  const before = steps[43].board;
+  const id = steps[44].beats[0].source!;
+  expect(before.cards[id]).toMatchObject({ kind: 'dark', name: 'Contact 1' });
+  const [fire] = played(steps[44], before, beat);
+  expect(fire.beat.kind).toBe('fire');
+  expect(fire.board.cards[id]).toMatchObject({ kind: 'boat', name: 'Stalker', seen: true, loaded: false });
+});
+
 it('does not wait before a shape in the dark, where there is nothing to read', () => {
   const told = (n: number) => tellingOf(steps as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => false, waited: 0 });
   expect(steps[6]).toMatchObject({ kind: 'launch', by: 'foe' });
   expect(told(6).stands).toBeLessThan(0.3);
   expect(told(45).stands).toBeGreaterThan(1); // an order of theirs is read
+});
+
+it('says what a guard takes and gives in a line', () => {
+  const said = (label: string) => tell({ kind: 'guard', label } as Step<DepthsBoard>);
+  expect(said('Your Ace guards: it takes 3 damage (3 → 0, sinks) and fires back for 2 damage (25 → 23)')).toBe('guards with Ace: it takes 3 and sinks and fires back for 2');
+  expect(said('Their Flagship guards: it takes 2 damage (24 → 22) and fires back for 4 damage (4 → 0, sinks)')).toBe('guards with Flagship: it takes 2 and fires back for 4, which sinks it');
+});
+
+it('tells somebody who is fired at what to do, at whatever step the first lesson stands', () => {
+  const move = (kind: string): Move => ({ id: kind, label: kind, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
+  const told = (...kinds: string[]) => follow(game.lesson!, [steps[0] as unknown as Step], kinds.map(move)).say;
+  expect(told('look', 'end')).toMatch(/look at it/);
+  expect(told('guard', 'let')).toMatch(/let a loaded boat take it/);
+  expect(told('let')).toMatch(/brace/);
 });
