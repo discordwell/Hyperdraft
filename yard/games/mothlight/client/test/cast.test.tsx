@@ -4,11 +4,14 @@
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
+import { COVES } from "../asleep.ts";
 import CAST from "../pictures/cast.json";
 import { endsOf, lostTo } from "../road/ending.tsx";
 import { pictureOf } from "../road/place.tsx";
 import { before, castIn, fileOf } from "../road/skin/pictures/cast.ts";
 import { paintings, picture } from "../road/skin/pictures/index.ts";
+import { livesOf } from "../road/skin/pictures/lives.ts";
+import type { Sprite } from "../skin/figures.ts";
 
 const files = new URL("../pictures/cast/", import.meta.url);
 const all = paintings.map(([id, act]) => ({ id, act, svg: picture(id, act) }));
@@ -19,7 +22,8 @@ describe("who stands in the paintings", () => {
     for (const { id, act, svg } of all) castIn(svg)?.figures.forEach((figure, i) => {
       const file = fileOf(`${id}-${act}`, figure, i), at = new URL(`${file}.webp`, files), entry = (CAST as Record<string, unknown>)[file];
       if (entry === undefined || statSync(at, { throwIfNoEntry: false }) === undefined) missing.push(file);
-      else if (readFileSync(at).length > 84_000) heavy.push(file);
+      // One seen from near by, or from over him with his wings spread, fills the picture and may weigh more.
+      else if (readFileSync(at).length > (figure.eye === undefined ? 84_000 : 160_000)) heavy.push(file);
     });
     expect({ missing, heavy }).toEqual({ missing: [], heavy: [] });
   });
@@ -31,7 +35,21 @@ describe("who stands in the paintings", () => {
     expect(new Set(stands("lost").flat())).toEqual(new Set(["fallen"]));
     const dark = all.filter(({ id }) => !["cove", "shop", "trader", "traderLit", "traderFire", "sea", "wreck", "mark"].includes(id) && !/^(won|lost)/.test(id));
     expect(dark.length).toBeGreaterThan(15);
-    expect(dark.filter(({ svg }) => !castIn(svg)?.figures.some((f) => f.who === "pip")).map(({ id }) => id)).toEqual([]);
+    // From the bottom of the shark's sea he is only his light.
+    const unseen = dark.filter(({ svg }) => !castIn(svg)?.figures.some((f) => f.who === "pip"));
+    expect(unseen.map(({ id }) => id)).toEqual(["shark"]);
+    expect(unseen.map(({ svg }) => livesOf(svg)?.pip?.lamp)).not.toContain(undefined);
+  });
+
+  it("lets a cove's night close in on Pip and his lantern, and open again on where he is by day", () => {
+    const sprites = CAST as unknown as Readonly<Record<string, Sprite>>;
+    for (const { id, act, svg } of all.filter((p) => p.id === "cove")) castIn(svg)!.figures.forEach((figure, i) => {
+      const { box: [l, t, w, h], face, flame } = sprites[fileOf(`${id}-${act}`, figure, i)]!, { lamp, day } = COVES[`${id}-${act}`]!;
+      const off = ([x, y]: readonly [number, number], from: { readonly x: number; readonly y: number }) => Math.hypot(figure.x + (l + x * w) * figure.h - from.x, figure.y + (t + y * h) * figure.h - from.y);
+      // The light is 190 px round before it goes, and clear in its middle alone.
+      if (figure.when === "asleep") expect(Math.max(off(face, lamp), off(flame, lamp)), `act ${act}`).toBeLessThan(110);
+      else expect(off(face, day), `act ${act}`).toBeLessThan(60);
+    });
   });
 
   it("stands every foe of the crossing over Pip on the last page, behind him, and the Whale for what is inside it", () => {

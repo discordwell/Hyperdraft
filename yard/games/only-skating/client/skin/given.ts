@@ -76,7 +76,7 @@ function longFingers(skin: T.SkinnedMesh, glass: T.Material): void {
     if (known !== undefined) return known;
     n.fromBufferAttribute(normal!, i).normalize();
     p.fromBufferAttribute(position!, i).applyMatrix4(into[bone]!);
-    p.multiplyScalar(1 + LONGER*Math.max(0, p.y)/(.06 + Math.max(0, p.y))).applyMatrix4(back[bone]!).addScaledVector(n, OVER);
+    p.multiplyScalar(1 + LONGER*Math.min(1, p.length()/.09)).applyMatrix4(back[bone]!).addScaledVector(n, OVER);
     at.push(...p.toArray());
     facing.push(...n.toArray());
     for (let k = 0; k < 4; k++) { held.push(skinIndex!.getComponent(i, k)); much.push(skinWeight!.getComponent(i, k)); }

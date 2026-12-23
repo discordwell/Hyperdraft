@@ -32,7 +32,8 @@ function file(): THREE.Group {
   scene.userData["figure"] = { hangs: { "hang-tail": { on: "body", stiff: 90, slow: 6 } } };
   scene.updateMatrixWorld(true);
   const shape = new THREE.BoxGeometry(0.4, 1, 0.2).translate(0, 0.5, 0).scale(SIZE, SIZE, SIZE), n = shape.getAttribute("position").count;
-  shape.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(Array.from({ length: n }, () => [1, 0, 0, 0]).flat(), 4));
+  // Its coat hangs on the trunk, and what it stands on is the board's.
+  shape.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(Array.from({ length: n }, (_, i) => [shape.getAttribute("position").getY(i) > 0 ? 1 : 0, 0, 0, 0]).flat(), 4));
   shape.setAttribute("skinWeight", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [1, 0, 0, 0]).flat(), 4));
   const mesh = new THREE.SkinnedMesh(shape, new THREE.MeshStandardMaterial());
   mesh.name = "coat";
@@ -41,8 +42,8 @@ function file(): THREE.Group {
   return scene;
 }
 
-/** What a pose changes: where joints go, and how the board and all of her are turned about the axis to the one who looks, radians. */
-type Pose = { readonly goes?: Readonly<Record<string, P>>; readonly board?: number; readonly whole?: number };
+/** What a pose changes: where joints go, and how the board and all of her are turned about the axis to the one who looks, radians, and how high all of her is. */
+type Pose = { readonly goes?: Readonly<Record<string, P>>; readonly board?: number; readonly whole?: number; readonly up?: number };
 function rig(now: { pose: Pose }): Cast {
   const root = new THREE.Group(), stance = Object.assign(new THREE.Group(), { name: "stance" }), joints = new Map<string, THREE.Group>();
   root.add(stance);
@@ -58,13 +59,14 @@ function rig(now: { pose: Pose }): Cast {
   return {
     root,
     animate() {
-      const { goes = {}, board = 0, whole = 0 } = now.pose;
+      const { goes = {}, board = 0, whole = 0, up = 0 } = now.pose;
       for (const [name, joint] of joints) {
         const [over, at] = STANDS[name]!, from = over === null ? null : (goes[over] ?? STANDS[over]![1]), to = goes[name] ?? at;
         joint.position.set(to[0] - (from?.[0] ?? 0), to[1] - (from?.[1] ?? 0), to[2] - (from?.[2] ?? 0));
       }
       joints.get("board")!.rotation.z = board;
       stance.rotation.z = whole;
+      stance.position.y = up;
     },
   };
 }
@@ -119,8 +121,14 @@ describe("a file's figure in a game's own poses", () => {
   });
 
   it("turns over whole, its limbs with it", () => {
-    const { at } = posed({ whole: Math.PI });
-    for (const name of ["crown", "shoe1", "shin1", "fore-1"]) expect(at(name).distanceTo(of(name).applyAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI)), name).toBeLessThan(0.02);
+    const { at } = posed({ whole: Math.PI, up: 1.5 });
+    for (const name of ["crown", "shoe1", "shin1", "fore-1"]) expect(at(name).distanceTo(of(name).applyAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI).add(new THREE.Vector3(0, 1.5, 0))), name).toBeLessThan(0.03);
+  });
+
+  it("lies on the ground, and not in it, however low a pose has its trunk", () => {
+    const { at } = posed({ whole: Math.PI / 2, up: 0.05 });
+    expect(at("crown").y).toBeGreaterThan(0.15);
+    expect(at("crown").x).toBeLessThan(-0.7);
   });
 
   it("has what hangs on it stay behind, swing on and come to rest; and the same moment drawn twice is the same", () => {
