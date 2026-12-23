@@ -1,0 +1,23 @@
+{
+ "decks": {
+  "Bear Raid": {
+   "Downgrade": -1,
+   "Audit": 1
+  },
+  "Old Money": {
+   "Piggy Bank": -1,
+   "Night Owl": 1
+  },
+  "Vulture Fund": {
+   "Hedgehog": 1,
+   "Crash": -1,
+   "Hyena": -1,
+   "Audit": 1
+  },
+  "Quick Money": {
+   "After Hours": -1,
+   "Night Owl": 1
+  }
+ },
+ "numbers": {}
+}

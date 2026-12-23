@@ -1,12 +1,12 @@
 """reg.py DECK FILE... : every match of this deck under whatever list it held (served, a trial's, or by chance): each card's effect per 4 copies, ridge logistic, opponents and first seat beside it"""
 import sys,json,collections,os; sys.path.insert(0,'/tmp/mtgb'); from fit import load,N
 import numpy as np
-D=sys.argv[1]; key=next(k for k,v in N.items() if v==D).replace('_','_'); L=json.load(open('/tmp/mtgb/lists/served.json'))[D]; SW=json.load(open('/tmp/mtgb/lists/sw1.json'))
-sw=next(v for k,v in SW.items() if k in ('7th_ub' if D=='Dimir' else key,'izzet' if D=='Izzet' else key,{'Jesk':'jeskai','Azor':'azorius'}.get(D,key)))
+D=sys.argv[1]; key=next(k for k,v in N.items() if v==D).replace('_','_'); L=json.load(open('/tmp/mtgb/lists/served.json'))[D]; SW=json.load(open('/tmp/mtgb/lists/sw1.json')); S3=json.load(open('/tmp/mtgb/lists/sw3.json')); FOUR=os.environ.get('FOUR')
+nm={'Dimir':'7th_ub','Izzet':'izzet','Jesk':'jeskai','Azor':'azorius'}[D]
 rows=[]
 for f in sys.argv[2:]:
-    base=dict(L)
-    lf='/tmp/mtgb/lists/'+(f[2:] if f.startswith('t_') else 'izbase' if f.startswith('sw') else 'none')+'.json'
+    base=dict(L); sw=(S3 if f=='sw3' else SW).get(nm,{})
+    lf='/tmp/mtgb/lists/'+('x1' if f=='x1' else f[2:] if f.startswith('t_') else 'izD' if f=='sw3' else 'izbase' if f.startswith('sw') else 'none')+'.json'
     if os.path.exists(lf):
         for k,v in json.load(open(lf)).items():
             if k in key or key in k or (D=='Izzet' and k=='izzet') or (D=='Jesk' and k=='jeskai') or (D=='Dimir' and k=='7th_ub'): base.update(v)
@@ -14,6 +14,7 @@ for f in sys.argv[2:]:
         if r['win'] is None or r['a']==r['b']: continue
         for i in (0,1):
             if (r['a'],r['b'])[i]!=D: continue
+            if FOUR and (r['a'],r['b'])[1-i] not in ('Red','Golg','Green','Simic'): continue
             have=dict(base)
             for s in (r.get('on') or [[],[]])[i]:
                 for c,n in sw[s].items(): have[c]=have.get(c,0)+n

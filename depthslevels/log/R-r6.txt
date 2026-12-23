@@ -1,0 +1,3 @@
+600 matches, undecided 0; begins and wins 53 of 600 (+-4); rounds median 6.5, p90 10.0; wait mean 0.01 slowest 1.33
+  carrier 50 of 200 (+-7); deep 52 of 200 (+-7); silent 50 of 600 (+-4); wolfpack 48 of 200 (+-7)
+  carrier-silent 50 of 200 (+-7); deep-silent 52 of 200 (+-7); silent-wolfpack 52 of 200 (+-7)

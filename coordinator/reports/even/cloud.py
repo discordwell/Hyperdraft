@@ -12,7 +12,7 @@ A deck gets 0 to 8 cards changed, any of OUT for any of IN, so its size stays; a
   --plain              no draws: the served lists, or the pick (a plain table)
   --centre PICK.json   the draws are changes of this pick instead of the served lists
   --swaps 2:1,4:3,6:2  how many cards change, and how often  --flip 0.33  how often a number is another one
-  --hold NAME,NAME     numbers or cards that stay as they are (at the centre)
+  --hold NAME,NAME     numbers, cards or whole decks that stay as they are (at the centre)
 A row: seed, a, b (the decks of seat 0 and 1), first, w, level, da, db (card: copies more or less than served), num (those changed)."""
 import argparse, importlib.util, itertools, json, multiprocessing as mp, os, random, sys, threading, time
 
@@ -43,7 +43,7 @@ def reach(G, deck):                       # card -> (least, most) copies more th
 def drawn(G, deck, base, k, rng, hold=()):
     """``base`` (card: copies more or less) with k cards changed for others, a card with all the copies it may move: two copies
     of one card tell four times as much of what it is worth as one copy does."""
-    d = dict(base); R = {c: r for c, r in reach(G, deck).items() if c not in hold}
+    d = dict(base); R = {c: r for c, r in reach(G, deck).items() if c not in hold and deck not in hold}
     outs = {c: d.get(c, 0) - lo for c, (lo, hi) in R.items() if d.get(c, 0) > lo}; ins = {c: hi - d.get(c, 0) for c, (lo, hi) in R.items() if hi > d.get(c, 0)}
     k = min(k, sum(outs.values()), sum(ins.values()))
     for slots, way in ((outs, -1), (ins, 1)):
