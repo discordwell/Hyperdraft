@@ -605,6 +605,15 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.ask({ ...a, from: "page" }, { snap: false, replay: -1, seq: -1 }, 0, 1, 0);
   }
 
+  /** Whether a far sound may be heard now: the page is shown and its sound on, and nothing sounds but its beds. */
+  quiet(): boolean {
+    return this.ctx !== null && !this.hidden && this.settings.sound && this.sounding.size === 0;
+  }
+  /** A sound far off (game.ts `GameAudio.far`). */
+  onFar(a: SoundAsk): void {
+    this.ask({ ...a, from: "far" }, { snap: false, replay: -1, seq: -1 }, 0, 1, 0);
+  }
+
   private ask(a: Asked, d: Pick<Delivered<GameEvent>, "snap" | "replay" | "seq">, lateMs: number, pace: number, lasts: number): void {
     const s: AudioSound | undefined = this.audio.sounds[a.sound];
     const log = (outcome: SoundOutcome) => this.record({ sound: a.sound, from: a.from, outcome, bus: s?.bus ?? null, replay: d.replay, seq: d.seq, ...(a.rate === undefined ? {} : { rate: a.rate }), ...(a.gain === undefined ? {} : { gain: a.gain }) });

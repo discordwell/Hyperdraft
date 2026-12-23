@@ -58,10 +58,14 @@ export type V3 = readonly [number, number, number];
 export type Frame = { readonly o: V3; readonly axes: readonly [V3, V3, V3] };
 const through = (f: Frame, [x,y,z]: V3, o: V3 = [0,0,0]): V3 => [0,1,2].map(k => o[k]! + f.axes[0][k]!*x + f.axes[1][k]!*y + f.axes[2][k]!*z) as unknown as V3;
 type Light = { x: number; y: number; z: number; radius: number };
+/** A thing in a picture that lives (alive.ts), and the cells it takes there, from the left and the top. A `light` is a lamp of another picture, laid over this one. */
+export type Lives = { readonly what: "lamp" | "light" | "window" | "fire" | "smoke" | "star" | "tuft"; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 export class Raster {
   private readonly view?: View;
   private readonly lights: Light[] = [];
+  /** What of the picture lives, as its painters say. A tool that shows the picture alone has it stand still. */
+  readonly living: Lives[] = [];
   readonly w: number;
   readonly h: number;
   readonly pixels: string[];
@@ -109,6 +113,14 @@ export class Raster {
       if (steps) pixels[i] = this.occluded[i]!;
     }
     return this;
+  }
+
+  /** What was painted in this box lives. */
+  lives(what: Lives["what"], x: number, y: number, z: number, w: number, h: number, d: number) {
+    const { x: ox, y: oy } = this.view ?? { x: 0, y: 0 }, [turn, tilt, rise] = this.view ? [5/8, .25, .5] : [.5, 0, 3/8];
+    const left = Math.max(0, Math.floor(ox+x+z*turn)), right = Math.min(this.w, Math.ceil(ox+x+w+(z+d)*turn));
+    const bottom = Math.max(0, Math.floor(oy+y-(x+w)*tilt+z*rise)), top = Math.min(this.h, Math.ceil(oy+y+h-x*tilt+(z+d)*rise));
+    if (left < right && bottom < top) this.living.push({ what, x: left, y: this.h-top, w: right-left, h: top-bottom });
   }
 
   // Intersect the viewing ray with all three near planes. At depth t it

@@ -120,12 +120,14 @@ export function cart(w: number, h: number, at: CartAt): Raster {
     put(ink, x+2, hem-2, -7, next-x-4, 2, 2, "weave", -3);
   }
   hung(put, lamp.x, lamp.y, -4, true);
+  r.lives("lamp", lamp.x-2, lamp.y-3, -4, 5, 7, 4);
   return r;
 }
 
 /** Lays `over` on `r`, cell for cell. */
 export function laid(r: Raster, over: Raster): Raster {
   over.pixels.forEach((ink, i) => { if (ink) r.pixels[i] = ink; });
+  r.living.push(...over.living);
   return r;
 }
 

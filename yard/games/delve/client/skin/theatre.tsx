@@ -10,6 +10,8 @@ import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.
 import { INK as I, type Lighting } from "../skin.tsx";
 import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
+import { useLively } from "../lively.ts";
+import { live } from "./alive.ts";
 import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
@@ -25,7 +27,6 @@ import { batch, type Stamp } from "./batch.ts";
 import { NAME, name } from "./name.ts";
 import { knocks } from "./quiet.ts";
 import { KNOCK, TitleLife, knocksBy } from "./title.ts";
-import { useLively } from "../lively.ts";
 
 /**
  * The voxel stage's buffer for a box `w` by `h` at the app's `scale`, on a screen of `dpr`. On a phone it takes the shell's
@@ -58,28 +59,26 @@ export const texelsAcross = (w: number, h: number): number => Math.round(ROWS*w/
 
 function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Painting; light?: Lighting; wears?: CSSProperties }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const form = useForm();
+  const form = useForm(), lively = useLively();
   useLayoutEffect(() => {
     const el = canvas.current!;
+    let rests = () => {};
     function paint() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
       fitCanvas(el, w, h, 1, form);
       const ctx = el.getContext("2d")!;
-      ctx.setTransform(el.width/w, 0, 0, el.height/h, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      const stamp: Stamp = (image, x, y, width, height, opacity = 1) => {
-        ctx.globalAlpha = opacity;
-        ctx.drawImage(image, x, y, width, height);
-      };
-      const world = paints(texelsAcross(w, h), ROWS);
-      stamp(surface(world, light), 0, 0, w, h);
+      rests();
+      rests = live(ctx, paints(texelsAcross(w, h), ROWS), light, lively);
     }
     paint();
     const resize = new ResizeObserver(paint);
     resize.observe(el);
-    return () => resize.disconnect();
-  }, [scene, paints, light, form]);
+    return () => {
+      resize.disconnect();
+      rests();
+    };
+  }, [scene, paints, light, form, lively]);
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 

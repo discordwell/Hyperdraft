@@ -12,8 +12,9 @@ import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, ontoOf, planOf, rowO
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
+import { EAR, STEP, aliveIn, seedOf, twitch } from "./alive.ts";
 import type { Stamp } from "./batch.ts";
-import { blowsOf, figure, figureAspect, inksOf, modelOf, plain, tallOf } from "./cast.ts";
+import { blowsOf, familyOf, figure, figureAspect, inksOf, modelOf, plain, tallOf } from "./cast.ts";
 import { BEHIND, BLOW, BOSS_BLOWS, FALLS, Foes, NEARER, OWN_MOVES, REELS, RING, STILL, WOKEN, fallsBy, passes, takesBlow, type Blow } from "./foes.ts";
 import { Boss, both, burst, clamp, type Hall, type Stands } from "./boss.ts";
 import { ARM, ARM_BACK, ARM_OUT, BOARD_FALLS, LOOKS_OUT, arm, hole, holeAt, type HoleLook } from "./hole.ts";
@@ -28,7 +29,7 @@ import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clo
 import { room, unitOf } from "./rooms.ts";
 import { CONTACT, contactOn, hardOf, type Contact } from "./chips.ts";
 import { LIES, fallenBody, struckBody, throwsHer, wayOf, type Fallen, type Struck } from "./struck.ts";
-import { Model, cached } from "./voxels.ts";
+import { Model, cached, type Raster } from "./voxels.ts";
 import { wren, type Body, type Hands } from "./wren.ts";
 
 /** Each boss's own things (boss.ts). */
@@ -80,6 +81,9 @@ const GOES_WITH = .3;
 
 /** Two figures stand clear of one another this far apart, of both their pictures' widths. */
 const CLEAR = .46;
+
+/** The part of the stage that is a foe's own, with its intent over it, against its height: nothing in the room moves there. */
+const ABOUT = { wide: 1.4, tall: 1.6 } as const;
 
 /** A Hall Miner climbs down onto her course in so long (ms). */
 const CLIMBS = 420;
@@ -151,7 +155,7 @@ export class FightStage {
   private thuds: { readonly x: number; readonly y: number; readonly tall: number; readonly wide: number; readonly t0: number }[] = [];
   private reaches: { readonly from: number; readonly lands: number }[] = [];
   private scene: StageScene;
-  private background: HTMLCanvasElement | null = null;
+  private background: Raster | null = null;
   private behind = "";
   private renders = 0;
   private level: MotionLevel = "light";
@@ -620,11 +624,14 @@ export class FightStage {
     const reduced = show.level === "off", now = time.now(), { w, h } = scene.rect, unit = unitOf(scene.rect);
     const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene);
     const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell", behind = `${backdrop}:${yard}:${this.hole !== null}`;
-    if (this.background === null || this.behind !== behind || this.background.width !== rw || this.background.height !== rh) {
-      this.background = surface(room(place, rw, rh, yard, this.hole === null ? undefined : { burning: 3, hole: true }));
+    if (this.background === null || this.behind !== behind || this.background.w !== rw || this.background.h !== rh) {
+      this.background = room(place, rw, rh, yard, this.hole === null ? undefined : { burning: 3, hole: true });
       this.behind = behind;
     }
-    stamp(this.background, 0, h-rh*unit, rw*unit, rh*unit);
+    stamp(surface(this.background), 0, h-rh*unit, rw*unit, rh*unit);
+    // What lives in it, but nothing near a foe, its intent and its plate.
+    const lives = !reduced && !show.frozen, rests = lives && !this.moving();
+    aliveIn(this.background).draw(stamp, lives ? now : 0, unit, h-rh*unit, [...director.rigs.values()].filter(r => r.kind === "fighter" && r !== this.hero()).map(r => ({ x: r.slot.final()-r.height*ABOUT.wide/2, y: r.feetY-r.height*ABOUT.tall, w: r.height*ABOUT.wide, h: r.height*ABOUT.tall })));
     director.level = reduced ? "light" : show.level;
     director.prune(now);
     // One that lies there for a Mender is a figure of its own from then on.
@@ -707,7 +714,12 @@ export class FightStage {
         if (dug.heap > 0) this.blow(stamp, `${own}+under`, size(1-dug.heap), "idle", null, rig.slot.final(), y-home.y, unit, light, s.alpha, s.ground-home.y);
         return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       }
-      const box = blow === null && s.legs === null && rig.art === plain(rig.art) ? drawFigure(stamp, rig.art, pose, x, y, rig.height*s.size, unit, light, s.alpha, rise, s.ground, open)
+      const stands = blow === null && s.legs === null && rig.art === plain(rig.art);
+      // One that is about nothing turns an ear now and then (2026-12-23, as asked: "Wolves turn an ear").
+      if (stands && rests && rig.kind === "fighter" && pose === "idle" && familyOf(rig.art) === "beast" && twitch(seedOf(rig.who), Math.floor(now/STEP), EAR) > 0) {
+        return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box: this.blow(stamp, `${rig.art}+ear`, size(0), pose, null, x, y-rise, unit, light, s.alpha, s.ground, false, open) };
+      }
+      const box = stands ? drawFigure(stamp, rig.art, pose, x, y, rig.height*s.size, unit, light, s.alpha, rise, s.ground, open)
         : this.blow(onto, rig.art, size(0), fell === null ? pose : "felled", blow ?? s.legs, x, y-rise+(fell === null ? 0 : Math.round(fell**2*lying(`${rig.art}:${Math.max(1, Math.round(rig.height/unit))/tallOf(rig.art)}`))*unit), unit, light, s.alpha, s.ground, turned, open);
       // Poses move the joints on the model lattice. The canvas itself
       // remains upright through a strike or recoil.

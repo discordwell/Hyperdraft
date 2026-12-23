@@ -24,6 +24,7 @@ export function lampPost(r: Raster, x: number, y: number, z: number, u = 1, lit 
   r.box(x-2*u,y+17*u,z-2*u,4*u,2*u,4*u,I.peat,"steel");
   for (const a of [-3,2]) for (const b of [-3,2])
     r.box(x+a*u,y+9*u,z+b*u,u,6*u,u,I.wood,"grain");
+  if (lit) r.lives("lamp",x-3*u,y+9*u,z-3*u,6*u,6*u,6*u);
 }
 
 export function house(r: Raster, x: number, y: number, z: number, u: number) {
@@ -40,6 +41,7 @@ export function house(r: Raster, x: number, y: number, z: number, u: number) {
   for (const i of [3,14]) {
     put(i,4,-1,3,4,1,I.lamp,"glass");
     put(i-1,3,-2,5,1,2,I.wood);
+    r.lives("window",x+i*u,y+4*u,z-u,3*u,4*u,u);
   }
   put(20,4,4,1,4,4,I.lamp,"glass");
   for (let j=0;j<4;j++) {
@@ -48,6 +50,7 @@ export function house(r: Raster, x: number, y: number, z: number, u: number) {
   put(12,12,6,4,10,4,I.granite,"rock");
   put(11,22,5,6,1,6,I.iron,"steel");
   put(12,23,6,4,1,4,I.peat,"bed");
+  r.lives("smoke",x+12*u,y+23*u,z+6*u,4*u,u,4*u);
 }
 
 // Each spruce is a stack of square whorls, with exposed side branches.
@@ -60,12 +63,23 @@ export function fir(r: Raster, x: number, y: number, z: number, u: number, seed:
   }
 }
 
+export function star(r: Raster, x: number, y: number, ink: string) {
+  r.fill(x,y,1,1,ink);
+  r.living.push({ what: "star", x, y: r.h-1-y, w: 1, h: 1 });
+}
+
+/** Three blades of grass, or of what grows in the caves. */
+export function tuft(r: Raster, x: number, z: number, seed: (blade: number) => number, ink: string, grain: "leaf" | "glass" = "leaf", light = -2) {
+  for (let b=0;b<3;b++) r.box(x+b*3,0,z,3,3+seed(b)%6,3,ink,grain,light,b);
+  if (grain === "leaf") r.lives("tuft",x,0,z,9,8,3);
+}
+
 export function sky(r: Raster, day: boolean) {
   const {w,h}=r;
   const g = GROUND.fell;
   r.fill(0,0,w,h,day ? RUN.sky : g.sky);
   if (day) return;
-  for (let i=0;i<w/5;i++) r.fill(noise(i,5)%w,h-1-noise(i)%Math.ceil(h/2),1,1,i%5 ? I.mist : I.moon);
+  for (let i=0;i<w/5;i++) star(r,noise(i,5)%w,h-1-noise(i)%Math.ceil(h/2),i%5 ? I.mist : I.moon);
   const x = Math.round(w*.35), y = h-11;
   for (let j=-8;j<=8;j++) for (let k=-8;k<=8;k++)
     if (j*j+k*k < 70 && (j-4)**2+(k-3)**2>55) r.fill(x+j,y+k,1,1,I.moon);
@@ -135,6 +149,11 @@ export function stairOf(w: number) {
   };
 }
 
+function stairLamp(r: Raster, x: number, y: number, z: number) {
+  r.box(x,y,z,3,3,3,I.lamp,"glass");
+  r.lives("lamp",x,y,z,3,3,3);
+}
+
 // Salt deposits hang from a block ceiling. Two watercourses come down
 // behind a stair with landings and a return flight along the second axis.
 function salt(r: Raster) {
@@ -163,12 +182,12 @@ function salt(r: Raster) {
     const a=x+i*4, y=i*3;
     if (i%4===0) r.box(a,-8,z+4,4,y+8,8,I.deep,"bed");
     r.box(a,y,z,4,4,12,I.slate,"bed",-2,i);
-    if (i%5===0) r.box(a,y+4,z,3,3,3,I.lamp,"glass");
+    if (i%5===0) stairLamp(r,a,y+4,z);
   }
   r.box(x+48,35,z,12,4,12,I.slate,"bed");
   for (let i=0;i<7;i++) {
     r.box(x+48,37+i*2,z+12+i*4,12,4,4,I.slate,"bed",-2,i);
-    if (i%4===0) r.box(x+56,41+i*2,z+12+i*4,3,3,3,I.lamp,"glass");
+    if (i%4===0) stairLamp(r,x+56,41+i*2,z+12+i*4);
   }
   for (let i=0;i<7;i++)
     r.box(x+44-i*4,51+i*3,z+40,4,4,12,I.slate,"bed",-1,i);
@@ -280,7 +299,7 @@ export function court(r: Raster, p: Place, depth = 5, lit: Lamps = { burning: 3 
     }
     if (back && seed%4===0 && p!=="hall") {
       const ink = p==="salt" ? I.jade : I.turfLit;
-      for (let b=0;b<3;b++) r.box(x+2+b*3,0,z+3,3,3+noise(i,b)%6,3,ink,p==="salt"?"glass":"leaf",-2,b);
+      tuft(r,x+2,z+3,b => noise(i,b),ink,p==="salt"?"glass":"leaf");
     }
   }
   stand();
