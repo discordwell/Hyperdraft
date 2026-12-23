@@ -1,8 +1,7 @@
 """White cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
 from mtg_card_kit import MTG, Table
-from src.cards.interceptor_helpers import map_token
-from src.engine.queries import get_power, get_toughness, has_ability
+from src.engine.queries import get_power, get_toughness
 from src.engine.types import CardType, Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
 
@@ -168,22 +167,6 @@ def test_beza_gives_for_each_thing_the_opponent_has_more_of_and_nothing_else():
             "cards": ([], 20, ["Island"]), "nothing": ([], 20, [])}[more], more
 
 
-@card_test(MTG, "Lyra Dawnbringer", text_sha="4955f21f3d3e751736c7eb760347242074946b945d664b274ff3ef21af6c1462")
-@covers("Flying", "First strike (This creature deals combat damage before creatures without first strike.)",
-        "Lifelink (Damage dealt by this creature also causes you to gain that much life.)",
-        "Other Angels you control get +1/+1 and have lifelink.")
-def test_lyra_gains_life_as_she_strikes_and_leads_the_other_angels():
-    t = Table()
-    lyra, angel = t.card("Lyra Dawnbringer"), t.card("Serra Angel")
-    theirs = t.card("Serra Angel", owner=t.opp)
-    assert all(has_ability(lyra, k, t.state) for k in ("flying", "first_strike", "lifelink"))
-    assert (get_power(lyra, t.state), get_power(angel, t.state), get_toughness(angel, t.state)) == (5, 5, 5)
-    assert (get_power(theirs, t.state), has_ability(theirs, "lifelink", t.state)) == (4, False)
-    with play(t.game):
-        t.attack(lyra, angel)
-    assert (t.life(), t.life(t.opp)) == (30, 10)
-
-
 @card_test(MTG, "Pinnacle Starcage", text_sha="160aaaefc47f5dd909020be168c63c4b2ec017583479f17a067a93eb06c0d714")
 @covers("When this artifact enters, exile all artifacts and creatures with mana value 2 or less until this artifact leaves the battlefield.",
         "{6}{W}{W}: Put each card exiled with this artifact into its owner's graveyard, then create a 2/2 colorless Robot artifact creature token for each card put into a graveyard this way.",
@@ -218,70 +201,3 @@ def test_pinnacle_starcage_takes_what_is_small_and_makes_robots_of_it():
         assert cage.zone == ZoneType.GRAVEYARD and all(o in t.graveyard(t.opp) for o in small)
         robots = [o for o in t.battlefield(t.you) if o.name == "Robot"]
         assert [(get_power(r, t.state), get_toughness(r, t.state)) for r in robots] == [(2, 2)] * len(theirs)
-
-
-@card_test(MTG, "Authority of the Consuls", text_sha="ec9a68d77e8ec3e9757e94fcefb321a4cf27399fb728eb68f70014dce54a4b00")
-@covers("Creatures your opponents control enter tapped.", "Whenever a creature an opponent controls enters, you gain 1 life.")
-def test_authority_of_the_consuls_taps_their_creatures_and_gains_life_for_each():
-    t = Table()
-    t.card("Authority of the Consuls")
-    theirs, land, mine = t.card(GROUND, ZoneType.HAND, owner=t.opp), t.card("Forest", ZoneType.HAND, owner=t.opp), t.card(GROUND, ZoneType.HAND)
-    with play(t.game):
-        t.enter(theirs)
-        t.resolve()
-    with play(t.game):
-        for card in (land, mine):
-            t.enter(card)
-            t.resolve()
-        for kind in (EventType.CREATE_TOKEN, EventType.OBJECT_CREATED):  # a token comes by either
-            t.happen(Event(type=kind, payload={
-                "controller": t.opp.id, "owner_id": t.opp.id, "name": "Demon", "power": 6, "toughness": 6, "zone": ZoneType.BATTLEFIELD,
-                "types": {CardType.CREATURE}, "subtypes": {"Demon"}, "is_token": True}))
-            t.resolve()
-    tokens = [o for o in t.battlefield(t.opp) if o.name == "Demon"]
-    assert [o.state.tapped for o in (theirs, land, mine, *tokens)] == [True, False, False, True, True]
-    assert (t.life(), t.life(t.opp)) == (23, 20)
-
-
-@card_test(MTG, "No Witnesses", text_sha="d2654be11b3e18ab0085c8af78ad4e7d557871a58a99ae5f46102cb8a176a48a")
-@covers("Each player who controls the most creatures investigates.", "Then destroy all creatures. (To investigate, create "
-        "a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")")
-def test_no_witnesses_destroys_all_creatures_and_whoever_had_the_most_gets_a_clue():
-    for mine, theirs in ((1, 2), (1, 1), (0, 0)):
-        t = Table()
-        creatures = [t.card(GROUND) for _ in range(mine)] + [t.card(GROUND, owner=t.opp) for _ in range(theirs)]
-        t.lands("Plains", 6)
-        t.cast(t.card("No Witnesses", ZoneType.HAND))
-        with play(t.game):
-            t.resolve()
-        assert all(c.zone == ZoneType.GRAVEYARD for c in creatures)
-        clues = [[o for o in t.battlefield(who) if o.name == "Clue"] for who in (t.you, t.opp)]
-        assert [len(c) for c in clues] == [int(mine >= theirs), int(theirs >= mine)]
-        if clues[0]:
-            assert clues[0][0].card_def.text == "{2}, Sacrifice this token: Draw a card."  # what the bot reads
-            top = t.card("Forest", ZoneType.LIBRARY)
-            t.activate(clues[0][0], "{2}")
-            with play(t.game):
-                t.resolve()
-            assert top.zone == ZoneType.HAND and clues[0][0].zone != ZoneType.BATTLEFIELD
-
-
-@card_test(MTG, "Clarion Conqueror", text_sha="b918bcdeb15bd58d9c19fb17da61dca990649066558484c2ebeaa5d069e3354b")
-@covers("Flying", "Activated abilities of artifacts, creatures, and planeswalkers can't be activated.")
-def test_clarion_conqueror_stops_every_activated_ability_but_a_lands():
-    t = Table()
-    elves, forest, claw = t.card("Llanowar Elves"), t.card("Forest"), t.card("Hired Claw")
-    ugin = t.card("Ugin, Eye of the Storms")
-    with play(t.game):
-        t.game.emit(map_token(t.you.id, None))
-    paper = next(o for o in t.battlefield(t.you) if o.name == "Map")
-    offers = lambda card: [a.description for a in t.game.priority_system._get_activatable_abilities(card, t.you.id)]
-    mana = lambda: t.game.mana_system.get_untapped_mana_sources(t.you.id)
-    assert offers(elves) and offers(ugin) and len(mana()) == 2
-    dragon = t.card("Clarion Conqueror", owner=t.opp)
-    assert has_ability(dragon, "flying", t.state)
-    assert [offers(c) for c in (elves, claw, ugin, paper)] == [[]] * 4 and offers(forest)
-    assert len(mana()) == 1
-    with play(t.game):
-        t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": dragon.id}))
-    assert offers(elves) and offers(ugin) and len(mana()) == 2

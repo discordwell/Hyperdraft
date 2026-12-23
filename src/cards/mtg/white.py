@@ -2,8 +2,8 @@
 
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
-    clue_token, exile_until_this_leaves, legal_target_ids, make_etb_trigger, make_keyword_grant, make_static_pt_boost, map_token,
-    mana_value, other_creatures_with_subtype, resolving, topmost_spell, treasure_token, what_it_exiled_returns,
+    exile_until_this_leaves, legal_target_ids, make_etb_trigger, map_token, mana_value, topmost_spell, treasure_token,
+    what_it_exiled_returns,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
@@ -11,7 +11,7 @@ from src.engine import (
 )
 from src.engine.activated import register_activated_ability
 from src.engine.bending import make_waterbend_activated_ability
-from src.engine.queries import SEALED, get_types, is_creature
+from src.engine.queries import get_types, is_creature
 from src.engine.targeting import TargetFilter, TargetRequirement
 
 
@@ -52,52 +52,6 @@ AANGS_ICEBERG = make_enchantment(
 )
 
 
-def authority_of_the_consuls_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Opposing creatures enter tapped, and you gain 1 life for each."""
-    ways = (EventType.ZONE_CHANGE, EventType.OBJECT_CREATED, EventType.CREATE_TOKEN)      # a card; a token, by either
-
-    def on_the_way(event: Event, st: GameState) -> bool:
-        """Before it is there: a creature that would enter under an opponent's control."""
-        if event.type == EventType.ZONE_CHANGE:
-            card = st.objects.get(event.payload.get('object_id'))
-            return (card is not None and event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD
-                    and card.controller != obj.controller and CardType.CREATURE in card.characteristics.types)
-        if event.type not in ways or event.payload.get('controller') == obj.controller:
-            return False
-        return CardType.CREATURE in ((event.payload.get('token_data') or event.payload).get('types') or {CardType.CREATURE})
-
-    def enters_tapped(event: Event, st: GameState) -> InterceptorResult:
-        tapped = event.copy()
-        tapped.payload['tapped'] = True
-        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=tapped)
-
-    def entered(event: Event, st: GameState) -> list[GameObject]:
-        ids = event.payload.get('object_ids') or [event.payload.get('object_id')]
-        return [o for o in map(st.objects.get, ids) if o is not None and o.zone == ZoneType.BATTLEFIELD
-                and o.controller != obj.controller and CardType.CREATURE in o.characteristics.types]
-
-    def there(event: Event, st: GameState, _: GameObject) -> bool:
-        return event.type in ways and event.payload.get('to_zone_type', ZoneType.BATTLEFIELD) == ZoneType.BATTLEFIELD and bool(entered(event, st))
-
-    def gain(event: Event, st: GameState) -> list[Event]:
-        return [Event(type=EventType.LIFE_CHANGE, payload={'player': obj.controller, 'amount': 1}, source=obj.id,
-                      controller=obj.controller) for _ in entered(event, st)]
-
-    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.TRANSFORM,
-                        filter=on_the_way, handler=enters_tapped, duration='while_on_battlefield'),
-            make_etb_trigger(obj, gain, there)]
-
-
-AUTHORITY_OF_THE_CONSULS = make_enchantment(
-    name="Authority of the Consuls",
-    mana_cost="{W}",
-    colors={Color.WHITE},
-    text="Creatures your opponents control enter tapped.\nWhenever a creature an opponent controls enters, you gain 1 life.",
-    rarity="rare",
-    setup_interceptors=authority_of_the_consuls_setup,
-)
-
-
 def beza_the_bounding_spring_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Enters: for each of lands, life, creatures and cards in hand the opponent has more of, what the card gives for it."""
     def comes_level(event: Event, st: GameState) -> list[Event]:
@@ -134,24 +88,6 @@ BEZA_THE_BOUNDING_SPRING = make_creature(
     text="When Beza enters, create a Treasure token if an opponent controls more lands than you. You gain 4 life if an opponent has more life than you. Create two 1/1 blue Fish creature tokens if an opponent controls more creatures than you. Draw a card if an opponent has more cards in hand than you.",
     rarity="mythic",
     setup_interceptors=beza_the_bounding_spring_setup,
-)
-
-
-def clarion_conqueror_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Activated abilities of artifacts, creatures, and planeswalkers can't be activated."""
-    kinds = {CardType.ARTIFACT, CardType.CREATURE, CardType.PLANESWALKER}
-    return [make_keyword_grant(obj, [SEALED], lambda target, st: target.zone == ZoneType.BATTLEFIELD and bool(kinds & get_types(target, st)))]
-
-
-CLARION_CONQUEROR = make_creature(
-    name="Clarion Conqueror",
-    power=3, toughness=3,
-    mana_cost="{2}{W}",
-    colors={Color.WHITE},
-    subtypes={"Dragon"},
-    text="Flying\nActivated abilities of artifacts, creatures, and planeswalkers can't be activated.",
-    rarity="rare",
-    setup_interceptors=clarion_conqueror_setup,
 )
 
 
@@ -208,47 +144,6 @@ GET_LOST = make_instant(
         }),
         count=1, label="target creature, enchantment, or planeswalker",
     )],
-)
-
-
-def lyra_dawnbringer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Other Angels you control get +1/+1 and have lifelink."""
-    angels = other_creatures_with_subtype(obj, "Angel")
-    return [*make_static_pt_boost(obj, 1, 1, angels), make_keyword_grant(obj, ['lifelink'], angels)]
-
-
-LYRA_DAWNBRINGER = make_creature(
-    name="Lyra Dawnbringer",
-    power=5, toughness=5,
-    mana_cost="{3}{W}{W}",
-    colors={Color.WHITE},
-    subtypes={"Angel"},
-    supertypes={"Legendary"},
-    text="Flying\nFirst strike (This creature deals combat damage before creatures without first strike.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nOther Angels you control get +1/+1 and have lifelink.",
-    rarity="mythic",
-    setup_interceptors=lyra_dawnbringer_setup,
-)
-
-
-def no_witnesses_resolve(targets, state: GameState) -> list[Event]:
-    """Each player who controls the most creatures investigates. Then destroy all creatures."""
-    spell = resolving(state, "No Witnesses")
-    if spell is None:
-        return []
-    creatures = [o for o in state.objects.values() if o.zone == ZoneType.BATTLEFIELD and is_creature(o, state)]
-    many = {pid: sum(o.controller == pid for o in creatures) for pid in state.players}
-    clues = [clue_token(pid, spell.id) for pid, n in many.items() if n == max(many.values())]
-    return clues + [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': o.id}, source=spell.id,
-                          controller=spell.controller) for o in creatures]
-
-
-NO_WITNESSES = make_sorcery(
-    name="No Witnesses",
-    mana_cost="{2}{W}{W}",
-    colors={Color.WHITE},
-    text="Each player who controls the most creatures investigates. Then destroy all creatures. (To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
-    rarity="rare",
-    resolve=no_witnesses_resolve,
 )
 
 

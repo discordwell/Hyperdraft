@@ -1,7 +1,6 @@
 """Two- and three-coloured cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
 from mtg_card_kit import MTG, Table
-from src.engine.queries import get_power, get_toughness
 from src.engine.stack import TriggeredStackItem
 from src.engine.types import Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
@@ -203,26 +202,3 @@ def test_johann_gives_one_cast_from_the_top_each_turn_whatever_else_is_cast():
     t.cast(first, [t.opp.id])
     t.resolve()
     assert t.life(t.opp) == 16 and t.offered(second) == []
-
-
-@card_test(MTG, "Dragonfly Swarm", text_sha="0d9246641c03bd57069efb8a73b85fc0428226fb7c7b6b59fe2b23cb9a2c9e4d")
-@covers("Flying, ward {1} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)",
-        "This creature's power is equal to the number of noncreature, nonland cards in your graveyard.",
-        "When this creature dies, if there's a Lesson card in your graveyard, draw a card.")
-def test_dragonfly_swarm_strikes_for_what_was_spent_and_leaves_a_card_for_a_lesson():
-    for lesson in (True, False):
-        t = Table()
-        t.card("Island", ZoneType.LIBRARY)
-        swarm = t.card("Dragonfly Swarm")
-        for name in ("Shock", "Seam Rip", GROUND, "Island", "Firebending Lesson" if lesson else "Stock Up"):
-            t.card(name, ZoneType.GRAVEYARD)
-        assert (get_power(swarm, t.state), get_toughness(swarm, t.state)) == (3, 3)  # no creature, no land
-        t.attack(swarm)
-        assert t.life(t.opp) == 17
-        t.lands("Mountain", 3, owner=t.opp)
-        t.cast(t.card("Lightning Strike", ZoneType.HAND, owner=t.opp), [swarm.id], player=t.opp)
-        t.answer(["pay"])
-        with play(t.game):
-            t.resolve()
-        assert swarm.zone == ZoneType.GRAVEYARD
-        assert [c.name for c in t.hand()] == (["Island"] if lesson else [])

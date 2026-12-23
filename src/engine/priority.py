@@ -35,7 +35,7 @@ from .mana import (
 )
 from .pipeline import EventPipeline
 from .cost_query import get_effective_activation_cost, get_effective_mana_cost
-from .queries import get_power, get_toughness, get_types, has_ability, is_creature, is_sealed, live_queries, printed_keywords
+from .queries import get_power, get_toughness, get_types, has_ability, is_creature, live_queries, printed_keywords
 from .steady import steady
 from .targeting import TargetingSystem, resolve_target_requirement_spec
 from .turn import Phase
@@ -2634,8 +2634,6 @@ class PrioritySystem:
         """
         actions: list[LegalAction] = []
         on_battlefield = obj.zone == ZoneType.BATTLEFIELD
-        if on_battlefield and is_sealed(obj, self.state):
-            return actions
 
         # Phase 4: registered activated abilities.
         is_active = (

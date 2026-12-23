@@ -73,13 +73,12 @@ NOTES: dict[str, Note] = {
     "Gene Pollinator": Note(stays=0.0), "Gran-Gran": Note(stays=1.5), "Harvester of Misery": Note(hand=5.0, stays=0.0),
     "Icetill Explorer": Note(stays=2.0), "Keen-Eyed Curator": Note(stays=0.5), "Marang River Regent": Note(hand=7.0, stays=0.0),
     "Mightform Harmonizer": Note(stays=1.5), "Ouroboroid": Note(stays=5.0), "Qarsi Revenant": Note(stays=0.5),
-    "Beza, the Bounding Spring": Note(hand=5.5, stays=0.0), "Clarion Conqueror": Note(hand=4.6, stays=1.5), "Elixir": Note(hand=2.5, stays=4.0), "Lyra Dawnbringer": Note(hand=6.5, stays=0.0),
-    "Dragonfly Swarm": Note(hand=3.6, stays=0.8), "Tolarian Terror": Note(hand=4.5, stays=0.8),
+    "Beza, the Bounding Spring": Note(hand=5.5, stays=0.0),
     "Quantum Riddler": Note(hand=6.5, stays=1.0), "Sentinel of the Nameless City": Note(stays=1.5),
     "Spider Manifestation": Note(stays=0.0), "The Unagi of Kyoshi Island": Note(6.0, 2.0, "late"),
     # what stands by
-    "Aang's Iceberg": Note(4.0, 0.6, "kill"), "Artist's Talent": Note(2.6, 3.8), "Authority of the Consuls": Note(2.0, 2.2),
-    "Pinnacle Starcage": Note(stays=1.5), "Earthbender Ascension": Note(4.0, 2.5),
+    "Aang's Iceberg": Note(4.0, 0.6, "kill"), "Artist's Talent": Note(2.6, 3.8), "Pinnacle Starcage": Note(stays=1.5), "Elixir": Note(3.0, 5.0),
+    "Earthbender Ascension": Note(4.0, 2.5),
     "Monument to Endurance": Note(3.2, 4.5), "Rest in Peace": Note(1.5, 1.2), "Sapling Nursery": Note(4.5, 7.5, "fight"),
     "Seam Rip": Note(2.8, 0.4), "Soul-Guide Lantern": Note(1.2, 1.5), "Stormchaser's Talent": Note(2.4, 1.6),
     "Unholy Annex": Note(3.6, 6.0), "Ugin, Eye of the Storms": Note(8.0, 5.0), "Vivien Reid": Note(5.5, 2.0),
@@ -102,7 +101,7 @@ NOTES: dict[str, Note] = {
     "Winternight Stories": Note(3.2),
 }
 NOTHING = Note()
-SWEEPERS = {"Day of Judgment": 4.2, "Deadly Cover-Up": 4.4, "Ultima": 4.4, "Pinnacle Starcage": 3.6, "No Witnesses": 4.2, "Slagstorm": 3.6, "Pyroclasm": 3.2}      # held, against a player with an empty hand
+SWEEPERS = {"Day of Judgment": 4.2, "Deadly Cover-Up": 4.4, "Ultima": 4.4, "Pinnacle Starcage": 3.6}      # held, against a player with an empty hand
 TO_COME = 0.7           # and for each card in it, up to four: what they may still put down
 FLASHED_BACK = {"Nature's Rhythm": 1.5, "Winternight Stories": 1.2, "Qarsi Revenant": 0.8}     # in its owner's graveyard
 STAY_CREATURES = frozenset({"Soulstone Sanctuary"})     # lands that are creatures for good, and are lost with them

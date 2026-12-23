@@ -18,8 +18,7 @@ const OWN: Record<string, [Way, Mark]> = {
   Ouroboroid: ['lash', 'lash'], 'Qarsi Revenant': ['lash', 'drain'], 'Quantum Riddler': ['swoop', 'bolt'], "Sazh's Chocobo": ['peck', 'peck'],
   'Sentinel of the Nameless City': ['lunge', 'slash'], 'Spider Manifestation': ['stand', 'web'], 'Sunspine Lynx': ['leap', 'fire'], 'Tersa Lightshatter': ['leap', 'fist'],
   'The Unagi of Kyoshi Island': ['lash', 'bite'], 'Restless Cottage': ['leap', 'bite'], 'Restless Reef': ['lunge', 'bite'], 'Restless Anchorage': ['swoop', 'peck'], 'Soulstone Sanctuary': ['stand', 'fist'],
-  'Beza, the Bounding Spring': ['leap', 'wave'], 'Lyra Dawnbringer': ['swoop', 'slash'], 'First-Time Flyer': ['swoop', 'wave'], 'Tolarian Terror': ['lash', 'bite'],
-  'Dragonfly Swarm': ['swoop', 'sting'], Fish: ['lash', 'wave'], Robot: ['lunge', 'fist'], Otter: ['lash', 'wave'], Monk: ['leap', 'fist'], Treefolk: ['stand', 'thorn'], Demon: ['swoop', 'fire'],
+  'Beza, the Bounding Spring': ['leap', 'wave'], Fish: ['lash', 'wave'], Robot: ['lunge', 'fist'], Otter: ['lash', 'wave'], Monk: ['leap', 'fist'], Treefolk: ['stand', 'thorn'], Demon: ['swoop', 'fire'],
 };
 const KINDS: [RegExp, [Way, Mark]][] = [
   [/Dragon|Phoenix|Elemental/, ['swoop', 'fire']], [/Archer|Elf/, ['stand', 'arrow']], [/Bird/, ['swoop', 'peck']], [/Spider/, ['stand', 'web']], [/Insect/, ['swoop', 'sting']],

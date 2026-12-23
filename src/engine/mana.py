@@ -15,7 +15,7 @@ from typing import Any, Callable, NamedTuple, Optional
 from enum import Enum
 
 from .rooms import cost_of
-from .queries import get_colors, get_power, get_subtypes, get_supertypes, get_types, has_ability, is_creature, is_sealed
+from .queries import get_colors, get_power, get_subtypes, get_supertypes, get_types, has_ability, is_creature
 from .steady import kept, supposing
 from .types import CardType, Color, Event, EventType, GameState, ZoneType
 
@@ -947,8 +947,6 @@ def _mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
     text or printed apart from the card's only mana ability) carries the
     restriction read with ``obj`` as its source.
     """
-    if is_sealed(obj, state):
-        return []
     written = text_abilities(obj, state)
     card_text = (obj.card_def.text if obj.card_def else '') or ''
     # A restriction printed apart from the card's only mana ability is its own.
