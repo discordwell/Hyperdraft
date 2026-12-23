@@ -584,7 +584,7 @@ function TrayTap(props: { readonly t: Tray; readonly o: BeastObs; readonly r: Re
     <UiButton control={`tray-${t.id}`} label={`${name}, for ${t.price}`} tip={tip} attrs={{ "data-tray": t.id, "data-in-hatch": "", ...(off ? { "data-short": "" } : {}), ...t.things.reduce((a, x) => (x.on === "trophy" ? { ...a, ...trophyThing(x.relic) } : a), {}) }} onClick={props.open} style={{ ...box(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
       <span style={{ position: "absolute", left: 0, right: 0, top: TRAY.pad, display: "flex", justifyContent: "center", gap: TRAY.gap, pointerEvents: "none", ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
-          <span key={thingName(x)} data-thing={x.on} style={{ display: "block" }}>
+          <span key={thingName(x)} data-moved={x.on} style={{ display: "block" }}>
             <MiniThing t={x} o={props.o} w={thing.w} h={thing.h} />
           </span>
         ))}

@@ -49,9 +49,9 @@ function sells(host: HTMLElement, hands: Hands, p: Plan, tray: string, hatch: nu
   const { turns, tips, drops, opens, lands, next } = STOPS.buys;
   const r = p.hatches[hatch]!, foot = r.y + r.h, mouth = middle(p.mouth ?? { x: r.x, y: Math.min(foot, p.body.h) - 14, w: r.w, h: 28 });
   const stand = [...host.querySelectorAll<HTMLElement>("[data-tray]")].find((x) => x.getAttribute("data-tray") === tray)?.closest<HTMLElement>("[data-in-hatch]") ?? null;
-  const things = [...(stand?.querySelectorAll<HTMLElement>("[data-thing]") ?? [])].map((el, i, all) => {
+  const things = [...(stand?.querySelectorAll<HTMLElement>("[data-moved]") ?? [])].map((el, i, all) => {
     const from = hands.at(el);
-    const trophy = el.getAttribute("data-thing") === "trophy";
+    const trophy = el.getAttribute("data-moved") === "trophy";
     return { el: hands.takes(el), from, trophy, to: kept(hands, trophy ? "trophies" : "deck"), beside: i - (all.length - 1) / 2, lands: lands + i * next, out: opens + i * next * 0.6 };
   });
   if (stand !== null) hands.takes(stand).style.zIndex = "5";
