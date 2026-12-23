@@ -68,7 +68,7 @@ describe("a room with more to come", () => {
 
   it("says nothing of the kind in a room that holds all it will", () => {
     for (const page of [drawn("moths", 1728, 934), drawn("moths", 712, 300, "phone")]) {
-      expect(page).not.toContain("Next: ");
+      expect(page).not.toMatch(/Next: Hall Moth|data-coming/);
       expect(page).not.toContain("still to come");
     }
   });

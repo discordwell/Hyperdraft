@@ -20,6 +20,7 @@ import type { CageState, DareCardEv, DareRun, DareState, TrophyKey } from "../..
 import { CAGE, DARE, barsAhead, key } from "../../mechanics/types.ts";
 import type { DareView } from "../../mechanics/dare/index.ts";
 import { carriedText, dare } from "../../mechanics/dare/index.ts";
+import { tire } from "../helpers/cage-fixture.ts";
 import { cardFaults, cardsOf, plays, says, trophyRuleFaults, wordsOf } from "./kit.ts";
 
 const T = dareTuning(pack);
@@ -236,6 +237,8 @@ function oneIn(kind: DareKey, tier: number, bars: number, relics: readonly Troph
     e.hp = 0;
     c.inCage.push(e.uid);
     c.panic[key(e.uid)] = 5;
+    // Too worn out to slip out of a held door.
+    tire(c, e.uid);
   }
   c.bars = bars;
   return s;

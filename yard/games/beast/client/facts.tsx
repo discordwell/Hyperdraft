@@ -1260,8 +1260,9 @@ export function script(variant: string | null = null): { readonly frames: readon
 
   // A Thousand Eyes, the Hard fight of the composed screens, its first turn laid: the moth run in beside the eyes.
   moment("the eyes", () => {
-    const s = playBy(enter(fight("eyes"), { variant, seed: RUN_SEED }));
-    push("eyes-laid", s, [composeTag("eyes")]);
+    const s = enterHolding(fight("eyes"), { variant }, ["Surprise!", "Surprise!"], RUN_SEED);
+    const moth = thingsIn(s).at(-1)!;
+    push("eyes-laid", playBy(play(play(s, "Surprise!", moth), "Surprise!", moth)), [composeTag("eyes")]);
   });
 
   // Hard: the first hand that holds Dead Air, Hard's junk, which nothing plays, where the player first meets it.

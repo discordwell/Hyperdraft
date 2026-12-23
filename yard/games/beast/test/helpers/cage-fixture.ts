@@ -13,6 +13,7 @@ import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, PREFIX, STARTER, cardDefOf, kindId } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
+import { OUT_MOST } from "../../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../../mechanics/dare/tuning.ts";
 import type { BeastTuning, CageState, CageTuning, ThingData, TrophyKey } from "../../mechanics/types.ts";
@@ -310,6 +311,11 @@ export function putIn(es: EncSim, c: CageState, uid: EnemyUid, panic = 0): void 
   if (!c.inCage.includes(uid)) c.inCage.push(uid);
   if (panic > 0) c.panic[key(uid)] = panic;
   else delete c.panic[key(uid)];
+}
+
+/** A thing that has got out as often as one may in a fight, so nothing lets it out of a door again (rules.ts `wornOut`). */
+export function tire(c: CageState, uid: number): void {
+  c.gotOut = { ...c.gotOut, [key(uid)]: OUT_MOST };
 }
 
 /** Sets a loose thing's Fright, below its nerve (an opening position). */

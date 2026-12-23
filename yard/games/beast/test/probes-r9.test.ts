@@ -15,7 +15,7 @@ import { SCENES } from "../content/map.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
-import { edit, putIn, read } from "./helpers/cage-fixture.ts";
+import { edit, putIn, read, tire } from "./helpers/cage-fixture.ts";
 
 /** A fight of the pack: the case by its key (content/fights.ts), the deck these kinds in order, trophies, at full health. */
 function packFight(deck: readonly KindKey[], o: { readonly fight?: string; readonly relics?: readonly TrophyKey[] } = {}): GameState {
@@ -150,6 +150,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
   it("S1: where the turn can end two ways, Incoming says the end it reads", () => {
     const short = ed(packFight(STARTER), (es, c) => {
       putIn(es, c, es.enc.enemies[0]!.uid);
+      tire(c, es.enc.enemies[0]!.uid);
       c.bars = 1;
     });
     expect(legalActions(pack, short).filter((l) => l.action.t === "endTurn").map((l) => l.key)).toEqual(expect.arrayContaining(["endTurn:press", "endTurn:hold"]));
@@ -195,6 +196,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
     // Spare Key: the forecast and the hold name it.
     const short = ed(packFight(STARTER, { relics: ["spare_key"] }), (es, c) => {
       putIn(es, c, es.enc.enemies[0]!.uid);
+      tire(c, es.enc.enemies[0]!.uid);
       c.bars = 1;
     });
     expect(screen(short).some((l) => /hold the door \(take \d+, 1 a bar under Spare Key\)/.test(l))).toBe(true);

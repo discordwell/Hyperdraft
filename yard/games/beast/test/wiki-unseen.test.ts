@@ -15,6 +15,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import type { CageState, Cell, TrophyKey } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { reading } from "../wiki/terms.ts";
+import { tire } from "./helpers/cage-fixture.ts";
 
 // ---- the fight -------------------------------------------------------------------------------------------------------
 
@@ -157,9 +158,12 @@ function setCount(es: EncSim, key: string, uid: EnemyUid, n: number): void {
   ref.def.set!(es, mechState(es, ref.module) as never, n, uid as never);
 }
 
-/** The second thing a step short of its nerve and Spooked, the third fresh; the front one in the cage when `caged`. */
+/** The second thing a step short of its nerve and Spooked, the third fresh; the front one in the cage when `caged`, too worn out to slip out of a held door. */
 const opening = (caged: boolean) => (es: EncSim, c: CageState, [a, b]: readonly EnemyUid[]) => {
-  if (caged) cageIt(es, c, a!);
+  if (caged) {
+    cageIt(es, c, a!);
+    tire(c, a!);
+  }
   setFright(es, b!, nerveOf(es, b!) - 1);
   c.spooked.push(b!);
 };
@@ -301,6 +305,7 @@ const PLAYS: Readonly<Record<string, Play>> = {
   "trophy:late_checkout": trophy("late_checkout", (tr) => {
     const s = at(fight(["duck", "surprise"], tr), (es, c, [a]) => {
       cageIt(es, c, a!);
+      tire(c, a!);
       c.bars = 0;
     });
     return endTurn(s, "hold").between;

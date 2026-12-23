@@ -20,7 +20,7 @@ import type { CageView } from "../mechanics/cage/words.ts";
 import { cageNarrate, cageObserve } from "../mechanics/cage/words.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
-import { cageIn, edit, flat, putIn, read } from "./helpers/cage-fixture.ts";
+import { cageIn, edit, flat, putIn, read, tire } from "./helpers/cage-fixture.ts";
 
 /** A fight of the pack: the case by its key (content/fights.ts), the deck these kinds in order, trophies, at full health; its start's log kept. */
 function packFight(deck: readonly KindKey[], o: { readonly fight?: string; readonly relics?: readonly TrophyKey[]; readonly hp?: number; readonly log?: ReturnType<typeof createLog> } = {}): GameState {
@@ -68,10 +68,11 @@ const playKind = (s: GameState, k: KindKey) => {
 const viewOf = (s: GameState): CageView => cageObserve(read(s, pack), cageIn(s, pack)) as unknown as CageView;
 const cageLines = (s: GameState): readonly string[] => cageNarrate(viewOf(s) as never, pack.words as never);
 
-/** The first moth in the cage on `bars` bars. */
+/** The first moth in the cage on `bars` bars, too worn out to slip out of a held door. */
 const mothIn = (bars: number, deck: readonly KindKey[] = STARTER, relics: readonly TrophyKey[] = []): GameState =>
   ed(packFight(deck, { relics }), (es, c) => {
     putIn(es, c, es.enc.enemies[0]!.uid);
+    tire(c, es.enc.enemies[0]!.uid);
     c.bars = bars;
   });
 
