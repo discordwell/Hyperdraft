@@ -50,6 +50,10 @@ test("nor does the wiki, on the page of any of them or of a word of the fight", 
   expect(pages.length).toBeGreaterThan(PART_IDS.length + 60);
   expect(pages.flatMap((e) => vague(e.id, `${e.title}. ${e.text}`))).toEqual([]);
 });
+// A way that begins with "Instead, while ..." had stood under the words it was to replace, and the card said two rules for one.
+test("a way that says something instead stands in the place of the part's own words, not under them", () => {
+  for (const id of PART_IDS) for (const way of ["own", "metal"] as const) expect(tongue.card(id, way).text, `${id} ${way}`).not.toMatch(/[.] Instead\b/);
+});
 test("each other hand on what the Shared Tendon holds is worth three, and each hand elsewhere one", () => {
   expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+3 grip for each other hand on what this one holds, +1 for each hand on anything else. It still slips when its own grip runs out.");
   expect(textOf(PARTS["tinOpener"]!, "metal")).toContain("The next throw at that ship hurts it twice as much.");
