@@ -57,6 +57,9 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       during(card, now);
       // Neither the keys nor a finger rest on a word: what the words mean stands under them.
       if (by !== "mouse") card.append(...wordsOn(card).flatMap((w) => means(w, now) ?? []));
+      // On a phone many of them are taller than the window: then the card is broader.
+      delete card.dataset["tall"];
+      if (card.offsetHeight > innerHeight - 56) card.dataset["tall"] = "";
     }
     said = told;
     const p = stage.beside(at, card.offsetWidth, card.offsetHeight, [], still(lay, at));

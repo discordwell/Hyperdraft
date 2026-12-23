@@ -7,6 +7,7 @@ const T = (ink: string, share: number): string => `color-mix(in srgb, var(--game
 export const CSS = `
 #hf-under, #hf-under > div { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 #hf-under { background: var(--game-deep); }
+#hf-under .hff-arms { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hf-water { background: linear-gradient(180deg, #33494a 0%, #56706d 45%, #1a2b2a 100%); }
 .hf-water[data-act="2"] { background: linear-gradient(180deg, #131d25 0%, #37505a 45%, #101b20 100%); }
 .hf-water[data-act="3"] { background: linear-gradient(180deg, #101820 0%, #2b3a40 48%, #0c1716 100%); }
@@ -187,6 +188,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-note { display: flex; flex-direction: column; gap: 6px; width: 230px; padding: 14px 16px 16px; box-sizing: border-box; border-radius: 22px 18px 24px 16px; } .hf-note b { font-family: var(--font-display); font-size: 19px; }
 
 /* Before a run. */
+.hf[data-page="title"] { touch-action: none; }
 .hf-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
 .hf .hf-name { display: flex; gap: .55em; margin-top: 34px; font-size: 128px; color: var(--game-bone); text-shadow: 0 0 1.5px var(--game-bone), 0 6px 30px var(--game-abyss); } .hf-name > span { display: flex; gap: .16em; } .hf-name i { font-style: normal; display: block; }
 .hf-hook { margin-top: 8px !important; text-align: center; font-family: var(--font-display); font-size: 24px; line-height: 1.3; text-shadow: 0 2px 16px var(--game-abyss); }
@@ -238,7 +240,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-signal > div { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 4px 14px 4px 0; } .hf-signal h1 { font-size: 36px; } .hf-signal p { font-size: 18px; line-height: 1.45; margin-top: 12px; }
 /* Between the acts there is nothing to choose: the painting whole, and a narrow column for the name of what comes. */
 .hf-signal:not(:has(.hf-choices)) { width: max-content; max-width: 93%; box-sizing: border-box; } .hf-signal:not(:has(.hf-choices)) > .hf-scene { max-width: none; } .hf-signal:not(:has(.hf-choices)) > div { flex: 0 0 280px; }
-.hf-near { position: absolute; pointer-events: none; } .hf-near > img { width: 100%; height: 100%; object-fit: contain; } .hf-near[data-is="like her"] > img { transform: scaleX(-1) rotate(9deg); filter: brightness(.55) saturate(.4); }
+.hf-near { position: absolute; pointer-events: none; }
 .hf-story { position: absolute; top: 14px; bottom: 92px; right: 5%; width: 37%; display: flex; flex-direction: column; justify-content: center; text-shadow: 0 1px 12px ${T("abyss", 90)}; } .hf-story h1 { font-size: 46px; } .hf-story p { font-size: 20px; line-height: 1.46; margin-top: 14px; } .hf-story h1 ~ * { order: 2; } .hf-story .hf-choices { order: 3; margin-top: 30px; } .hf-story .hf-why { text-align: left; font-size: 15px; } .hf-story .hf-good:not(.hf-answer *) { color: #a9e3d3; } .hf .hf-story .hf-answer { text-shadow: none; color: var(--game-ink); background: linear-gradient(174deg, var(--game-chalk), var(--game-linen)); box-shadow: 0 5px 16px ${T("abyss", 40)}; }
 .hf-choices { padding-top: 22px; display: flex; flex-direction: column; gap: 10px; } .hf-choices .hf-choice { display: block; } .hf .hf-answer { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 11px 20px 12px; font-size: 22px; background: ${T("linen", 62)}; border-radius: 10px 14px 8px 16px; } .hf-answer:hover:not(:disabled) { background: #f3d9cf; } .hf-answer > span { font-family: var(--font-body); font-weight: 700; font-size: 18px; line-height: 1.25; } .hf-answer em { display: block; } .hf .hf-answer:disabled { opacity: .55; } .hf-signal .hf-why { text-align: left; color: var(--game-hurt); text-shadow: none; }
 .hf-mends { font-size: 19px; margin-top: 12px; }

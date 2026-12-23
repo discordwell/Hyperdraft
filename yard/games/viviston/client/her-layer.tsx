@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
@@ -11,17 +12,17 @@ import { tendon } from "./shapes.ts";
 import type { Her as Living, Mark, Part, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
-/** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, and her. */
-export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement } {
+/** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
+export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement; readonly front: HTMLElement } {
   let at = document.getElementById("hf-under");
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";
-    for (const name of ["water", "sheet", "hold", "her"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
+    for (const name of ["water", "sheet", "hold", "her", "front"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
     document.body.prepend(at);
   }
-  const [water, sheet, hold, her] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-  return { water, sheet, hold, her };
+  const [water, sheet, hold, her, front] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  return { water, sheet, hold, her, front };
 }
 
 /** She is never cut off (asked for so, 2026-12-23): what is pointed at brings her this much nearer, and no nearer than her whole height has room for. */
@@ -53,7 +54,7 @@ const nearer = (box: DesignBox, view: Stand, far = 0): Stand => {
   return { ...view, w: Math.max(view.w, Math.min(view.w * LEAN, (2 * half) / (made.high + 2 * made.rise(far)), 2 * side)) };
 };
 
-const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ship: Living | null = null;
 let seen = "";
 /** The heights of the window between which she is seen. */
@@ -72,6 +73,17 @@ export const her = (): Living | null => ship;
 
 /** Hurt past this a part is built anew as a scar (`ship/index.ts`), so what is only out of sight stays just under it. */
 const HIDDEN = 0.97;
+/** While she is on her way the page is not at rest: what the shell and the game fetch and draw ahead waits for her (2026-12-23, measured: her first picture stood behind a hundred others). */
+let onHerWay: (() => void) | null = askFor("her");
+const waiting: (() => void)[] = [];
+/** Does this once she stands, or where she never will, when the page has nothing else to do. */
+export function afterHer(what: () => void): void { if (onHerWay === null) what(); else waiting.push(what); }
+function stands(): void { onHerWay?.(); onHerWay = null; for (const what of waiting.splice(0)) idle(what); }
+/** A moment in which the page has nothing else to do. */
+export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
+/** She is made when the page she is on has been seen: what makes her holds the page up. */
+const seenFirst = (what: () => void): (() => void) => { let later = 0; const frame = requestAnimationFrame(() => { later = window.setTimeout(what); }); return () => { cancelAnimationFrame(frame); clearTimeout(later); }; };
+
 let told = "";
 let growing = false;
 let next: Part[] | null = null;
@@ -81,12 +93,13 @@ function show(parts: Part[]): void {
   const key = JSON.stringify(parts);
   if (key === told) return;
   const it = theShip();
-  if (it === null) return;
+  if (it === null) return stands();
   told = key;
   growing = true;
   void it.tell({ parts }).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
     growing = false;
     under().her.dataset["here"] = "true";
+    stands();
     const later = next;
     next = null;
     if (later !== null) show(later);
@@ -110,13 +123,15 @@ export type HerProps = Body & {
   readonly view: Stand;
   /** She is not on this page. */
   readonly away?: boolean;
+  /** She has died: she lies as she went down, her wounds open. */
+  readonly dead?: boolean;
   /** What is pointed at is shown on her, close. */
   readonly preview?: boolean;
   /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
+export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit } = usePoint(), view = risen(asked, far);
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
@@ -133,14 +148,17 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
   }, [away, top, bottom, box]);
   useLayoutEffect(() => {
     if (away) return;
-    const wait = setTimeout(() => {
+    const put = (): void => {
       const it = maybe === null ? null : withMaybe(body, maybe);
       const parts = it?.parts ?? partsOf(body);
       standAt(box, it !== null && preview ? nearer(box, view, far) : view);
       show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
-    }, maybe === null ? 0 : 90);
+    };
+    if (ship === null) return seenFirst(put);
+    const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  useEffect(() => { if (!away) void theShip()?.tell({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;
   useEffect(() => {

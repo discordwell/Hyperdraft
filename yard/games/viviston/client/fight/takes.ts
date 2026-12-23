@@ -26,7 +26,7 @@ const there = (t: number, sets: number, stays: number, home: number): number => 
 /** Twisted steel, round, the sun on its upper left side whichever way it runs. */
 const cable = (g: G, pts: Shape, wide = 3.6): void => {
   const q = g.getTransform(), k = 1 / (q.a * q.d - q.b * q.c || 1), size = Math.sqrt(Math.abs(1 / k)), off = wide * 0.2 * size * k, x = (q.c - q.d) * off, y = (q.b - q.a) * off, line = (w: number, c: string, dx = 0, dy = 0): void => { g.beginPath(); pts.forEach(([u, v], i) => (i === 0 ? g.moveTo(u + dx, v + dy) : g.lineTo(u + dx, v + dy))); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  g.lineCap = "round"; g.lineJoin = "round"; line(wide + 3, "rgba(4,6,9,.24)"); line(wide + 1.2, "rgba(4,6,9,.4)"); line(wide, "#3d444b"); line(wide * 0.62, "#6c757c", x * 0.6, y * 0.6); line(wide * 0.24, "#c3c6c4", x, y);
+  g.lineCap = "round"; g.lineJoin = "round"; line(wide + 3, "rgba(4,6,9,.24)"); line(wide + 1.2, "rgba(4,6,9,.4)"); line(wide, "#545d65"); line(wide * 0.66, "#8b949a", x * 0.6, y * 0.6); line(wide * 0.3, "#eceeea", x, y);
 };
 /** An iron hook as large as its ship: the bow of it goes under what it takes. */
 const HOOK = ((): Part => { const at = (i: number, side: 1 | -1): P => { const s = i / 26, a = -Math.PI / 2 + s * Math.PI * 1.62, half = s < 0.55 ? 6 + 5 * (s / 0.55) : 11 * (1 - (s - 0.55) / 0.45) ** 0.7; return [Math.cos(a) * (34 + side * half), 8 + Math.sin(a) * (34 + side * half)]; }; return { pts: [[-6, -88], [6, -88], ...Array.from({ length: 27 }, (_, i) => at(i, 1)), ...Array.from({ length: 27 }, (_, i) => at(26 - i, -1))], bevel: 6, keen: [[24, 33]], ground: 5 }; })();

@@ -26,6 +26,7 @@ import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import client from "../index.tsx";
+import { ROOM_OPENS, UNFOLDS } from "../room-door.ts";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
@@ -51,6 +52,13 @@ const REST = [0, 0, 0, 0, 1, 0, 1, 1, 1];
 const off = (name: string, ms: number, to?: Act["to"]): number => Math.max(...stands(name, ms, to).map((x, i) => Math.abs(x - REST[i]!)));
 
 describe("a thing's own acts", () => {
+  // Regression (2026-12-23): SCP-106 sinks as the turn ends, and his blow, begun under that, landed on him from across the room.
+  it("leave its crossing to the stage where the act stays in its place, so a blow that begins under it still comes to him", () => {
+    const { plays } = makeCast("enemy/beast_a2_scp_106");
+    expect(plays?.("sinks")).toBe(true);
+    for (const name of NAMES) expect(plays?.(name), name).toBe(foeActOf(name)!.aim === "none" ? true : "goes");
+  });
+
   it("start and end as it stands, and are seen by the time the rule lands", () => {
     for (const name of NAMES) {
       const { ms } = foeActOf(name)!;
@@ -348,6 +356,35 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
   });
 
+  it("opens the door of SCP-3125's room, and unfolds what is in it, over the time each has, from the moment it is let", () => {
+    const wide = (f: ReturnType<typeof makeCast>, time: number): number => {
+      f.animate(time, 0, 0);
+      let most = 0;
+      f.root.traverse((x) => void (most = Math.max(most, Math.abs(x.rotation.y) % 3.1)));
+      return most;
+    };
+    const small = (f: ReturnType<typeof makeCast>, time: number): number => {
+      f.animate(time, 0, 0);
+      let least = Number.POSITIVE_INFINITY;
+      f.root.children[0]!.children[0]!.traverse((x) => void (least = Math.min(least, x.scale.y)));
+      return least;
+    };
+    for (const [key, so, of, ms] of [["enemy/beast_a3_door", "closed", wide, ROOM_OPENS], ["enemy/scp_3125", "folded", small, UNFOLDS]] as const) {
+      const f = makeCast(stanced(key, so));
+      const shut = [0.016, 1, 5].map((t) => of(f, t));
+      expect(f.becomes!(key)).toBe(true);
+      const s = ms / 1000;
+      const [first, begins, half, out, later] = [5.016, 5.032 + 0.1 * s, 5.032 + 0.5 * s, 5.1 + s, 5.1 + 2 * s].map((t) => of(f, t));
+      const far = (x: number | undefined): number => (x! - shut[2]!) / (later! - shut[2]!);
+      // Shut from the first frame it is drawn on, but for its breath.
+      for (const x of [shut[0], shut[1], first]) expect(Math.abs(far(x)), key).toBeLessThan(0.05);
+      expect(far(begins), key).toBeLessThan(0.2);
+      expect(far(half), key).toBeGreaterThan(0.3);
+      expect(far(half), key).toBeLessThan(0.7);
+      expect(far(out), key).toBeGreaterThan(0.9);
+    }
+  });
+
   it("turns SCP-914's dial from the setting it was on to the one it is on, and to and fro in no fight", () => {
     const key = "enemy/beast_a2_scp_914";
     const knob = (f: ReturnType<typeof makeCast>, time: number): number => {
@@ -429,6 +466,8 @@ describe("the rules as they are played", () => {
       expect(acts(laid, "rolls"), card).toEqual([{ who: chair, at: [next], answers: [next], waits: true }]);
       const cue = (test: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.findIndex((c) => c.beats.some(test));
       expect(cue((b) => b.beat === "pose" && b.pose === "rolls"), card).toBe(cue((b) => b.beat === "hit" && b.who === chair));
+      // Regression (2026-12-23): a scare that rolled on was his own blow no more, and he went to the chair and scared it without a sound.
+      if (at !== null) expect(cue((b) => b.beat === "sound" && b.sound === "beast.honk"), card).toBe(cue((b) => b.beat === "hit" && b.who === chair));
     }
   });
 

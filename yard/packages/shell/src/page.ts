@@ -59,6 +59,8 @@ export const ATTR = {
   numbersOf: "data-numbers-of",
   /** A figure's intent, by the figure's id; each chip inside it is a glyph, with the engine's number and how many times. */
   intentOf: "data-intent-of",
+  /** Anything else of a game's own that goes with a figure on its way to a new place, by the figure's id, as its plate and its intent do (ui/presence.ts `useAlong`). */
+  goesWith: "data-goes-with",
   chipGlyph: "data-chip-glyph",
   chipN: "data-chip-n",
   chipTimes: "data-chip-times",
@@ -250,6 +252,10 @@ export const INTRO_TAG = "intro";
 
 /** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
 export const DEALS_TAG = "deals";
+/** The tag of a lost ending's frame drawn as for a player whose first deal this very run laid out (engine.ts `DealTable.fresh`). */
+export const FRESH_DEAL_TAG = "deal-fresh";
+/** How a frame's tags have the deals drawn (`Store.openDeals`). */
+export const dealsDrawn = (tags: readonly string[]): boolean | "lost" => (tags.includes(FRESH_DEAL_TAG) ? "lost" : tags.includes(DEALS_TAG));
 
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the

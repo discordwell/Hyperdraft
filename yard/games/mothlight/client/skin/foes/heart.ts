@@ -88,7 +88,7 @@ export const heart: Build = (kit) => {
 
   // Its own time: it can change its pace without missing a beat.
   let last = 0, count = 0;
-  kit.moves(({ time, wind, strike, blow, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, blow, hit, move, tell }) => {
     const is = (n: number, x: number): number => (move === n ? x : 0), fallen = tell("fallen"), bare = 1 - clamp(tell("caged") / 3), low = 1 - tell("health");
     count += clamp(time - last, 0, 0.1) * (0.62 + 0.3 * bare + 0.34 * low + is(2, 0.9 * (wind + strike))) * (1 - fallen);
     last = time;
@@ -98,8 +98,8 @@ export const heart: Build = (kit) => {
     meat.rotation.set(0, 0.05 * beat + 0.1 * big, 0.025 * beat);
     pipes.forEach((part, i) => { const late = lub(x - 0.05 - 0.02 * i); part.scale.set(1 + 0.07 * late, 1 + 0.02 * late, 1 + 0.07 * late); part.rotation.z = 0.02 * sin(time * 0.8 + i) + 0.04 * hit; });
     cords.forEach((part, i) => { part.rotation.z = 0.03 * sin(time * 0.6 + i * 1.7); });
-    kit.lamps[LAMP] = (0.62 + 0.2 * bare + 0.3 * beat + 0.8 * strike + 0.05 * sin(time * 9) * sin(time * 5.3)) * (1 - 0.35 * hit);
-    times(RUN, (i) => { kit.lamps[VEINS + i] = (0.05 + 0.95 * lub(x - 0.05 - i * 0.055) * (0.55 + 0.45 * bare) + is(0, strike) + is(1, 0.8 * strike * (0.5 + 0.5 * sin(time * 38 - i)))) * (1 - 0.9 * fallen); });
+    kit.lamps[LAMP] = (0.62 + 0.2 * bare + 0.3 * beat + 0.8 * flares + 0.05 * sin(time * 9) * sin(time * 5.3)) * (1 - 0.35 * hit);
+    times(RUN, (i) => { kit.lamps[VEINS + i] = (0.05 + 0.95 * lub(x - 0.05 - i * 0.055) * (0.55 + 0.45 * bare) + is(0, flares) + is(1, 0.8 * flares * (0.5 + 0.5 * sin(time * 38 - i)))) * (1 - 0.9 * fallen); });
     // The lids: half down behind its Ribs, back as they go; tight as it is struck; and at the end open, the lamp free in them.
     const shut = clamp(0.4 - 0.4 * bare + 0.05 * sin(time * 0.7) + 0.55 * max(0, sin(time * 0.61 + 1)) ** 90 - 0.3 * wind * (move === 0 ? 1 : 0) - 0.5 * is(0, strike) + 0.42 * tight + 0.8 * hit) * (1 - fallen);
     lid.rotation.x = -0.95 + 1.0 * shut - 0.35 * fallen;

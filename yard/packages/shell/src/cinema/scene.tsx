@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
+import type { Rect } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
 import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
@@ -294,6 +295,20 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
   }
+  // A camera that comes nearer draws who stands before it larger, and the place behind them less so.
+  const BEHIND = .45;
+  /** Cuts the picture to a part of one `w` by `h` (game.ts `Shot`), or back to all of it. */
+  function look(part: Rect | null, w:number, h:number) {
+    if (part === null) {
+      if (camera.view?.enabled) for (const eye of [camera,seaCamera]) eye.clearViewOffset();
+      return;
+    }
+    const wide = part.w + (w - part.w) * BEHIND, tall = part.h + (h - part.h) * BEHIND;
+    // Of the place, what stands behind them, and never past its edge.
+    const x = Math.min(w - wide,Math.max(0,part.x + (part.w - wide) / 2)), y = Math.min(h - tall,Math.max(0,part.y + (part.h - tall) / 2));
+    camera.setViewOffset(w,h,part.x,part.y,part.w,part.h);
+    seaCamera.setViewOffset(w,h,x,y,wide,tall);
+  }
   const seen = new Set<string>();
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null) {
     seen.add(id);
@@ -304,6 +319,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       figure = actor(key,style);
       actors.add(figure.group);
       cast.set(id,figure);
+      if (act !== null && !figure.plays(act.name)) act = null;
     }
     const group = figure.group;
     group.position.set(left,up,attack * .75);
@@ -352,11 +368,12 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
+  const built = (id:string) => cast.has(id);
   /** How far the figure standing as `id` was drawn from its place, across and up in its own units. */
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,place,rename,plays,stands,body,draw,camera,
+  return {size,look,place,rename,plays,built,stands,body,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

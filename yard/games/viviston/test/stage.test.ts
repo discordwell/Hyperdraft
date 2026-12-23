@@ -1699,15 +1699,16 @@ test("a fight begins with its ships flying in: what is written on them waits unt
   }
 });
 
-test("a boss comes after a moment of nothing, is there with all that is written of it, and a press cuts that short", async () => {
+test("a boss comes after a moment of nothing, is there with all that is written of it, in half the time to whom has met it, and a press cuts that short", async () => {
   const said: string[] = [], s = { ...board({ hand: ["palm:8"], foes: [{ kind: "usualChannels", hull: 50, acts: [{ t: "shot", n: 9, rib: 2 }] }], turn: 1 }), rank: "boss" } as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what)), name = rules.who("usualChannels");
+  let pace = 1;
   for (const cut of [null, 200, 1700, 2900]) for (const phone of [false, true]) {
     said.length = 0;
     const stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { p(id: string): Spot; pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void } }, what = `cut at ${cut}, ${phone ? "phone" : "desk"}`;
     seen.o.say = (e) => void said.push(e.t);
     stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
     await opens(stage);
-    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
+    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms * pace; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
     const there = (): void => { expect([off() < 12, ...has("50", "9", "+9", "8")], what).toEqual([true, true, true, true, true]); expect(said.filter((t) => t === "hushed" || t === "pushes"), what).toEqual(["hushed", "pushes"]); };
     runs(100);
     expect([seen.p("f1").y < 0, ...has("50", "9", "+9", "8", name)], what).toEqual([true, false, false, false, true, false]);
@@ -1718,9 +1719,9 @@ test("a boss comes after a moment of nothing, is there with all that is written 
     } else {
       runs(cut); const hand = { ...seen.p("a0") };
       stage.hurry(); stage.down(hand); stage.move({ x: hand.x + 30, y: hand.y - 60 }); frame?.((now += 16));
-      expect(stage.holding, what).toBe(true); stage.cancel(); runs(500);
+      expect(stage.holding, what).toBe(true); stage.cancel(); runs(500 / pace);
     }
-    there(); stage.dispose();
+    there(); stage.dispose(); pace = 0.5;
   }
 });
 

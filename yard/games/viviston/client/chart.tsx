@@ -19,10 +19,10 @@ import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { linesOf } from "./face.ts";
-import { standAt, under } from "./her-layer.tsx";
+import { calm, her, standAt, under } from "./her-layer.tsx";
 import { body } from "./ship.ts";
 import { useLights } from "./move/arrive.tsx";
-import { quick, sails as wayMs } from "./move/pace.ts";
+import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
 import { Face, StopBadge } from "./marks.tsx";
@@ -37,6 +37,7 @@ import { grown, kept, placeOf } from "./place.ts";
 import { drawGround } from "./plot.ts";
 import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
+import { flickers, floats } from "./rocks.ts";
 import { Said } from "./steps/said.tsx";
 import type { Moored } from "./ships.ts";
 import { HULL, moor } from "./ships.ts";
@@ -124,7 +125,7 @@ function City({ lit: has, to: then, max, r, x, y }: { readonly lit: number; /** 
   return (
     <div className="pl-city" style={{ left: x - r * 1.3, top: y - r, width: r * 2.6 }}>
       <span style={{ height: r * 1.76, backgroundImage: `url("${painted("sky/viviston-far") ?? ""}")`, gridTemplateColumns: `repeat(${ACROSS}, 1fr)` }}>
-        {place.map((n, i) => <i key={i} data-lit={n < Math.max(lit, to)} data-goes={n < lit && n >= to} data-comes={n >= lit && n < to} />)}
+        {place.map((n, i) => <i key={i} data-lit={n < Math.max(lit, to)} data-goes={n < lit && n >= to} data-comes={n >= lit && n < to} style={n < Math.min(lit, to) ? flickers(n) : undefined} />)}
       </span>
       <b>{CHART.city(lit)}</b><small>{CHART.fires(lit)}</small>
     </div>
@@ -170,7 +171,7 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
   const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const drawn = stop.been ? <i className="pl-been" /> : (
     <>
-      {ships !== undefined && <span className="pl-ships">{drawnOf(stop).map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><Craft id={f.id} w={ships.wide} /></i>; })}</span>}
+      {ships !== undefined && <span className="pl-ships">{drawnOf(stop).map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} /></span></i>; })}</span>}
       <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />
     </>
   );
@@ -253,6 +254,15 @@ export function ChartPage(props: Props) {
     frame = requestAnimationFrame(go);
     return () => cancelAnimationFrame(frame);
   }, [sails]);
+  // She lies there and waits as well: now and then her tail strikes once.
+  const waits = obs !== null && sails === null;
+  useEffect(() => {
+    if (!waits || calm() || pace() === 0) return;
+    let timer = 0;
+    const next = (ms: number): void => { timer = window.setTimeout(() => { if (!document.hidden) void her()?.tell({ beats: true }); next(6000 + 5000 * Math.random()); }, ms); };
+    next(3000 + 3000 * Math.random());
+    return () => clearTimeout(timer);
+  }, [waits]);
   const live = !model.shell.busy;
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
@@ -320,7 +330,7 @@ export function ChartPage(props: Props) {
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{CHART_CSS}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} drawn={drawn} phone={l.phone} />
-      <div className="pl" style={{ top: -l.bar }}>
+      <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar }}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
