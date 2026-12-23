@@ -27,6 +27,8 @@ export interface Actor {
   /** Blocks above the ground. */
   up: number;
   shadow: number;
+  /** 0 a feather, 1 a tower: how it comes down. */
+  weight: number;
 }
 
 export type Hour = keyof typeof SKY;
@@ -98,6 +100,8 @@ export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mo
   };
 }
 
+const heft = (n: number, most: number) => Math.min(1, n / most);
+
 export interface Seen { decks: Partial<Record<Who, string>>; ghosts?: ReadonlySet<string> }
 
 /** `light` is the board the light is taken from: the previewed one while a torch or a night is in the hand. */
@@ -116,7 +120,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
     actors.push({
       id, fig, at, yaw: places.yaw(who), how: card.frozen || (card.tired && !flies) ? 'sit' : 'guard', size: size.folk * (BIG[card.name] ?? 1) * (crowd > 3 ? 0.88 : 1),
       as: card.kind === 'monster' ? 'monster' : 'folk', fade: card.hidden ? 0.5 : ghost(id), tint: card.frozen ? [0.62, 0.86, 1.25] : card.tired ? [0.8, 0.8, 0.86] : undefined,
-      up: flies ? (card.tired ? 0.12 : 0.42) : fig.kind === 'float' ? 0.1 : 0, shadow: 0.38,
+      up: flies ? (card.tired ? 0.12 : 0.42) : fig.kind === 'float' ? 0.1 : 0, shadow: 0.38, weight: flies ? 0.1 : heft((card.attack ?? 0) + (card.max_health ?? card.health ?? 0), 14),
     });
   };
 
@@ -135,7 +139,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
       const flat = FLAT.has(card.name);
       actors.push({
         id: square.piece, fig, at, yaw: phone ? -90 : 0, how: 'stand', size: size.built, squash: phone ? [1, TALL.has(card.name) ? 0.4 : flat ? 0.95 : size.tall, 1] : undefined,
-        as: 'thing', fade: ghost(square.piece), up: 0, shadow: fig.vox && card.name !== 'Farm Plot' ? fig.vox.w / 32 * 1.25 : 0,
+        as: 'thing', fade: ghost(square.piece), up: 0, shadow: fig.vox && card.name !== 'Farm Plot' ? fig.vox.w / 32 * 1.25 : 0, weight: flat ? 0.15 : heft(card.max_health ?? card.health ?? 0, 10),
       });
       if (LAMPS.has(card.name) && !clock.fog) lamps.push([at[0], at[1] + (card.name === 'Torch' ? 0.95 : 0.8), at[2] + (card.name === 'Torch' ? 0.05 : 0.45), card.name === 'Torch' ? 2.7 : 2.2]);
       if (fig.vox && !flat) {
@@ -148,21 +152,21 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
       const { depth, mined } = lane[who];
       actors.push({
         id: `ground-${who}-${n}`, fig: lodeFig(n, Math.min(3, depth), who === 'you' ? 0 : 1), at: places.node(who, n), yaw: phone ? -90 : 0, how: 'stand', size: size.node,
-        tint: mined ? [0.6, 0.6, 0.68] : undefined, as: 'thing', up: 0, shadow: phone ? 0.3 : 0.5,
+        tint: mined ? [0.6, 0.6, 0.68] : undefined, as: 'thing', up: 0, shadow: phone ? 0.3 : 0.5, weight: 0.4,
       });
     });
     const out = board.lanes.findIndex((lane) => lane.name === side.stands);
     const mines = out >= 0 && board.lanes[out][who].mined;
     actors.push({
       id: side.id, fig: hero(decks[who], wornBy(board, who), who === 'foe'), at: (out < 0 ? null : rowOf(board, places, who, out).player) ?? places.home(who), yaw: places.yaw(who) * (who === 'you' && !phone ? 0.8 : 1),
-      how: out < 0 ? 'stand' : mines ? 'work' : 'guard', size: size.you, as: 'folk', up: 0, shadow: 0.46,
+      how: out < 0 ? 'stand' : mines ? 'work' : 'guard', size: size.you, as: 'folk', up: 0, shadow: 0.46, weight: 0.45,
     });
   });
 
   light.lanes.forEach((lane, n) => {
     if (!lane.torch || clock.fog) return;
     const at = places.torch(n);
-    actors.push({ id: `torch${n}`, fig: thing('Lamp'), at, yaw: phone ? -90 : 0, how: 'stand', size: phone ? 0.85 : 1, as: 'thing', fade: board.lanes[n].torch ? undefined : 0.55, up: 0, shadow: 0.2 });
+    actors.push({ id: `torch${n}`, fig: thing('Lamp'), at, yaw: phone ? -90 : 0, how: 'stand', size: phone ? 0.85 : 1, as: 'thing', fade: board.lanes[n].torch ? undefined : 0.55, up: 0, shadow: 0.2, weight: 0.1 });
     lamps.push(phone ? [at[0], at[1] + 0.9, at[2] + 0.2, 3.1] : [at[0] + 0.2, at[1] + 1, at[2] + 0.02, 3.1]);
   });
   // a light in the hand: what the move would light and nothing standing there says so yet
