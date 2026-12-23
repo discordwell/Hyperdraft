@@ -10,7 +10,7 @@ import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
 import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SPILLS, STONE_FROM, STOPPED, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
-import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, ontoOf, planOf, rowOf, runOf, lowOf, spotsOf, toldOf, yardOf, type BossKey } from "../plan.ts";
+import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, planOf, rowOf, lowOf, spotsOf, toldOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, LIGHT, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -26,7 +26,7 @@ import { Mason } from "./mason.ts";
 import { poseAt } from "./motions.ts";
 import { bossComes, endMusic } from "./quiet.ts";
 import { Tor } from "./tor.ts";
-import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
+import { fallingAt, lastPieces, overAt, type Her, type Last } from "./last.ts";
 import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, underfoot, SHADE, type Cracked } from "./paint.ts";
 import { pointed } from "./pointed.ts";
 import { TRICKLE_GOES, clods, coldBreath, trickle, type Trickle, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
@@ -348,8 +348,8 @@ export class FightStage {
       if (b.beat === "own" && b.move === ROUNDS) this.turnRing(b.who, t+RING.after);
       if (b.beat === "own" && (b.move === GOES_UNDER || b.move === COMES_UP)) this.digs(b.who, b.move === COMES_UP, t, dur);
       if (b.beat === "own" && b.move === COLD_TO && b.n !== undefined) this.breathe(b.who, b.n, t, dur);
-      const run = runOf(b);
-      if (b.beat === "own" && run !== null) this.falls(b.who, b.move, run, t, b.n === undefined ? t+dur : t+dur+RETURN_MS+b.n, b.n === undefined, ontoOf(b));
+      const act = lastOf(b);
+      if (act !== null) this.falls(act.who, act.move, t, act.n === undefined ? t+dur : t+dur+RETURN_MS+act.n, act.n === undefined, act.onto ?? null);
       const his = b.beat === "own" ? director.rigs.get(b.who) : undefined;
       if (b.beat === "own" && his !== undefined && this.boss.is(b.who)) this.boss.does({ move: b.move, lands: landsOf(b.who), t, dur, from: his.slot.final()-his.height*.42, to: hero?.slot.final() ?? 0, spots: spotsOf(this.scene), n: b.n });
       if (b.beat === "own" && b.move === KING_COMES) this.entrance = { who: b.who, t, ms: dur };
@@ -596,10 +596,10 @@ export class FightStage {
   }
 
   /** `who` is felled, by the blow that lands at `t` or, `down`, by then, and what it does as it falls lands at `lands`, on Wren or on the foe `onto`. One that lies there for a Mender only falls. */
-  private falls(who: string, move: string, run: readonly number[], t: number, lands: number, down: boolean, onto: string | null) {
-    const { director } = this.driver, under = onto === null ? undefined : director.rigs.get(onto), rig = director.rigs.get(who), spots = spotsOf(this.scene), begun = this.lasts.get(who);
+  private falls(who: string, move: string, t: number, lands: number, down: boolean, onto: string | null) {
+    const { director } = this.driver, under = onto === null ? undefined : director.rigs.get(onto), rig = director.rigs.get(who), begun = this.lasts.get(who);
     if (begun !== undefined) this.lasts.set(who, { ...begun, lands });
-    else if (rig !== undefined && rig.looks.defeat !== "stays") this.lasts.set(who, { move, art: rig.art, height: rig.height, x: rig.slot.at(t)+this.foes.off(rig.who, t).x, y: rig.feetY, t0: down ? t : t+STRUCK, lands, run: run.flatMap(n => spots[n] ?? []), ...(under === undefined ? {} : { onto: this.breast(under, t) }) });
+    else if (rig !== undefined && rig.looks.defeat !== "stays") this.lasts.set(who, { move, art: rig.art, height: rig.height, x: rig.slot.at(t)+this.foes.off(rig.who, t).x, y: rig.feetY, t0: down ? t : t+STRUCK, lands, ...(under === undefined ? {} : { onto: this.breast(under, t) }) });
     if (down && rig !== undefined) director.defeat(rig.who, "fall", t);
   }
   /** A foe that another comes down on, as tall as it is and on what it stands on. */
@@ -813,9 +813,7 @@ export class FightStage {
           continue;
         }
         const her = l.onto ?? wren, f = fallingAt(l, her, now);
-        this.blow(stamp, f.art, { height: l.height, under: f.under }, f.empty ? "empty" : "idle", f.body, f.x, f.y, unit, now < l.lands ? 0 : -2, f.alpha, l.y);
-        const eel = swimmingAt(view, l, her, now);
-        if (eel !== null) this.blow(stamp, eel.art, { height: l.height, under: eel.under }, "idle", eel.body, eel.x, eel.y, unit, 0, 1, eel.y);
+        this.blow(stamp, f.art, { height: l.height, under: 0 }, f.empty ? "empty" : "idle", f.body, f.x, f.y, unit, now < l.lands ? 0 : -2, f.alpha, l.y);
         lastPieces(view, l, her);
       }
     }

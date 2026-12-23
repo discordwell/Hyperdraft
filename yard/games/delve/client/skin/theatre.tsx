@@ -430,7 +430,7 @@ export function Theatre(props: StageProps) {
         return [parts];
       });
       // One that is felled takes its plate and marks with it (2026-12-22: "never stand over an empty place"): the page has
-      // them until its last act is told, and its body is up its thread or in the water by then.
+      // them until its last act is told, and its body is gone by then.
       for (const [who, gone] of stage.leaving()) {
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
         if (parts === null) continue;

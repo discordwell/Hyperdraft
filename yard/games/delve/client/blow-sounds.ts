@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -145,9 +145,7 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [GNAWS]: (ms) => [ask("status.ravenous", { after: Math.max(0, ms - 360) })],
   [FREEZES]: () => [ask("wind.breath")],
   [ROUNDS]: () => [ask("move.drag", { gain: -5, rate: 0.85 })],
-  [LETS_GO]: (ms) => begun(ms, "swing.throw", 0.8),
   [HURLS]: (ms) => begun(ms, "swing.throw", 0.9),
-  [RUNS_BACK]: (ms) => begun(ms, "swing.throw", 0.7),
   [TOPPLES]: (ms) => begun(ms, "wind.stone", 0.8),
   [STONE_FROM]: () => [ask("swing.throw", { rate: 1.25, gain: -5 })],
   [CRACKS_ON]: (ms) => [ask("body.stone", { after: Math.max(0, ms - 40), rate: 0.85 })],

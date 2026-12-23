@@ -33,7 +33,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -111,13 +111,10 @@ const HOLD = {
   cracksOn: 420,
   /** A foe's Cracks gape, and their number is out, so long before its health falls and it winds up (2026-12-23). */
   gape: 170,
-  /** A foe's last act, from its fall to its blow (2026-12-22): a Crawler up its thread and down on Wren, a Watch's spear, and a Lake Eel into the water and to her, with so much for each block it runs over. It has begun under the blow that felled it. */
-  letsGo: 270,
+  /** A foe's last act, from its fall to its blow (2026-12-22): a Watch's spear. It has begun under the blow that felled it. */
   hurls: 270,
   /** A Hall Miner has gone over onto the King (2026-12-22). */
   topples: 270,
-  runsBack: 300,
-  runsOver: 70,
   /** A boss strikes from where he stands (The King out of the dark, or down on the whole course; and the Great Tor's Hail; 2026-12-22): no longer than his way to her and back would take. */
   bossStays: 540,
   hails: 420,
@@ -721,14 +718,13 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "lowers", "digs", "loosens", "frost", "gnaws", "bursts"]);
 
 /** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and what one does as it falls. */
-const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "drops" || s.kind === "runs" || s.kind === "topples";
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "topples";
 
 /** A felled foe's last act (2026-12-22): from the blow that fells it to its own is one move, which its fall's beat is a part of. */
 function lastBeat(sign: FoeSign): LastBeat {
-  const who = foeFigure(sign.foe), run = sign.kind === "runs" && "block" in sign.on ? Array.from({ length: (sign.on.to ?? sign.on.block) - sign.on.block + 1 }, (_, i) => (sign.on as { readonly block: number }).block + i).reverse() : [];
-  if (sign.kind === "topples" && "foe" in sign.on) return { beat: "own", move: TOPPLES, who, ms: HOLD.topples, run, onto: foeFigure(sign.on.foe) };
-  const [move, ms] = sign.kind === "drops" ? [LETS_GO, HOLD.letsGo] : sign.kind === "runs" ? [RUNS_BACK, HOLD.runsBack + run.length * HOLD.runsOver] : [HURLS, HOLD.hurls];
-  return { beat: "own", move, who, ms, run };
+  const who = foeFigure(sign.foe);
+  if (sign.kind === "topples" && "foe" in sign.on) return { beat: "own", move: TOPPLES, who, ms: HOLD.topples, last: true, onto: foeFigure(sign.on.foe) };
+  return { beat: "own", move: HURLS, who, ms: HOLD.hurls, last: true };
 }
 /** What comes of the fall of `foe` where the blow at `i` of `list` fells it, or null where it does not. */
 function felledBy(list: Log<DelveEvent>, i: number, foe: number): readonly DelveEvent[] | null {

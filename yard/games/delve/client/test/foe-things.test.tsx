@@ -11,13 +11,13 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { CHIPS_H, FoeThings, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { asShown, foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
-import { BELOW, runOf } from "../plan.ts";
+import { BELOW, lastOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
@@ -319,17 +319,13 @@ describe("what a foe holds or does on the stage", () => {
 
   // The coordinator, 2026-12-22: "They happen as the foe falls, so the fall and the act must be one movement, and the player
   // must see whose blow it was." It faded where it stood, and she was struck by nobody a second after.
-  it.each([
-    ["crawler", LETS_GO, [null, null, null, "pick"], []],
-    ["eel", RUNS_BACK, [null, "brace", "brace", "pick"], [3, 2, 1]],
-    ["watch", HURLS, ["pick", null, null, null, "brace"], []],
-  ] as const)("begins the last act of a %s under the blow that fells it, and lands it on her in one movement", (key, move, row, run) => {
-    const f = foeFight([{ key, hp: 2 }, { key: "stone" }], row, { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
+  it("begins the last act of a Stair Watch under the blow that fells him, and lands it on her in one movement", () => {
+    const f = foeFight([{ key: "watch", hp: 2 }, { key: "stone" }], ["pick", null, null, null, "brace"], { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
     const { laid } = flights({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
-    const at = (is: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.filter((c) => c.beats.some(is)), acts = at((b) => b.beat === "own" && b.who === who && b.move === move);
+    const at = (is: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.filter((c) => c.beats.some(is)), acts = at((b) => b.beat === "own" && b.who === who && b.move === HURLS);
     const [felled] = at((b) => b.beat === "hit" && b.who === who), [struck] = at((b) => b.beat === "hit" && b.who === HERO_OUT);
     expect(acts[0]).toBe(felled);
-    expect(acts.map((c) => c.beats.flatMap((b) => (runOf(b) === null ? [] : [runOf(b)])))).toEqual([[run], [run]]);
+    expect(acts.map((c) => c.beats.filter((b) => lastOf(b) !== null).length)).toEqual([1, 1]);
     // Its fall is that act: no other is played, and it ends on the blow.
     expect(at((b) => b.beat === "defeat" && b.who === who)).toEqual([]);
     expect(struck!.at).toBe(acts[1]!.at + acts[1]!.dur);

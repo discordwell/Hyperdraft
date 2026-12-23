@@ -203,8 +203,6 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
   lies: { as: "ground", glyph: "boulder", title: "A stone", rank: 26 },
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
-  runs: { as: "range", glyph: "bolt", title: "Last shock", rank: 56, blow: true },
-  drops: { as: "tag", glyph: "crawler", title: "Drops as it falls", rank: 57, blow: true },
   // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
   opens: { as: "tag", glyph: "seam", title: "Its ore is yours", rank: 42, good: true, blow: true },
   crumbles: { as: "tag", glyph: "seam", title: "Its ore is lost", rank: 43 },
@@ -320,11 +318,9 @@ export function tagWidth(sign: Sign, phone: boolean, k: number): number {
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
 const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
-/** An Eel's shock along the row: its move's, or the last as it falls. */
-const isShock = (s: Sign): boolean => s.kind === "stretch" || s.kind === "runs";
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
-  const ns = lookOf(sign).blow === true ? on.flatMap((s) => ((s.kind === sign.kind || (isShock(s) && isShock(sign))) && s.n !== undefined ? [s.n] : [])) : [];
+  const ns = lookOf(sign).blow === true ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined ? [s.n] : [])) : [];
   if (ns.length < 2) return undefined;
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }
@@ -567,7 +563,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   const k = phone ? 1 : Math.min(1, course.cell / 152);
   // Two Lake Eels run the same stretch: one line, with the number of each.
   const runs = new Map<string, readonly Sign[]>();
-  for (const s of on.range) if (isShock(s)) runs.set(String(spanOf(s)), [...(runs.get(String(spanOf(s))) ?? []), s]);
+  for (const s of on.range) if (s.kind === "stretch") runs.set(String(spanOf(s)), [...(runs.get(String(spanOf(s))) ?? []), s]);
   const under = new Map<number, Bearer>();
   for (const b of props.bearers) for (let i = 0; i < b.width; i++) under.set(b.at + i, b);
   const tags: { readonly key: string; readonly sign: Sign; readonly n?: string | undefined; readonly r: Rect }[] = [];

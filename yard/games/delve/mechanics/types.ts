@@ -676,8 +676,8 @@ export type FoeSign = {
     | "heaves" | "holds"
     /** He sets his staff on a block, for his next move. */
     | "sets"
-    /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
-    | "drops" | "runs" | "topples"
+    /** As he falls he goes over onto the foe behind him. */
+    | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */

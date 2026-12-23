@@ -36,10 +36,9 @@ export type Plan = {
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
 export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in b ? (b as ActBeat).plan : null);
 
-/** A foe's last act: the beat its fall is played on, till its blow lands, with the blocks it runs over, from the card that felled it back to Wren. */
-export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly run: readonly number[]; /** The foe it comes down on, where it is not Wren. */ readonly onto?: string };
-export const ontoOf = (b: Beat): string | null => (runOf(b) === null ? null : ((b as LastBeat).onto ?? null));
-export const runOf = (b: Beat): readonly number[] | null => (b.beat === "own" && "run" in b ? (b as LastBeat).run : null);
+/** A foe's last act: the beat its fall is played on, till its blow lands. */
+export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly last: true; /** The foe it comes down on, where it is not Wren. */ readonly onto?: string };
+export const lastOf = (b: Beat): LastBeat | null => (b.beat === "own" && "last" in b ? (b as LastBeat) : null);
 
 /** Whose fight it is where a boss stands, by his content id less the pack's own part. */
 export type BossKey = "tor" | "maren" | "stowe";
