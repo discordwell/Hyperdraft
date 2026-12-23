@@ -98,9 +98,10 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
         const on = (block: number) => ({ thing: "crawler", layer: "front", block, from: "hangs", x: .66, y: 0, cell: CRAWLER, over: true }) as const;
         return [{ key, ...on(at) }, ...(has(f.next) && f.next !== at ? [{ key: `${key}-next`, ...on(f.next), faint: true } as const] : [])];
       }
-      // The crack it comes up through, gone once it is up: the stone it leaves lies there.
+      // The crack it comes up through, gone once it is up: the stone it leaves lies there. In what stands there it is under
+      // its numbers. Regression (a stranger's round, 2026-12-23): it lay over the wall's health.
       case "delver":
-        return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", from: "face", x: .5, y: .12, ...(cracks === undefined ? {} : { opens: true }) }];
+        return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", x: .5, ...(course.blocks[at]!.stands !== null && !covered.has(at) ? { from: "hangs", y: 0 } : { from: "face", y: .12 }), ...(cracks === undefined ? {} : { opens: true }) }];
       // It is out of the block once it has struck. Under a wall it comes out of the hole at the wall's foot, on her side of it.
       case "household": {
         const out = done(f.uid, "pick");

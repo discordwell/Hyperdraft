@@ -245,7 +245,12 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
    * whatever the row (T5 r3, the spikes' acts in order).
    */
   const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts: StrikeOpts = {}): void => {
-    const how = foes.length > 1 ? { ...opts, sweeps: true } : opts;
+    const how = foes.length > 1 ? { ...opts, sweeps: true } : opts, b = opts.block ?? -1;
+    // Nobody is in reach of it, for the foes left are under the ground: stopped as any other hit, and the page strikes it through.
+    if (foes.length === 0 && r.noHits !== true && lineFrom("front", b, b < 0 ? b : b + (slots[b]?.width ?? 1) - 1).length === 0) {
+      const under = port.foes()[0], own = under === undefined ? 0 : amount(under);
+      if (own > 0) port.stopped?.(card, under!, own + lifted(card, under!, opts));
+    }
     for (const f of foes) {
       strikeOne(card, f, amount, how);
       if (port.over()) return;

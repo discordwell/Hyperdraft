@@ -92,8 +92,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A foe just in (core rule 54): come in, and waiting out the foes' turn: an arrow to a slab with a pause on it (T7 r6
   // fixer, 2026-12-09, looker-rules 2).
   waits: { svg: line("M1.8 12H9.6M6.4 8.4L10 12L6.4 15.6", 2.2) + block(12, 3.6, 10.8, 16.8, INK.paperDim) + flat(14.9, 8.4, 1.8, 7.2, INK.text) + flat(18.1, 8.4, 1.8, 7.2, INK.text), title: "Just in" },
-  // The dark: a block with a shut eye.
-  unread: { svg: block(1.8, 2.4, 20.4, 19.2, INK.unread) + line("M5.4 11.4C8.4 15.6 15.6 15.6 18.6 11.4", 2, INK.paperDim) + line("M7.2 14.4L6 16.8M12 15.6V18M16.8 14.4L18 16.8", 1.6, INK.paperDim), title: "Hidden" },
+  // What can't be seen: a "?" on a block of the dark (as asked, 2026-12-23, in place of a shut eye).
+  unread: { svg: block(1.8, 2.4, 20.4, 19.2, INK.unread) + keyed("M8.4 8.6C8.4 5 15.6 5 15.6 8.6C15.6 11.6 12 11.4 12 14.4", INK.paper) + flat(10.7, 16.8, 2.6, 2.6, INK.paper), title: "Hidden" },
 
   // ---- the chassis's four statuses: Undermined and Blinded are the pool's (core's exposed and shaken), and Cracks the
   // pool's own (A3 r1, the integrator, 2026-12-12: a foe's chip wears its status id; P-quarry's join) ----

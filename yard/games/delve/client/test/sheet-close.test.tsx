@@ -29,7 +29,7 @@ function page() {
 /** The card's words a hold opened beside its sheet, pinned, as a finger's are. */
 function heldWords(tips: Tips): void {
   const el = { isConnected: true } as HTMLElement;
-  const words: TipWords = { title: "Raise a Course", line: "Buy it for 75 gold." };
+  const words: TipWords = { title: "Build Higher", line: "Buy it for 75 gold." };
   tips.show(tips.id(), words, el, true);
 }
 

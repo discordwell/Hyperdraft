@@ -7,6 +7,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { buttons } from "../../content/economy.ts";
 import { bedOf } from "../../mechanics/road.ts";
 import { boatOn } from "../shore.tsx";
+import { Plank, Posts } from "../plank.tsx";
 import { HIGH, Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle } from "./skin/look.ts";
 
@@ -42,19 +43,24 @@ export function Cove(props: { readonly box: DesignBox; readonly act: number; rea
   return (
     <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={coveShade(props.act)}>
       <style>{roadStyle}</style>
-      <Do at={bed} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
-      <Do at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
-      <Do at={study} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
+      <Do n={3} at={bed} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
+      <Do n={4} at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
+      <Do n={5} at={study} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
     </Place>
   );
 }
 
-function Do(props: { readonly at: At; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string }) {
-  const tip = useTip({ title: props.name, line: `${props.does}.` });
+/** In the last act a board may be nailed to the cliff itself; every other stands in the water. */
+function Do(props: { readonly n: number; readonly at: At; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string }) {
+  const tip = useTip({ title: props.name, line: `${props.does}.` }), cliff = props.at.top === HOLE.y;
   return (
-    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer" moveOn={props.control} style={{ position: "absolute", ...props.at, textAlign: "center", padding: "22px 24px" }}>
+    <>
+    {!cliff && <Posts w={props.at.width} h={HIGH - props.at.top + 40} style={{ left: props.at.left, top: props.at.top - 16 }} />}
+    <ActionButton actionKey={props.actionKey} control={props.control} tip={tip} className="road-answer planked" moveOn={props.control} style={{ position: "absolute", ...props.at, textAlign: "center", padding: "24px 24px 26px" }}>
+      <Plank n={props.n} off={props.actionKey === null} loose={cliff} from={[0.5, 0]} />
       <strong className="display" style={{ display: "block", fontSize: 34, fontWeight: 600 }}>{props.name}</strong>
       <span style={{ display: "block", fontSize: 21, marginTop: 6 }}>{props.does}</span>
     </ActionButton>
+    </>
   );
 }

@@ -25,7 +25,7 @@ import { engine } from "../engine.tsx";
 import { HINTS, digWords, firstFightOf, hintNow, hintsAfter } from "../hints.tsx";
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, HintId, Model, Shape } from "../shape.tsx";
-import { HINT_IDS, KEY } from "../shape.tsx";
+import { KEY } from "../shape.tsx";
 import { GUIDE_CSS, tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 
@@ -97,8 +97,7 @@ describe("the hints' words", () => {
   // A fight at rest shows no block of five words (L74; the shell's gfx/facts.ts `wordsProblems`): the first drawing's
   // "Drag a card from your hand onto a block." failed the frames at 1024 by 768, 1280 by 720 and 1440 by 900.
   it("are each one short plain sentence, under the fight's block of five words, and the dig names the card that digs", () => {
-    for (const id of HINT_IDS) {
-      const w = HINTS[id].words;
+    for (const [id, { words: w }] of Object.entries(HINTS)) {
       expect(w, id).toMatch(/^[A-Z][^.!?]*\.$/);
       expect(w.split(/\s+/).filter((t) => /\p{L}/u.test(t)).length, id).toBeLessThan(5);
     }

@@ -31,7 +31,7 @@ import type { Faced } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD_Y, phoneHandSlots, tabTrack } from "./fight.tsx";
 import { TAP, lineH } from "./rect.tsx";
-import { HAND_SAYS, useSaid } from "./words.tsx";
+import { useSaid } from "./words.tsx";
 
 /** A hand card as the fight draws it. */
 export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; readonly order: number | null; readonly firing: boolean; readonly more?: boolean };
@@ -47,7 +47,7 @@ function firstPx(first: string, room: number, high: number): number {
 
 /** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */
 function Tab(props: { readonly onHeld: () => void; readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly first: number; readonly pad: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
-  const tip = useSaid(props.item.faced.said, { acts: true }, HAND_SAYS);
+  const tip = useSaid(props.item.faced.said, { acts: true });
   const { item, r } = props;
   const moves = useMoves();
   // What it does first, under its name; on a small phone's full hand the names have its room (fight.tsx `phoneHandSlots`).
@@ -258,7 +258,7 @@ export function PhonePiles(props: { readonly r: Rect; readonly draw: number | nu
   const rows: Listed[] = [
     { glyph: "draw", title: "Draw pile", n: props.draw, line: "Cards still to draw. When it runs out, the discard pile is shuffled in.", ...(props.draw !== null && props.draw > 0 ? { go: { control: CONTROL.draw, label: "See them", run: props.openDraw } } : {}) },
     { glyph: "discard", title: "Discard pile", n: props.discard, line: "Cards the Work activated, and the rest of the hand at the end of the turn.", ...(props.discard !== null && props.discard > 0 ? { go: { control: CONTROL.discard, label: "See them", run: props.openDiscard } } : {}) },
-    { glyph: "exhausted", title: "Out of the fight", n: props.exhausted, line: "Cards that stand on the course, and cards used up, until the fight ends." },
+    { glyph: "exhausted", title: "Out of the fight", n: props.exhausted, line: "Cards that stand on the blocks, and cards used up, until the fight ends." },
   ];
   const words: TipWords = { title: "Your piles", line: "", extra: { key: `piles-${props.draw}-${props.discard}-${props.exhausted}`, node: <ListedRows rows={rows} /> } };
   const tip = useTip(words, { acts: false });

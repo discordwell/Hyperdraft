@@ -154,7 +154,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   "whale-fall": "Down They Go. All that you sank join again, and Wreckfish and Kitefin Shark do their work a second time.",
   "old-seep-worm": "Time, and dear Heat cards such as Hot Plume. It gives 2 mana the first turn it can Act, then 4, then 6.",
   "pearl-octopus": "Ventworm and Bone Worm, whose work is then done twice a turn, and Marine Snow in one of Maren's arms.",
-  "black-smoker": "A full fall, and Hot Plume or Kettle to burn all of it. Eight food are 52 damage with it, and 24 without.",
+  "black-smoker": "Hot Plume and a full fall. Eight food are 52 damage with it, and 24 without.",
   "elephant-seal": "Gobble, the turn you cast it. From 5 food it gives 5 mana, that turn and every turn after.",
   quake: "The last turn of a fight. With six sources it is 18 damage, and you will not miss them.",
   "night-rise": "Followers with something to do as they join. Wreckfish joins, rises and joins again in one turn, drops its food twice, and still strikes.",

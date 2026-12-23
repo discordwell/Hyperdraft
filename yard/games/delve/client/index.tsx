@@ -82,13 +82,13 @@ export const words: GameWords = {
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
     // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
-    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
+    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the blocks. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore
     // while the seam holds any, and with none left the card does what it does (work.ts `faceOf`: no face on a seam dug
     // out). Said here, the rule every digger follows, since Keld's Heirloom's face has no words to spare.
-    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. With the seam dug out it does what its other words say, so a card that activates twice never wastes one. Digging makes noise.`,
+    seam: `The vein of ore in the last block. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. With the seam dug out it does what its other words say, so a card that activates twice never wastes one. Digging makes noise.`,
     ore: "Spend ore at the forge between fights to upgrade cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
     noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it activates, or when it says so. Each 3 noise stirs what sleeps in the rock by the seam, or wakes it.",

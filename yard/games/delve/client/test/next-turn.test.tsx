@@ -168,8 +168,7 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     const hidden = (o?.screen as EncounterView).enemies.filter((e) => e.intentHidden === true && !e.justIn).length;
     expect(hidden, "the first fight has a foe in the dark").toBeGreaterThan(0);
     const page = render(s);
-    expect(page).toContain(`data-after-most="${HERO}"`);
-    expect(page).toContain(`data-after-dark="${HERO}"`);
+    expect(page).toMatch(new RegExp(`data-after-dark="${HERO}"[^>]*>\\?<`));
     expect(page).toContain(`aria-label="${NEXT_TITLE}: at most `);
     expect(page).toContain(html(darkWords(hidden)));
     const h = { hp: 60, block: 0, snapped: 0, struck: 8, hits: 8, next: 52, kept: 0 };

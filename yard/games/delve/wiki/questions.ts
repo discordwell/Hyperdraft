@@ -51,7 +51,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "how-many-lights",
       q: "How many lights do I have?",
-      a: "Look at the lamp by Wren's health, Lights lit: it counts every light standing, beside the course too, but not Wren's own lamp. One light already lights every foe, and more help only the cards that count them.",
+      a: "Look at the lamp by Wren's health, Lights lit: it counts every light standing, beside the blocks too, but not Wren's own lamp. One light already lights every foe, and more help only the cards that count them.",
       also: [
         "How many lights are lit?",
         "How many lights do I have going?",
@@ -61,7 +61,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Is one light enough?",
         "Does a second light do anything?",
         "Does Wren's lamp count as a light?",
-        "Does a light beside the course still count?",
+        "Does a light beside the blocks still count?",
       ],
     },
     {
@@ -220,8 +220,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Can I lay a card over a Cairn?",
         "Can I replace a wall with another card?",
         "How long does a card stay on its block?",
-        "Does a card on the course ever go away?",
-        "Can I take a card back off the course?",
+        "Does a card on a block ever go away?",
+        "Can I take a card back off a block?",
       ],
     },
   ],

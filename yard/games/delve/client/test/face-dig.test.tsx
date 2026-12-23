@@ -121,7 +121,7 @@ describe("the face's dig is the fight's dig (LN446, LN457)", () => {
       const want = took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length };
       if (JSON.stringify(said) !== JSON.stringify(want)) wrong.push(`${where}: the face says ${JSON.stringify(said)}, the fight digs ${JSON.stringify(fires)}`);
       // Its words name no share of a seam smaller than the dig (Dowsing adds ore in the Work).
-      const share = said === null ? null : /digs (\d+) of its (\d+)/.exec(digWords(o.turn!.course, said));
+      const share = said === null ? null : /digs (\d+) of the seam's (\d+)/.exec(digWords(o.turn!.course, said));
       if (share !== null && Number(share[1]) > Number(share[2])) wrong.push(`${where}: the face's words say it digs ${share[1]} of its ${share[2]}`);
       // The face says the card is too soft only where it digs nothing, and says why whenever a seam with ore was too
       // hard for it: no lead took the ore first, and it is a card that digs (Keld's Stamp's Picks dig none).

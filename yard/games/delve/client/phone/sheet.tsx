@@ -17,7 +17,6 @@ import { tierName } from "../../mechanics/course/words.ts";
 import { markedNew } from "../listed.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { Faced } from "../table.tsx";
-import { withoutPeek } from "../table.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, noteHolds, phoneCardSheet, sheetHolds } from "./fight.tsx";
 import { RULES_LEAST, TAP, TEXT_LEAST } from "./rect.tsx";
 
@@ -86,7 +85,7 @@ export function PhoneSheet(props: SheetProps) {
   const s = phoneCardSheet(props.room);
   const shown = up && props.raised !== null ? props.raised : props.faced;
   const tier = up && props.raised !== null ? props.raised.tier : props.tier;
-  const line = withoutPeek(shown.said.line);
+  const { line } = shown.said;
   const px = sheetHolds(s.words, name, line) ?? SHEET_RULES_PX - 1;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (

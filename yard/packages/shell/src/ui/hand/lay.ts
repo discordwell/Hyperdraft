@@ -26,6 +26,8 @@ export type HandLay = {
   /** The narrowest card that is drawn whole: the narrowest every card of the game reads at with its words at 14 px. */
   readonly whole: number;
   readonly gap?: number;
+  /** The widest a card is drawn where the next one covers a part of it, `w` where absent: narrower, and more of each is left in sight (asked by a game's lead, 2026-12-23, whose cards are far wider whole). */
+  readonly covered?: number;
   /** How wide a raised card is, `RAISED.w` where absent. 0 where it is shown over the row and nobody goes aside (a phone). */
   readonly raised?: number;
 };
@@ -53,7 +55,7 @@ export function layHand(n: number, room: number, lay: HandLay): readonly HandSpo
   // The last card is whole and the raised one is, and each of the others keeps its strip beside them.
   const strips = raised === 0 ? n - 1 : Math.max(1, n - 2);
   const free = room - raised;
-  const w = Math.max(NARROW_LEAST, Math.min(lay.w, free - strips * SIGHT));
+  const w = Math.max(NARROW_LEAST, Math.min(lay.covered ?? lay.w, free - strips * SIGHT));
   const step = Math.floor((free - w) / strips);
   // Too many even for that: their names come first, and they give a little of themselves while one of them is raised.
   return row(w, Math.max(1, Math.min(w, step), Math.min(SIGHT, Math.floor((room - w) / (n - 1)))), true);

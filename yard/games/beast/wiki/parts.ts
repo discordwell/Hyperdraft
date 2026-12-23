@@ -96,7 +96,7 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, run
         ? `You play one hand, and the room is over. Everything here is asleep, and ${numberWord(bars)} bars already stand in your cage.`
         : `You play one hand, and the room is over. ${cap(and(names.slice(0, inside)))} are in your cage already, with ${bars === 0 ? "just the bars that hold them" : `the bars that hold them and ${numberWord(bars)} more`}. ${cap(and(names.slice(inside)))} are asleep outside.`,
       ...(dreams === 0 ? [] : [`${cap(names[inside]!)} is having a bad dream, with ${dreams} Fright on it already.`]),
-      ...(still.length === 0 ? [] : [`${cap(and(still.map((id) => thingSaid(game, id))))}: in here only ${still.length === 1 ? "its nerve and its push" : "their nerve and their push"} count, and nothing else ${still.length === 1 ? "its own page says" : "their own pages say"}.`]),
+      ...(still.length === 0 ? [] : [`${cap(and(still.map((id) => thingSaid(game, id))))}: in here only ${still.length === 1 ? "its Fright and its push" : "their Fright and their push"} count, and nothing else ${still.length === 1 ? "its own page says" : "their own pages say"}.`]),
       "A card of yours that frightens a thing wakes it, and noise doesn't.",
       `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(outside.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
       ...(byPush ? ["Everything in your cage pushes, and your noise makes it push harder. Here that is what wins the prizes, so long as your bars hold."] : inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight."]),
@@ -114,7 +114,7 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, run
  */
 export function letIn(game: Game): string {
   const waited = Object.values(game.content.cases).map((c) => caseDataOf(game, c.id)).find((d) => d.queue === true)?.waited ?? 0;
-  const left = waited === 0 ? "" : `, each with ${share(100 * (100 - waited))} of its nerve left`;
+  const left = waited === 0 ? "" : `, each ${share(100 * (100 - waited))} short of breaking`;
   return `Those that went ahead wait there in line, and are let in one at a time${left}, until the last boss is out of the fight.`;
 }
 
@@ -143,7 +143,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
     const last = (data.calls ?? []).map((id) => aName(enemyOf(game, id)?.name ?? id));
     room.push(
       `Every Hard fight you went past this run, in any act, sends its first thing here. It comes at its own act's size. ${letIn(game)}`,
-      ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, with all of their nerve.`]),
+      ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, and nothing has frightened them yet.`]),
     );
   }
   if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits.`);
@@ -295,7 +295,7 @@ export function runParts(game: Game): OwnPart[] {
       // Rounded up as core/run/difficulty.ts does (mulBpsCeil): 29 nerve is 32 on Hard. W1 r1, looker-rules. W1 r2,
       // looker-rules F9: by the thing's own role, so a moth beside a Hard fight's thing or a boss keeps its nerve.
       lines: [
-        `On Hard, a thing whose role is Hard fight or Boss has ${pct(eco.hard.eliteBossHp)} of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.`,
+        `On Hard, a thing whose role is Hard fight or Boss takes ${pct(eco.hard.eliteBossHp)} of the Fright to break it, rounded up. Every other thing breaks where it always does, in a Hard fight or a boss's fight too.`,
         ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which the Shop never takes out.`]),
         `Between the acts you heal ${pct(eco.bossHealMissing.hard)} of the health you are missing, not ${pct(eco.bossHealMissing.regular)}.`,
         ...hardMore,
