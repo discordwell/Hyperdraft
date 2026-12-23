@@ -13,10 +13,11 @@ import { REST, wren } from "./wren.ts";
 
 const W = 240, H = 150, U = 24, MOON = { x: 88, y: 121 } as const;
 /** What gives light of its own, and the sky: no night falls on it. */
-const BRIGHT = new Set([GROUND.fell.sky, ...[I.lamp, I.moon, I.mist, I.litEye].flatMap(ink => ramp(ink).slice(8))]);
+const BRIGHT = new Set([I.lamp, I.moon, I.mist, I.litEye].flatMap(ink => ramp(ink).slice(8)));
 const SHINES = new Set([I.lamp, I.litEye]);
 /** How many steps darker than on the stage a figure is where no lamp reaches it. */
 const NIGHT = -5;
+const DARK = tone(I.deep, -9);
 
 /** Stands `m` with its middle over a place on the floor, `k` times its size, so that the lamps light it as they do the floor. `right`: it looks to the right. */
 function stand(r: Raster, m: Model, at: { readonly x: number; readonly z: number }, k: number, right: boolean, light: number) {
@@ -47,6 +48,7 @@ function meadow(lit: boolean): Raster {
     r.lamp(her.x+20, 58, her.z-24, 62, 10);
     for (const [u, reach, most] of [[76,26,6],[96,32,7],[118,34,8],[146,38,9]] as const) { const at = groundAt(r, u, 42, 1); r.lamp(at.x, 8, at.z, reach, most); }
     r.lamp(wolf.x-18, 28, wolf.z-14, 46, 9);
+    r.lamp(miner.x-22, 40, miner.z-14, 34, 6);
   }
   for (let i = -16; i <= 16; i++) for (let j = -14; j <= 16; j++) {
     const x = i*12, z = 12*(j+Math.floor(i/2)), seed = noise(i, j, 2);
@@ -66,7 +68,7 @@ function row(r: Raster) {
     const one = new Raster(U+U/2, U+U/2), ore = i === 3 || i === 6, nuggets = ore ? [0,1,2,3,4].map(k => [4+4*k, 6+[2,7,5,10,14][k]!] as const) : [];
     one.box(0, 0, 0, U, U, U, GROUND.fell.course, "rock", ore ? -2 : -4, i);
     const glow = (at: number) => Math.min(...nuggets.map(([x, y]) => Math.hypot(at%one.w-x, one.h-1-Math.floor(at/one.w)-y)));
-    one.pixels.forEach((ink, at) => { if (ink) one.pixels[at] = tinted(tinted(ink, I.deep, .4), I.bluesilver, Math.ceil(4*Math.max(0, .5-glow(at)/22))/8); });
+    one.pixels.forEach((ink, at) => { if (ink) one.pixels[at] = tinted(tinted(ink, DARK, .62), I.bluesilver, Math.ceil(6*Math.max(0, .55-glow(at)/24))/9); });
     for (const [x, y] of nuggets) {
       one.fill(x-3, y-3, 6, 6, I.coal);
       one.fill(x-3, y-1, 6, 4, I.bluesilver);
@@ -84,9 +86,15 @@ export function cover(): Raster {
   const r = meadow(true), dark = meadow(false);
   // Blue where no lamp reaches, a warm gold where one does, and between the two by steps, as its light goes out.
   r.pixels.forEach((ink, i) => {
+    if (ink === GROUND.fell.sky) {
+      // The moon's own light, which goes out by steps, each let into the next.
+      const x = i%W, y = H-1-Math.floor(i/W), far = (Math.hypot(x-MOON.x, y-MOON.y)-18)/26+((x+y)%2 ? .12 : -.12);
+      r.pixels[i] = tinted(tinted(ink, I.moon, [.14,.06,.02][Math.floor(far)] ?? 0), DARK, Math.min(.72, .2+.13*Math.max(0, Math.floor(far))));
+      return;
+    }
     if (BRIGHT.has(ink)) return;
     const lit = Math.min(4, Math.floor((bright(ink)-bright(dark.pixels[i]!))/28));
-    r.pixels[i] = lit < 2 ? tinted(ink, I.deep, .4-.15*lit) : tinted(ink, I.amber, .07*(lit-1));
+    r.pixels[i] = lit < 2 ? tinted(ink, DARK, .62-.25*lit) : tinted(ink, I.amber, .08*(lit-1));
   });
   row(r);
   return r;
