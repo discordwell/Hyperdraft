@@ -140,7 +140,7 @@ type HunterSpec = {
 };
 
 /** The Phantom Jelly's four arms, in the order they come down. */
-const RIBBONS: Turn = [heavy(8), light(5, "beckon"), light(8), heavy(11, "gape")];
+const RIBBONS: Turn = [heavy(8), light(5, "beckon"), light(7), heavy(10, "gape")];
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
@@ -321,9 +321,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(15, "gape"), light(8), light(6)]], grows: 2 },
   // Who is to be big: food for one or two of them, and the rest on guard. A floor of small ones cannot so much as touch it.
   "a3-spider": { name: "Long Legs", health: 100, how: "reach",
-    own: { word: "tall", at: 5, says: "Nobody with less than 5 power can reach it." },
-    turns: [[grow(1)], [light(9), light(6), light(4)], [heavy(14), light(8), light(6)], [light(11), light(9), light(7), light(5)], [heavy(16), light(10), light(8)], [light(12), light(10), light(8), light(6)]],
-    frenzy: [[heavy(14), light(10), light(8), light(6)]], grows: 2 },
+    own: { word: "tall", at: 4, says: "Nobody with less than 4 power can reach it." },
+    turns: [[grow(1)], [light(8), light(6), light(4)], [heavy(13), light(8), light(5)], [light(9), light(8), light(6), light(4)], [heavy(15), light(9), light(7)], [light(10), light(9), light(7), light(5)]],
+    frenzy: [[heavy(13), light(9), light(7), light(5)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
   "a3-brisinga": { name: "Brisinga", health: 80, how: "reach",
     own: { word: "arms", each: 4, most: 9, says: "It strikes once more for each of yours that strikes." },
@@ -338,7 +338,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[heavy(12), light(6), light(5), light(3)], [heavy(16), light(8), light(6), light(4), air]] },
   // Bodies, not size, and which of them for which arm: any will do for the first, the second takes her smallest by itself,
   // the third goes on past a thin one, and the last is the worst and eats what it sinks.
-  "a3-phantom": { name: "Phantom Jelly", health: 120, how: "reach",
+  "a3-phantom": { name: "Phantom Jelly", health: 110, how: "reach",
     own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
     turns: [[grow(1)], RIBBONS.slice(0, 2) as unknown as Turn, RIBBONS.slice(0, 3) as unknown as Turn, RIBBONS, RIBBONS, RIBBONS],
     frenzy: [RIBBONS] },
