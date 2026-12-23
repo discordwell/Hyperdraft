@@ -228,7 +228,7 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits
       Next in: {props.short === true ? next.reduce((n, x) => n + x.n, 0) : who}
       {first > 0 && (
         <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
-          <Glyph name={nextNoHit ? "health" : "hit"} size={props.short === true ? 14 : 18} /> {nextNoHit ? `−${first}` : first}
+          <Glyph name={nextNoHit ? "health" : "hit"} size={props.short === true ? 14 : 18} /> {nextNoHit && props.short !== true ? `−${first}` : first}
         </span>
       )}
     </span>
