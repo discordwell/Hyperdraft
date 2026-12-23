@@ -772,8 +772,8 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   // As loud as it goes, and then the one he is on.
   eleven: {
     kind: "crowd", eye: { from: [0, 0.02, 2.6], to: [0, 0.08, 0], sees: 32 }, middle: [0.5, 0.5], crowd: "away",
-    him: { at: [0.61, 0.5, 0], size: 0.52, stance: { yaw: 0, jaw: 1.2, near: [36, 48, 6], far: [-40, 40, 6] } },
-    things: [{ name: "columns", at: [-0.04, -0.1, 0], size: 0.72 }],
+    him: { at: [0.44, 0.45, 0], size: 0.52, stance: { yaw: 0, jaw: 1.2, near: [36, 48, 6], far: [-40, 40, 6] } },
+    things: [{ name: "columns", at: [-0.14, -0.12, 0], size: 0.66 }],
   },
   // It has his teeth. So has the next one.
   contagious: {
@@ -809,9 +809,9 @@ export const STAGED: Readonly<Record<string, Staged>> = {
   // They have never been so quick about anything: he at one end of it and it at the other.
   help_me_out: {
     kind: "bars", tone: 0, eye: { from: [0, 0, 2.7], to: [0, 0, 0], sees: 26 }, middle: [0.5, 0.5], floor: 0.86,
-    him: { at: [-0.52, -0.05, 0], size: 0.85, turn: [0.9], stance: { stepNear: 0.8, stepFar: -0.6, near: [26, 40, 30], far: [-20, 40, 36], jaw: 0.6 } },
-    things: [{ name: "bar", at: [0.08, 0.3, 0.2], size: 1.1, turn: [0, 0, Math.PI / 2] }],
-    moths: [{ at: [0.6, -0.02, 0.24], tall: 0.62, turn: [0.6] }],
+    him: { at: [-0.4, -0.05, 0], size: 0.85, turn: [0.9], stance: { stepNear: 0.8, stepFar: -0.6, near: [26, 40, 30], far: [-20, 40, 36], jaw: 0.6 } },
+    things: [{ name: "bar", at: [0.04, 0.3, 0.2], size: 0.9, turn: [0, 0, Math.PI / 2] }],
+    moths: [{ at: [0.42, -0.02, 0.24], tall: 0.56, turn: [0.6] }],
   },
   // Nobody can say who is winning.
   cage_match: {
