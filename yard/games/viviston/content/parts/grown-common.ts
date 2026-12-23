@@ -136,17 +136,29 @@ export const thickSkin = part({
 
 const otherHolds = (c: C, a: Hand): readonly Hand[] => c.s.arms.filter((b) => b.id !== a.id && b.on !== null);
 const crates = (c: C): number => c.back().filter((x) => x.kind === "crate").length;
-type Pull = { readonly each: number; readonly same: number; readonly crates: number };
-const pulled = (c: C, a: Hand, n: Pull, on: string | null): number =>
-  otherHolds(c, a).reduce((sum, b) => sum + (on !== null && c.held(b).includes(on) ? n.same : n.each), 0) + (n.crates > 0 ? n.each * Math.floor(crates(c) / n.crates) : 0);
+/** What the other hands give it, and what lies in her bays. */
+const pulled = (c: C, a: Hand, n: { readonly each: number; readonly same: number }, on: string | null): number =>
+  otherHolds(c, a).reduce((sum, b) => sum + (on !== null && c.held(b).includes(on) ? n.same : n.each), 0);
+const laden = (c: C, n: { readonly each: number; readonly crates: number; readonly wreck: number }): number =>
+  n.each * Math.floor(crates(c) / n.crates) + n.wreck * c.s.things.filter((x) => x.kind === "wreck" && x.home !== null).length;
 export const everybodyPull = part({
-  id: "everybodyPull", name: "Shared Tendon", family: "grown", rarity: "common", looks: "rib", grip: 1, places: 1, n: { each: 1, same: 1, crates: 0 },
+  id: "everybodyPull", name: "Shared Tendon", family: "grown", rarity: "common", looks: "rib", grip: 1, places: 1, n: { each: 1, same: 1, crates: 2, wreck: 2 },
   text: "+{each} grip for each other hand that holds something. It still slips when its own grip runs out.",
   job: "the hand that is worth what the others are doing",
   now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: pulled(c, a, n, a.on) }) },
   on: { power: (c, a, n, g, on) => g + pulled(c, a, n, on) },
-  own: { name: "Paired Tendon", n: { same: 3 }, text: "Instead: +{same} grip for each other hand on what this one holds, +{each} for each hand on anything else. It still slips when its own grip runs out." },
-  metal: { name: "Full Harness", n: { crates: 3 }, text: "+{each} grip for every {crates:word} containers in her bays, too." },
+  own: {
+    name: "Paired Tendon", n: { same: 3 }, text: "Instead: +{same} grip for each other hand on what this one holds, +{each} for each hand on anything else. It still slips when its own grip runs out.",
+    // Its own, so that grown both ways it has this and the next.
+    now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: pulled(c, a, n, a.on) + (a.way === "both" ? laden(c, n) : 0) }) },
+    on: { power: (c, a, n, g, on) => g + pulled(c, a, n, on) },
+  },
+  metal: {
+    // As strong as her bays are full (asked for so, 2026-12-23).
+    name: "Full Harness", text: "Instead: +{each} grip for every {crates:word} containers in her bays, and +{wreck} for each wreck there. It still slips when its own grip runs out.",
+    now: { text: "+{sum} now.", n: (c, _a, n) => ({ sum: laden(c, n) }) },
+    on: { power: (c, _a, n, g) => g + laden(c, n) },
+  },
 });
 
 export const raw = part({
@@ -373,23 +385,25 @@ export const mother = part({
 });
 
 export const handMeDown = part({
-  id: "handMeDown", name: "Handover Reflex", family: "grown", rarity: "common", looks: "tongue", grip: 3, places: 1, n: { hands: 1, grows: 0, takes: 0 },
+  id: "handMeDown", name: "Handover Reflex", family: "grown", rarity: "common", looks: "tongue", grip: 3, places: 1, n: { hands: 1, takes: 0 },
   text: "When it takes over what another hand holds, a new hand comes at once, and can act.",
   job: "changes a tired hand for a fresh one",
   on: {
-    passed: (c, a, n, id, from) => {
-      const grows = n.grows * from.grip;
-      const [x, f] = [c.thing(id), c.foe(id)];
-      if (grows > 0) {
-        if (x) c.grow(x, grows, a.id);
-        else if (f) c.hurt(f, grows, a);
-        else if (isWound(id)) c.close(ribOf(id), grows);
-      }
+    passed: (c, a, n, _id, from) => {
       c.grip(a, n.takes * from.grip);
       c.draw(n.hands);
     },
   },
-  own: { name: "Added Weight", grip: 5, n: { grows: 1 }, text: "By the giver's grip a container, wreck or missile it takes so grows, a ship is hurt, and a wound closes." },
+  own: {
+    name: "Quick Relief", grip: 5, text: "So it is when it stows, once a turn.",
+    on: {
+      stowed: (c, a, n) => {
+        if (a.memo["relieved"] === c.s.turn) return;
+        c.memo(a, "relieved", c.s.turn);
+        c.draw(n.hands);
+      },
+    },
+  },
   metal: { name: "Added Grip", grip: 5, n: { takes: 1 }, text: "It adds the giver's grip to its own." },
 });
 

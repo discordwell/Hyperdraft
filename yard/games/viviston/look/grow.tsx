@@ -2,6 +2,7 @@
 // is pulled out, and lies down along her back; or the empty one is pressed back in, and it is none of them (asked for so, 2026-12-23). What can be had is the old page's (`client/pages.tsx`).
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { nextOf } from '../rules/cubicles.ts';
 import type { CardOffer } from '../rules/types.ts';
 import { Does, Grip } from '../client/card.tsx';
 import type { PartFace } from '../client/face.ts';
@@ -15,7 +16,8 @@ import type { AskOf, Props } from '../client/parts.tsx';
 import { Choice, Page, isPhone } from '../client/parts.tsx';
 import { joins } from '../client/pages.tsx';
 import type { Will } from '../client/point.ts';
-import { PARTS, WHY } from '../client/words.ts';
+import { Named } from '../client/picked.tsx';
+import { PARTS, PICKS, WHY } from '../client/words.ts';
 import { pictureOf } from './station.tsx';
 import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
@@ -67,9 +69,9 @@ export function GrowPage(props: Props) {
           return (
             <Over key={id} id={id} at={at} over={tip(c)} down={back} open={can.open} is={is} grips={pulled.grips(id)}>
               {c === null || face === null
-                ? <Choice k="none" className="hf-part" control="none" style={{ height: '100%' }}><Words name={PARTS.none} w={at.all.w} high={0} phone={phone} over={tip(c)} down={back} /></Choice>
+                ? <Choice k="none" className="hf-part" control="none" will={{}} style={{ height: '100%' }}><Words name={<Named>{PARTS.none}</Named>} w={at.all.w} high={0} phone={phone} over={tip(c)} down={back} /></Choice>
                 : <Choice k={`take:${c.id}`} className="hf-part" control="take" can={can} quiet maybe={{ is: 'card', card: c }} will={will} card={c} send={send} style={{ height: '100%' }}>
-                  <Words face={face} name={face.name} w={at.all.w} high={tip(c) - (at.all.y - at.all.h / 2) - line} phone={phone} over={tip(c)} down={back}>
+                  <Words face={face} name={<Named {...PICKS[page.from === 'grow' ? 'grow' : 'take'](face.name)}>{face.name}</Named>} w={at.all.w} high={tip(c) - (at.all.y - at.all.h / 2) - line} phone={phone} over={tip(c)} down={back}>
                     {!can.open && can.why !== null ? <small className="lk-why" data-why={can.why}>{WHY[can.why]}</small> : page.take.overboard && near === id && <small className="lk-why">{full(obs.containers)}</small>}
                   </Words>
                   <GripAt face={face} at={at} grows={fits} phone={phone} />
@@ -78,7 +80,7 @@ export function GrowPage(props: Props) {
           );
         })}
       </div>
-      {!page.take.overboard && <Rack on={near !== null && near !== 'none'} rack={obs.racks.all - obs.racks.parts - 1} box={box} phone={phone}>{TAKES(obs.racks.free - 1)}</Rack>}
+      {!page.take.overboard && <Room on={near !== null && near !== 'none'} cubicle={nextOf(obs.racks.all, obs.racks.parts)} seat={obs.racks.parts} box={box} phone={phone}>{TAKES(obs.racks.free - 1)}</Room>}
     </Page>
   );
 }
@@ -104,8 +106,8 @@ export const ASKS = {
 export const LINE = 15;
 /** So much air is between the bar and the longest words. */
 const UNDER_BAR = 24;
-/** What a rack says that will be taken: there alone it stands, and nowhere over the page (asked for so, 2026-12-23). */
-const TAKES = (left: number): string => `This cubicle, for good. ${left === 1 ? 'One stays' : `${left === 0 ? 'None' : left} ${left === 0 ? 'stays' : 'stay'}`} free.`;
+/** What is said of the cubicle that will be taken: on her alone it stands, and nowhere over the page (asked for so, 2026-12-23). */
+const TAKES = (left: number): ReactNode => <><span>This cubicle, for good. </span><span>{left === 1 ? 'One stays' : left === 0 ? 'None stays' : `${left} stay`} free.</span></>;
 
 /** True so many ms after `on`. */
 export function useLater(on: boolean, ms: number): boolean {
@@ -123,15 +125,14 @@ export function Words({ face, name, w, high, phone, over, down, children }: { re
   const [least, most] = LETTERS[phone ? 'phone' : 'desk'], size = face === undefined ? most : lettersIn(face, w - 6, high, least, most, true, 1.4) || least;
   return <span className="hf-hold-told" style={{ fontSize: size, bottom: down - over }}><b>{name}</b>{face !== undefined && face.way !== null && <i>{face.way}</i>}{face !== undefined && <span><Does face={face} /></span>}{children}</span>;
 }
-/** A line under the rack of hers that will be used, and that bay is lit. */
-export function Rack({ on, rack, box, phone, children }: { readonly on: boolean; readonly rack: number; readonly box: Props['box']; readonly phone: boolean; readonly children: ReactNode }) {
+/** The cubicle that will be taken is lit, and the words of it stand on her strip, beside where its piece is thought of: from there on to her head nothing has grown in yet. */
+function Room({ on, cubicle, seat, box, phone, children }: { readonly on: boolean; readonly cubicle: number | undefined; /** The how manieth piece on her strip, from 0. */ readonly seat: number; readonly box: Props['box']; readonly phone: boolean; readonly children: ReactNode }) {
   const el = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    let frame = 0, at: Spot | null = null;
-    const draw = (): void => { frame = requestAnimationFrame(draw); const p = her()?.place(`rack:${rack}`) ?? null; if (p === null || el.current === null) return; at = p; el.current.style.transform = `translate(${((p.x - box.offset.x) / box.scale).toFixed(1)}px, ${((p.y - box.offset.y) / box.scale).toFixed(1)}px)`; };
-    draw(); const p = her()?.place(`rack:${rack}`) ?? at; if (p !== null) void her()?.tell({ lamps: [{ x: p.x, on: on ? 0.8 : 0 }] });
-    return () => cancelAnimationFrame(frame);
-  }, [on, rack, box]);
+    let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const p = her()?.place(`seat:${seat}`) ?? null; if (p === null || el.current === null) return; el.current.style.transform = `translate(${((p.x + (p.wide ?? 0) / 2 - box.offset.x) / box.scale + (phone ? 6 : 14)).toFixed(1)}px, ${((p.y - box.offset.y) / box.scale).toFixed(1)}px)`; };
+    draw(); return () => cancelAnimationFrame(frame);
+  }, [seat, box]);
+  useEffect(() => { const p = her()?.place(`cubicle:${cubicle}`) ?? null; if (p !== null) void her()?.tell({ lamps: [{ x: p.x, on: on ? 0.8 : 0 }] }); }, [on, cubicle, box]);
   useEffect(() => () => { void her()?.tell({ lamps: [] }); }, []);
   return <p ref={el} className="lk-rack" data-on={on} aria-hidden={!on} style={{ fontSize: phone ? 12 : 18 }}><span>{children}</span></p>;
 }

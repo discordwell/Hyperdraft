@@ -48,7 +48,7 @@ export const RULE_LIST: readonly Rule[] = [
   }),
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */
-export const FIGHT_RULES = Object.entries(WORDS).map(([id, t]) => ({ id, name: t.name, forms: t.forms, inFight: t.inFight ?? [], short: t.short, more: t.more }));
+export const FIGHT_RULES = Object.entries(WORDS).map(([id, t]) => ({ id, name: t.name, forms: t.forms, inFight: t.inFight ?? [], short: t.short, more: t.more, brief: t.brief }));
 /** Where such a beginning comes from: what a choice at a signal costs or gives, or what lies in a graveyard. */
 const whence = (how: string): string[] => {
   const brings = (uses: readonly Use[]): boolean => uses.some((u) => (u.v === "next" && u["how"] === how) || (u.v === "know" && u["what"] === how));
