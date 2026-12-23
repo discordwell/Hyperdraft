@@ -13,7 +13,7 @@ import type { Props } from "./page.tsx";
 import type { Stands } from "./figures.tsx";
 import { beast, painted, person } from "./figures.tsx";
 import { Picture, STAGE, hugged, onPhone, pictureOf, sized, unitOf } from "./page.tsx";
-import { ACTED_CSS, Acted } from "./acted.tsx";
+import { Acted } from "./acted.tsx";
 import { PAINTED, SHAPES } from "./pictures.ts";
 
 /** How long a page of the story has been up before a press goes on from it, in ms: a stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. From one picture to the next a press is only kept from counting twice. */
@@ -67,7 +67,7 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
   const two = withHer && !bare ? { left: hugged(at, SHAPES[picture ?? ""] ?? STAGE, 0).x } : undefined;
   return (
     <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() < from.current) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
-      <style>{WORDS_CSS + ACTED_CSS}</style>
+      <style>{WORDS_CSS}</style>
       {/* One painted picture after another keeps the frame, and changes what is in it. */}
       <Picture key={picture !== null && PAINTED.has(picture) ? `painted ${SHAPES[picture]}` : picture} acted={picture === null ? undefined : (url, w) => <Acted of={picture} url={url} w={w} next={pictureOf(props.next ?? "")} />} picture={picture ?? undefined} figures={figures} field={fieldOf(ground)} ground={ground} at={at} k={phone ? 0.5 : 1} clear={(phone ? 16 : 90) * u} whole />
       <div className="m-plate" data-region="scene" data-bare={bare ? "" : undefined} data-two={two === undefined ? undefined : ""} style={two}>

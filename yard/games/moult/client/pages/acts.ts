@@ -13,7 +13,7 @@ export type Part = {
   readonly from?: At;
   readonly pin?: At;
   /** After so long, for so long: from one to the next, and the last is always as it is painted. A length in it is in `u`, the picture's own measure. */
-  readonly does?: { readonly after: number; readonly ms: number; readonly ease?: string; readonly frames: readonly (string | readonly [at: number, how: string])[] };
+  readonly does?: { readonly after: number; readonly ms: number; readonly ease?: string; /** Over and over, there and back. */ readonly over?: true; readonly frames: readonly (string | readonly [at: number, how: string])[] };
   /** Nothing of its parts is seen outside of this. */
   readonly within?: readonly At[];
   /** It lies over the picture and goes, from the top down, in this time. */

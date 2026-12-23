@@ -91,12 +91,12 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
 }
 
 /** The picture of a page of the road, beside its words. `from`: where it begins, in `--u`; on a phone in px, and `null` for not at all. */
-export function Beside(props: Pick<Shows, "picture" | "figures"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null; /** On a phone, px left free under it for the way on. */ readonly under?: number; /** Its frame ends where the picture does, and nothing of it is cut. */ readonly whole?: boolean; readonly over?: Over | undefined }) {
+export function Beside(props: Pick<Shows, "picture" | "figures"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null; /** On a phone, px left free under it for the way on. */ readonly under?: number; /** Its frame ends where the picture does, and nothing of it is cut. */ readonly whole?: boolean; readonly over?: Over | undefined; readonly acted?: (url: string, w: number) => ReactNode }) {
   const { box, act } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), from = phone ? props.fromPhone : props.from, room = roomOf(box);
   if (from === null) return null;
   const x = from * u, y = (phone ? 6 : 22) * u, k = phone ? 0.5 : 0.8, w = box.size.w - x - (phone ? 8 : 26) * u, tall = room.h - y - (phone ? 8 + (props.under ?? 0) : 26) * u;
   const shape = props.whole === true && props.picture !== undefined ? SHAPES[props.picture] : undefined, edge = 24 * k - 1, h = shape === undefined ? tall : Math.min(tall, (w - 2 * edge) / shape + 2 * edge);
-  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w, h }} k={k} clear={(phone ? 10 : 50) * u} {...(props.over === undefined ? {} : { over: props.over })} />;
+  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w, h }} k={k} clear={(phone ? 10 : 50) * u} {...(props.over === undefined ? {} : { over: props.over })} acted={props.acted} />;
 }
 /** What an act's miniatures are painted on. */
 export const fieldIn = (act: number): FieldOf => (act === 1 ? "gold" : act === 2 ? "blue" : "dark");
@@ -115,16 +115,17 @@ function Frieze(props: { readonly ground: string; readonly box: Box }) {
 export const FRIEZE = 178;
 
 /** A page under the bar. `ground`: the ground of the fight it follows, as a frieze along its head. */
-export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly className?: string; readonly children: ReactNode }) {
+export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; readonly children: ReactNode }) {
   const room = roomOf(props.box), page = useRef<HTMLDivElement>(null), there = useGoes(page, props.model);
   useCoins(page, moreOf(pageObs(props.model)).paid?.gold ?? 0);
   return (
     <div ref={page} className="m-page" data-form={props.box.form} style={sized(props.box)}>
-      <Bar box={props.box} model={there ? { ...props.model, shown: props.model.obs } : props.model} send={props.send} map={props.region === "run"} />
+      <Bar box={props.box} model={there ? { ...props.model, shown: props.model.obs } : props.model} send={props.send} map={props.region === "run"} asleep={props.asleep === true} />
       <main data-region={props.region} className={props.className} style={{ position: "absolute", left: 0, right: 0, top: room.top, bottom: 0 }}>
         {props.ground !== undefined && !onPhone(props.box) && <Frieze ground={props.ground} box={props.box} />}
         {props.children}
       </main>
+      {props.asleep === true && <div className="m-dusk" aria-hidden="true" />}
     </div>
   );
 }

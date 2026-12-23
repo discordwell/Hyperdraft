@@ -9,30 +9,31 @@ import { ACTS, lasts } from "./acts.ts";
 import { usePace } from "./goes.tsx";
 import { PASSES } from "./times.ts";
 
+/** The measure a picture is cut in: so wide, and as high as it is for that. The opening's are all of one shape. */
 const W = 2000, H = 667;
-const at = ([x, y]: At): string => `${((100 * x) / W).toFixed(3)}% ${((100 * y) / H).toFixed(3)}%`;
-const cutTo = (...loops: readonly (readonly At[])[]): string => `polygon(evenodd, ${loops.flat().map(at).join(", ")})`;
+const at = ([x, y]: At, h: number): string => `${((100 * x) / W).toFixed(3)}% ${((100 * y) / h).toFixed(3)}%`;
+const cutTo = (h: number, ...loops: readonly (readonly At[])[]): string => `polygon(evenodd, ${loops.flat().map((p) => at(p, h)).join(", ")})`;
 
-/** The picture's own measure in px, how fast it goes, and whether it is there to go at all. */
-const Playing = createContext<{ readonly url: string; readonly u: number; readonly pace: number; readonly on: boolean }>({ url: "", u: 1, pace: 1, on: false });
+/** The picture, how high it is in its own measure, that measure in px, how fast it goes, and whether it is there to go at all. */
+export const Playing = createContext<{ readonly url: string; readonly h: number; readonly u: number; readonly pace: number; readonly on: boolean }>({ url: "", h: H, u: 1, pace: 1, on: false });
 
 /** How far down the picture a piece begins (0) or ends (1), in percent. */
-const bared = (cut: readonly At[], end: 0 | 1): number => (100 * (end === 0 ? Math.min : Math.max)(...cut.map(([, y]) => y))) / H;
+const bared = (cut: readonly At[], end: 0 | 1, h: number): number => (100 * (end === 0 ? Math.min : Math.max)(...cut.map(([, y]) => y))) / h;
 
-function Piece({ part, children }: { readonly part: Part; readonly children?: ReactNode }): ReactNode {
-  const { url, u, pace, on } = useContext(Playing), el = useRef<HTMLDivElement>(null), { cut, from, pin, does, within, bares } = part;
+export function Piece({ part, children }: { readonly part: Part; readonly children?: ReactNode }): ReactNode {
+  const { url, h, u, pace, on } = useContext(Playing), el = useRef<HTMLDivElement>(null), { cut, from, pin, does, within, bares } = part;
   useLayoutEffect(() => {
-    if (el.current === null || (does === undefined && bares === undefined)) return;
+    if (el.current === null || pace === 0 || (does === undefined && bares === undefined)) return;
     const px = (how: string): string => how.replace(/(-?[\d.]+)u\b/g, (_, n: string) => `${Number(n) * u}px`);
-    const frames: Keyframe[] = does !== undefined ? does.frames.map((f) => (typeof f === "string" ? { transform: px(f) } : { offset: f[0], transform: px(f[1]) })) : [{ clipPath: `inset(${bared(cut!, 0)}% 0 0 0)` }, { clipPath: `inset(${bared(cut!, 1)}% 0 0 0)` }];
-    const { after, ms } = (does ?? bares)!, a = el.current.animate(frames, { delay: after * pace, duration: ms * pace, easing: does?.ease ?? "linear", fill: "both" });
+    const frames: Keyframe[] = does !== undefined ? does.frames.map((f) => (typeof f === "string" ? { transform: px(f) } : { offset: f[0], transform: px(f[1]) })) : [{ clipPath: `inset(${bared(cut!, 0, h)}% 0 0 0)` }, { clipPath: `inset(${bared(cut!, 1, h)}% 0 0 0)` }];
+    const { after, ms } = (does ?? bares)!, a = el.current.animate(frames, { delay: after * pace, duration: ms * pace, easing: does?.ease ?? "linear", fill: "both", ...(does?.over === undefined ? {} : { iterations: Infinity, direction: "alternate" as const }) });
     if (!on) a.pause();
     return () => a.cancel();
   }, [on, u, pace]);
-  const style: CSSProperties = { ...(pin === undefined ? {} : { transformOrigin: at(pin) }), ...(within === undefined ? {} : { clipPath: cutTo(within) }) };
+  const style: CSSProperties = { ...(pin === undefined ? {} : { transformOrigin: at(pin, h) }), ...(within === undefined ? {} : { clipPath: cutTo(h, within) }) };
   return (
     <div ref={el} style={style}>
-      {cut !== undefined && <div style={{ clipPath: cutTo(cut) }}><img src={url} alt="" draggable={false} {...(from === undefined ? {} : { style: { transform: `translate(${(-100 * from[0]) / W}%, ${(-100 * from[1]) / H}%)` } })} /></div>}
+      {cut !== undefined && <div style={{ clipPath: cutTo(h, cut) }}><img src={url} alt="" draggable={false} {...(from === undefined ? {} : { style: { transform: `translate(${(-100 * from[0]) / W}%, ${(-100 * from[1]) / h}%)` } })} /></div>}
       {part.parts?.map((p, i) => <Piece key={i} part={p} />)}
       {children}
     </div>
@@ -41,7 +42,7 @@ function Piece({ part, children }: { readonly part: Part; readonly children?: Re
 
 const holes = (p: Part): readonly (readonly At[])[] => (p.hole !== undefined ? [p.hole] : p.cut !== undefined ? (p.from === undefined ? [p.cut] : []) : (p.parts ?? []).flatMap(holes));
 /** The picture without its pieces: a sheet of its size with their holes in it. */
-const left = (act: Act): string => cutTo([[0, 0], [W, 0], [W, H], [0, H], [0, 0]], ...act.parts.flatMap(holes).map((h) => [...h, h[0]!, [0, 0] as const]));
+const left = (act: Act): string => cutTo(H, [[0, 0], [W, 0], [W, H], [0, H], [0, 0]], ...act.parts.flatMap(holes).map((h) => [...h, h[0]!, [0, 0] as const]));
 
 /** One picture: in pieces for as long as it is at it, and whole from then on. */
 function Once(props: { readonly url: string; readonly act: Act; readonly w: number }): ReactNode {
@@ -60,7 +61,7 @@ function Once(props: { readonly url: string; readonly act: Act; readonly w: numb
   }, [on, over]);
   if (over) return <img src={url} alt="" draggable={false} />;
   return (
-    <Playing.Provider value={{ url, u: w / W, pace, on }}>
+    <Playing.Provider value={{ url, h: H, u: w / W, pace, on }}>
       <Piece part={act.all ?? {}}>
         {act.under.map((p, i) => <Piece key={`u${i}`} part={p} />)}
         <div style={{ clipPath: left(act) }}><img src={url} alt="" draggable={false} /></div>

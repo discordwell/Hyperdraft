@@ -17,7 +17,7 @@ import { useCounted } from "./goes.tsx";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 import { onPhone } from "./page.tsx";
-import { COIN } from "./times.ts";
+import { COIN, SLEEPS } from "./times.ts";
 import { game } from "../../content/index.ts";
 import { Waiting, marksOf } from "./waiting.tsx";
 
@@ -25,13 +25,14 @@ import { Waiting, marksOf } from "./waiting.tsx";
 const PLACES = 3;
 
 /** `jars` false: a page that has them at hand already (the fight). `map`: the page is the map itself. */
-export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { readonly jars?: boolean; readonly map?: boolean }) {
+export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { readonly jars?: boolean; readonly map?: boolean; /** She sleeps: her health goes up to what it will be. */ readonly asleep?: boolean }) {
   const o = props.model.shown ?? props.model.obs;
   // Gold is paid at once, whatever is still on its way for it; what a won fight paid comes in as its page opens.
   const purse = (o?.screen.view === "encounter" ? o : (props.model.obs ?? o))?.run.gold ?? 0, paid = moreOf(o).paid?.gold ?? 0;
   const gold = useCounted(purse, purse - paid, COIN.after + COIN.goes);
+  const has = props.model.view?.hp ?? o?.run.hp ?? 0, mends = useCounted(props.asleep === true ? (props.model.obs?.run.hp ?? has) : has, has, 0, SLEEPS.heals, SLEEPS.healing);
   if (o === null) return null;
-  const hp = props.model.view?.hp ?? o.run.hp;
+  const hp = props.asleep === true ? mends : has;
   const { run } = o, back = game.content.economy.healAfterCase[run.difficulty];
   // A phone's bar has room for some seven pictures a finger can tell apart: with more, one press opens them all.
   // What healed her is said by her health, where the number changes: the fight she won, on the page after it, and a rest on the map (there it had been read as what a road pays; players, 2026-12-23).

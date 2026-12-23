@@ -3,9 +3,10 @@
 
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
+import { ACTED_CSS } from "./acted.tsx";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { PHONE_CSS } from "./phone.ts";
-import { DEALS, GROWS_MS, TAKES_MS } from "./times.ts";
+import { DEALS, GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
 const PAGE = `
 .m-page { position: absolute; inset: 0; overflow: hidden; background: ${INK.chalk}; color: ${INK.iron}; }
@@ -296,10 +297,16 @@ const REST = `
 [data-take-out-ask] h2 { font-size: calc(46 * var(--u, .9px)) !important; }
 
 .m-rest > .m-head { position: absolute; left: calc(96 * var(--u)); top: calc(64 * var(--u)); }
+/* Dusk falls over the whole page, and in the picture the gold goes blue (pages/sleeper.tsx). */
+.m-dusk { position: absolute; inset: 0; pointer-events: none; background: ${MANNER.book.dusk}; mix-blend-mode: multiply; animation: m-dusk ${SLEEPS.dusk}ms ease-out both; }
+.m-night { animation: m-dusk ${SLEEPS.dusk}ms ease-out both; } .m-night > * { position: absolute; inset: 0; }
+@keyframes m-dusk { from { opacity: 0; } }
+.m-acted.m-sleeper { overflow: visible; } .m-sleeper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: opacity .12s; } .m-sleeper svg[data-asleep] { opacity: 0; }
 .m-doings { position: absolute; left: calc(96 * var(--u)); top: calc(210 * var(--u)); display: flex; flex-direction: column; gap: calc(30 * var(--u)); }
 .m-doing, .m-doing:hover { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; text-align: left; width: calc(450 * var(--u)); height: calc(290 * var(--u)); padding: calc(22 * var(--u)) calc(32 * var(--u)) calc(26 * var(--u)); background: ${INK.verdigris}; color: ${INK.flake}; border: none; border-radius: 0;  transition: translate .12s, box-shadow .12s; }
-.m-doing[data-does="study"]:not(:disabled) { background: ${INK.lobster}; }
-button.m-doing.m-doing:disabled { opacity: 1; background: ${INK.flake}; color: ${INK.umber}; border: none;  cursor: default; }
+.m-doing[data-does="study"]:is(:not(:disabled), [data-held]) { background: ${INK.lobster}; }
+button.m-doing.m-doing:disabled:not([data-held]) { opacity: 1; background: ${INK.flake}; color: ${INK.umber}; border: none;  cursor: default; }
+button.m-doing.m-doing[data-held] { opacity: 1 !important; color: ${INK.flake} !important; }
 .m-doing b { display: flex; align-items: center; gap: calc(18 * var(--u)); font-family: var(--font-display); font-weight: 700; font-size: max(26px, calc(84 * var(--u))); line-height: 1; white-space: nowrap; }
 .m-doing b:last-child { margin: auto 0; font-size: max(22px, calc(54 * var(--u))); }
 .m-doing b svg { width: calc(78 * var(--u)); height: calc(78 * var(--u)); }
@@ -450,4 +457,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${RULES}\n${OFFERS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${RULES}\n${OFFERS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

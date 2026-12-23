@@ -33,6 +33,8 @@ export type Book = {
   readonly initial: ByKind; readonly behind: ByKind;
   /** The gold of a line too thin to be tooled: where it is lit, and where it is not. */
   readonly fillet: { readonly lit: string; readonly gold: string; readonly low: string };
+  /** What everything is seen through as night falls on a page: laid over it, multiplied. */
+  readonly dusk: string;
   /** The families of skin.tsx. */
   readonly display: string; readonly body: string;
 };
@@ -59,6 +61,7 @@ export const MANNER: Manner = {
     dark: { url: new URL("./dark.webp", import.meta.url).href, px: 336 },
     initial: { attack: RED, skill: BLUE, habit: GREEN, junk: BROWN },
     behind: { attack: "#b9c2bb", skill: "#c6c79a", habit: "#d8b98a", junk: "#c2ae8a" },
+    dusk: "#a3a9ca",
     fillet: { lit: "#f3d684", gold: GOLD, low: "#a8762a" },
     display: "Moult Pen", body: "Moult Book",
   },
