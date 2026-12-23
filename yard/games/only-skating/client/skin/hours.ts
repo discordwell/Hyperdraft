@@ -14,17 +14,27 @@ export type Hour = {
   readonly haze: { readonly her: XYZ; readonly them: XYZ };
   /** What comes down. */
   readonly falls: 'ash' | 'rain' | 'embers' | 'nothing';
+  /** No Man's Land only: whether its flares and its searchlight are up. */
+  readonly flares?: false;
 };
 
 export const HOURS: Readonly<Record<string, Hour>> = {
+  // ---- No Man's Land. Its flares are the act's; where the hour says so they are out.
+  // Raining since before it got light.
+  'rain-first-light': { sky: [.84, .98, .98], far: .82, rim: [.95, .62, .36], haze: { her: [.2, .26, .3], them: [.26, .38, .46] }, falls: 'rain', flares: false },
+  // The light goes green before it goes.
+  'sick-dusk': { sky: [.86, 1.0, .64], far: .74, rim: [.72, 1, .24], haze: { her: [.3, .42, .24], them: [.24, .36, .2] }, falls: 'ash', flares: false },
+  'sick-dusk-late': { sky: [.54, .7, .52], far: .6, rim: [.72, 1, .24], haze: { her: [.24, .36, .26], them: [.2, .32, .22] }, falls: 'ash', flares: false },
+  // Everything they have, all at once.
+  'flares': { sky: [1.06, 1.06, 1.12], far: .9, rim: [.86, .95, 1], haze: { her: [.27, .42, .62], them: [.24, .3, .42] }, falls: 'ash' },
+  // They have run out of them, and the toll-keepers' lamps are what there is.
+  'flares-out': { sky: [.42, .46, .66], far: .5, rim: [1, .6, .22], haze: { her: [.24, .3, .44], them: [.22, .24, .36] }, falls: 'ash', flares: false },
+  // High over the front with the wind up: what warmth there is comes from under.
+  'high-wind': { sky: [.8, .78, .86], far: .72, rim: [1, .46, .17], haze: { her: [.25, .36, .5], them: [.15, .22, .32] }, falls: 'embers' },
+
+  // ---- Holy Ground.
   // High over the smoke, the last red going out of the sky and the wind getting up.
   'windy-dusk': { sky: [.74, .72, .92], far: .8, rim: [1, .3, .5], haze: { her: [.22, .34, .56], them: [.17, .23, .42] }, falls: 'ash' },
-  // High over the burning front with the wind up: what warmth there is comes from under.
-  'high-wind': { sky: [.94, .84, .86], far: .74, rim: [1, .45, .17], haze: { her: [.24, .36, .55], them: [.22, .29, .5] }, falls: 'embers' },
-  // Under the dome with the lamps out: the tin shells along the cart's front are the light there is.
-  'footlights': { sky: [.62, .64, .84], far: .66, rim: [1, .66, .3], haze: { her: [.3, .36, .5], them: [.2, .26, .46] }, falls: 'nothing' },
-  // The same lamps burnt low.
-  'footlights-red': { sky: [.56, .54, .76], far: .58, rim: [1, .34, .2], haze: { her: [.3, .3, .46], them: [.2, .22, .42] }, falls: 'nothing' },
 };
 /** An hour nobody has named: the act's own light. */
 export const PLAIN: Hour = { sky: [1, 1, 1], far: 1, haze: { her: [.27, .42, .62], them: [.32, .4, .64] }, falls: 'ash' };

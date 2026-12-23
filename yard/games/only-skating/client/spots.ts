@@ -100,15 +100,15 @@ export const SPOTS = {
   // ---- Act 2, No Man's Land.
 
   // A landing ship nose down in the mud.
-  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["furrow"] },
+  lander: { in: "no-mans-land", fights: ["a2-first-scouts"], rides: "its dropped ramp", hour: "rain-first-light", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.5, y: 0.706 }, moves: ["furrow"] },
   // A concrete stair with a bite out of it.
-  bitten: { in: "no-mans-land", fights: ["a2-first-swarm"], rides: "what is left of its landing", hour: "sick-dusk", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["holes"] },
+  bitten: { in: "no-mans-land", fights: ["a2-first-swarm"], rides: "what is left of its landing", hour: "sick-dusk", hero: { x: 0.165, y: 0.592 }, floor: 0.736, perches: [{ x: 0.85, y: 0.664 }], sign: { x: 0.74, y: 0.7 }, moves: ["holes"] },
   // Six steps left, a rope round them.
-  "bitten-more": { in: "no-mans-land", set: "bitten", fights: ["a2-rubble"], rides: "what is left of its landing", hour: "sick-dusk-late", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["steps"] },
+  "bitten-more": { in: "no-mans-land", set: "bitten", fights: ["a2-rubble"], rides: "what is left of its landing", hour: "sick-dusk-late", hero: { x: 0.165, y: 0.592 }, floor: 0.736, perches: [{ x: 0.85, y: 0.664 }], sign: { x: 0.43, y: 0.67 }, moves: ["steps"] },
   // The trench running away to a point, signposts for streets it has not got.
-  trench: { in: "no-mans-land", fights: ["a2-trench"], rides: "its sandbag lip", hour: "flares", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["daylight"] },
+  trench: { in: "no-mans-land", fights: ["a2-trench"], rides: "its sandbag lip", hour: "flares", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.407, y: 0.497 }, moves: ["daylight"] },
   // A toll booth on each side, the striped poles down.
-  "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["poles"] },
+  "trench-tolls": { in: "no-mans-land", set: "trench", fights: ["a2-fees"], rides: "its sandbag lip", hour: "flares-out", hero: { x: 0.165, y: 0.604 }, floor: 0.738, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.402, y: 0.56 }, moves: ["poles"] },
   // A rubber stamp as tall as a house, on a gibbet.
   toll: { in: "no-mans-land", fights: ["a2-seal"], rides: "the licence office's counter", hour: "sunless-noon", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["stamp"] },
   // A second storey of forms, and the stamp come down.
@@ -126,7 +126,7 @@ export const SPOTS = {
   // Three pots as big as houses.
   pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the lid of the nearest", hour: "steam-lamps", ...LEVELS["no-mans-land"], sign: SIGN, moves: ["pots"] },
   // The road ending in the air, a lorry hanging off it.
-  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.612 }, floor: 0.74, perches: [{ x: 0.86, y: 0.672 }], sign: { x: 0.36, y: 0.62 }, moves: ["gap", "reach"] },
+  flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: 0.365, y: 0.66 }, moves: ["gap", "lorry"] },
   // One girder across a pit, and the pit looks back.
   girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", ...LEVELS["no-mans-land"], sign: SIGN, moves: [] },
   // A dead tree hung with skateboards, all with teeth marks.
@@ -141,9 +141,9 @@ export const SPOTS = {
   // Lights off, and one spot on a bag a long way away.
   "plinths-far": { in: "deep-end", set: "plinths", fights: ["a3-lost"], rides: "the tops of three plinths", hour: "one-spot", ...LEVELS["deep-end"], sign: SIGN, moves: ["bag"] },
   // A cart with a painted sea on it, in an emptied pool.
-  cart: { in: "deep-end", fights: ["a3-first-play"], rides: "the front boards of its stage", hour: "footlights", hero: { x: 0.165, y: 0.604 }, floor: 0.728, perches: [{ x: 0.86, y: 0.654 }], sign: { x: 0.37, y: 0.24 }, moves: ["sea"] },
+  cart: { in: "deep-end", fights: ["a3-first-play"], rides: "the front boards of its stage", hour: "footlights", ...LEVELS["deep-end"], sign: SIGN, moves: ["sea"] },
   // The scenery up backwards, the props all over.
-  "cart-again": { in: "deep-end", set: "cart", fights: ["a3-rewrite"], rides: "the front boards of its stage", hour: "footlights-red", hero: { x: 0.165, y: 0.604 }, floor: 0.728, perches: [{ x: 0.86, y: 0.654 }], sign: { x: 0.37, y: 0.24 }, moves: ["curtain"] },
+  "cart-again": { in: "deep-end", set: "cart", fights: ["a3-rewrite"], rides: "the front boards of its stage", hour: "footlights-red", ...LEVELS["deep-end"], sign: SIGN, moves: ["curtain"] },
   // The curtain, two floors of it, with one hole for an eye.
   stalls: { in: "deep-end", fights: ["a3-review"], rides: "the seat backs of the front row", hour: "house-lights-down", ...LEVELS["deep-end"], sign: SIGN, moves: ["stars"] },
   // A hundred white ledges and not a scratch on them.

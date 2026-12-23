@@ -1,368 +1,252 @@
-// The Flyover: two motorway decks over the front, one above the other, and one shell went down through both. She has the crash
-// barrier on this side of the hole. They have the road on the other. The road menders came about the hole, and their lorry was
-// halfway across the upper deck when the rest of it went; their cones stand in a row along the far lip, as the book says.
+// The Flyover: a motorway over the front with its middle gone. She rides the crash barrier to where it is torn off and bent
+// up into the air. The men stand on the other half, before the queue that never moved again. A second road crosses over her
+// head and breaks off too, and a lorry hangs from the end of it by its back axle, still indicating.
 
-import { box, cord, egg, plate, ring, rod, type Pt, type XY } from '../materials.ts';
+import * as T from 'three';
+import { box, cord, egg, loft, plate, ring, rod, type Paint, type Pt, type XY } from '../materials.ts';
 import { P } from '../palette.ts';
-import type { Kit, Move, SpotSet } from '../spot.ts';
+import type { SpotSet } from '../spot.ts';
+import { below, push, sheet, strip, words, type Group } from '../front-parts.ts';
 
-// The old speed signs at the two lips: what a landing has to come to, to get over and no further.
-const SPEED_SIGNS = ['90', '120'] as const;
-const DIGIT_SEGMENTS: Readonly<Record<string, readonly number[]>> = {
-  '0': [0, 1, 2, 3, 4, 5], '1': [1, 2], '2': [0, 1, 6, 4, 3],
-  '3': [0, 1, 6, 2, 3], '4': [5, 6, 1, 2], '5': [0, 5, 6, 2, 3],
-  '6': [0, 5, 6, 4, 2, 3], '7': [0, 1, 2], '8': [0, 1, 2, 3, 4, 5, 6],
-  '9': [0, 1, 2, 3, 5, 6],
-};
+/** The barrier's own section: two ridges and the trough between, its top edge at 0. */
+const RAIL: readonly XY[] = [[0, 0], [11, -9], [11, -23], [-3, -34], [11, -45], [11, -59], [0, -68], [-5, -66], [4, -57], [4, -46], [-9, -34], [4, -22], [4, -11], [-5, -2]];
 
-type Part = ReturnType<Kit['part']>;
-
-function disc(p: ReturnType<Kit['pin']>, dye: number, x: number, y: number, z: number, r: number, depth: number): void {
-  const points: XY[] = [];
-  for (let i = 0; i<24; i++) {
-    const a = i*Math.PI*2/24;
-    points.push([x+Math.cos(a)*r, y+Math.sin(a)*r]);
+/** What lies under the road, from the horizon down: the front seen from above. Mud, the lines dug through it, craters with the sky in them, and a fire here and there. */
+const FRONT = `
+  float high=1./(.6+down); vec2 g=vec2((st.x-.42)*high*15.,high*12.);
+  float n=puff(g*.5), m=puff(g*1.7+.3), deepIn=smoothstep(.0,.3,down);
+  c=mix(vec3(.17,.185,.235),vec3(.062,.064,.072),deepIn)*(1.+.7*n+.5*m);
+  // Craters, each with a little water.
+  vec2 cell=floor(g*.62), at=fract(g*.62)-.5; float luck=fract(sin(dot(cell,vec2(12.9,78.2)))*43758.5), size=.16+.26*luck;
+  float d=length(at-.22*(vec2(luck,fract(luck*7.3))-.5));
+  c*=1.-.62*(1.-smoothstep(size*.5,size*.86,d)); c+=vec3(.085,.09,.105)*smoothstep(size*.8,size,d)*(1.-smoothstep(size,size*1.22,d));
+  c+=vec3(.05,.066,.1)*(1.-smoothstep(size*.22,size*.4,d))*step(.45,luck);
+  // Three lines of trench, dug with a corner every few yards so that nobody sees along them; wire before each.
+  for(int i=0;i<3;i++){
+    float k=float(i), y=g.y-(k==0.?12.9:k==1.?14.9:17.)-.3*n, turn=smoothstep(-.3,.3,sin(g.x*2.6+k*2.1)), l=abs(y-turn*.62);
+    float corner=1.-smoothstep(.12,.3,abs(sin(g.x*2.6+k*2.1)));
+    float dug=max(1.-smoothstep(.11,.17,l),corner*(1.-smoothstep(.36,.42,abs(y-.31))));
+    c+=vec3(.1,.098,.1)*(1.-smoothstep(.2,.36,l))*(1.-dug); c=mix(c,vec3(.012,.013,.018),dug*.94);
+    float barb=(1.-smoothstep(.02,.07,abs(y+.62)))*step(.3,fract(g.x*3.3)); c+=vec3(.11,.115,.13)*barb*.6;
   }
-  plate(p, dye, points, z, depth, 0);
+  // Four fires, and the smoke that lies downwind of each.
+  for(int i=0;i<4;i++){
+    vec2 p=i==0?vec2(.405,.142):i==1?vec2(.352,.07):i==2?vec2(.446,.052):vec2(.392,.262); float s=i==3?1.5:i==0?1.:.55;
+    vec2 e=(vec2(st.x,down)-p)*vec2(2.5,1.5)/s; float r=length(e), lick=.8+.2*sin(time*(3.+float(i))+puff(e*9.+time)*5.);
+    c+=(vec3(1.,.5,.13)*exp(-r*92.)*2.2+vec3(.5,.17,.05)*exp(-r*30.)*.55)*lick*(1.+push);
+    vec2 w=e+vec2(.012,.05); float smoke=smoothstep(.05,.4,puff(vec2(e.x*7.-e.y*2.,e.y*5.+time*.1)+p*9.)+.55-abs(e.x+e.y*.45)*13.)*smoothstep(.012,-.09,e.y)*smoothstep(-.27,-.12,e.y);
+    c=mix(c,vec3(.055,.056,.066)+vec3(.24,.09,.03)*exp(-length(w)*22.),smoke*.8);
+  }
+  c+=vec3(1.,.5,.2)*push*exp(-length((st-vec2(.4,.62))*vec2(5.,6.)))*.9;
+  a=smoothstep(.0,.05,down);`;
+
+/** A car that burnt where it stood, from its side, its nose to the left; `flat`: something came down on its roof. */
+function car(p: Group, dye: number, flat: number, r: () => number): void {
+  const roof = 128-flat;
+  plate(p, dye, [[0, 26], [-4, 60], [30, 76], [104, 86], [150, roof-3], [214, roof-flat*.5], [276, roof], [338, 92], [396, 84], [404, 30], [352, 20], [52, 18]], -128, 118, 5);
+  plate(p, P.deep, [[122, 86], [156, roof-10], [208, roof-9-flat*.5], [208, 86]], -4, 3, 0);
+  plate(p, P.deep, [[220, 86], [220, roof-9-flat*.5], [270, roof-10], [316, 90]], -4, 3, 0);
+  for (const x of [78, 322]) { rod(p, P.deep, [x, 24, -8], [x, 24, 2], 34, 34); rod(p, P.scrap, [x, 20, -20], [x, 20, 6], 23, 23); }
+  box(p, P.scrap, 212, 52, 0, 3, 64, 3); box(p, P.rubbed, 236+r()*8, 66, 0, 20, 4, 4);
+  box(p, P.scrap, 4, 40, -60, 14, 12, 134); box(p, P.scrap, 400, 42, -60, 12, 12, 130);
 }
 
-function trafficCone(p: Part, dye = P.ochre, x = 0, y = 0, z = 0): void {
-  rod(p, P.scar, [x, y+4, z], [x, y+58, z], 17, 3);
-  rod(p, P.linen, [x, y+31, z+7], [x, y+39, z+7], 17.5, 4);
-  box(p, dye, x, y, z, 44, 6, 44);
-}
-
-function house(p: ReturnType<Kit['pin']>, x: number, y: number, w: number, h: number, z: number, lit: boolean): void {
-  const roof = h*.36;
-  plate(p, P.shadow, [[x-w/2,y], [x-w*.36,y+h], [x,y+h+roof], [x+w*.36,y+h], [x+w/2,y], [x+w/2,y-h*.12], [x-w/2,y-h*.12]], z, 8, 0);
-  if (!lit) return;
-  plate(p, P.wick, [[x-w*.2,y+h*.2], [x-w*.04,y+h*.2], [x-w*.04,y+h*.48], [x-w*.2,y+h*.48]], z+10, 2, 0);
-  plate(p, P.wick, [[x+w*.08,y+h*.16], [x+w*.22,y+h*.16], [x+w*.22,y+h*.43], [x+w*.08,y+h*.43]], z+10, 2, 0);
-}
-
-function wheel(p: Part, x: number, y: number): void {
-  disc(p, P.tyre, x, y, -70, 46, 18);
-  disc(p, P.nickel, x, y, -61, 28, 9);
-  disc(p, P.iron, x, y, -50, 11, 7);
-  disc(p, P.tyre, x, y, 60, 46, 18);
-  disc(p, P.nickel, x, y, 80, 28, 9);
-  disc(p, P.iron, x, y, 91, 11, 7);
-  for (let i = 0; i<5; i++) {
-    const a = i*Math.PI*2/5;
-    egg(p, P.nickel, x+Math.cos(a)*20, y+Math.sin(a)*20, -42, 4, 4, 3);
-    egg(p, P.nickel, x+Math.cos(a)*20, y+Math.sin(a)*20, 99, 4, 4, 3);
+/** Army canvas after some summers: the one pale thing on the road. */
+const CANVAS = 0x9c8c66;
+/** The army's lorry on its wheels, its back axle at the group's zero and its nose to the right. */
+function lorry(p: Group): void {
+  for (const z of [-34, 34]) box(p, P.iron, 200, 26, z, 540, 15, 12);
+  for (const [x, w] of [[0, 1], [74, 1], [404, 0]] as const) {
+    rod(p, P.tyre, [x, 0, 30-w*8], [x, 0, 62], 36, 36); rod(p, P.scrap, [x, 0, 62], [x, 0, 66], 19, 16);
+    rod(p, P.tyre, [x, 0, -62], [x, 0, -30], 36, 36);
   }
-}
-
-function roadSign(sign: ReturnType<Kit['pin']>, text: string, centerV: number): void {
-  // A pale inner disc makes the scratched speed number survive the smoke.
-  const unit = (5-3.25)*.001/.0018, postBottom = (1000*centerV-740)/unit;
-  disc(sign, P.scar, 0, 0, 0, 42, 12);
-  disc(sign, P.linen, 0, 0, 16, 36, 8);
-  rod(sign, P.iron, [-4, postBottom, -12], [12, -32, -12], 5, 3);
-  const w = 14, h = 36, s = 5.5;
-  const spacing = 21, centers = (text.length-1)*spacing/2;
-  for (let i = 0; i<text.length; i++) {
-    const ch = text[i]!, segments = DIGIT_SEGMENTS[ch]!, dx = i*spacing-centers;
-    if (ch === '1') {
-      box(sign, P.deep, dx+2, 0, 29, 7, h, 0);
-      box(sign, P.deep, dx-2, h*.34, 29, 11, 6, 0, 0, -.35);
-      continue;
-    }
-    for (const seg of segments) {
-      const sx = [0, w*.5, w*.5, 0, -w*.5, -w*.5, 0][seg]!;
-      const sy = [h*.5, h*.25, -h*.25, -h*.5, -h*.25, h*.25, 0][seg]!;
-      const sw = [w, s, s, w, s, s, w][seg]!;
-      const sh = [s, h*.5, h*.5, s, h*.5, h*.5, s][seg]!;
-      box(sign, P.deep, dx+sx, sy, 29, sw, sh, 0);
-    }
+  rod(p, P.iron, [150, 10, 48], [214, 10, 48], 17);
+  // The bed: boards, and what is left of the canvas over its hoops.
+  box(p, P.shadow, 118, 38, 0, 372, 12, 132);
+  for (let i = 0; i<3; i++) box(p, i === 1 ? P.fern : P.drab, 118, 56+i*19, 64, 376-i*3, 17, 5, 0, (i-1)*.006);
+  for (let i = 0; i<5; i++) box(p, P.iron, -62+i*90, 74, 68, 7, 62, 4);
+  box(p, P.drab, -68, 72, 0, 6, 56, 128);
+  for (let i = 0; i<6; i++) {
+    const x = -62+i*72;
+    cord(p, P.iron, [[x, 100, 62], [x, 196, 60], [x, 222, 34], [x, 226, 0], [x, 222, -34], [x, 196, -60], [x, 100, -62]], 3.4, false);
   }
-  egg(sign, P.shadow, -20, 19, 34, 3, 3, 2);
-}
-
-function lowerRoad(pin: ReturnType<Kit['pin']>, side: -1 | 1): void {
-  const edge: XY[] = side < 0
-    ? [[-2700,0], [-2360,-14], [-1800,10], [-1180,-6], [-540,12], [0,0], [0,720], [-2700,720]]
-    : [[0,0], [540,13], [1180,-8], [1800,10], [2380,-12], [2700,0], [2700,720], [0,720]];
-  const top = plate(pin, P.shadow, edge, -40, 40, 0);
-  top.rotation.x = -Math.PI/2;
-  const under = plate(pin, P.deep, edge, -66, 24, 0);
-  under.rotation.x = -Math.PI/2;
-  for (const [at, len] of side < 0 ? [[-550,150], [-1280,170], [-2060,130]] as const : [[520,160], [1240,130], [2050,180]] as const) {
-    const dash = plate(pin, P.ash, [[at-len/2,80], [at+len/2,80], [at+len/2,108], [at-len/2,108]], 2, 3, 0);
-    dash.rotation.x = -Math.PI/2;
-  }
-  const skid = plate(pin, P.scrap, side < 0 ? [[-190,0], [-230,260], [-205,520], [-170,720]] : [[190,0], [230,260], [205,520], [170,720]], 4, 3, 0);
-  skid.rotation.x = -Math.PI/2;
-}
-
-function upperRoad(pin: ReturnType<Kit['pin']>, width: number): void {
-  const end = width>0 ? width-90 : width+90, inner = width>0 ? 40 : -40;
-  const edge: XY[] = [[0,0], [width,0], [width,340], [end,350], [inner,340], [0,320]];
-  const top = plate(pin, P.shadow, edge, -42, 42, 0);
-  top.rotation.x = -Math.PI/2;
-  const under = plate(pin, P.deep, edge, -68, 24, 0);
-  under.rotation.x = -Math.PI/2;
-  for (let at = width>0 ? 50 : -50; width>0 ? at<width : at>width; at += width>0 ? 130 : -130) box(pin, P.deep, at, -60, -170, 18, 34, 320);
-  box(pin, P.deep, width*.5, 20, 42, Math.abs(width), 60, 24);
-  rod(pin, P.rubbed, [0, 58, 56], [width, 58, 56], 4, 3);
-  rod(pin, P.iron, [width>0 ? 28 : -28, 2, 62], [width>0 ? 8 : -8, -64, 62], 4, 2);
-  rod(pin, P.iron, [width>0 ? 76 : -76, 5, 62], [width>0 ? 52 : -52, -46, 62], 4, 2);
-}
-
-function setSpans(deck: ReturnType<Kit['pin']>, x: (u: number) => number, y: (v: number) => number): void {
-  const floorY = y(.74), heroY = y(.612);
-  // The road's side to us: its skin, the concrete under it, the girder with its ribs. Its top goes back from here (lowerRoad).
-  for (const [a,b] of [[-.06,.262],[.428,1.08]] as const) {
-    const mid = (x(a)+x(b))/2, width = x(b)-x(a);
-    box(deck, P.asphalt, mid, floorY-7, -10, width, 14, 14);
-    box(deck, P.stone, mid, floorY-29, -6, width, 30, 20);
-    box(deck, P.shadow, mid, floorY-46, -4, width, 6, 20);
-    box(deck, P.deep, mid, floorY-424, -14, width, 750, 14);
-    for (let at = x(a)+85; at<x(b); at += 170) box(deck, P.shadow, at, floorY-420, -4, 18, 740, 14);
-    box(deck, P.rubbed, mid- width*.22, floorY-53, -3, width*.17, 7, 6, 0, -.01);
-    box(deck, P.rubbed, mid+ width*.31, floorY-112, -3, width*.12, 7, 6, 0, .012);
-  }
-  // Asphalt patches keep the long edges from looking new.
-  box(deck, P.rubbed, x(.08), floorY-7, 1, 210, 8, 7, 0, -.018);
-  box(deck, P.scrap, x(.16), floorY-9, 2, 112, 7, 8, 0, .022);
-  box(deck, P.rubbed, x(.61), floorY-8, 1, 180, 8, 7, 0, .014);
-  box(deck, P.scrap, x(.91), floorY-10, 2, 125, 7, 8, 0, -.019);
-
-  // The near crash barrier is a two-hump beam, bright only where wheels have polished it.
-  const nearA: Pt[] = [[x(-.05), heroY-16, 20], [x(.08), heroY-16, 20], [x(.18), heroY-16, 20], [x(.235), heroY-16, 20]];
-  const nearB: Pt[] = [[x(-.05), heroY-43, 12], [x(.08), heroY-43, 12], [x(.18), heroY-43, 12], [x(.235), heroY-43, 12]];
-  cord(deck, P.iron, nearA, 14, false);
-  cord(deck, P.iron, nearB, 14, false);
-  cord(deck, P.deep, [[x(-.05), heroY-29, 17], [x(.08), heroY-29, 17], [x(.18), heroY-29, 17], [x(.235), heroY-29, 17]], 7, false);
-  cord(deck, P.edge, [[x(-.05), heroY-3, 24], [x(.08), heroY-3, 24], [x(.18), heroY-3, 24], [x(.235), heroY-3, 24]], 3.2, false);
-  // The last length kinks up where the shell tore it from its posts.
-  cord(deck, P.iron, [[x(.225), heroY-16, 20], [x(.247), heroY+1, 20], [x(.272), heroY+50, 20]], 14, false);
-  cord(deck, P.deep, [[x(.225), heroY-43, 12], [x(.247), heroY-26, 12], [x(.272), heroY+23, 12]], 14, false);
-  cord(deck, P.edge, [[x(.225), heroY-3, 24], [x(.247), heroY+14, 24], [x(.272), heroY+63, 24]], 3.2, false);
-  for (const [u, yy] of [[.235,heroY-28],[.253,heroY-11],[.266,heroY+19]] as const) egg(deck, P.nickel, x(u), yy, 31, 5, 5, 3);
-  for (const u of [-.025, .055, .145, .215]) {
-    rod(deck, P.iron, [x(u), heroY-42, 6], [x(u), floorY+8, 6], 7);
-    box(deck, P.nickel, x(u), floorY-29, 7, 13, 12, 14);
-  }
-  // One missing post was replaced with a plank and wire.
-  box(deck, P.bark, x(.135), (heroY+floorY)/2-4, 7, 26, floorY-heroY-35, 10, 2, -.025);
-  cord(deck, P.rubbed, [[x(.105), floorY+4, 20], [x(.135), floorY+18, 20], [x(.17), floorY+5, 20]], 3, false);
-
-  // Broken concrete and reinforcing bars hang at both lips.
-  for (const side of [-1, 1]) {
-    const u = side < 0 ? .262 : .428;
-    for (let i = 0; i<2; i++) {
-      const dx = side*(22+i*28), top = floorY-14-i*25, h = 52+i*34;
-      box(deck, i===1 ? P.stone : P.steel, x(u)+dx, top-h/2, -2, 54+i*20, h, 38, 2, side*(i*.12-.04));
-      rod(deck, P.iron, [x(u)+side*5, top-3, 16], [x(u)+side*(88+i*30), top-h-52, 16], 3, 2);
-    }
-  }
+  plate(p, CANVAS, [[-66, 100], [-66, 198], [-30, 206], [10, 197], [46, 207], [82, 197], [118, 207], [154, 196], [190, 206], [226, 198], [262, 204], [268, 178], [240, 166], [258, 146], [226, 132], [232, 112], [196, 122], [180, 101], [96, 104], [60, 99], [20, 104], [-24, 99]], 60, 3, 0);
+  plate(p, CANVAS, [[-66, -62], [-66, 62], [262, 62], [268, 40], [236, 20], [258, 2], [226, -30], [240, -62]], 0, 3, 0).position.set(0, 222, 0);
+  p.children[p.children.length-1]!.rotation.x = Math.PI/2;
+  // The cab, its door hung open, one lamp gone.
+  plate(p, P.ochre, [[322, 26], [322, 178], [336, 190], [430, 190], [454, 118], [486, 108], [490, 26]], -60, 120, 3);
+  plate(p, P.deep, [[352, 116], [352, 172], [420, 172], [440, 116]], 62, 3, 0);
+  // The windscreen, in its frame, with the sky in it; the bonnet; the grille between two headlamps.
+  const glass = new T.Group(); p.add(glass); glass.position.set(444, 154, 0); glass.rotation.set(0, Math.PI/2, 0); glass.rotation.order = 'YXZ'; glass.rotation.x = -.33;
+  box(glass, P.edge, 0, 0, 2, 116, 76, 4); for (const s of [-1, 1]) { box(glass, 0x31475c, s*27, 0, 5, 49, 64, 4); box(glass, 0x8fb0c4, s*27-9, 12, 8, 9, 34, 2, 0, -.5); }
+  cord(glass, P.iron, [[-30, -34, 9], [-8, 14, 9]], 1.8, false); cord(glass, P.iron, [[30, -34, 9], [44, 12, 9]], 1.8, false);
+  box(p, P.sulphur, 470, 112, 0, 40, 8, 96);
+  box(p, P.drab, 341, 104, 63, 4, 150, 3); box(p, P.rubbed, 404, 98, 65, 22, 5, 5);
+  box(p, P.iron, 494, 40, 0, 12, 24, 134);
+  box(p, P.deep, 490, 74, 0, 5, 56, 66); for (let i = -3; i <= 3; i++) box(p, P.edge, 494, 74, i*9.5, 4, 54, 3.4);
+  for (const z of [-48, 48]) { rod(p, P.edge, [484, 74, z], [500, 74, z], 21); egg(p, z>0 ? P.wick : P.vellum, 500, 74, z, 6, 16, 16); }
+  box(p, P.scrap, 330, 178, 0, 26, 9, 112);
 }
 
 const set: SpotSet = {
-  ground: 'smoke',
-  skyline: { at: [-40, -120], without: ['future:tracked-battery'] },
+  ground: 'none',
+  skyline: { at: [135, -58] },
   build(k) {
-    const { deck, x, y, floor } = k;
-    const floorY = y(floor), heroY = y(k.hero.y);
-    setSpans(deck, x, y);
-    lowerRoad(k.pin(.262, .744, 3.15), -1);
-    lowerRoad(k.pin(.428, .744, 3.15), 1);
-    upperRoad(k.pin(.49, .15, 3.0), 1250);
-    const brokenUpper = k.pin(.33, .15, 3.0);
-    upperRoad(brokenUpper, -620);
-    // A patched maintenance block gives the far fighter a raised, solid perch.
-    for (const perch of k.perches) {
-      const perchY = y(perch.y);
-      box(deck, P.deep, x(perch.x), (perchY+floorY)/2, -9, 420, perchY-floorY, 24);
-      box(deck, P.rubbed, x(perch.x), perchY-4, -5, 432, 8, 18);
-    }
-
-    // At the far road's back edge: what is left of its parapet, and a van that burned where it stopped, on its rims.
-    const far = k.pin(.72, .638, 1.72);
-    for (const [at, width, h] of [[-600,330,50],[-250,120,30],[250,300,54],[560,250,36],[850,280,52]] as const) box(far, P.shadow, at, h/2-4, 0, width, h, 52);
-    const van = k.pin(.645, .645, 1.9);
-    plate(van, P.deep, [[-98,18],[-98,88],[-90,96],[34,96],[46,90],[66,54],[92,46],[98,18]], 28, 40, 0);
-    plate(van, P.shadow, [[-84,82],[-30,82],[-30,34],[-84,34]], 70, 3, 0);
-    plate(van, P.stone, [[14,84],[36,84],[52,54],[14,54]], 70, 3, 0);
-    plate(van, P.stone, [[-18,84],[6,84],[6,24],[-18,24]], 70, 3, 0);
-    for (const wx of [-62, 60]) { disc(van, P.tyre, wx, 16, 60, 20, 14); disc(van, P.stone, wx, 16, 76, 9, 4); }
-
-    // A tall pier at each edge makes the flyover legible before the eye reaches the gap.
-    const leftPier = k.pin(.01, .73, 2.45);
-    box(leftPier, P.deep, 0, 315, 0, 150, 740, 170, 8, -.012);
-    box(leftPier, P.shadow, 35, 680, 0, 280, 92, 220, 7, -.04);
-    box(leftPier, P.deep, -38, 533, 20, 28, 330, 18, 2, -.018);
-    const rightPier = k.pin(1.01, .73, 2.45);
-    box(rightPier, P.deep, 0, 328, 0, 190, 770, 190, 9, .01);
-    box(rightPier, P.deep, -24, 715, 0, 390, 112, 250, 8, .035);
-    box(rightPier, P.deep, -78, 550, 18, 30, 330, 22, 2, .02);
-
-    roadSign(k.pin(.256, .50, 3.24), SPEED_SIGNS[0], .50);
-    roadSign(k.pin(.449, .60, 3.24), SPEED_SIGNS[1], .60);
-    // Three cones were lined up on the far lip before the road went.
-    const lipCones = k.part(k.pin(.485, .70, 3.24));
-    trafficCone(lipCones, P.ochre, -52);
-    trafficCone(lipCones, P.ochre, 0);
-    trafficCone(lipCones, P.ochre, 52);
-
-    // A steel safety rope sags through the shell hole from lip to lip.
-    const rope: Pt[] = [[x(.255), floorY+11, 15], [x(.29), floorY-38, 15], [x(.345), floorY-64, 15], [x(.395), floorY-45, 15], [x(.428), floorY+11, 15]];
-    cord(deck, P.steel, rope, 4.2, false);
-    cord(deck, P.rubbed, rope.map(([a,b,c]): Pt => [a,b+8,c+7]), 2, false);
-
-    // Cat's eyes share a dark row in the road and light one by one toward the far lip.
-    const eyes = [-.02, .035, .09, .145, .2, .235, .255, .285, .315, .345, .375, .405, .428, .46, .49, .52];
-    const eyeY = (u: number): number => {
-      if (u <= .235) return heroY+7;
-      if (u < .428) {
-        const q = (u-.255)/(.428-.255);
-        return floorY+11-75*Math.max(0, Math.min(1, q))*(1-Math.max(0, Math.min(1, q)));
-      }
-      return floorY+8;
+    const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), road = walk-36, clock = { value: 0 };
+    /** A slab of the road seen from above: its corners as shares of the picture at how far away they are (1.8 is the deck). */
+    const slab = (points: readonly XY[], high: number, thick: number, dye: Paint) => {
+      const g = new T.Group(); deck.add(g); g.rotation.x = -Math.PI/2;
+      plate(g, dye, points.map(([u, d]): XY => [x(.5+(u-.5)*d/1.8), (d-1.8)/.0018]), high-thick, thick, 0);
     };
-    const eyeParts: Part[] = [];
-    for (let i = 0; i<eyes.length; i += 2) {
-      const a = eyes[i]!, b = eyes[i+1]!, ya = eyeY(a), yb = eyeY(b);
-      egg(deck, P.nickel, x(a), ya-4, 28, 7, 4, 3);
-      egg(deck, P.nickel, x(b), yb-4, 28, 7, 4, 3);
-      const pinScale = (5-3.27)*.001, g = k.part(k.pin(a, .5-(ya-4)/1000, 3.27));
-      egg(g, P.ice, 0, 0, 0, 7, 4, 3);
-      egg(g, P.ice, (x(b)-x(a))*deck.scale.x/pinScale, (yb-ya)*deck.scale.y/pinScale, 0, 7, 4, 3);
-      g.visible = false;
-      eyeParts.push(g);
-    }
-
-    // Tiny black houses and a few windows make the fires feel far below.
-    const fires = k.pin(.35, .866, .45);
-    house(fires, -118, -5, 25, 19, 0, true);
-    house(fires, -88, 4, 18, 14, 8, false);
-    house(fires, -55, -2, 32, 24, 12, false);
-    house(fires, -25, 7, 20, 16, 16, true);
-    house(fires, 6, -6, 28, 20, 20, false);
-    house(fires, 38, 3, 17, 13, 5, false);
-    house(fires, 66, -4, 34, 25, 10, true);
-    house(fires, 96, 5, 21, 15, 15, false);
-    house(fires, 125, -7, 25, 18, 18, false);
-    house(fires, 153, 1, 19, 14, 24, true);
-    // What burns is a street, not a lamp: low, wide, leaning with the wind.
-    for (const [fx, fy, w] of [[-66,2,1.25],[52,0,.8],[118,6,1]] as const) {
-      const tongues: readonly XY[] = [[-24,0],[-21,9],[-13,6],[-6,21],[1,9],[9,15],[13,5],[22,11],[25,0]];
-      plate(fires, P.scar, tongues.map(([a, b]): XY => [fx+a*w*1.35+4, fy+b*w*1.45]), 40, 2, 0);
-      plate(fires, P.wick, tongues.map(([a, b]): XY => [fx+a*w*.8, fy+b*w*.8]), 44, 2, 0);
-    }
-
-    // The road-menders' lorry is cut as a side silhouette, zeroed at its rear axle.
-    const truckPin = k.pin(.385, .10, 3.15);
-    const lorry = k.part(truckPin);
-    plate(lorry, P.deep, [[-40,40],[-22,40],[-22,-430],[-40,-430]], -90, 24, 0);
-    plate(lorry, P.shadow, [[-40,40],[-22,40],[-22,-430],[-40,-430]], -18, 24, 0);
-    plate(lorry, P.iron, [[-21,46],[-2,42],[-2,-426],[-21,-430]], 12, 12, 0);
-    plate(lorry, P.rubbed, [[-26,44],[-7,44],[-7,-428],[-26,-428]], -2, 5, 0);
-    wheel(lorry, -62, 0);
-    wheel(lorry, -62, -100);
-    wheel(lorry, -62, -372);
-    // Planked load bed and a tail board carry the cones.
-    plate(lorry, P.bark, [[-20,50],[0,50],[0,-262],[-20,-262]], 24, 12, 0);
-    for (let i = 0; i<4; i++) box(lorry, i===1 ? P.linen : P.scrap, -10, 36-i*88, 42, 34, 9, 8);
-    plate(lorry, P.linen, [[-30,52],[-3,52],[-3,-20],[-30,-20]], 42, 5, 0);
-    for (const dx of [-24, -13, -2]) plate(lorry, P.scar, [[dx,48],[dx+5,48],[dx+5,-15],[dx,-15]], 50, 2, 0);
-
-    // Four hoops hold only the upper half of the torn canvas.
-    for (const hx of [0, 45, 90, 135]) {
-      rod(lorry, P.iron, [hx, -168, 78], [hx+8, 38, 78], 5, 3);
-      rod(lorry, P.iron, [hx+8, 38, 78], [hx+30, 62, 78], 5, 3);
-    }
-    plate(lorry, P.fern, [[-4,48],[42,59],[42,-100],[-3,-62]], 58, 5, 0);
-    plate(lorry, P.drab, [[46,59],[87,56],[87,-76],[46,-100]], 58, 5, 0);
-    plate(lorry, P.fern, [[91,56],[137,45],[137,-58],[91,-76]], 58, 5, 0);
-    plate(lorry, P.scrap, [[-2,-96],[38,-102],[70,-128],[35,-160],[-8,-143]], 62, 4, 0);
-    cord(lorry, P.iron, [[40,-120,92],[92,-154,92],[155,-120,92],[216,-66,92]], 3, false);
-    plate(lorry, P.deep, [[2,52],[138,48],[138,-262],[2,-262]], -62, 12, 0);
-    plate(lorry, P.drab, [[120,52],[146,48],[146,-235],[138,-262],[120,-226]], 78, 7, 0);
-    const rag = k.part(lorry);
-    plate(rag, P.fern, [[43,-112],[79,-125],[112,-153],[151,-145],[184,-111],[171,-94],[136,-118],[98,-106],[62,-92]], 96, 5, 0);
-    cord(rag, P.iron, [[80,-125,108],[112,-153,108],[151,-145,108],[184,-111,108]], 3, false);
-
-    // The cab is works yellow, with a window, open door and one live lamp.
-    const cab = k.part(lorry);
-    plate(cab, P.ochre, [[-30,-285],[118,-285],[124,-300],[122,-385],[70,-428],[60,-500],[40,-512],[-30,-505]], 35, 22, 0);
-    plate(cab, P.sulphur, [[-25,-286],[114,-286],[122,-300],[112,-310],[-25,-310]], 63, 5, 0);
-    plate(cab, P.deep, [[36,-305],[108,-305],[106,-375],[62,-404],[36,-404]], 70, 7, 0);
-    plate(cab, P.steel, [[106,-307],[117,-307],[116,-375],[108,-386]], 74, 5, 0);
-    cord(cab, P.shadow, [[-31,-284,78],[36,-305,78],[36,-404,78]], 4, false);
-    cord(cab, P.rubbed, [[-110,-372,82],[-95,-410,82],[-62,-424,82],[-28,-405,82],[-10,-372,82]], 6, false);
-    plate(cab, P.ochre, [[-24,-318], [31,-320], [28,-413], [-30,-438], [-70,-420], [-78,-350], [-43,-334]], 88, 12, 0);
-    box(cab, P.iron, -39, -332, 102, 7, 48, 7, 0, -.18);
-    for (const gx of [45, 62, 79, 96]) box(cab, P.deep, gx, -493, 101, 5, 38, 5, 0, .08);
-    box(cab, P.rubbed, 62, -505, 75, 100, 15, 18, 2, -.02);
-    egg(cab, P.wick, 62, -480, 106, 9, 9, 7);
-    egg(cab, P.shadow, 122, -397, 96, 10, 10, 6);
-    lorry.scale.setScalar(1.1);
-
-    const chain = k.part(k.pin(.333, .12, 3.15));
-    cord(chain, P.iron, [[-25, 130, 0], [-62, -42, 0]], 5, false);
-    ring(chain, P.rubbed, -62, -42, 0, 12, 3);
-
-    const starts: readonly (readonly [number, number])[] = [[6,-116],[28,-112],[50,-108],[10,-174],[34,-170],[56,-166],[14,-228],[38,-224],[62,-220]];
-    // Where each is when the lorry fetches up on its chain, thrown out of the box and still going; the last hangs on the hook.
-    const thrown: readonly (readonly [number, number, number])[] = [[-95,-235,.9],[-80,-395,-2.2],[-30,-560,3],[190,-300,-1.3],[235,-420,2.4],[205,-545,-.7],[110,-610,1.7],[150,-190,.5]];
-    const cones: Part[] = starts.map(([sx, sy]) => {
-      const cone = k.part(lorry, sx, sy, 100);
-      trafficCone(cone);
-      return cone;
+    /** Points along a broken edge from near to far, each a little off the line. */
+    const torn = (line: readonly XY[], off: number, rough: number): XY[] => line.flatMap(([u, d], i): XY[] => {
+      const next = line[i+1];
+      return next === undefined ? [[u+off, d]] : [0, 1, 2].map((j): XY => [u+(next[0]-u)*j/3+off+(r()-.5)*rough, d+(next[1]-d)*j/3]);
     });
-    const baseRotation = -.045;
-    let gapTurn = baseRotation;
-    let gapDrop = 0;
-    let windTurn = 0;
-    lorry.rotation.z = baseRotation;
-    chain.rotation.z = baseRotation;
-    rag.rotation.z = 0;
 
-    const reach: Move = (t) => {
-      const amount = Math.max(0, Math.min(1, t));
-      eyeParts.forEach((g, i) => {
-        const threshold = i<7 ? (i+1)*.5625/7 : .5625+(i-6)*(.1875/6);
-        const lit = amount >= threshold;
-        g.visible = lit;
-      });
-    };
-    const gap: Move = (t) => {
-      const q = Math.max(0, Math.min(1, t));
-      if (q===0) windTurn = 0;
-      gapDrop = 190*Math.min(1, q/.5)**2;
-      gapTurn = baseRotation-.14*q-.13*Math.sin(Math.min(1, q/.5)*Math.PI/2);
-      lorry.position.y = -gapDrop;
-      lorry.rotation.z = gapTurn+windTurn;
-      rag.rotation.z = .03*q;
-      chain.position.y = -gapDrop*.62;
-      chain.rotation.z = gapTurn;
-      const out = q/.5, down = 1500*Math.max(0, q-.5)**1.2;
-      cones.forEach((cone, i) => {
-        const [sx, sy] = starts[i]!, to = thrown[i];
-        if (to === undefined) {
-          const p = Math.min(1, out);
-          cone.position.set(sx+(-62-sx)*p, sy+(-60-sy)*p, 100+30*p);
-          cone.rotation.z = -.35*p;
-          return;
-        }
-        cone.position.set(sx+(to[0]-sx)*Math.min(1.5, out), sy+(to[1]-sy)*Math.min(1.4, out)**2-down, 100+40*Math.min(1, out));
-        cone.rotation.z = to[2]*out;
-        cone.visible = q<1;
-      });
-    };
+    // ---- the road, broken: asphalt over concrete over the steel in it, and between the halves nothing ----
+    const mine: XY[] = [[.283, 1.86], [.298, 2.5], [.322, 3.6], [.336, 5], [.35, 7]], theirs: XY[] = [[.448, 1.86], [.492, 2.5], [.548, 3.6], [.585, 5], [.612, 7]];
+    slab([[-.06, 1.86], ...torn(mine, 0, .012), [-.06, 7]], road-10, 46, P.war);
+    slab([[-.06, 1.86], ...torn(mine, -.015, .012), [-.06, 7]], road, 10, P.asphalt);
+    slab([[1.06, 1.86], ...torn(theirs, 0, .012), [1.06, 7]], road-10, 46, P.war);
+    slab([[1.06, 1.86], ...torn(theirs, .015, .012), [1.06, 7]], road, 10, P.asphalt);
+    for (const [d, w, step] of [[2.2, .045, 0], [3.05, .075, .1], [4.2, .1, .085]] as const) {
+      const run = (from: number, to: number) => slab([[from, d], [to, d], [to, d+w], [from, d+w]], road+1.5, 1.5, P.chalk);
+      if (step === 0) { run(-.05, .27); run(.5, 1.05); continue; }
+      for (let u = -.03; u<1.03; u += step) if (u+step*.5<.29 || u>.6) run(u, u+step*.5);
+    }
+    // The edge beam she looks down on and the men stand on, and the girder under it.
+    for (const [a, b] of [[-.06, .28], [.442, 1.06]] as const) {
+      const w = x(b)-x(a), m = (x(a)+x(b))/2;
+      box(deck, P.stone, m, walk-34, -15, w, 68, 30); box(deck, P.pewter, m, walk-3, -13, w, 6, 27);
+      box(deck, P.deep, m, walk-70, -14, w, 7, 32);
+      box(deck, P.shadow, m, walk-118, -70, w-30, 100, 20); box(deck, P.iron, m, walk-166, -58, w-34, 9, 60);
+      for (let u = a+.03; u<b; u += .046) { box(deck, P.deep, x(u), walk-34, 1, 3, 62, 2); box(deck, P.iron, x(u), walk-118, -56, 7, 92, 14); }
+    }
+    // The steel in the concrete, pulled out of both ends.
+    for (let i = 0; i<13; i++) {
+      const at = i/12, left = i%2 === 0, [a, b] = left ? [.285, .3] : [.444, .462], d = 1.82+at*.5, u = .5+(a+(b-a)*at-.5)*d/1.8, z = -(d-1.8)/.0018, s = left ? 1 : -1;
+      const h = road-16-r()*30, l = 34+r()*66;
+      cord(deck, i%3 ? P.scrap : P.bronze, [[x(u)-s*20, h, z], [x(u)+s*l*.5, h-3-r()*8, z], [x(u)+s*l, h-20-r()*44, z+4]], 2.6, false);
+    }
+    // A pier still standing where its road was.
+    const pier = k.pin(.386, .775, .6);
+    plate(pier, P.stone, [[-104, 0], [-96, -34], [-40, -78], [-34, -500], [34, -500], [40, -78], [92, -38], [98, -10], [60, 4], [22, -6], [-30, 8], [-70, -4]], -60, 110, 3);
+    for (let i = 0; i<8; i++) { const a = -84+i*23+r()*9; cord(pier, P.scrap, [[a, -4, -10], [a+r()*10-5, 22+r()*20, -8], [a+r()*44-20, 40+r()*26, -4]], 2, false); }
+
+    // ---- the crash barrier: what she rides, torn off at the break and bent up over it ----
+    for (let u = .02; u<.27; u += .049) {
+      box(deck, P.iron, x(u), (top+walk)/2-14, -13, 13, top-walk-18, 10);
+      box(deck, P.scrap, x(u), top-34, -4, 22, 40, 8);
+      for (const s of [-1, 1]) egg(deck, P.nickel, x(u)+s*13, top-34, 3, 3.4);
+      box(deck, P.sulphur, x(u)+36, top-34, 1, 11, 9, 5);
+    }
+    strip(deck, P.steel, RAIL, [[x(-.06), top, 0, 0], [x(.05), top, 0, 0], [x(.074), top, -5, 0], [x(.1), top, 0, 0], [x(.222), top, 0, 0]]);
+    cord(deck, P.edge, [[x(-.06), top-2.5, 1], [x(.222), top-2.5, 1]], 2.6, false);
+    const lip = k.pin(.222, hero.y, 3.2), bend: [number, number, number, number, number][] = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i/12, turn = 1.02*t*t, last = bend[i-1];
+      bend.push(last ? [last[0]+16.5*Math.cos(turn), last[1]+16.5*Math.sin(turn), t*t*10, turn, t*t*.34] : [-2, 0, 0, 0, 0]);
+    }
+    strip(lip, P.steel, RAIL, bend);
+    cord(lip, P.edge, bend.map(([a, b, c]): Pt => [a, b-2, c+1]), 2.6, false);
+    // The lower ridge tore the other way, and hangs.
+    strip(lip, P.iron, RAIL.map(([a, b]): XY => [a, b*.42]), [[112, -40, 6, -.3], [140, -58, 9, -.8], [156, -88, 12, -1.3], [160, -124, 10, -1.6], [152, -152, 4, -1.9]]);
+
+    // ---- the queue on the other half ----
+    [[.55, 1.75, P.tomb, 0], [.7, .7, P.shadow, 26], [.83, 1.2, P.scrap, 8], [.955, .5, P.shadow, 0]].forEach(([u, z, dye, flat], i) => {
+      const g = k.pin(u!, .5+(-road*.0018)/(5-z!), z!);
+      const c = k.part(g, i ? -200 : -150, 0, 0);
+      car(c, dye!, flat!, r);
+      if (!i) c.rotation.z = .1;
+    });
+    // The kerb of the hard shoulder: what stands higher stands on that.
+    for (const at of k.perches) { const h = y(at.y)-walk; box(deck, P.shadow, (x(.69)+x(1.06))/2, walk+h/2-2, -16, x(1.06)-x(.69), h-4, 26); box(deck, P.stone, (x(.69)+x(1.06))/2, y(at.y)-4, -14, x(1.06)-x(.69), 8, 28); for (let u = .71; u<1.05; u += .046) box(deck, P.deep, x(u), walk+h/2, -2, 3, h-6, 3); }
+    // What the lorry was carrying, and the last two that stand where they were put.
+    for (const [u, v, z, tip, s] of [[.468, .728, 2.7, 0, 1], [.486, .722, 2.5, 1.5, .9], [.268, .598, 2.8, 0, .9], [.655, .69, 1.6, -1.4, .8]] as const) {
+      const g = k.pin(u, v, z); const cone = new T.Group(); g.add(cone); cone.rotation.set(tip ? .2 : 0, 0, tip); cone.scale.setScalar(s); if (tip) cone.position.y = 14;
+      box(cone, P.tomb, 0, 3, 0, 50, 6, 50); loft(cone, 0xc4552a, [[5, 19, 19], [66, 5, 5]], 1, 0, 0, 10); loft(cone, P.linen, [[24, 15.6, 15.6], [39, 12.2, 12.2]], 1, 0, 0, 10);
+    }
+    const rail = k.back(-2);
+    for (const [a, b] of [[-1200, -340], [260, 1200]] as const) {
+      box(rail, P.iron, (a+b)/2, -72, 0, b-a, 13, 4);
+      for (let u = a; u<b; u += 74) box(rail, P.shadow, u, -90, -3, 6, 42, 5);
+    }
+
+    // ---- the road over her head, off its last pier, and its underside ----
+    const over = k.back(1.3), under = 372, far = -760, off = -254;
+    const plan = new T.Group(); over.add(plan); plan.rotation.x = -Math.PI/2;
+    const edge = (o: number): XY[] => Array.from({ length: 9 }, (_, i): XY => [off+o+i*9+(r()-.5)*40, i*(-far)/8]);
+    plate(plan, P.war, [[-1300, 0], ...edge(0), [-1300, -far]], under, 34, 0);
+    plate(plan, P.asphalt, [[-1300, 0], ...edge(-26), [-1300, -far]], under+34, 14, 0);
+    box(over, P.stone, -790, under+36, 8, 1060, 76, 18); box(over, P.pewter, -790, under+2, 14, 1060, 6, 14);
+    for (let i = 0; i<5; i++) { const z = -70-i*150; box(over, P.shadow, -802, under-22, z, 1050, 44, 16); box(over, P.iron, -802, under-44, z, 1050, 6, 52); }
+    for (let i = 0; i<5; i++) box(over, P.deep, -330-i*190, under-14, far/2, 14, 28, -far);
+    for (let i = 0; i<12; i++) {
+      const z = -10-i*58, l = 30+r()*70;
+      cord(over, i%3 ? P.scrap : P.bronze, [[off-30, under+14, z], [off+l*.6, under+8-r()*10, z], [off+l, under-10-r()*60, z+6]], 2.4, false);
+    }
+    const legs = k.back(-.4);
+    for (const u of [-985, -462]) {
+      box(legs, P.stone, u, 80, 0, u<-900 ? 118 : 74, 380, 96, 12); plate(legs, P.stone, [[u-60, 208], [u-96, 262], [u+96, 262], [u+60, 208]], -90, 190, 2);
+      box(legs, P.shadow, u, 190, 52, u<-900 ? 126 : 82, 12, 8);
+    }
+
+    // ---- the lorry, by its back axle ----
+    const hook = k.pin(.366, .085, .9), truck = k.part(hook), twist = new T.Group(); truck.add(twist);
+    // Its nose has swung round to us as well as down.
+    twist.rotation.y = -.78; twist.scale.setScalar(.8);
+    const body = new T.Group(); twist.add(body); body.rotation.z = -Math.PI/2; lorry(body);
+    const blink = k.part(truck, -34, -330, 62); egg(blink, P.wick, 0, 0, 0, 9, 7, 5);
+    const beam = sheet(truck, 240, 360, [46, -560, 60], clock, true, 'c=vec3(1.,.74,.4); a=.42*(1.-smoothstep(0.,.18+.8*(1.-st.y),abs(q.x)))*st.y*st.y;');
+    const chain: Pt[] = [[-70, 8, 30], [-30, -26, 40], [20, -16, 36]];
+    cord(hook, P.iron, chain, 5, false);
+
+    // ---- lamps strung over the break, so the next lorry would see it ----
+    const N = 7, wire = (t: number): XY => [.274+.168*t, .672+.052*Math.sin(Math.PI*t)+.03*t];
+    cord(deck, P.deep, Array.from({ length: 13 }, (_, i): Pt => { const [u, v] = wire(i/12); return [x(u), y(v), -4]; }), 2, false);
+    const lamps = Array.from({ length: N }, (_, i) => {
+      const lamp = k.part(k.pin(...wire((i+.5)/N), 3.19)), on = k.part(lamp, 0, -17, 0);
+      rod(lamp, P.scrap, [0, 2, 0], [0, -9, 0], 5); egg(lamp, P.tomb, 0, -17, 0, 8, 10, 8); ring(lamp, P.scrap, 0, -17, 0, 9, 1.4, true);
+      egg(on, P.wick, 0, 0, 0, 9, 11, 9); on.visible = false;
+      return { lamp, on };
+    });
+
+    // ---- the sign, its places tarred over so nobody could find them ----
+    const sign = k.part(k.pin(.806, .17, .5), 0, 0, 0);
+    sign.rotation.set(0, -.3, .05);
+    box(sign, 0x2c4a66, 0, 0, 0, 380, 210, 10); for (const s of [-1, 1]) { box(sign, P.ash, 0, s*97, 6, 364, 5, 3); box(sign, P.ash, s*180, 0, 6, 5, 194, 3); }
+    const paint = new T.Group(); paint.rotation.x = -.26; paint.position.z = 26; sign.add(paint);
+    words(paint, P.wax, 'ALL', -56, 48, 0, 54, r, .15); words(paint, P.wax, 'ROUTES', -56, -30, 0, 54, r, .15);
+    // The arrow says straight on, and the sign has turned over.
+    box(paint, P.wax, 136, 22, 0, 15, 96, 4); plate(paint, P.wax, [[104, -26], [136, -76], [168, -26]], -2, 4, 0);
+    for (const u of [-120, 130]) box(sign, P.iron, u, -300, -14, 16, 700, 14);
+
+    // ---- the front a long way down, on fire under its smoke ----
+    const front = below(deck.parent!, clock, FRONT);
+
+    const swing = { wind: 0, drop: 0 };
+    const pose = () => { truck.rotation.set(-.44, 0, .05+swing.wind-swing.drop*.3); };
+    pose();
     return {
-      play: { gap, reach },
+      play: {
+        gap: (t) => lamps.forEach(({ on }, i) => { on.visible = t*N>i+.001; }),
+        lorry(t) {
+          // It lets go in the first tenth and goes down through the break; the ground answers late.
+          const s = Math.max(0, t-.1)/.62;
+          swing.drop = Math.min(1, s); truck.position.y = -1150*s*s; truck.visible = s<1.05;
+          const flash = Math.max(0, 1-Math.abs(t-.84)/.16);
+          push(front, 1.2*flash+(t>=.84 ? .25 : 0));
+          pose();
+        },
+      },
       idle(time) {
-        windTurn = time === 0 ? 0 : .012*Math.sin(time*.73);
-        lorry.rotation.z = gapTurn+windTurn;
-        rag.rotation.z = time === 0 ? 0 : .025*Math.sin(time*1.9);
-        chain.rotation.z = gapTurn+.018*Math.sin(time*1.2);
+        clock.value = time;
+        swing.wind = time === 0 ? 0 : .017*Math.sin(time*1.1)+.007*Math.sin(time*2.7);
+        blink.visible = time%1.1<.6; beam.visible = true; pose();
+        lamps.forEach(({ lamp }, i) => { lamp.rotation.z = time === 0 ? 0 : .13+.11*Math.sin(time*2.3-i*.5); }); sign.rotation.x = time === 0 ? 0 : .012*Math.sin(time*7.1);
       },
     };
   },
 };
-
 export default set;
