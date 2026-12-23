@@ -17,9 +17,11 @@ import type { Cast } from "./cast.ts";
 import { cast3d, castFlat, onSheet } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import { live } from "./live.ts";
+import type { Scene } from "./scene.ts";
 import type { Sea } from "./sea.ts";
 import { sea3d } from "./sea.ts";
 import type { Pt } from "./measure.ts";
+import { GLOOM } from "./skin-paint.ts";
 
 /** The sea is drawn this seldom, in ms: it drifts a hair a second. */
 const DRIFT_MS = 90;
@@ -36,6 +38,18 @@ function gives(el: HTMLDivElement | null, give: Pt): void {
   if (el.style.transform !== says) el.style.transform = says;
 }
 
+/** The dark a boss comes out of, over the place and under all that swims in it: it falls all over, and leaves by the side its light comes from. Only moved and thinned, never drawn again. */
+function darkens(el: HTMLDivElement | null, s: Scene): void {
+  if (el === null) return;
+  const dark = s.gloom;
+  const [side, back] = s.looms === null ? ["all", false] as const : [s.looms.how.light, s.clock - s.looms.at > s.looms.how.comes] as const;
+  const sweeps = back && side !== "all";
+  const says = sweeps ? `translateX(${((side === "right" ? -100 : 100) * (1 - dark)).toFixed(2)}%)${side === "right" ? "" : " scaleX(-1)"}` : "";
+  if (el.style.transform !== says) el.style.transform = says;
+  const seen = dark <= 0 ? "0" : sweeps ? "1" : dark.toFixed(3);
+  if (el.style.opacity !== seen) el.style.opacity = seen;
+}
+
 export function WaterStage(props: StageProps) {
   const latest = useRef(props);
   latest.current = props;
@@ -45,6 +59,7 @@ export function WaterStage(props: StageProps) {
   const cast = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   const frame = useRef<HTMLDivElement>(null);
+  const dark = useRef<HTMLDivElement>(null);
   // Whether this browser draws 3D now; where it does not, the same animals' flat drawings and the place's flat picture.
   const [solid, setSolid] = useState(makesWebgl2);
   const act = depthOf(backdrop);
@@ -129,6 +144,7 @@ export function WaterStage(props: StageProps) {
         live.painter?.[more](pencil, s, act);
       }
       gives(frame.current, s.blows.give);
+      darkens(dark.current, s);
       const list = order(s);
       live.ride();
       renders++;
@@ -207,6 +223,8 @@ export function WaterStage(props: StageProps) {
     <div data-region="stage" data-flat={solid ? undefined : ""} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
       <div ref={frame} style={fill}>
       {solid ? <canvas key="sea" ref={sea} data-cinema="fight" data-coast={backdrop} style={fill} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: svg({ w: rect.w, h: rect.h }, 1600, 800, coast(backdrop)) }} />}
+      {/* Wider than the water by the edge it leaves with. */}
+      <div ref={dark} style={{ ...fill, left: "-60%", width: "220%", opacity: 0, background: GLOOM }} />
       <canvas ref={under} style={fill} />
       <canvas key={solid ? "solid" : "flat"} ref={cast} style={fill} />
       <canvas ref={over} style={fill} />

@@ -15,7 +15,7 @@
 
 import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { Synth } from "../../../packages/client/tools/audio/synth.ts";
-import type { EndSound, Gather, Hand, Ladder, One, PelagicSound } from "./cues.ts";
+import type { EndSound, Gather, Hand, Ladder, LoomSound, One, PelagicSound } from "./cues.ts";
 import { LADDERS, RUNGS, rungOf } from "./cues.ts";
 
 // ---- pitch -----------------------------------------------------------------------------------------------------------------
@@ -325,6 +325,61 @@ const heart = (s: Sea, at: number, peak: number): void => {
   s.boom(at + 0.17, 50, 0.17, peak * 0.7, 0.05);
 };
 
+/** A boss comes in (client/looms.ts). Each ends on the D its own music stands on, so that the music comes out of it. */
+const LOOM: { readonly [K in LoomSound]: Patch } = {
+  // Next to nothing: what is asked for with it is that all else goes quiet.
+  "boss.hush": fx(120, -48, (s) => s.press(0, 0.1, 1), 1, 0),
+  // Something as long as the page goes by, not near: the water it pushes, under everything.
+  "boss.nears": fx(1500, -7, (s) => { s.rush(0, 1.05, 90, 330, 1, 0.55, 0.7); s.rush(0.35, 0.8, 300, 80, 0.7, 0.35, 0.7); s.voice(0.1, 1, 52, 44, 0.9, 5, 0.5); }, 1, 0.6, 0.8),
+  // One stroke, and the sword rings as he stops on it.
+  "boss.darts": fx(2200, 0, (s) => {
+    s.rush(0, 0.3, 260, 3900, 1, 0.93, 1.1);
+    s.boom(0.27, 60, 0.5, 1.2, 0.8);
+    s.press(0.28, 0.6, 0.6);
+    s.rush(0.28, 0.7, 2600, 190, 0.8, 0.06, 0.7);
+    for (const [f, a] of [[up(D5, 7), 0.6], [up(D5, 12), 0.4], [up(D5, 19), 0.22]] as const) s.glass(0.27, f, 1.3, a);
+    s.shell(0.27, 311, 0.3, 0.5);
+    s.bubbles(0.32, 0.7, 24, 320, 1700, 0.5);
+    s.voice(0.3, 1.4, D2, D2, 0.8, 5, 0.3);
+  }, 1, 0.55, 1),
+  // Two slow beats of a great tail, and the small quick ones that go where he goes.
+  "boss.cruises": fx(2600, -1, (s) => {
+    for (const [at, k] of [[0, 1], [0.78, 0.8]] as const) { s.rush(at, 0.7, 110, 460, k, 0.5, 0.7); s.boom(at + 0.32, 48, 0.5, 0.9 * k, 0.2); }
+    s.voice(0.1, 2, D2 * 1.06, D2, 1, 6, 0.4);
+    s.voice(0.4, 1.8, up(D2, 7) * 1.03, up(D2, 7), 0.6, 8, 0.5);
+    for (let i = 0; i < 9; i++) s.rush(0.7 + 0.11 * i, 0.1, 700 + 60 * i, 1500 + 90 * i, 0.14 + 0.02 * i, 0.4, 1.6);
+  }, 1, 0.6, 1.1),
+  // A filament comes up to its note; and behind it, one after another, there are the teeth.
+  "boss.lamp": fx(2400, -1, (s) => {
+    for (const [f, a] of [[up(D5, 12), 0.45], [up(D5, 12) * 1.006, 0.35], [up(D5, 19), 0.2]] as const) s.chain(s.osc("sine", f * 0.97, 0, 1.6, f), s.swell(0, 0.35, 0.4, 0.8, a));
+    for (let i = 0; i < 9; i++) s.shell(0.22 + 0.042 * i, 540 + 70 * ((i * 4) % 9), 0.1, 0.42 + 0.03 * i);
+    s.boom(0.56, 50, 0.8, 1.1, 0.4);
+    s.press(0.56, 0.8, 0.6);
+    s.voice(0.4, 1.7, D2 * 0.944, D2, 1, 9, 0.35);
+    s.bubbles(0.6, 0.8, 16, 200, 900, 0.45);
+  }, 1, 0.6, 1.2),
+  // An arm's haul, and another, sucker after sucker, and all of her opens.
+  "boss.unfolds": fx(2500, 0, (s) => {
+    for (const [at, k] of [[0, 0.8], [0.46, 1]] as const) {
+      s.rush(at, 0.44, 150, 900, k, 0.6, 0.8);
+      for (let i = 0; i < 9; i++) s.drop(at + 0.06 + 0.3 * (i / 9) ** 0.8, s.vary(900 * 0.88 ** i, 0.05), 0.05, 0.5 * k, 0.7);
+      s.boom(at + 0.36, 52, 0.5, 1.05 * k, 0.3);
+    }
+    s.rush(0.86, 1, 1300, 150, 0.8, 0.14, 0.6);
+    for (const [f, a] of [[D2, 1], [up(D2, 7), 0.6], [up(D2, 13), 0.35]] as const) s.voice(0.7, 1.5, f * 0.94, f, a, 11, 0.35);
+  }, 1, 0.55, 1.1),
+  // A stroke out of nowhere past her ear, and the colours run over him with a crackle.
+  "boss.jets": fx(2200, 0, (s) => {
+    s.rush(0, 0.1, 420, 3100, 0.8, 0.92, 1.2);
+    s.boom(0.07, 72, 0.34, 1.2, 0.7);
+    s.rush(0.08, 0.7, 3100, 200, 1, 0.05, 0.8);
+    s.bubbles(0.15, 0.8, 26, 220, 1200, 0.55);
+    s.grains({ at: 0.5, span: 0.7, count: 60, dur: [0.003, 0.011], freq: [1300, 4200], q: 3, db: [-20, -8] });
+    s.voice(0.3, 1.5, up(D2, 7), D2, 0.9, 12, 0.3);
+    s.voice(0.34, 1.4, up(D2, 13), up(D2, 12), 0.5, 9, 0.4);
+  }, 1, 0.55, 1),
+};
+
 /** A hunter's end. */
 const END: { readonly [K in EndSound]: Patch } = {
   // The loudest of a fight: bone and weight at once, then the water that was shoved coming back.
@@ -619,5 +674,6 @@ export const PATCHES = {
   ...GATHER,
   ...ONE,
   ...END,
+  ...LOOM,
   ...HAND,
 } as Readonly<Record<PelagicSound, Patch>>;

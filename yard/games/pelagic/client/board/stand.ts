@@ -8,6 +8,7 @@ import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
+import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
 import { sizeOf } from "./size.ts";
@@ -48,11 +49,12 @@ export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null &
  */
 export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
   const own = b.hunter?.own ?? null;
+  const said = own === null ? null : plateOf(own, b.hunter!.boss);
   const size = letter(m, 14.5, 11);
   // Balanced lines of capitals, as wide as his life.
   const across = Math.floor(lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / (size * 0.79));
   const lines = (says: string | null): number => (says === null ? 0 : Math.ceil(says.length / across));
-  const rule = own === null ? 0 : size * (1.2 * (lines(own.says) + lines(own.now) + lines(own.later) + (own.count === null || own.count.what === "health to go" ? 0 : 1)) + (own.later === null ? 0.9 : 1.6));
+  const rule = own === null || said === null ? 0 : size * (1.2 * (lines(said.says) + lines(said.now) + lines(said.later) + (own.count === null || own.count.what === "health to go" ? 0 : 1)) + (own.later === null ? 0.9 : 1.6));
   return (stagesAt(m).b + 6 + rule + (b.hunter?.view?.second == null ? 0 : size * 1.7)) / m.k;
 }
 

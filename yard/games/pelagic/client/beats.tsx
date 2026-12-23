@@ -16,7 +16,8 @@ import { FALL, FALL_EV } from "../mechanics/types.ts";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { LONGER, goesOf, heardAs } from "./ends.ts";
-import { isHunter, weightOf } from "./foes.ts";
+import { isBoss, isHunter, weightOf } from "./foes.ts";
+import { comingOf, loomsHeard, loomsMs } from "./looms.ts";
 import { feltMs, heardComing, onMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
 
@@ -105,6 +106,8 @@ const MS = {
   jets: { on: 620, off: 140 },
   hooks: { on: 280, off: 80 },
   second: { on: 1500, off: 300 },
+  // A boss comes in, and nothing is dealt till it is there: how long goes by which one it is (looms.ts).
+  looms: { on: 2000, off: 0 },
   // What a boss's does.
   sword: { on: 1250, off: 300 },
   mouth: { on: 520, off: 200 },
@@ -338,6 +341,9 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   const act = b.block === "enemyAct";
   const play = b.block === "play";
   const actor = act ? actorOf(b, within, at) : null;
+  // A boss's hunt: all of the hunt's are there at once, for the stage to bring in (looms.ts), and the page waits for that.
+  const boss = b.block === "encounterStart" && lv !== "off" ? bossOf(at) : null;
+  if (boss !== null) end.push(own(lv, "looms", boss.fig, {}, loomsMs(comingOf(boss.key)) / MS.looms.on));
 
   // Her strikes. Each sets out on its first hit and lands on the event after it, with which the life it takes falls.
   const told = new Set<number>();
@@ -435,7 +441,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const was = kids.slice(i + 1, i + 4).map(mechOf).find((x) => x?.ev === FALL_EV.arrives && x.about?.foe === e.enemy);
         const from = was == null ? undefined : ownOf(was).foe;
         const over = from !== undefined && "f" in from;
-        return [own(lv, "arrive", FIG.foe(e.enemy as number), { to: comes(e.def as string, over ? FIG.follower(from.f) : FIG.hero) }, over ? 3.4 : 1)];
+        return [own(lv, "arrive", FIG.foe(e.enemy as number), { to: comes(e.def as string, over ? FIG.follower(from.f) : FIG.hero) }, boss !== null ? 0 : over ? 3.4 : 1)];
       }
       case "defeated": {
         const who = FIG.foe(e.enemy as number);
@@ -674,11 +680,20 @@ function seenIn(e: Extract<GameEvent, { readonly e: keyof typeof SEEN }>, at: At
   return lv === "off" || from === undefined || from === "encounter" || from === "fence" ? [] : [{ beat: "hold", ms: SEEN[e.e] }];
 }
 
+/** A boss that has just come into the hunt that begins, by the engine's key: it takes its time (looms.ts). */
+function bossOf(at: At): { readonly key: string; readonly fig: FigureId } | null {
+  const foe = at.obs?.screen.view === "encounter" ? at.obs.screen.enemies.find(isBoss) : undefined;
+  return foe === undefined ? null : { key: foe.enemy as string, fig: FIG.foe(foe.uid as number) };
+}
+
 function coreBeats(e: GameEvent, at: At): readonly Beat[] {
   switch (e.e) {
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
-    case "encounterStarted":
+    case "encounterStarted": {
+      const boss = at.level === "off" ? null : bossOf(at);
+      return [{ beat: "cut" }, ...(boss === null ? [{ sound: "fight.start" }] : loomsHeard(comingOf(boss.key))).map((x) => ({ beat: "sound", ...x }) as const)];
+    }
     case "encounterEnded":
     case "day":
     case "runEnded":

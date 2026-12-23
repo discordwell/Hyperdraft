@@ -13,6 +13,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Goes } from "../../skin/goes.ts";
 import { HOLDS, LANDS, OWN_END, goesOf } from "../ends.ts";
+import { comingOf } from "../looms.ts";
 import { onMs } from "../blow.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
@@ -27,6 +28,8 @@ import type { End } from "./end.ts";
 import { LIES, laidAt } from "./end.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
+import type { Looms } from "./looms.ts";
+import { comesIn, gloomAt, isOver, looms } from "./looms.ts";
 import type { Fore, Measure, Pt, Way } from "./measure.ts";
 import { FORE, TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
@@ -100,6 +103,8 @@ export class Actor implements Moving {
   shake = 0;
   /** Struck this instant: all of it is pale. */
   flash = 0;
+  /** How much of it is only its shape against the water, before it has come in (looms.ts). */
+  shape = 0;
   beside = 0;
   /** How clear it has gone: one of hers that will stand on the hunt's side, or has; `skin`: it has, and somebody looks out of it. */
   glass = 0;
@@ -213,6 +218,8 @@ export class Scene {
   clock = 0;
   /** From when on Maren is where she stays in this hunt: she comes down into it first (`dive`). */
   arrives = 0;
+  /** A boss that is still on its way in, which nothing else moves meanwhile. */
+  looms: Looms | null = null;
   readonly actors = new Map<FigureId, Actor>();
   readonly lanes = new Map<StrikeRef, LaneNow>();
   readonly ropes = new Map<number, Rope>();
@@ -572,6 +579,11 @@ export class Scene {
 
   // ---- time ----------------------------------------------------------------------------------------------------------------
 
+  /** How much of the light is gone as a boss comes, 0 to 1. */
+  get gloom(): number {
+    return this.looms === null ? 0 : gloomAt(this.looms, this.clock);
+  }
+
   /** Runs `run` in `secs` of the stage's own time. */
   after(secs: number, run: () => void): void {
     this.timers.push({ at: this.clock + secs, run });
@@ -580,6 +592,7 @@ export class Scene {
   /** A moment on. */
   step(dt: number): void {
     this.clock += dt;
+    if (this.looms !== null && isOver(this.looms, this.clock)) this.looms = null;
     const due = this.timers.filter((t) => t.at <= this.clock).sort((a, b) => a.at - b.at);
     this.timers = this.timers.filter((t) => t.at > this.clock);
     for (const t of due) t.run();
@@ -597,6 +610,7 @@ export class Scene {
   settle(): void {
     for (const t of this.timers.splice(0).sort((a, b) => a.at - b.at)) t.run();
     this.timers = [];
+    this.looms = null;
     if (this.told && !this.board.playing) this.tidy();
     for (let i = 0; i < 3; i++) {
       this.direct();
@@ -609,7 +623,7 @@ export class Scene {
         const g = a.play === null ? a.goal : { ...a.goal, ...a.play };
         a.tween = null;
         a.v = {};
-        Object.assign(a, { x: g.x, y: g.y, rot: g.rot, s: g.s, f: g.f, up: g.up, coil: g.coil, strike: g.strike, hit: g.hit, leave: g.leave, tense: g.tense, reach: g.reach, dead: g.dead, wan: this.fear(a), sleep: g.sleep, lie: g.lie, doze: g.doze, roll: g.dead > 0 && a.side === "hers" && a.id !== FIG.hero ? 1 : 0, fade: a.gone || a.out ? 0 : g.fade, swell: 0, shake: 0, beside: g.beside ? 1 : 0, glass: this.clear(a), haunt: a.skin ? 1 : 0, far: 0 });
+        Object.assign(a, { x: g.x, y: g.y, rot: g.rot, s: g.s, f: g.f, up: g.up, coil: g.coil, strike: g.strike, hit: g.hit, leave: g.leave, tense: g.tense, reach: g.reach, dead: g.dead, wan: this.fear(a), sleep: g.sleep, lie: g.lie, doze: g.doze, roll: g.dead > 0 && a.side === "hers" && a.id !== FIG.hero ? 1 : 0, fade: a.gone || a.out ? 0 : g.fade, swell: 0, shake: 0, beside: g.beside ? 1 : 0, glass: this.clear(a), haunt: a.skin ? 1 : 0, far: 0, shape: 0 });
         if (a.count !== null) a.count = { v: {}, ...(a.id === this.board.hunter?.fig ? this.counts() : this.waved(a.id)) };
         a.fresh = this.bubbled(a.id) && !a.gone ? 1 : 0;
       }
@@ -630,23 +644,35 @@ export class Scene {
     stillBlows(this);
   }
 
-  /** A hunt begins, everyone in their places: she comes down into it from the water above, and who hunts her in from the open. */
+  /** A hunt begins: she comes down into it from the water above. */
   dive(): void {
     this.arrives = this.clock + 0.55;
-    const slows = (t: number): number => 1 - (1 - t) ** 3;
     const her = this.actor(FIG.hero);
-    const foe = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
-    for (const [a, from, secs] of [[her, { x: -300, y: -300, rot: 0.7 }, 0.85], [foe, { x: this.m.W - (foe?.x ?? 0) + (foe?.w ?? 0) * 0.6, y: -40, rot: 0 }, 1.05]] as const) {
-      if (a === undefined) continue;
-      const { x, y, rot } = a;
-      Object.assign(a, { x: x + from.x, y: y + from.y, rot: rot + from.rot });
-      this.glide(a, { x, y, rot }, secs, slows);
-    }
+    if (her !== undefined) this.swimsIn(her, { x: -300, y: -300, rot: 0.7 }, 0.85);
+  }
+
+  private met = false;
+  /** And whoever hunts her, once the page has him: in from the open; a boss in its own way (looms.ts). */
+  meets(): void {
+    const H = this.board.hunter;
+    const a = H === null ? undefined : this.actor(H.fig);
+    if (this.met || H === null || a === undefined) return;
+    this.met = true;
+    if (!H.boss) return this.swimsIn(a, { x: this.m.W - a.x + a.w * 0.6, y: -40, rot: 0 }, 1.05);
+    const how = comingOf(H.foe.enemy as string);
+    // Her cards are held up as they are dealt.
+    this.arrives = this.clock + how.comes + 0.4 * how.secs;
+    looms(this, how);
+  }
+  private swimsIn(a: Actor, from: { readonly x: number; readonly y: number; readonly rot: number }, secs: number): void {
+    const { x, y, rot } = a;
+    Object.assign(a, { x: x + from.x, y: y + from.y, rot: rot + from.rot });
+    this.glide(a, { x, y, rot }, secs, (t) => 1 - (1 - t) ** 3);
   }
 
   /** Whether anything but the idle breath is under way. */
   moving(): boolean {
-    if (this.timers.length > 0 || this.hand !== null || this.drops.length > 0) return true;
+    if (this.looms !== null || this.timers.length > 0 || this.hand !== null || this.drops.length > 0) return true;
     for (const a of this.actors.values()) if (a.tween !== null || a.play !== null || (!a.gone && !a.out && Math.hypot(a.x - a.goal.x, a.y - a.goal.y) > 14)) return true;
     for (const r of this.ropes.values()) if (!r.on) return true;
     return false;
@@ -2600,6 +2626,7 @@ export class Scene {
         this.lay(a, a.end, dt);
         continue;
       }
+      if (comesIn(this, a, dt)) continue;
       if (a.on !== null) this.ride(a, a.on, dt);
       if (a.gone) {
         a.goal = { ...a.goal, x: a.x, y: a.y, rot: a.rot };

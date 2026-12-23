@@ -41,6 +41,7 @@ import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/obs
 import { BLOCK_WHY, TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
 import { ahead, orderOf, putAt, sameOrder } from "../turn.tsx";
 import { countWhat } from "../../mechanics/fall/own.ts";
+import { NAMED as LARGE } from "../looms.ts";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallRules } from "../../mechanics/fall/words.ts";
@@ -48,6 +49,7 @@ import { FALL } from "../../mechanics/types.ts";
 import { actKeyOn, riseKey } from "./act.ts";
 import type { Board, Fish, Ghost, Hunter, Kin, Lane, Rider } from "./board.ts";
 import type { Own } from "./own.ts";
+import { plateOf, shortRule } from "./own.ts";
 import type { Dropped } from "./live.ts";
 import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
@@ -63,6 +65,7 @@ import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
+const useLooming = (): ReturnType<typeof live.looming> => useSyncExternalStore(live.subscribe, live.looming, live.looming);
 export const useMath = (): boolean => useSyncExternalStore(live.subscribe, live.mathOn, live.mathOn);
 
 /** An Act that waits to be told what it names: whom it may, ringed, and the play a press on one of them is. */
@@ -317,6 +320,7 @@ export function Water(props: Props) {
   const latest = useRef(props);
   latest.current = props;
   const math = useMath();
+  const looming = useLooming();
   const pick = b.planning ? m.local.pick : null;
   const may = (fish: number, order: OrderChoice): boolean => (t?.choices[fish] ?? []).some((c) => c.key !== null && sameOrder(c.order, order));
 
@@ -519,11 +523,13 @@ export function Water(props: Props) {
       ref={water}
       data-region="water"
       data-verdict={b.verdict ?? undefined}
+      data-looms={looming ?? undefined}
       onPointerMove={(e) => {
         if (pick !== null && e.pointerType === "mouse") live.carry(onWater(water.current, e, u));
       }}
       style={{ ...at(stage), overflow: "hidden", pointerEvents: "none", touchAction: "none" }}
     >
+      {looming !== null && <style>{LOOMS}</style>}
       {/* Where a held fish may be let go, each as its own box: read by a drag's test, and by a screen reader through its button. */}
       {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} aria-hidden="true" style={{ ...at(scaled({ ...(q.order.kind === "g" ? besideFish(q.rect) : q.rect), y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
       {b.fish.some((f) => f.act !== null) && <div data-drop={DROP.act} aria-hidden="true" style={{ ...at(scaled({ ...onButton, y: goesTo(onButton) }, k)), pointerEvents: "none" }} />}
@@ -1105,6 +1111,30 @@ const fallen = (b: Board): boolean => b.playing && b.hunter !== null && b.hunter
 const lampOn = (h: Hunter): boolean => h.own?.count?.what === "health to go";
 const LAMP = 117;
 
+/** While a boss is on its way in nothing is written in the water but what is Maren's; it comes up with it (live.ts `looming`). */
+const LOOMS = [
+  '[data-region="water"][data-looms]>*{transition:opacity .35s ease-out!important}',
+  `[data-region="water"][data-looms="dark"]>:not([data-plate-of="${FIG.hero}"]){opacity:0!important}`,
+  "@keyframes pelagic-named{from{opacity:0;transform:scale(1.14)}}",
+].join("");
+
+/** A boss's name: as it comes in it stands large in the water, and then small over its life for as long as the hunt lasts. A phone has no room for that. `at`: where its life's upper left corner is. */
+function Named(props: { readonly name: string; readonly u: Measure; readonly at: Pt }) {
+  const { u, at } = props;
+  const looming = useLooming();
+  if (looming === "dark") return null;
+  const large = looming === "in";
+  // Large, it has the open water between the two of them, and is no wider than that.
+  const [from, till] = [u.maren.x + 150, u.hunterBar.x - 190];
+  const [small, big] = [letter(u, 17, 11), Math.min(letter(u, 118, 46), ((till - from) * u.k) / (0.82 * props.name.length))];
+  const to = { x: ((from + till) / 2) * u.k - at.x, y: u.H * u.k * 0.62 - at.y };
+  return (
+    <span data-named={large ? "large" : "small"} aria-hidden="true" className="display" style={{ position: "absolute", left: 10, bottom: "100%", fontSize: small, fontWeight: 800, lineHeight: 1.25, letterSpacing: ".04em", whiteSpace: "nowrap", color: "var(--paper)", pointerEvents: "none", transformOrigin: "50% 100%", transform: large || u.phone ? `translate(${to.x.toFixed(0)}px, ${to.y.toFixed(0)}px) translate(-50%, 0) scale(${(big / small).toFixed(3)})` : "translate(0px, 0px) translate(0%, 0) scale(1)", opacity: u.phone && !large ? 0 : 1, transition: `transform ${LARGE.shrinks}s cubic-bezier(.5, 0, .2, 1), opacity .2s` }}>
+      <span style={{ display: "inline-block", textShadow: PLATE.name, ...(large ? { animation: "pelagic-named .3s cubic-bezier(.2, .8, .3, 1) both" } : {}) }}>{props.name}</span>
+    </span>
+  );
+}
+
 function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const { board: b, u } = props;
   const h = b.hunter!;
@@ -1127,7 +1157,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
   const word = letter(u, 14.5, 11);
   const over = fallen(b);
-  const rule = h.own === null || over ? null : <OwnRule own={h.own} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
+  const rule = h.own === null || over ? null : <OwnRule own={h.own} boss={h.boss} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
   const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
   const second = v?.second ?? null;
   const rises = second !== null && h.own?.turns === true && !b.playing;
@@ -1141,7 +1171,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   return (
     <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity .4s ease-in .25s" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} at={{ x: barLeft, y: u.hunterBar.y * u.k - life.h / 2 }} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
           {v !== null && !over && <Stages v={v} wakes={h.own?.until ?? null} size={letter(u, 16, 11.5)} />}
@@ -1210,12 +1240,12 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
 }
 
 /** The rule that is true in this hunt alone, whole, and what it counts by its side. With no `width` it is one row: what is so now, or the rule where that is short; a tap says the rest. */
-function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number | null }) {
-  const { says, count, then, wakes, later, turns } = props.own;
-  const now = wakes === null ? props.own.now : `This wakes it: it strikes from turn ${wakes}.`;
-  const tip = useTip({ title: "Its own rule", line: [says, now, later].filter((x) => x !== null).join(" ") });
+function OwnRule(props: { readonly own: Own; /** A boss's is one line of it, and how its fight turns; what is left out is told whoever points at it. */ readonly boss: boolean; readonly size: number; readonly width: number | null }) {
+  const { count, then, wakes, turns } = props.own;
+  const { says, now, later } = plateOf(props.own, props.boss);
+  const tip = useTip({ title: "Its own rule", line: [props.own.says, props.boss ? props.own.now : now, props.own.later].filter((x) => x !== null).join(" ") });
   if (props.width === null) {
-    const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
+    const short = shortRule(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
         {count === null || count.what === "health to go" || (count.n === 0 && then === null && (count.what === "lamps" || count.what === "eaten")) ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
@@ -1223,9 +1253,9 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
     );
   }
   return (
-    <span data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+    <span {...(props.boss ? tip : {})} data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", ...(props.boss ? { width: "min-content", minWidth: props.width } : { width: props.width }), padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       {/* Once his pack is mad it goes by no blood, and only what it does now is so. */}
-      {!(props.own.word === "blood" && props.own.turned && now !== null) && <span>{says}</span>}
+      {!(props.own.word === "blood" && props.own.turned && now !== null) && <span style={props.boss ? { whiteSpace: "nowrap" } : undefined}>{says}</span>}
       {now !== null && <span style={{ fontWeight: 800, color: "var(--game-hunt)" }}>{now}</span>}
       {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. */}
       {later !== null && <span data-own-later="" data-turns={turns ? "" : undefined} style={{ margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}
@@ -1241,24 +1271,6 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
       )}
     </span>
   );
-}
-/** A long rule in one row, on a phone: a tap says all of it. */
-function FOLDED(own: Own): string | null {
-  switch (own.word) {
-    case "carries": return own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now";
-    case "sword": return own.turned ? "His sword is broken" : "A guard that lives keeps his sword";
-    case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
-    case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
-    case "blood": return own.turned ? "His pack bites you both" : "His pack bites whoever bled";
-    case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
-    case "barrels": return "It takes your smallest each turn";
-    case "bites": return "The small ones bite your biggest";
-    case "sleeps": return own.wakes !== null ? "This wakes it" : own.until !== null ? "It grows till something wakes it" : "It is awake";
-    // While there is nothing to count, what would be.
-    case "lamps": return "Your ink strikes you next turn";
-    case "cannibal": return "It eats its own dead, and strikes more";
-    default: return null;
-  }
 }
 /** How much stronger a strike is for the arms round Maren. */
 function Sleeve(props: { readonly n: number; readonly size: number; readonly of: string }) {
