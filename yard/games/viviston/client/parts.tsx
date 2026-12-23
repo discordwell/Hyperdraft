@@ -66,6 +66,8 @@ export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box
 // The page.
 
 const DOCKED: ReadonlySet<string> = new Set(["port", "room", "further", "home"]);
+/** The end of an act, where her hatches stand open as they do at a dock (asked for so, 2026-12-23). */
+const RESTS: ReadonlySet<string> = new Set(["arm", "end"]);
 export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will; /** The page in the new look that this is, for its rules: a rule of the browser's that asks what a page has in it (`:has`) can be reckoned too late. */ readonly made?: string }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
@@ -80,7 +82,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} data-made={props.made} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
       {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
-      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
+      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} open={docked || RESTS.has(at)} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>

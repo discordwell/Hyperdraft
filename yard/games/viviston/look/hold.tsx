@@ -25,6 +25,7 @@ import { point } from "../client/point.ts";
 import type { Mark as Place } from "../client/ship.ts";
 import { sound } from "../client/sound/mouth.ts";
 import { useCarry } from "./carry.tsx";
+import { FLANK } from "./flank.ts";
 import type { InHand } from "./hands.tsx";
 import { Hands } from "./hands.tsx";
 import type { HandSpot } from "./hold-lay.ts";
@@ -51,7 +52,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const laid = layOf(box, page.wrecks, shown, open.filter((i) => i !== shown), obs.arms.length), { waiting } = laid;
   // What is painted in her hand is tall and narrow, and its grip stands beside it.
   const up = laid.up.map((t) => (wholeOf(t) === null ? t : { ...t, thing: { ...t.thing, w: Math.min(t.thing.w, t.thing.h * 0.8) } }));
-  const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : goal === "racks" ? page.strip.open && !page.feasts : true);
+  const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* on her open bays a part goes into any of them, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ FLANK.bays !== undefined && t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
   const buttonOf = (t: HandSpot, goal: Goal): HTMLButtonElement | null => root.current?.querySelector<HTMLButtonElement>(`.hf-put[data-action-key="${keyOf(t, goal)}"]`) ?? null;
   const { carried, at, root, thing, place, page: pressed, back } = useCarry<Goal>({
     busy: model.shell.busy,
@@ -116,7 +117,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
           {(g) => <span {...place(g)}>{(g === "ribs" ? up.filter((t) => t.card !== null) : up.slice(0, 1)).map((t) => <ActionButton key={t.id} actionKey={keyOf(t, g)} className="hf-put" control={`${DOES[g]}-${t.wreck}`} tip={null} attrs={now !== null && can(g, now) && (g !== "ribs" || t.id === now.id) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Goals>
         {/* These words, only the first two times, and there until something is taken (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && page.wrecks.every((w) => w.fate === null) && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one. {phone ? /* she has the body there that she had */ "A part goes to her ribs. A wreck goes to her mouth for blood, or to her racks for a container." : /* asked for in these words, 2026-12-23 */ "A part goes into a bay. A wreck goes in by the hatch for blood, or to her racks for a container."}</p>}
+        {says && page.strip.open && !page.feasts && page.wrecks.every((w) => w.fate === null) && <p className="hf-pull" {...(waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.{phone && /* she has the body there that she had; on her open one it is seen where each goes, and no sentence says it (asked for so, 2026-12-23) */ " A part goes to her ribs. A wreck goes to her mouth for blood, or to her racks for a container."}</p>}
       </div>
     </Page>
   );
@@ -139,7 +140,7 @@ const SHUTS = 360;
 
 /** The picture of her hand with this very thing in it, where there is one. */
 const wholeOf = (t: HandSpot): InHand["whole"] => (t.card === null ? null : partIn(t.card.id));
-const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm, waits: t.waits, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const, thing: { ...t.thing, x: t.thing.x + ((WRECK - 1) / 2) * t.thing.w } }) });
+const inHand = (t: HandSpot): InHand => ({ id: t.id, turns: true, thing: t.thing, arm: t.arm, waits: t.waits, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const, thing: { ...t.thing, x: t.thing.x + ((WRECK - 1) / 2) * t.thing.w } }) });
 /** So much larger than its place a wreck is drawn. */
 const WRECK = 1.24;
 

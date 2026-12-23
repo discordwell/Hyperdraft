@@ -19,7 +19,7 @@ export type Pane = readonly (readonly [number, number])[];
 export type Panes = { readonly side: readonly Pane[]; readonly watch: readonly Pane[]; readonly arm: readonly Pane[] };
 /** A painted body in numbers, as `body/make.py` writes them. `across`: how many containers stand beside one another in a storey. `back`: the line of her back, over a bay that is open there from wall to wall. `columns`: by rib, 0 at her bow: its two storeys, the strip where a blow opens her, and how far down her belly is. */
 export type Painted = {
-  /** a file of `art/` */ readonly picture: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
+  /** a file of `art/` */ readonly picture: string; /** the same with no opening in her: what the leaves of her hatches are cut from. Left out, she has none */ readonly shut?: string; readonly w: number; readonly h: number; readonly across: number; readonly back: readonly (readonly [number, number])[];
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly roots: Roots;
   readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
 };
