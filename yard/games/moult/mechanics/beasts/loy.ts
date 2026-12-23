@@ -9,7 +9,7 @@ import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING, atCast } from "../moult.ts";
 import { hasStruck } from "./king.ts";
 import type { At, Beasts, Coming, DeedOf, Table } from "./own.ts";
-import { becomes, breaksBy, isRest, might, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
+import { becomes, breaksBy, comesNext, isRest, might, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The shells of the bosses by act, and the first and the last of them all. The flag of a boss she broke is `broke_` and its id. */
 export const SHELLS = { king: "loy_king", second: ["number_nine", "robber", "victualler"], first: ["stag", "wallfish", "hornet"], hers: "loy_her" } as const;
@@ -121,16 +121,15 @@ const goesFor = (a: At): ReturnType<typeof castFor> => castFor(a, before(a) + (c
  * Made to wait as he fell out of Number Nine he showed no blow, and the shell that came down after all was told nowhere (2026-12-23, by hand).
  */
 function nextTurn(a: At): readonly FoeTrait[] {
-  const loy = a.s.beasts.loy!, falls = comesDown(loy), is = (says: string, n?: number): readonly FoeTrait[] => [{ id: "next", name: "Next turn", says, ...(n === undefined ? {} : { n }) }];
-  const blow = (what: string, n: number, times: number): string => `${what}, ${n}${times > 1 ? `, ${times} times` : ""}.`;
+  const loy = a.s.beasts.loy!, falls = comesDown(loy);
   if (waits(a)) {
     if (falls === null) return [];
     const { each, times } = putOff(a, falls);
-    return is(blow("The shell comes down on you", each, times), each * times);
+    return [comesNext("The shell comes down on you", each, times)];
   }
-  if (falls === "tumbles_king") return castFor(a, before(a)) !== null ? is(blow("Boathook", a.opens(OPEN, "takes_cast").n, 1)) : [{ id: "next", name: "Runs next turn", says: "No blow." }];
+  if (falls === "tumbles_king") return castFor(a, before(a)) !== null ? [comesNext("Boathook", a.opens(OPEN, "takes_cast").n, 1)] : [{ id: "next", name: "Runs next turn", says: "No blow." }];
   const into = (a.e.enemy as string) !== OPEN ? (a.e.enemy as string) : goesFor(a) !== null ? CAST : loy.shells[loy.at]!, { name, n, times } = a.opens(into);
-  return is(blow(name, n, times));
+  return [comesNext(name, n, times)];
 }
 
 /** What the shell he wears comes down for if she breaks it now: "Break the shell and it comes down on you", and nowhere for how much (a player, 2026-12-23). `as`: what he is then. */
@@ -177,10 +176,12 @@ export const LOY: Table<LoyRule> = {
     marks(a) {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
-      const says = `Loy gets into it as ${["this turn", "your next turn", "the turn after your next"][Number(waits(a)) + Number(comesDown(loy) === "tumbles_king")]!} ends.`;
-      const cast = goesFor(a);
-      if (cast?.stands === true) return [...nextTurn(a), { id: "toCast", name: `Runs for the cast in front of you, ${a.s.stand!.hp} Shell`, says: cast.n === a.s.stand!.hp ? says : `${says} What Loy does before that leaves ${cast.n} in it.` }];
-      return [...nextTurn(a), cast !== null ? { id: "toCast", name: `Runs for ${cast.n > a.s.cast ? "the biggest cast you left" : "your cast"}, ${cast.n} Shell`, says } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says }];
+      const when = `Loy gets into it as ${["this turn", "your next turn", "the turn after your next"][Number(waits(a)) + Number(comesDown(loy) === "tumbles_king")]!} ends`;
+      // A sign and the Shell he will have, the same as over his head; the sentence is its note (the lead, 2026-12-23).
+      const cast = goesFor(a), now = a.s.stand?.hp ?? 0;
+      if (cast === null) return [...nextTurn(a), { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: `${when}.` }];
+      const less = cast.stands && cast.n !== now ? ` Of the ${now} in it now, Loy's own blow takes ${now - cast.n} first.` : "";
+      return [...nextTurn(a), { id: "toCast", name: `Runs for ${cast.stands ? "the cast in front of you" : cast.n > a.s.cast ? "the biggest cast you left" : "your cast"}`, n: cast.n, says: `${when}, with ${cast.n} Shell in it.${less}` }];
     },
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.
