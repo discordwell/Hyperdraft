@@ -25,8 +25,8 @@ export type ThingRule =
   | "couple"
   /** She has n limbs more (Spare Bud). */
   | "bud"
-  /** She walks in wearing what she had left after the last fight as well (Oilcloth Cover); a full shell (Borrowed Cuirass); nothing (The Key to Your Room). */
-  | "cover" | "full" | "bare"
+  /** She walks in wearing what she had left after the last fight as well (Oilcloth Cover); a full shell (Borrowed Cuirass); nothing, for she has moulted at the door, and nobody smells it (The Key to Your Room). */
+  | "cover" | "full" | "left"
   /** n lost limbs grow back as each of her turns starts (Moss Bandage). */
   | "moss"
   /** Each hard fight won while she has it: n more Might from the first moult of every fight (Trophy Cord). */
@@ -388,8 +388,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const { block } = es.enc.player;
         const wore = has(es, "cover") ? (carried(es.run.mech?.[MOULT] ?? null).wore ?? 0) : 0;
         const more = Math.max(has(es, "full") ? at.holds - block : 0, wore);
-        if (has(es, "bare")) loseBlock(es, PLAYER, block);
-        else if (more > 0) addBlock(es, PLAYER, more, SELF.source);
+        if (more > 0) addBlock(es, PLAYER, more, SELF.source);
+        if (!has(es, "left")) return;
+        DOES.hush(es, at, 1, SELF);
+        does(es, at, "react", 1);
       },
       cardDone(es, s, card, target) {
         of(s).things.last = card;
