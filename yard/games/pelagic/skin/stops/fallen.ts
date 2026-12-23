@@ -1,11 +1,12 @@
 import type { Animal } from '../figures.ts'
 import type { Act } from '../palette.ts'
+import { goes } from '../goes.ts'
 import { animalOf } from '../roster.ts'
 import { profile } from '../profile.ts'
 import { gradient, path } from '../sea.ts'
 import { PI, actor, again, alight, at, bubbles, glow, inked, ledge, line, lit, octopus, oval, round, sequence, stroke, water, type At } from '../unknowns/kit.ts'
 import { coral, mound, pipes, weed } from '../story/growth.ts'
-import { beaten, type Body } from './beaten.ts'
+import { beaten, lain, type Body } from './beaten.ts'
 import { bank, crest, nearer } from './frame.ts'
 
 type Ground = {
@@ -54,12 +55,13 @@ function bled(w: number, h: number, m: number, ground: number, k: number) {
  */
 export function fallenArt(hunt: string, act: Act, w: number, h: number) {
   const c = grounds[act], boss = hunt.startsWith('boss-'), phone = h < 1000, m = w/2, k = phone ? .62 : 1, r = sequence(29)
-  const { who = [{}], maren = -430, breath, red, arm = false, ground = [...hunt].reduce((n,c) => n*31+c.charCodeAt(0),7)%997 } = beaten[hunt] ?? {}
+  const { who = [lain[goes(hunt)]], maren = -430, breath, red, arm = false, ground = [...hunt].reduce((n,c) => n*31+c.charCodeAt(0),7)%997 } = beaten[hunt] ?? {}
   return inked(act,() => {
     const puffs = (n: number, x: number, y: number, wide: number, a: number) => Array.from({ length: n },(_,i) => { const u = (i+.5)/n*2-1; return glow(round(x+u*wide*k),round(y-(18+34*r())*k*(1-u*u*.5)),(110+80*r())*k,(52+36*r())*k,c.dust,round(100*a*(.6+.4*r()))/100) }).join('')
     const edge = (y: number, up: readonly number[]): At[] => up.map((d,i) => [[-20,w*.2,w*.5,w*.8,w+20][i]!,y-d])
     const bits = (y: number, foot: number) => Array.from({ length: 26 },() => { const x = w*r(), v = y+30+(foot-y)*r(), q = 3+6*r(); return oval(x,v,q*1.6,q,c.dust,.5) }).join('')
     const own = animalOf('foe',`hunter-${hunt}`), bodies = (y: number) => who.map((b,i) => lies(own,act,boss ? 1100 : 560,m,y,k,b,i)).join('')
+    const floats = goes(hunt) === 'up'
     const back = (x: number, y: number, shine: number, top: number) => `<g transform="scale(${w/1960} ${h/1000})">${water(act,{ pool: [x,y,900,460], far: [c.far,.7], foot: .8, top, shine, ...(c.light ? { light: c.light } : {}) })}</g>`
     if (boss) {
       const y0 = h*crest(h), wide = w > 1650, strewn = bits(y0,h*.8)
@@ -73,7 +75,7 @@ export function fallenArt(hunt: string, act: Act, w: number, h: number) {
     const plant = (x: number, y: number, k: number) => c.grows[Math.floor(3*s())]!(round(x),round(y),k)
     return lit(back(round(x0/w*1960),380,act === 'blue' ? .5 : .4,act === 'blue' ? .35 : .5) +
       plant(w*(.05+.05*s()),y1-60*k,1.1*k) + plant(w*(.87+.07*s()),y1-60*k,1.1*k) +
-      ledge(act,edge(y1,rise),'bank') + oval(x0,y1+4,wide*k,18*k,line(),.35) + puffs(7,x0,y1-6,wide,.6) + bodies(y1) + puffs(8,x0,y1+14,wide,.9) +
+      ledge(act,edge(y1,rise),'bank') + (floats ? bodies(y1) : oval(x0,y1+4,wide*k,18*k,line(),.35) + puffs(7,x0,y1-6,wide,.6) + bodies(y1) + puffs(8,x0,y1+14,wide,.9)) +
       (breath ? bubbles(...[[0,0,11],[26,-52,16],[8,-116,22]].map(([x,y,r]): [number, number, number] => [round(m+(breath[0]+x!)*k),round(y1-(breath[1]-y!)*k),r!*k])) : '') +
       octopus(act,round(m+maren*k),round(y1-50*k),230*k,{ flip: maren > 0 }) +
       ledge(act,edge(y0,[20*s(),30*s(),24,30*s(),20*s()]),'near') + plant(w*(.02+.04*s()),y0+40,1.5*k) + plant(w*(.94+.04*s()),y0+40,1.3*k) + bits(y0,h*.8))
