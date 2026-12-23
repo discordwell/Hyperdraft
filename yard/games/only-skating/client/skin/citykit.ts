@@ -21,10 +21,14 @@ export function glow(p: Group, w: number, h: number, at: Pt, dye: string, shape 
 
 /** One sheet of a picture: where its middle is, how big, its lean, and the part of the drawing on it (from its top left, in shares). */
 export type Sheet = { readonly at: Pt; readonly w: number; readonly h: number; readonly lean?: number; readonly turn?: number; readonly part?: readonly [number, number, number, number]; readonly light?: number };
-/** Things drawn flat, all in one draw: paper and enamel, `light` of the day on them, worn by the same soot as the rest. What the drawing leaves clear is cut away. */
-export function pasted(p: Group, size: XY, draw: (c: CanvasRenderingContext2D, r: () => number) => void, sheets: readonly Sheet[], light: readonly [number, number, number] = [.62, .66, .74], wear = 1): T.Mesh {
+/** Something drawn once, for as many sheets as show it. */
+export function drawing(size: XY, draw: (c: CanvasRenderingContext2D, r: () => number) => void): T.CanvasTexture {
   const c = canvas(...size); draw(c, random(size[0]*31+size[1]));
   const map = new T.CanvasTexture(c.canvas); map.colorSpace = T.NoColorSpace; map.anisotropy = 4;
+  return map;
+}
+/** A drawing on sheets of paper or enamel, all in one draw: `light` of the day on them, worn by the same soot as the rest. What the drawing leaves clear is cut away. */
+export function pasted(p: Group, map: T.Texture, sheets: readonly Sheet[], light: readonly [number, number, number] = [.62, .66, .74], wear = 1): T.Mesh {
   const pos: number[] = [], uv: number[] = [], lit: number[] = [], idx: number[] = [], v = new T.Vector3(), e = new T.Euler();
   sheets.forEach(({ at, w, h, lean = 0, turn = 0, part = [0, 0, 1, 1], light: l = 1 }, i) => {
     for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
