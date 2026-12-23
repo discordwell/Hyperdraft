@@ -207,7 +207,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
-      {tried !== null && <Loss at={hero} n={tried.you} />}
+      {tried !== null && <Loss at={hero} lost={tried.you === 0 ? null : tried.you} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
@@ -221,7 +221,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={e.uid}>
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
-            {taken !== undefined && <Loss at={f} n={taken.lost} falls={taken.falls} />}
+            {taken !== undefined && <Loss at={f} {...taken} />}
           </div>
         );
       })}

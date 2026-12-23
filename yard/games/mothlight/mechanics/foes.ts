@@ -43,6 +43,7 @@ export type Trait =
   | { readonly is: "leads" }
   | { readonly is: "answers"; readonly attack: Readonly<Record<ActionId, ActionId>> }
   | { readonly is: "dial" }
+  | { readonly is: "nails" }
   | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string };
 
 /**
@@ -106,6 +107,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   leads: { title: "Leads", says: () => "When it falls, the others leave." },
   answers: { title: "Answers", says: () => "Does one thing if your last card was an attack, another if it was not." },
   dial: { title: "Turns", says: () => "Each card you play turns it to its next move." },
+  nails: { title: "Boards up", says: () => "When you gain Block, it nails as much onto itself. Its Block stays until you knock it off." },
   returns: { title: "Comes back", says: (t) => `${t.says} Nothing hurts what comes until your next hand.` },
 };
 
@@ -137,6 +139,8 @@ function breaks(es: EncSim, s: Fight, e: EnemyState): boolean {
 const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
 const light = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.player.energy : s.light);
 const left = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.piles.hand.length : s.left);
+/** A hit word (ops.ts AttackOp `flags`): this blow comes down with everything its foe has nailed on. */
+export const PLANKS = "planks";
 const lastInHand = (es: EncSim): CardUid | null => es.enc.piles.hand.at(-1)?.uid ?? null;
 const cardName = (es: EncSim, uid: CardUid): string => cardDef(es.game.content, es.run.deck[uid]!.card).name;
 const nameOf = (es: EncSim, id: EnemyId): string => enemyDef(es.game.content, id).name;
@@ -388,7 +392,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, null, traitDef(t, "").says + opening(es, s, t.then[0]!));
       case "fears":
         return mark(t, null, says(t) + byEnergy(es, e, ["none", 0], ["any", 1]));
-      case "cornered": case "mends": case "leads":
+      case "cornered": case "mends": case "leads": case "nails":
         return mark(t, null);
       case "answers": {
         const base = chosen(pattern, e.cursor.taken - 1);
@@ -404,6 +408,9 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       }
     }
   });
+  const shown = e.intent === null || e.intent.hesitate ? null : actionDef(pattern, e.intent.action, es.run.difficulty);
+  if (shown?.effect.some((op) => op.op === "attack" && op.flags?.includes(PLANKS)) === true)
+    marks.push({ id: "planks", title: shown.name, n: Math.floor((asItActs(es, e).enc.enemies.find((x) => x.uid === e.uid)?.block ?? e.block) / 2), says: "Hits 1 harder for every 2 Block it has." });
   const then = nextWords(es, s);
   if (then !== null) marks.push({ id: "next", title: "More to come", n: null, says: then });
   if (s.rising.includes(e.uid)) return [{ id: "rising", title: "Rising", n: null, says: risingWords }, ...marks];
@@ -484,12 +491,17 @@ const mechanic: Mechanic<Fight & Json> = {
       settle(es);
       return true;
     },
-    /** As many hits as it has arms up. */
+    /** As many hits as it has arms up; and with the weight of its planks, where the blow is made with them. */
     attack(es, s, uid, as) {
       const e = enemyByUid(es, uid);
-      return e === null || traitOf(es, e, "arms") === undefined ? null : { amount: as.amount, times: read(es, s, e).n };
+      if (e === null) return null;
+      if (as.flags.includes(PLANKS)) return { amount: as.amount + Math.floor(e.block / 2), times: as.times };
+      return traitOf(es, e, "arms") === undefined ? null : { amount: as.amount, times: read(es, s, e).n };
     },
   },
+
+  hitWords: (_game, flag, at) => (flag === PLANKS && at === undefined ? "1 more for every 2 Block it has" : null),
+  foesKeepBlock: (es, _s, uid) => { const e = enemyByUid(es, uid); return e !== null && traitOf(es, e, "nails") !== undefined; },
 
   foeHit(es, s, hit) {
     const e = enemyByUid(es, hit.foe)!;
@@ -627,6 +639,10 @@ const mechanic: Mechanic<Fight & Json> = {
       s.rising = [];
       for (const e of es.enc.enemies) e.justIn = false;
     },
+    // As much, and not half: with half, a player who took no notice of it lost 2 health more than one who did; with as much, 24 (test players, 2026-12-23).
+    blockGained(es, _s, n) {
+      for (const e of es.enc.enemies) if (traitOf(es, e, "nails") !== undefined) addBlock(es, { unit: "enemy", uid: e.uid }, n);
+    },
     cardDone(es, s, card, target) {
       s.plays += 1;
       s.last = defOf(es.game, es.run, card).type === "attack" ? "attack" : "other";
@@ -656,7 +672,11 @@ const mechanic: Mechanic<Fight & Json> = {
   value(es, s) {
     if (es.enc.outcome !== null) return 0;
     let n = -toCome(es, s).reduce((sum, [id, hp]) => sum + costOf(es, id, hp), 0);
-    for (const e of es.enc.enemies) if (traitOf(es, e, "thief")) n -= 3 * (s.took[e.uid]?.length ?? 0);
+    for (const e of es.enc.enemies) {
+      if (traitOf(es, e, "thief")) n -= 3 * (s.took[e.uid]?.length ?? 0);
+      // The test players count a foe's Block for half, since it goes as the foe moves. This one's does not.
+      if (traitOf(es, e, "nails")) n -= 0.3 * e.block;
+    }
     return n;
   },
   /** A fallen twin gets up as the turn ends, unless the other falls first. */

@@ -50,7 +50,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     watch?.(es, actor, "comes");
     log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
     // Rule 52 / 72: its Block is removed when it acts, unless a module keeps it.
-    if (e.block > 0 && !mechFoesKeepBlock(es)) {
+    if (e.block > 0 && !mechFoesKeepBlock(es, uid)) {
       const removed = e.block;
       e.block = 0;
       log.emit({ e: "block", unit: { unit: "enemy", uid }, delta: -removed, after: 0 });

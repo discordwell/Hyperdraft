@@ -507,7 +507,7 @@ describe("a boss in its shapes", () => {
   });
 
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
-  it.each(["1_quay", "2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out: %s", (room) => {
+  it.each(["1_yard", "1_quay", "2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out: %s", (room) => {
     let state = fight(room, FILL, { hp: 9999 });
     const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
     const turns = Array.from({ length: 24 }, () => {
@@ -540,6 +540,58 @@ describe("a boss in its shapes", () => {
     expect(marks(dark)).toMatchObject({ dims: Math.floor(had / 2) });
     // The Jar keeps every energy, so the wick does not light on the way.
     expect(page(play(dark, "endTurn:")).statuses["grit"]).toBe(had - Math.floor(had / 2));
+  });
+});
+
+describe("the Shipwright, who boards up with what you gain", () => {
+  const blocks = (state: GameState): number => foes(state)[0]!.block;
+  const yard = (deck: readonly string[], set: Setup = {}): GameState => fight("1_yard", [...deck, ...FILL, ...FILL], { hp: 900, ...set });
+  /** Its Block now, without playing the turns that led to it. */
+  const boarded = (state: GameState, n: number): GameState => { (state.screen as unknown as { enc: { enemies: { block: number }[] } }).enc.enemies[0]!.block = n; return state; };
+  /** On to the turn whose plate shows this move. */
+  const until = (state: GameState, move: string): GameState => { while (foes(state)[0]!.intent!.name !== move) state = play(state, "endTurn:"); return state; };
+
+  it("nails on as much as you gain, from a card, from one that happens twice and from a relic", () => {
+    const s = yard(["fold", "fold", "twins", "fold", "flash"]);
+    expect([marks(s), blocks(s)]).toEqual([{ nails: null }, 0]);
+    const one = play(s, "play:1");
+    expect([blocks(one), page(one).block]).toEqual([6, 6]);
+    expect(blocks(play(one, "play:3", "play:2"))).toBe(18);
+    const id = caseId("moth_1_yard");
+    const limpet = newRun(game, { seed: seed(1), difficulty: "hard", relics: [relicId("moth_shell")] });
+    startEncounter({ game, state: limpet, log: createLog(false) }, { caseId: id, soured: false, street: null });
+    expect([blocks(limpet), page(limpet).block]).toEqual([10, 10]);
+  });
+
+  it("keeps it through its own turn, and adds what its own move gives it", () => {
+    const s = end(play(yard(["fold", "fold", "fold", "fold", "fold"]), "play:1"));
+    expect([blocks(s), foes(s)[0]!.intent!.name]).toEqual([6, "Plank up"]);
+    const own = foes(s)[0]!.intent!.parts.find((p) => p.part === "block")!;
+    expect(blocks(end(s))).toBe(6 + (own as { amount: number }).amount);
+  });
+
+  it("is hurt by Bleeding under its planks", () => {
+    const s = boarded(yard(["salt", "fold", "fold", "fold", "fold"]), 200);
+    const next = end(play(s, "play:1:e1"));
+    expect(hps(next)[0]).toBeLessThan(hps(s)[0]!);
+    expect(blocks(next)).toBe(200 - (blocks(s) - blocks(play(s, "play:1:e1"))));
+  });
+
+  it("comes down the slip with what is nailed on, and plate and mark follow every plank", () => {
+    const s = until(yard(["fold", "fold", "fold", "fold", "fold"]), "Down the slip");
+    const bare = shown(foes(boarded(s, 0))[0]!);
+    const at = (n: number) => { boarded(s, n); return { blow: shown(foes(s)[0]!), more: marks(s)["planks"] }; };
+    expect(at(0).more).toBe(0);
+    expect(at(1)).toEqual({ blow: bare, more: 0 });
+    expect(at(30).more).toBe(15);
+    expect(at(30).blow).toBeGreaterThan(bare + 14);
+    end(boarded(s, 30));
+    // What you gain now is in the blow before you end the turn, and what you knock off is out of it.
+    const fold = page(s).hand.find((c) => c.name === "Cocoon")!.uid;
+    const more = play(boarded(s, 10), `play:${fold}`);
+    expect(blocks(more)).toBe(16);
+    expect(shown(foes(more)[0]!)).toBeGreaterThan(at(10).blow);
+    end(more);
   });
 });
 

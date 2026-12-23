@@ -157,9 +157,23 @@ it("tells of a card held over a foe exactly what playing it does, in every fight
         const left = now.screen.enemies.find(x => x.uid === e.uid);
         expect(said.foes[e.uid]?.lost ?? 0, `${f.id} ${key} ${e.name}`).toBe(e.hp - (left?.hp ?? 0));
         expect(said.foes[e.uid]?.falls ?? false).toBe(left === undefined);
+        if (left !== undefined) expect(said.foes[e.uid]?.block ?? e.block, `${f.id} ${key} ${e.name}`).toBe(left.block);
         expect(said.next[e.uid]).toEqual(left?.intent);
       }
     }
+  }
+});
+
+it("tells what is left of the Shipwright's planks, for a card of several hits, one that shields you too, and one that happens twice", () => {
+  for (const key of ["driftwood", "stream", "mirror", "breakers", "fold", "glass"]) for (const twice of [false, true]) for (const had of [0, 3, 9, 40]) {
+    const state = withEnergy(room([twice ? "twins" : "fold", key, "fold", "fold", "fold"], { room: "1_yard" }), 5);
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    state.screen.enc.enemies[0]!.block = had;
+    const ready = twice ? play(state, "play:1") : state, obs = client.engine.observe(ready);
+    const go = obs.legal.find(l => l.key.startsWith("play:2"))!.key, now = client.engine.observe(play(ready, go));
+    if (obs.screen.view !== "encounter" || now.screen.view !== "encounter") throw new Error(key);
+    const [was, is] = [obs.screen.enemies[0]!, now.screen.enemies[0]!], said = outcomeOf(obs, go)!.foes[was.uid];
+    expect([said?.lost ?? 0, said?.block ?? was.block], `${key} ${twice} ${had}`).toEqual([was.hp - is.hp, is.block]);
   }
 });
 
