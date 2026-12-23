@@ -186,9 +186,11 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [SAID.get(k, k) for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
+        out["ward"] = (said := _WARD.search(text)) and said[1]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
 
 
+_WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed
 _BESIDE = re.compile(r"— (.+?) ((?:\{\w+\})+) \(")      # an Adventure's name and cost
 
 
