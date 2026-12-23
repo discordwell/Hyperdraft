@@ -26,7 +26,7 @@ import { FOES } from "../../content/keys.ts";
 import { STICKER_W } from "../line.tsx";
 import type { FightLayout, FightPlace, LayoutOf, Share } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, SET } from "../shape.tsx";
-import { CARD_W_LEAST, SLOT, scaleOf, spanOf } from "../table.tsx";
+import { CARD_W_LEAST, SLOT, apart as spread, scaleOf, spanOf } from "../table.tsx";
 
 // ---- sizes, in design px (a CSS px on a phone) ----------------------------------------------------------------------------
 
@@ -68,6 +68,8 @@ const LINE_TOP = 4;
 export const PLATE_H = PHONE.tap;
 const HERO_PLATE_W = 320;
 const PLATE_W = 170;
+/** The least a foe's plate is wide: three figures of health over the most beside them ("161/161"). */
+const PLATE_HOLDS = 66;
 /** The gap from a figure's feet to its plate. */
 const PLATE_GAP = 4;
 /**
@@ -340,7 +342,10 @@ function laidOut(box: DesignBox, foes: readonly { readonly uid: number; readonly
   const order = [...placed].sort((a, b) => a.x - b.x);
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
   const lower = new Set(foes.length >= CROWDED ? order.filter((_, i) => i % 2 === 1).map((p) => p.uid) : []);
-  const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? part.from : (order[i - 1]!.x + p.x) / 2, hi: i === order.length - 1 ? part.to : (p.x + order[i + 1]!.x) / 2 }]));
+  // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
+  const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));
+  const mids = spread(order.map((p) => p.x), each, part.to - each / 2, part.from + each / 2);
+  const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? part.from : (mids[i - 1]! + mids[i]!) / 2, hi: i === order.length - 1 ? part.to : (mids[i]! + mids[i + 1]!) / 2 }]));
   const counters: Rect = { x: 0, y: bandTop, w: PHONE.edge + COUNTERS_W, h: H - bandTop };
   const endColumn: Rect = { x: W - PHONE.edge - END_W, y: bandTop, w: END_W, h: H - bandTop };
   const handX = PHONE.edge + COUNTERS_W + PHONE.gap;

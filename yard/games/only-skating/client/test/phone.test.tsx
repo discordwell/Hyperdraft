@@ -185,6 +185,16 @@ describe("the fight's layout on a phone", () => {
     }
   });
 
+  // Regression (2026-12-23, three troopers and three Bailiffs at 844 by 390): the first plates came out 44 wide, their
+  // health ran out of them, and one lay over the next.
+  it("gives each foe of a crowd a plate that holds three figures of health, none over the next", () => {
+    const l = phoneLayoutOf(phoneBox(844, 390), ["trooper", "trooper", "trooper", "bailiff_spin", "bailiff_grind", "bailiff_hands"].map((enemy, i) => ({ uid: i + 1, enemy })));
+    for (const [i, f] of l.foes.entries()) {
+      expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(66);
+      if (i > 0) expect(f.plate.x, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(l.foes[i - 1]!.plate.x + l.foes[i - 1]!.plate.w);
+    }
+  });
+
   it("is the same for the same box, foes and place", () => {
     const box = phoneBox(844, 390);
     for (const place of PLACES_FOUGHT) for (const fight of fights) expect(phoneLayoutOf(box, fight.foes, place)).toEqual(phoneLayoutOf(box, fight.foes, place));

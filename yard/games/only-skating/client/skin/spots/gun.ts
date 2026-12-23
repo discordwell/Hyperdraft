@@ -115,9 +115,10 @@ const set: SpotSet = {
     } else { sheet(k.back(-6), 3000, 420, [0, 40, 0], clock, false, 'c=vec3(.30,.42,.62)*(1.+.3*puff(st*vec2(5.,1.2)+time*.004)); a=.5*smoothstep(0.,.3,st.y)*(1.-smoothstep(.3,1.,st.y));').renderOrder = 0; }
     bank(k.back(.2), 2700, 170, [0, -196, 0], clock, burnt ? '.3,.17,.13' : '.27,.38,.56', burnt ? .4 : .55);
 
-    let near_ = 0;
+    let near_ = 0, phone = false;
     const float = (time: number): void => {
-      const n = near_, e = n*n*(3-2*n); k.move(him, { x: HIGH.x-.085*e, y: HIGH.y+.13*e });
+      // On a phone her line covers the top left, so he hangs under it and the gun stands lower for him.
+      const n = near_, e = n*n*(3-2*n); k.move(him, { x: HIGH.x-.085*e, y: HIGH.y+(phone ? .1 : 0)+(phone ? .05 : .13)*e });
       body.rotation.z = (time === 0 ? .06 : .06+.05*Math.sin(time*.7)); body.position.y = time === 0 ? 0 : 9*Math.sin(time*.9); line.visible = n<.2; line.position.y = body.position.y*.6;
     };
     float(0);
@@ -125,6 +126,7 @@ const set: SpotSet = {
       play: burnt ? { letters: (t) => letters.forEach(({ hot, glow, lick }, i) => { const s = Math.min(1, Math.max(0, t*3-i)); hot.visible = s>0; push(glow, s); push(lick, s*.62); }) }
         : { floater: (t) => { near_ = t; float(clock.value); } },
       idle(time) { clock.value = time; if (!burnt) float(time); },
+      fit(wide) { phone = wide>3.4; if (!burnt) { gun.scale.y = phone ? .6 : 1; float(clock.value); } },
     };
   },
 };
