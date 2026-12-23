@@ -124,7 +124,7 @@ export function frame(camera, seconds) {
   greats = there(); const dt = clamp(seconds - clock, 0, 0.1), she = greats[0] ?? null; clock = seconds; look = camera.position; sunAt(plumes.material.uniforms.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); flat.k = plumes.k = 0; bits.count = 0
   for (const p of all) { step(p); if (p.parent) lie(p, dt) }
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); pricks = pricks.filter(pricked); const flank = (u) => (she ? wide(she, u) : -1)
-  blows.frame(seconds, { light, mark, plumes, flank, she }); boom.frame(seconds, { light }); ridges.frame(seconds, { she }); hurt.frame(seconds, { light, mark, she }); light.end(seconds); flat.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
+  blows.frame(seconds, { light, mark, plumes, flank, she }); boom.frame(seconds, { light }); ridges.frame(seconds, { ships: greats }); hurt.frame(seconds, { light, mark, she }); light.end(seconds); flat.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
 const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) flat.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
 /** whether a great ship can stand before it: it lies on the far side of it, and near */

@@ -31,9 +31,9 @@ function hull(g) {
     for (const e of [-1, 1]) hue(g, O.slab).prism([[x + e * MOUTH, s * 45], [x + e * (MOUTH + 3.4), s * 45], [x + e * (MOUTH + 3.4), s * (side(x + e * 25) + 1.8)], [x + e * MOUTH, s * (side(x + e * 22) + 1.8)]], -16, DECK + 4.4, { bev: 0.8 })
     hue(g, O.slab).box(x, -9, s * (WIDE - 0.6), 2 * MOUTH, 6, 3.6, { bev: 0.6 })
     // what one sees in an empty one: a bare floor, a slip down the middle of it, and work lamps along the foot of its walls
-    hue(g, INK.herDark, KIND.floor).box(x, FLOOR, s * 41, 2 * MOUTH, 0.12, 34, { bev: 0 })
-    for (const e of [-1, 1]) { hue(g, '#ffffff', KIND.lamp).box(x + e * (MOUTH - 1.1), FLOOR + 0.1, s * 41, 1.1, 0.7, 31, { bev: 0 }); hue(g, O.slab).box(x + e * 6, FLOOR + 0.1, s * 41, 0.9, 0.5, 33, { bev: 0 }) }
-    hue(g, '#ffffff', KIND.lamp).box(x, FLOOR + 0.1, s * (BACK + 1.1), 40, 0.7, 1.1, { bev: 0 })
+    hue(g, INK.bay, KIND.floor).box(x, FLOOR, s * 41, 2 * MOUTH, 0.12, 34, { bev: 0 })
+    for (const e of [-1, 1]) { hue(g, INK.lamp, KIND.lamp).box(x + e * (MOUTH - 1.3), FLOOR + 0.1, s * 41, 2.6, 0.7, 34, { bev: 0 }) }
+    hue(g, INK.lamp, KIND.lamp).box(x, FLOOR + 0.1, s * (BACK + 1.6), 2 * MOUTH, 0.7, 2.6, { bev: 0 })
   }
   // along the middle of her one long slab, and on it three heavy blocks, none like another; where she is steered from is the last and highest of them, with one slit across its front
   steps(g, (d) => cut(-153 + d, 121 - d, 22.5 - d, 5), DECK - 0.5, 23, O.slab, 2, 1.7)
