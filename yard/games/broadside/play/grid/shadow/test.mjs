@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { RULES, cell } from './core.mjs'
 import { SIDE, swap } from './duel.mjs'
+import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { board } from './lessons.mjs'
 import { CARDS, PARTS } from './cards.mjs'
@@ -111,7 +112,7 @@ test('a match: what the page says End turn will do is what it does, to both grea
     if (v.ram) rams++; if (!v.ram && !next.over && !kept(next)) for (const id of ['me', 'him']) { const lies = new Set(v[id].shadow.map(String)); assert.ok(w[id].cells.every((c) => lies.has(String(c))), `${id}: lies in the way that was told`) }
     if (!v.ram && !next.over) { // where he can lie the turn after: in his cone, or there with an order he gives in the open. 
       const now = rules.step(next, `his:${hisKeys(next, dice(turns)).join(';')}`).state, last = rules.step(now, 'end'), t = last.state, lies = (cells) => cells.map(String).sort().join()
-      if (!rules.see(now).ram && !t.over && !kept(t) && !last.events.some((e) => e.t === 'held' && e.id === 'him')) { told++; const way = rules.see(now), there = rules.see(t); for (const id of ['me', 'him']) { const q = v[id].cone.filter((c) => lies(c.cells) === lies(there[id].cells)); if (q.length) { swept++; assert.ok(q.some((c) => lies(c.sweeps) === lies(way[id].shadow)), `turn ${v.turn}, ${id}: the pane is what it passes over`) } } assert.ok([...v.him.cone, ...v.him.also].some((q) => lies(q.cells) === lies(rules.see(t).him.cells)), `turn ${v.turn} with ${s.captain.name}: he lies where he could`) }
+      if (!rules.see(now).ram && !t.over && !kept(t) && !last.events.some((e) => e.id === 'him' && (e.t === 'held' || (e.t === 'shove' && e.by[0] === 's')))) { told++; if (last.events.some((e) => e.id === 'me' && e.t === 'shove' && e.by[0] === 's')) return /* a Pusher moved her */; const way = rules.see(now), there = rules.see(t); for (const id of ['me', 'him']) { const q = v[id].cone.filter((c) => lies(c.cells) === lies(there[id].cells)); if (q.length) { swept++; assert.ok(q.some((c) => lies(c.sweeps) === lies(way[id].shadow)), `turn ${v.turn}, ${id}: the pane is what it passes over`) } } assert.ok([...v.him.cone, ...v.him.also].some((q) => lies(q.cells) === lies(rules.see(t).him.cells)), `turn ${v.turn} with ${s.captain.name}: he lies where he could`) }
     }
   }, [...MATCHES, ...Array(8).fill('match.crossing')]) // that one begins close: the captains begin far off, and played at random hardly anybody was ever crushed
   assert.ok(turns > 150 && crushed > 3 && told > 100 && swept > 200 && taken > 5, `${taken} taken by cards, ${swept} swept, ${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
@@ -174,6 +175,18 @@ test('a captain who stays comes to whoever keeps away', () => { // 23 December: 
   let s = rules.now(rules.start(1, 'match.carrier', 'regular', { deck: ['gun'] })), near = 99; s.rubble = []; s.turn = 13; s.lights = s.lightsMax = 400; s.waits = 1; [s.him.x, s.him.y] = cell(s, -14, 0); s.him.face = s.face // he is behind her, she runs straight away, and both are as fast
   for (; !rules.over(s) && s.turn < 28; s = press(s, 'his', 'end')) near = Math.min(near, Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)))
   assert.ok(near <= 8, `${near} apart at the nearest`)
+})
+
+test('a bay that has fired opens a turn later, and the bay of a gun that stays loaded has it still', () => { // 23 December: the line that shut it had slipped behind a comment
+  const at = (bay, card) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, 4); s.bays[bay] = { card, what: 'gun', hull: 1 }; s.waits = 1; return press(s, 'his:') }
+  const fired = rules.see(press(at(4, 'gun'), 'fire', 'end')).me.bays[4]; assert.deepEqual([fired.id, fired.shut], [null, 'steam'])
+  const held = at(4, 'gun'); held.aimed = 1; assert.equal(rules.see(press(held, 'fire', 'end')).me.bays[4].id, 'gun')
+})
+
+test('a Pusher sent to the other great ship moves it a space, and the page has told where to', () => {
+  let s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, 7); shipIn(s, 'tug', cell(s, 0, 4)); s.waits = 1; s = press(s, 'his:')
+  const way = rules.legal(s).find((k) => k.kind === 'send' && k.key.includes(':him:')); s = press(s, way.key); const v = rules.see(s), next = rules.see(press(s, 'end'))
+  assert.deepEqual(next.him.cells, v.him.then.cells); const [dx, dy] = v.me.facing, off = (q) => -(q.at[0] - v.me.at[0]) * dy + (q.at[1] - v.me.at[1]) * dx; assert.equal(Math.abs(off(next.him)) - Math.abs(off(v.him)), 1)
 })
 
 test('whoever changes chairs takes everything along that is their own', () => {

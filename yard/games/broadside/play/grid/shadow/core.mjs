@@ -222,7 +222,7 @@ export function lay(s, i, b, at) {
   else if (now === 'again') s.again = 1
   else if (now === 'rerun') s.rerun = 1
   else if (now === 'seal') s.seal = K.opens ? 2 : 1 // 2: her bays open all the same
-  else if (now === 'hold') s.aim = K.fires ? 2 : 1 // 2: they can fire now as well
+  else if (now === 'hold') { s.aim = K.fires ? 2 : 1; if (K.fires) s.aimed = 1 } // 2: they can fire now as well, and stay loaded now as well
   else if (now === 'ahead') { s.dash = K.go; s.stuck = K.wheel ? 0 : 1; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by: K.go - s.speed, in: 1, now: true }) }
   if (now === 'over') s.gone.push(c.id); else s.pile.push(c.id) // once a fight
   return true
@@ -340,7 +340,7 @@ export function under(s, nums, dark, ahead = false) {
   }
 }
 /** How far from her middle line this gun comes: her side is one space from it. */
-export const farOf = (s, K) => 1 + (K.itself ? 1 : Math.max(K.reach ?? RULES.reach, s.aimed ? CARDS.hold.reach : 0) + (has(s, 'gundeck') ? PARTS.gundeck.reach : 0))
+export const farOf = (s, K) => 1 + (K.itself ? 1 : (K.reach ?? RULES.reach) + (has(s, 'gundeck') ? PARTS.gundeck.reach : 0))
 /** The gun of one bay looks out along its rows, near to far. The moment anything of theirs is there it goes off at the first thing. A Long Gun goes on through what it breaks; a full side breaks rubble. */
 function look(s, b, n, full) {
   const g = grid(s), o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, ends = new Map(), broken = [], card = s.bays[b].card, K = CARDS[card], far1 = farOf(s, K); let met = null; const more = []
@@ -356,7 +356,8 @@ function look(s, b, n, full) {
   if (s.him) { const p = them(s, () => bait(s, way, met.q ? [[met.q.x, met.q.y]] : met.him ? B.cells(her(s)) : [])); if (p) { met = { q: p }; more.length = 0 } }
   return () => {
     const cells1 = (t) => { const cells = []; for (let far = 2; far <= (ends.get(t) ?? far1); far++) { const c = cell(s, t, o * far); if (IN(...c)) cells.push(c) } return cells }
-    if (s.bays[b]?.card === card) { if (!s.bays[b].part) s.pile.push(card); s.bays[b] = null } // shot out of its bay in the same moment, it lies among the spent already if (s.shuts[b] !== 'taken') s.shuts[b] ??= 'steam' // only the bay that fired: with all six shut, a turn with five cards and three orders had nothing to do in it (23 December)
+    if (s.bays[b]?.card === card && !K.itself && !s.aimed) { if (!s.bays[b].part) s.pile.push(card); s.bays[b] = null; if (s.shuts[b] !== 'taken') s.shuts[b] ??= 'steam' } // a Close Gun stays loaded, and every gun in the turn after Hold Fire. Shot out of its bay in the same moment, it lies among the spent already
+    // only the bay that fired: with all six shut, a turn with five cards and three orders had nothing to do in it (23 December)
     if (broken.length) breaks(s, (n) => broken.includes(n))
     for (const t of ROWS[b % 3]) say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells: cells1(t), shot: Math.max(1, n), full, card })
     for (const q of [met, ...more]) {

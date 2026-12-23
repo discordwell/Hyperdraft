@@ -36,7 +36,8 @@ export function sendings(G, s, p, see) {
     if (K.lures) by(f.x, f.y, 'before it', 9)
   }
   if (s.him) { // a match (chairs.mjs): beside each bay of his, before and behind him, and at his ships
-    if (K.works || K.takes || (K.once && !empty)) {
+    if (K.lays) { const h = G.next(s.him, s.mass); for (const [t, o] of [[5, 0], [5, -2], [5, 2]]) by(...G.cell(h, t, o), 'before his bow', 99) } // there it lies in his way, and what it leaves behind when it is sent on lies there too
+    if (K.works || K.takes || K.shoves || (K.once && !empty)) {
       let any = false; for (const where of G.WHERE) { const at = G.besideHim(s, where, to, p); if (at) any = true; if (at && !at.there) add(`him:${where}`, 'beside him') }
       if (!any) { const h = G.next(s.him, s.mass); for (const [t, o] of [[-4, 0], [0, -2], [0, 2]]) by(...G.cell(h, t, o), 'toward him', 99) } // too far for one turn: behind where he lies next, or beside it
     }
