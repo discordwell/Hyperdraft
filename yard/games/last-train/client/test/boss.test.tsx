@@ -196,6 +196,24 @@ describe("a run lost", () => {
   });
 });
 
+describe("the page a boss is paid on", () => {
+  it("is come to a stand on as soon as after any fight, however far his wreck has yet to go", () => {
+    const [plain, past] = [0, 900].map((least) => {
+      const t = new Travel();
+      for (let i = 0; i < 30; i++) t.step(16);
+      const from = t.way;
+      t.stand(true, false);
+      t.pulls(least);
+      let ms = 0;
+      for (; ms < 4000 && t.pace !== 0; ms += 16) t.step(16);
+      return { ms, way: t.way - from };
+    });
+    expect(plain!.way).toBeLessThan(900);
+    expect(past!.way).toBeGreaterThanOrEqual(899);
+    expect(past!.ms).toBe(plain!.ms);
+  });
+});
+
 describe("a part of a fall", () => {
   it("is at each value of its track at its time, and stays at the last", () => {
     const track = [[100, 0], [200, 10, "in"], [300, 4, "out"]] as const;

@@ -18,6 +18,8 @@ const RUN_DOWN = 700;
 const HALT = { stops: 900, starts: 1300 } as const;
 /** She pulls once more as a fight is won, before she brakes for what fell. */
 const WINS = 380;
+/** The hardest she pulls, by a highball's pace. */
+const STRAINS = 2.4;
 /** Without a word that the cars have fired, a run ends this long after its last one. */
 const LAST_CAR = 1600;
 /** The pace it starts back at as a turn comes again: some 470 px of rail in 420 ms, and then it runs on. */
@@ -45,6 +47,8 @@ export class Travel {
   private until = Number.POSITIVE_INFINITY;
   private height = 0;
   private halted = false;
+  /** How hard this pull is. */
+  private pull = 1;
   private readonly past: { readonly at: number; readonly rush: number }[] = [];
 
   load(cars: number): void {
@@ -54,6 +58,7 @@ export class Travel {
   private turn(to: "cruise" | "run" | "hard"): void {
     if (this.dying) return;
     this.doing = to;
+    this.pull = 1;
     this.from = this.pace;
     this.since = this.clock;
   }
@@ -64,10 +69,17 @@ export class Travel {
     this.until = this.clock + 6000;
   }
 
-  /** One pull, and no longer: she stands after it, or goes on as she did. */
-  pulls(): void {
+  /**
+   * One pull, and no longer: she stands after it, or goes on as she did. Where she comes to a stand the pull is as hard as
+   * it takes to bring her `least` farther, px at scale 1, and no harder than `STRAINS`.
+   */
+  pulls(least = 0): void {
     this.turn("hard");
     this.until = this.height = this.clock + WINS;
+    const far = this.toRest;
+    if (far === 0 || far >= least) return;
+    this.pull = STRAINS;
+    this.pull = Math.min(STRAINS, 1 + ((STRAINS - 1) * (least - far)) / Math.max(1, this.toRest - far));
   }
 
   /** How much farther she goes until she stands, as things are now: 0 once she does. */
@@ -180,7 +192,7 @@ export class Travel {
     if (this.clock >= this.until) this.stop();
     const u = (ms: number): number => Math.min(1, (this.clock - this.since) / ms);
     const rest = this.halted ? 0 : 1;
-    const goal = this.doing === "hard" ? HARD : this.doing === "run" ? RUN : rest;
+    const goal = this.doing === "hard" ? HARD * this.pull : this.doing === "run" ? RUN : rest;
     const ms = this.doing === "hard" ? this.gathers : this.doing === "run" ? RUN_UP : this.halted ? HALT.stops : this.from >= 0 && this.from < 1 ? HALT.starts : this.from > RUN + 0.2 ? SETTLE.ms + SETTLE.car * this.cars : RUN_DOWN;
     const k = u(ms);
     // Gathering starts slow and bites; settling lets go at once and trails off.

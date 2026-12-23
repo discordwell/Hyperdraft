@@ -323,9 +323,15 @@ export class Falls {
     this.saw.set(who, { x, y, turn, k });
   }
 
-  /** The land has all of it off the page. The dark over the last one stays, and he with it. */
-  private offPage(u: Under, g: Going): boolean {
-    return u.way !== LAST && u.way.parts.every((p) => p.left === undefined || u.base.x + (u.far.get(p.name) ?? 0) > g.view.right + this.unit(u));
+  /** How far the land has yet to take it until all of it is off the page, px. The dark over the last one stays, and he with it. */
+  private onPage(u: Under, right: number): number {
+    if (u.way === LAST) return Number.POSITIVE_INFINITY;
+    return right + this.unit(u) - u.base.x - Math.min(...u.way.parts.flatMap((p) => (p.left === undefined ? [] : [u.far.get(p.name) ?? 0])));
+  }
+
+  /** The same of everything that lies there and is left behind, as px of her way at scale 1. */
+  behind(g: { readonly rail: number; readonly height: number; readonly scale: number; readonly right: number }): number {
+    return Math.max(0, ...this.under.filter((u) => u.way.lies > 0 && u.way !== LAST).map((u) => this.onPage(u, g.right) / goesBy(Math.max(u.base.y, u.rail), { ...g, rail: u.rail })));
   }
 
   private unit(u: Under): number {
@@ -428,7 +434,7 @@ export class Falls {
     this.dusk = 0;
     if (!this.drawn) return;
     this.under = this.under.filter((u) => {
-      const done = g.moving && (u.way.stands === undefined ? this.offPage(u, g) : t - u.from >= u.way.stands);
+      const done = g.moving && (u.way.stands === undefined ? this.onPage(u, g.view.right) < 0 : t - u.from >= u.way.stands);
       if (done) this.drop(u);
       return !done;
     });

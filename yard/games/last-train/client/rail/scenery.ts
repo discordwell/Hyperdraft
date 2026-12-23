@@ -300,8 +300,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (running.over !== undefined) travel.dies(now);
       else if (was.page !== running.page || was.fight !== running.fight) travel.lives();
       travel.stand(running.stands === 1, now);
-      // A fight is won: she comes to a stand beside what fell.
-      if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) travel.pulls();
+      // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss.
+      if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) travel.pulls(falls.behind({ rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right }));
       const down = s.figures.find((f) => f.kind === "down");
       if (down === undefined) fell = null;
       else if (fell?.who !== down.id) {
@@ -325,8 +325,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         thrown.clear();
       }
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
-      // With the motion off the page she stands at has left his wreck behind as it comes.
-      if (running.stands === 1 && !moving) falls.clear();
+      // Where she stands there at once his wreck is behind her too.
+      if (running.stands === 1 && now) falls.clear();
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
       // What was gone on from is what came before the fight: he comes into it all the same.
       arrival.place((running.comes ?? null) as Comer | null, s.figures, v, travel.clock, moving && (!still || was.page !== "fight" || was.fight !== running.fight));
