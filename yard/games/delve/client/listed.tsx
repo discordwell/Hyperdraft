@@ -15,7 +15,7 @@ import { cardFrame, voxel } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
 import { faceOf } from "./table.tsx";
 
-/** On the control that is a listed card: it says what the card does itself, so it has a label and no tooltip, which would lie over the rest of the list. */
+/** On a listed card that is a control with no words of its own to hold: it says what the card does itself, so it has a label and no tooltip. */
 export const LISTS = { "data-listed": "" } as const;
 
 /** A kind of card in a list, and how many of it there are. */
