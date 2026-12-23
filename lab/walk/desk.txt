@@ -1,0 +1,13 @@
+shelf: 1462 ms WRONG ["the page is 2516 high in 934"]
+cats: 1414 ms
+hearthstone: 1267 ms
+kindling: 726 ms
+pokemon: 707 ms
+mtg: 1548 ms
+draft: 3552 ms
+yugioh: 1520 ms
+depths: 1080 ms
+scp: 1716 ms
+clankers: 752 ms
+finance: 803 ms
+minecraft: 755 ms

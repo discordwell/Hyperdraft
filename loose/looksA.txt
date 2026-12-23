@@ -1,0 +1,11 @@
+every game has a picture
+every game has a picture
+every game has a picture
+scp: turn2 (15), turn2-played (15), turn3 (16), turn3-played (12)
+every game has a picture
+clankers: turn3 (10), turn4 (10), turn4-played (10), turn5 (10), turn6 (10), turn6-played (10), turn7 (10)
+every game has a picture
+cats: turn3 (11), turn4 (11), turn5 (12), turn6 (12), turn6-played (13), turn7 (19), turn8 (19)
+every game has a picture
+yugioh: turn7 (8), turn7-played (8)
+every game has a picture

@@ -1,0 +1,10 @@
+import { createRequire } from 'node:module'
+const { chromium } = createRequire('~/tools/x.js')('playwright')
+const b = await chromium.launch({ args: ['--mute-audio', '--disable-gpu'] })
+const c = await b.newContext({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 1.5 })
+await c.route(/runlog/, (r) => r.abort())
+const p = await c.newPage()
+await p.goto('https://hyperdraft.discordwell.com/roguelike/viviston/?hooks=1&frozen=1&seed=7'); await p.waitForTimeout(3000)
+console.log(await p.evaluate(() => { const y = window.__yard; const o = {}; for (const k of [...Object.keys(y), ...Object.getOwnPropertyNames(Object.getPrototypeOf(y) ?? {})]) o[k] = typeof y[k] === 'function' ? String(y[k]).slice(0, 160) : JSON.stringify(y[k])?.slice(0, 300); return o }))
+console.log(JSON.stringify(await p.evaluate(() => { try { return window.__yard.frames?.().map(({ id, tags }) => [id, tags]).slice(0, 80) } catch (e) { return String(e) } })))
+await b.close()

@@ -1,0 +1,6 @@
+✓ built in 5.77s
+strategy-doc bootstrap: seeded=9 skipped=0 (preserved existing)
+auto-repair cadence loop starting (interval=300s, max wall=18000s, artifact ttl=604800s)
+spectator supervisor starting (cooldown=30.0s)
+StreamableHTTP session manager started
+left running on worker2, log /tmp/far-check-shelf.log there

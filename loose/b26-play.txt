@@ -1,0 +1,12 @@
+mtg phone: "moves": 20, "over": null, "pressed": 36, "previews": 18, "preview_ms": { "median": 88, "worst": 112 }, "wrong": {}}
+scp desk: "moves": 20, "over": null, "pressed": 63, "previews": 15, "preview_ms": { "median": 65, "worst": 92 }, "wrong": { "off the side: 24 .t-pile 1710..1939": 1, "off the side: 0 .t-pile 1967..2196": 1, "off the side: 2424 .t-pile 2989..3149": 1, "off the side: 00 .t-pile 2989..3164": 1, "off the side: 2121 .t-pile 2454..2605": 1, "off the side: 11 .t-pile 2454..2619": 1, "off the side: 0 .t-pile 1549..1779": 1, "off the side: 2121 .t-pile 2575..2734": 1, "off the side: 11 .t-pile 2575..2749": 1, "off the side: 23 .t-pile 1650..1870": 1, "off the side: 0 .t-pile 1897..2117": 2, "off the side: 1818 .
+cats desk: "moves": 10, "over": { "won": false, "cause": "45 points to 6", "turns": 10, "broke": false }, "pressed": 28, "previews": 12, "preview_ms": { "median": 70, "worst": 72 }, "wrong": {}}
+hearthstone phone: "moves": 21, "over": { "won": false, "cause": "the hero fell", "turns": 11, "broke": false }, "pressed": 84, "previews": 36, "preview_ms": { "median": 80, "worst": 106 }, "wrong": {}}
+finance phone: "moves": 20, "over": null, "pressed": 20, "previews": 17, "preview_ms": { "median": 71, "worst": 72 }, "wrong": {}}
+yugioh desk: "moves": 22, "over": null, "pressed": 43, "previews": 26, "preview_ms": { "median": 72, "worst": 83 }, "wrong": {}}
+pokemon phone: "moves": 22, "over": null, "pressed": 32, "previews": 21, "preview_ms": { "median": 73, "worst": 85 }, "wrong": {}}
+clankers desk: "moves": 20, "over": null, "pressed": 46, "previews": 16, "preview_ms": { "median": 70, "worst": 82 }, "wrong": {}}
+draft phone: "moves": 20, "over": null, "pressed": 34, "previews": 32, "preview_ms": { "median": 70, "worst": 87 }, "wrong": {}}
+kindling phone: "moves": 17, "over": { "won": false, "cause": "The last candle went out: Downy fell", "turns": 10, "broke": false }, "pressed": 56, "previews": 27, "preview_ms": { "median": 68, "worst": 86 }, "wrong": { "off the side: Look back: Musketeer fell .kin-story-fall -11..48": 1, "off the side: Look back: Bookdrop fell .kin-story-fall 342..401": 1 }}
+minecraft desk: "moves": 14, "over": null, "pressed": 16, "previews": 25, "preview_ms": { "median": 69, "worst": 78 }, "wrong": {}}
+depths desk: "moves": 20, "over": null, "pressed": 68, "previews": 32, "preview_ms": { "median": 75, "worst": 88 }, "wrong": {}}

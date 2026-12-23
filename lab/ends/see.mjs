@@ -9,6 +9,7 @@ await page.addInitScript(() => { if (!localStorage.getItem('hyperdraft:table:rec
 // The page is told the match without its last move, then, when it stands, the rest as if they had just made it.
 let let_go; const held = new Promise((r) => { let_go = r }); let first = true
 await page.route(`**/api/table/${id}?since=*`, async (route) => {
+  if (!first && process.env.DRAW) { await held; try { const r = await route.fetch(), q = await r.json(); if (q.over) q.over = { ...q.over, won: null, cause: process.env.DRAW }; return await route.fulfill({ response: r, json: q }) } catch { return } } // DRAW='words': the same end, but nobody won
   if (!first) { await held; return route.continue().catch(() => {}) }
   first = false; const answer = await route.fetch(), p = await answer.json(), n = p.steps.map((s) => s.by !== null && s.undoes === null).lastIndexOf(true)
   if (n < 1) return route.fulfill({ response: answer, json: p })

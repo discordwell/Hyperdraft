@@ -1,0 +1,10 @@
+AssertionError: expected <div data-by="foe" data-next …(4)>…(1)</div> to be null
+ FAIL  src/table/magic/board.test.tsx > the draft > shows whose ability it is once: at its card while it is only watched, and beside it to be aimed at while you may answer
+type check: exit 0
+ Test Files  1 failed | 64 passed (65)
+      Tests  1 failed | 557 passed | 1 skipped (559)
+   Duration  71.05s (transform 12.46s, setup 7.88s, collect 17.93s, tests 91.75s, environment 17.22s, prepare 5.32s)
+ Test Files  65 passed (65)
+      Tests  616 passed (616)
+   Duration  47.65s (transform 30.59s, setup 30.22s, collect 47.56s, tests 128.25s, environment 56.44s, prepare 18.06s)
+whole output: /tmp/client-tests-BMLtgT

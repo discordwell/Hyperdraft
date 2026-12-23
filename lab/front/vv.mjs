@@ -1,0 +1,11 @@
+import { createRequire } from 'node:module'
+const { chromium } = createRequire('~/tools/x.js')('playwright')
+const b = await chromium.launch({ args: ['--mute-audio', '--disable-gpu'] })
+const c = await b.newContext({ viewport: { width: 1200, height: 750 }, deviceScaleFactor: 1.5 })
+await c.route(/runlog/, (r) => r.abort())
+const p = await c.newPage(); p.on('request', (r) => { if (r.method() !== 'GET') console.log(r.method(), r.url()) })
+p.on('pageerror', (e) => console.log('err', String(e).slice(0, 200)))
+await p.goto('https://hyperdraft.discordwell.com/roguelike/viviston/?hooks=1&frozen=1&seed=7'); await p.waitForTimeout(6000)
+await p.screenshot({ path: 'vv0.png' })
+console.log(await p.evaluate(() => [Object.keys(window).filter((k) => /^_|yard|hook|game|vivi|debug/i.test(k)), [...document.scripts].map((s) => s.src), document.body.innerText.slice(0, 500), [...document.querySelectorAll('button,a')].map((x) => x.textContent.trim() + '|' + x.className).slice(0, 40)]))
+await b.close()

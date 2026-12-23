@@ -1,0 +1,43 @@
+no card games at http://127.0.0.1:8131
+every game has a picture
+four-dollars: v2-elite (0), v2-tell-after (0), v2-crowd (0), v2-fulton (0)
+beast: Error: page.evaluate: Target page, context or browser has been closed
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserContext.close: Target page, context or browser has been closed
+Browser logs:
+
+<launching> ~/.cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsUpgrades,HttpsFirstBalancedModeAutoEnable,LensOverlay,MediaRouter,PaintHolding,SuppressFullscreenFromUnfocusedView,ThirdPartyStoragePartitioning,AvoidCorsURLLoaderRestartOnRedirect,TcpPortRandomizationWin,OptimizationHints,NetworkTimeServiceQuerying,AimEnabled,PreconnectToSearch,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --optimization-guide-performance-class=8 --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --enable-unsafe-swiftshader --edge-skip-compat-layer-relaunch --disable-stack-profiler --disable-infobars --disable-sync --do-not-de-elevate --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --mute-audio --disable-gpu --user-data-dir=/tmp/playwright_chromiumdev_profile-qQlDCj --remote-debugging-pipe --no-startup-window
+<launched> pid=3837514
+[pid=3837514][err] [1223/115524.658203:WARNING:components/dbus/xdg/portal.cc:166] Failed to register with org.freedesktop.host.portal.Registry
+[pid=3837514][err] [1223/115524.662502:WARNING:media/gpu/vaapi/vaapi_wrapper.cc:1752] drmGetDevices2() has not found any devices
+[pid=3837514][err] [1223/115524.666517:WARNING:sandbox/policy/linux/sandbox_linux.cc:406] InitializeSandbox() called with multiple threads in process gpu-process.
+[pid=3837514][err] [1223/115530.204329:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x2dbc03918600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[pid=3837514][err] [1223/115531.750895:INFO:CONSOLE:0] "[.WebGL-0x2dbc03918600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] [1223/115531.816051:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x2dbc03918600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[pid=3837514][err] [1223/115532.546952:INFO:CONSOLE:0] "The resource https://hyperdraft.discordwell.com/roguelike/four-dollars/assets/art/B/bg.case.wine_cellar-af29189b.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] [1223/115533.339062:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x2dbc03918600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[pid=3837514][err] [1223/115535.018086:INFO:CONSOLE:0] "[.WebGL-0x2dbc03918600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] [1223/115535.019100:INFO:CONSOLE:0] "[.WebGL-0x2dbc03918600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] [1223/115536.112507:ERROR:gpu/command_buffer/service/gl_utils.cc:488] [.WebGL-0x2dbc03918600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[pid=3837514][err] [1223/115540.234534:INFO:CONSOLE:0] "[.WebGL-0x2dbc03918600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] [1223/115540.235403:INFO:CONSOLE:0] "The resource https://hyperdraft.discordwell.com/roguelike/four-dollars/assets/art/B/bg.case.wine_cellar-af29189b.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] [1223/115701.691317:INFO:CONSOLE:0] "The resource https://hyperdraft.discordwell.com/roguelike/four-dollars/assets/art/B/bg.case.wine_cellar-af29189b.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] [1223/115714.356642:INFO:CONSOLE:0] "The resource https://hyperdraft.discordwell.com/roguelike/four-dollars/assets/art/B/bg.case.wine_cellar-af29189b.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] Warning: maxDynamicUniformBuffersPerPipelineLayout artificially reduced from 500000 to 16 to fit dynamic offset allocation limit.
+[pid=3837514][err] Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced from 500000 to 16 to fit dynamic offset allocation limit.
+[pid=3837514][err] Warning: maxDynamicUniformBuffersPerPipelineLayout artificially reduced from 72 to 16 to fit dynamic offset allocation limit.
+[pid=3837514][err] Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced from 64 to 16 to fit dynamic offset allocation limit.
+[pid=3837514][err] [1223/115731.129184:INFO:CONSOLE:0] "The resource https://hyperdraft.discordwell.com/roguelike/four-dollars/assets/art/B/bg.case.wine_cellar-af29189b.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514][err] [1223/115743.345085:INFO:CONSOLE:0] "The resource https://hyperdraft.discordwell.com/roguelike/four-dollars/assets/art/B/bg.case.wine_cellar-af29189b.webp was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.", source: https://hyperdraft.discordwell.com/roguelike/four-dollars/?hooks=1&frozen=1&seed=7 (0)
+[pid=3837514] <gracefully close start>
+[pid=3837514] <forcefully close>
+[pid=3837514] <kill>
+[pid=3837514] <will force kill>
+    at async file://~/wt/shelf/scripts/shelf/shoot.mjs:108:5 {
+  log: []
+}
+
+Node.js v24.24.0
