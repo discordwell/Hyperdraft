@@ -163,6 +163,26 @@ it("tells of a card held over a foe exactly what playing it does, in every fight
   }
 });
 
+it("tells of a card held over the Nautilus what it then does: half of one it has met, and in full of one that happens twice", () => {
+  // Slipstream and Sparks are several hits each; Twin Stars has the next card happen twice.
+  for (const turn of [["swoop", "twins", "stream", "stream", "swoop+"], ["spark", "spark", "twins", "beam", "beam"]]) {
+    let state = withEnergy(room([...turn, ...Array.from({ length: 12 }, () => "fold")], { room: "3_chambers", foes: [2000], lit: 1 }), 20);
+    const told = turn.flatMap((card, i) => {
+      const obs = client.engine.observe(state), key = obs.legal.map((l) => l.key).find((k) => k === `play:${i + 1}` || k.startsWith(`play:${i + 1}:`));
+      if (obs.screen.view !== "encounter" || key === undefined) throw new Error(card);
+      const foe = obs.screen.enemies[0]!, said = outcomeOf(obs, key);
+      state = play(state, key);
+      const now = client.engine.observe(state);
+      if (now.screen.view !== "encounter") throw new Error("over");
+      const lost = said?.foes[foe.uid]?.lost ?? 0;
+      expect(lost, `${i} ${card}`).toBe(foe.hp - now.screen.enemies[0]!.hp);
+      expect(said?.next[foe.uid]).toEqual(now.screen.enemies[0]!.intent);
+      return lost > 0 ? [lost] : [];
+    });
+    expect(told).toHaveLength(4);
+  }
+});
+
 // Regression (a test player, 2026-12-22): Kingfisher gives its energy back for the last foe too, and the page says before the
 // play what the lantern is left with.
 it("says what the lantern is left with by the card that would win the fight", () => {

@@ -1,7 +1,7 @@
 // What a foe does about you: one rule each, with its number on the foe's plate. A move that depends on what you did is
 // always the one shown now, and every number is the one that would land if you ended the turn here.
 
-import type { ActionId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
   actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, forecastTurn, healEnemy, mechState, settle, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
@@ -43,6 +43,7 @@ export type Trait =
   | { readonly is: "leads" }
   | { readonly is: "answers"; readonly attack: Readonly<Record<ActionId, ActionId>> }
   | { readonly is: "dial" }
+  | { readonly is: "learns" }
   | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string };
 
 /**
@@ -55,8 +56,11 @@ export type Room = { readonly dark: number; readonly then?: readonly Rise[] };
 export type TraitName = Trait["is"];
 type Of<K extends TraitName> = Extract<Trait, { readonly is: K }>;
 
-/** A foe's own count: Crust left, arms up, cards until it strikes, whether it has cracked or woken, what each half has as it breaks. */
-type Own = { n: number; hits: number; from: number };
+/**
+ * A foe's own count: Crust left, arms up, cards until it strikes, whether it has cracked or woken, what each half has as it breaks.
+ * `knows`: the names one that learns was hit by this turn, each with the card that taught it until that card's play is over.
+ */
+type Own = { n: number; hits: number; from: number; knows?: Record<CardId, CardUid | null> };
 type Fight = {
   plays: number;
   last: "attack" | "other" | null;
@@ -106,6 +110,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   leads: { title: "Leads", says: () => "When it falls, the others leave." },
   answers: { title: "Answers", says: () => "Does one thing if your last card was an attack, another if it was not." },
   dial: { title: "Turns", says: () => "Each card you play turns it to its next move." },
+  learns: { title: "Remembers", says: () => "Takes half from a card if one of that name has already hit it this turn." },
   returns: { title: "Comes back", says: (t) => `${t.says} Nothing hurts what comes until your next hand.` },
 };
 
@@ -122,7 +127,7 @@ export type FoesView = { readonly foes: Readonly<Record<string, readonly Mark[]>
 const traitsOf = (es: EncSim, enemy: EnemyId): readonly Trait[] => (enemyDef(es.game.content, enemy).mech?.["foes"] as unknown as readonly Trait[] | undefined) ?? [];
 const traitOf = <K extends TraitName>(es: EncSim, e: Pick<EnemyState, "enemy">, is: K): Of<K> | undefined => traitsOf(es, e.enemy).find((t): t is Of<K> => t.is === is);
 
-const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "arms")?.n ?? traitOf(es, e, "heavy")?.n ?? traitOf(es, e, "counts")?.every ?? 0, hits: 0, from: e.hp });
+const fresh = (es: EncSim, e: EnemyState): Own => ({ n: traitOf(es, e, "crust")?.n ?? traitOf(es, e, "arms")?.n ?? traitOf(es, e, "heavy")?.n ?? traitOf(es, e, "counts")?.every ?? 0, hits: 0, from: e.hp, ...(traitOf(es, e, "learns") === undefined ? {} : { knows: {} }) });
 const read = (es: EncSim, s: Fight, e: EnemyState): Own => s.foes[e.uid] ?? fresh(es, e);
 const own = (es: EncSim, s: Fight, e: EnemyState): Own => (s.foes[e.uid] ??= fresh(es, e));
 
@@ -140,6 +145,16 @@ const left = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.piles.hand
 const lastInHand = (es: EncSim): CardUid | null => es.enc.piles.hand.at(-1)?.uid ?? null;
 const cardName = (es: EncSim, uid: CardUid): string => cardDef(es.game.content, es.run.deck[uid]!.card).name;
 const nameOf = (es: EncSim, id: EnemyId): string => enemyDef(es.game.content, id).name;
+/** The names it has learned this turn, in order, for its plate and the text game; null for one that learns none. */
+const known = (es: EncSim, mine: Own): string | null => {
+  const names = Object.keys(mine.knows ?? {}).map((id) => cardDef(es.game.content, id as CardId).name);
+  return names.length === 0 ? null : names.join(", ");
+};
+/** Whether it takes half from this card. All the hits of one play count in full, also where the card happens twice. */
+const knows = (es: EncSim, mine: Own, card: CardUid): boolean => {
+  const by = mine.knows?.[es.run.deck[card]!.card];
+  return by !== undefined && by !== card;
+};
 const rises = (r: Rise, held: boolean): readonly EnemyId[] => ("held" in r ? (held ? r.held : r.spent) : r);
 
 /** The move its pattern chose for this turn, before anything you did. */
@@ -362,6 +377,10 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, t.n * left(es, s));
       case "asleep":
         return mine.n === 0 ? mark(t, null) : [];
+      case "learns": {
+        const names = known(es, mine);
+        return mark(t, Object.keys(mine.knows ?? {}).length, names === null ? says(t) : `${says(t)} So far: ${names}.`);
+      }
       case "spines": case "twin": case "eats": case "mourns":
         return mark(t, t.n);
       case "dims":
@@ -453,14 +472,14 @@ const mechanic: Mechanic<Fight & Json> = {
     /** The text page tells a foe's own traits by its kind; this one comes and goes. */
     traits: (es, s, uid) => {
       const then = nextWords(es, s);
-      const e = enemyByUid(es, uid), back = e === null ? undefined : traitOf(es, e, "returns");
-      return [...(s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: risingWords }] : []), ...(back === undefined ? [] : [{ id: "opens", name: "Then", says: opening(es, s, back.then[0]!).trim() }]), ...(then === null ? [] : [{ id: "next", name: "More to come", says: then }])];
+      const e = enemyByUid(es, uid), back = e === null ? undefined : traitOf(es, e, "returns"), names = e === null ? null : known(es, read(es, s, e));
+      return [...(s.rising.includes(uid) ? [{ id: "rising", name: "Rising", says: risingWords }] : []), ...(back === undefined ? [] : [{ id: "opens", name: "Then", says: opening(es, s, back.then[0]!).trim() }]), ...(names === null ? [] : [{ id: "known", name: "So far", says: `${names}.` }]), ...(then === null ? [] : [{ id: "next", name: "More to come", says: then }])];
     },
     /**
      * What a hit comes to on this foe, asked as it lands and as a card says its number. Regression (three first players,
      * 2026-12-22): the Great Bell was rising, nothing hurt it, and the cards in the hand went on promising 43 and 67.
      */
-    takes(es, s, uid, amount) {
+    takes(es, s, uid, amount, source) {
       const e = enemyByUid(es, uid);
       if (e === null) return amount;
       if (s.rising.includes(uid)) return 0;
@@ -468,6 +487,7 @@ const mechanic: Mechanic<Fight & Json> = {
       let n = amount;
       for (const t of traitsOf(es, e.enemy)) {
         if ((t.is === "crust" && mine.n > 0) || (t.is === "shut" && s.plays < t.n)) n = Math.ceil(n / 2);
+        if (t.is === "learns" && source?.src === "card" && knows(es, mine, source.card)) n = Math.ceil(n / 2);
         if (t.is === "heavy" && mine.n === 0) n = 0;
         if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
       }
@@ -508,6 +528,13 @@ const mechanic: Mechanic<Fight & Json> = {
     for (const t of traitsOf(es, e.enemy)) {
       if ((t.is === "crust" || t.is === "arms" || t.is === "heavy") && mine.n > 0) mine.n -= 1;
       if (t.is === "asleep") mine.n = 1;
+      if (t.is === "learns" && yours && hit.source.src === "card") {
+        const name = es.run.deck[hit.source.card]!.card, has = (mine.knows ??= {});
+        if (!(name in has)) {
+          has[name] = hit.source.card;
+          emitMech(es, "foes", "learns", Object.keys(has).length, () => `${nameOf(es, e.enemy)} remembers ${cardDef(es.game.content, name).name}.`, { foe: e.uid });
+        }
+      }
       if (t.is === "splits") breaks(es, s, e);
       if (t.is === "spines" && yours) dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.n, false);
     }
@@ -631,6 +658,7 @@ const mechanic: Mechanic<Fight & Json> = {
       s.plays += 1;
       s.last = defOf(es.game, es.run, card).type === "attack" ? "attack" : "other";
       if (target !== null) s.aimed = true;
+      for (const { knows: has = {} } of Object.values(s.foes)) for (const name of Object.keys(has)) has[name as CardId] = null;
       for (const e of [...es.enc.enemies]) {
         const t = traitOf(es, e, "counts");
         if (t === undefined || s.rising.includes(e.uid)) continue;
@@ -647,6 +675,7 @@ const mechanic: Mechanic<Fight & Json> = {
       s.light = es.enc.player.energy;
       s.left = es.enc.piles.hand.length;
       s.over = lastInHand(es);
+      for (const mine of Object.values(s.foes)) if (mine.knows !== undefined) mine.knows = {};
       for (const twin of s.down.splice(0)) comeIn(es, twin.enemy, twin.hp);
       join(es);
       drive(es);

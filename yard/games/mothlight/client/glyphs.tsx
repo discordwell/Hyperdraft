@@ -70,6 +70,7 @@ export const glyphs: GlyphSet = {
   "foe-leads": { svg: line("M4 20h16M4 16L3 6l5 4 4-7 4 7 5-4-1 10Z"), title: "Leads" },
   "foe-answers": { svg: line("M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"), title: "Answers" },
   "foe-dial": { svg: line("M12 3a9 9 0 1 0 .01 0Z") + fill("M15.5 5.5l-1.3 8.2-5.7 4.8 1.3-8.2Z"), title: "Turns" },
+  "foe-learns": { svg: line("M3 20h10a8 8 0 1 0-8-8c0 3 2 5 4.500 5s4.500-2 4.500-4.500S12 9 10.500 9M13 20c-1-1-1.500-2-1.500-3.500M20.500 14c-2 .5-4 0-6-1.500M17 5c-1 1-2 2.500-3 5.500"), title: "Remembers" },
   "foe-returns": { svg: line("M3 19c2-2 4-2 6 0s4 2 6 0 4-2 6 0M12 15V3M7.5 7.5L12 3l4.5 4.5"), title: "Comes back" },
   "foe-next": { svg: line("M9 21c0-5 2-8 5.5-8s5.5 3 5.5 8M14.5 10a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4M3 21c0-3.5 1-5.5 3-6.6M8 12a2.3 2.3 0 1 1 1-4.4"), title: "More to come" },
   "foe-rising": { svg: line("M12 21V9M7 14l5-5 5 5M4 4h16"), title: "Rising" },

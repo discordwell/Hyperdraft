@@ -883,7 +883,70 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
     },
     lasts: 900,
   },
+  // A bolt of sea water out of its spout, white at the head and roped with foam.
+  jet: {
+    come(c, u) {
+      const a: P = [c.from[0] - 0.42, c.from[1] - 0.42], m = mark(c), v = into(u), tail = max(0, v - 0.62), run = (q: number): P => over(a, m, mix(tail, v, q), 0.16);
+      gather(c, a, part(u, 0, 0.5), 12, 0.8, C.foam);
+      c.pen.band(trail(14, run), (q) => (0.16 + 0.3 * c.power) * (0.45 + 0.55 * q), C.deep, () => 0.9, "water", 0.25);
+      for (let i = 0; i < 3; i++) c.pen.band(trail(18, (q) => { const p = run(q); return [p[0], p[1] + (0.05 + 0.11 * q) * sin(q * 15 - u * 26 + i * 2.1)]; }), (q) => 0.025 + 0.045 * q, i === 1 ? eyes(c) : C.foam, (q) => 0.35 + 0.6 * q);
+      const p = run(1);
+      c.pen.put("orb", p[0], p[1], 0.5, 0.42, 0, C.foam, 0.95 * min(1, u * 3));
+      for (let i = 0; i < 9; i++) { const q = rnd(i, 3), d = run(q); c.pen.put("drop", d[0], d[1] + (rnd(i, 4) - 0.5) * 0.7 * q - 0.12 * q, 0.13, 0.06, heading(a, m), C.foam, 0.8 * q); }
+      shine(c, p, 1.6, 0.6, C.moon);
+      ripple(c, p[0], 240, 0.7);
+    },
+    land(c, ms) {
+      const p = ms / 460, m = mark(c);
+      // It breaks on Pip and goes by on both sides.
+      for (let i = 0; i < 7; i++) { const a = Math.PI + (i - 3) * 0.42, far = (0.8 + 0.9 * c.power) * out(p) * (0.7 + 0.5 * rnd(i, 5)); c.pen.band(trail(6, (q) => [m[0] + cos(a) * far * q, m[1] + sin(a) * far * q - 0.5 * p * q * q]), (q) => 0.12 * (1 - 0.8 * q), i % 2 ? C.deep : C.foam, (q) => fade(p) * (1 - 0.5 * q), "water", 0.35); }
+      scatter(c, "drop", m, ms, { n: 26, far: 1.2, size: 0.11, tint: C.foam, up: 1.2, fall: 4.2, life: 620, way: Math.PI, spread: 3.4 });
+      splash(c, c.to.x - 0.2, ms, 0.9 + 0.7 * c.power, C.moon);
+      struck(c, ms, 0.9 + 0.5 * c.power, C.moon);
+    },
+    lasts: 900,
+  },
+  // Three of its arms at a time: they uncurl across the water, slap, and are gone back.
+  arms: {
+    come(c, u) { for (let i = 0; i < 3; i++) arm(c, i, into(u * 1.05 - 0.05 * i), 1); },
+    land(c, ms) {
+      const m = mark(c), p = ms / 300;
+      if (p < 1) for (let i = 0; i < 3; i++) arm(c, i, 1 - soft(p), 1 - p);
+      slash(c, m, 0.95 + 0.4 * c.power, c.k % 2 ? 2.7 : 0.4, ms, eyes(c));
+      struck(c, ms, 0.7 + 0.4 * c.power, eyes(c));
+    },
+    lasts: 620,
+  },
+  // Two horns that shut on Pip from over and under.
+  beak: {
+    land(c, ms) {
+      const m = mark(c), p = ms / 460, shut = out(ms / 90), gone = fade(max(0, p - 0.3) / 0.7);
+      for (const way of [1, -1] as const) {
+        const jaw = trail(14, (q) => { const a = (1 - q) * 1.9 - 0.35, r = 0.95; return [m[0] + 0.5 - r * 1.25 * sin(1.55 - a) + 0.35 * (1 - q), m[1] + way * (r * 0.72 * sin(max(0, a)) + 0.75 * (1 - shut) + 0.02)]; });
+        c.pen.band(jaw, (q) => 0.36 * (1 - q) ** 0.7 + 0.02, C.night, () => 0.95 * gone, "light", 0);
+        c.pen.band(jaw.map(([x, y]): P => [x, y + way * 0.09]), (q) => 0.09 * (1 - 0.7 * q), C.silk, () => gone, "light", 0.6);
+      }
+      if (ms > 60) {
+        slash(c, m, 1.9 + 0.6 * c.power, 1.57, ms - 60, C.white);
+        struck(c, ms - 60, 1.2 + 0.6 * c.power, eyes(c));
+        scatter(c, "shard", m, ms - 60, { n: 12, far: 1, size: 0.1, tint: C.silk, up: 1.2, fall: 4, add: 0.3, life: 560 });
+      }
+      splash(c, c.to.x + 0.3, ms, 0.7 + 0.5 * c.power, C.sea);
+    },
+    lasts: 900,
+  },
 };
+/** One long arm out of the dark, `v` of the way to Pip, its end still curled till it is there. */
+function arm(c: Cut, i: number, v: number, alpha: number) {
+  if (v <= 0.02) return;
+  const a: P = [c.from[0] - 0.75, c.from[1] - 0.2 + 0.14 * (i - 1)], m = mark(c), b: P = [m[0] - 0.12 * i, m[1] + 0.3 * (i - 1)], lift = (i - 1) * 0.55 + 0.5 * (rnd(c.k, 6) - 0.5), curl = 1 - v;
+  const line = trail(26, (q): P => {
+    const p = over(a, b, v * q, lift * (0.4 + 0.6 * v)), t = max(0, q - 0.62) / 0.38, r = 0.34 * curl * t, w = t * 5.2;
+    return [p[0] + r * sin(w), p[1] + r * (1 - cos(w)) * (i === 0 ? -1 : 1) + 0.05 * sin(q * 11 + c.spots.time * 9 + i)];
+  });
+  c.pen.band(line, (q) => 0.15 * (1 - 0.78 * q), tint("#5a2460"), () => alpha, "light", 0.1);
+  c.pen.band(line, (q) => 0.085 * (1 - 0.7 * q), eyes(c), (q) => alpha * (0.35 + 0.6 * q), "light", 0.6);
+}
 /** A foe that braces: a shell of its own light. */
 function own(c: Cut, ms: number, t: Tint) {
   const p = ms / 620, [x, y] = c.from;

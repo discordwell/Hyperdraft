@@ -130,6 +130,41 @@ describe("whom a card reaches, and with how much", () => {
     expect(marks(after)).toEqual({});
     expect(marks(end(after))).toEqual({ shut: 2 });
   });
+
+  it("the Nautilus takes half from a name it has met this turn, and has forgotten it by the next", () => {
+    let s = plain(fight("3_chambers", ["flash", "spark", "flash", "spark", "flash", ...FILL, ...FILL], { lit: 1, hp: 300 }));
+    expect(marks(s)).toEqual({ learns: 0 });
+    // Three hits of one card are one name, and count in full; those of the next card of that name do not.
+    const took = [1, 2, 3, 4].map((uid) => { const before = hps(s)[0]!; s = play(s, `play:${uid}:e1`); return [before - hps(s)[0]!, marks(s)["learns"]]; });
+    expect(took).toEqual([[5, 1], [9, 2], [3, 2], [6, 2]]);
+    expect(plateOf(s)["learns"]).toBe("Takes half from a card if one of that name has already hit it this turn. So far: Flash, Sparks.");
+    const next = plain(play(laid.quiet(s), "endTurn:"));
+    expect(marks(next)).toEqual({ learns: 0 });
+    expect(plateOf(next)["learns"]).not.toContain("So far");
+    Object.assign(laid.enc(next).piles.hand[0]!, { uid: cardUid(2) });
+    expect(hps(next)[0]! - hps(play(next, "play:2:e1"))[0]!).toBe(9);
+  });
+
+  it("the Nautilus knows a card by its name, upgraded or not, and learns nothing from what comes by itself", () => {
+    const s = laid.withEnergy(laid.fight(["nest", "nest+", "ripples", "ripples", "fold", ...FILL, ...FILL], { room: "3_chambers", foes: [900], lit: 1 }), 9);
+    const deals = (state: GameState, ...keys: string[]) => laid.lost(laid.play(state, ...keys))[0]! - laid.lost(state)[0]!;
+    expect(deals(laid.play(s, "play:1:e1"), "play:2:e1")).toBe(Math.ceil(deals(s, "play:2:e1") / 2));
+    // What a card leaves for the next turn is not halved when it comes, its words say so, and it teaches no name.
+    const [now, later] = laid.nums("ripples") as [number, number], set = laid.play(s, "play:3"), half = Math.ceil((now + laid.flame(s)) / 2);
+    expect([...laid.says(set, "Ripples").matchAll(/\d+/g)].map(Number)).toEqual([half, later + laid.flame(s)]);
+    expect(deals(set, "play:4")).toBe(half);
+    const both = laid.play(set, "play:4"), next = laid.play(laid.quiet(both), "endTurn:");
+    expect(laid.lost(next)[0]! - laid.lost(both)[0]!).toBe(2 * (later + laid.flame(s)));
+    expect(marks(next)).toEqual({ learns: 0 });
+  });
+
+  it("the Nautilus takes a card that happens twice in full both times", () => {
+    const s = laid.withEnergy(laid.fight(["twins", "swoop", "swoop", ...FILL, ...FILL], { room: "3_chambers", foes: [900], lit: 1 }), 9), blow = laid.nums("swoop")[0]! + laid.flame(s);
+    const twice = laid.play(s, "play:1", "play:2:e1");
+    expect(laid.lost(twice)).toEqual([2 * blow]);
+    expect(marks(twice)).toEqual({ learns: 1 });
+    expect(laid.lost(laid.play(twice, "play:3:e1"))[0]! - laid.lost(twice)[0]!).toBe(Math.ceil(blow / 2));
+  });
 });
 
 describe("the number a card shows", () => {
@@ -147,6 +182,17 @@ describe("the number a card shows", () => {
     expect(both(fight("2_shore", ["flash", ...FILL]), "play:1:e1")).toEqual([3, 3]);
     expect(both(fight("2_porch", ["flash", ...FILL]), "play:1:e1")).toEqual([1, 1]);
     expect(both(fight("3_shore", ["flash", ...FILL]), "play:1:e1")).toEqual([0, 0]);
+  });
+
+  it("is half on a foe that has met the card's name this turn, for one hit or several", () => {
+    const s = plain(fight("3_chambers", ["flash", "flash", "sweep", "spark", "spark", ...FILL], { lit: 1 }));
+    expect(both(s, "play:1:e1")).toEqual([5, 5]);
+    const met = play(s, "play:1:e1");
+    expect(both(met, "play:2:e1")).toEqual([3, 3]);
+    expect(both(met, "play:3")).toEqual([13, 13]);
+    const sparks = play(met, "play:4:e1");
+    expect(page(sparks).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage 3 times.");
+    expect(hps(sparks)[0]! - hps(play(sparks, "play:5:e1"))[0]!).toBe(6);
   });
 
   it("tells each hit apart where the shell gives way between them", () => {
@@ -507,7 +553,7 @@ describe("a boss in its shapes", () => {
   });
 
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
-  it.each(["1_quay", "2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out: %s", (room) => {
+  it.each(["1_quay", "2_beacon", "2_organ", "3_beacon", "3_light", "3_chambers"])("cannot be waited out: %s", (room) => {
     let state = fight(room, FILL, { hp: 9999 });
     const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
     const turns = Array.from({ length: 24 }, () => {
