@@ -80,10 +80,11 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // card every deck holds): +9.0 points of runs won with no card taken, -10.5 with Popper deaf to it. The kept card is
   // now under the big line, so no trophy or reader of the big noise pays for it.
   it("R2: the kept Hello, Everybody! makes no big noise, and Party Popper draws nothing from it", () => {
-    const s = handOf(packFight([...STARTER, "air_horn"], { relics: ["popper"] }), ["hello", "air_horn"]);
+    // The Surprise! before it takes the card a fight's first loud one draws (2026-12-23).
+    const s = playKind(handOf(packFight([...STARTER, "air_horn"], { relics: ["popper"], fight: "monitor" }), ["surprise", "hello", "air_horn"]), "surprise").state;
     const after = playKind(s, "hello");
     expect(after.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
-    expect(read(after.state, pack).enc.piles.hand.length).toBe(1);
+    expect(read(after.state, pack).enc.piles.hand.length).toBe(read(s, pack).enc.piles.hand.length - 1);
     expect(screen(after.state)).toContain("  Big noise this turn: 0, the Loud of your cards of Loud 3 or more.");
     // Its better face too since 2026-12-22: it grows with the room, not with its noise.
     expect(words("hello", 0)).toBe("Frighten every loose thing 2. Loud 2.");
@@ -94,11 +95,11 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // every turn, a big card for Party Popper: with Popper and no card taken a run won 164 of 200.
   // A3 r1 (synthesis 3, B14): every big card as printed, and a card aimed after one; never a Surprise! before one.
   it("R3: The Bullhorn lifts a big card, never the starter's Surprise! before one", () => {
-    const s = handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"] }), ["surprise", "jump_scare"]);
+    const s = handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"], fight: "monitor" }), ["surprise", "jump_scare"]);
     const first = playKind(s, "surprise");
     expect(first.lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
     expect(playKind(first.state, "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Cards printed Loud 3 or more get Loud +${CAGE_TUNING.bullhorn}. Price: after one, cards you aim get Loud +${CAGE_POOL.bullhornAimed} that turn.`);
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`As each fight starts, every loose thing takes 6 Fright. Cards printed Loud 3 or more get Loud +${CAGE_TUNING.bullhorn}. Price: after one, cards you aim get Loud +${CAGE_POOL.bullhornAimed} that turn.`);
   });
 
   // A3 r2 (judge-true-text TT-1): The Bullhorn read the Loud the families had lifted, so Up to Eleven made Hello,

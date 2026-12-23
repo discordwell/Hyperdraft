@@ -30,10 +30,11 @@ import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Floor } from "../fallen.tsx";
 import { signsLaid } from "../one-hand.tsx";
 import type { Feet } from "../one-hand.tsx";
-import type { Placed, ThingStand } from "../shape.tsx";
+import type { Placed } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
+import { atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, cagedSpots, gapStand, lastRoom, sharesOf } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -196,8 +197,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
-  // Late in the room, a spider's push and growing damage stack above its narrow plate.
-  const chipRoom = spots.size > 0 && n >= 3 && (to - from + LINE_GAP) / n < LINE.full + LINE_GAP ? 20 : 0;
+  // A spider's push and growing damage stack above its narrow plate.
+  const script = rowRoom(i).last === "script";
+  const chipRoom = script ? 20 : 0;
   const front = crowded ? upperTop - UNDER_FEET : ground - chipRoom;
   const tallest = crowded ? front - capBottom - 4 : ground - capBottom - INTENT_ROOM;
   const size = (uid: number): FigureSize => i.sizes.get(uid) ?? { scale: THING_SCALE, reach: LINE.most / 2 / (heroH * THING_SCALE) };
@@ -205,8 +207,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const wants = row.map((uid) => 2 * size(uid).reach * styled(uid) + LINE_GAP);
   // A crowd's homes share the room evenly (kept wider, the boss and the Hard ones left the regulars a few px each), its
   // figures huddling over them; its lines stand apart from its homes.
-  const widths = crowded ? row.map(() => (to - from + LINE_GAP) / n) : sharesOf(to - from + LINE_GAP, wants, CROWD_SHARE, row.map((uid) => size(uid).keep === true));
-  const starts = widths.map((_, k) => from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
+  const line = crowded || !script ? null : lineUp(i, row, { from: from - LINE_GAP / 2, to: to + LINE_GAP / 2, least: CROWD_SHARE, most: LINE.full, tall: Math.min(front - capBottom - INTENT_ROOM, ...row.map(styled)), under: front - ceiling - INTENT_ROOM });
+  const widths = line !== null ? row.map((uid) => line.get(uid)!.share) : crowded ? row.map(() => (to - from + LINE_GAP) / n) : sharesOf(to - from + LINE_GAP, wants, CROWD_SHARE, row.map((uid) => size(uid).keep === true));
+  const starts = widths.map((_, k) => line?.get(row[k]!)!.start ?? from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   // Behind their signs in a one-hand room (table.tsx's rule), as far as leaves them the most of the floor.
   const middles = row.map((uid, k) => ({ uid, x: starts[k]! + widths[k]! / 2 }));
   const signed = signsLaid(i.oneHand, middles, to + LINE_GAP / 2, true);
@@ -235,7 +238,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const intents = new Map<number, Rect>();
   const homes: Rect[] = [];
   const homeStands = new Map<number, Stand>();
-  const things: (Placed & { readonly uid: number; readonly stand: ThingStand })[] = [];
+  const things: FightLayout["things"][number][] = [];
   const intentIn = (line: Rect): Point => ({ x: line.x + line.w / 2, y: line.y + INTENT_H - 2 });
   for (const [uid, s] of spots) {
     const box = boxOf(s, size(uid).reach);
@@ -245,24 +248,33 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     intents.set(uid, box);
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
+  const doors: Stand[] = [];
   row.forEach((uid, k) => {
     const share = widths[k]!;
     const x = starts[k]! + share / 2;
-    const line = lineOf(k);
-    lines.set(uid, line);
+    const row1 = lineOf(k);
+    lines.set(uid, row1);
     // In a crowd the figures huddle as the cage's do, each over its neighbours by HUDDLE of its width at most (the outer
     // two held to their homes, clear of the cage and the corner).
     const huddle = crowded && k > 0 && k < n - 1 ? 1 / (1 - HUDDLE) : 1;
     const whole = (huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
-    const height = Math.max(1, Math.min(styled(uid), whole, thingsGround - ceiling - (crowded ? 4 : INTENT_ROOM)));
-    const s: Stand = { id: thingFigure(uid), feet: { x, y: thingsGround }, height, intent: crowded ? intentIn(line) : { x, y: thingsGround - height * (1 + (size(uid).air ?? 0)) - 4 } };
+    const at = line?.get(uid);
+    const height = at?.height ?? Math.max(1, Math.min(styled(uid), whole, thingsGround - ceiling - (crowded ? 4 : INTENT_ROOM)));
+    const y = thingsGround - (at?.lift ?? 0);
+    const s: Stand = { id: thingFigure(uid), feet: { x: at?.x ?? x, y }, height, intent: crowded ? intentIn(row1) : { x: at?.x ?? x, y: y - height * (1 + (size(uid).air ?? 0)) - 4 } };
     homeStands.set(uid, s);
-    intents.set(uid, crowded ? { x: line.x + 4, y: line.y + 2, w: line.w - 8, h: INTENT_H - 4 } : { x: line.x, y: Math.round(s.intent.y - INTENT_H), w: line.w, h: INTENT_H });
+    intents.set(uid, crowded ? { x: row1.x + 4, y: row1.y + 2, w: row1.w - 8, h: INTENT_H - 4 } : { x: row1.x, y: Math.round(s.intent.y - INTENT_H), w: row1.w, h: INTENT_H });
     homes.push(boxOf(s, size(uid).reach), ...(crowded ? [] : [intents.get(uid)!]));
     if (i.stands.get(uid) === "cage") return;
-    stands.set(s.id, s);
-    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose" });
+    const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
+    if (waits !== null) doors.push(sideDoor(waits));
+    const stood = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : s;
+    // His signs are over him at the door too; in a crowd they are in his line, and stay there.
+    if (stood !== s && !crowded) intents.set(uid, { ...intents.get(uid)!, x: Math.round(intents.get(uid)!.x + stood.feet.x - s.feet.x), y: Math.round(stood.intent.y - INTENT_H) });
+    stands.set(s.id, stood);
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", nth: line?.get(uid)?.nth ?? 0 });
   });
+  backToFront(things);
 
   // A cell of more than one thing stands together where its things' homes are (table.tsx's rule): across their homes
   // where they stand side by side, else at the first one's home, huddled and shrunk to fit.
@@ -377,6 +389,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     fallen,
     stands,
     lines,
+    doors,
     signs,
     cells,
     counts,

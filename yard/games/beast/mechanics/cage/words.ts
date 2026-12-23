@@ -23,7 +23,7 @@ import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeS
 import type { Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
-import { TROPHIES, TROPHY_NUMBERS } from "../../content/relics.ts";
+import { PLAIN, TROPHIES, TROPHY_NUMBERS } from "../../content/relics.ts";
 import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
@@ -50,6 +50,7 @@ import { onCameraNow } from "./ops/show.ts";
 import type { AmountNow } from "./now.ts";
 import { amountsNow } from "./now.ts";
 import { blowLost, cagePort, comingBlows } from "./port.ts";
+import { plainSaid } from "./plain.ts";
 import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
 import { FREE_CARDS, bagRule } from "./bag-words.ts";
@@ -1811,7 +1812,7 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
       return "Cards of Loud 1 make no noise.";
     case "bullhorn":
       // B14: every big card as printed, and an aimed card after one this turn.
-      return `Cards printed Loud ${t.bigLoud} or more get Loud +${t.bullhorn}. Price: after one, cards you aim get Loud +${CAGE_POOL.bullhornAimed} that turn.`;
+      return `${plainSaid("bullhorn")} Cards printed Loud ${t.bigLoud} or more get Loud +${t.bullhorn}. Price: after one, cards you aim get Loud +${CAGE_POOL.bullhornAimed} that turn.`;
     case "earplugs":
       return "Your noise never reaches what is in the cage.";
     case "padlock":
@@ -1820,18 +1821,18 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
       return `Holding the door costs ${t.spareKey} health for each bar short.`;
     case "chalk":
       // The fixer's F1.
-      return `After a door, your next card frightens every loose thing ${t.chalk} for each head past the first.`;
+      return `After a door, your next card frightens every loose thing ${t.chalk} for each head shut in.`;
     case "popper":
-      return `${cap(popperRule(t))}.`;
+      return `Each fight's first card with Loud draws ${PLAIN.popper.draw === 1 ? "a card" : `${PLAIN.popper.draw} cards`}, and so does every card of Loud ${t.popperLoud} or more.`;
     case "biscuit":
-      return `Start each fight with ${t.tin} Hype.`;
+      return `As each fight starts, heal ${PLAIN.biscuit.heal} health and gain ${t.tin} Hype.`;
     case "ring_light":
-      return `Each time a door shuts, Hype +${t.ringLight}.`;
+      return `Each time a door shuts, gain ${t.ringLight} Hype and ${PLAIN.ring_light.money} prize money.`;
     case "confetti":
       // TT-0.4: the cards it acts on, by what they do, not by name.
-      return "A card that spends all your Hype spends half.";
+      return `${plainSaid("confetti")} A card that spends all your Hype spends half.`;
     case "pleaser":
-      return `Each dare you take gives Hype +${t.pleaser}.`;
+      return `${plainSaid("pleaser")} Each dare you take gives Hype +${t.pleaser}.`;
     case "mixed_bag":
       // The fixer's F1.
       return "A cell pays once more for each class in it past the first.";
