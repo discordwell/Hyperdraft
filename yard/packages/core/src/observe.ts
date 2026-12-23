@@ -16,7 +16,7 @@ import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
-import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
+import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
@@ -54,6 +54,7 @@ import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
+import { pieceUseSaid } from "./text/things.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
 import { fightsLeft } from "./run/worn.ts";
 import type { PromiseView } from "./run/callers.ts";
@@ -65,7 +66,7 @@ import { bossCase, mustFollow, offDutyBar, offDutyLosers, offDutyUsable } from "
 import { endingPanels, passPay, wayPaid, waysNow } from "./run/rewards.ts";
 import { asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
-import { actKeepsKit, dealFind } from "./run/kit.ts";
+import { KIND_SYMBOL, REFUSED_FIND_GOLD, actKeepsKit, dealFind, pieceUse, piecesToLeave } from "./run/kit.ts";
 import { mapView, onMap } from "./run/map.ts";
 import type { EndingPanel } from "./events.ts";
 import { restHealOf, starterTier, topTier } from "./run/off-duty.ts";
@@ -339,6 +340,8 @@ function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
 
 /** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
 export type KitPieceView = Omit<KitPiece, "picture"> & { readonly picture: string };
+/** The piece a lead's case would give. `full`: the kit has no room, and which piece stays behind is chosen as it comes. */
+export type LeadFindView = KitPieceView & { readonly full?: true };
 
 /**
  * The optional step (rules 41-43): no spot of its own, since Augie works it where he stands. `reward` is its printed
@@ -634,7 +637,7 @@ export type LeadView = {
    * Rule 190 (STORY 8.2): the piece its case would give if it closed today and the kit would take it, `from` the case,
    * `elite` its tier's; absent otherwise. A split lead's: its first route's.
    */
-  readonly find?: KitPieceView;
+  readonly find?: LeadFindView;
   /** It leads to a harder fight: the act's elite lead, or a case of the elite tier on any route (BRIEF 5.24). Absent otherwise. */
   readonly harder?: true;
   /** What waits there today, for a hard case: read off the fight itself as it would start this day. */
@@ -859,10 +862,12 @@ export type FenceView = {
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
 /**
  * `does`: what a pick does in place of an upgrade, and then `upgrades` lists the cards it can be done to as they are;
- * "letGo": which of those who owe you one goes (RunView.favors). `paid`: a case paid the work, so it takes no day.
+ * "letGo": which of those who owe you one goes (RunView.favors); "leavePiece": which of `pieces` stays behind. `paid`: a case paid the work, so it takes no day.
  */
 /** `back`: finishing before a card is made better goes back to the stop's choices (StudyScreen.back); absent otherwise. */
-export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly paid?: true; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly pieces?: readonly LeavingPieceView[]; readonly paid?: true; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
+/** One of the pieces of which a full kit leaves one behind: the symbol it goes with, what it does in the last case, and, on the one that has just come, what leaving it pays. */
+export type LeavingPieceView = KitPieceView & { readonly symbol: Sym; readonly says: string; readonly pays?: number };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
@@ -934,15 +939,20 @@ export function kitPieceView(p: KitPiece): KitPieceView {
   return { ...rest, picture: picture ?? `piece/${p.kind}` };
 }
 
+/** The full kit's pieces and the one that has come, of which one stays behind (rule 191), the new one last. */
+const leavingPieces = (game: Game, run: RunState, piece: FoundPiece): readonly LeavingPieceView[] =>
+  piecesToLeave(run, piece).map((p) => ({ ...kitPieceView(p), symbol: p.kind === "book" ? "book" : KIND_SYMBOL[p.kind], says: pieceUseSaid(pieceUse(game, run, p.kind)), ...(p === piece ? { pays: REFUSED_FIND_GOLD } : {}) }));
+
 /**
  * Rule 190 on a lead (STORY 8.2): the piece its case (a split lead's first route's) would give if it closed today and
  * the kit would take it; nothing when the kit would refuse it, or outside the act that keeps the kit.
  */
-function leadFind(game: Game, run: RunState, def: LeadDef): { readonly find?: KitPieceView } {
+function leadFind(game: Game, run: RunState, def: LeadDef): { readonly find?: LeadFindView } {
   if (!actKeepsKit(game, run)) return {};
   const target = def.target.kind === "case" ? def.target.case : def.target.routes[0].case;
   const deal = dealFind(run.kit ?? [], caseDef(game.content, target));
-  return deal === null || !("piece" in deal) ? {} : { find: kitPieceView(deal.piece) };
+  if (deal === null || "refused" in deal) return {};
+  return "choose" in deal ? { find: { ...kitPieceView(deal.choose), full: true } } : { find: kitPieceView(deal.piece) };
 }
 
 /** What gave a step its start, as the step names it (rules 105, 141): a flag's name, else its meaning; a held piece's name. */
@@ -1803,7 +1813,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const symbols = faceSymbols(def, tier).map((x) => (wilds.has(x) ? "wild" : x));
         return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, tier, symbols)];
       });
-      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }), ...(screen.of === undefined ? {} : { held: true }) };
+      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }), ...(screen.of === undefined ? {} : { held: true }), ...(screen.piece === undefined ? {} : { pieces: leavingPieces(game, run, screen.piece) }) };
     }
     case "over":
       return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };

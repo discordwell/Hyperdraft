@@ -523,6 +523,9 @@ describe("Act 3's rooms", () => {
       for (let i = 0; i < 4; i++) s = act(s, "endTurn:");
       expect(asks(s)).toEqual([2, first! + 3]);
       expect(seen(s).enemies.filter((e) => ["Mrs. Van Alst", "Mr. Thorne"].includes(e.name)).map((e) => (e.intent as { parts?: readonly { part: string }[] } | null)?.parts?.[0]?.part)).toEqual(["hit", "hit"]);
+      // Gold is topped there and then, while they have a bid left and one of them is up to make it.
+      const money = (x: GameState): GameState => { let y: GameState = { ...x, run: { ...x.run, gold: 75 } }; for (let i = 0; i < 5; i++) y = act(y, legalActions(game, y).find((l) => l.key.includes("buy:"))!.key); return y; };
+      expect(asks(money(start("lot_thirty_one", HEAVY)))).toEqual([5, first! + 3]);
       const floored = act(sweep(start("lot_thirty_one", SWEEP)), "endTurn:");
       expect(asks(floored)).toEqual([0, first]);
     });
@@ -627,6 +630,13 @@ describe("Act 3's rooms", () => {
     expect(seen(s).enemies.map((e) => [e.enemy as string, e.cast])).toEqual([["somebodys_brother", "his kid brother"], ["somebodys_cousin", "his kid brother"]]);
     s = sweep(s);
     expect([s.run.lastEncounter?.way, s.run.gold, s.run.byFists]).toEqual(["passed", 18, 1]);
+    // Each of them takes one drink from you, and the brother who comes in for him one of his own.
+    let d = start("grudge_night", SWEEP);
+    d = { ...d, run: { ...d.run, gold: 200 } };
+    const round = (x: GameState): string | undefined => legalActions(game, x).find((l) => l.key.includes("buy:"))?.key;
+    d = act(act(d, round(d)!), round(d)!);
+    expect([d.run.gold, seen(d).beats[0]!.steps[0]!.placed, round(d)]).toEqual([180, 2, undefined]);
+    expect(round(sweep(d))).toBeDefined();
     // One closed by its steps is held against nobody.
     let t = start("the_toll_on_hill_road", SWEEP);
     for (let i = 0; i < 9 && t.screen.screen === "encounter"; i++) t = pitch(t, 2);
@@ -688,9 +698,11 @@ describe("the Last Car Up the Hill", () => {
     let s = start("the_last_car_up_the_hill_act3", NOTHING);
     expect(hat(s)).toBeDefined();
     const [singer, usher] = seen(s).enemies.map((e) => e.uid);
-    // Pitched, it is any symbol, and out of the way.
+    // Pitched, it is no use to the case, and out of the way.
     const spent = act(s, `endTurn:${hat(s)}`);
     const held = act(s, "endTurn:");
+    expect([seen(spent), seen(held)].map((x) => x.beats[0]!.steps[0]!.placed)).toEqual([0, 0]);
+    expect([seen(spent), seen(held)].map((x) => x.statuses.shaken ?? 0)).toEqual([0, 1]);
     expect(grits(held).map((g, i) => g - grits(spent)[i]!)).toEqual([2, 2, 2]);
     // On the singer's head, it is the singer who gets the Usher's swing, there and then, and nobody else does.
     const at = (x: GameState): number => seen(x).enemies.find((e) => e.uid === singer)?.hp ?? 0;

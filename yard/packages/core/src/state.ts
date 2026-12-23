@@ -108,6 +108,8 @@ export type ActLog = { followed: number; lastOffDuty: number };
 
 /** Rules 189-192: a piece in the kit: what content named it, where it came from, and whether an elite gave it (rule 191). */
 export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp" | "caller"; readonly elite: boolean };
+/** A piece as a case or a caller gives it. */
+export type FoundPiece = KitPiece & { readonly from: CaseId | "caller" };
 
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
 export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[] };
@@ -781,6 +783,8 @@ export type RewardRoll =
   | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[] }
   /** Somebody owes you one; past the rack's room, which one goes is picked on the study screen. */
   | { readonly choice: "favor"; readonly favor: FavorId }
+  /** A piece for a kit that is full (rule 191): which one stays behind is picked on the study screen. */
+  | { readonly choice: "leavePiece"; readonly piece: FoundPiece }
   /** A page of the draft a run under a deal opens with (content `DealRules` opens). */
   | { readonly choice: "draft"; readonly of: "cards" | "relics" | "bossRelics"; readonly page: number }
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
@@ -832,9 +836,10 @@ export type Screen =
    */
   /**
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
-   * the rack being full. `then`: work a case paid, not a day off; done, the case's other choices come.
+   * the rack being full, or "leavePiece": which of the full kit's pieces and the new one (`piece`) stays behind.
+   * `then`: work a case paid, not a day off; done, the case's other choices come.
    */
-  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly of?: readonly CardUid[]; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly of?: readonly CardUid[]; readonly piece?: FoundPiece; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

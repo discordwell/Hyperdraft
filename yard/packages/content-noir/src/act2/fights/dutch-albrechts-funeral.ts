@@ -41,7 +41,7 @@ const comesSwinging = action("comes_for_you_swinging", "Comes for You", [attack(
 export const dutchAlbrechtsFuneral: Fight = {
   kase: {
     id: FUNERAL, name: "Dutch Albrecht's Funeral", act: 2, tier: "normal", street: false,
-    mech: says(`Hit a mourner, or let Otto say ${SAYS} times it was you, and they all come for you. Drop one with one card, or put ${BLAME} Shaken or Exposed on him, and the gangs go for each other.`, "Don't hit a mourner", {
+    mech: says(`Hit a mourner, or let Otto blame you ${SAYS} times, and they all come. Drop one with one card, and the gangs go for each other.`, "Don't hit a mourner", {
       rule: {
         id: "blame", blame: BLAME, talks: OTTO, says: SAYS, comes: { [DUTCHS_MAN]: comesShooting.id, [NARROWS_MAN]: comesSwinging.id },
         sides: [

@@ -27,5 +27,5 @@ function allOn(es: EncSim, him: EnemyUid): void {
 export const hatRule: RoomRule = {
   id: "hat",
   hooks: { afterDraw: (es) => lendToHand(es, hatOf(es)) },
-  hears: { hat: { apply: (es, _s, _n, on) => { if (on !== null) allOn(es, on); }, text: () => "it is his hat now: the others swing at him, not at you" } },
+  hears: { hat: { apply: (es, _s, _n, on) => { if (on !== null) allOn(es, on); }, text: () => "the others swing at him, not at you" } },
 };

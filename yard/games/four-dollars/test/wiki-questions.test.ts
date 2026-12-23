@@ -186,7 +186,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     shows: "A book on the water tower goes to the case; with the notebook pressed first it goes there.",
     plays: [false, true].map((first) => ({
       setup: inCase("chalk_on_the_water_tower", { deck: [card("CaseFile", "case_file"), card("CrossRef", "cross_reference"), ...jabs(3)], shuffles: [["CaseFile", "CrossRef", "J1", "J2", "J3"]], enemies: { Bull: 1, Ragpicker: 2 } }),
-      script: [act({ do: "endTurn", spend: ["CaseFile"], optionalFirst: first }), after({ check: "case", steps: [[first ? 1 : 2, 4], [0, 3]] }), check({ check: "optional", is: first ? "done" : [0, 1] })],
+      script: [act({ do: "endTurn", spend: ["CaseFile"], optionalFirst: first }), after({ check: "case", steps: [[first ? 1 : 2, 5], [0, 3]] }), check({ check: "optional", is: first ? "done" : [0, 1] })],
     })),
   },
   "passed-pay": {
@@ -243,8 +243,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "energy-save": { says: "no", shows: "A turn ended with all its energy left starts the next with the same.", plays: [{ setup: ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] }), script: [check({ check: "energy", is: eco.energy }), endTurn(), check({ check: "turn", is: 2 }, { check: "energy", is: eco.energy })] }] },
   "block-fire": {
     says: "yes",
-    shows: "Tar Street's smoke is 6: two Ducks' Block takes it all, one Duck's 5 all but 1.",
-    plays: [[70, "D1", "D2"], [69, "D1"], [64]].map(([hp, ...ducks]) => ({
+    shows: "Tar Street's fire is 4: a Duck's 5 Block takes it all.",
+    plays: [[70, "D1"], [66]].map(([hp, ...ducks]) => ({
       setup: inCase("smoke_over_tar_street", { deck: [card("D1", "duck"), card("D2", "duck"), ...jabs(3)], shuffles: [["D1", "D2", "J1", "J2", "J3"]] }),
       script: [...ducks.map((d) => play(d as string)), endTurn(), after({ check: "hp", is: hp as number })],
     })),
@@ -300,10 +300,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "first-turn": {
     says: "no",
-    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the smoke waits the same turn.",
+    shows: "On Ninth Street nobody lands a blow as turn 1 ends, and the Mugger and the Pickpocket land 10 as turn 2 does. On Tar Street the fire waits the same turn.",
     plays: [
       { setup: starts(ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 60 })] },
-      { setup: starts(inCase("smoke_over_tar_street", { deck: jabs(5), shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 64 })] },
+      { setup: starts(inCase("smoke_over_tar_street", { deck: jabs(5), shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4"]] })), script: [endTurn(), after({ check: "hp", is: 70 }), endTurn(), after({ check: "hp", is: 66 })] },
     ],
   },
   "justin-acts": {
