@@ -1,5 +1,5 @@
 // The foes and fights of Act 2, the Steerworks: every foe's numbers written out for each difficulty (Regular's are 15% less
-// health and 15% less on each hit), so a number that drifts in content/foes/act2.ts fails here by name; what each move does
+// health and 10% less on each hit, the boss's 30%), so a number that drifts in content/foes/act2.ts fails here by name; what each move does
 // to a whole train, one short, one alight and none; what a fight sets a foe up with; and, for each fight, the question it
 // asks: the same deck and seeds, played by one plan that answers it and one that does not.
 
@@ -38,7 +38,7 @@ describe("Act 2's foes", () => {
     model_two: { at: "alongside", hard: ["245", "block 10, hit 15, +2", "car:front+through 28, +1", "hit 18, +1"], regular: ["208", "block 10, hit 14, +2", "car:front+through 25, +1", "hit 16, +1"] },
     auditor: { at: "aboard", hard: ["210", "board:third, hit 14", "again", "bill 3, +1", "block 12, hit 14, +2", "bill 5, +1"], regular: ["179", "board:third, hit 13", "again", "bill 3, +1", "block 12, hit 13, +2", "bill 5, +1"] },
     turntable: { at: "ahead", hard: ["240", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"], regular: ["204", "hit 17, +1", "turn, hit 14, +1", "drag 2, hit 13, block 10"] },
-    company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["476", "town 12"] },
+    company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["476", "town 9"] },
     town_model: { at: "ahead", hard: ["40", "hit 11, +2", "car:rear 11, +2"], regular: ["34", "hit 10, +2", "car:rear 10, +2"] },
   });
 

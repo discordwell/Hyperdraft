@@ -1,6 +1,7 @@
 // The game's foes, made of their rows (foes/, one file for each act). The rows hold every number as Hard plays it;
-// Regular's are made from them here (`regularOf`): 15% less health, and 1 less on each hit in Act 1, 10% less in Act 2
-// and 15% less in Act 3. A foe's definition carries both, so the core plays the difficulty's (`hardBaseHp`, `hardEffect`).
+// Regular's are made from them here (`regularOf`): 15% less health, and on each hit 1 less in Act 1, 10% less in Act 2,
+// 15% less in Act 3, and 30% less from the boss of Act 2 or 3. A foe's definition carries both, so the core plays the
+// difficulty's (`hardBaseHp`, `hardEffect`).
 //
 // Two of a kind start a move apart (`startOf`), so their turns differ, but where a row or a room says otherwise.
 
@@ -46,27 +47,33 @@ export const PRESS = 6;
 /** Every foe at Hard's numbers. */
 export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
 
-/** Regular's share of a foe's health on Hard, and of each of its hits by act, in ten thousandths. A hit is always at least 1 less than Hard's, and in Act 1 it is that. */
-const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 } } as const;
+/**
+ * Regular's share of a foe's health on Hard, and of each of its hits by act, in ten thousandths, and of a boss's after Act 1.
+ * A hit is always at least 1 less than Hard's, and in Act 1 it is that. The two bosses hit hard enough on Hard that at their
+ * act's share Regular lost a run in four to them (players, 24 runs, 2026-12-23).
+ */
+const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, bossBps: 7000 } as const;
 
 const regularHp = (hp: number): number => Math.round((hp * REGULAR.hpBps) / 10000);
-const regularHit = (n: number, act: ActNo): number => Math.max(1, Math.min(n - 1, Math.round((n * REGULAR.hitBps[act]) / 10000)));
+/** Whose a hit is: its act, and whether a boss's. */
+type Whose = Pick<Foe, "act" | "role">;
+const regularHit = (n: number, { act, role }: Whose): number => Math.max(1, Math.min(n - 1, Math.round((n * (role === "boss" && act > 1 ? REGULAR.bossBps : REGULAR.hitBps[act])) / 10000)));
 
 /** The words to the train whose number is one hit of the foe's. A number for each of something (`bill`, `pack`) stands as it is on both: the least off would halve it. */
 const HITS: readonly TrainEnemyEv[] = ["town", "kick", "call"];
 
 /** A move on Regular: each hit less; Block, Drag and Strength as they are. */
-const regularMove = (m: Move, act: ActNo): Move => ({ ...m, does: m.does.map((d): Does => ("hit" in d ? { ...d, hit: regularHit(d.hit, act) } : "train" in d && HITS.includes(d.train) ? { ...d, n: regularHit(d.n ?? 0, act) } : d)) });
+const regularMove = (m: Move, whose: Whose): Move => ({ ...m, does: m.does.map((d): Does => ("hit" in d ? { ...d, hit: regularHit(d.hit, whose) } : "train" in d && HITS.includes(d.train) ? { ...d, n: regularHit(d.n ?? 0, whose) } : d)) });
 
 /** Another foe a foe brings or becomes, on Regular. */
 const regularOther = <T extends { readonly hp: number }>(other: T): T => ({ ...other, hp: regularHp(other.hp) });
 
 /** A foe's train data on Regular. */
-function regularData(d: FoeData, act: ActNo): FoeData {
+function regularData(d: FoeData, whose: Whose): FoeData {
   const { town, calls, then } = d;
   return {
     ...d,
-    ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp), step: regularHp(town.step), shell: regularHit(town.shell, act) } }),
+    ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp), step: regularHp(town.step), shell: regularHit(town.shell, whose) } }),
     ...(calls === undefined ? {} : { calls: regularOther(calls) }),
     ...(then === undefined ? {} : { then: regularOther(then) }),
   };
@@ -78,10 +85,10 @@ export function regularOf(f: Foe): Foe {
   return {
     ...f,
     hp: regularHp(f.hp),
-    data: regularData(f.data, f.act),
-    ...(f.waits === undefined ? {} : { waits: regularMove(f.waits, f.act) }),
-    ...(f.first === undefined ? {} : { first: regularMove(f.first, f.act) }),
-    cycle: [regularMove(head, f.act), ...rest.map((m) => regularMove(m, f.act))],
+    data: regularData(f.data, f),
+    ...(f.waits === undefined ? {} : { waits: regularMove(f.waits, f) }),
+    ...(f.first === undefined ? {} : { first: regularMove(f.first, f) }),
+    cycle: [regularMove(head, f), ...rest.map((m) => regularMove(m, f))],
   };
 }
 

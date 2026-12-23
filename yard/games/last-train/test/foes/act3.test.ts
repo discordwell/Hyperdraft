@@ -1,5 +1,5 @@
 // The foes and fights of Act 3, Over the Moon: every foe's numbers written out for each difficulty (Regular's are 15% less
-// health and 15% less on each hit), so a number that drifts in content/foes/act3.ts fails here by name; how the fights with
+// health and 15% less on each hit, the boss's 30%), so a number that drifts in content/foes/act3.ts fails here by name; how the fights with
 // several foes open; that what a foe shows, number and carriage, is what it then does, on a train that is whole, short,
 // burning or not there; the Devil's two halves; and, for each fight, the question it asks: a line of play that answers it
 // and one that does not, over the same shuffles.
@@ -42,8 +42,8 @@ describe("Act 3's foes", () => {
     sawyer: { at: "ahead", hard: ["102", "cut", "hit 10, +1"], regular: ["87", "cut", "hit 9, +1"] },
     hangmans_widow: { at: "alongside", hard: ["330", "hit 19, +3", "block 12, hit 16, +3", "hit 27, +3"], regular: ["281", "hit 16, +3", "block 12, hit 14, +3", "hit 23, +3"] },
     her_hook: { at: "alongside", hard: ["70", "hook", "hit 8, +1"], regular: ["60", "hook", "hit 7, +1"] },
-    devil: { at: "alongside", hard: ["500", "hit 50, +3", "drag 1", "pull, hit 43, +3", "block 20"], regular: ["425", "hit 43, +3", "drag 1", "pull, hit 37, +3", "block 20"] },
-    devil_aboard: { at: "aboard", hard: ["480", "kick 40, hit 42, +4", "block 20", "kick 40, hit 27x2, +4", "drag 1"], regular: ["408", "kick 34, hit 36, +4", "block 20", "kick 34, hit 23x2, +4", "drag 1"] },
+    devil: { at: "alongside", hard: ["500", "hit 50, +3", "drag 1", "pull, hit 43, +3", "block 20"], regular: ["425", "hit 35, +3", "drag 1", "pull, hit 30, +3", "block 20"] },
+    devil_aboard: { at: "aboard", hard: ["480", "kick 40, hit 42, +4", "block 20", "kick 40, hit 27x2, +4", "drag 1"], regular: ["408", "kick 28, hit 29, +4", "block 20", "kick 28, hit 19x2, +4", "drag 1"] },
   });
 
   it("starts foes of a kind a move apart, but the Coyotes and the Sawyers move together", () => {
