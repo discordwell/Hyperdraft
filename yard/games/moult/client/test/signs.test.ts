@@ -5,9 +5,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
 import type { Tried } from "../engine.tsx";
-import { deedGlyph, encounterOf, enemyPlate, heroPlate, intentOf, landing, signOfRule, traitChips } from "../table.tsx";
+import { deedGlyph, encounterOf, enemyPlate, heroPlate, intentOf, landing, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
 import { beastsIn } from "../../mechanics/beasts.ts";
 import { glyphs } from "../glyphs.tsx";
+import { signs } from "../signs/key.ts";
 import { SIGNS, paintOf } from "../signs/signs.ts";
 import { did } from "../stage/castnow.ts";
 import { DEED_SIGNS, forgets, meets } from "../stage/deeds.ts";
@@ -82,6 +83,35 @@ describe("the note of a blow", () => {
     expect(over(o, (e) => ({ e: { statuses: { ...e.statuses, grit: 3 } } }))[0]!.says).toContain("Its 3 Might is in it.");
     expect(over(o, (e) => ({ e: { statuses: { ...e.statuses, shaken: 1 } } }))[0]!.says).toContain("It is Numb: that is a third less.");
     expect(over(o, (_, enc) => ({ enc: { statuses: { ...enc.statuses, exposed: 1 } } }))[0]!.says).toContain("You are Cracked: that is half as much again.");
+  });
+});
+
+// "Health 171 of 285." stood under it already, and the note was five paragraphs to a stranger (2026-12-23).
+describe("the note on whoever it is", () => {
+  it("does not say the health that stands at its feet, and has every sign there with its number and a sentence", () => {
+    for (const o of fights(1).flatMap((f) => f.seen)) {
+      const enc = encounterOf(o)!;
+      for (const p of [heroPlate(o, enc, null, o.run.hp), ...enc.enemies.map((e) => enemyPlate(e, null, false, [], enc))]) {
+        expect(p.tip ?? "").not.toMatch(/\d+ of \d+/);
+        expect(toldOf(p).map((t) => t.glyph)).toEqual(signsOn(p).map((c) => c.glyph));
+        expect(toldOf(p).filter((t) => t.title === "" || t.tip === "")).toEqual([]);
+      }
+    }
+  });
+});
+
+// The wiki has the rest of what a sign means, in the words of the page.
+describe("the key of the signs", () => {
+  const looks = fights(1).filter((f) => f.id !== "a3_loy").flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
+  it("has every sign of a fight, with a name and a sentence", () => {
+    const has = new Set(rows.map((r) => paintOf(r.glyph)));
+    const seen = looks.flatMap((enc) => enc.enemies.flatMap((e) => [...traitChips(e), ...(landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? [])])).map((c) => c.glyph).filter((g) => g !== "act");
+    expect([...new Set(seen)].filter((g) => !has.has(paintOf(g)))).toEqual([]);
+    expect(rows.filter((r) => r.name === "" || !/[.!]$/.test(r.line))).toEqual([]);
+  });
+  it("has each drawing once at the feet and once over the heads, and no number that is not written", () => {
+    for (const part of [feet, over]) expect(new Set(part.map((r) => paintOf(r.glyph))).size).toBe(part.length);
+    expect(rows.filter((r) => /Infinity|NaN|undefined/.test(r.line))).toEqual([]);
   });
 });
 
