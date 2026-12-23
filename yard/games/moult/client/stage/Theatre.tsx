@@ -10,19 +10,26 @@ import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
 import { BORDER } from "../book/sheet.ts";
+import { GROUNDS } from "../book/pictures.ts";
+import { ahead, imageOf } from "./ahead.ts";
 import { BOOK } from "./bestiary.ts";
-import { alone, castNow, did, spoken } from "./castnow.ts";
+import { alone, castNow, did, laid, spoken } from "./castnow.ts";
 import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
 import type { Ground, Painter } from "./paint.ts";
 import { painter } from "./paint.ts";
 import { PICTURES } from "./pictures.ts";
+import { began } from "../table.tsx";
+import { quiet } from "./quiet.ts";
+import { wordAt } from "./told.ts";
 
 /** The most pixels one frame is painted in, and the most for one design px: past it nothing in the pictures is finer. */
 const PIXELS_MOST = 3_200_000, PER_MOST = 2;
 /** Between two pictures of a stage where everybody only breathes. */
 const IDLE_MS = 32;
+/** The table is shown after so long whatever has not come yet, ms. */
+const LAID_MS = 2500;
 
 /** The plate laid over the page: its path under the figures' feet, its foot past the page's. */
 export function groundAt(pic: string, w: number, feet: number): Ground {
@@ -56,6 +63,7 @@ function Stage(props: StageProps) {
       return;
     }
     const time = new StageClock(clock, replay), company = new Company();
+    const came = clock.now(), ground = GROUNDS[latest.current.scene.backdrop ?? ""];
     let active = true, renders = 0, drawn = -1000, facts: StageProbe, ids = "", told = Number.NEGATIVE_INFINITY;
     const tell = (now: number): void => {
       const here = company.present(now), key = here.join("|");
@@ -74,8 +82,10 @@ function Stage(props: StageProps) {
       const feet = p.scene.figures.find((f) => f.id === "player")?.feet.y ?? h * 0.8;
       // The leaf's first ruled line, as book/Leaf.tsx lays it.
       paint.size(w, h + head, per, head, feet + RULED);
+      company.awaits(paint.has, now);
+      if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
       const moving = company.moving(now);
-      const seen = company.at(p.frozen && p.holding?.() !== true && !moving ? 0 : now);
+      const seen = company.at(p.frozen && p.holding?.() !== true && !moving && replay.progress() === null ? 0 : now);
       paint.draw(head === 0 ? seen : { ...seen, shove: { ...seen.shove, y: seen.shove.y + head } }, groundAt(p.scene.backdrop, w, feet), seen.t);
       numbers.show(seen.numbers, now, company.still);
       // The page goes with the table under it.
@@ -111,6 +121,7 @@ function Stage(props: StageProps) {
     });
     const unsubscribe = replay.subscribe((d) => {
       // Said too where the player has gone on before it played: it holds nothing up.
+      if (d.beats.some((b) => b.beat === "card" && b.to === "hand")) quiet.falls(false);
       for (const b of d.beats) if (b.beat === "own" && b.move.startsWith("did:")) did.tell(b.who, b.move.slice(4), d.replay, clock.now());
       if (d.snap) company.snap();
       else if (d.beats.length > 0) {
@@ -131,16 +142,18 @@ function Stage(props: StageProps) {
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);
       if (!playing) castNow.loses(null);
-      if (p.frozen && p.holding?.() !== true) company.snap();
-      for (const f of p.scene.figures) {
-        const dir = f.art === "hero" ? "hero/" : `foe/${f.art.slice(6).replaceAll("_", "-")}/`;
-        for (const pic of Object.keys(PICTURES)) if (pic.startsWith(dir)) paint.want(pic);
-      }
+      if (p.frozen && !playing && p.holding?.() !== true) company.snap();
+      // Whoever the fight begins with is fetched before the step has brought them on, how they wait before how they strike.
+      const arts = [...new Set([...p.scene.figures.map((f) => f.art), ...began(wordAt(p.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[2] ?? "").map((e) => `enemy/${e.enemy}`)])];
+      const theirs = arts.flatMap((art) => { const dir = art === "hero" ? "hero/" : `foe/${art.slice(6).replaceAll("_", "-")}/`; return Object.keys(PICTURES).filter((pic) => pic.startsWith(dir)); });
+      for (const pic of theirs.sort((a, b) => Number(/\/(idle|rest)$/.test(b)) - Number(/\/(idle|rest)$/.test(a)))) paint.want(pic);
       paint.want("cast/stand");
       paint.want("cast/fallen");
       safely();
     };
     update.current();
+    // Another act's beasts, once the page has what it needs itself.
+    void paint.ready().then(() => active && ahead(Number(wordAt(latest.current.scene.figures.find((f) => f.id === "player")?.mood?.["fight"]).split(":")[0]) || 1));
     latest.current.onApi({ ready: () => paint.ready(), probe: () => { end.settle(); return facts; }, draw: safely });
     clock.loop(() => {
       if (!active) return false;
@@ -148,6 +161,7 @@ function Stage(props: StageProps) {
       const p = latest.current;
       spoken.heard(clock.now());
       did.seen(clock.now());
+      quiet.plays(replay.progress() !== null);
       if (company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
       return active;
     });
@@ -155,6 +169,7 @@ function Stage(props: StageProps) {
     return () => {
       active = false;
       alone.set(false);
+      laid.set(false);
       spoken.say(null);
       did.put([]);
       graphics?.stop();

@@ -9,10 +9,9 @@ import type { Model } from "../engine.tsx";
 import { HERO, began, encounterOf, enemyId, layoutOf, standing, weightOf } from "../table.tsx";
 import type { Layout } from "../table.tsx";
 import { beastOf } from "./beasts.ts";
-import { PICTURES } from "./pictures.ts";
 import { numbered } from "./told.ts";
 
-/** The ground a fight is on, by the fight; else its act's own. A ground not painted yet is the wood. */
+/** The ground a fight is on, by the fight; else its act's own. What of it is painted is the leaf's to know (book/pictures.ts). */
 const GROUNDS: Readonly<Record<string, string>> = {
   a1_antlion: "sand-pit", a1_stag: "fallen-oak", a1_hornet: "hollow-beech", a1_wallfish: "chalk-hole",
   a2_men: "hasp-street", a2_beetles: "hasp-street", a2_drill: "hasp-street", a2_door: "hasp-street", a2_locks: "hasp-street",
@@ -24,8 +23,8 @@ const OF_ACT: Readonly<Record<string, string>> = { a1: "hanger-wood", a2: "hasp-
 /** Which fight has these foes, for the last page, which knows nothing else of it. */
 const fightOf = (foes: string): string => Object.values(game.content.cases).find((c) => c.enemies.map((e) => e.enemy).join() === foes)?.id ?? "";
 export function groundOf(enc: Pick<EncounterView, "enemies"> & Partial<Pick<EncounterView, "case">>): string {
-  const id: string = enc.case?.id ?? fightOf(enc.enemies.map((e) => e.enemy).join()), own = `ground/${GROUNDS[id] ?? OF_ACT[id.slice(0, 2)] ?? "hanger-wood"}`;
-  return PICTURES[own] === undefined ? "ground/hanger-wood" : own;
+  const id: string = enc.case?.id ?? fightOf(enc.enemies.map((e) => e.enemy).join()), own = GROUNDS[id] ?? OF_ACT[id.slice(0, 2)] ?? "hanger-wood";
+  return `ground/${own}`;
 }
 
 /** The state of a beast that has a picture of its own, by the trait that says it is in it. */

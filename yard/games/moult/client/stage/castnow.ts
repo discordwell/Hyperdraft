@@ -91,3 +91,19 @@ export const alone = {
     for (const f of told) f();
   },
 };
+
+let there = false;
+const waits = new Set<() => void>();
+/** Whether the leaf is painted: until its ground and everybody on it are there, nothing of the table is shown on it. */
+export const laid = {
+  get: (): boolean => there,
+  subscribe: (f: () => void): (() => void) => {
+    waits.add(f);
+    return () => void waits.delete(f);
+  },
+  set(now: boolean): void {
+    if (now === there) return;
+    there = now;
+    for (const f of waits) f();
+  },
+};

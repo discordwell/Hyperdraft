@@ -124,6 +124,8 @@ type Actor = {
   /** Cracked, Numb, Leaking, as the page has them. */
   cracked: boolean; numb: boolean; leaking: boolean;
   readonly seed: number;
+  /** How long it has waited to come on for its picture, ms. */
+  waited?: number;
 };
 
 /** Where it is and in what shape: `gx`, `gy` px of its way across the stage. */
@@ -151,6 +153,11 @@ const NO_CAST: Cast = { is: "none", t: Number.NEGATIVE_INFINITY, tall: 0, knocks
 const DRAGGED = "foe/slater/rest", ON_END = 1.38;
 
 const ENTER_MS = 420;
+/** So long after a foe comes on it shows its blow, over it is so quickly, and a picture is waited for no longer than this. */
+const COMES_MS = 240, WAITS_MS = 2500;
+/** Shown at nobody, a blow is shown larger than it is struck. */
+const more = (b: Bent): Bent => Object.fromEntries(Object.entries(b).map(([k, n]) => [k, k === "sx" || k === "sy" ? 1 + (n - 1) * 1.9 : k === "about" ? n : n * 1.9]));
+const SHOWS = { wind: 170, wait: 60, go: 60, stop: 60, stay: 50, back: 260, step: 0, leap: 0, mark: "none", force: 0 } as const;
 /** Where her cast stands on the leaf, behind her place, and how far she goes before it then, shares of her height. */
 const BEHIND = -0.56, AHEAD = 0.26;
 /** On the leaf: how long her colour takes to be laid on, how long after it its contour is drawn, how long what comes off her falls, and a contour takes to catch up with a blow; when the colour of what has died is off, and its drawing begins to go and is gone. */
@@ -237,16 +244,20 @@ export class Company {
     const hero = scene.figures.find((f) => f.id === HERO)!;
     const fight = hero.mood?.["fight"] ?? 0;
     this.full = hero.mood?.["full"] ?? 1;
-    const level = this.soft && playing ? 0 : clamp(this.full);
+    const level = this.soft && playing ? 0 : clamp(this.full), another = !first && fight !== this.fight;
     this.paints(level, now, first || this.still);
-    if (!first && fight !== this.fight) this.clear();
+    if (another) this.clear();
     this.fight = fight;
+    this.opening = playing && (this.opening || first || another);
     this.order = scene.figures.map((f) => f.id);
     let k = 0;
     for (const f of scene.figures) {
       const was = this.actors.get(f.id);
       const a = was ?? this.enter(f, now, k);
-      if (f.id !== HERO) k += 1;
+      if (f.id !== HERO) {
+        if (was === undefined && this.opening && !this.still) this.due.push({ t: now + 60 * k + COMES_MS, who: f.id });
+        k += 1;
+      }
       if (was !== undefined && Math.abs(a.x - f.feet.x) > 4 && !this.still) a.slid = { from: a.x + this.slide(a, now) - f.feet.x, t: now };
       a.x = f.feet.x;
       a.y = f.feet.y;
@@ -261,6 +272,33 @@ export class Company {
     for (const a of this.actors.values()) if (!here.has(a.who) && !a.fallen && a.doing?.is !== "leave" && !playing) a.gone = true;
   }
   private fight = 0;
+  /** The step that plays is the one the fight begins with. */
+  private opening = false;
+  /** Whoever has come on and has not shown yet what it means to do. */
+  private due: { t: number; readonly who: FigureId }[] = [];
+  /** Come on, it does one thing of its own: the blow it shows, where it stands, at nobody. */
+  private shows(a: Actor, t: number): void {
+    const [, move = ""] = wordAt(a.next).split(":");
+    if (a.shut || a.beast === null || move === "") return void a.swells.push({ t, ms: 420, to: { sy: 0.94, sx: 1.03 } });
+    const { draw, hit, poses, at } = moveBlow({ foe: a.foe, move, hits: 1, most: 6, through: false });
+    this.strike(a, { draw: more(draw), hit: { ...more(hit), x: 1.9 * (hit.x ?? 0) + 0.1 }, poses, at, ...SHOWS }, t, null);
+  }
+  /** Nobody comes on before there is a picture of it: those still to be fetched wait at the edge, for a while. */
+  awaits(ready: (pic: string) => boolean, clock: number): void {
+    const t = this.felt(clock);
+    for (const a of this.actors.values()) {
+      const d = a.doing;
+      if (a.kind !== "foe" || d?.is !== "enter" || d.how !== "side" || t < d.t || t > d.t + 60 || ready(this.picture(a, a.pose))) continue;
+      const more = t - d.t + 17;
+      if ((a.waited = (a.waited ?? 0) + more) > WAITS_MS) continue;
+      a.doing = { ...d, t: d.t + more };
+      this.due = this.due.map((x) => (x.who === a.who ? { ...x, t: x.t + more } : x));
+    }
+  }
+  /** Whether everybody who has to be there has a picture. */
+  painted(ready: (pic: string) => boolean): boolean {
+    return this.order.length > 0 && this.order.every((id) => { const a = this.actors.get(id); return a === undefined || ready(this.picture(a, a.pose)); });
+  }
   /** What the foes have of the page's width. */
   private room = 1000;
   /** How high one stands that the page has not laid out yet (table.tsx `layoutOf`). */
@@ -271,6 +309,7 @@ export class Company {
 
   private clear(): void {
     this.actors.clear();
+    this.due = [];
     this.bursts = [];
     this.cast = { ...NO_CAST };
     this.last = null;
@@ -332,6 +371,9 @@ export class Company {
       a.put = null;
     }
     this.table = [];
+    this.due = [];
+    this.tint = { ...this.tint, from: this.tint.to, t: Number.NEGATIVE_INFINITY };
+    this.fell = { left: 0, had: 0, t: Number.NEGATIVE_INFINITY };
     this.plated = Number.NEGATIVE_INFINITY;
     this.cast.t = Number.NEGATIVE_INFINITY;
     this.cast.over = Number.NEGATIVE_INFINITY;
@@ -995,7 +1037,11 @@ export class Company {
 
   /** Everything as it looks at `t`. */
   at(clock: number): Seen {
-    const t = this.felt(clock);
+    const t = this.felt(clock), now = this.due.filter((x) => x.t <= t);
+    if (now.length > 0) {
+      this.due = this.due.filter((x) => x.t > t);
+      for (const x of now) { const a = this.actors.get(x.who); if (a !== undefined && !a.fallen && !a.gone) this.shows(a, x.t); }
+    }
     const looks: Look[] = [];
     const hero = this.actors.get(HERO);
     const seq = this.order.map((id) => this.actors.get(id)).filter((a): a is Actor => a !== undefined && !a.gone);
@@ -1250,7 +1296,7 @@ export class Company {
     this.table = this.table.filter((f) => t < f.t + 420);
     this.bursts = this.bursts.filter((b) => b.lies === true || t < b.t + lasts(b));
     const c = this.cast;
-    return this.table.length > 0 || t < this.plated + 400 || t < this.tint.t + TINTS_MS + LINES_MS || t < this.fell.t + FALLS_MS || this.bursts.some((b) => t < b.t + lasts(b)) || (c.is !== "none" && (t < c.t + 500 || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
+    return this.table.length > 0 || this.due.length > 0 || t < this.plated + 400 || t < this.tint.t + TINTS_MS + LINES_MS || t < this.fell.t + FALLS_MS || this.bursts.some((b) => t < b.t + lasts(b)) || (c.is !== "none" && (t < c.t + 500 || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
   }
   /** Who acts now, for the page. */
   acting(): FigureId | null {

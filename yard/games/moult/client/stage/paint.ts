@@ -8,6 +8,7 @@ import { BOOK } from "./bestiary.ts";
 import type { Burst, Ink, Sink } from "./bits.ts";
 import { lay } from "./bits.ts";
 import type { Look, Made, Seen } from "./company.ts";
+import { imageOf } from "./ahead.ts";
 import { PICTURES } from "./pictures.ts";
 import { standIn } from "./outline.ts";
 
@@ -175,7 +176,7 @@ vec3 leaf() {
 float pen(vec2 q) {
   if (uPenned) {
     float once = 1.0 - texture(uPen, q).r, twice = 1.0 - texture(uPen, q + vec2(0.011, -0.006)).r;
-    return max(once * (0.72 + 0.28 * noise(vBody * 14.0)), twice * 0.42 * smoothstep(0.6, 0.72, noise(vBody * 3.4 + 4.0)));
+    return max(once * (0.84 + 0.16 * noise(vBody * 14.0)), twice * 0.42 * smoothstep(0.6, 0.72, noise(vBody * 3.4 + 4.0)));
   }
   if (uSketch != 1) {
     // Where a painting is darker than what is about it, or on black a thin light line, and round its outside.
@@ -322,6 +323,8 @@ export type Painter = {
   draw(seen: Seen, ground: Ground, t: number): void;
   /** Have a picture ready before it is asked for. */
   want(pic: string): void;
+  /** Whether it is here to be painted with. */
+  has(pic: string): boolean;
   /** Whether every picture asked for is in. */
   ready(): Promise<void>;
   /** Triangles and pictures of the last frame, for whoever counts the work. */
@@ -417,9 +420,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
       if (!pic.startsWith("ground/")) upload(tex, standIn(pic).canvas);
       return tex;
     }
-    const img = new Image();
-    img.decoding = "async";
-    img.src = url;
+    const img = imageOf(url);
     const wait: Promise<void> = img.decode().then(() => {
       if (dead || texes.get(pic) !== tex || gl!.isContextLost()) return;
       upload(tex, img);
@@ -428,6 +429,12 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     }).catch(() => undefined).finally(() => waits.delete(wait));
     waits.add(wait);
     return tex;
+  }
+
+  /** A picture with all it is painted with. Drawn before the last of it is here, it stood there black (2026-12-23, a cold page). */
+  function whole(pic: string): boolean {
+    const p = PICTURES[pic];
+    return [pic, ...(BOOK ? ["leaf"] : []), ...(p?.order === undefined ? [] : [`${pic}#order`]), ...(p?.pen === undefined ? [] : [`${pic}#pen`]), ...(p?.arm ?? []).map((_, i) => `${pic}#${i}`)].map(textured).every((t) => t.ready);
   }
 
   // The browser gives its graphics back empty: everything is made again.
@@ -620,7 +627,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.bindVertexArray(kit.grid);
     for (const l of seen.looks) {
       const tex = textured(l.pic);
-      if (!tex.ready) continue;
+      if (!whole(l.pic)) continue;
       const def = PICTURES[l.pic] ?? standIn(l.pic);
       g.bindTexture(g.TEXTURE_2D, tex.t);
       g.uniform4f(kit.figure.u("uTone"), l.flash, l.dark, 1, l.s.sink > 0 ? 1 : 0);
@@ -646,7 +653,8 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
 
   return {
     size, draw,
-    want: (pic) => void textured(pic),
+    want: (pic) => void whole(pic),
+    has: whole,
     ready: async () => { while (waits.size > 0) await Promise.all(waits); },
     work: () => count,
     destroy: () => {

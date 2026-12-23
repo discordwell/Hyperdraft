@@ -32,7 +32,7 @@ export const TALL = { hero: 1, cast: 1, watchman: 0.95, trapjaw: 0.8, "corpse-ca
 
 /**
  * By picture: `by`, how much larger it is to be drawn than its px say against its sheet's; `foot`, where it stands, as
- * shares of the cut picture's width and height. By the painter's own name: `as`, the name it has here; `skip`, not taken.
+ * shares of the cut picture's width and height; `tall`, how high it stands against its sheet, whatever its px say. By the painter's own name: `as`, the name it has here; `skip`, not taken.
  */
 const MENDS = existsSync(join(HERE, "mend.json")) ? JSON.parse(readFileSync(join(HERE, "mend.json"), "utf8")) : {};
 const MEND = BOOK ? Object.fromEntries(Object.entries(MENDS).filter(([k]) => k.startsWith("book/")).map(([k, v]) => [k.slice(5), v])) : MENDS;
@@ -128,7 +128,7 @@ for (const { name, file } of all) {
  */
 for (const [name, { pins }] of Object.entries(MEND)) {
   const k = kept[name];
-  if (pins === undefined || k === undefined || (only.length > 0 && !only.includes(name))) continue;
+  if (pins === undefined || k === undefined || !all.some((f) => f.name === name) || (only.length > 0 && !only.includes(name))) continue;
   const whole = join(OUT, `${name}.webp`), by = k.w / pins.wide, line = (ring) => ring.map(([x, y]) => `${(x * by).toFixed(1)},${(y * by).toFixed(1)}`).join(" ");
   const { file } = all.find((f) => f.name === name), [x, y, w, h] = k.cut, cut = [file, "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${k.w}x${k.h}!`];
   const ring = (points, out) => ["(", "-size", `${k.w}x${k.h}`, `xc:${out ? "white" : "black"}`, "-fill", out ? "black" : "white", "-draw", `polygon ${line(points)}`, "-blur", "0x0.7", ")"];
@@ -254,7 +254,7 @@ const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap((
   const sheet = kept[sheetOf(name)];
   if (sheet === undefined) return [];
   const mend = MEND[name] ?? {};
-  const tall = Math.round((k.cut[3] / sheet.cut[3]) * (mend.by ?? 1) * 1000) / 1000;
+  const tall = mend.tall ?? Math.round((k.cut[3] / sheet.cut[3]) * (mend.by ?? 1) * 1000) / 1000;
   const foot = mend.foot ?? k.foot;
   const round = (v) => Math.round(v * 1000) / 1000, pieces = (mend.pins?.pieces ?? []).map((p) => `{ url: ${at(`${name}.${p.name}`)}, pin: [${round(p.pin[0] / mend.pins.wide)}, ${round((p.pin[1] * k.w) / mend.pins.wide / k.h)}]${p.tip === undefined ? "" : `, tip: [${round(p.tip[0] / mend.pins.wide)}, ${round((p.tip[1] * k.w) / mend.pins.wide / k.h)}]`}, share: ${p.share ?? 1} }`);
   return [`  "${name}": { url: ${url}, w: ${k.w}, h: ${k.h}, foot: [${foot.join(", ")}], tall: ${tall}${existsSync(join(OUT, `${name}.order.webp`)) ? `, order: ${at(`${name}.order`)}` : ""}${existsSync(join(OUT, `${name}.pen.webp`)) ? `, pen: ${at(`${name}.pen`)}` : ""}${pieces.length === 0 ? "" : `, arm: [${pieces.join(", ")}]`} },`];

@@ -19,6 +19,9 @@ import { viewOf } from "../mechanics/moult.ts";
 import { CAST } from "./stage/company.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
 
+/** How long the hand waits for the foes as a fight opens. */
+const OPENS_MS = 430;
+
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Within = readonly Block<GameEvent>[];
 
@@ -178,9 +181,13 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
-    case "arrived":
+    case "arrived": {
+      // The fight opens: they come on together, each shows what it means to do, and the hand is dealt as they draw back from it.
+      const opens = within[0]?.block === "encounterStart" ? flat(within[0]).filter((x) => x.e === "arrived") : [];
+      if (opens.length > 0 && at.level !== "off") return e === opens.at(-1) ? [own("opens", enemyId(e.enemy), OPENS_MS)] : [];
       if (flat(within[0] ?? { t: "none" } as never).some((x) => x.e === "defeated" && x.enemy === e.enemy)) return [];
       return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];
+    }
     case "defeated": {
       const up = risesIn(e.enemy, e, within);
       if (up !== null) return [own(`becomes:${up}`, enemyId(e.enemy), at.level === "off" ? 0 : 900)];
@@ -195,6 +202,7 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "mech":
       return told(e, at);
     case "turnStarted":
+      if (e.turn === 1) return [];
       return [{ beat: "turn", who: HERO }];
     case "encounterStarted":
     case "encounterEnded":

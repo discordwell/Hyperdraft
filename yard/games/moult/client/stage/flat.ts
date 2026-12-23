@@ -6,6 +6,7 @@ import { BOOK } from "./bestiary.ts";
 import { lay } from "./bits.ts";
 import type { Look, Seen } from "./company.ts";
 import type { Ground, Painter } from "./paint.ts";
+import { imageOf } from "./ahead.ts";
 import { PICTURES } from "./pictures.ts";
 import { standIn } from "./outline.ts";
 
@@ -41,8 +42,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
       held.set(pic, made);
       return made;
     }
-    const img = new Image();
-    img.src = def.url;
+    const img = imageOf(def.url);
     const wait: Promise<void> = img.decode().then(() => {
       held.set(pic, { img, dark: pic.startsWith("ground/") ? document.createElement("canvas") : inked(img, def.w, def.h, "#2b3440"), pale: pic.startsWith("ground/") ? document.createElement("canvas") : inked(img, def.w, def.h, "#fbf7ec") });
       if (!dead) again();
@@ -155,6 +155,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     },
     draw,
     want: (pic) => void has(pic),
+    has: (pic) => has(pic) !== null,
     ready: async () => { while (waits.size > 0) await Promise.all(waits); },
     work: () => ({ draws: 0, triangles: 0, pixels: canvas.width * canvas.height }),
     destroy: () => { dead = true; },
