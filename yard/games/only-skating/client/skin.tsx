@@ -24,6 +24,7 @@ import serifItalic from "./fonts/source-serif-4-400-italic.woff2";
 import serif from "./fonts/source-serif-4-400.woff2";
 import serifBold from "./fonts/source-serif-4-600.woff2";
 import { SHEET } from "./sheet.ts";
+import { CardSigns } from "./signs.tsx";
 import { DISPLAY, PALETTE, RULE } from "./skin/inks.ts";
 
 export { PALETTE };
@@ -106,6 +107,8 @@ export const vigil: Skin = {
   id: "vigil",
   title: "Vigil",
   sheet: SHEET,
+  // The kinds of trick a card lays on the line, by their signs.
+  card: { pinned: (symbols, h) => <CardSigns symbols={symbols} h={h} /> },
   tokens: {
     ink: PALETTE.ink,
     // The words on the page are bone on its dark; a light thing's words are its dark.

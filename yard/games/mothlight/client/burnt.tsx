@@ -20,7 +20,7 @@ export function Burnt({ uids, o, x, y, small = false }: { readonly uids: readonl
   return uids.map((uid, i) => {
     const found = [...pile, ...o.run.deck].find((c) => (c.uid as number) === uid);
     if (found === undefined) return null;
-    const card: HandCard = { ...(found as unknown as CardFaceView), uid, playable: false };
+    const card: HandCard = { ...(found as unknown as CardFaceView), uid, playable: false, waits: false };
     return (
       <div key={uid} data-region="burnt" aria-label={`${card.name} burned.`} role="img" className="burnt" style={{ position: "absolute", left: x + i * (w + (small ? 4 : 10)), top: y - h, width: w, height: h, zIndex: "var(--z-live)", pointerEvents: "none" }}>
         {small ? <><Card face={restFace(card)} w={w} h={h} zone="burnt" kindWord={false} spine /><Rest card={card} width={w} live /></> : <Card face={plainFace(faceOf(card))} w={w} h={h} zone="burnt" />}

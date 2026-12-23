@@ -203,6 +203,8 @@ export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   words.push(...fallenWords(es, s, landing));
   if (landing.trick !== undefined) words.push(landing.trick.says);
+  const costs = landCosts(es, s, landing);
+  if (costs !== null) words.push(costs.says);
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const gone = letGoWords(es, settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
@@ -254,7 +256,7 @@ function stepsIn(es: EncSim, wave: number, come: readonly EnemyId[]): number {
 }
 
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */
-function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays"> {
+function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   // Those of them who still come (a place can keep some away, spot-verbs.ts `onlyCome`).
   const slots = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).filter((_, k) => es.enc.waves[i]!.brings?.includes(k) !== false);
@@ -268,8 +270,9 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
   return {
     next: [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length })),
     nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
-    nextSwing: slots.length === 0 ? 0 : (own?.n ?? stepsIn(es, i, slots.map((x) => x.enemy))),
+    nextSwing: slots.length === 0 ? 0 : (own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length),
     nextSays: own === null || own.says === "" ? null : own.says,
+    nextNoHit: own?.noHit === true && own.n > 0,
   };
 }
 

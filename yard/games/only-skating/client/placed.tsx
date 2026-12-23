@@ -77,13 +77,14 @@ export function PlacedThing(props: Placed) {
   const [on, lit] = useLit();
   const tip = useTip(props.tip ?? { title: props.label, line: "" });
   const style: CSSProperties = { ...BARE, position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0, display: "block", textTransform: "none", color: "inherit" };
+  // Only the thing's own box takes a press: its light and shadow lie past it, over the bare place.
   const inner = (
     <>
-      <span aria-hidden="true" style={{ position: "absolute", left: "-12%", right: "-12%", top: "-8%", bottom: below - tall * 0.1, background: LAMPLIGHT, opacity: on ? 1 : 0, transition: "opacity 120ms" }} />
-      {props.hangs !== true && <span aria-hidden="true" style={{ position: "absolute", left: "8%", right: "8%", bottom: below - tall * 0.05, height: tall * 0.12, background: SHADOW }} />}
+      <span aria-hidden="true" style={{ position: "absolute", left: "-12%", right: "-12%", top: "-8%", bottom: below - tall * 0.1, pointerEvents: "none", background: LAMPLIGHT, opacity: on ? 1 : 0, transition: "opacity 120ms" }} />
+      {props.hangs !== true && <span aria-hidden="true" style={{ position: "absolute", left: "8%", right: "8%", bottom: below - tall * 0.05, height: tall * 0.12, pointerEvents: "none", background: SHADOW }} />}
       <span style={{ position: "absolute", left: 0, right: 0, bottom: below, height: tall, display: "flex", alignItems: props.hangs === true ? "flex-start" : "flex-end", justifyContent: "center", transformOrigin: props.hangs === true ? "50% 0%" : "50% 100%", transition: "transform 120ms, filter 120ms", transform: on ? "scale(1.05)" : "none", filter: on ? "brightness(1.35)" : "none" }}>{props.children}</span>
       {word !== undefined && (
-        <span className="display" style={{ position: "absolute", left: "-10%", right: "-10%", [over ? "top" : "bottom"]: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.28em", fontSize: props.letter, lineHeight: 1.3, whiteSpace: "nowrap", color: on ? "var(--hot)" : "var(--game-bone)", textShadow: "0 2px 4px var(--ink), 0 0 12px var(--ink)" }}>
+        <span className="display" style={{ position: "absolute", left: "-10%", right: "-10%", pointerEvents: "none", [over ? "top" : "bottom"]: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.28em", fontSize: props.letter, lineHeight: 1.3, whiteSpace: "nowrap", color: on ? "var(--hot)" : "var(--game-bone)", textShadow: "0 2px 4px var(--ink), 0 0 12px var(--ink)" }}>
           {word}
         </span>
       )}

@@ -1,7 +1,7 @@
 // What moves of the rules of the Sparks' hunts besides the animals (the owner, 2026-12-21: "I want to make the mechanic
 // something that a human will infer, without text, simply from how the visual elements work"): the teeth round each that
 // strikes the Daggertooth, the ink of the Long Arms, the lights before the Loosejaw, whom the Fangtooth counts, the hook of the
-// Pram Bug, the arms of the Cold Squid's kin on the food. State and motion only, as scene.ts is; what they look like is skin-sparks.ts's.
+// Pram Bug, the lamps the Dragonfish keeps of her ink. State and motion only, as scene.ts is; what they look like is skin-sparks.ts's.
 
 import { subjectOf } from "../../skin/cast.ts";
 import { FIG } from "../shape.tsx";
@@ -12,7 +12,7 @@ import type { Moving, Scene } from "./scene.ts";
 import { clamp, lerp } from "./measure.ts";
 import { follow } from "./scene.ts";
 import { strand } from "./skin-paint.ts";
-import { byHunter, struckAt } from "./stand.ts";
+import { struckAt } from "./stand.ts";
 
 /** The teeth round one of hers that strikes: how many, how far they stand out, and how far they have shut on it. */
 export type Bite = Moving & { n: number; open: number; shut: number };
@@ -20,10 +20,10 @@ export type Bite = Moving & { n: number; open: number; shut: number };
 export type Beam = Moving & { open: number; cross: number };
 /** One of hers the Fangtooth counts: its shape, how far that stands in each of its strikes, and how bright the thread from it is lit as it is counted. */
 export type Seen = Moving & { readonly art: string; open: number; lit: number };
-/** The Pram Bug's long hook, out of the strike that reaches Maren: where it points, how far it has got there, and how far it is shut on whom it takes. */
+/** A lamp a cloud of hers lit, that hangs by the Dragonfish till its next turn: how far it is lit, 0.5 where only the card in the hand would. */
+export type Lamp = Moving & { on: number };
+/** The Pram Bug's long hook: where it points, how far it has got there, and how far it is shut on whom it takes. */
 export type Hook = Moving & { who: FigureId | null; x: number; y: number; way: number; shut: number };
-/** The long arm of a Squid that is quicker at the food than hers: how far it is out, and where its end is. */
-export type Grab = Moving & { way: number; pts: readonly Pt[] };
 export type SparksNow = {
   readonly bites: Map<number, Bite>;
   /** Whom they have shut on, as far as the replay has told, and when. */
@@ -36,10 +36,10 @@ export type SparksNow = {
   /** Whom of hers the Fangtooth has before its eyes, by their ids, in the order they came. */
   readonly crowd: Map<number, Seen>;
   hook: Hook;
-  /** By the figure of each Squid that reaches for the food. */
-  readonly grabs: Map<FigureId, Grab>;
+  /** Those lit for its next turn, in the order they were. */
+  readonly lamps: Lamp[];
 };
-export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 }, crowd: new Map(), hook: { v: {}, who: null, x: 0, y: 0, way: 0, shut: 0 }, grabs: new Map() });
+export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 }, crowd: new Map(), hook: { v: {}, who: null, x: 0, y: 0, way: 0, shut: 0 }, lamps: [] });
 
 const wordOf = (h: Pick<Hunter, "own"> | null): string | undefined => h?.own?.word;
 /** One that cuts whoever strikes it, by as many as strike. */
@@ -62,16 +62,20 @@ export function crowdOf(b: Pick<Board, "fish" | "ghosts" | "hunter">): readonly 
   return all.map(({ id, art }) => ({ id, art })).slice(0, b.hunter!.own!.will);
 }
 
-/** One that makes a Pram of her smallest for the first strike of its that gets to her; and how many Prams it pushes at once (content/foes.ts `most`). */
+/** One that makes a Pram of her smallest each turn; and how many Prams it pushes at once (content/foes.ts `most`). */
 export const takesPrams = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "barrels";
 export const PRAMS = 2;
-/** The strike of its that takes somebody by the plan: the first that gets to Maren. */
-export const taker = (b: Pick<Board, "lanes">): Lane | undefined => b.lanes.find((l) => byHunter(l.ref) && l.comes && l.reaches > 0);
 
-/** One whose kin eat before hers do, and are not tapped by it. */
-export const races = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "races";
-/** Who of them has an arm on the food: each that gets some and holds nobody with its arms. */
-const grabbers = (b: Pick<Board, "kin" | "hunter">): readonly Kin[] => (races(b.hunter) ? b.kin.filter((k) => k.does === "eat" && k.ate > 0 && k.holds === null) : []);
+/** One for whom each cloud she inks lights a lamp; and one that eats its own dead: how each shows in the strikes it is owed (types.ts `HitFlag`). */
+export const lights = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "lamps";
+export const OWED = ["lamp", "eaten"] as const;
+export const owedBy = (l: Pick<Lane, "flags">): (typeof OWED)[number] | undefined => OWED.find((x) => l.flags.includes(x));
+
+/** Where the `i`th of so many lamps hangs: in a row out before its jaws, over the way its strikes come, the first lit the nearest. */
+export function lampAt(H: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, i: number, of: number): Pt {
+  const gap = Math.min(44, 300 / Math.max(1, of));
+  return { x: H.x - H.w * 0.54 - 26 - gap * i, y: Math.max(40, H.y - H.h * 0.16) + 13 * (i % 2) + 0.012 * (gap * i) ** 1.2 };
+}
 
 /** One that tires, on the turn before it is fresh again: it gets its breath back. */
 export const rests = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "tires" && h!.own!.will < h!.own!.wears - 0.4;
@@ -127,31 +131,12 @@ export function stepSparks(s: Scene, dt: number): void {
   follow(now.hook, "way", prey === undefined ? 0 : taken || s.calm ? 1 : 0.94 + 0.04 * Math.sin(s.clock * 2.2), prey === undefined ? 9 : 7, dt);
   follow(now.hook, "shut", taken ? 1 : 0, taken ? 30 : 8, dt);
   if (prey === undefined && now.hook.way < 0.04) now.hook.who = null;
-  // Out along the seabed over whoever of hers waits there, onto the heap; with what it has it comes back faster than it went.
-  const on = grabbers(b);
-  on.forEach((k, i) => {
-    const a = s.actor(k.fig);
-    if (a === undefined || a.gone) return;
-    let q = now.grabs.get(k.fig);
-    if (q === undefined) now.grabs.set(k.fig, (q = { v: {}, way: s.calm ? 1 : 0, pts: [] }));
-    const fed = s.past.fed.has(k.fig);
-    follow(q, "way", fed ? 0 : 1, fed ? 21 : 9 - i, dt, fed ? 1 : 0.8);
-  });
-  for (const [fig, q] of now.grabs) {
-    const a = s.actor(fig);
-    const i = on.findIndex((k) => k.fig === fig);
-    if (i < 0) follow(q, "way", 0, 16, dt);
-    if (a === undefined || a.gone || (q.way < 0.03 && (i < 0 || s.past.fed.has(fig)))) {
-      now.grabs.delete(fig);
-      continue;
-    }
-    const A = { x: a.x + a.f * a.w * 0.34 * Math.cos(a.rot), y: a.y + a.f * a.w * 0.34 * Math.sin(a.rot) };
-    const nth = Math.max(0, i);
-    const T = { x: s.m.food.x + 24 + 34 * (nth - (Math.max(1, on.length) - 1) / 2), y: s.m.food.y - 4 };
-    const way = Math.max(0, q.way);
-    const B = { x: lerp(A.x, T.x, way), y: lerp(A.y, T.y, way) };
-    q.pts = strand(A, B, { sag: -(84 + 20 * nth) * way, wave: s.calm ? 0 : 5 + 10 * (1 - clamp(way)), phase: s.clock * 2.6 + nth, loops: 1.3 });
-  }
+  // One for each cloud she inked, and pale the ones the card in her hand would light.
+  const burns = lights(b.hunter) ? s.worn() : 0;
+  const all = lights(b.hunter) ? Math.max(burns, b.planning ? b.hunter!.own!.will : 0) : 0;
+  while (now.lamps.length < all) now.lamps.push({ v: {}, on: 0 });
+  now.lamps.forEach((q, i) => follow(q, "on", i < burns ? 1 : i < all ? 0.5 : 0, i < all ? 11 : 16, dt, 0.6));
+  while (now.lamps.length > all && now.lamps.at(-1)!.on < 0.03) now.lamps.pop();
   const seen = crowdOf(b);
   for (const f of seen) if (!now.crowd.has(f.id)) now.crowd.set(f.id, { v: {}, art: f.art, open: 0, lit: 0 });
   for (const [id, q] of now.crowd) {

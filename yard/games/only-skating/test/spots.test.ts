@@ -55,23 +55,32 @@ describe("a room's hardest blows", () => {
     expect(turns(spotFight("a2-air"), 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
   });
   it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
-    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13], ["a2-bowl", 13], ["a2-trench", 22], ["a2-air", 11]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
+    for (const [key, swing] of [["a2-gravy", 13], ["a2-larder", 13], ["a2-bowl", 13], ["a2-trench", 22], ["a2-gap", 22], ["a2-pots", 13], ["a2-air", 11], ["a2-seal", 13], ["a2-debt", 11], ["a2-fees", 11], ["a2-rubble", 12]] as const) expect(viewOf(spotFight(key)).nextSwing, key).toBe(swing);
   });
 });
 
 describe("The Flyover", () => {
   const S = spotFight("a2-gap");
-  it("is cleared by a landing from 90 to 120, which pays 30 coin and keeps the next two away", () => {
+  it("is cleared by a landing from 90 to 120, which costs 6 health, pays 30 coin and keeps the next two away", () => {
     for (const [n, does] of [[89, false], [90, true], [120, true], [121, false]] as const) {
-      const s = lineFor(S, n);
+      const s = edit(game, lineFor(S, n), (es) => void (es.enc.player.block = 99));
       const price = viewOf(s).lands[0]!;
       expect(price.landing.trick !== undefined, `${n}`).toBe(does);
       const { state: after, events } = endTurn(game, s, price.payload);
       expect(paid(events), `${n}`).toBe(does ? 30 : 0);
       expect(toCome(after), `${n}`).toBe(does ? 0 : 1);
-      // One of three has fallen either way, so the sign goes dark where it wasn't done.
-      expect(trickNow(after)!.state, `${n}`).toBe(does ? "done" : "gone");
+      expect(trickNow(after)!.state, `${n}`).toBe(does ? "done" : "open");
+      expect(s.run.hp - after.run.hp, `${n}`).toBe(does ? 6 : 0);
     }
+  });
+  it("has one of the three on the far side: out of reach while another is up, until she is over", () => {
+    const [a, b, far] = standing(S).map((e) => e.uid) as [number, number, number];
+    expect(viewOf(lineFor(S, 400)).lands.map((l) => l.foe)).toEqual([a, b]);
+    const { state: two } = endTurn(game, lineFor(S, 400), `land:${a}`);
+    expect(standing(two).map((e) => [e.uid, e.hp]), "nothing runs on to him").toEqual([[far, 72]]);
+    expect(viewOf(lineFor(two, 40)).lands.map((l) => l.foe)).toEqual([far]);
+    const over = endTurn(game, lineFor(S, 100), `land:${a}`).state;
+    expect(viewOf(lineFor(over, 40)).lands.map((l) => l.foe)).toEqual([b, far]);
   });
   it("measures the line itself, whatever a part adds to every landing", () => {
     const rich = spotFight("a2-gap", { parts: ["strongbox"], gold: 600 });
@@ -83,7 +92,8 @@ describe("The Flyover", () => {
     expect(viewOf(lineFor(rich, 121)).spot.trick!.note).toBe("121 now: too far");
   });
   it("ends the fight, and says so, where the landing that does it clears the room", () => {
-    const weak = edit(game, lineFor(S, 100), (es) => es.enc.enemies.forEach((e) => (e.hp = 30)));
+    const last = endTurn(game, lineFor(S, 400), `land:${first(S)}`).state;
+    const weak = lineFor(last, 100);
     const price = viewOf(weak).lands[0]!;
     expect(price.landing.endsFight).toBe(true);
     const after = act(game, weak, `endTurn:${price.payload}`);
@@ -130,25 +140,35 @@ describe("The Long Trench", () => {
 
 describe("The Field Kitchen", () => {
   const S = lineFor(spotFight("a2-pots"), 119);
-  it("has pots to land on: half on each of them, and nobody else comes", () => {
+  it("has a Greedygut at his dinner behind the pots, who does nothing and whom no landing reaches till they are down", () => {
+    const [him, crawler] = standing(S).map((e) => e.uid) as [number, number];
+    expect(viewOf(lineFor(S, 400)).lands.map((l) => l.foe)).not.toContain(him);
+    const { state: after } = endTurn(game, lineFor(S, 400), `land:${crawler}`);
+    expect(standing(after).map((e) => [e.uid, e.hp]), "nothing runs on to him").toEqual([[him, 144]]);
+    const later = endTurn(game, after, "ride").state;
+    expect(lineIn(game, later).grabbedBy, "he has his hands full").toBeNull();
+    expect(viewOf(lineFor(later, 50)).lands).toHaveLength(0);
+    const down = endTurn(game, lineFor(later, 50), "thing").state;
+    expect(viewOf(lineFor(down, 50)).lands.map((l) => l.foe)).toContain(him);
+  });
+  it("has pots to land on: half on each Crawler, and a tenth of that off her health", () => {
     const thing = viewOf(S).thing!;
     expect(thing.each).toBe(59);
     expect(thing.landing.fells).toHaveLength(2);
     const after = endTurn(game, S, "thing");
-    expect(standing(after.state).map((e) => [e.enemy, e.hp])).toEqual([["brute", 144 - 59]]);
-    expect(toCome(after.state)).toBe(0);
+    expect(standing(after.state).map((e) => [e.enemy, e.hp])).toEqual([["brute", 144]]);
+    expect(S.run.hp - after.state.run.hp).toBe(5);
+    expect(toCome(after.state)).toBe(1);
     expect(trickNow(after.state)!.state).toBe("done");
     expect(mechEvents(after.events).filter((e) => e.ev === "spotDone")).toEqual([{ by: "line", ev: "spotDone", n: 59 }]);
     expect(viewOf(lineFor(after.state, 50)).thing, "they go over once").toBeNull();
   });
-  it("cannot be done on an empty line, nor once one of them has fallen", () => {
+  it("cannot be done on an empty line", () => {
     expect(viewOf(lineFor(S, 0)).thing).toBeNull();
-    const crawler = standing(S)[1]!.uid;
-    const after = endTurn(game, lineFor(S, 40), `land:${crawler}`).state;
-    expect(viewOf(lineFor(after, 50)).thing).toBeNull();
   });
   it("gives a tip: the act's next hard fight has one more part to pick from, once", () => {
-    const over = endTurn(game, lineFor(S, 288), "thing").state;
+    let over = endTurn(game, unhurt(lineFor(S, 288)), "thing").state;
+    for (const n of [300, 300]) over = endTurn(game, lineFor(over, n), `land:${first(over)}`).state;
     expect(over.screen.screen).toBe("reward");
     const hard = nextFight(game, over, fight("a2-hunt"));
     expect(grants(hard)).toEqual([{ grant: "more", of: "relics", n: 1 }]);

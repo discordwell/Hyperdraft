@@ -25,9 +25,10 @@ import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-
 import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
 import { paintHeld } from "./skin-holdfast.ts";
-import { paintBlows, paintLimb } from "./skin-blows.ts";
+import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
+import { paintWorksOver, paintWorksUnder, worksFigures } from "./skin-works.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -60,12 +61,13 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
     dark: clamp(a.haunt),
-    ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up" } } : {}) }),
+    ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
+    ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up", ...(a.end!.each === undefined ? {} : { flat: a.end!.each }) } } : {}) }),
   };
 }
 
 /** Everyone the cast draws now, the furthest first, with whoever sits in a boss's mouth and whom his arms are after. */
-export const figuresNow = (s: Scene): readonly Figure[] => withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) })));
+export const figuresNow = (s: Scene): readonly Figure[] => [...withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) }))), ...worksFigures(s)];
 
 /** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
@@ -196,6 +198,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     }
   }
   paintLimb(g, s);
+  paintWorksUnder(g, s);
   paintBossUnder(g, s, act);
 
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
@@ -334,22 +337,6 @@ function turn(g: G, s: Scene, r: Rope, before: boolean): void {
 /** A kin she has Grabbed: her own arm round it. */
 // ---- over them ----------------------------------------------------------------------------------------------------------------
 
-/** Maren's own arm across the water: out to what it is thrown at, held there, and back. */
-function whips(g: G, s: Scene): void {
-  const M = s.actor(FIG.hero);
-  if (M === undefined) return;
-  for (const q of s.whips) {
-    const a = s.actor(q.to);
-    const t = s.clock - q.at;
-    if (a === undefined || t < 0) continue;
-    const back = clamp((t - q.out - q.hold) / 0.2);
-    const u = t < q.out ? late(t / q.out) : 1 - back ** 2;
-    const A = { x: M.x + M.w * 0.34, y: M.y - M.h * 0.06 };
-    const tip = { x: lerp(A.x, a.x - a.w * 0.34, u), y: lerp(A.y, a.y, u) - 70 * Math.sin(Math.PI * u) };
-    tentacle(g, strand(A, tip, { sag: -26 * u, wave: 16 * (1 - u) + 5, phase: s.clock * 16, loops: 1.2 }), 30, 9, "hers", smooth(0, 0.12, u));
-  }
-}
-
 /** The arm a kin throws at its catch. */
 function cast(g: G, s: Scene, r: Rope): void {
   const k = s.actor(FIG.foe(r.kin));
@@ -385,7 +372,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     cast(g, s, r);
     turn(g, s, r, true);
   }
-  whips(g, s);
+  paintWorksOver(g, s);
   paintOwnOver(g, s, act);
   paintBossOver(g, s, act);
   paintBottomOver(g, s);
@@ -461,16 +448,16 @@ export function paintOver(g: G, s: Scene, act: Act): void {
       if (hot && q.to !== undefined) {
         // It leaves its heat behind it.
         const d = Math.hypot(q.to.x - q.x, q.to.y - q.y) || 1;
-        const long = 74 * smooth(0, 0.25, t);
+        const long = 74 + 70 * t;
         const back = { x: ((q.to.x - q.x) / d) * long, y: ((q.to.y - q.y) / d) * long };
         const heat = g.createLinearGradient(q.x, q.y, q.x - back.x, q.y - back.y);
         heat.addColorStop(0, WATER.hot);
         heat.addColorStop(1, WATER.cooled);
         g.globalAlpha = 0.85;
         g.beginPath();
-        g.moveTo(q.x + (back.y / 74) * r * 0.8, q.y - (back.x / 74) * r * 0.8);
+        g.moveTo(q.x + (back.y / long) * r * 0.8, q.y - (back.x / long) * r * 0.8);
         g.lineTo(q.x - back.x, q.y - back.y);
-        g.lineTo(q.x - (back.y / 74) * r * 0.8, q.y + (back.x / 74) * r * 0.8);
+        g.lineTo(q.x - (back.y / long) * r * 0.8, q.y + (back.x / long) * r * 0.8);
         g.fillStyle = heat;
         g.fill();
         g.fillStyle = WATER.hot;
@@ -536,11 +523,13 @@ function ink(g: G, s: Scene): void {
 }
 
 /** What each blow takes, as it lands: over everything. */
+/** How much larger than any other number the one that beat the hunter is. */
+const LAST = 2.8;
 function losses(g: G, s: Scene): void {
   const px = Math.max(34, 22 / s.m.k);
   // On a phone that writes a rule along the top of the water, none goes up behind that.
   const top = folds(s.board, s.m) ? 58 + px * 0.5 + 24 / s.m.k : 0;
-  for (const d of s.drops) loss(g, d.x, Math.max(top, d.y), d.s, px * (1 + 0.7 * (d.hard ?? 0)), d.good ? WATER.foeLoss : LOSS, d.age / 1.1, d.hard !== undefined);
+  for (const d of s.drops) loss(g, d.x, Math.max(top, d.y), d.s, px * (d.last === true ? LAST : 1 + 0.7 * (d.hard ?? 0)), d.good ? WATER.foeLoss : LOSS, d.age / 1.1, d.hard !== undefined);
 }
 
 /** What an Act does, for its button's picture. */

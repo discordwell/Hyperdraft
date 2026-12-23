@@ -16,6 +16,7 @@ import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
 import { FIG, ZONE, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
+import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
@@ -153,7 +154,8 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean): r
   for (const p of poses) {
     if (p.pose.startsWith("line/")) continue;
     if (p.pose.startsWith("slam")) {
-      const from = p.after ?? 0, wind = (p.ms ?? 0) * SLAM_LANDS, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
+      // She is up for the breath before it.
+      const breath = breathOf(line.length), from = (p.after ?? 0) + breath, wind = (p.ms ?? 0) * SLAM_LANDS - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
       // It begins as the count's breath is over and never in it: a short way up is the quicker one.
       const rate = Math.min(1.7, Math.max(1, rise[1] / (wind * pace)));
       if (!strikes) {

@@ -192,6 +192,9 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }
+/* The room of what comes into a row and goes from it, the row's gap with it (ui/plate/PlateParts.tsx). */
+@keyframes yard-opens { from { width: 0; margin-inline-end: var(--shut); scale: 0; opacity: 0; } }
+@keyframes yard-shuts { to { width: 0; margin-inline-end: var(--shut); scale: 0; opacity: 0; } }
 /* A card taken up comes off its place into the lean it is held at, and one nothing took flies home (ui/DragLayer.tsx). */
 @keyframes yard-lifts { from { transform: scale(.96); } }
 @keyframes yard-home { from { transform: rotate(-3deg); } to { transform: translate(var(--home-x), var(--home-y)) scale(var(--home-size)); } }
@@ -205,13 +208,14 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
   [data-hand-card]:hover > button::after { content: ""; position: absolute; inset: 100% 0 -8px; }
 }
 /* The first lesson's box (lesson/lesson.tsx) stands where the run's bar does, and what it waits for is marked. A game's own rule stands over these. */
-:where([data-region="lesson"]) { position: absolute; z-index: calc(var(--z-flight) + 5); top: 4px; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 0 20px; padding: 2px 4px 2px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: var(--fs-lg); line-height: 1.25; text-transform: none; user-select: none; }
+:where([data-region="lesson"]) { position: absolute; z-index: calc(var(--z-flight) + 5); top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 0 20px; padding: 2px 4px 2px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: var(--fs-lg); line-height: 1.25; text-transform: none; user-select: none; }
 :where([data-region="lesson"]) > :where(p) { margin: 0; text-wrap: balance; }
 :where([data-region="lesson"]) > :where(span) { flex: none; display: flex; align-items: baseline; gap: 8px; }
 :where([data-region="lesson"] small) { font-size: var(--fs-sm); }
 :where([data-region="lesson"]) button { min-height: 40px; padding: 0 14px; }
 :where([data-region="lesson"]) button[data-is="on"] { background: var(--focus); color: var(--ink); }
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
+:where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 body:has([data-region="lesson"]) :where([data-region="run-bar"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */

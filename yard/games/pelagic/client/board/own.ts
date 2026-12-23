@@ -18,6 +18,8 @@ export type Own = {
   readonly now: string | null;
   /** The turn it does by itself what it waits to do; null once it has. */
   readonly until: number | null;
+  /** The health its rule has put on it: there is so much more of it. */
+  readonly grown: number;
   /** The plan wakes it: the turn it strikes from. */
   readonly wakes: number | null;
   /** Whom of hers it has swallowed, by their figures, and whom the plan adds. */
@@ -63,7 +65,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
   const turned = own.turned !== null;
-  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null };
+  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, grown: own.grown, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
@@ -74,6 +76,11 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
     const cost = Math.min(most, n + Math.max(0, foe.hp - hp));
     const jet = { had: n / most, will: cost / most };
     return { ...says, then: cost === n ? null : cost, ...(own.word === "jets" ? { wears: jet.had, will: jet.will } : { wears, will: end?.figure ?? wears }), jet };
+  }
+  // What her ink lights is lit as she inks and burns in its next turn: by the plan's end that count has begun again.
+  if (own.word === "lamps") {
+    const lit = key?.fall.hunter?.own?.count?.n ?? n;
+    return { ...says, then: lit === n ? null : lit, wears: n, will: lit };
   }
   if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };

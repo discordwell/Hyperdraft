@@ -100,10 +100,29 @@ describe("what a room asks for a landing", () => {
       if (cost > 0) expect(landing(s, foe).words).toContain(`you lose ${cost} health.`);
     }
   });
-  it("The Play: the one who steps in does it over again, 3 for each trick; the sign says so before", () => {
+  it("The Play: the one who steps in does it over again, a health for each trick; the sign says so before", () => {
     const [s, foe] = clears("a3-first-play", 5);
-    expect([viewOf(s).nextSwing, took(s, foe)]).toEqual([15, 15]);
-    expect(landing(s, foe).words).toContain("3 a trick, 15.");
+    expect([viewOf(s).nextSwing, took(s, foe, 50)]).toEqual([5, 5]);
+    expect(landing(s, foe).words).toContain("you lose 5 health");
+  });
+  it("Attendants: 2 health for each card still in her hand as the next one steps in", () => {
+    const [s, foe] = clears("a3-first-brooms", 2);
+    const cards = read(game, s).enc.piles.hand.length;
+    expect(cards).toBeGreaterThan(0);
+    expect([viewOf(s).nextSwing, took(s, foe, 50)]).toEqual([2 * cards, 2 * cards]);
+  });
+  it("More Attendants: 2 health for each hand trick in a landing, whatever Block she has", () => {
+    const S = unhurt(spotFight("a3-seen"));
+    const s = tricksFor(S, [[300, "hands"], [300, "hands"], [300, "grind"]]);
+    expect(took(s, uids(s)[0]!, 50)).toBe(4);
+  });
+  it("The Play, Again: 6 health for a landing with any Grip left", () => {
+    const [s, foe] = clears("a3-rewrite", 2);
+    expect([took(withGrip(s, 5), foe, 50), took(withGrip(s, 0), foe, 50)]).toEqual([6, 0]);
+  });
+  it("A Long Way for a Bag: 5 health for each of the next two, and the sign says both", () => {
+    const [s, foe] = clears("a3-lost", 2);
+    expect([viewOf(s).nextSwing, took(s, foe, 50)]).toEqual([10, 10]);
   });
   it("First Night: the next Critic costs her 4 health for each star of her first landing, whenever he comes, whatever Block she has", () => {
     const S = unhurt(spotFight("a3-review"));
@@ -120,7 +139,7 @@ describe("More Attendants", () => {
   it("has the one who steps in stand behind the rope: she can't reach him in her next turn, and he acts at its end", () => {
     const in_ = endTurn(game, lineFor(S, 500), `land:${a}`).state;
     const him = uids(in_)[0]!;
-    expect([in_.run.hp, viewOf(lineFor(in_, 300)).lands, waits(in_, him)]).toEqual([999, [], false]);
+    expect([in_.run.hp, viewOf(lineFor(in_, 300)).lands, waits(in_, him)], "nothing touched").toEqual([999, [], false]);
     const after = endTurn(game, withGrip(lineFor(in_, 300), 1), "ride").state;
     expect(999 - after.run.hp, "his own hit, and nobody closes in").toBe(22);
     expect(viewOf(after).lands.map((l) => l.foe)).toEqual([him]);
