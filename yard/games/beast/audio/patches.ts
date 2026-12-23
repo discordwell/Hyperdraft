@@ -420,6 +420,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (const [i, f] of [310, 437, 372, 506].entries()) steel(s, i * s.vary(0.045, 0.15), s.vary(f, 0.03), 0.3 - 0.05 * i, 0.7 - 0.13 * i);
     s.grains({ at: 0.02, span: 0.24, count: 14, dur: [0.003, 0.007], freq: [900, 2600], q: 4, db: [-20, -8] });
   }),
+  // His bars as he trembles, holding on to them: a tick of loose steel for each knock of the shiver, soft (client/skin/fear.ts `KNOCKS`).
+  "bars.shiver": fx(480, -17, (s) => {
+    for (const [i, at] of [0, 0.07, 0.14, 0.215, 0.3].entries()) {
+      steel(s, at, s.vary(i % 2 === 0 ? 1960 : 1620, 0.04), 0.055, 0.8 - 0.12 * i);
+      s.burst({ at, dur: 0.01, type: "bandpass", freq: s.vary(4600, 0.1), q: 2.5, attack: 0.0006, peak: 0.6 - 0.08 * i });
+    }
+  }, 2),
   // A bar up: dropped into its slot, a clank and its ring.
   "bars.up": fx(420, -3, (s) => {
     steel(s, 0, s.vary(520, 0.05), 0.32);
