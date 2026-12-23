@@ -9,7 +9,7 @@ import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from 
 import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Sign, drawn, landOf } from './art';
 import { meets } from './beats';
-import { BED_MS, MOBS, STUFFS, known, other, type BedAt, type Mats, type McBoard, type McCard, type Side } from './board';
+import { BED_MS, MOBS, STUFFS, bare, known, other, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
@@ -18,6 +18,7 @@ import { useFront } from './front';
 import { BREAKS, Stage, fallsFor, inPurse } from './scene/stage';
 import { useCovered } from '../../../turning';
 import { fromNow, still, type Lands } from '../../kit/motion';
+import words from './words.json';
 import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
 
 const LANES = [0, 1, 2] as const;
@@ -40,7 +41,7 @@ const around = (...boxes: Box[]): Box => {
 };
 
 /** A place of the frame that lies over a box of the scene; what is in it is set by the scene's measures too. */
-function Spot({ name, box, label, className = '', children, ...rest }: { name: string; box: Box; label: string; className?: string; children?: ReactNode; 'data-refuses'?: string }) {
+function Spot({ name, box, label, className = '', children, ...rest }: { name: string; box: Box; label: string; className?: string; children?: ReactNode; 'data-say'?: string; 'data-refuses'?: string }) {
   const style = useBox(box);
   return (
     <Origin.Provider value={[box.left, box.top]}>
@@ -81,12 +82,13 @@ function useScene(board: McBoard): { seen: McBoard; light: McBoard; ghosts: Set<
 
 // ── over the figures ──────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Attack and health, in one form for every mob and thing: what it deals, and what it takes to bring it down. */
+/** Attack and health, in one form for every mob and thing: what it deals, and what it takes to bring it down. It is its mob's: pointed at,
+ * it tells of that one, and its own words are the first line of it (`plateOf` in index.tsx). */
 function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean }) {
   const hurt = (card.health ?? 0) < (card.max_health ?? 0) ? '' : undefined;
   const mob = MOBS.has(card.kind);
   // who cannot act shows it in the blade's place: a mark over its head would lie on the numbers of the lane above
-  const blade = card.frozen ? <Sign of="ice" title="Frozen" /> : card.tired ? <Sign of="sleep" title="Tired: it does not guard" /> : <Sign of="sword" />;
+  const blade = <Sign of={card.frozen ? 'ice' : card.tired ? 'sleep' : 'sword'} />;
   if (ghost) {
     return (
       <span className="mc-plate">
@@ -117,9 +119,17 @@ function Piece({ id, card, at, places, line = null, crowd }: { id: string; card:
   const under = line !== null ? line + 4 - foot : !mob && places.phone ? Math.min(0, places.floor - 7 - foot) : 0;
   return (
     <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-crowd={crowd ? '' : undefined} style={{ ...style, '--under': `${under}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
-      {card.name !== 'Torch' && <Plate id={real} card={card} ghost={ghost} />}
+      <i className="mc-hit" />
+      {!bare(card) && <Plate id={real} card={card} ghost={ghost} />}
     </Thing>
   );
+}
+
+/** A player in their own world: what their strike deals, and who can reach them where they stand. The red corners under them are the last of these. */
+function standsSo(who: Who, side: Side): string {
+  const [strikes, owned, them] = who === 'you' ? ['You strike', 'yours', 'you'] : ['They strike', 'theirs', 'them'];
+  return `${strikes} for ${side.strike}. ${side.stands === 'home' ? `At home ${who === 'you' ? 'they reach you' : 'you reach them'} only through ${who === 'you' ? 'your' : 'their'} base.`
+    : !side.open ? `A mob of ${owned} guards ${them} here.` : `No mob of ${owned} guards this lane: ${who === 'you' ? 'they can strike you here, past your walls' : 'you can strike them here, past their walls'}.`}`;
 }
 
 function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: Places; at: P3 }) {
@@ -129,10 +139,14 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const box = places.round(at, 16 * places.size.you, high * places.size.you);
   const out = LANES.find((n) => board.lanes[n].name === side.stands) ?? 1; // at home you stand before the hills
   const line = places.line(out);
-  const style = { ...useBox(box), ...(line !== null && { '--under': `${line + 4 - box.top - box.height}px` }) } as CSSProperties; // its number in one line with the others of the lane
+  // its number in one line with the others of the lane; seen from behind it lies on the player's own legs, not on who stands before them
+  const under = line !== null ? line + 4 - box.top - box.height : side.stands !== 'home' && board.lanes[out][who].mobs.length ? -14 : 0;
+  const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
+  const says = standsSo(who, side);
   return (
-    <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} label={who === 'you' ? 'You' : 'The other player'} style={style}>
-      <span className="mc-plate"><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
+    <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} label={who === 'you' ? 'You' : 'The other player'} data-say={says} style={style}>
+      <i className="mc-hit" />
+      <span className="mc-plate" data-say={says}><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
     </Thing>
   );
 }
@@ -145,13 +159,15 @@ const say = (mats: object) => Object.entries(mats).filter(([, k]) => k).map(([m,
 function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard; places: Places }) {
   const { gives, gives_deeper, mined, depth } = board.lanes[n][who];
   const { name } = board.lanes[n];
+  const they = who === 'you' ? 'you' : 'they';
   const at = places.node(who, n);
   const box = places.round(at, 16 * places.size.node, (n ? 11 + depth * 2 : 12) * places.size.node);
   const [x, y] = useContext(Origin);
   return (
     <span
       className="mc-gives" data-mined={mined ? '' : undefined} style={{ left: box.left + box.width / 2 - x, top: box.top - y }}
-      title={`${who === 'you' ? 'You take' : 'They take'} ${say(gives)} from the ${name}${mined ? ': mined this turn' : gives_deeper ? `. One deeper: ${say(gives_deeper)}` : ''}`}
+      data-say={mined ? `Mined this turn. The next time ${they} get ${say(gives)}.`
+        : `${they === 'you' ? 'You' : 'They'} get ${say(gives)} from the ${name}.${gives_deeper ? ` The next time ${they} mine there ${they === 'you' ? 'yourself' : 'themselves'}: ${say(gives_deeper)}.` : ''}`}
     >
       <Bits of={gives} />
     </span>
@@ -172,11 +188,22 @@ function Folk({ who, n, board, places }: Standing & { who: Who; n: number }) {
   );
 }
 
+const ROWS = ['front', 'middle', 'back'] as const;
+
+/** Whether monsters can come to a square of a base where nothing stands. */
+function letsIn(who: Who, lit: boolean, { clock }: McBoard): string {
+  if (!lit) return `Dark and empty: a monster of ${who === 'you' ? 'theirs' : 'yours'} can come here. ${clock.fog ? 'No Torch helps until the fog lifts.' : 'A Torch lights its own square and those beside it.'}`;
+  return `Lit: no monster can come here. ${clock.now === 'day' ? 'By night only what glows gives light.' : 'The light comes from here or from a square beside it.'}`;
+}
+
 function Square({ who, q, board, places }: Standing & { who: Who; q: number }) {
   const { piece, lit } = board[who].base[q];
   const card = piece ? board.cards[piece] : undefined;
   return (
-    <Spot name={`${who === 'you' ? 'sq' : 'foe'}${q}`} className="mc-square" box={places.squareBox(who, q)} label={`${who === 'you' ? 'Your' : 'Their'} square ${q + 1}, ${lit ? 'lit' : 'dark'}`}>
+    <Spot
+      name={`${who === 'you' ? 'sq' : 'foe'}${q}`} className="mc-square" box={places.squareBox(who, q)} label={`${who === 'you' ? 'Your' : 'Their'} base, ${ROWS[Math.floor(q / 3)]} square behind the ${board.lanes[q % 3].name}`}
+      data-say={piece ? undefined : letsIn(who, lit, board)}
+    >
       {piece && known(card) && <Piece id={piece} card={card} at={places.square(who, q)} places={places} />}
     </Spot>
   );
@@ -206,9 +233,10 @@ function Lane({ n, board, places }: Standing & { n: number }) {
         <Folk who="you" n={n} board={board} places={places} />
       </Spot>
       {lane.torch && (
-        <Spot name={`torch${n}`} className="mc-torch" box={torch} label="The torch" data-refuses={refuses.includes(`torch${n}`) ? '' : undefined}>
-          <span className="mc-plate"><span className="mc-num"><Sign of="Burns" /></span></span>
-        </Spot>
+        <Spot
+          name={`torch${n}`} className="mc-torch" box={torch} label={`The torch in the ${lane.name}`} data-refuses={refuses.includes(`torch${n}`) ? '' : undefined}
+          data-say={`${board.clock.fog ? 'In the fog it lights nothing.' : `It lights the ${lane.name}, for both sides.`} One hit puts it out, once no mob guards the lane.`}
+        />
       )}
     </Spot>
   );
@@ -216,10 +244,23 @@ function Lane({ n, board, places }: Standing & { n: number }) {
 
 // ── the players' things ───────────────────────────────────────────────────────────────────────────────────────────
 
+const CRAFTS = [['torch', 'Torch'], ['wall', 'Wall'], ['sword', 'Iron Sword']] as const;
+
+/** Where it is mined, and what one crafts with it. */
+const comesFrom = (stuff: Stuff, crafts?: Side['crafts']): string => [
+  words.mined[stuff], CRAFTS.flatMap(([id, name]) => (crafts?.[id]?.[stuff] ? [`${/^[AEIOU]/.test(name) ? 'An' : 'A'} ${name} costs ${crafts[id][stuff]} of it.`] : [])).join(' '),
+].filter(Boolean).join(' ');
+
 function Purse({ who }: { who: Who }) {
   const { board } = usePlay<McBoard>();
   // yours have their places; of theirs only what there is
-  return <div className="mc-purse" data-who={who}>{STUFFS.filter((s) => who === 'you' || board.foe.materials[s] > 0).map((s) => <span key={s} className="mc-niche" data-of={s}><Stat of={`${who}.materials.${s}`} className="mc-stuff" floats={false} label={s}><Bit of={s} /></Stat></span>)}</div>;
+  return (
+    <div className="mc-purse" data-who={who}>
+      {STUFFS.filter((s) => who === 'you' || board.foe.materials[s] > 0).map((s) => (
+        <span key={s} className="mc-niche" data-of={s} data-say={comesFrom(s, board[who].crafts)}><Stat of={`${who}.materials.${s}`} className="mc-stuff" floats={false} label={`${who === 'you' ? 'Your' : 'Their'} ${s}`}><Bit of={s} /></Stat></span>
+      ))}
+    </div>
+  );
 }
 
 function Oil({ who, side }: { who: Who; side: Side }) {
@@ -228,7 +269,7 @@ function Oil({ who, side }: { who: Who; side: Side }) {
   const next = typeof then === 'number' ? then : side.oil;
   if (!side.oil && !next) return null;
   return (
-    <div className="mc-oil" title={`${side.oil} oil of ${side.oil_limit}. At ${side.oil_limit} ${who === 'you' ? 'you lose' : 'they lose'}, Bed or no Bed.`}>
+    <div className="mc-oil" role="img" aria-label={`${who === 'you' ? 'Your' : 'Their'} oil: ${side.oil} of ${side.oil_limit}`}>
       {Array.from({ length: side.oil_limit }, (_, i) => <i key={i} data-on={i < side.oil ? '' : undefined} data-next={i >= side.oil && i < next ? '' : undefined}><Sign of="drop" /></i>)}
     </div>
   );
@@ -264,14 +305,23 @@ function useCracks(who: Who, side: Side): RefObject<HTMLSpanElement> {
   return heart;
 }
 
+/** What comes at 0. The heart is whole for as long as they wake then. */
+function atNone(who: Who, side: Side, cards: McBoard['cards']): string {
+  const [they, their, them, lose] = who === 'you' ? ['you', 'your', 'you', 'you lose'] : ['they', 'their', 'them', 'they lose'];
+  return side.bed === null ? `No Bed any more: at 0 ${lose}.`
+    : !wakes(side) ? `${cards[side.kept_awake_by!]?.name} stands in ${their} base, and the Bed does not wake ${them}: at 0 ${lose}.`
+      : `At 0 ${they} wake in ${their} Bed once, with ${side.max_health} and without ${their} gear.`;
+}
+
 /** The life of a side: a heart over its base, and what else hangs on it. */
 function Life({ who, side }: { who: Who; side: Side }) {
-  const { table, preview } = usePlay<McBoard>();
+  const { table, preview, board } = usePlay<McBoard>();
   const heart = useCracks(who, side);
-  const fails = side.bed !== null && preview?.change(`${who}.bed`)?.to === null;
+  const then = preview && isBoard(preview.board) ? preview.board[who] : null;
+  const fails = wakes(side) && !!then && !wakes(then);
   return (
     <div className="mc-life" data-who={who}>
-      <span ref={heart} className="mc-heart" data-broken={side.bed === null || fails ? (fails ? 'next' : '') : undefined} title={side.bed === null ? `No Bed any more: at 0 ${who === 'you' ? 'you lose' : 'they lose'}.` : undefined} data-low={side.health <= 6 ? '' : undefined} style={{ '--full': `${Math.min(100, (side.health / side.max_health) * 100)}%`, '--cracked': CRACKED } as CSSProperties}>
+      <span ref={heart} className="mc-heart" data-broken={fails ? 'next' : wakes(side) ? undefined : ''} data-say={atNone(who, side, board.cards)} data-low={side.health <= 6 ? '' : undefined} style={{ '--full': `${Math.min(100, (side.health / side.max_health) * 100)}%`, '--cracked': CRACKED } as CSSProperties}>
         <Sign of="heart" /><i><Sign of="heart" /></i>
         <Stat of={`${who}.health`} className="mc-life-n" floats={false} label={who === 'you' ? 'Your health' : 'Their health'} />
       </span>
@@ -350,8 +400,6 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
   return <div ref={box} className="mc-slide" style={{ '--cards': cards, '--seen': SEEN } as CSSProperties}>{children}</div>;
 }
 
-const CRAFTS = [['torch', 'Torch'], ['wall', 'Wall'], ['sword', 'Iron Sword']] as const;
-
 function Crafts({ side }: { side: Side }) {
   return (
     <div className="mc-crafts" role="group" aria-label="Craft">
@@ -366,51 +414,60 @@ function Crafts({ side }: { side: Side }) {
 }
 const lacks = (side: Side, cost?: Mats): Mats => Object.fromEntries(STUFFS.map((s) => [s, Math.max(0, (cost?.[s] ?? 0) - (side.materials[s] ?? 0))]));
 
+/** The stone and its number are a sign of their own, whatever card lies on top. Pressed, all of them are laid out. */
+function Graveyard({ who, lie }: { who: Who; lie: number }) {
+  const label = `${who === 'you' ? 'Your' : 'Their'} graveyard`;
+  return (
+    <Pile of={`${who}.graveyard`} label={label} className="mc-grave">
+      <Sign of="grave" /><i className="mc-stone" data-own-touch="" role="img" aria-label={`${label}: ${lie}`} data-say={`Cards that were used, destroyed or discarded.${lie ? ' Press it to look through them.' : ''}`} />
+    </Pile>
+  );
+}
+
 function Foe({ board }: { board: McBoard }) {
   const { card } = usePlay<McBoard>();
   const { foe } = board;
   return (
     <div className="mc-foe">
-      <span className="mc-count" data-their-hand="" title={`${foe.hand_size} cards in their hand, ${foe.library} in their deck`}><Sign of="cards" /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
+      <span className="mc-count" data-their-hand="" data-say={`${foe.library} left in their deck.`}><Sign of="cards" /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
       {foe.hand.map((id) => known(card(id)) && <Thing key={id} id={id} className="mc-worn"><Picture of={card(id)!.name} /></Thing>)}
       <Purse who="foe" />
-      <Pile of="foe.graveyard" label="What they have lost" className="mc-grave"><Sign of="grave" /></Pile>
+      <Graveyard who="foe" lie={foe.graveyard.length} />
     </div>
   );
 }
 
+const turns = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
+
+/** What comes next and in how many turns, and how long the fog still lies: a sign and its number each. */
 function Clock({ board, places }: { board: McBoard; places: Places }) {
-  const { clock } = board;
-  const n = clock.turns_until_next;
-  const next = clock.now === 'day' ? 'Night' : 'Day';
-  const light = clock.fog ? `Fog: nothing is lit, not by the sun and not by a torch, until ${clock.fog_lifts_in === 1 ? 'this' : 'the next'} turn ends`
-    : clock.now === 'day' ? 'By day the forest, the hills and both bases are lit' : 'By night only torches, and what else glows, give light';
+  const { clock } = board, n = clock.turns_until_next, day = clock.now === 'day';
   const sun = places.sun(Math.max(0, 4 - n));
   return (
-    <div className="mc-clock" style={{ left: sun.x, top: sun.y + sun.r }} data-soon={n === 1 ? '' : undefined} title={`${light}. ${next} comes in ${n} ${n === 1 ? 'turn' : 'turns'}, both players' turns counted.`}>
-      <Sign of={clock.now === 'day' ? 'moon' : 'sun'} />
-      <span className="mc-clock-word">{n === 1 ? `${next} next` : `${next} in ${n}`}</span>
-      {clock.fog && <span className="mc-fog">Fog: all is dark</span>}
+    <div className="mc-hour" style={{ left: sun.x, top: sun.y + sun.r }}>
+      <span
+        className="mc-clock" data-soon={n === 1 ? '' : undefined} role="img" aria-label={`${day ? 'Night' : 'Day'} in ${turns(n)}`}
+        data-say={`Your turns and theirs count. ${day ? 'By day all is lit but the cave.' : `By night only torches, and what else glows, give light.${clock.blood_moon ? ' Under a Blood Moon monsters act in the turn they come.' : ''}`}`}
+      ><Sign of={day ? 'moon' : 'sun'} />{n}</span>
+      {clock.fog && (
+        <span className="mc-clock mc-fog" role="img" aria-label={`Fog, for ${turns(clock.fog_lifts_in)}`} data-say="Your turns and theirs count. Until it lifts all is dark, whatever sun or torch there is.">
+          <Sign of="fog" />{clock.fog_lifts_in}
+        </span>
+      )}
     </div>
   );
 }
 
 // ── what is in the hand over the board ────────────────────────────────────────────────────────────────────────────
 
-/** What the move would come to, in the server's own words: "Wall 4 → 0", "Glissa, the Traitor 3 → 0". */
-function comesTo(label: string): string[] {
-  const inside = /\(([^()]*)\)$/.exec(label)?.[1];
-  return inside ? inside.split('; ') : [];
-}
-
 /** What a dig brings, out of "Mine the forest: 3 wood". */
 const digs = (label: string): Mats => Object.fromEntries([...label.matchAll(/(\d+) (\w+)/g)].flatMap(([, n, what]) => (STUFFS as readonly string[]).includes(what) ? [[what, Number(n)]] : []));
 
-/** What letting go here does, beside the place it is about. */
+/** What a dig here brings, beside the ground it is about. What a blow comes to stands on whom it meets, and is not told in words. */
 function Says() {
   const { sent, aim, aimed, hold, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
-  const says: ReactNode[] = !aimed || sent ? [] : /mine|work/.test(aimed.kind) ? [<>+<Bits of={digs(aimed.label)} /></>] : /^torch/.test(aimed.placement ?? '') ? ['The torch goes out'] : comesTo(aimed.label);
+  const gives = aimed && !sent && /mine|work/.test(aimed.kind) ? digs(aimed.label) : null;
   useLayoutEffect(() => {
     const box = own.current;
     const at = aim && el(aim)?.getBoundingClientRect();
@@ -427,12 +484,13 @@ function Says() {
     box.style.left = `${Math.max(6, Math.min(home.width - w - 6, x - w / 2))}px`;
     box.style.top = `${under ? at.bottom - home.top + Math.min(34, room) : Math.max(44, at.top - home.top - box.offsetHeight - 34)}px`;
   });
-  return says.length ? <div ref={own} className="mc-says" key={aimed?.id}>{says.map((s, i) => <span key={i}>{s}</span>)}</div> : null;
+  return gives && <div ref={own} className="mc-says" key={aimed!.id}><span>+<Bits of={gives} /></span></div>;
 }
 
 /** The marks on the ground for what is held, and under who may still act. */
 function useMarks(board: McBoard, places: Places): Mark[] {
-  const { hold, by, asked, sent, aim, aimed, standing, table } = usePlay<McBoard>();
+  const { hold, by, asked, sent, aim, aimed, standing, table, preview } = usePlay<McBoard>();
+  const open = !!preview && isBoard(preview.board) && preview.board.you.open === true;
   const spots = sent ? '' : [...asked.spots.keys()].join(), over = !!table.over && !table.lookingBack;
   const free = !hold && table.yours ? [board.you.id, ...LANES.flatMap((n) => board.lanes[n].you.mobs), ...SQUARES.flatMap((q) => board.foe.base[q].piece ?? [])].filter((id) => standing(id) === 'use').join() : '';
   return useMemo(() => {
@@ -460,8 +518,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
     }
     // a player out in a lane that nobody of theirs guards can be struck there, past every wall
     if (!hold && !over) for (const who of SIDES) {
-      const lane = board.lanes.find((l) => l.name === board[who].stands);
-      const at = lane && !lane[who].mobs.some((k) => board.cards[k]?.guards) && where(board[who].id);
+      const at = board[who].open && where(board[who].id);
       if (at) corners(at, places.phone ? 0.42 : 0.5, places.phone ? 0.42 : 0.44, RED, 0.9);
     }
     if (!hold && board.asked?.seat !== 'you') return out;
@@ -492,12 +549,12 @@ function useMarks(board: McBoard, places: Places): Mark[] {
         for (let x = L.spot(n, 0.42)[0]; x < to[0] - 0.55; x += 0.42) out.push({ kind: 3, at: [x, y, z], ux: [0.2, 0, 0], uy: [0, 0, -0.2], col: RED, a: 1 });
       }
     }
-    // where nobody of yours stands guard, those who can reach you there
-    if (hold?.source === board.you.id && aim && aimed) {
+    // where nobody of yours will stand guard, those who can reach you there
+    if (hold?.source === board.you.id && aim && aimed && open) {
       const id = aim.startsWith('thing:') ? aim.slice(6) : null;
       const n = id ? LANES.findIndex((k) => board.lanes[k].foe.mobs.includes(id) || (id === board.foe.id && board.lanes[k].name === board.foe.stands)) : /^place:(ground|base|torch)/.test(aim) ? Number(aim.slice(-1)) : -1;
       const lane = n < 0 ? null : board.lanes[n];
-      const raiders = lane && !lane.you.mobs.some((k) => board.cards[k]?.guards) ? rowOf(board, places, 'foe', n).mobs : [];
+      const raiders = lane ? rowOf(board, places, 'foe', n).mobs : [];
       if (raiders.length) {
         const [mx, my] = places.out('you', n, aimed.kind === 'mine', board.lanes[n].you.mobs.length);
         const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.3)[2];
@@ -508,7 +565,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
     }
     return out;
     // `spots` and `free` stand for the question and the standings they were read from
-  }, [board, places, hold, by, spots, free, aim, aimed, over]);
+  }, [board, places, hold, by, spots, free, aim, aimed, over, open]);
 }
 
 /** What the question on the table wants touched. */
@@ -598,8 +655,8 @@ function useHappenings(stage: Stage | null, places: Places, own: RefObject<HTMLD
     const side = dug.board[who];
     const lane = dug.board.lanes.findIndex((l) => l.name === (mob ? dug.board.cards[mob]?.lane : side.stands));
     if (lane < 0) return;
-    const gives = dug.board.lanes[lane][who].gives;
-    const stuffs = STUFFS.flatMap((s) => Array.from({ length: gives[s] ?? 0 }, () => s));
+    const gains = dug.beats.filter((b) => b.is === 'gain').map((b) => (b.mats ?? {}) as Mats);
+    const stuffs = STUFFS.flatMap((s) => Array.from({ length: gains.reduce((n, got) => n + (got[s] ?? 0), 0) }, () => s));
     const home = own.current!.getBoundingClientRect();
     const niche = (stuff: string) => own.current!.querySelector<HTMLElement>(`.mc-purse[data-who=${who}] .mc-niche[data-of=${stuff}]`);
     stage.dig(mob ?? side.id, places.node(who, lane), stuffs, (stuff) => {
@@ -850,9 +907,8 @@ export function World({ board }: BoardProps<McBoard>) {
   else if (table.beat?.last && !last.current) last.current = view.actors.find((a) => a.id === board[fallen].id)!.at;
   const near = last.current && places.cam.project(last.current);
   const question = wanted(board);
-  const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${places.h - places.foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.phone))} style={places.painted} alt="" draggable={false} />
@@ -876,8 +932,8 @@ export function World({ board }: BoardProps<McBoard>) {
         <div className="mc-right">
           <Controls />
           <span className="mc-piles">
-            <Pile of="you.library" label="Your deck"><Sign of="cards" /></Pile>
-            <Pile of="you.graveyard" label="What you have lost" className="mc-grave"><Sign of="grave" /></Pile>
+            <Pile of="you.library" label="Your deck"><Sign of="deck" /></Pile>
+            <Graveyard who="you" lie={board.you.graveyard.length} />
           </span>
         </div>
       </div>

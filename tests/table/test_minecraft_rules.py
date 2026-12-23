@@ -344,12 +344,29 @@ def test_the_keywords_do_what_they_say():
     turn_to(w, night=False)
     assert burnt.id not in w.pieces and safe.id in w.pieces
 
+    # Tired, Frozen, Graveyard
+    w = world("Strip Mine")
+    golem, held = stand(w, ME, "Snow Golem", "lane0"), stand(w, FOE, "Ravager", "lane0")
+    held.hp = held.top = 9
+    C.apply(w, ("strike", golem.id, held.id))
+    assert golem.tired and held.tired and not steps(w, golem) and not aims(w, golem)
+    C.apply(w, END)
+    assert held.tired and not aims(w, held)  # through its own next turn
+    C.apply(w, END)
+    assert held.tired and not golem.tired
+    C.apply(w, END)
+    assert not held.tired
+    turn_to(w, night=C.night(w), seat=ME)
+    C.apply(w, ("play", "h0", None))
+    C.destroy(w, golem)
+    assert w.seats[ME].grave == ["h0", golem.id]
+
 
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     root = Path(__file__).parents[2] / "frontend"
     words = json.loads(client_source("games/minecraft/words.json"))
-    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN, "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
+    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": {**SPOKEN, **{term: says for term, says, _ in wiki.WORDS}}, "mined": wiki.mined(), "decks": {name: list(dict.fromkeys(cards)) for name, cards in DECKS.items()}}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert (root / "public" / art.lstrip("/")).is_file(), art

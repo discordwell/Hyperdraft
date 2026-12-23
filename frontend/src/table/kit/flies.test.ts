@@ -44,3 +44,23 @@ it('only hits of one step that nobody could tell apart count up as one', () => {
   hits(-1, 0, 2);
   expect(pushed.map((p) => p.words)).toEqual(['−3', '−1']);
 });
+
+/** "-3" off the foe's flag stood across "Combat damage: they take 3" on a phone (critic-6b, Magic, 2026-12-23). */
+it('rises only as far as there is room under what is written at the top', () => {
+  const strip = document.createElement('div');
+  strip.className = 't-strip';
+  strip.getBoundingClientRect = () => new DOMRect(0, 0, 390, 44);
+  document.body.append(strip);
+  const size = (top: number) => ({ offsetTop: { configurable: true, get: () => top }, offsetHeight: { configurable: true, get: () => 34 } });
+  const rises = (top: number) => {
+    Object.defineProperties(HTMLElement.prototype, size(top));
+    return parseFloat(hits(-3, 0, top)!.style.getPropertyValue('--rises') || '54');
+  };
+  try {
+    expect(85 - 17 - rises(85)).toBeGreaterThanOrEqual(44);
+    expect(rises(50)).toBe(0);
+    expect(rises(300)).toBe(54);
+  } finally {
+    for (const own of ['offsetTop', 'offsetHeight']) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[own];
+  }
+});

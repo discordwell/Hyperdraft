@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import re
 import time
 from typing import Any, Optional
 
@@ -64,10 +65,12 @@ class Minecraft(TableGame):
         w, me = game.world, SEATS.index(seat)
         cards: dict[str, Any] = {}
 
-        def face(cid: str) -> str:
-            """A card in a hand, a grave or worn."""
-            spec = w.card(cid)
-            cards[cid] = {"name": spec.name, "kind": spec.kind, "cost": _named(spec.cost), **_numbers(spec), **_words(spec)}
+        def face(cid: str, spec: Optional[C.Card] = None, owner: Optional[int] = None, **more: Any) -> str:
+            """A card in a hand, a grave, worn or to be crafted. With its ``owner`` a weapon says what it deals in their hands."""
+            spec = spec or w.card(cid)
+            cards[cid] = told = {"name": spec.name, "kind": spec.kind, "cost": _named(spec.cost), **_numbers(spec), **_words(spec), **more}
+            if owner is not None and spec.slot == C.WEAPON:
+                told |= {k: re.sub(r"(?<=Your strike deals )\d+", str(C.dealt(w, owner, spec)), told[k]) for k in ("says", "text")}
             return cid
 
         def piece(p: C.Piece) -> str:
@@ -77,7 +80,7 @@ class Minecraft(TableGame):
                     "lit": lit, **_words(spec)}
             if spec.mob:
                 told |= {"attack": C.power(w, p), "printed_attack": spec.atk, "tired": p.tired, "came_this_turn": p.fresh, "stepped": p.moved,
-                         "frozen": p.frozen, "guards": p.lane is not None and not p.tired, "hidden": C.hidden(w, p),
+                         "frozen": p.frozen, "guards": p.lane is not None and not p.tired and not C.hidden(w, p), "hidden": C.hidden(w, p),
                          "inside": p.inside, "mines": _named(spec.work) if "worker" in spec.keys else None,
                          "lane": C.LANES[p.lane] if p.lane is not None else None}
             if p.sq is not None:
@@ -87,26 +90,27 @@ class Minecraft(TableGame):
 
         def side(i: int) -> dict[str, Any]:
             s, own = w.seats[i], i == me
-            rest = C.bed(w, i)
+            rest, awake = C.bed(w, i), C.sleepless(w, i)
             hand = [face(c) for c in s.hand if own or c in s.shown]
             told = {"id": SEATS[i], "health": max(0, s.hp), "max_health": C.HEALTH, "oil": s.oil, "oil_limit": C.OIL,
                     "materials": dict(zip(C.MATERIALS, s.mats)), "hand": hand, "hand_size": len(s.hand), "library": len(s.library),
-                    "graveyard": [face(c) for c in s.grave], "gear": {slot: face(c) if c else None for slot, c in zip(C.SLOTS, s.gear)},
+                    "graveyard": [face(c) for c in s.grave],
+                    "gear": {slot: face(c, owner=i) if c else None for slot, c in zip(C.SLOTS, s.gear)},
                     "strike": C.fist(w, i), "armor": C.armor(w, i), "acted": s.acted,
                     "stands": "home" if s.out is None else C.LANES[s.out], "bed": rest.id if rest else None,
+                    "kept_awake_by": awake.id if awake else None,  # while it stands there the Bed wakes nobody
+                    "open": s.out is not None and "you" in C.lane_targets(w, 1 - i, s.out),  # out there, and guarded by nobody
                     "base": [{"piece": piece(w.pieces[p]) if p else None, "lit": C.square_lit(w, i, q)} for q, p in enumerate(w.grid[i])]}
             if own:
                 told["crafts"] = {name: _named(C.recipe_cost(w, i, name)) for name in C.RECIPES}
                 for name, made in C.MADE.items():  # what is crafted has a face like any card
-                    spec = C.card(made)
-                    cards[name] = {"name": made, "kind": spec.kind, "cost": told["crafts"][name], **_numbers(spec), **_words(spec)}
+                    face(name, C.card(made), i, cost=told["crafts"][name], **({"health": C.card(made).hp + C.forged(w, i)} if name == "wall" else {}))
             return told
 
         def ground(i: int, lane: int) -> dict[str, Any]:
             s = w.seats[i]
-            depth = s.depth[lane]
-            return {"depth": depth, "gives": _named(C.yields(w, i, lane)),
-                    "gives_deeper": _named(C.GROUND[lane, depth + 1]) if depth < C.DEEPEST else None,
+            depth, (now, then) = s.depth[lane], C.digs(w, i, lane)
+            return {"depth": depth, "gives": _named(now), "gives_deeper": _named(then) if depth < C.DEEPEST else None,
                     "mined": s.mined[lane], "mobs": [piece(m) for m in C.mobs(w, i, lane)]}
 
         dark, first = C.night(w), w.turn
@@ -227,9 +231,10 @@ def _told(board: dict[str, Any]) -> str:
     for who, word in (("you", "You"), ("foe", "They")):
         s = board[who]
         gear = [one(g) for g in s["gear"].values() if g]
-        out.append(f"{word}: {val(s['health'])} health, {'a Bed to wake in' if s['bed'] else 'no Bed'}, oil {val(s['oil'])} of {s['oil_limit']},"
+        out.append(f"{word}: {val(s['health'])} health,"
+                   f" {'no Bed' if not s['bed'] else 'a Bed, which wakes nobody now' if s['kept_awake_by'] else 'a Bed to wake in'}, oil {val(s['oil'])} of {s['oil_limit']},"
                    f" own strike {val(s['strike'])}, armor {val(s['armor'])}{', ' + '; '.join(gear) if gear else ''}."
-                   f" {'Has acted' if s['acted'] is True else 'May act'}, stands {'at ' if s['stands'] == 'home' else 'in the '}{val(s['stands'])}."
+                   f" {'Has acted' if s['acted'] is True else 'May act'}, stands {'at ' if s['stands'] == 'home' else 'in the '}{val(s['stands'])}{', guarded by nobody' if s['open'] is True else ''}."
                    f" Materials: {_mats(s['materials'])}. Deck {val(s['library'])}.")
         held = [q["piece"] for q in s["base"] if q["piece"]]
         out.append(f" base: {'; '.join(one(p, True) for p in held) or 'empty'}")

@@ -478,6 +478,15 @@ def why_not_grow(st: State, b: Being, form: Card) -> str:
     return "" if fits(b.lights, form.needs) else "It does not hold these lights"
 
 
+def grown(st: State, side: int, b: Being, form: Card) -> tuple[State, Being]:
+    """This creature as it would stand there had it just become ``form``, holding what lights it lacks for that now; and the position then, a copy."""
+    then = st.copy()
+    x = next(y for y in then.sides[side].beings() if y.id == b.id)
+    x.lights += tuple(LIGHTS[0] if light == ANY else light for light in lacking(x.lights, form.needs))
+    _grow(then, side, x, form)
+    return then, x
+
+
 # ── Whose move, and which ────────────────────────────────────────────────────
 def to_move(st: State) -> Optional[tuple[int, str]]:
     """The side whose decision is pending and its kind: open, promote, take or main. None once it is over."""

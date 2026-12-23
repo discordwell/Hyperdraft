@@ -9,6 +9,8 @@ import { Story } from './Story';
 import { Curtained } from './Suspects';
 import { beat, goesOn, lands, leaves } from './sent';
 import { TERMS, aboutCard, cause, tell } from './words';
+import { Uses, usesOf } from './Uses';
+import { withSigns } from './manual';
 import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
@@ -47,9 +49,11 @@ export default defineGame<Scp>({
   Picture: DoorPicture,
   DeckFace: DeckPicture,
   terms: TERMS,
-  says: (card, where) => (where === 'hand' ? ['name'] : where === 'table' && card.hidden && card.laid ? ['line', 'text'] : []), // at a desk the curtain itself says what it could be
+  says: (_card, where) => (where === 'hand' ? ['name'] : []),
   plain: ['heat', 'lie', 'burn', 'burns', 'laid', 'locked up', 'lock it up', 'closed', 'wrecked', 'office'], // what the two pages are about, and what the house shows
   about: aboutCard,
+  signs: withSigns,
+  uses: (card) => usesOf(card).length > 0 && <Uses of={card} />,
   calmDeck: true,
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay monsters in the cells, and lies. A monster that is hot enough and has stayed a night is locked up. The thieves break in to steal it first. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },

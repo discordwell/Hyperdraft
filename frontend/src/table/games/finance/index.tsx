@@ -1,4 +1,5 @@
 /** Finance: a parade on Wall Street. Every Trader is a balloon; its Debt is the air in it, and the Rate is the weather. */
+import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { FinanceTable } from './Board';
 import { beat } from './beat';
@@ -8,8 +9,9 @@ import { Face } from './Face';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
 import { Slip } from './signs';
+import { withSigns } from './Told';
 import type { Beat } from '../../types';
-import type { Card, FinanceBoard } from './types';
+import { num, type Card, type FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
 import lesson from './lesson.json';
 import './finance.css';
@@ -18,6 +20,9 @@ import './lesson.css';
 
 /** The words of its text that a stranger may not know: Attack, Health and Cash are drawn on every card. */
 const termsIn = (card: Card) => ['Rate', 'Credit', 'Debt', 'Capital'].filter((t) => card.text?.includes(t));
+
+/** The dashed places under a Trader. */
+const room = (card: Card) => Math.max(0, (num(card.credit) ?? 0) - (num(card.debt) ?? NaN)) || 0;
 
 const KINDS: Record<Card['kind'], string> = { trader: 'Trader', gear: 'Gear, worn by a Trader', order: 'Order', hidden: 'Order, laid face down', fixture: 'Fixture' };
 
@@ -46,15 +51,19 @@ export default defineGame<FinanceBoard>({
   says: (card, where) => (where === 'table' ? [] : card.kind === 'trader' || card.kind === 'order' ? ['name', 'line', 'text'] : ['name', 'text']),
   about: (card, _, board) => ({
     line: card.kind && card.kind !== 'trader' && !card.face_down ? KINDS[card.kind] : undefined,
-    text: card.face_down ? 'It springs by itself, in your turn, when what is written on it happens.' : card.text,
+    text: card.face_down ? 'It springs by itself, in your turn, when what is written on it happens.' : toReader(card),
     now: card.face_down ? undefined : [
       card.due_if_it_dies ? `If it dies ${card.side === 'foe' ? 'they' : 'you'} pay ${card.due_if_it_dies}.` : null,
+      room(card) ? `Can take ${room(card)} more Debt.` : null,
+      card.debt_taken_this_turn && card.side === 'you' ? `${card.debt_taken_this_turn} Debt taken this turn: you can pay it back from the next.` : null,
       card.spent && !(board.phase === 'block' && card.side === 'you') ? 'Spent: it cannot block until its side’s next turn.' : card.just_came && card.side === 'you' && !card.can_attack ? 'It came this turn and can attack from the next.' : null,
       card.bet_against ? `Bet against ${card.bet_against}.` : null,
-      ...(card.gear ?? []).map((g) => `Wears ${g.name}${g.text ? `: ${g.text}` : '.'}`),
+      card.holds_cash ? `It holds ${card.holds_cash} Cash.` : null,
+      ...(card.gear ?? []).map((g) => `Wears ${g.name}${g.text ? `: ${toReader(g)}` : '.'}`),
     ].filter(Boolean).join('\n'),
     terms: [...(card.keywords ?? []).map((k) => ({ fast: 'Fast', slips: 'Slips past', tramples: 'Tramples', insured: 'Insured' })[k] ?? ''), ...termsIn(card), ...(card.credit ? ['Debt'] : [])],
   }),
+  signs: withSigns,
   emptyDeck: 'Every draw from an empty library costs Capital: 1, then 2, then 3.',
   intro: [
     { title: 'Borrow on your Traders', text: 'Drag one onto the pump, and pull down for more. Every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
@@ -70,6 +79,7 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
+  pickWord: (move) => ({ block: 'Block', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
     const last = steps[steps.length - 1];

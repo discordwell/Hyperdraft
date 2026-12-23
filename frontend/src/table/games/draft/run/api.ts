@@ -135,7 +135,7 @@ export const unkeep = (): void => {
 /** The person's place by its name: theirs, or the AI's that sits in it. */
 export const nameAt = (run: Run, row: { seat: number; name: string }): string => (row.seat === 0 && run.guest ? run.guest.name ?? 'Your AI' : row.name);
 
-export function whereOf(run: Run): string {
+function whereOf(run: Run): string {
   if (run.phase === 'pick') return `Pack ${run.round} of ${run.rounds}, ${run.pool.length} cards taken`;
   const [won, lost] = run.record;
   if (run.phase === 'over') return `Over, ${won}–${lost}`;

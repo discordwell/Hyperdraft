@@ -143,10 +143,11 @@
 .kin-bench[data-can=spot], .kin-front[data-can=spot] { pointer-events: auto; }
 .kin-bench[data-can=spot]::after, .kin-front[data-can=spot]::after { box-shadow: none; inset: auto 4% 0; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, #fff3c0, #fff3c055 60%, transparent); opacity: .7; }
 .kin-bench[data-aimed]::after, .kin-front[data-aimed]::after { opacity: 1; box-shadow: none; background: radial-gradient(closest-side, #fffbe4, #fff0b0aa 60%, transparent); }
-.kin-bare { position: absolute; translate: -50% -82%; z-index: 2; }
+.kin-bare { position: absolute; translate: -50% -82%; z-index: 2; transition: opacity .12s; }
 .kin-bare > .kin-candle { position: relative; display: block; transform: none; }
 .kin-bare > b { position: absolute; left: 82%; bottom: 22%; padding: .06em .26em .1em; border-radius: .34em; background: #fbf1d9; color: #a92a3b; font: 400 max(calc(26 * var(--u)), 13px)/1 var(--t-display); font-variant-numeric: lining-nums; box-shadow: 0 2px 5px #221c3280; }
 .t-play[data-holding] .kin-bare { pointer-events: none; }
+.kin-bare:has(+ .kin-front[data-aimed]) { opacity: 0; } /* whoever is held over it hides it, and the candle it stands for gutters itself */
 .t-place.kin-spot { position: absolute; width: 0; height: 0; }
 .kin-spot::after { display: none; }
 .kin-spot[data-front] { z-index: 3; }
@@ -237,6 +238,9 @@
 @media (hover: hover) { .kin-hand .t-hand-card:hover:not([data-held]) { transform: translate(var(--up-x), -12%) scale(1.14); z-index: 29 !important; } }
 /* Over whoever may have it the card is small, so that what it changes there is seen; at a mouth its edge glows already. */
 .t-table[data-game=kindling] .t-held[data-aimed] .t-held-card { scale: .52; transition: scale .16s; }
+/* Who is carried is cut paper and no card: under it lies the shadow of its feet, and a ghost has none. */
+.t-held-card.kin-being > .t-held-shadow { inset: auto 10% -4%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, #2a27428c, transparent); box-shadow: none; }
+.t-held-card.kin-being .kin-foot, .t-held-card.kin-ghost > .t-held-shadow { display: none; }
 .t-table[data-game=kindling]:has(.kin-spot[data-aimed]) .t-held .kin-slip::after { content: ''; position: absolute; inset: 0; border-radius: 3px; box-shadow: 0 0 0 3px #ff9b3a inset, 0 0 34px 10px #ff7a1fcc, 0 0 30px 8px #ff8a2f99 inset; animation: kin-flicker .5s infinite; }
 
 /* ---- what lies about */
@@ -271,7 +275,6 @@
 .kin-tools .t-controls .t-button { flex: 1; align-items: flex-end; padding: 0 0 calc(4 * var(--u)); background: none; color: #2b2f4a; box-shadow: none; font: 400 calc(20 * var(--u))/1.1 var(--t-display); filter: none; }
 .kin-tools .t-undo:only-child { flex: 0 0 50%; } /* alone it stands under its spool as it does beside the other */
 .kin-tools .t-undo span { display: none; }
-.kin-tools .t-undo small { display: none; }
 .kin-tools .t-controls .t-button:hover { transform: translateY(-2px); }
 .kin-tool-pictures { position: absolute; inset: 0; display: grid; grid-template: 100% / 1fr 1fr; justify-items: center; align-items: end; padding-bottom: calc(30 * var(--u)); pointer-events: none; filter: drop-shadow(0 5px 5px #2a224055); }
 .kin-spool { height: 68%; max-height: calc(70 * var(--u)); overflow: visible; }
@@ -475,7 +478,7 @@
   .kin-wants > b { display: none; }
   .kin-wants > small { font-size: 12px; }
   /* What a number of the bench will be stands over it, for beside it is the next; and what a mark counts stands beside that mark. */
-  .kin-spot:not([data-front]) .kin-will { left: 0; right: 0; bottom: 78%; width: fit-content; margin-inline: auto; }
+  .kin-spot:not([data-front]) .kin-will { left: 0; right: 0; bottom: 84%; width: fit-content; margin-inline: auto; }
   .kin-spot:not([data-front]) .kin-state b { right: -75%; bottom: -20%; min-width: 1.25em; padding: 0 .15em; line-height: 1.2; }
 }
 
