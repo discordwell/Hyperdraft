@@ -139,13 +139,13 @@ function staysOn(ctx: TrainCtx, flatcar: number): boolean {
   return true;
 }
 
-/** Step 7. Under the ash's arm `stay` a held Cinder costs the same and is not gone: it leaves with the hand. */
+/** Step 7, but under the ash's arm `stay`, where a held Cinder goes to the discard pile with the hand. */
 function burnHand(ctx: TrainCtx): void {
   const { port, ash } = ctx;
+  if (ash.cinders === "stay") return;
   ctx.s.turn.ending = "hand";
-  const held = port.hand().filter((h) => h.cinder);
-  let burned = ash.cinders === "stay" ? held.length : 0;
-  if (ash.cinders === "burn") for (const c of held) {
+  let burned = 0;
+  for (const c of port.hand().filter((h) => h.cinder)) {
     if (port.over()) break;
     // One that hears a Cinder burn may have burned the next.
     if (!port.hand().some((h) => h.uid === c.uid)) continue;
@@ -167,7 +167,7 @@ export function highball(ctx: TrainCtx, clean = false): number {
   ctx.s.turn.highballed += 1;
   if (!clean) {
     ctx.port.emit("highball", n);
-    ctx.port.drop(cindersThrown(n, ctx.ash, holding(ctx, "fewerCinders", 0)));
+    ctx.port.drop(cindersThrown(n, holding(ctx, "fewerCinders", 0)));
   }
   return n;
 }

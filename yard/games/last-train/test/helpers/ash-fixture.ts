@@ -82,7 +82,7 @@ export const stubTrain: Mechanic = {
       for (const p of partsOf(end.payload) ?? []) {
         if (p.kind === "hb") {
           t.highballs += 1;
-          dropCinders(es, cindersThrown(p.n, ashTuning(es.game), 0));
+          dropCinders(es, cindersThrown(p.n, 0));
         } else if (p.kind === "throw") dropCinders(es, p.n);
         else for (const e of [...es.enc.enemies]) dealHit(es, { src: "scene" }, null, { unit: "enemy", uid: e.uid }, 999, false);
       }

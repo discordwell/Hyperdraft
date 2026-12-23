@@ -33,7 +33,7 @@ export const PROMISES = [
   "An activation activates a carriage at that moment; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod.",
   "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
   "A highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
-  "A highball's Cinders, one for every two carriages that ran in it, rounded up, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
+  "A highball's Cinders, one for every carriage that ran in it, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
   "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
   // T5 r1 finding 3: a car takes at most what it holds, so a cheap car no longer cancels a hit of any size.
   "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is destroyed, its card goes to the discard pile, and Daisy takes the rest.",

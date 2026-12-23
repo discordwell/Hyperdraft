@@ -135,10 +135,10 @@ export const PROOFS: Proofs = {
   },
   "wide-cinders": {
     says: "no",
-    shows: "Three carriages drop two Cinders in a Highball and two in Wide open, where each activates twice.",
+    shows: "Three carriages drop three Cinders in a Highball and three in Wide open, where each activates twice.",
     plays: [":hb", ":wo"].map((lever): Play => ({
       setup: town([...many("Rail", "brace", 3), ...spare(12)]),
-      script: [end("{Rail1}@1,{Rail2}@2,{Rail3}@3"), end(lever), now(ashEvents("dropped:2"))],
+      script: [end("{Rail1}@1,{Rail2}@2,{Rail3}@3"), end(lever), now(ashEvents("dropped:3"))],
     })),
   },
   "wide-empty": {

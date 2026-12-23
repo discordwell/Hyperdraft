@@ -75,7 +75,7 @@ function burnWith(game: Game, relics: readonly string[]): number {
  * many words that its picture was a strip.
  */
 export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null): string {
-  const held = `If you still hold it when your turn ends, it burns you for ${burn} and ${a.cinders === "burn" ? "is gone" : "goes to your discard pile"}.`;
+  const held = `If you still hold it when your turn ends, it ${a.cinders === "burn" ? `burns you for ${burn} and is gone` : "goes to your discard pile"}.`;
   return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Lay it for ${t.layFloor} as a dead carriage.`;
 }
 

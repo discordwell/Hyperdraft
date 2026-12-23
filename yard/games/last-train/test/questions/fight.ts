@@ -243,7 +243,7 @@ export const PROOFS: Proofs = {
   },
   "cinder-draw": {
     says: "yes",
-    shows: "Two carriages activate in a Highball. Its Cinder is in the ash pan and turn 3 draws the five cards it draws with no Highball. Where turn 3's draw shuffles, the Cinder drawn is one of its five.",
+    shows: "Two carriages activate in a Highball. Its two Cinders are in the ash pan and turn 3 draws the five cards it draws with no Highball. Where turn 3's draw shuffles, a Cinder drawn is one of its five.",
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(13)]),
@@ -251,7 +251,7 @@ export const PROOFS: Proofs = {
           end("{Head1}@1,{Head2}@2"),
           now(pile("draw", "Spare9", "Spare10", "Spare11", "Spare12", "Spare13")),
           end(":hb"),
-          now(ashEvents("dropped:1"), panIs(1), cindersAre(0), pile("draw"), hand("Spare9", "Spare10", "Spare11", "Spare12", "Spare13")),
+          now(ashEvents("dropped:2"), panIs(2), cindersAre(0), pile("draw"), hand("Spare9", "Spare10", "Spare11", "Spare12", "Spare13")),
         ],
       },
       {
@@ -259,8 +259,8 @@ export const PROOFS: Proofs = {
         script: [end("{Head1}@1,{Head2}@2"), end(), now(cindersAre(0), pile("draw"), hand("Spare9", "Spare10", "Spare11", "Spare12", "Spare13"))],
       },
       {
-        setup: { ...fightOf("a2_model", ONE, [c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(8)]), shuffles: [["Head1", "Head2", ...spare(8).map((d) => d.label)], ["#11", ...spare(8).map((d) => d.label)]] },
-        script: [end("{Head1}@1,{Head2}@2"), end(":hb"), now(ashEvents("dropped:1", "tipped:1"), panIs(0), cindersAre(1), hand("#11", "Spare1", "Spare2", "Spare3", "Spare4"))],
+        setup: { ...fightOf("a2_model", ONE, [c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(8)]), shuffles: [["Head1", "Head2", ...spare(8).map((d) => d.label)], ["#11", ...spare(8).map((d) => d.label), "#12"]] },
+        script: [end("{Head1}@1,{Head2}@2"), end(":hb"), now(ashEvents("dropped:2", "tipped:2"), panIs(0), cindersAre(1), hand("#11", "Spare1", "Spare2", "Spare3", "Spare4"))],
       },
     ],
   },
@@ -327,13 +327,13 @@ export const PROOFS: Proofs = {
   },
   "cinder-gone": {
     says: "no",
-    shows: "A Highball's Cinder is shuffled into the fight's deck. The fight won, the deck is the ten cards it was.",
+    shows: "A Highball's two Cinders are shuffled into the fight's deck. The fight won, the deck is the ten cards it was.",
     run: () => {
       const deck = [c("Head1", "headbutt"), c("Head2", "headbutt"), ...many("More", "headbutt", 3), ...spare(5)];
       let s = buildExampleState(game, fightOf("a2_model", ONE, deck));
       s = take(s, "endTurn:1@1,2@2").state;
       s = take(s, "endTurn::hb").state;
-      expect(cardsOf(s, CINDER)).toHaveLength(1);
+      expect(cardsOf(s, CINDER)).toHaveLength(2);
       const won = winFight(s).state;
       expect(won.run.lastEncounter?.result).toBe("victory");
       expect(deckCards(won.run).map((x) => x.uid)).toEqual(deck.map((_, i) => i + 1));

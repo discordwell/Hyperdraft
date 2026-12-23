@@ -44,7 +44,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EnemyView, IntentView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { ashTuning, cindersThrown } from "../mechanics/ash/tuning.ts";
+import { cindersThrown } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { rulesAt } from "../mechanics/train/rulebook.ts";
@@ -255,7 +255,7 @@ export const playsHighball = (card: string, tier: number): boolean => playedFace
 
 /** The Cinders a card's own highball drops with `ran` carriages in it, `fewer` taken off by the fittings: none from a face that says so. */
 export const handCinders = (card: string, tier: number, ran: number, fewer: number): number =>
-  playedFace(card, tier).some((a) => a.do === "highball" && a.clean !== true) ? cindersThrown(ran, ashTuning(game), fewer) : 0;
+  playedFace(card, tier).some((a) => a.do === "highball" && a.clean !== true) ? cindersThrown(ran, fewer) : 0;
 
 /**
  * What a hand card says when pointed at: how it is played (a drag onto its foe, or up onto the open ground for a card

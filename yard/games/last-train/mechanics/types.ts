@@ -554,12 +554,11 @@ export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne
 /**
  * What the ash keeps (3.6). It keeps nothing of the train's and is given only this (L62).
  * - `pan`: the Cinders in the ash pan. They are no cards until they leave it (ash/pan.ts).
- * - `owed`: Cinders to put on top of the draw pile at the next turn's start (the arm `lands: "top"`).
- * - `thrown`: every Cinder dropped this fight, wherever it landed.
+ * - `thrown`: every Cinder dropped into it this fight.
  * The Cinders in the hand burn as the turn ends, before the foes act: the train burns them (its carriages hear each) and
  * says how many (`held`), and the ash takes `burn` health for each there and then (less where a `softCinders` holds).
  */
-export type AshState = { pan: number; owed: number; thrown: number };
+export type AshState = { pan: number; thrown: number };
 
 // ---- numbers and switches (section 12.3's forks; train/tuning.ts and ash/tuning.ts hold the values) ----------------
 
@@ -610,16 +609,9 @@ export type TrainTuning = {
   readonly gives: boolean;
 };
 
-/**
- * The ash's numbers and switches. `lands`: where a thrown Cinder goes: into the ash pan; on top of the draw pile as the next
- * turn starts; into the discard pile. Under `cinders: "stay"` (fork F2's other arm) one held at the turn's end costs `burn`
- * and goes to the discard pile with the hand, to be drawn again.
- */
+/** The ash's numbers and switches. Fork F2's other arm `stay`: a Cinder in the hand at the whistle goes to the discard pile and stays for the fight, costing nothing. */
 export type AshTuning = {
   readonly burn: number;
-  /** A highball throws one Cinder for every `per` cars that ran, rounded up. */
-  readonly per: number;
-  readonly lands: "pan" | "top" | "discard";
   readonly cinders: "burn" | "stay";
 };
 
@@ -715,7 +707,7 @@ export type TrainPort = {
   readonly rattle: (foe: number, n: number) => void;
   /** A Cinder is burned, or thrown and gone: exhausted, out of the fight. */
   readonly burn: (uid: number) => void;
-  /** The Cinders in the ash pan. `drop`: n are thrown, and fall where the rule lands them. `takeCinder`: one is taken out of the pan, a card in no pile until it is burned or put in one. */
+  /** The Cinders in the ash pan. `drop`: n more fall in. `takeCinder`: one is taken out of the pan, a card in no pile until it is burned or put in one. */
   readonly pan: () => number;
   readonly drop: (n: number) => void;
   readonly takeCinder: () => number;

@@ -25,25 +25,31 @@ export const Lump = (props: { readonly x: number; readonly y: number; readonly s
   </g>
 );
 
-/** How each lump lies, so no two are the same one twice. */
+/** How each lump lies, so no two beside each other are the same one. */
 const TURNS = [0, 140, 250, 60, 190, 310] as const;
+/** The most lumps drawn at once, on a notch or in the air. A train of nine carriages, the longest, drops nine; the pan's number counts them all. */
+const MOST = 12;
 
-/** `n` lumps as a heap, `size` each, about `x` on the ground at `foot`: up to three in the lowest row, and the rest on those. */
+/** `n` lumps as a heap, `size` each, about `x` on the ground at `foot`: a low, broad pile, each row on the one under it. */
 export function Heap(props: { readonly n: number; readonly x: number; readonly foot: number; readonly size: number }) {
-  const { n, x, foot, size } = props;
+  const { x, foot } = props;
+  const n = Math.min(MOST, props.n);
+  // Three rows hold them all. Six lie three broad at their full size, and more of them lie smaller in the same room.
+  const broad = Math.ceil(n / 3) + 1;
+  const size = props.size * Math.min(1, 2.76 / (0.88 * broad + 0.12));
   const rows: number[] = [];
-  for (let left = n, row = n === 3 ? 2 : Math.min(3, n); left > 0; row = Math.max(1, row - 1)) {
-    rows.push(Math.min(row, left));
-    left -= row;
-  }
+  for (let left = n, row = broad; left > 0; left -= row, row--) rows.push(Math.min(row, left));
   const lies = rows.flatMap((row, up) => Array.from({ length: row }, (_, i) => [0.88 * (i - (row - 1) / 2), -0.42 - 0.66 * up] as const));
   return lies.map(([dx, dy], i) => <Lump key={i} x={x + dx * size} y={foot + dy * size} size={size} turn={TURNS[i % TURNS.length]!} />);
 }
 
 // ---- thrown -------------------------------------------------------------------------------------------------------------
 
-/** How long one lump is in the air, how long after it the next goes, and how long the pan gives under each, ms at Normal. */
-export const COAL_MS = { flies: 520, each: 85, gives: 130 } as const;
+/**
+ * How long one lump is in the air, how long after it the next goes, how long after the first the last one goes at most
+ * (many go closer together), and how long the pan gives under each, ms at Normal.
+ */
+export const COAL_MS = { flies: 520, each: 85, all: 425, gives: 130 } as const;
 /** The mouth of the engine's stack, as shares of the engine and tender's length and height. */
 const STACK = { x: 0.185, y: 0.02 } as const;
 /** How high a lump goes over the mouth, and how large it is on its way, px in a window 934 high. */
@@ -72,12 +78,13 @@ export function CoalThrown(props: Pick<StampDrawn, "delta" | "age">) {
   if (e == null || p == null || page == null) return null;
   const k = Math.max(0.55, Math.min(1, page.h / 934));
   const [from, to] = [{ x: e.x + STACK.x * e.w, y: e.y + STACK.y * e.h }, { x: p.x + Math.min(p.w / 2, 14 * k), y: p.y + p.h / 2 }];
-  const since = Array.from({ length: delta }, (_, i) => age - COAL_MS.each * i);
+  const lumps = Math.min(MOST, delta), each = Math.min(COAL_MS.each, COAL_MS.all / Math.max(1, lumps - 1));
+  const since = Array.from({ length: lumps }, (_, i) => age - each * i);
   const landed = since.map((t) => t - COAL_MS.flies).filter((t) => t >= 0);
   const down = landed.at(-1) ?? COAL_MS.gives;
   // The pan's count takes each as it lands; an empty pan's is not seen till the first does.
-  const has = (was ?? 0) + landed.length;
-  const says = landed.length === delta ? null : has === 0 ? "" : String(has);
+  const has = (was ?? 0) + Math.floor((delta * landed.length) / lumps);
+  const says = landed.length === lumps ? null : has === 0 ? "" : String(has);
   return (
     <>
       {says !== null && <style>{`${COUNT}{visibility:hidden;position:relative}${COUNT}::after{content:"${says}";visibility:visible;position:absolute;left:0;top:0}`}</style>}

@@ -1,5 +1,5 @@
 // The ash's examples. Owed, by id:
-// - cinders-in-pan (ash.throw, promise 10: a Highball that activates three carriages drops two Cinders into the ash pan,
+// - cinders-in-pan (ash.throw, promise 10: a Highball that activates three carriages drops three Cinders into the ash pan,
 //   and the next hand is five real cards);
 // - pan-shuffled-in (ash.pan's `shuffle`: as the discard pile is shuffled into the draw pile, the pan's Cinders go in with
 //   it, and the draw may take them);
@@ -52,11 +52,11 @@ const HIGHBALL = { act: { do: "endTurn", payload: ":hb" } } as const;
 /** What a Highball of the three Braces activates, carriage 1 first. */
 const THREE_RUN = ["B1@0:0", "B2@1:0", "B3@2:0"];
 
-// ash.throw (promise 10): turn 2's Highball activates the three carriages. Two Cinders drop into the pan, and turn 3's hand
+// ash.throw (promise 10): turn 2's Highball activates the three carriages. Three Cinders drop into the pan, and turn 3's hand
 // is the five cards left in the draw pile.
 const CINDERS_IN_PAN: ModuleExample = {
   id: "cinders-in-pan",
-  title: "A Highball that activates three carriages drops two Cinders into your ash pan, and your next hand is five cards of your own",
+  title: "A Highball that activates three carriages drops three Cinders into your ash pan, and your next hand is five cards of your own",
   teaches: [],
   setup: { ...GATE, deck: FIFTEEN, shuffles: [["B1", "B2", "B3", "H1", "H2", "B4", "B5", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10"]] },
   script: [
@@ -71,8 +71,8 @@ const CINDERS_IN_PAN: ModuleExample = {
     HIGHBALL,
     {
       expect: [
-        { check: "events", id: "ash", are: ["dropped:2"] },
-        { check: "observed", id: "ash", at: "pan", is: 2 },
+        { check: "events", id: "ash", are: ["dropped:3"] },
+        { check: "observed", id: "ash", at: "pan", is: 3 },
         { check: "observed", id: "ash", at: "held", is: 0 },
         { check: "hand", is: ["H6", "H7", "H8", "H9", "H10"] },
         { check: "pile", pile: "draw", is: [] },
@@ -82,23 +82,23 @@ const CINDERS_IN_PAN: ModuleExample = {
 };
 
 // ash.pan's shuffle: the same Highball with the draw pile spent. As turn 3's draw begins the discard pile is shuffled into
-// the draw pile, and the two Cinders go in with it: one is drawn, and one lies among the cards left.
+// the draw pile, and the three Cinders go in with it: one is drawn, and two lie among the cards left.
 const PAN_SHUFFLED_IN: ModuleExample = {
   id: "pan-shuffled-in",
   title: "When your discard pile is shuffled into your draw pile, the Cinders in your ash pan go in with it, and you may draw them",
   teaches: [],
-  setup: { ...GATE, deck: TEN, shuffles: [["B1", "B2", "B3", "H1", "H2", "B4", "B5", "H3", "H4", "H5"], ["H1", "#11", "H2", "B4", "B5", "H3", "#12", "H4", "H5"]] },
+  setup: { ...GATE, deck: TEN, shuffles: [["B1", "B2", "B3", "H1", "H2", "B4", "B5", "H3", "H4", "H5"], ["H1", "#11", "H2", "B4", "B5", "H3", "#12", "H4", "#13", "H5"]] },
   script: [
     LAY_THREE,
     { expect: [{ check: "pile", pile: "draw", is: [] }, { check: "pile", pile: "discard", is: ["H1", "H2"] }] },
     HIGHBALL,
     {
       expect: [
-        { check: "events", id: "ash", are: ["dropped:2", "tipped:2"] },
+        { check: "events", id: "ash", are: ["dropped:3", "tipped:3"] },
         { check: "observed", id: "ash", at: "pan", is: 0 },
         { check: "observed", id: "ash", at: "held", is: 1 },
         { check: "hand", is: ["H1", "#11", "H2", "B4", "B5"] },
-        { check: "pile", pile: "draw", is: ["H3", "#12", "H4", "H5"] },
+        { check: "pile", pile: "draw", is: ["H3", "#12", "H4", "#13", "H5"] },
         { check: "pile", pile: "discard", is: [] },
       ],
     },
@@ -108,7 +108,7 @@ const PAN_SHUFFLED_IN: ModuleExample = {
 /** The starter, two Clinker's Rakes, a Cinder, and Headbutts enough that no Rake's draw shuffles. */
 const RAKE_DECK: readonly DeckEntry[] = [...TEN, deal("R1", "clinkers_rake"), deal("R2", "clinkers_rake"), { label: "Ash", card: CINDER, upgraded: false }, ...["H6", "H7", "H8", "H9", "H10"].map((l) => deal(l, "headbutt"))];
 
-// ash.hand: turn 3 holds two Clinker's Rakes and a Cinder, with two in the pan. The first Rake burns the one in the hand,
+// ash.hand: turn 3 holds two Clinker's Rakes and a Cinder, with three in the pan. The first Rake burns the one in the hand,
 // the second one out of the pan.
 const PAN_AFTER_HAND: ModuleExample = {
   id: "pan-after-hand",
@@ -118,11 +118,11 @@ const PAN_AFTER_HAND: ModuleExample = {
   script: [
     LAY_THREE,
     HIGHBALL,
-    { expect: [{ check: "observed", id: "ash", at: "pan", is: 2 }, { check: "observed", id: "ash", at: "held", is: 1 }] },
+    { expect: [{ check: "observed", id: "ash", at: "pan", is: 3 }, { check: "observed", id: "ash", at: "held", is: 1 }] },
     { act: { do: "play", card: "R1", target: "Bull" } },
-    { expect: [{ check: "observed", id: "ash", at: "pan", is: 2 }, { check: "observed", id: "ash", at: "held", is: 0 }] },
+    { expect: [{ check: "observed", id: "ash", at: "pan", is: 3 }, { check: "observed", id: "ash", at: "held", is: 0 }] },
     { act: { do: "play", card: "R2", target: "Bull" } },
-    { expect: [{ check: "observed", id: "ash", at: "pan", is: 1 }] },
+    { expect: [{ check: "observed", id: "ash", at: "pan", is: 2 }] },
   ],
 };
 
@@ -166,14 +166,14 @@ const CINDERS_GONE: ModuleExample = {
   id: "cinders-gone",
   title: "Cinders are gone from your deck when the fight ends, even one that was in it as the fight began; your other cards stay",
   teaches: [],
-  setup: { ...GATE, deck: GONE_DECK, shuffles: [["S1", "S2", "S3", "H1", "B1", "S4", "H2", "H3", "B2", "B3", "H4", "H5", "Ash"], ["#14", "#15", "H1", "B1", "S4", "H2", "H3", "B2", "B3"]] },
+  setup: { ...GATE, deck: GONE_DECK, shuffles: [["S1", "S2", "S3", "H1", "B1", "S4", "H2", "H3", "B2", "B3", "H4", "H5", "Ash"], ["#14", "#15", "H1", "B1", "S4", "H2", "H3", "B2", "B3", "#16"]] },
   script: [
     { act: { do: "endTurn", payload: "{S1}@1,{S2}@2,{S3}@3" } },
     { act: { do: "play", card: "S4", target: "Bull" } },
     HIGHBALL,
     {
       expect: [
-        { check: "events", id: "ash", are: ["dropped:2", "tipped:2"] },
+        { check: "events", id: "ash", are: ["dropped:3", "tipped:3"] },
         { check: "observed", id: "ash", at: "held", is: 3 },
         { check: "enemyHp", enemy: "Bull", is: 6 },
       ],
@@ -201,7 +201,7 @@ const BRACES = [
 ] as const;
 
 // ash.apart (promise 11): three Braces, which make no Heat, on the train; turn 2 plays a Coal Shovel for 5 Heat and
-// Highballs. The two Cinders are shuffled in and drawn on turn 3, which holds both and Highballs again: two more drop, and
+// Highballs. The three Cinders are shuffled in and two are drawn on turn 3, which holds both and Highballs again: three more drop, and
 // the two held burn (4 health). Through both bills the Heat stays at the Shovel's 5, the Drag is only what the Bull lays (his 1 after the first
 // Highball, none after the second), and the three carriages stand where they were laid.
 /** Health after turn 2, whose hit the Braces stop, and after turn 3, where they give 10 Block. On turn 1 they gave 6 as they coupled. */
@@ -210,7 +210,7 @@ const ASH_APART: ModuleExample = {
   id: "ash-apart",
   title: "The ash never touches the train: Cinders that drop, come back and burn change no carriage, no Heat and no Drag",
   teaches: [],
-  setup: { ...GATE, deck: APART_DECK, shuffles: [["B1", "B2", "B3", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "H5", "H6", "H7"], ["#14", "#15", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4"]] },
+  setup: { ...GATE, deck: APART_DECK, shuffles: [["B1", "B2", "B3", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "H5", "H6", "H7"], ["#14", "#15", "H1", "H2", "Shovel", "B4", "B5", "H3", "H4", "#16"]] },
   script: [
     LAY_THREE,
     { act: { do: "play", card: "Shovel", target: null } },
@@ -218,7 +218,7 @@ const ASH_APART: ModuleExample = {
     HIGHBALL,
     {
       expect: [
-        { check: "events", id: "ash", are: ["dropped:2", "tipped:2"] },
+        { check: "events", id: "ash", are: ["dropped:3", "tipped:3"] },
         { check: "hp", is: APART_HP[0] },
         { check: "observed", id: "train", at: "heat", is: 5 },
         { check: "observed", id: "train", at: "drag", is: 1 },
@@ -229,7 +229,7 @@ const ASH_APART: ModuleExample = {
     {
       expect: [
         // The Highball's drop as its pass is done; the two held burn after it.
-        { check: "events", id: "ash", are: ["dropped:2", "burned:2/#15"] },
+        { check: "events", id: "ash", are: ["dropped:3", "burned:2/#15"] },
         { check: "hp", is: APART_HP[1] },
         { check: "observed", id: "train", at: "heat", is: 5 },
         { check: "observed", id: "train", at: "drag", is: 0 },

@@ -396,17 +396,18 @@ describe("the payload's name, read back", () => {
     expect(whistleName(`${CS}@1,${SH}@2,${HB[0]}@4`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1, Steam Hammer #12 on carriage 2 and Headbutt #1 on carriage 4");
   });
 
-  it("names what the end costs on the fight: its energy, and one Cinder for every two carriages, rounded up", () => {
+  it("names what the end costs on the fight: its energy, and one Cinder for every carriage", () => {
     const x = section9(3);
     x.f.energy = 9;
     const name = (p: string): string => whistleName(p, onScreen(x.f), (w) => whistlePrice(x.ctx, w));
     expect(name("")).toBe("End turn");
-    expect(name(":hb")).toBe("End turn and highball to activate the whole train again (1 energy, 2 Cinders)");
-    expect(name(":wo")).toBe("End turn and go Wide open to set the whole train alight and activate it again (3 energy, 2 Cinders)");
-    expect(name(`${HB[0]}@3:hb`)).toContain("(2 energy, 2 Cinders)");
-    // A Spark Arrestor takes one off.
-    x.f.fittings.add("spark_arrestor");
-    expect(name(":hb")).toContain("(1 energy, 1 Cinder)");
+    expect(name(":hb")).toBe("End turn and highball to activate the whole train again (1 energy, 3 Cinders)");
+    expect(name(":wo")).toBe("End turn and go Wide open to set the whole train alight and activate it again (3 energy, 3 Cinders)");
+    expect(name(`${HB[0]}@3:hb`)).toContain("(2 energy, 4 Cinders)");
+    // A Spark Arrestor takes one off, of two here.
+    const two = section9(2);
+    two.f.fittings.add("spark_arrestor");
+    expect(whistleName(":hb", onScreen(two.f), (w) => whistlePrice(two.ctx, w))).toContain("(1 energy, 1 Cinder)");
   });
 
   it("reads every payload of section 9's turns back from its name, and by plain names, case and spacing loose", () => {

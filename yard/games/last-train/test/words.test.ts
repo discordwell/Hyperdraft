@@ -145,7 +145,7 @@ describe("a card's words, read from its acts", () => {
     expect(cardTextAt({ game: hot, combat: null }, hot.content.cards[CINDER]!, 1)).toBe("Can't be played. If you still hold it when your turn ends, it burns you for 3 and is gone. Lay it for 2 as a dead carriage.");
     const stay = withPath(game, "tuning.mech.ash.cinders", "stay");
     expect(cardTextAt({ game: stay, combat: null }, stay.content.cards[CINDER]!, 0)).toBe(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" }));
-    expect(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" })).toMatch(/burns you for 2 and goes to your discard pile\./);
+    expect(cinderWords(TRAIN_TUNING, { ...ASH_TUNING, cinders: "stay" })).not.toMatch(/burns/);
   });
 
   it("the words follow the card's data: a number moved on a face moves in its words, and Runaway Boiler's 5 is the tuning's", () => {
@@ -238,7 +238,7 @@ describe("the rules, one an entry (LN286's three among them)", () => {
   it("the rules say the tuning's numbers and arms: carriages, the lay floor, the highball, the carriage hit, the chain, the cap's fare", () => {
     const text = (rs: ReturnType<typeof rulesAt>): string => rs.map((r) => r.text).join(" ");
     expect(text(rulesAt())).toMatch(/starts with three empty carriages.*up to eight.*never costs less than 1.*pay 1 energy.*takes up to 10 of it and is destroyed, and you take the rest.*You get 15 money instead/);
-    expect(text(rulesAt())).toMatch(/one Cinder into your ash pan for every two carriages that activated in it, rounded up.*It costs 3 energy\..*every foe takes 3 damage/);
+    expect(text(rulesAt())).toMatch(/one Cinder into your ash pan for every carriage that activated in it\..*It costs 3 energy\..*every foe takes 3 damage/);
     const other = text(rulesAt({ ...TRAIN_TUNING, startFlatcars: 4, layFloor: 2, highball: 2, carHit: "hold", hold: 10, chain: "loop", pickUpAtCap: 20, firesAtCoupling: false, backCar: "none" }));
     expect(other).toMatch(/starts with four empty carriages.*never costs less than 2.*first activate on the next pass.*pay 2 energy.*10 Hold.*You get 20 money instead/);
     expect(other).toMatch(/a Coupling Rod never sets off a Coupling Rod that one set off/);

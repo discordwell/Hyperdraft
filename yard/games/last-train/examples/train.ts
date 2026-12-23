@@ -619,7 +619,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
       shuffles: [
         ["Shovel", "Hammer", "Head1", "Brace1", "Brace2", "Crew", "Head2", "Head3", "Head4", "Brace3", "Head5", "Brace4", "Brace5"],
         ["Head1", "Head2", "Brace1", "Brace2", "Head3", "Head4", "Brace3"],
-        ["#14", "#15", "Head5", "Brace4", "Brace5", "Head1", "Head2"],
+        ["#14", "#15", "Head5", "Brace4", "Brace5", "Head1", "Head2", "#16"],
       ],
     }),
     script: [
@@ -633,7 +633,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
       play("Head3", "Gang"),
       end("{Crew}@4"),
       { expect: [{ check: "enemyHp", enemy: "Gang", is: 72 }, { check: "hp", is: 62 }, seen("heat", 5), seen("drag", 1), { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer", "Crew"] }] },
-      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and two Cinders in the ash pan. Turn 4's sixth card shuffles them in.
+      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and three Cinders in the ash pan. Turn 4's sixth card shuffles them in.
       play("Head5", "Gang"),
       play("Head1", "Gang"),
       end(":hb"),

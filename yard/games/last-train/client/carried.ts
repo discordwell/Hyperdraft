@@ -99,9 +99,9 @@ export function asKeptNow(saved: Left): { readonly state: LtState; readonly lays
     const fought = (screen.enc.mech as Record<string, unknown>)[TRAIN] as OldTrain | TrainState;
     if (fought.order === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [TRAIN]: trainNow(fought as OldTrain) as never } } };
     // 2026-12-23, the ash pan: a Cinder a card had thrown and not billed yet drops into it. Those on the draw pile lie where they were.
-    const ash = (screen.enc.mech as Record<string, unknown>)[ASH] as Omit<AshState, "pan"> & Partial<AshState>;
+    const ash = (screen.enc.mech as Record<string, unknown>)[ASH] as Pick<AshState, "thrown"> & Partial<AshState>;
     const thrown = (fought.turn as { readonly thrown?: number }).thrown ?? 0;
-    if (ash.pan === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [ASH]: { ...ash, pan: thrown, thrown: ash.thrown + thrown } as never } } };
+    if (ash.pan === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [ASH]: { pan: thrown, thrown: ash.thrown + thrown } as never } } };
   }
   // 2026-12-23: an act has no card of its own, its name being on its chart.
   const seam = page.seam.filter((p) => !p.panel.startsWith("act/"));

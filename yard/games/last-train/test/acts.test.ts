@@ -411,13 +411,13 @@ describe("the acts of a Played face", () => {
     expect(ctx.s.alight).toEqual({ 12: 2, 13: 2 });
   });
 
-  it("highballs from the hand: every carriage runs, Drag is gone, and a Cinder drops into the ash pan", () => {
+  it("highballs from the hand: every carriage runs, Drag is gone, and a Cinder for each drops into the ash pan", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "headbutt");
     ctx.s.drag = 2;
     playCard(ctx, held(f, 3, "open_her_up"), null);
-    expect([ctx.s.heat, hp(f), ctx.s.drag, ctx.s.turn.highballed, f.pan, f.energy]).toEqual([3, 73, 0, 1, 1, 3]);
+    expect([ctx.s.heat, hp(f), ctx.s.drag, ctx.s.turn.highballed, f.pan, f.energy]).toEqual([3, 73, 0, 1, 2, 3]);
   });
 
   it("highballs clean, upgraded: nothing drops into the ash pan", () => {

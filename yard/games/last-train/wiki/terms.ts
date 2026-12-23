@@ -301,13 +301,13 @@ export const terms: GameTerms = {
       name: "Highball",
       kind: "keyword",
       forms: ["[Hh]ighball(?:s|ed|ing)?", "HIGHBALL"],
-      short: `One more pass as you end your turn, for ${t.highball} energy. Drag holds no carriage back in it, and is gone after it. It drops a Cinder into your ash pan for every ${numberWord(ash.per)} carriages that activated, rounded up. A card that calls one has it at once, for the card's own cost.`,
+      short: `One more pass as you end your turn, for ${t.highball} energy. Drag holds no carriage back in it, and is gone after it. It drops a Cinder into your ash pan for every carriage that activated. A card that calls one has it at once, for the card's own cost.`,
       page: [
         `It costs ${LEVER.highball}.`,
         "It runs after the cards you laid have coupled, and before the foes act.",
         "Every carriage activates in order, Drag or no Drag, and then all your Drag is gone. A carriage a foe stands on still sits out.",
         "A carriage that has already activated this turn repeats in it.",
-        `It drops one Cinder for every ${numberWord(ash.per)} carriages that activated, rounded up: three carriages drop ${numberWord(Math.ceil(3 / ash.per))}. With ${fit("spark_arrestor")} it drops ${numberWord(fittingNumber("spark_arrestor", "fewerCinders"))} fewer.`,
+        `It drops one Cinder for every carriage that activated: three carriages drop three. With ${fit("spark_arrestor")} it drops ${numberWord(fittingNumber("spark_arrestor", "fewerCinders"))} fewer.`,
         "Drag a foe adds after the Highball, in that same turn, holds your next pass.",
         `Playing ${card("open_her_up")} is a Highball too: at once, for the card's own cost.`,
       ],
@@ -371,7 +371,7 @@ export const terms: GameTerms = {
       // 2026-12-23: the second sentence is the owner's own.
       short: `A dead card: it can't be played. If you still hold it when your turn ends, it burns you for ${ash.burn} and is gone.`,
       page: [
-        `A Highball drops one into your ash pan for every ${numberWord(ash.per)} carriages that activated in it. ${cardsWith("throw")} give you them too: the card says whether they go in your ash pan or your hand.`,
+        `A Highball drops one into your ash pan for every carriage that activated in it. ${cardsWith("throw")} give you them too: the card says whether they go in your ash pan or your hand.`,
         "Those in your ash pan come back when you shuffle. One you draw then is one of the cards of that draw.",
         `One still in your hand as your turn ends burns before the foes act, and costs you ${ash.burn} health (${fittingNumber("asbestos_gloves", "softCinders")} with ${fit("asbestos_gloves")}).`,
         `You can lay one for ${t.layFloor}. It becomes a dead carriage and doesn't burn you. If that carriage is destroyed, the Cinder goes to your discard pile and you can draw it again.`,

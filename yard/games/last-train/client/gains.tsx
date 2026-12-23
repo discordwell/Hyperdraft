@@ -49,4 +49,4 @@ function Sign(props: StampDrawn) {
 /** Cinders fall into the ash pan (coal.tsx); any other status goes to its sign. */
 const Draw = (props: StampDrawn) => (props.glyph === "cinder" ? <CoalThrown delta={props.delta} age={props.age} /> : <Sign {...props} />);
 
-export const stamps: StampLook = { stands: Math.max(GAIN_MS.lands + GAIN_MS.jumps, COAL_MS.flies + 5 * COAL_MS.each + COAL_MS.gives), Draw };
+export const stamps: StampLook = { stands: Math.max(GAIN_MS.lands + GAIN_MS.jumps, COAL_MS.flies + COAL_MS.all + COAL_MS.gives), Draw };

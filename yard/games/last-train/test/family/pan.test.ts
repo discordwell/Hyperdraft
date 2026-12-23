@@ -61,7 +61,7 @@ describe("the hand's Cinders first, then the pan's", () => {
 describe("the pan and the draw", () => {
   it("a Highball drops its Cinders into the pan, the next hand is real cards, and a shuffle brings them back", () => {
     const f = end(ride({ hand: [], cars: ["brace", "brace", "brace"], pan: 1 }), ":hb");
-    expect([f.pan, f.cinders, f.cards]).toEqual([3, 0, 5]);
+    expect([f.pan, f.cinders, f.cards]).toEqual([4, 0, 5]);
     // The draw pile is down to three: the draw takes them, and the discard pile goes in with the pan's.
     const low = edit(f.s, (es) => {
       const { piles } = es.enc;
@@ -72,7 +72,7 @@ describe("the pan and the draw", () => {
     }, f.game);
     const next = end({ ...f, s: low });
     expect(next.pan).toBe(0);
-    expect(next.cinders + inPile(next, "unseen")).toBe(3);
+    expect(next.cinders + inPile(next, "unseen")).toBe(4);
   });
 });
 

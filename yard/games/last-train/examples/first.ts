@@ -105,7 +105,7 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
             "loose:0@1/Butt",
             "run:0",
           ),
-          { check: "events", id: "ash", are: ["dropped:1", "burned:1/Ash"] },
+          { check: "events", id: "ash", are: ["dropped:2", "burned:1/Ash"] },
           hpOf("Drovers", DROVERS - 2 - 2 - T.burnUp),
         ],
       },

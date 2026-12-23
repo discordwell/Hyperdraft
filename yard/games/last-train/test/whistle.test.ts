@@ -92,7 +92,7 @@ function highballs(blow: Blow): void {
   ctx.s.drag = 2;
   blow(ctx, pull("highball"));
   expect(fired(f)).toEqual([1, 2, 3, 4]);
-  expect([f.energy, ctx.s.drag, ctx.s.turn.highballed, told(f, "highball"), f.pan]).toEqual([2, 0, 1, [4], 2]);
+  expect([f.energy, ctx.s.drag, ctx.s.turn.highballed, told(f, "highball"), f.pan]).toEqual([2, 0, 1, [4], 4]);
   expect([ctx.s.heat, hp(f), f.block]).toEqual([1, 57, 2]);
 }
 
@@ -214,7 +214,7 @@ describe("the whistle", () => {
     playCard(ctx, held(f, 4, "open_her_up"), null);
     whistle(ctx, pull("highball"));
     // Each run: the shovel, Open Her Up and the brace it fires behind it, which fires again in its turn; it throws 1.
-    expect([told(f, "highball"), drops(f), f.pan, f.energy]).toEqual([[3, 3], [1, 2, 1, 2], 6, 3]);
+    expect([told(f, "highball"), drops(f), f.pan, f.energy]).toEqual([[3, 3], [1, 3, 1, 3], 8, 3]);
   });
 
   it("Spark Arrestor: each Highball drops one Cinder fewer, never under none; a card's throw is whole", () => {
@@ -225,8 +225,8 @@ describe("the whistle", () => {
       whistle(ctx, pull("highball"));
       return f.pan;
     };
-    expect([1, 2, 3, 4].map((n) => pan(n, []))).toEqual([1, 1, 2, 2]);
-    expect([0, 1, 2, 3, 4].map((n) => pan(n, ["spark_arrestor"]))).toEqual([0, 0, 0, 1, 1]);
+    expect([1, 2, 3, 4].map((n) => pan(n, []))).toEqual([1, 2, 3, 4]);
+    expect([0, 1, 2, 3, 4].map((n) => pan(n, ["spark_arrestor"]))).toEqual([0, 0, 1, 2, 3]);
     const { f, ctx } = fight();
     f.fittings.add("spark_arrestor");
     playCard(ctx, held(f, 1, "slag_shot"), 100);
@@ -251,7 +251,7 @@ describe("Wide open sets the whole train alight and then runs it as a highball d
       ctx.s.drag = 2;
       whistle(ctx, pull("wide"));
       expect([3 - f.energy, fired(f), ctx.s.heat, hp(f), ctx.s.drag]).toEqual([cost, [1, 1, 2, 2], 6, 71, 0]);
-      expect([told(f, "wide"), told(f, "highball"), f.pan]).toEqual([[2], [2], 1]);
+      expect([told(f, "wide"), told(f, "highball"), f.pan]).toEqual([[2], [2], 2]);
       // Lit by the lever: this turn's end has counted once, and the next burns them up.
       expect(ctx.s.alight).toEqual({ 1: 1, 2: 1 });
     }
@@ -301,7 +301,7 @@ describe("the end of the turn, in order", () => {
     const steps = f.log.flatMap((e) => (e.e === "mech" && !["firing", "fire", "heat"].includes(e.ev) ? [`${e.ev} ${e.n}`] : e.e === "hit" || e.e === "drop" ? [`${e.e} ${e.n}`] : []));
     // Blowdown gives 1 energy as it couples and 1 in the highball, and throws a Cinder each time; the Mail Car draws 1.
     // 5 Heat and 6 more: 2 for the boiler.
-    expect(steps).toEqual(["couple 0", "drop 1", "drop 1", "highball 3", "drop 2", "boiler 2", "burnUp 0", "hit 3", "burned 1", "held 1", "later 1", "laterEnergy 2"]);
+    expect(steps).toEqual(["couple 0", "drop 1", "drop 1", "highball 3", "drop 3", "boiler 2", "burnUp 0", "hit 3", "burned 1", "held 1", "later 1", "laterEnergy 2"]);
     expect([f.hp, hp(f), f.burned, f.discard]).toEqual([78, 72, [4], [2]]);
   });
 
@@ -353,12 +353,12 @@ describe("the end of the turn, in order", () => {
     expect([f.hand, f.burned, f.block, told(f, "held")]).toEqual([[], [5, 6], 12, [2]]);
   });
 
-  it("under the ash's arm stay a held Cinder is billed and does not burn away", () => {
+  it("under the ash's arm stay no Cinder burns as the turn ends", () => {
     const f = fakeFight();
     const ctx = fakeCtx(f, { ash: { cinders: "stay" } });
     held(f, 5, "cinder");
     whistle(ctx, plain());
-    expect([f.hand, told(f, "held"), told(f, "burned")]).toEqual([[5], [1], []]);
+    expect([f.hand, told(f, "held")]).toEqual([[5], []]);
   });
 
   it("nothing the train gives is lost: cards and energy as the turn ends wait for the next, and count as drawn now", () => {

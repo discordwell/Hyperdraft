@@ -122,7 +122,7 @@
     {
       "id": "train.highball",
       "by": "train",
-      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It drops one Cinder into your ash pan for every two carriages that activated in it, rounded up.",
+      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It drops one Cinder into your ash pan for every carriage that activated in it.",
       "kind": "exact",
       "examples": [
         "highball-runs-all",
@@ -314,7 +314,7 @@
     {
       "id": "ash.throw",
       "by": "ash",
-      "text": "A Highball drops one Cinder into your ash pan for every 2 carriages that activated in it, rounded up.",
+      "text": "A Highball drops one Cinder into your ash pan for every carriage that activated in it.",
       "kind": "exact",
       "examples": [
         "cinders-in-pan"
@@ -469,7 +469,7 @@
     },
     {
       "n": 10,
-      "text": "A highball's Cinders, one for every two carriages that ran in it, rounded up, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
+      "text": "A highball's Cinders, one for every carriage that ran in it, drop into the ash pan, and the next hand is real cards. They go into the draw pile when the discard pile is shuffled into it. What uses Cinders takes the hand's first, then the pan's. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
       "rules": [
         "ash.throw",
         "ash.pan",

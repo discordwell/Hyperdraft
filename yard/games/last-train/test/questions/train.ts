@@ -1133,35 +1133,35 @@ export const PROOFS: Proofs = {
   },
   "highball-cinders": {
     says: "fact",
-    shows: "Three carriages activate in a Highball and it drops two Cinders. With a dead carriage for the third, or a foe on one of two, it drops one.",
+    shows: "Three carriages activate in a Highball and it drops three Cinders. With a dead carriage for one of them it drops two, and with a foe on one of two it drops one.",
     plays: [
-      { setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2,{Spare1}@3"), end(":hb"), now(ashEvents("dropped:2"))] },
-      { setup: gang([c("Head", "headbutt"), cinder("Ash"), c("Shovel", "coal_shovel"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Shovel}@3"), end(":hb"), now(ashEvents("dropped:1"))] },
+      { setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2,{Spare1}@3"), end(":hb"), now(ashEvents("dropped:3"))] },
+      { setup: gang([c("Head", "headbutt"), cinder("Ash"), c("Shovel", "coal_shovel"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Shovel}@3"), end(":hb"), now(ashEvents("dropped:2"))] },
       { setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(2, "boarder")), end(":hb"), now(ashEvents("dropped:1"))] },
     ],
   },
   "highball-idle": {
     says: "yes",
-    shows: "Steam Hammer with no Heat, Salvage Crew with no hit to hear and Dining Car do nothing in a Highball, and it drops two Cinders for the three.",
+    shows: "Steam Hammer with no Heat, Salvage Crew with no hit to hear and Dining Car do nothing in a Highball, and it drops three Cinders for the three.",
     plays: [
       {
         setup: gang([c("Hammer", "steam_hammer"), c("Crew", "salvage_crew"), c("Dining", "dining_car"), ...spares(12)]),
-        script: [end("{Hammer}@1,{Crew}@2,{Dining}@3"), end(":hb"), now(foeHp("Gang", healthOf("rail_gang")), ashEvents("dropped:2"))],
+        script: [end("{Hammer}@1,{Crew}@2,{Dining}@3"), end(":hb"), now(foeHp("Gang", healthOf("rail_gang")), ashEvents("dropped:3"))],
       },
     ],
   },
   "highball-twice": {
     says: "yes",
-    shows: "Both carriages activate in Open Her Up's Highball and again in the one called as the turn ends. Each drops a Cinder.",
+    shows: "Both carriages activate in Open Her Up's Highball and again in the one called as the turn ends. Each drops two Cinders.",
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Open", "open_her_up"), ...many("Next", "brace", 9)]),
         script: [
           end("{Head}@1,{Shovel}@2"),
           play("Open"),
-          now(events(...butts("Head", 1), ...shovels("Shovel", 2), "highball:2"), ashEvents("dropped:1"), can(":hb", true)),
+          now(events(...butts("Head", 1), ...shovels("Shovel", 2), "highball:2"), ashEvents("dropped:2"), can(":hb", true)),
           end(":hb"),
-          now(events(...butts("Head", 1), ...shovels("Shovel", 2), "highball:2", "drag:1", ...butts("Head", 1), "run:1"), ashEvents("dropped:1")),
+          now(events(...butts("Head", 1), ...shovels("Shovel", 2), "highball:2", "drag:1", ...butts("Head", 1), "run:1"), ashEvents("dropped:2")),
         ],
       },
     ],
@@ -1179,13 +1179,13 @@ export const PROOFS: Proofs = {
   },
   "highball-cost": {
     says: "fact",
-    shows: `With ${t.highball} energy left a highball can be called and with none it can't. With Bigger Whistle none is enough. Two carriages activate in one, and it drops a Cinder into the ash pan.`,
+    shows: `With ${t.highball} energy left a highball can be called and with none it can't. With Bigger Whistle none is enough. Two carriages activate in one, and it drops two Cinders into the ash pan.`,
     plays: [
       { setup: drovers(spares(10)), script: [play("Spare1"), play("Spare2"), now(energyIs(t.highball), can(":hb", true)), play("Spare3"), now(energyIs(0), can(":hb", false))] },
       { setup: drovers(spares(10), { relics: [fitting("bigger_whistle")] }), script: [play("Spare1"), play("Spare2"), play("Spare3"), now(energyIs(0), can(":hb", true))] },
       {
         setup: drovers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
-        script: [end("{Head}@1,{Shovel}@2"), now({ check: "observed", id: "ash", at: "pan", is: 0 }), end(":hb"), now(ashEvents("dropped:1"), { check: "observed", id: "ash", at: "pan", is: 1 }, { check: "pile", pile: "draw", is: Array.from({ length: 5 }, (_, i) => `Spare${i + 14}`) })],
+        script: [end("{Head}@1,{Shovel}@2"), now({ check: "observed", id: "ash", at: "pan", is: 0 }), end(":hb"), now(ashEvents("dropped:2"), { check: "observed", id: "ash", at: "pan", is: 2 }, { check: "pile", pile: "draw", is: Array.from({ length: 5 }, (_, i) => `Spare${i + 14}`) })],
       },
     ],
   },

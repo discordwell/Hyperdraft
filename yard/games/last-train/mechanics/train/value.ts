@@ -262,7 +262,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     burn: off,
     pan: () => at.pan,
     drop: (n) => {
-      if (base.ash.lands === "pan") at.pan += n;
+      at.pan += n;
     },
     takeCinder: () => {
       at.pan -= 1;
