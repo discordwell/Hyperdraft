@@ -86,6 +86,8 @@ export class InkPainter {
     // The page says she has inked once it has shown it all: until then her arms stay down.
     if (since > AFTER && (told.asleep || since > LONGEST)) this.pour = null;
     const going = this.pour !== null;
+    // While she comes down into the hunt she swims with all eight; they go up where she stays.
+    const comes = s.clock < s.arrives;
     const held = going ? null : told.held;
     const n = going ? this.pour!.n : told.takes;
     while (this.arms.length < n) this.arms.push(arm());
@@ -95,7 +97,7 @@ export class InkPainter {
     const meant = held === null || told.asleep ? -1 : freeArm(told);
     this.arms.forEach((a, i) => {
       const has = inArms[i];
-      const up = going || told.asleep ? 0 : 1;
+      const up = going || told.asleep || comes ? 0 : 1;
       a.upV += (68 * (up - a.up) - 12.5 * a.upV) * dt;
       a.up += a.upV * dt;
       if (since < DRAWN) Object.assign(a, { up: 1 - 0.82 * (since / DRAWN) ** 2, upV: 0 });
@@ -103,7 +105,7 @@ export class InkPainter {
       a.full = has !== undefined && !(going && since > DRAWN);
       a.dusk = ease(a.dusk, told.asleep && !going ? 1 : 0, 5, dt);
       a.grip = ease(a.grip, a.full || i !== meant ? 1 : 0.12, a.full ? 17 : 9, dt);
-      a.low = ease(a.low, going ? 1 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
+      a.low = comes ? 1 : ease(a.low, going ? 1 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
       a.fill = ease(a.fill, a.full ? 1 : 0, a.full ? 5.5 : 14, dt);
       if (has !== undefined) a.cols = has.as.map((c) => IN_INK[c]);
       a.lit = ease(a.lit, a.full || held === null || told.asleep ? 0 : i === meant ? 1 : 0.3, 12, dt);
@@ -134,7 +136,7 @@ export class InkPainter {
   /** How much of her is there: her arms go with her. */
   private here(s: Scene): number {
     const maren = s.actor("hero");
-    return maren === undefined || maren.gone ? 0 : clamp(1 - 1.6 * maren.dead);
+    return maren === undefined || maren.gone || s.clock < s.arrives ? 0 : clamp(1 - 1.6 * maren.dead);
   }
 
   /** Under the animals: the ink pooled round her, and her arms behind her head with what they hold up. */
