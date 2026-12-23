@@ -66,6 +66,7 @@ import { look } from "./art.tsx";
 import { Companion } from "./quits.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
+import { SignAnswers } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
 import { PayFlight, PaysHere, SpotBoard, besideBoard, boardAt, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
@@ -818,6 +819,7 @@ export function Fight(props: Props) {
       <BlowMarks layout={l} wide={box.size.w} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} foes={l.foes} />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} />
+      <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
