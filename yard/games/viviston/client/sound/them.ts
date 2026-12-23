@@ -78,7 +78,7 @@ const MELK = {
   },
   /** One more of them comes, in the middle of a fight: what it pushes before it is on her first, as a weight that grows; its wake goes against her flank, and what stands in her knocks. Whose it is, is said by its own coming, which begins under this (asked for so, 2026-12-23). */
   arrives: {
-    bus: "effects", takes: 2, ms: 1900, level: -4,
+    bus: "effects", takes: 2, ms: 1900, level: -7,
     draw: (b, take, out) => {
       const g = near(b, 0.3, out), f = 1 - take * 0.06, swell = b.gain(0, g), at = ARRIVES;
       line(swell.gain, [[0, 0], [at * 0.6, 0.3], [at, 0.9], [at + 0.25, 0.4], [1.5, 0]]);
