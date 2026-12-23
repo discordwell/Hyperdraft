@@ -70,8 +70,8 @@ function Cell(props: { readonly glyph: GlyphName; readonly n: number | string; r
   return (
     <span {...tip} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={cellLook(props.w ?? LINE_CELL.count, props.style)}>
       <Glyph name={props.glyph} size={18} />
-      <span data-value-of={typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf} style={{ fontSize: typeof props.n === "number" ? inCell(figure(props.n), 16, props.w ?? LINE_CELL.count) : "var(--fs-md)" }}>
-        <Num now={typeof props.n === "number" ? figure(props.n) : props.n} would={written(props.then)} by={BESIDE} />
+      <span style={{ fontSize: typeof props.n === "number" ? inCell(figure(props.n), 16, props.w ?? LINE_CELL.count) : "var(--fs-md)" }}>
+        <Num now={typeof props.n === "number" ? figure(props.n) : props.n} would={written(props.then)} by={BESIDE} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
       </span>
       {props.children}
     </span>
@@ -137,7 +137,7 @@ function SumThen(props: { readonly now: Sum; readonly then: Numbers["line"] }) {
   const [first, plain] = [`${say(then.points)}${then.times === 1 ? "" : say(then.times, "×")}`, then.plain === 0 ? null : say(then.plain, "+")];
   return (
     <span aria-hidden="true" data-would={`${first}${plain ?? ""}`} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, ...wouldCome() }}>
-      <span style={{ fontSize: inCell(was, 12), lineHeight: 1, color: "var(--paper)", opacity: 0.75, textDecoration: "line-through" }}>{was}</span>
+      <span style={{ fontSize: inCell(was, 12), lineHeight: 1, color: "var(--paper)", opacity: 0.75 }}>{was}</span>
       <span style={{ fontSize: inCell(first, plain === null ? 18 : 14), lineHeight: 1 }}>{first}</span>
       {plain !== null && <span style={{ fontSize: inCell(plain, 14), lineHeight: 1 }}>{plain}</span>}
     </span>

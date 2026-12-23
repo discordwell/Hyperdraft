@@ -40,7 +40,7 @@ import { game } from "../../content/index.ts";
 import { Chipper, feedOf } from "../chipper.tsx";
 import { BoardSign, NotYet } from "../board-sign.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { AIMED_LOOK, FEED_LINE, FallsMark, OWN_LAYER, OnceOff, StageTake, choiceSays, costSays, fallsWith, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
+import { AIMED_LOOK, FEED_LINE, FallsMark, OWN_LAYER, OnceOff, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
 import { PartPops, SentMark } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
@@ -135,7 +135,7 @@ function FoeIntent(props: { readonly figure: FigureId; readonly intent: Intent |
   const tip = useTip({ title: props.name, line: chips.map((c) => c.tip).join(" ") }, { focusable: false });
   return (
     <span style={{ position: "absolute", left: joined ? f.intent.x : intentX(f, chips.length), top: f.intent.y + (joined ? JOINED_DROP : 0), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-      <IntentRow figure={props.figure} intent={intent} u={PHONE.u} {...(joined ? { joined: tip } : {})} style={{ transition: "opacity var(--would-ms, 0ms)", ...(fallsWith(props.then) === true ? { opacity: 0.35 } : {}) }} />
+      <IntentRow figure={props.figure} intent={intent} u={PHONE.u} {...(joined ? { joined: tip } : {})} />
       <FallsMark ends={props.then} size={18} />
     </span>
   );
@@ -194,7 +194,7 @@ function Wheel(props: { readonly n: number | null; readonly then?: N | undefined
     <span {...tip} role="img" aria-label={props.n === null ? "Energy" : `Energy ${props.n}`} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1, width: WHEEL }}>
       <span style={{ width: WHEEL, height: WHEEL, borderRadius: "50%", boxSizing: "border-box", border: "6px solid var(--paper)", outline: "var(--stroke-base) solid var(--line)", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ink)" }}>
         <span className="display" style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--hot)", color: "var(--on-hot)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-lg)", lineHeight: 1 }}>
-          {props.n === null ? null : <Num now={String(props.n)} would={written(props.then)} by={{ to: "right", size: 0.8, gap: 15 }} ink="var(--on-hot)" attrs={{ "data-value-of": VALUE.energy }} />}
+          {props.n === null ? null : <Num now={String(props.n)} would={written(props.then)} by={{ to: "over", size: 0.7, gap: 18, ink: "var(--paper)" }} ink="var(--on-hot)" attrs={{ "data-value-of": VALUE.energy }} />}
         </span>
       </span>
       <span className="display" style={{ fontSize: PHONE.rules, lineHeight: 1 }}>

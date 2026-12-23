@@ -342,7 +342,7 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
         <span className="display" style={{ fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1 }}>
           on {props.name}
         </span>
-        <LandHarm end={e} hp={props.hp} phone={p} then={props.then} />
+        <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
         {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />

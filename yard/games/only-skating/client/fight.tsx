@@ -254,7 +254,7 @@ function Pile(props: { readonly glyph: string; readonly n: number | null; readon
 }
 
 /** What the energy was goes off the wheel's rim, to its right. */
-const OFF_THE_WHEEL: Aside = { to: "right", size: 0.7, gap: 26 };
+const OFF_THE_WHEEL: Aside = { to: "left", size: 0.7, gap: 28, ink: "var(--paper)" };
 
 /** Energy as a skate wheel seen face-on (the packet's section 4): the count on its rose hub, the word under it. */
 function Wheel(props: { readonly n: number | null; readonly then?: N | undefined }) {
@@ -380,7 +380,7 @@ export function FallsMark(props: { readonly ends: { readonly now: EndNumbers; re
   );
 }
 /** Whether the card changes that a landing on him puts him down: true where it does then, false where it does no more, null where nothing changes. */
-export const fallsWith = (ends: { readonly now: EndNumbers; readonly then: EndNumbers | null } | undefined): boolean | null => {
+const fallsWith = (ends: { readonly now: EndNumbers; readonly then: EndNumbers | null } | undefined): boolean | null => {
   if (ends === undefined) return null;
   const then = ends.then?.down === true;
   return then === (ends.now.down === true) ? null : then;
@@ -687,7 +687,7 @@ export function Fight(props: Props) {
             {/* LN503: where a card held can go, a target ring at the foe's feet beside its plate's. */}
             {aimedAt && <span data-aim-ring={DROP.foe(uid)} aria-hidden="true" style={{ position: "absolute", left: f.land.x - AIM_RING / 2, top: f.land.y + LAND_OVER_FEET - AIM_RING / 4, width: AIM_RING, height: AIM_RING / 2, borderRadius: "50%", border: "3px dashed var(--hot)", boxSizing: "border-box", pointerEvents: "none", zIndex: "var(--z-live)" }} />}
             <span style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-              <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} style={{ transition: "opacity var(--would-ms, 0ms)", ...(fallsWith(then) === true ? { opacity: 0.35 } : {}) }} />
+              <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} />
               <FallsMark ends={then} size={24} />
             </span>
             {mech !== null && <SentMark line={mech.line} foe={uid} name={name} relics={o.run.relics} at={{ x: f.plate.x, y: f.intent.y }} size={34} />}
