@@ -306,8 +306,8 @@ type Said =
   | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
-  /** It has lost its move; it has just fed; its mouth is open; it has just gained Block; it has just got up; it is going down. */
-  | "stops" | "fed" | "gapes" | "braced" | "fresh" | "fallen"
+  /** It has lost its move; it has just fed; its mouth is open; it has just gained Block; it has just got up; it is going down; how far under the water it still is on its way up. */
+  | "stops" | "fed" | "gapes" | "braced" | "fresh" | "fallen" | "under"
   /** A blow of its lands at this moment (`flareAt`). */
   | "flares"
   /** Pip's own: how worn it is by what it has lost (tells.ts `wornBy`). */

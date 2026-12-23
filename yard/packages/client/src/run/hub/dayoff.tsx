@@ -193,11 +193,11 @@ export function LookBack() {
 }
 
 /** The heal Rest gives, before it is taken: the scene, the heal, BACK and REST. */
-function RestLook() {
+function RestLook(props: { readonly frame: Frame }) {
   const d = useDayOff("rest");
   const heal = Number(d.n.slice(1));
   return (
-    <Rest heal={heal} look>
+    <Rest frame={props.frame} heal={heal} look>
       <span className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
         <LookBack />
         <ActionButton actionKey={d.key} className="btn-big" moveOn="rest">
@@ -237,7 +237,7 @@ function ScreenLook(props: { readonly off: "study" | "fence"; readonly frame: Fr
 export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Frame }) {
   return (
     <div className="dayoff-look" data-region="dayoff-look" data-look={props.off}>
-      {props.off === "rest" ? <RestLook /> : <ScreenLook off={props.off} frame={props.frame} />}
+      {props.off === "rest" ? <RestLook frame={props.frame} /> : <ScreenLook off={props.off} frame={props.frame} />}
     </div>
   );
 }

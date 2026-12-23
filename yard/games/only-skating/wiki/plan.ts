@@ -68,7 +68,7 @@ const atRests: readonly Offer[] =
 
 /** Who stands against her until a debt is paid: his health and his first hit, act by act. */
 const inActs = (of: (act: ActNo) => number): string => ACTS.map((act) => `${of(act)} in Act ${act}`).join(", ");
-const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).now.bailiff;
+const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).bailiff;
 
 const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;
@@ -102,8 +102,7 @@ export const own: OwnPlan = {
         "Until a debt is paid, its god's Bailiff comes to every fight.",
         `His health is ${inActs((a) => size(a).hp)}.`,
         `He hits for ${inActs((a) => size(a).hit)}, and twice as hard every turn. The Carver's hits harder by ${shareWords(Math.round((t.manners.cut - 1) * 10000))}, and he hits for ${moreEach(t)} for each blessing you hold as you take one.`,
-        "Land what he wants while he stands and the debt is paid. From then on he comes to every fight on your side.",
-        `Each time you land he hits too, for ${inActs((a) => t.yours.per[a - 1]!)}, for each trick of his god's kind you've landed in that fight.`,
+        "Land what he wants while he stands and the debt is paid. He's gone for good, and you keep the blessing.",
       ],
     },
     // A road meets each fight once in an act (content/map.ts `once`), so two hard fights there are never the same one.

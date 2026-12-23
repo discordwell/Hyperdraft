@@ -12,7 +12,7 @@ export const FREE_FLATCAR_LINE = {
 
 /** A free flatcar's tooltip line for the hand that plays. */
 export function freeFlatcarLine(kind: InputKind): string {
-  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card couples on when you end the turn, then activates by itself as each turn starts, from the engine back.`;
+  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card couples when you end the turn, then activates by itself as each turn starts.`;
 }
 
 /** A marked card's way back to the hand. */

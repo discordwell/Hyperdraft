@@ -37,10 +37,10 @@ export function ActionButton(props: {
   readonly attrs?: Readonly<Record<string, string>> | undefined;
 }) {
   const store = useStore();
-  // Read through the snapshot, so the button draws again when the legal actions change.
-  const legalNow = useSnap().offered;
+  // Read through the snapshot, so the button draws again when what the page offers changes.
+  const { offered } = useSnap();
   const key = props.actionKey;
-  const legal = key !== null && legalNow.some((l) => l.key === key);
+  const legal = key !== null && offered.some((l) => l.key === key);
   const name = key !== null && legal ? store.nameOf(key) : undefined;
   const said = useTip({ title: name ?? props.reason ?? "", line: "" });
   const own = props.tip === null ? undefined : (props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined));

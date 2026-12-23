@@ -24,6 +24,7 @@ import type { CourseView } from "../../mechanics/course/words.ts";
 import { besideWords } from "../course.tsx";
 import { honedLine } from "../ops/edges.tsx";
 import { nextFace } from "../peek.tsx";
+import { tierPinned } from "../skin.tsx";
 import { faceOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { cardFace, upgradesOf } from "../wiki.tsx";
@@ -67,7 +68,7 @@ function work(s: GameState, ks: readonly KindKey[]): GameState {
 function shownAndFired(s: GameState, k: KindKey): { readonly shown: number; readonly fired: number; readonly line: string; readonly words: string } {
   const c = inHand(s, k);
   const f = faceOf(c, c.uid as number, observe(game, s));
-  const shown = Number(/\{glyph:tier\}(\d+)/.exec(f.face.text)?.[1] ?? NaN);
+  const shown = tierPinned(f.face.pinned);
   // The first block nothing stands on: Keld's Mark keeps its own (2026-12-22).
   const standing = courseOf(s).built.map((b) => b.at);
   const at = [0, 1, 2, 3].find((b) => !standing.includes(b))!;
@@ -102,7 +103,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     // Its peek is the card the forge would make, one tier up from its own (the Heirloom two), with no tier of this fight's in it.
     const c = inHand(s, k);
     const up = nextFace(c, c.uid as number, observe(game, s));
-    expect(/\{glyph:tier\}(\d+)/.exec(up?.face.text ?? "")?.[1]).toBe(k === "heirloom" ? "3" : "2");
+    expect(tierPinned(up?.face.pinned)).toBe(k === "heirloom" ? 3 : 2);
   });
 
   // 2026-12-22 (LN456: no lasting mark the player cannot see): what lasts, and what counts as an edge for one Work, is drawn.

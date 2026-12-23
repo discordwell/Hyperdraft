@@ -6,6 +6,7 @@
 // Codex: no intro, no row scene, no act seam's or ending's pictures).
 
 import type { CardView } from "../../../packages/core/src/index.ts";
+import { dugBy, paysAt } from "./place-times.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { atBunk } from "./bunk.tsx";
@@ -163,9 +164,13 @@ export function givenBy(step: Pick<Committed<Shape>, "before" | "after">, night:
   return given.relics.length + given.cards.length === 0 ? null : given;
 }
 
-/** What a step at the stall paid with; null for any other step, and for one that leaves it. */
+/** What a step at the stall, or at an event's place, paid with; null for any other step, and for one that leaves it. */
 export function paidBy(step: Pick<Committed<Shape>, "before" | "after" | "action">): PaidNow | null {
   const { before, after, action: a } = step;
+  if (paysAt(before.event, after.event)) {
+    const left = before.inner.run.deck.find((c) => after.inner.run.deck.every((x) => x.uid !== c.uid));
+    return { card: left ?? null, crushed: false, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
+  }
   if (a.t !== "inner" || before.inner.screen.view !== "fence" || after.inner.screen.view !== "fence") return null;
   const crushed = removedBy(step), gave = a.action.t === "tradeCard" ? (a.action.give as unknown) : null;
   return { card: crushed ?? before.inner.run.deck.find((c) => (c.uid as unknown) === gave) ?? null, crushed: crushed !== null, gold: Math.max(0, before.inner.run.gold - after.inner.run.gold) };
@@ -222,6 +227,7 @@ export const slice: Slice<Shape> = {
     more: i.local.more ?? [],
     given: i.local.given ?? null,
     paid: i.local.paid ?? null,
+    dug: i.local.dug ?? null,
     picked: i.local.picked ?? null,
     refused: i.local.refused ?? null,
     walk: i.local.walk ?? null,
@@ -311,6 +317,7 @@ export const slice: Slice<Shape> = {
       ...handOpened(step, local),
       given: givenBy(step, night),
       paid: paidBy(step),
+      dug: dugBy(step.before.event, step.after.event),
       picked: null,
       refused: null,
       walk: walkOf(step.before, step.after),

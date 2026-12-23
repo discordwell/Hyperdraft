@@ -24,7 +24,7 @@ export function falselight(_: number, out = false): string {
     `<path d="M440 198Q444 246 486 250Q528 246 532 198M440 198H532M452 224H520M462 198L470 246M486 198V250M510 198L502 246" stroke="#1a1523" stroke-width="6" fill="none"/>`,
     p.sparks(486, 180, 110, 190, 46),
     p.solid("M596 420h64v10h-6l10 46h-9l-9 -38h-36l-9 38h-9l10 -46h-6Z", ["#4a3638", "#1c1622"], { hot, edge: [-2, 2] }));
-  p.add(p.pip(206, 470, 116));
+  p.add(p.pip(206, 472, 136, { look: [50, 20] }));
   p.add(reeds(p, 60, 780, 9, 120));
   return p.svg();
 }
@@ -50,7 +50,7 @@ export function window(_: number, out = false): string {
     `<path d="M368 304H536V476H368ZM452 304V476M368 388H536" stroke="#241c2b" stroke-width="9" fill="none"/>`, p.solid("M352 474H552L560 492H344Z", ["#54413f", "#231a28"], { hot, edge: [0, 3] }),
     `<rect x="478" y="446" width="11" height="28" rx="2" fill="#fff0cd"/>`, p.flame(483.5, 446, 24),
     `<path d="M290 640V500a30 30 0 0 1 60 0V640Z" fill="${N.deep}" stroke="${N.rim}" stroke-opacity=".25" stroke-width="2"/><circle cx="340" cy="578" r="4" fill="${FLAME.edge}"/>`);
-  p.add(pier(p, 150, 760, 652, 24, { ...hot, y: 520, r: 380 }), p.pip(690, 646, 112, { flip: true }), bollard(p, 196, 652, 62));
+  p.add(pier(p, 150, 760, 652, 24, { ...hot, y: 520, r: 380 }), p.pip(690, 650, 134, { flip: true, look: [46, 14] }), bollard(p, 196, 652, 62));
   p.add(p.foam(130, 780, 716, 0.3));
   return p.svg();
 }
@@ -77,7 +77,7 @@ export function gap(): string {
   p.add(`<path d="M-20 226H306V246H-20ZM736 236H${W + 10}V256H736Z" fill="#2b4560" stroke="${N.rim}" stroke-opacity=".5"/>`, `<rect x="${W * 0.44}" width="${W * 0.56}" height="${H}" fill="${p.lin([[0, N.deep, 0], [0.4, N.deep, 0.66], [1, N.deep, 0.92]], [1, 0])}"/>`);
   p.add(`<path d="M446 552H616Q640 680 700 812H380Q430 680 446 552Z" fill="${N.haze}" opacity=".3" filter="${p.soft(10)}"/><path d="${race}" stroke="${N.rim}" stroke-width="7" stroke-opacity=".45" fill="none" stroke-linecap="round" filter="${p.soft(2)}"/><path d="${white}" stroke="#f1fbff" stroke-width="3" stroke-opacity=".75" fill="none" stroke-linecap="round"/>`,
     p.sparks(540, 640, 300, 190, 60, "#dff3f7"), p.rock(330, 846, 210, 80), p.rock(560, 862, 260, 96), p.rock(-30, 850, 400, 170, { hot }));
-  p.add(p.pip(190, 692, 118), p.foam(300, 830, 852, 0.6));
+  p.add(p.pip(192, 696, 140, { stance: "lifts", look: [46, 8] }), p.foam(300, 830, 852, 0.6));
   return p.svg();
 }
 
@@ -100,7 +100,7 @@ export function fire(): string {
   for (const [x, turn] of [[440, -34], [600, 32], [500, -12], [548, 14]] as const) p.add(log(x, 672, 190, turn, 28));
   p.add(p.flame(462, 684, 130), p.flame(586, 684, 122), p.flame(520, 688, 218), p.flame(552, 688, 150), p.flame(492, 688, 120), p.sparks(520, 480, 200, 330, 80));
   p.add(`<g fill="${FLAME.ember}">${Array.from({ length: 24 }, () => `<circle cx="${f(p.between(420, 620))}" cy="${f(p.between(676, 696))}" r="${f(p.between(2, 6))}"/>`).join("")}</g>`);
-  p.add(p.pip(256, 688, 116), reeds(p, 60, 900, 12, 190), reeds(p, 960, 910, 8, 110));
+  p.add(p.pip(262, 692, 138, { stance: "reaches", look: [58, 2] }), reeds(p, 60, 900, 12, 190), reeds(p, 960, 910, 8, 110));
   return p.svg();
 }
 
@@ -125,7 +125,7 @@ export function cat(): string {
   p.add(`<path d="M618 360Q636 338 654 362Q636 376 618 360ZM678 362Q696 338 714 360Q696 376 678 362Z" fill="#ffe08a"/><path d="M636 346q5 12 0 25q-5 -13 0 -25ZM696 346q5 12 0 25q-5 -13 0 -25Z" fill="#10131f"/><path d="M658 384h16l-8 9Z" fill="#8a5560"/><path d="M666 393v8M666 401q-12 12 -24 4M666 401q12 12 24 4" stroke="#0a0d18" stroke-width="3" fill="none"/><path d="M640 392L582 382M640 398L580 402M692 392L752 382M692 398L754 402" stroke="${N.rim}" stroke-opacity=".5" stroke-width="1.500"/>`);
   // The feather: his colours.
   p.add(`<g transform="translate(652 410) rotate(24)"><path d="M0 0Q-60 -26 -138 6Q-80 36 0 6Z" fill="#2b8f97"/><path d="M0 2Q-60 -12 -138 6Q-80 22 0 6Z" fill="${FLAME.glow}"/><circle cx="-96" cy="4" r="9" fill="#14304a"/><circle cx="-96" cy="4" r="4" fill="${FLAME.heart}"/><path d="M4 3L-138 6" stroke="#4a2c22" stroke-width="2.500"/><path d="M-40 -13l14 12M-66 -14l16 14M-40 20l14 -14M-66 24l16 -17" stroke="#14304a" stroke-width="1.500"/></g>`);
-  p.add(bollard(p, 916, 690, 92, hot), p.pip(300, 686, 124));
+  p.add(bollard(p, 916, 690, 92, hot), p.pip(300, 690, 146, { stance: "reaches", look: [54, 24] }));
   return p.svg();
 }
 
@@ -154,6 +154,6 @@ export function net(): string {
   p.add(`<g clip-path="${p.clip(bag)}">${p.glow(520, 566, 120, 0.9)}${gold}${jellies}</g>`, `<path d="${mesh}" stroke="#2a2433" stroke-width="4" fill="none"/><path d="${mesh}" stroke="${N.rim}" stroke-opacity=".4" stroke-width="1.300" fill="none" transform="translate(-1.500 -1)"/>`, p.glow(520, 572, 90, 0.7));
   let drips = "";
   for (let i = 0; i < 12; i++) drips += `M${f(p.between(440, 600))} ${f(p.between(590, 690))}v${f(p.between(6, 22))}`;
-  p.add(`<path d="${drips}" stroke="#c9fbfa" stroke-opacity=".7" stroke-width="2.500" stroke-linecap="round"/>`, p.pip(250, 696, 116), bollard(p, 60, 700, 66));
+  p.add(`<path d="${drips}" stroke="#c9fbfa" stroke-opacity=".7" stroke-width="2.500" stroke-linecap="round"/>`, p.pip(250, 700, 138, { stance: "reaches", look: [54, 26] }), bollard(p, 60, 700, 66));
   return p.svg();
 }

@@ -1,0 +1,149 @@
+// The bosses (mechanics/line/spots-bosses.ts), one by one: what each of them does is on the page before she does it, and
+// is what then happens.
+
+import { describe, expect, it } from "vitest";
+import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
+import { step } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { fight, foe } from "../content/keys.ts";
+import type { FoeKey } from "../content/keys.ts";
+import { LORD } from "../mechanics/line/spots-bosses.ts";
+import { plantHand } from "./helpers/fixture.ts";
+import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { viewOf } from "./helpers/spots.ts";
+
+const start = (key: string, difficulty: Difficulty = "hard"): GameState => fightOf(game, fight(key), ["kickflip", "kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty });
+const foes = (s: GameState, k: FoeKey) => read(game, s).enc.enemies.filter((e) => e.enemy === foe(k));
+const one = (s: GameState, k: FoeKey) => foes(s, k)[0]!;
+/** Her Block, over what it takes to stop them closing in; and a line worth so many points, of one plain card. */
+const having = (s: GameState, block: number, points = 0): GameState =>
+  edit(game, s, (es) => {
+    es.enc.player.block = block + viewOf(s).closing.next;
+    const l = es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>;
+    if (points === 0) return;
+    const uid = es.enc.piles.hand[0]!.uid as number;
+    l.cards.push({ uid, key: "brace", tier: 0, points, plain: true, put: { spin: 0, grind: 0, hands: 0, flip: 0 } });
+    l.plainPoints = points;
+  });
+const ride = (s: GameState) => endTurn(game, s, "ride").state;
+
+describe("the Pay Wagon", () => {
+  it("lets no landing on it while a man stands before it, and a landing on the men runs on into it", () => {
+    const s = having(start("a1-boss"), 0, 100);
+    expect(foes(s, "unpaid").map((e) => e.hp)).toEqual([18, 18]);
+    expect(viewOf(s).lands.map((l) => l.foe)).toEqual(foes(s, "unpaid").map((e) => e.uid));
+    const after = endTurn(game, s, `land:${one(s, "unpaid").uid}`).state;
+    expect(one(after, "pay_wagon").hp).toBe(430 - 64);
+  });
+  it("loses a plate to each man she stops, and each man goes home paid or not: the ride says how many before she takes it", () => {
+    for (const [block, off] of [[0, 0], [2, 1], [9, 2]] as const) {
+      const s = having(start("a1-boss"), block);
+      const { trick, signs } = viewOf(s).ride;
+      expect([trick?.n ?? 0, (signs ?? []).map((x) => x.foe)]).toEqual([off * 40, foes(s, "unpaid").slice(0, off).map((e) => e.uid)]);
+      const after = ride(s);
+      expect(one(after, "pay_wagon").hp).toBe(430 - off * 40);
+      expect(foes(after, "unpaid").map((e) => e.uid).filter((u) => foes(s, "unpaid").some((e) => e.uid === u))).toEqual([]);
+    }
+  });
+  it("shuts its doors as turn 1 ends and the Block stays, less the plates; more men come each turn, before it in the row", () => {
+    let s = start("a1-boss");
+    const seen: number[][] = [];
+    for (let i = 0; i < 4; i++) {
+      s = ride(having(s, 99));
+      seen.push([foes(s, "unpaid").length, one(s, "pay_wagon").block]);
+      expect(read(game, s).enc.enemies.at(-1)!.enemy).toBe(foe("pay_wagon"));
+    }
+    expect(seen).toEqual([[3, 270], [4, 150], [5, 0], [5, 0]]);
+  });
+  it("is a plate worth more to a new player: on Regular her little Block stops a man who hits for 1", () => {
+    const s = having(start("a1-boss", "regular"), 2);
+    expect([one(s, "pay_wagon").hp, one(s, "unpaid").hp, viewOf(s).ride.trick?.n]).toEqual([280, 12, 140]);
+  });
+  it("is the end of the fight when it is down, whoever still stands; and the landing says so first", () => {
+    const s = edit(game, having(start("a1-boss"), 0, 30), (es) => void (es.enc.enemies.at(-1)!.hp = 10));
+    const last = foes(s, "unpaid").at(-1)!;
+    const says = viewOf(s).lands.find((l) => l.foe === last.uid)!;
+    expect([says.landing.endsFight, says.words.includes("goes home")]).toEqual([true, true]);
+    expect(endTurn(game, s, `land:${last.uid}`).state.run.lastEncounter?.result).toBe("victory");
+  });
+  it("can be taken apart by its own men", () => {
+    const s = edit(game, having(start("a1-boss"), 9), (es) => void (es.enc.enemies.at(-1)!.hp = 80));
+    expect(ride(s).run.lastEncounter?.result).toBe("victory");
+  });
+  it("calls a man who doesn't wait for her for each one she sent home at Pressed Men", () => {
+    const s = edit(game, start("a1-boss"), (es) => {
+      const l = es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>;
+      l.marks = { act: 1, of: { home: 2 } };
+    });
+    const after = ride(s);
+    expect([foes(after, "unpaid").length, one(after, "pay_wagon").block, lineIn(game, after).marks.of.home ?? 0]).toEqual([1, 270 - 80, 0]);
+  });
+});
+
+describe("Lord Alabaster", () => {
+  /** Hands her so many tricks already done this turn: the marks are on his floor. */
+  const marked = (s: GameState, n: number): GameState => edit(game, s, (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.n = n));
+  /** The two with the cloths gone home. */
+  const alone = (s: GameState): GameState => edit(game, s, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("lord"))));
+  const marks = (s: GameState): number => viewOf(s).spot.trick!.n;
+  const lord = (s: GameState) => one(s, "lord");
+  const FLOOR = LORD.floor;
+
+  it("stands there from the start, behind two with cloths, and every trick leaves a mark", () => {
+    const s = plantHand(game, start("a3-boss"), ["kickflip", "brace", "kickflip"]);
+    expect(read(game, s).enc.enemies.map((e) => e.enemy)).toEqual([foe("deep_attendant"), foe("deep_attendant"), foe("lord")]);
+    const [kick, brace] = [inHand(game, s, "kickflip"), inHand(game, s, "brace")];
+    const one_ = play(game, s, kick[0]!).state;
+    const plain = play(game, one_, brace[0]!).state;
+    expect([marks(s), marks(one_), marks(plain), marks(play(game, plain, kick[1]!).state)]).toEqual([0, 1, 1, 2]);
+  });
+  it("has each mark cost them both as her turn ends, less what the cloths rub out, and her Block stops none of it; the button says so first", () => {
+    const s = marked(having(start("a3-boss"), 500), 10);
+    const says = viewOf(s).ride.trick!;
+    expect([says.n, says.says]).toEqual([6, "6 marks on his floor: you lose 6 health, and he loses 480."]);
+    const after = ride(s);
+    expect([s.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([6, FLOOR[0] - 480, 6]);
+  });
+  it("counts every mark once those with the cloths are down, and says it of the landing that fells them", () => {
+    const s = marked(having(start("a3-boss"), 500, 900), 10);
+    const first = foes(s, "deep_attendant")[0]!;
+    const land = viewOf(s).lands.find((l) => l.foe === first.uid)!;
+    expect(land.landing.fells).toHaveLength(2);
+    expect(land.landing.trick!.n).toBe(10);
+    const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
+    expect(s.run.hp - after.run.hp).toBe(10);
+  });
+  it("can't be landed on till the floor has the marks it wants, and says how many more", () => {
+    const at = (n: number) => marked(having(start("a3-boss"), 500, 900), n);
+    const reached = (n: number): boolean => viewOf(at(n)).lands.some((l) => l.foe === lord(at(n)).uid);
+    expect([0, LORD.wants.hard - 1, LORD.wants.hard].map(reached)).toEqual([false, false, true]);
+    const short = step(game, at(LORD.wants.hard - 1), { t: "endTurn", payload: `land:${lord(at(0)).uid}` });
+    expect(short.ok ? "" : JSON.stringify(short.rejected)).toContain("1 more mark and you can land on him");
+  });
+  it("gets up on a new floor when he falls, however big the landing: the marks are paid for and gone, and no landing keeps him down", () => {
+    const s = marked(having(alone(start("a3-boss")), 500, 99_999), 7);
+    const land = viewOf(s).lands[0]!;
+    expect([land.landing.endsFight, land.landing.up]).toEqual([false, [lord(s).uid]]);
+    expect(land.words).toContain("7 marks on his floor: you lose 7 health. Then he has them filled in.");
+    const after = endTurn(game, s, `land:${lord(s).uid}`).state;
+    expect([s.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([7, FLOOR[1], 0]);
+  });
+  it("is down for good the third time, on her third turn at the soonest: a mark costs her more on each floor, and none as he goes", () => {
+    let s = alone(start("a3-boss"));
+    const turns: number[] = [];
+    const paid: number[] = [];
+    while (s.screen.screen === "encounter") {
+      turns.push(read(game, s).enc.turn);
+      s = marked(having(alone(s), 500, 99_999), 9);
+      const hp = s.run.hp;
+      s = endTurn(game, s, `land:${lord(s).uid}`).state;
+      paid.push(hp - s.run.hp);
+    }
+    expect([turns, paid, s.run.lastEncounter?.result]).toEqual([[1, 2, 3], [9, 18, 0], "victory"]);
+  });
+  it("can fall to the marks alone, and is off the floor while it is filled in", () => {
+    const s = marked(having(alone(start("a3-boss")), 500), 50);
+    const after = ride(edit(game, s, (es) => void (es.run.hp = 90)));
+    expect([lord(after).hp, marks(after), 90 - after.run.hp]).toEqual([FLOOR[1], 0, 50]);
+  });
+});

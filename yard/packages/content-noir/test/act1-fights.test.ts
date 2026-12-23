@@ -657,7 +657,7 @@ describe("The Pot", () => {
   });
 });
 
-describe("Day Twenty", () => {
+describe("The Man on the Flagpole", () => {
   const JABS = Array<string>(12).fill("jab");
   const swayed = (s: GameState) => (see(s).mech as unknown as { case: { now: { sway: number } } }).case.now.sway;
 
@@ -856,6 +856,13 @@ describe("Mrs. Toth's Furniture", () => {
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["marshal_odom"]);
     expect(see(s).paying!.now.says).toBe("An empty flat");
   });
+
+  it("and with the marshal down there is nobody left to mind you: the case is over", () => {
+    let s = edit(second(), (c) => { enc(c).enemies = enc(c).enemies.filter((e) => e.enemy !== "marshal_odom"); });
+    for (let i = 0; i < 2; i++) s = end(noir, s, []);
+    expect(inside(s)).toHaveLength(2);
+    expect(end(noir, s, []).run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
+  });
 });
 
 describe("the old cases, each with a line of its own (fights.md 6)", () => {
@@ -870,7 +877,7 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
   it("Down in the Wine Cellar: each rat standing as the turn ends eats 1 of the candle, and once it is gone every rat bites twice", () => {
     const left = (s: GameState) => (see(s).mech as unknown as { case: { now: { left: { n: number } } } }).case.now.left.n;
     const s = at("wine_cellar", LONG, 200);
-    expect(foes(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat", "goon"]);
+    expect(foes(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat", "Haller's friend"]);
     const two = end(noir, s, []);
     expect([left(s), left(two)]).toEqual([6, 3]);
     const bites = (x: GameState) => see(x).enemies.filter((e) => e.enemy === "sewer_rat").map((e) => e.intent?.text);
@@ -882,7 +889,7 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
 
   it("The Ashworth Study: the butler never swings, and a key keeps his hand off the bell; what Augie finds brings the driver", () => {
     const two = end(noir, at("ashworth_study", GUMSHOES), []);
-    expect(foes(end(noir, two, []))).toEqual(["butler", "the footman", "goon"]);
+    expect(foes(end(noir, two, []))).toEqual(["butler", "the gardener", "goon"]);
     expect(foes(fill(two, "search_the_study"))).toContain("the Ashworths' driver");
   });
 
@@ -1037,6 +1044,13 @@ describe("Coffee in the Jungle", () => {
     const told = end(noir, alone, []);
     expect(progressSteps(enc(told).progress).map((x) => x.filled)).toEqual([true, false]);
     expect(end(noir, told, []).run.lastEncounter?.way).toBe("cracked");
+  });
+
+  // Regression (a player, 2026-12-23): the receipt said "Closed with your fists: 1".
+  it("a cup for the last man there closes the case, and not with your fists", () => {
+    const s = edit(second(["sweet_talk"]), (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.filter((_, i) => i === STIFF); });
+    const { lastEncounter, byFists } = pour(s, "The Bindle Stiff").run;
+    expect([lastEncounter?.result, lastEncounter?.way, byFists]).toEqual(["victory", "passed", undefined]);
   });
 
   it("the new man put down, his bindle is yours", () => {

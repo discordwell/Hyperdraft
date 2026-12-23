@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { noir, noirCity, noirStory } from "@yard/content-noir";
 import { artIdOf, buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { castFigure, initAssets } from "../../src/shared/assets/resolve.ts";
-import { ALT_FIGURES, CAST, CAST_AS, PAINTED_IN, POSE_OF, WAITING_FIGURES, WEARS } from "../../src/assets/cast.ts";
+import { ALT_FIGURES, ASLEEP_IN, CAST, CAST_AS, PAINTED_IN, POSE_OF, WAITING_FIGURES, WEARS } from "../../src/assets/cast.ts";
 import { PERSON_FACE_FIGURE, PERSON_HEADS } from "../../src/shared/assets/heads.ts";
 import { BODIES, PEOPLE, POSES } from "../../src/assets/arrived.gen.ts";
 import { figureIn } from "../../src/shared/assets/figure-in.ts";
@@ -39,8 +39,11 @@ const UNDRAWN: Readonly<Record<string, string>> = {
  */
 const POSED_AT_HOME: readonly string[] = ["landlady"];
 
+/** Whoever a case stands in a painting of its own: Tuesday with no fire to stand at (figure-in.ts), and the sleepers of a fight. */
+const AS: Readonly<Record<string, string>> = { tuesday_afoot: "tuesday", ...Object.fromEntries(Object.values(ASLEEP_IN).flatMap((l) => Object.entries(l).map(([who, painting]) => [painting, who]))) };
+
 /** Whose figure a person row is: a pose's person (POSE_OF), whoever another dress of hers is (Mrs. Sabo's for supper, by `wears`), else the row's own id. */
-const ownerOf = (contentId: string): string => (POSE_OF as Readonly<Record<string, string>>)[contentId] ?? (contentId in content.people ? contentId : (WEARS[contentId] ?? contentId));
+const ownerOf = (contentId: string): string => AS[contentId] ?? (POSE_OF as Readonly<Record<string, string>>)[contentId] ?? (contentId in content.people ? contentId : (WEARS[contentId] ?? contentId));
 
 /** Every staged person in every case and beat, with the figure the stage draws them as. */
 function staged(): { readonly caseId: string; readonly who: string; readonly figure: string }[] {
@@ -56,6 +59,7 @@ function staged(): { readonly caseId: string; readonly who: string; readonly fig
 function drawnRows(): Set<string> {
   const out = new Set<string>(staged().map((s) => s.figure));
   for (const w of Object.values(WAITING_FIGURES)) out.add(`person/${w.figure}`);
+  for (const p of Object.values(ASLEEP_IN).flatMap((l) => Object.values(l))) out.add(`person/${p}`);
   JSON.stringify(noirStory, (_k, v: unknown) => {
     if (typeof v === "string" && v.startsWith("office/glass/")) out.add(`person/${v.slice("office/glass/".length)}`);
     return v;

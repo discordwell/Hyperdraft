@@ -577,7 +577,8 @@ const PICTURE_WORDS = 12;
  *      (`GLYPH_WINDOW`), and where the game asks for its words first (CardProps.wordsFirst), on down to none;
  *   3. under a `least`, the words smaller by a size at a time down to `PICTURE_WORDS`, each with such a window;
  *   4. the same sizes again, with a window under half that still shows a picture;
- *   5. the picture goes: the words at that size, with a strip of the window or none;
+ *   5. the picture goes: the words at that size, with a strip of the window or none, and where the game asks for its words
+ *      first, a size at a time down to `PICTURE_WORDS` so;
  *   6. under a `least`, the words at the smallest of `sizes`, as if it had not been asked;
  *   7. the words at each of `under`, with as much of the window as they leave.
  * Where nothing holds them (`fits` false) they are drawn at the smallest, with the most window that leaves them their
@@ -604,7 +605,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
     ...(wordsFirst ? steps.slice(half.length).map((art) => [kept, art] as const) : []),
     ...smaller.flatMap((i) => half.map((art) => [i, art] as const)),
     ...[kept, ...smaller].flatMap((i) => pictured.slice(half.length).map((art) => [i, art] as const)),
-    ...steps.slice(pictured.length).map((art) => [kept, art] as const),
+    ...(wordsFirst ? [kept, ...smaller] : [kept]).flatMap((i) => steps.slice(pictured.length).map((art) => [i, art] as const)),
     ...(kept < last ? steps.map((art) => [last, art] as const) : []),
     ...under.flatMap((_, i) => steps.map((art) => [sizes.length + i, art] as const)),
   ];

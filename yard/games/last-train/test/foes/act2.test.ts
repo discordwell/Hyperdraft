@@ -23,23 +23,23 @@ const ACT2 = FIGHT_KEYS.filter((k) => FIGHTS[k].act === 2);
 
 describe("Act 2's foes", () => {
   theFoes(ACT2_FOES, {
-    model_one: { at: "alongside", hard: ["116", "hit 10, +3"], regular: ["99", "hit 9, +3"] },
+    model_one: { at: "alongside", hard: ["130", "hit 10, +3"], regular: ["111", "hit 9, +3"] },
     rail_gang: { at: "ahead", hard: ["136", "drag 1, hit 10", "hit 15, +2"], regular: ["116", "drag 1, hit 9", "hit 14, +2"] },
-    committee_man: { at: "alongside", hard: ["62", "car:front 9, +1", "hit 10, +1"], regular: ["53", "car:front 8, +1", "hit 9, +1"] },
-    chair: { at: "alongside", hard: ["62", "hit 10, +1", "car:third 10, +1"], regular: ["53", "hit 9, +1", "car:third 9, +1"] },
-    wire_stringer: { at: "ahead", hard: ["82", "call 13, hit 8, +1", "hit 11, +2"], regular: ["70", "call 12, hit 7, +1", "hit 10, +2"] },
+    committee_man: { at: "alongside", hard: ["72", "car:front 9, +1", "hit 10, +1"], regular: ["61", "car:front 8, +1", "hit 9, +1"] },
+    chair: { at: "alongside", hard: ["72", "hit 10, +1", "car:third 10, +1"], regular: ["61", "hit 9, +1", "car:third 9, +1"] },
+    wire_stringer: { at: "ahead", hard: ["82", "call 10, hit 6, +1", "hit 8, +2"], regular: ["70", "call 9, hit 5, +1", "hit 7, +2"] },
     fence: { at: "ahead", hard: ["24", "block 4"], regular: ["20", "block 4"] },
-    repo_man: { at: "aboard", hard: ["78", "board:third, +1", "again", "car:mine 12, +1", "hit 11, +1"], regular: ["66", "board:third, +1", "again", "car:mine 11, +1", "hit 10, +1"] },
-    bailiff: { at: "alongside", hard: ["52", "hit 10, rob 8, +1", "hit 12, +1"], regular: ["44", "hit 9, rob 8, +1", "hit 11, +1"] },
-    slag_ladle: { at: "ahead", hard: ["60", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"], regular: ["51", "light:hardest, hit 6", "hit 13, +1", "light:front, hit 8"] },
-    tuba: { at: "aboard", hard: ["92", "board:rear, hit 7", "again", "hit 15, +1", "car:mine 12, +1"], regular: ["78", "board:rear, hit 6", "again", "hit 14, +1", "car:mine 11, +1"] },
-    drum: { at: "aboard", hard: ["40", "board:front", "again", "every foe +3, with no press, block 5", "hit 8"], regular: ["34", "board:front", "again", "every foe +3, with no press, block 5", "hit 7"] },
-    cold_front: { at: "alongside", hard: ["118", "halve, freeze:newest, hit 11, +1", "hit 16, +2", "block 8, hit 11, +1"], regular: ["100", "halve, freeze:newest, hit 10, +1", "hit 14, +2", "block 8, hit 10, +1"] },
-    model_two: { at: "alongside", hard: ["215", "block 10, hit 14, +2", "car:front+through 28, +1", "hit 17, +1"], regular: ["183", "block 10, hit 13, +2", "car:front+through 25, +1", "hit 15, +1"] },
-    auditor: { at: "aboard", hard: ["185", "board:third, hit 13", "again", "bill 3, +1", "block 12, hit 13, +2", "bill 5, +1"], regular: ["157", "board:third, hit 12", "again", "bill 3, +1", "block 12, hit 12, +2", "bill 5, +1"] },
-    turntable: { at: "ahead", hard: ["210", "hit 18, +1", "turn, hit 15, +1", "drag 2, hit 13, block 10"], regular: ["179", "hit 16, +1", "turn, hit 14, +1", "drag 2, hit 12, block 10"] },
-    company_town: { at: "alongside", hard: ["420", "town 13"], regular: ["357", "town 12"] },
-    town_model: { at: "ahead", hard: ["38", "hit 10, +2", "car:rear 10, +2"], regular: ["32", "hit 9, +2", "car:rear 9, +2"] },
+    repo_man: { at: "aboard", hard: ["90", "board:third, +1", "again", "car:mine 12, +1", "hit 11, +1"], regular: ["77", "board:third, +1", "again", "car:mine 11, +1", "hit 10, +1"] },
+    bailiff: { at: "alongside", hard: ["60", "hit 10, rob 8, +1", "hit 12, +1"], regular: ["51", "hit 9, rob 8, +1", "hit 11, +1"] },
+    slag_ladle: { at: "ahead", hard: ["66", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"], regular: ["56", "light:hardest, hit 6", "hit 13, +1", "light:front, hit 8"] },
+    tuba: { at: "aboard", hard: ["104", "board:rear, hit 7", "again", "hit 15, +1", "car:mine 12, +1"], regular: ["88", "board:rear, hit 6", "again", "hit 14, +1", "car:mine 11, +1"] },
+    drum: { at: "aboard", hard: ["45", "board:front", "again", "every foe +3, with no press, block 5", "hit 8"], regular: ["38", "board:front", "again", "every foe +3, with no press, block 5", "hit 7"] },
+    cold_front: { at: "alongside", hard: ["132", "halve, freeze:newest, hit 11, +1", "hit 16, +2", "block 8, hit 11, +1"], regular: ["112", "halve, freeze:newest, hit 10, +1", "hit 14, +2", "block 8, hit 10, +1"] },
+    model_two: { at: "alongside", hard: ["245", "block 10, hit 15, +2", "car:front+through 28, +1", "hit 18, +1"], regular: ["208", "block 10, hit 14, +2", "car:front+through 25, +1", "hit 16, +1"] },
+    auditor: { at: "aboard", hard: ["210", "board:third, hit 14", "again", "bill 3, +1", "block 12, hit 14, +2", "bill 5, +1"], regular: ["179", "board:third, hit 13", "again", "bill 3, +1", "block 12, hit 13, +2", "bill 5, +1"] },
+    turntable: { at: "ahead", hard: ["240", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"], regular: ["204", "hit 17, +1", "turn, hit 14, +1", "drag 2, hit 13, block 10"] },
+    company_town: { at: "alongside", hard: ["460", "town 15"], regular: ["391", "town 14"] },
+    town_model: { at: "ahead", hard: ["38", "hit 11, +2", "car:rear 11, +2"], regular: ["32", "hit 10, +2", "car:rear 10, +2"] },
   });
 
   it("starts the two on the committee on different carriages, and one Ladle on the best carriage and the other on the front one", () => {
@@ -63,7 +63,7 @@ describe("Act 2's foes", () => {
     const two = turnOn(one);
     const grit = (s: GameState): readonly (number | undefined)[] => encOf(s)!.enemies.map((e) => e.statuses.grit as number | undefined);
     expect([grit(one)[1], grit(two)[2]]).toEqual([0, 3]);
-    expect([shown(one)[0]![0], shown(two)[0]![0]]).toEqual([420 - 38, 420 - 38 - 47]);
+    expect([shown(one)[0]![0], shown(two)[0]![0]]).toEqual([460 - 38, 460 - 38 - 47]);
   });
 });
 
@@ -90,13 +90,13 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_band", 1, 1, { whole: "climbs onto 1", short: "", burning: "climbs onto 2", none: "" }],
       ["a2_cold", 0, 1, { whole: "freezes 5, 3 Heat gone, 11", short: "freezes 2, 3 Heat gone, 11", burning: "freezes 4, 3 Heat gone, 11", none: "3 Heat gone, 11" }],
       ["a2_second", 0, 2, { whole: "30 on 1, 2, 3", short: "30 on 2", burning: "30 on 2, 3, 4", none: "30" }],
-      ["a2_sums", 0, 1, { whole: "climbs onto 3, 13", short: "climbs onto 2, 13", burning: "climbs onto 4, 13", none: "13" }],
+      ["a2_sums", 0, 1, { whole: "climbs onto 3, 14", short: "climbs onto 2, 14", burning: "climbs onto 4, 14", none: "14" }],
       ["a2_sums", 0, 2, { whole: "15", short: "3", burning: "9", none: "" }],
       ["a2_sums", 0, 4, { whole: "28", short: "8", burning: "18", none: "" }],
-      ["a2_table", 0, 2, same("turns the train, 16")],
+      ["a2_table", 0, 2, same("turns the train, 17")],
       ["a2_town", 0, 1, same("builds")],
-      ["a2_town", 0, 3, { whole: "13, 13 on 5", short: "13, 13 on 2", burning: "13, 13 on 4", none: "13, 13" }],
-      ["a2_town", 1, 3, same("12")],
+      ["a2_town", 0, 3, { whole: "15, 15 on 5", short: "15, 15 on 2", burning: "15, 15 on 4", none: "15, 15" }],
+      ["a2_town", 1, 3, same("13")],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });

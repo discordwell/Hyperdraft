@@ -1,81 +1,155 @@
-// Audio's cue table (SPEC §8.5, §8.7): the sounds each event makes, typed over
-// core's event kinds, so a new kind fails to compile until it has a sound or
-// "silent". The ids name the patches tools/audio/patches.ts renders (that
-// table is mapped over SoundId, so a sound with no patch fails too).
+// Audio's cue table (SPEC §8.5, §8.7): the sounds each event makes, typed over core's event kinds, so a new kind fails to
+// compile until it has a sound or "silent". How a sound is made is patches.ts's; what the hand and the pages make, which
+// no event tells, is hand.ts's and pages.ts's; and what must fall on a picture's own moment, a symbol flying home, the
+// picture tells itself (door.ts, told.ts).
 
-import type { BlockKind, Content, GameEvent, GameEventKind } from "@yard/core";
-import type { EventOf, MarkKind } from "../shared/timeline/cue.ts";
-import { skin } from "../shared/theme/skin.ts";
+import type { BlockKind, CardId, Content, GameEvent, GameEventKind, HowDone, UnitRef } from "@yard/core";
+import type { Actor, EventOf, MarkKind } from "../shared/timeline/cue.ts";
+import type { ScreenKind } from "../shared/app/store.ts";
+import type { Blow } from "../shared/timeline/blows.ts";
+import { goesOn } from "../shared/timeline/blows.ts";
+import { CLOSED_AT, HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
+import { FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
+import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
+import type { SoundId } from "./patches.ts";
+import type { Doer } from "./sounds/blows.ts";
 
-export type SoundId =
-  | "card.draw" | "card.play" | "card.discard" | "card.gather" | "card.exhaust" | "card.pin" | "card.pair" | "card.tap" | "card.flick"
-  | "card.shuffle" | "card.slap" | "card.slide" | "card.rip" | "hit.attack" | "hit.other" | "hit.blocked" | "block.gain"
-  | "status.grit" | "status.exposed" | "status.shaken" | "status.bleed" | "heal" | "energy.gain" | "drink.pour"
-  | "ui.drawer" | "ui.lock" | "ui.thud" | "ui.stamp" | "step.foot" | "step.scurry" | "step.away" | "body.fall"
-  | "relic.tick" | "relic.set" | "paper.flick" | "paper.tear" | "paper.crumple" | "case.open" | "case.place" | "case.hunch"
-  | "case.floor" | "case.lost" | "case.stamp" | "case.typewriter" | "case.sting" | "case.closed" | "pen.scratch" | "pencil.scratch"
-  | "coins" | "run.lost" | "run.won";
+export type { SoundId };
 
 export type SfxBus = "effects" | "ui";
 
-/** The interface sounds play on the interface bus, with its own voice (SPEC §8.1, §9.7). */
+/** What one touches plays on the interface's bus, with its own volume and voices (SPEC §8.1, §9.7). */
 export const busOf = (id: SoundId): SfxBus => (id.startsWith("ui.") ? "ui" : "effects");
 
 /**
- * Which voice gives way when every voice is busy: a sting outranks an impact,
- * an impact outranks paper. A new sound takes the oldest voice of its own rank
- * or lower; if there is none, it is dropped.
+ * Which voice gives way when every voice is busy: what a fight turns on over a blow, a blow over paper, paper over a
+ * finger on a card. A new sound takes the oldest voice of its own rank or lower; if there is none, it is dropped.
  */
-export type Rank = 0 | 1 | 2;
-const STINGS: ReadonlySet<SoundId> = new Set<SoundId>(["case.open", "case.closed", "case.sting", "case.hunch", "case.floor", "case.stamp", "relic.set", "run.lost", "run.won"]);
-const IMPACTS: ReadonlySet<SoundId> = new Set<SoundId>(["hit.attack", "hit.other", "hit.blocked", "block.gain", "body.fall", "status.bleed", "heal", "step.foot", "step.scurry", "step.away"]);
-export const rankOf = (id: SoundId): Rank => (STINGS.has(id) ? 2 : IMPACTS.has(id) ? 1 : 0);
+export type Rank = 0 | 1 | 2 | 3;
+const TURNS = /^(?:case\.(?:closed|open|sting|hunch|stamp)|boss\.|fall\.last|run\.|act\.card|relic\.set|phone\.ring|door\.knock)/;
+const BLOWS = /^(?:blow|guard|hurt|fall|status|step|swing|sym)\.|^(?:block\.gain|heal|taken)$/;
+const TOUCHES = /^(?:card\.(?:over|carry|ready)|ui\.(?:over|release)|away\.)/;
+export const rankOf = (id: SoundId): Rank => (TURNS.test(id) ? 3 : BLOWS.test(id) ? 2 : TOUCHES.test(id) ? 0 : 1);
+
+/** How the tune gives way under a sound: how far, how long it stays there, and how slowly it comes back. */
+export type Duck = { readonly db: number; readonly holdMs?: number; readonly upMs?: number; /** The tune goes dull too, as through a door. */ readonly dull?: true };
 
 /** One sound an event makes. */
 export type Sound = {
   readonly id: SoundId;
-  /** A gain on the rendered file: a hit is louder with its amount. */
-  readonly gain?: number;
-  /** Cents: a draw rises with the hand index, a glyph with the ring it fills. */
+  /** dB over the level it was drawn at. */
+  readonly db?: number;
+  /** Cents: a draw rises with the hand index, a heavy blow is lower. */
   readonly detune?: number;
+  /** It has a pitch, and stands on this note of the tune that is on (tunes.ts): 0 its first. */
+  readonly note?: number;
   /** ms after the event's cue starts, at Normal speed; the engine scales it with the replay's speed. */
   readonly delay?: number;
-  /** dB the music ducks under the sound (SPEC §8.8: 30 ms down, 300 ms back). */
-  readonly duck?: number;
+  readonly duck?: Duck;
   /** The music stops: a loss (SPEC §8.5 encounterEnded). */
   readonly stopMusic?: true;
 };
 
-/** What a sound may read besides its event: the blocks around it and the game's content (enemy roles). Never game state. */
-export type SoundCtx = { readonly within: readonly BlockKind[]; readonly content: Content };
+/** A sound of the page or of a picture, which no event made. */
+export type Heard = {
+  readonly sound: SoundId;
+  /** How far ahead of now, in ms of the player's own clock. */
+  readonly inMs?: number;
+  readonly db?: number;
+  readonly note?: number;
+  readonly detune?: number;
+};
+
+/** What a sound may read besides its event. Never game state. */
+export type SoundCtx = {
+  /** The blocks around the event, and whose act it is. */
+  readonly within: readonly BlockKind[];
+  readonly actor: Actor;
+  /** The game's content: enemy roles, what a card is. */
+  readonly content: Content;
+  /** The card being played, or null. */
+  readonly card: CardId | null;
+  /** How this enemy is about to strike, or just has; its kind. */
+  readonly how: (uid: number) => HowDone | null;
+  readonly kind: (uid: number) => string | null;
+  /** Of a blow: whom it fells, and where it stands in its row. */
+  readonly blow?: Blow;
+  /** How many are still standing, this one's fall counted. */
+  readonly standing: number;
+  /** How many events of this kind came at this same moment before this one: a hand that goes together is one flick after another. */
+  readonly nth: number;
+  /** What he stands on. */
+  readonly floor: "wood" | "stone";
+  /** The page this is heard over: a calendar's leaf is torn where there is a calendar. */
+  readonly screen: ScreenKind;
+  /** A picture has just told that something flies to where he keeps it (`fly`). */
+  readonly flown?: boolean;
+};
+
+/** An event with nothing known about it but its content: what a test asks with. */
+export const plainCtx = (content: Content): SoundCtx => ({ within: [], actor: null, content, card: null, how: () => null, kind: () => null, standing: 1, nth: 0, floor: "stone", screen: "encounter" });
 
 type Pick<K extends GameEventKind> = (e: EventOf<K>, c: SoundCtx) => readonly Sound[];
-
-/** SPEC §9.7 audio.duck.music: hits and case stamps. */
-const DUCK = skin.audio.duckMusic.db;
-/** SPEC §8.5: CASE CLOSED ducks the music 9 dB; a rival's banner and a boss's arrival take the same. */
-const DUCK_DEEP = -9;
 
 const one = (id: SoundId, more: Omit<Sound, "id"> = {}): readonly Sound[] => [{ id, ...more }];
 const none: readonly Sound[] = [];
 
-/** Minor pentatonic steps in cents: each ring a placed glyph fills sounds one step higher. */
-const RINGS = [0, 300, 500, 700, 1000];
-export const ringCents = (ring: number): number => RINGS[ring % RINGS.length]! + 1200 * Math.min(1, Math.floor(ring / RINGS.length));
+/** How long after the last each of several goes that go together, where no picture says it. */
+const EACH = 46;
+
+const roleOf = (c: SoundCtx, uid: number): string => c.content.enemies[(c.kind(uid) ?? "") as keyof Content["enemies"]]?.role ?? "";
+
+/** How far the tune goes under a blow that gets through to him, by its weight, and to one of them. */
+const TO_HIM: readonly Duck[] = [{ db: -4 }, { db: -7, holdMs: 120 }, { db: -12, holdMs: 420, upMs: 900, dull: true }];
+const TO_THEM: readonly (Duck | null)[] = [null, { db: -4 }, { db: -6, holdMs: 160 }];
+
+/** With the last of them the tune is gone, on the frame of the blow; the next page brings its own (polish.md). */
+const GONE: Duck = { db: -40, holdMs: 2600, upMs: 1800 };
+
+function hitSounds(e: EventOf<"hit">, c: SoundCtx): readonly Sound[] {
+  const by = c.within.includes("enemyAct") && typeof c.actor === "number" ? c.actor : null;
+  const how: Doer = by !== null ? foeBlow(c.how(by)) : c.within.includes("sceneAct") ? "earth" : e.attack || c.card !== null ? cardBlow(c.card) : "fist";
+  const him = e.target.unit === "player", through = e.amount - e.absorbed, out: Sound[] = [];
+  if (e.absorbed > 0) {
+    // A shot is one shot, whatever is left of it past the Block.
+    const guard = through > 0 && guardOf(how) === "shot" ? "blunt" : guardOf(how);
+    out.push({ id: `guard.${guard}.${heftOf(e.absorbed)}`, db: loudOf(e.absorbed) - (through > 0 ? 3 : 0), detune: lowOf(e.absorbed) });
+  }
+  if (through <= 0) return out;
+  const h = heftOf(through), duck = c.blow?.fells === "last" ? GONE : (him ? TO_HIM : TO_THEM)[h - 1];
+  // Of blows in a row the last is the whole one.
+  out.push({ id: `blow.${how}.${h}`, db: loudOf(through) + (him ? 1 : 0) - (goesOn(c.blow) ? 1.5 : 0), detune: lowOf(through), ...(duck == null ? {} : { duck }), ...(c.blow?.fells === "augie" ? { stopMusic: true } : {}) });
+  if (through >= DEEP.from) out.push({ id: "blow.deep", db: deepOf(through), detune: lowOf(through) });
+  if (him) out.push({ id: `hurt.${h}`, db: h === 3 ? Math.min(4, loudOf(through)) : 0, delay: 34 });
+  return out;
+}
+
+function fallSounds(e: EventOf<"defeated">, c: SoundCtx): readonly Sound[] {
+  if (e.caged === true || e.taken === true) return one("taken");
+  if (e.how === "fled") return one("step.away");
+  const w = weightOf(c.kind(e.enemy) ?? "", roleOf(c, e.enemy)), detune = w === "small" ? 500 : w === "heavy" ? -260 : 0;
+  const go: Sound = { id: "fall.go", detune, db: w === "small" ? -6 : 0 }, last = c.blow?.fells === "last" || c.standing === 0;
+  if (w === "boss") return [{ ...go, db: 3 }, { id: "boss.end", note: 0, delay: FALL_LANDS_MS, duck: last ? GONE : { db: -12, holdMs: 1100, upMs: 1500 } }];
+  // One who will get up again is not the last of them.
+  if (last && e.up === undefined) return [{ ...go, duck: GONE }, { id: "fall.last", detune, delay: FALL_LANDS_MS }];
+  return [go, { id: `fall.${c.floor}`, detune, db: w === "small" ? -7 : w === "heavy" ? 2 : 0, delay: FALL_LANDS_MS }];
+}
+
+const onHim = (u: UnitRef): boolean => u.unit === "player";
 
 export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = {
   cardMoved: (e, c) => {
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return one("card.draw", { detune: 40 * Math.min(e.index, 9) });
     if (e.from === "hand" && e.to === "resolving") return one("card.play");
-    if (e.to === "exhausted") return one("card.exhaust");
+    if (e.to === "exhausted") return one("card.exhaust", { delay: EACH * c.nth });
     if (e.from === "resolving" && e.to === "habits") return one("card.pin");
-    // In a spend each card leaves in turn; at the end of a turn the hand slides off together, and the 40 ms rule plays that once.
-    if (e.from === "hand" && e.to === "discard") return one("card.gather");
+    // In a spend each card leaves in turn; at the end of a turn the hand goes together, one flick after another, each a little lower.
+    if (e.from === "hand" && e.to === "discard") return one("card.gather", { delay: HAND_OUT_EVERY * c.nth, detune: -35 * c.nth });
     if (e.to === "revealed") return one("card.flick");
-    if (e.from === "revealed" || e.to === "window" || e.to === "unseen") return one("card.tap");
+    if (e.from === "revealed" || e.to === "window" || e.to === "unseen") return one("card.tap", { delay: EACH * c.nth });
     if (e.to === "gone") return none;
-    if (e.from === "deck") return c.within.includes("enemyAct") || c.within.includes("sceneAct") ? one("card.slap") : one("card.draw");
-    return one("card.discard");
+    if (e.from === "deck") return c.within.includes("enemyAct") || c.within.includes("sceneAct") ? one("card.slap", { delay: 90 * c.nth }) : one("card.draw", { delay: EACH * c.nth });
+    return one("card.discard", { delay: EACH * c.nth });
   },
   shuffled: () => one("card.shuffle"),
   paired: () => one("card.pair"),
@@ -83,18 +157,15 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   marked: "silent",
   handFull: () => one("ui.thud"),
   mech: () => none,
-  cardGained: () => one("card.slide"),
-  cardRemoved: () => one("card.rip"),
-  cardUpgraded: () => one("ui.stamp"),
-  favor: (e) => one(e.how === "used" ? "step.foot" : "ui.stamp"),
-  hit: (e) => {
-    const through = e.amount - e.absorbed;
-    const blocked = e.absorbed > 0 ? one("hit.blocked") : none;
-    if (through <= 0) return blocked;
-    return [...blocked, { id: e.attack ? "hit.attack" : "hit.other", gain: Math.min(1.5, 0.7 + through / 20), duck: DUCK }];
-  },
-  hp: (e) => (e.cause === "bleeding" ? one("status.bleed") : e.cause === "heal" ? one("heal") : none),
-  block: (e) => (e.delta > 0 ? one("block.gain") : none),
+  cardGained: (_, c) => (c.flown === true ? none : one("card.slide", { delay: 90 * c.nth })),
+  // Several that go at once, as an act ends, are torn once.
+  cardRemoved: (_, c) => (c.nth === 0 ? one("card.rip") : none),
+  // The stamp is heard as it falls on the card (run/Stamped.tsx).
+  cardUpgraded: "silent",
+  favor: (e) => (e.how === "used" ? one("step.wood") : one("ui.stamp", { note: 0 })),
+  hit: hitSounds,
+  hp: (e) => (e.cause === "bleeding" ? one("status.bleed", { db: onHim(e.unit) ? 2 : 0 }) : e.cause === "heal" ? one("heal", { note: 0 }) : none),
+  block: (e) => (e.delta > 0 ? one("block.gain", { db: Math.min(5, 3 * Math.log2(Math.max(2, e.delta) / 6)), detune: Math.max(-300, -60 * Math.log2(Math.max(2, e.delta) / 6)) }) : none),
   status: (e) => {
     if (e.delta <= 0) return none;
     switch (e.status) {
@@ -108,61 +179,70 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
         return one("status.bleed");
     }
   },
-  energy: (e, c) => (e.delta > 0 && !c.within.includes("turnStart") ? one("energy.gain") : none),
+  // The turn's own comes back just before the first of the new hand, and quieter: it is no gain.
+  energy: (e, c) => (e.delta > 0 ? one("energy.gain", c.within.includes("turnStart") ? { db: -5 } : {}) : none),
   drunk: (e) => (e.delta > 0 ? one("drink.pour") : none),
   spendLimit: (e) => one(e.delta > 0 ? "ui.drawer" : "ui.lock"),
   arrived: (e, c) => {
     const role = c.content.enemies[e.def]?.role;
-    if (role === "swarm") return one("step.scurry");
-    return one("step.foot", role === "boss" ? { duck: DUCK_DEEP } : {});
+    if (role === "swarm") return one("step.scurry", { delay: 110 * c.nth });
+    if (role === "boss") return one("boss.step", { note: 0, duck: { db: -14, holdMs: 1300, upMs: 1600 } });
+    const heavy = weightOf(e.def, role) === "heavy" ? { db: 4, detune: -300 } : {};
+    return [{ id: `step.${c.floor}`, delay: 90 * c.nth, ...heavy }, { id: `step.${c.floor}`, ...heavy, delay: 90 * c.nth + 230, db: (heavy.db ?? 0) - 3 }];
   },
-  // Encounter v2 (A2): each enemy a wave brings makes its own `arrived` footstep; the wave itself waits for the redrawn screen (notes/core2-client-asks.md).
+  // Each enemy a wave brings makes its own steps (`arrived`).
   waveIn: "silent",
-  // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue
-  // until the screen gives them one (notes/acts-client-asks.md).
+  // An act's end and its next card are pages (pages.ts).
   actEnded: "silent",
   actStarted: "silent",
   told: "silent",
   ending: "silent",
-  beatOpened: "silent",
+  // The case goes on through its next door.
+  beatOpened: (_, c) => (c.within.includes("encounterStart") ? none : one("case.beat")),
   stepWorked: "silent",
-  stoodUp: () => one("step.foot"),
-  keptOut: "silent",
-  moved: "silent",
-  defeated: (e) => one(e.how === "killed" ? "body.fall" : "step.away"),
-  triggered: (e) => (e.by.src === "relic" ? one("relic.tick") : e.by.src === "habit" ? one("card.pin") : none),
-  // Every bubble flips together at the end of an enemy turn; the 40 ms rule plays that once per group.
-  intent: () => one("paper.flick"),
+  stoodUp: (_, c) => [{ id: `step.${c.floor}` }, { id: "hurt.1", db: -4, detune: -300 }],
+  // Somebody shut out.
+  keptOut: () => one("door.shut"),
+  moved: (_, c) => one(`step.${c.floor}`, { db: -3 }),
+  defeated: fallSounds,
+  triggered: (e, c) => (e.by.src === "relic" ? one("relic.tick", { delay: 60 * c.nth }) : e.by.src === "habit" ? one("card.pin") : none),
+  // Every bubble flips together at the end of an enemy turn, and is heard once.
+  intent: (_, c) => (c.nth === 0 ? one("paper.flick") : none),
+  // The symbols that leave their cards, fly and go home are the picture's to ask for (encounter/fx/fx.ts).
   spent: "silent",
-  // Gold has its own event and its coins.
-  answered: (e) => (e.card === null ? none : one("case.place")),
-  hunch: () => one("case.hunch"),
-  floor: () => one("case.floor"),
-  // One note per glyph, 60 ms apart, each a step above the ring before it (K8 would give each symbol its own pitch).
-  placed: (e) => Array.from({ length: Math.min(e.n, 12) }, (_, i) => ({ id: "case.place" as const, delay: 60 * i, detune: ringCents(Math.max(0, e.after - e.n + i)) })),
+  placed: "silent",
   unplaced: "silent",
+  // Gold has its own event and its coins.
+  answered: (e) => (e.card === null ? none : one("card.clip")),
+  hunch: () => one("case.hunch", { note: 0, duck: { db: -6, holdMs: 300 } }),
+  floor: () => one("case.floor", { note: 0 }),
   symbolsLost: () => one("case.lost"),
-  // Rule 28 (ruling 10): held symbols wait for the next beat; the redrawn screen gives them a sound (core2-client-asks).
-  held: "silent",
-  stepFilled: (e) => one("case.stamp", { duck: DUCK, ...(e.optional ? { gain: 0.7 } : {}) }),
+  held: (e) => (e.added > 0 ? one("case.held") : none),
+  // On the frame the stamp is down (encounter/fx/fx.ts `stampOf`).
+  stepFilled: (e, c) => one("case.stamp", { note: 0, db: e.optional ? -3 : 0, delay: STAMP + 120 * c.nth, duck: { db: -7, holdMs: 220 } }),
   rewritten: () => one("case.typewriter"),
   // One scratch per box, 200 ms apart.
   meter: (e) => Array.from({ length: Math.min(Math.abs(e.delta), 6) }, (_, i) => ({ id: "pen.scratch" as const, delay: 200 * i })),
-  meterFull: () => one("case.sting", { duck: DUCK_DEEP }),
-  encounterStarted: () => one("case.open"),
+  meterFull: () => one("case.sting", { note: 0, duck: { db: -12, holdMs: 500 } }),
+  encounterStarted: () => one("case.open", { note: 0, duck: { db: -6, holdMs: 700 } }),
   // Silent: a tick every turn was the sound of a timer (screen look 3, defect 10, 2026-12-05; the owner, 2026-12-04,
   // BRIEF 5.4: "I don't want a timer"). The new hand's cards make their draws.
   turnStarted: "silent",
-  encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { duck: DUCK_DEEP }) : one("run.lost", { stopMusic: true })),
-  gold: () => one("coins"),
-  flag: () => one("pencil.scratch"),
-  relic: () => one("relic.set"),
-  piece: () => one("relic.set"),
+  // The best sound in the game: the tune gives way to it, and comes back when it has rung out.
+  encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { note: 0, delay: CLOSED_AT, duck: { db: -22, holdMs: 1900, upMs: 1600 } }) : one("run.lost", { stopMusic: true })),
+  // Paid out, the coins are heard one by one as each lands (`coin`): the till rings with the last of them, and elsewhere
+  // it is his hand in his pocket. A closed case's are heard one by one too, as they land in the purse (encounter/fx/fx.ts).
+  gold: (e, c) => (e.delta > 0 && c.screen === "encounter" && c.within.includes("reward") ? none : e.delta < 0 && c.screen === "fence" ? one("shop.sold", { delay: 280 + 60 * Math.max(2, Math.min(7, Math.round(-e.delta / 15) - 1)) }) : one("coins", { ...(e.delta < 0 && c.screen === "board" ? { detune: -200 } : {}), db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),
+  flag: "silent",
+  relic: (_, c) => one("relic.set", { note: 0, delay: 160 * c.nth }),
+  piece: () => one("relic.set", { note: 0 }),
   pieceRefused: "silent",
-  relicWorn: "silent",
-  day: () => one("paper.tear"),
-  leadArrived: () => one("card.pin"),
-  leadGone: (e) => {
+  relicWorn: () => one("relic.tick"),
+  // The office tears the day's leaf and drops the day's pins as they are seen (run/hub/Office.tsx).
+  day: "silent",
+  leadArrived: "silent",
+  leadGone: (e, c) => {
+    if (c.screen !== "board") return none;
     switch (e.why) {
       case "followed":
         return none;
@@ -179,12 +259,12 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
     }
   },
   // A loss cuts to Room 9, whose room tone is a bed (beds.ts).
-  runEnded: (e) => (e.result === "won" ? one("run.won", { duck: DUCK_DEEP }) : none),
+  runEnded: (e) => (e.result === "won" ? one("run.won", { note: 0, duck: { db: -14, holdMs: 1800, upMs: 1600 } }) : none),
 };
 
 /** A miss (rule 167; timeline/cue.ts `Mark`) is the thin sweep of a punch through air. */
 export const markSounds: { readonly [K in MarkKind]: SoundId | "silent" } = {
-  missed: "card.flick",
+  missed: "card.miss",
 };
 
 /** The sounds an event makes, in order; empty for a silent one. */

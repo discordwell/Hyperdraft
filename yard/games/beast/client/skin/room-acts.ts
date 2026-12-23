@@ -4,6 +4,7 @@
 // lengths too.
 
 import type { FoeAct } from "./foe-acts.ts";
+import { UNFOLDS } from "../room-door.ts";
 import { ease, type FoePose, leap, swell } from "./foe-pose.ts";
 
 const { sin, max, min } = Math;
@@ -26,7 +27,12 @@ export function ruthAt(t: number | null) {
   return { far: 0.9 * (1 - min(1, max(0, t / RUTH.there))) + 0.1 * (1 - sits), up: 1 - sits, stride: (min(t, RUTH.there) / RUTH.step) * Math.PI, hop: leap(t, RUTH.there, RUTH.sits, 1), holds: 1 - ease(t, RUTH.there + 40, RUTH.put), open: ease(t, RUTH.opens, RUTH.open) };
 }
 
+/** SCP-3125 that far out, 0 to 1: how much of its core is there, of each of its five fingers, and of the shadow behind it. */
+export const unfoldsAt = (out: number) => ({ core: ease(out, 0, 0.3), finger: (i: number) => ease(out, 0.16 + 0.12 * i, 0.52 + 0.12 * i), echo: ease(out, 0.7, 1) });
+
 export const ROOM_ACTS = {
+  // SCP-3125 unfolds out of its core where it stays, one finger after another (scp_3125.ts `unfoldsAt`).
+  unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.
   runsIn: { ms: 1340, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // A crack runs down the wall from the top, shivers, and is torn wide.

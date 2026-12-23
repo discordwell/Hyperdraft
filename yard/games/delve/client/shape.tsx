@@ -32,6 +32,7 @@ import type { Waiting } from "../mechanics/course/hard-rooms.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { DugStop, FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
+import type { Dug } from "./place-times.ts";
 import type { DenLook, Depth } from "./skin/den.ts";
 import type { LoudWork } from "./heard.ts";
 
@@ -541,8 +542,10 @@ export type Local = {
   readonly more?: readonly number[];
   /** What the last step gave to keep at an event, the trader's or the bunk (2026-12-23). Absent or null: nothing. */
   readonly given?: GivenNow | null;
-  /** What the last step at the stall paid with (2026-12-23). Absent or null: no step there. */
+  /** What the last step at the stall, or at an event's place, paid with (2026-12-23). Absent or null: no step there. */
   readonly paid?: PaidNow | null;
+  /** What the last step dug out at the flattened cottage (place-times.ts). Absent or null: nothing. */
+  readonly dug?: Dug | null;
   /** What the step under way took off a reward's page, on its way to where it is kept (taken.tsx). Absent or null: nothing. */
   readonly took?: Took | null;
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
@@ -661,6 +664,7 @@ export type Model = {
   readonly rested: number;
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
+  readonly dug?: Dug | null;
   readonly passes?: Night | null;
   readonly night?: NightWork | null;
   readonly nightPick?: number | null;

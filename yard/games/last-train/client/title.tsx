@@ -16,10 +16,11 @@
 // each with its tooltip; a save this build cannot load says why in one line. No other words.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useParts, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
+import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
 import { HARD_LINE, REGULAR_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -120,7 +121,7 @@ export function Title(props: ViewProps<Shape>) {
         {store.past.last.length > 0 && (
           <div data-region="past" className="col" style={{ gap: 2, alignItems: "center" }}>
             <StreakLine />
-            <LastRuns />
+            <LastRuns named />
           </div>
         )}
         <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
@@ -145,22 +146,55 @@ export function useStaged(): boolean {
   return useParts().Stage !== null;
 }
 
+/** Whether the stage has once stood with all its paintings since the page was opened: from then on the title is the stage's from its first frame. */
+let stood = false;
+/** How long the page's own painting takes to go off the stage's, ms. */
+const GOES_MS = 260;
+/** What the stage waits for: its canvas, until which the page draws the scene under it (stage/fallback.tsx `StageUnder`; a stage with no canvas has none), and every picture asked for. */
+const stageWaits = (): readonly string[] => (document.querySelector('[data-region="stage"]') === null || document.querySelector('[data-stage="under"]') !== null ? ["the stage"] : awaited());
+
+/**
+ * The poster's place and engine as the page paints them: all there is where no stage draws them, and else over the stage
+ * until it stands with its own paintings, then faded off it.
+ * Regression (2026-12-23, filmed on a slow line): the painted title that stands before the script gave way to flat bands
+ * and boxes, for as long as the stage's pictures took to come.
+ */
+export function PaintedPlace(props: { readonly children: ReactNode }) {
+  const staged = useStaged();
+  const [over, setOver] = useState<"stands" | "goes" | "gone">(stood ? "gone" : "stands");
+  useEffect(() => {
+    if (!staged || over !== "stands") return;
+    let here = true;
+    void quiet(stageWaits).then(() => {
+      stood = true;
+      if (here) setOver("goes");
+    });
+    return () => {
+      here = false;
+    };
+  }, [staged, over]);
+  if (!staged) return <>{props.children}</>;
+  if (over === "gone") return null;
+  return (
+    <div data-poster={over} aria-hidden="true" onTransitionEnd={() => setOver("gone")} style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: over === "goes" ? 0 : 1, transition: `opacity ${GOES_MS}ms` }}>
+      {props.children}
+    </div>
+  );
+}
+
 /** The poster behind the title and the new-run page: the place, the engine on the line and the logo, its marks at the foot. */
 function Poster(props: { readonly W: number; readonly H: number; readonly alt: string }) {
   const L = titleLayout(props.W, props.H);
-  const staged = useStaged();
   return (
     <>
-      {!staged && (
-        <>
-          <Abs at={{ x: 0, y: 0, w: props.W, h: props.H }}>
-            <Art artKey={TITLE_PLACE} w={props.W} h={props.H} fit="cover" style={{ objectPosition: "50% 0%" }} />
-          </Abs>
-          <Abs at={L.engine}>
-            <Art artKey={TITLE_ENGINE} w={L.engine.w} h={L.engine.h} fit="contain" />
-          </Abs>
-        </>
-      )}
+      <PaintedPlace>
+        <Abs at={{ x: 0, y: 0, w: props.W, h: props.H }}>
+          <Art artKey={TITLE_PLACE} w={props.W} h={props.H} fit="cover" style={{ objectPosition: "50% 0%" }} />
+        </Abs>
+        <Abs at={L.engine}>
+          <Art artKey={TITLE_ENGINE} w={L.engine.w} h={L.engine.h} fit="contain" />
+        </Abs>
+      </PaintedPlace>
       <h1 data-logo="title" style={{ position: "absolute", left: L.logo.x, top: L.logo.y, width: L.logo.w, height: L.logo.h, margin: 0 }}>
         <Art artKey={LOGO.title} w={L.logo.w} h={L.logo.h} alt={props.alt} fit="contain" />
       </h1>

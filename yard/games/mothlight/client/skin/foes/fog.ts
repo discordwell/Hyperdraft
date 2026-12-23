@@ -78,13 +78,13 @@ export function fogBank(kit: Kit, lamps: readonly THREE.Object3D[]) {
   hung.add(mesh);
   const p = new THREE.Vector3();
   return {
-    /** `burst`: 0 to 1, how far it has come out of the bank. */
-    set({ time, light, burst, hit, fallen }: { readonly time: number; readonly light: number; readonly burst: number; readonly hit: number; readonly fallen: number }) {
+    /** `burst`: 0 to 1, how far it has come out of the bank. `torn`: how thin that is. */
+    set({ time, light, burst, hit, torn }: { readonly time: number; readonly light: number; readonly burst: number; readonly hit: number; readonly torn: number }) {
       hung.rotation.set(-kit.body.rotation.x, -kit.body.rotation.y, -kit.body.rotation.z);
       hung.position.set(-kit.body.position.x * 0.8, -kit.body.position.y, 0);
       uniforms.clock.value = time;
       uniforms.stands.value = standsAt(light) * (1 - 0.62 * ramp(burst, 0, 1)) * (1 - 0.16 * hit);
-      uniforms.torn.value = 0.9 * fallen;
+      uniforms.torn.value = torn;
       lamps.forEach((lamp, i) => {
         lamp.updateWorldMatrix(true, false);
         hung.updateWorldMatrix(true, false);

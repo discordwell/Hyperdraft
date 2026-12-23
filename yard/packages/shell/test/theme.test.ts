@@ -81,6 +81,11 @@ describe("the skins' tokens", () => {
     expect(skinCss({ ...tinySkin, fonts })).toContain('.card-text { font-family: "A Face", serif; letter-spacing: normal; }');
     expect(skinCss(tinySkin)).not.toContain(".card-text");
   });
+
+  it("puts a skin's own rules last, over the shell's", () => {
+    expect(skinCss({ ...tinySkin, sheet: "button { rotate: 1deg; }" }).trimEnd().endsWith("button { rotate: 1deg; }")).toBe(true);
+    expect(skinCss(tinySkin)).not.toContain("undefined");
+  });
 });
 
 // Regression (ask T7-undo-look, the third game's slice, T7 r1): a disabled Undo kept its fill, its words and opacity 1

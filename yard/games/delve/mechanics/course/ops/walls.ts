@@ -12,7 +12,7 @@ import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, FoeRef, 
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { freeBeside, isWall, onCourse } from "./counts.ts";
+import { freeBeside, guardsNow, isWall, onCourse } from "./counts.ts";
 import { is, reachesBlock } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
@@ -35,7 +35,7 @@ export function gain(x: WorkCtx, w: Built, amount: number): void {
   if (amount <= 0) return;
   w.health += amount;
   x.port.emit("mended", amount, { card: w.uid, block: w.at });
-  if (x.r.data(w.card).wall?.guards === true) x.port.guard(amount);
+  if (guardsNow(x.c, x.r.data, w)) x.port.guard(amount);
 }
 
 /** Under a Fold a wall hits `who` for `amount`, for a card laid to its right: every foe where the wall is the card after a Cast the Light. It keeps its health. */

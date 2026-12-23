@@ -21,7 +21,6 @@ export function tower(p: Paint, x: number, y: number, h: number, lit: boolean, o
     `<path d="M${f(x - g * 0.36)} ${f(top - h * 0.03)}V${f(cap)}M${f(x - g * 0.12)} ${f(top - h * 0.03)}V${f(cap)}M${f(x + g * 0.12)} ${f(top - h * 0.03)}V${f(cap)}M${f(x + g * 0.36)} ${f(top - h * 0.03)}V${f(cap)}${rail}" stroke="${n.deep}" stroke-width="${f(Math.max(1.4, h * 0.007))}" fill="none"/>` +
     `<path d="M${f(x - g * 0.46)} ${f(cap)}Q${f(x - g * 0.36)} ${f(cap - h * 0.062)} ${f(x)} ${f(cap - h * 0.07)}Q${f(x + g * 0.36)} ${f(cap - h * 0.062)} ${f(x + g * 0.46)} ${f(cap)}Z" fill="${n.near}" stroke="${n.rim}" stroke-opacity=".5"/><path d="M${f(x)} ${f(cap - h * 0.068)}v${f(-h * 0.055)}" stroke="${n.near}" stroke-width="${f(h * 0.011)}"/><circle cx="${f(x)}" cy="${f(cap - h * 0.08)}" r="${f(h * 0.011)}" fill="${n.near}"/>`;
 }
-export const lampOf = (y: number, h: number): number => y - h * 0.92;
 
 /** A beam from a lamp: `angle` in degrees, east is 0. */
 export function beam(p: Paint, x: number, y: number, angle: number, long: number, spread: number, a: number): string {

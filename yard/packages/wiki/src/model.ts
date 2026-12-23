@@ -9,7 +9,7 @@ import { answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { foldsFrom, spoilerFoe } from "./ask.ts";
 import type { Behaviour, Called } from "./behaviour.ts";
-import { describeEnemy, moveText, sizesOf } from "./behaviour.ts";
+import { describeEnemy, growsBy, moveText, sizesOf } from "./behaviour.ts";
 import type { AnyExample, ExampleStyle, ExampleView, ExampleWords } from "./examples.ts";
 import { viewExample } from "./examples.ts";
 import type { CaseFacts, FlagFacts } from "./cases.ts";
@@ -17,7 +17,7 @@ import { caseFacts, flagFacts, heldThing } from "./cases.ts";
 import type { Term } from "./glossary.ts";
 import { compileTerms, slugOf, termsIn } from "./glossary.ts";
 import type { Chip } from "./intents.ts";
-import { actionChips } from "./intents.ts";
+import { actionChips, growsChip } from "./intents.ts";
 import type { LeftOut } from "./left-out.ts";
 import { leftOutOf, shownGame } from "./left-out.ts";
 import type { WikiOwn } from "./own.ts";
@@ -156,7 +156,7 @@ export function textCtx(game: Game): TextCtx {
 }
 
 /** Ids are unique per table but may share a slug across tables, which never share a folder. */
-export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def: CardDef): CardFacts {
+export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def: CardDef, typeOf?: WikiOwn["cardType"]): CardFacts {
   const tc = textCtx(game);
   const start = starterTier(game);
   const named = (tier: number) => cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) });
@@ -171,7 +171,7 @@ export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def:
   return {
     def,
     slug: slugOf(def.id),
-    typeName: typeNames(game)[def.type],
+    typeName: typeOf?.(def.id) ?? typeNames(game)[def.type],
     cost: pool ? def.base.cost : null,
     upgradedCost: pool ? def.upgraded.cost : null,
     head: mechCardHead(game, def, start),
@@ -202,7 +202,7 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
 
 function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef, from: number, called: Called | undefined): EnemyFacts {
   const behaviour = describeEnemy(game, def, called);
-  const intents = sizesOf(game, def.pattern).map((all) => ({ act: all[0]!, all })).map(({ act, all }) => ({ name: act.name, text: `${moveText(game, all)}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}${insteadOf(game, null, def.pattern, act, "enemy")}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
+  const intents = sizesOf(game, def.pattern).map((all) => ({ act: all[0]!, all })).map(({ act, all }) => ({ name: act.name, text: `${moveText(game, all)}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}${insteadOf(game, null, def.pattern, act, "enemy")}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph, def.id).concat((growsBy(game, all) ?? 0) > 0 ? [growsChip(growsBy(game, all)!)] : []) }));
   const hard = initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} });
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();
@@ -331,12 +331,13 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
   // An example is played on the whole game, a left-out fight's told with its foe unnamed.
-  const views = examples.map((e) => viewExample(source.game, e, source.exampleWords ?? null, source.exampleStyle ?? {}, leftOut));
+  const unnamed = source.exampleStyle?.unnamed === true ? leftOutOf(source.game) : leftOut;
+  const views = examples.map((e) => viewExample(source.game, e, source.exampleWords ?? null, source.exampleStyle ?? {}, unnamed));
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);
   // A card a favor is thrown as is no card of a deck: people.html tells what each does.
-  const cards = Object.values(game.content.cards).filter((c) => c.type === "junk" || c.favor !== true).map((c) => cardFacts(game, art, terms, c));
+  const cards = Object.values(game.content.cards).filter((c) => c.type === "junk" || c.favor !== true).map((c) => cardFacts(game, art, terms, c, source.own.cardType));
   const relics = Object.values(game.content.relics).map((r) => {
     const text = relicText(tc, r);
     return { def: r, slug: slugOf(r.id), text, terms: termsIn(terms, text), art: art.relic(r.id) };

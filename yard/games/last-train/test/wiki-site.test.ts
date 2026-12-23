@@ -1,6 +1,6 @@
-// The wiki's site (wiki/index.ts, built by packages/wiki), read off the pages it writes: every card, fitting and foe a
-// player may read of has its page, every question stands on its page, every step of an example is said in the game's
-// words, and no foe or fight of the last act is named anywhere, in the site or in the ask box's file.
+// The wiki's site (wiki/index.ts, built by packages/wiki), read off the pages it writes: every card, fitting and foe has
+// its page, every question stands on its page, every step of an example is said in the game's words, and what waits in
+// the last act is named only behind a press, or in the ask box's file among the pages held back.
 
 import { describe, expect, it } from "vitest";
 import { cardId } from "../../../packages/core/src/index.ts";
@@ -15,6 +15,7 @@ import { FITTINGS } from "../content/fittings.ts";
 import { FOES } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { FittingKey, FoeKey } from "../content/keys.ts";
+import { FOE_KEYS } from "../content/keys.ts";
 import { exampleStyle, exampleWords } from "../wiki/examples.ts";
 import { wikiData } from "../wiki/index.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
@@ -34,6 +35,20 @@ const page = (path: string): string => {
 };
 /** The page of a folder under a title, or null: a page's address is its key's, which may be an older name than the title. */
 const titled = (folder: string, name: string): string | null => [...site.files].find(([p, html]) => p.startsWith(`${folder}/`) && read(/<h1>.*?<\/h1>/.exec(html)?.[0] ?? "") === name)?.[1] ?? null;
+/** A page as it stands before anything on it is pressed: what is folded away left out, a list's hidden rows too. */
+const atOnce = (html: string): string => {
+  let out = html.replace(/<head>[\s\S]*?<\/head>/, "").replace(/<li class="g-item spoils"[\s\S]*?<\/li>/g, "");
+  for (let at = out.indexOf('<details class="spoiler">'); at >= 0; at = out.indexOf('<details class="spoiler">')) {
+    let [depth, end] = [0, at];
+    for (const m of out.slice(at).matchAll(/<(\/?)details\b[^>]*>/g)) {
+      depth += m[1] === "" ? 1 : -1;
+      end = at + m.index + m[0].length;
+      if (depth === 0) break;
+    }
+    out = out.slice(0, at) + out.slice(end);
+  }
+  return out;
+};
 const missing = (folder: string, things: readonly { readonly name: string }[]): string[] => things.map((x) => x.name).filter((name) => titled(folder, name) === null);
 
 describe("the site", () => {
@@ -41,18 +56,30 @@ describe("the site", () => {
     expect(site.ok, report(site)).toBe(true);
   });
 
-  it("has a page for every card, every fitting and every foe met before the last act", () => {
+  it("has a page for every card, every fitting and every foe, one of the last act's behind a press", () => {
     expect(missing("cards", Object.values(game.content.cards)), "cards").toEqual([]);
     expect(missing("relics", Object.values(game.content.relics)), "fittings").toEqual([]);
     expect(missing("enemies", Object.values(FOES).filter((f) => f.act < LAST)), "foes").toEqual([]);
+    expect(FOE_KEYS.filter((k) => FOES[k].act === LAST && !page(`enemies/${k.replace(/_/g, "-")}.html`).includes(FOES[k].name))).toEqual([]);
   });
 
-  it("names no foe and no fight of the last act on any page, in any search or tip, or in the ask box's file", async () => {
-    const names = [...Object.values(FOES).filter((f) => f.act === LAST), ...Object.values(game.content.cases).filter((c) => c.act === LAST)].map((x) => x.name.replace(/^The /, ""));
+  it("names a foe or a fight of the last act only behind a press, and in the ask box's file only on a page held back", async () => {
+    const shown = new Set([...Object.values(FOES).filter((f) => f.act < LAST), ...Object.values(game.content.cases).filter((c) => c.act < LAST)].map((x) => x.name));
+    const names = [...Object.values(FOES).filter((f) => f.act === LAST), ...Object.values(game.content.cases).filter((c) => c.act === LAST)].map((x) => x.name).filter((n) => !shown.has(n));
     expect(names.length).toBeGreaterThan(5);
-    const files = new Map([...site.files, ["ask.json", JSON.stringify(await askFor(manifest))]]);
-    const said = [...files].flatMap(([path, text]) => names.filter((n) => new RegExp(`(?<![a-z])${n}`, "i").test(`${path} ${text}`)).map((n) => `${path}: ${n}`));
-    expect(said).toEqual([]);
+    const named = (text: string, path: string): string[] => names.filter((n) => new RegExp(`(?<![a-z])${n}`, "i").test(text)).map((n) => `${path}: ${n}`);
+    const ask = (await askFor(manifest))!;
+    expect(ask.pages.flatMap((p) => named(`${p.title} ${p.text}`, p.id))).toEqual([]);
+    expect([...site.files].filter(([p]) => p.endsWith(".html")).flatMap(([p, html]) => named(read(atOnce(html)), p))).toEqual([]);
+  });
+
+  it("says that the Devil's fall is not the end, and never what comes after it", async () => {
+    const [first, then] = [FOES.devil, FOES.devil_aboard.name];
+    const ask = (await askFor(manifest))!;
+    const his = ask.later!.find((p) => p.title === first.name)!;
+    expect(his.text).toContain("the fight isn't over");
+    expect([...ask.pages, ...ask.later!].filter((p) => `${p.title} ${p.text}`.includes(then)).map((p) => p.id)).toEqual([]);
+    expect(ask.met!.map((p) => p.title)).toContain(then);
   });
 
   it("shows each question and its answer on the page it is asked of", () => {

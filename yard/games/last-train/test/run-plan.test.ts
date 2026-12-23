@@ -16,10 +16,18 @@ const plan = corePlan(source, own);
 const deal = coreDeal(source, own);
 const most = plan.acts.map((a) => (a.ways.find((w) => w.name === "Most hard fights") ?? a.ways[0]!).stops);
 
+// The two long ones take two minutes of one core each, and several times that on a machine at work.
 describe("the plan of a run", () => {
   it("can be drawn, and leaves out no card and no fitting", () => {
     expect(planFaults(plan)).toEqual([]);
     expect(unplanned(source, plan)).toEqual([]);
+  });
+
+  // Regression (a player's run, 2026-12-23): a Pick-up, an Unknown and a Wreck were one question mark.
+  it("draws each kind of stop by a sign of its own", () => {
+    const signs = plan.stops.map((s) => s.sign);
+    expect(signs).not.toContain(undefined);
+    expect(new Set(signs).size).toBe(plan.stops.length);
   });
 
   it("keeps Act 3's own fights, the last boss and The Offer shut", () => {
@@ -32,9 +40,9 @@ describe("the plan of a run", () => {
 
   it("agrees with ten thousand runs down the usual way", () => {
     expect(held(plan, deal, { runs: 10_000 }).apart).toEqual([]);
-  }, 300_000);
+  }, 900_000);
 
   it("agrees with four thousand down the way with the most hard fights", () => {
     expect(held(plan, deal, { route: most, runs: 4_000 }).apart).toEqual([]);
-  }, 200_000);
+  }, 900_000);
 });
