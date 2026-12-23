@@ -11,7 +11,7 @@ import { ready } from "../../ship-painted/ahead.ts";
 import { painted } from "../art.ts";
 import { called, effect, gripAt, taken } from "./drag.ts";
 import type { Weapon } from "../weapons.ts";
-import { takesOf, weaponOf } from "../weapons.ts";
+import { NO_HOLD, takesOf, weaponOf } from "../weapons.ts";
 import { BLOWS, mark, missile } from "./blows.ts";
 import { type Aim, type Away, Strikes, stand as goesTo } from "./strikes.ts";
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
@@ -464,14 +464,14 @@ export class Stage {
     const tool = takesOf(f.kind), v = this.view as Fight, q = what === null ? f.has?.at(-1) : thingOf(v, what), a = handOf(v, what), had = f.memo?.["card"]; if (tool === null) return null;
     // A hand that is with them is the picture of its card, as it was round its wrist.
     const slot = a !== undefined ? this.o.rules.slot(a) : typeof had === "string" && had !== "" ? this.o.rules.slot({ card: had, way: f.memo?.["way"] || null } as unknown as Hand) : null;
-    return { id: f.id, tool, what, bow: this.bow(f), size: Math.max(0.8, Math.min(1.2, this.radius(f.id) / (92 * this.z))), belly: f.acts.some((b) => b.t === "shot"), load: q !== undefined ? (g, stowed) => { g.scale(1 - 0.4 * stowed, 1 - 0.4 * stowed); this.pictured(g, q); } : slot !== null ? (g, stowed) => { g.globalAlpha *= stowed; this.disc(g, slot, 24 * this.z); } : null };
+    return { id: f.id, tool, what, keeps: TOOLS[tool].keeps === true || NO_HOLD.includes(f.kind), gripped: handsOn(v, f.id).length > 0, bow: this.bow(f), size: Math.max(0.8, Math.min(1.2, this.radius(f.id) / (92 * this.z))), belly: f.acts.some((b) => b.t === "shot"), load: q !== undefined ? (g, stowed) => { g.scale(1 - 0.4 * stowed, 1 - 0.4 * stowed); this.pictured(g, q); } : slot !== null ? (g, stowed) => { g.globalAlpha *= stowed; this.disc(g, slot, 24 * this.z); } : null };
   }
   /** Those that have their tool out at the bow: whoever takes something this turn, whoever still has it hanging there, and the net, which is for whatever we throw. */
   private takers(v: Fight): readonly Taker[] {
     return v.foes.flatMap((f): Taker[] => {
       // Caught, it has what it keeps until it breaks, and nothing else.
-      const tool = takesOf(f.kind); if (tool === null || this.felled.has(f.id) || (this.o.rules.caught(v, f) && f.has?.some((x) => x.memo?.["gift"] === 1) !== true)) return []; const { always, keeps } = TOOLS[tool], takes = f.acts.some((a) => ["seize", "lift", "press"].includes(a.t)), keep = (f.has?.length ?? 0) > 0 || (f.memo?.["card"] ?? "") !== "";
-      const by = takes || always === true || (keeps === true && keep) ? this.taker(f, null) : null; return by === null ? [] : [by];
+      const tool = takesOf(f.kind); if (tool === null || this.felled.has(f.id) || (this.o.rules.caught(v, f) && f.has?.some((x) => x.memo?.["gift"] === 1) !== true)) return []; const takes = f.acts.some((a) => ["seize", "lift", "press"].includes(a.t)), keep = (f.has?.length ?? 0) > 0 || (f.memo?.["card"] ?? "") !== "";
+      const by = this.taker(f, null); return by !== null && (takes || TOOLS[tool].always === true || (by.keeps && keep)) ? [by] : [];
     });
   }
   /** The picture of a hand's card in a ring. */
