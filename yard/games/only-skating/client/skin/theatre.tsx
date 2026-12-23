@@ -14,7 +14,6 @@ import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } 
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { makeShots } from './shots.ts';
-import { makeShots as makeShotsB } from './shots-b.ts';
 
 export { step, type Step };
 
@@ -113,7 +112,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
-    makeShots: location.search.includes('shots=b') ? makeShotsB : makeShots, clears: true,
+    makeShots, clears: true,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }
