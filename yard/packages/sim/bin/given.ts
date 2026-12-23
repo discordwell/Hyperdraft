@@ -7,7 +7,7 @@
 //   --ordinary ID,ID   things to measure the others by: what each did for a fight, less what these did for the same fight
 
 import { readFileSync } from "node:fs";
-import { givenTable, worthOf } from "../src/given-read.ts";
+import { givenTable, unreadable, worthOf } from "../src/given-read.ts";
 import { readRows } from "../src/kit-row.ts";
 
 const args = process.argv.slice(2);
@@ -18,4 +18,10 @@ if (files.length === 0 || files.some((f) => f.startsWith("--")) || (at >= 0 && a
   console.error("node packages/sim/bin/given.ts FILE... [--ordinary ID,ID]: rows of play-build.ts --again ROWS --given THINGS.json, made with --acts");
   process.exit(1);
 }
-console.log(givenTable(worthOf(files.flatMap((f) => readRows(readFileSync(f, "utf8"))), ordinary)));
+const rows = files.flatMap((f) => readRows(readFileSync(f, "utf8")));
+const why = unreadable(rows, ordinary);
+if (why !== null) {
+  console.error(why);
+  process.exit(1);
+}
+console.log(givenTable(worthOf(rows, ordinary)));

@@ -115,6 +115,8 @@ export type KitRow = {
   readonly noClock?: true;
   /** With `--given`: the run had the thing already, so this fight is the one without it (given.ts). */
   readonly had?: true;
+  /** With `--given`: health that came or went with the thing itself, before the fight, as with a relic that raises the most health. */
+  readonly gave?: number;
   /** With `start`: whether the run began in the very state the log began in. Absent where the build cannot say. */
   readonly sameStart?: boolean;
 };

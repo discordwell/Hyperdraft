@@ -1,12 +1,18 @@
-// What a thing given to a fight was worth (src/given-read.ts), from made-up rows; and which fights of a run are taken.
+// What a thing given to a fight was worth (src/given-read.ts), from made-up rows; which fights of a run are taken; and
+// that the fight begun anew is the one it is called by, with the thing there (src/given.ts).
 
-import { expect, it } from "vitest";
-import { askedOf, fightsFor, thingsOf } from "../src/given.ts";
-import { givenTable, worthOf } from "../src/given-read.ts";
-import type { KitRow } from "../src/kit-row.ts";
+import { describe, expect, it } from "vitest";
+import type { Action, Game, GameState, RelicDef } from "@yard/core";
+import { actionKey, indexById, legalActions, newRun, observe, relicId, seed, step } from "@yard/core";
+import type { Given } from "../src/given.ts";
+import { askedOf, fightOf, fightsFor, thingsOf } from "../src/given.ts";
+import { givenTable, unreadable, worthOf } from "../src/given-read.ts";
+import { RunRecord } from "../src/kit-record.ts";
+import type { KitFight, KitRow } from "../src/kit-row.ts";
+import { actsGame } from "./acts-game.ts";
 
 const fought = (start: string, lost: number, foes: number, more: object = {}, won = true): KitRow =>
-  ({ start, fights: [{ act: start.startsWith("x") ? 1 : 2, tier: "boss", hpIn: 50, hpOut: 50 - lost, won }], acts: { turns: [{ foes: { did: foes } }] }, ...more }) as unknown as KitRow;
+  ({ start, seed: start.charCodeAt(0), fights: [{ act: start.startsWith("x") ? 1 : 2, tier: "boss", hpIn: 50, hpOut: 50 - lost, won }], acts: { turns: [{ foes: { did: foes } }] }, ...more }) as unknown as KitRow;
 
 const rows = [
   fought("x", 20, 5), fought("x | bell", 10, 3), fought("x | hook", 16, 5),
@@ -24,7 +30,36 @@ it("tells health, foes' acts and fights won, and turns the pair round where the 
 
 it("measures a thing against what an ordinary one did for the same fight", () => {
   expect(worthOf(rows, ["hook"])[0]!.beside!.mean).toBe((10 - 4 + (20 - 2)) / 2);
-  expect(givenTable(worthOf(rows, ["hook"])).split("\n")[2]).toContain("| bell | 2 | +15.0 ±63.6 | +12.0 ±76.3 | +2.0 | 2 / 1 |");
+  expect(givenTable(worthOf(rows, ["hook"])).split("\n")[2]).toContain("| bell | 2 | 2 | +15.0 ±63.6 | +12.0 ±76.3 | +2.0 | 2 / 1 |");
+});
+
+it("takes a run's fights together for the interval: they are all of one deck", () => {
+  const of = (run: string, day: number, saved: number): KitRow[] => [fought(`${run}${day}`, 20, 5), fought(`${run}${day} | bell`, 20 - saved, 5)];
+  const [bell] = worthOf([...of("x", 1, 12), ...of("x", 2, 12), ...of("y", 1, 2), ...of("y", 2, 2)]);
+  // Two runs that say 12 and 2, not four fights: Student's 12.71 of a standard error of 5.
+  expect(bell).toMatchObject({ fights: 4, runs: 2, health: { mean: 7 } });
+  expect(bell!.health.give).toBeCloseTo(12.71 * 5, 6);
+  const [one] = worthOf([...of("x", 1, 12), ...of("x", 2, 2)]);
+  expect(one!.health.give).toBeNaN();
+});
+
+it("counts health that a thing brings along once, and not as saved in the fight", () => {
+  const more = { fights: [{ act: 1, tier: "boss", hpIn: 58, hpOut: 38, won: true }] };
+  const [liver] = worthOf([fought("x", 20, 5), fought("x | liver", 20, 5, { ...more, gave: 8 })]);
+  expect(liver).toMatchObject({ health: { mean: 0 }, once: 8 });
+  expect(givenTable([liver!])).toContain("| liver (and 8 health once) | 1 | 1 | +0.0 |");
+  // One who had it fights without it, 8 health poorer.
+  expect(worthOf([{ ...fought("x", 0, 5), ...more } as unknown as KitRow, fought("x | liver", 20, 5, { had: true, gave: -8 })])[0]).toMatchObject({ health: { mean: 0 }, once: 8 });
+});
+
+it("says why rows cannot be read: nothing given, an ordinary thing nobody was given, a fight under another's name", () => {
+  const row = (start: string, day: number, of = "ox"): KitRow => ({ ...fought(start, 5, 5), seed: 7, salt: 0, fights: [{ act: 1, day, case: of, tier: "boss", hpIn: 50, hpOut: 45, won: true }] }) as unknown as KitRow;
+  const good = [row("7.0 act 1 day 3 ox", 3), row("7.0 act 1 day 3 ox | bell", 3)];
+  expect(unreadable(good, ["bell"])).toBeNull();
+  expect(unreadable([])).toContain("no row holds a fight with a thing given");
+  expect(unreadable(good.slice(0, 1))).toContain("no row holds a fight with a thing given");
+  expect(unreadable(good, ["bell", "hook"])).toContain("nothing called hook was given (bell)");
+  expect(unreadable([...good, row("7.0 act 1 day 3 ox | hook", 4, "rat")])).toContain("1 of 3 rows hold another fight than the one they are named by (7.0 act 1 day 3 ox | hook: 7.0 act 1 day 4 rat)");
 });
 
 it("measures by no fight in which most of the ordinary ones were not played", () => {
@@ -40,12 +75,60 @@ it("takes every act's and kind's first fight before any second, and a second of 
   expect(its).toEqual(["1:0", "1:2", "2:2", "2:1", "1:1"]);
 });
 
+it("spreads its fights over the runs, so that a few are not all of one", () => {
+  const fights = ["elite", "boss"].flatMap((tier) => [1, 2, 3].map((act) => ({ act, tier, day: act, case: "c" })));
+  const runs = [1, 2, 3, 4, 5, 6].map((n) => ({ seed: n, salt: 0, fights })) as unknown as KitRow[];
+  expect(fightsFor(runs, ["elite", "boss"], 1).map((f) => f.row.seed).sort()).toEqual([1, 2, 3, 4, 5, 6]);
+});
+
 it("gives a thing only in the acts it can be had in", () => {
-  expect(askedOf("one", 0, 1, [{ id: "late", acts: [2, 3] }, { id: "any" }]).map((a) => a.id)).toEqual(["one", "one | any"]);
+  expect(askedOf({ id: "one", fight: 0, is: { act: 1, day: 1, case: "c" } }, [{ id: "late", acts: [2, 3] }, { id: "any" }]).map((a) => a.id)).toEqual(["one", "one | any"]);
+});
+
+// The run of this game opens in its first fight, before any action (2026-12-23: every fight asked for was the next one).
+describe("a fight of a run begun anew", () => {
+  const plain = actsGame({ rules: true });
+  const liver: RelicDef = { ...plain.content.relics[relicId("a_cup")]!, id: relicId("a_liver"), name: "Liver", maxHp: 8 };
+  const game: Game = { ...plain, content: { ...plain.content, relics: indexById([...Object.values(plain.content.relics), liver]) } };
+  const start: GameState = newRun(game, { seed: seed(5), difficulty: "regular" });
+  start.run.hp = start.run.maxHp = 500;
+  const record = new RunRecord(game, start);
+  const keys: string[] = [];
+  let state = start;
+  for (let i = 0; i < 400 && state.screen.screen !== "over" && record.finish(state).fights.length < 4; i++) {
+    const legal = legalActions(game, state);
+    const wanted = (a: Action): boolean => a.t === "play" || (state.screen.screen !== "encounter" && a.t !== "offDuty");
+    const { action } = legal.find((l) => wanted(l.action)) ?? legal.at(-1)!;
+    const next = step(game, state, action, { events: true });
+    if (!next.ok) throw new Error("refused");
+    record.step(state, observe(game, state), action, next.state, next.events);
+    keys.push(actionKey(action));
+    state = next.state;
+  }
+  const { fights } = record.finish(state);
+  const at = (fight: number, given?: Given, is: Pick<KitFight, "act" | "day" | "case"> = fights[fight]!) => fightOf(game, start, keys, { id: "it", fight, is, ...(given === undefined ? {} : { given }) }).state;
+
+  it("is the one its row says, the first and the last of them too", () => {
+    expect(start.screen.screen).toBe("encounter");
+    expect(fights).toHaveLength(4);
+    fights.forEach((f, i) => expect(at(i)).toMatchObject({ run: { act: f.act, day: f.day, hp: f.hpIn }, screen: { enc: { caseId: f.case } } }));
+  });
+
+  it("is refused where the row says another, and where the run opened in it and nothing can be given before", () => {
+    expect(() => at(2, undefined, fights[1]!)).toThrow("the run's fight 3 is");
+    expect(() => at(0, { id: "cup", relics: ["a_cup"] })).toThrow("the run opens in this fight");
+  });
+
+  it("has the thing given, and with it the most health it raises", () => {
+    expect(at(1, { id: "cup", relics: ["a_cup"] }).run.relics).toEqual(["a_cup"]);
+    const { state: its, gave } = fightOf(game, start, keys, { id: "it", fight: 1, is: fights[1]!, given: { id: "liver", relics: ["a_liver"] } });
+    expect([its.run.maxHp, its.run.hp, gave]).toEqual([508, fights[1]!.hpIn + 8, 8]);
+  });
 });
 
 it("refuses a thing that would give nothing", () => {
   expect(thingsOf(`[{ "id": "a bell", "relics": ["bell"], "acts": [2] }]`)).toHaveLength(1);
   expect(() => thingsOf(`[{ "id": "a hook", "card": ["hook"] }]`)).toThrow("a hook: nothing is given by card");
   expect(() => thingsOf(`[{ "id": "air", "relics": [] }]`)).toThrow("air: nothing is given");
+  expect(() => thingsOf("[]")).toThrow("names no thing");
 });

@@ -32,11 +32,20 @@ export const mean = (xs: readonly number[]): number => (xs.length === 0 ? NaN : 
 /** Student's 97.5% point by degrees of freedom, from 1: a mean of six fights is far less sure than 1.96 would have it. */
 const STUDENT = [12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23];
 
-/** Half the width of a mean's 95% interval. */
-export function give(xs: readonly number[]): number {
-  if (xs.length < 2) return NaN;
-  const [m, free] = [mean(xs), xs.length - 1];
-  return (STUDENT[free - 1] ?? 1.96 + 2.4 / free) * Math.sqrt(sum(xs, (x) => (x - m) ** 2) / free / xs.length);
+/**
+ * Half the width of a mean's 95% interval. `of` says which run each value came from, where a run gives several: fights of
+ * one run are fought with one deck, so what counts is how many runs there are, not how many fights.
+ */
+export function give(xs: readonly number[], of?: readonly unknown[]): number {
+  const m = mean(xs);
+  const off = new Map<unknown, number>();
+  xs.forEach((x, i) => {
+    const run = of === undefined ? i : of[i];
+    off.set(run, (off.get(run) ?? 0) + x - m);
+  });
+  const free = off.size - 1;
+  if (free < 1) return NaN;
+  return ((STUDENT[free - 1] ?? 1.96 + 2.4 / free) * Math.sqrt((off.size / free) * sum([...off.values()], (d) => d ** 2))) / xs.length;
 }
 
 export type Stratum = {
@@ -61,17 +70,16 @@ export type Stratum = {
   readonly how: { readonly dead: number; readonly held: number; readonly other: number };
 };
 export type Num = { readonly mean: number; readonly give: number };
-const num = (xs: readonly number[]): Num => ({ mean: mean(xs), give: give(xs) });
-
 export function stratum(act: number, tier: string, fs: readonly Fought[]): Stratum {
   const turns = fs.flatMap((f) => f.turns);
   const meant = sum(turns, (t) => t.foes.meant);
   const a = (f: (t: TurnRow) => number): number => sum(turns, f) / Math.max(1, turns.length);
   const of = (n: number): number => (meant === 0 ? 0 : n / meant);
+  const num = (f: (x: Fought) => number): Num => ({ mean: mean(fs.map(f)), give: give(fs.map(f), fs.map((x) => x.row)) });
   return {
     act, tier, fights: fs.length, won: fs.filter((f) => f.fight.won).length,
-    turns: num(fs.map((f) => f.turns.length)), acts: num(fs.map((f) => sum(f.turns, (t) => t.done))), meant: num(fs.map((f) => sum(f.turns, (t) => t.foes.meant))),
-    foes: num(fs.map((f) => sum(f.turns, (t) => t.foes.did))), lost: num(fs.map((f) => f.fight.hpIn - f.fight.hpOut)),
+    turns: num((f) => f.turns.length), acts: num((f) => sum(f.turns, (t) => t.done)), meant: num((f) => sum(f.turns, (t) => t.foes.meant)),
+    foes: num((f) => sum(f.turns, (t) => t.foes.did)), lost: num((f) => f.fight.hpIn - f.fight.hpOut),
     aTurn: a((t) => t.done), self: a((t) => t.self), back: a((t) => t.back), idle: a((t) => t.idle), energyLeft: a((t) => t.energy.left),
     denied: of(meant - sum(turns, (t) => t.foes.did)),
     how: { dead: of(sum(turns, (t) => t.foes.denied.dead)), held: of(sum(turns, (t) => t.foes.denied.held)), other: of(sum(turns, (t) => t.foes.denied.other)) },

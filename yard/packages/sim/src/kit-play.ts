@@ -358,7 +358,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     salt: start.salt,
     ...(log === undefined ? {} : { start: log.id }),
     ...(position === undefined ? {} : { start: position.id, mech: state.run.mech }),
-    ...(at === undefined ? {} : { start: at.id, ...(began?.had === undefined ? {} : { had: began.had }) }),
+    ...(at === undefined ? {} : { start: at.id, ...(began?.had === undefined ? {} : { had: began.had }), ...(began?.gave === undefined ? {} : { gave: began.gave }) }),
     result,
     act,
     day,

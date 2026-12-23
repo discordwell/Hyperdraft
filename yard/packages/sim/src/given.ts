@@ -5,8 +5,9 @@
 // A kit file (kit.ts).
 
 import * as core from "@yard/core";
-import type { CardId, Game, GameState, RelicId } from "@yard/core";
-import type { KitRow } from "./kit-row.ts";
+import type { CardId, Game, GameState, RelicId, Sim } from "@yard/core";
+import { flatten } from "./kit-record.ts";
+import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** What is given: relics by id, cards into the deck (a "+" after one that is better by a tier), and what goes on a list a module keeps for the run, as { train: { riders: ["mabel"] } }. */
 export type Given = {
@@ -23,6 +24,7 @@ const FIELDS: readonly string[] = ["id", "relics", "cards", "run", "acts"] satis
 /** The things of a file's text. One that gives nothing, or by a word nobody reads, is refused: its fights would come out as they were. */
 export function thingsOf(text: string): Given[] {
   const things = JSON.parse(text) as Given[];
+  if (!Array.isArray(things) || things.length === 0) throw new Error("it names no thing to give");
   for (const g of things) {
     const strange = Object.keys(g).filter((k) => !FIELDS.includes(k));
     if (strange.length > 0) throw new Error(`${g.id}: nothing is given by ${strange.join(", ")} (${FIELDS.join(", ")})`);
@@ -31,38 +33,57 @@ export function thingsOf(text: string): Given[] {
   return things;
 }
 
-/** The run's fight of this number, from 0, as it came to it, or with `given`. */
-export type AtFight = { readonly id: string; readonly fight: number; readonly given?: Given };
+/** The run's fight of this number, from 0, as it came to it, or with `given`. `is`: which one its row says that is. */
+export type AtFight = { readonly id: string; readonly fight: number; readonly is: Pick<KitFight, "act" | "day" | "case">; readonly given?: Given };
 
 /**
  * One who had it already plays the fight without it: `had` says so, and the fight as it came is then the one with it. A
- * card is never had: another copy of it is one card more, as it is where it is offered.
+ * card is never had: another copy of it is one card more, as it is where it is offered. `gave`: the health that changed
+ * hands with the thing itself, before the fight.
  */
-export type Began = { readonly state: GameState; readonly had?: true };
+export type Began = { readonly state: GameState; readonly had?: true; readonly gave?: number };
 
 /** Goes through the run's actions to the fight and begins it. */
 export function fightOf(game: Game, start: GameState, keys: readonly string[], at: AtFight): Began {
   let state = start;
-  let begun = -1;
+  let begun = 0;
+  // Some runs open in their first fight, before any action.
+  if (start.screen.screen === "encounter" && begun++ === at.fight) {
+    if (at.given !== undefined) throw new Error(`${at.id}: the run opens in this fight, so nothing can be given before it`);
+    return { state: asked(start, at) };
+  }
   for (const key of keys) {
-    const next = step(game, state, key);
-    if (state.screen.screen !== "encounter" && next.screen.screen === "encounter" && ++begun === at.fight) {
+    const { next, begins } = step(game, state, key);
+    if (begins && begun++ === at.fight) {
+      asked(next, at);
       if (at.given === undefined) return { state: next };
+      if (state.screen.screen === "encounter") throw new Error(`${at.id}: it begins in the step that ends the fight before it, so nothing can be given between them`);
       const had = holds(state, at.given);
-      const its = step(game, given(game, state, at.given, had), key);
+      const holding = given(game, state, at.given, had);
+      const gave = holding.run.hp - state.run.hp;
+      const its = step(game, holding, key).next;
       if (its.screen.screen !== "encounter") throw new Error(`${at.id}: the fight is over as it begins`);
-      return { state: its, ...(had ? { had } : {}) };
+      return { state: its, ...(had ? { had } : {}), ...(gave === 0 ? {} : { gave }) };
     }
     state = next;
   }
-  throw new Error(`${at.id}: the run has ${begun + 1} fights`);
+  throw new Error(`${at.id}: the run has ${begun} fights`);
 }
 
-function step(game: Game, state: GameState, key: string): GameState {
+/** The state, if the fight in it is the one asked for: a fight under another's name would be told as that one. */
+function asked(state: GameState, { id, fight, is }: AtFight): GameState {
+  const { run, screen } = state;
+  const here = screen.screen === "encounter" ? `${screen.enc.caseId} in act ${run.act} on day ${run.day}` : "over as it begins";
+  if (here !== `${is.case} in act ${is.act} on day ${is.day}`) throw new Error(`${id}: the run's fight ${fight + 1} is ${here}, and its row says ${is.case} in act ${is.act} on day ${is.day}`);
+  return state;
+}
+
+/** Whether a fight begins is read off the events, as a row's fights are (kit-record.ts): one step can end a fight and begin the next. */
+function step(game: Game, state: GameState, key: string): { readonly next: GameState; readonly begins: boolean } {
   const legal = core.legalAction(game, state, key as Parameters<typeof core.legalAction>[2]);
-  const next = legal === null ? null : core.step(game, state, legal.action, { events: false });
+  const next = legal === null ? null : core.step(game, state, legal.action, { events: true });
   if (next === null || !next.ok) throw new Error(`the run cannot be gone through again: ${key} is refused in act ${state.run.act}, on day ${state.run.day}`);
-  return next.state;
+  return { next: next.state, begins: flatten(next.events).some((e) => e.e === "encounterStarted") };
 }
 
 type Mech = Record<string, Record<string, readonly string[] | undefined> | undefined>;
@@ -79,7 +100,11 @@ function given(game: Game, state: GameState, g: Given, had: boolean): GameState 
   const change = <T>(of: readonly T[], what: readonly T[]): T[] => (had ? of.filter((x) => !what.includes(x)) : [...of, ...what.filter((x) => !of.includes(x))]);
   const strange = (g.relics ?? []).filter((r) => !Object.hasOwn(game.content.relics, r));
   if (strange.length > 0) throw new Error(`${g.id}: this build has no ${strange.join(", ")}`);
-  its.run.relics = change(its.run.relics, (g.relics ?? []) as readonly RelicId[]);
+  const sim: Sim = { game, state: its, log: core.createLog(false) };
+  for (const r of (g.relics ?? []) as readonly RelicId[]) {
+    if (had) taken(sim, r, g.id);
+    else if (!its.run.relics.includes(r)) core.giveRelic(sim, r);
+  }
   const like = Object.values(its.run.deck)[0]!;
   for (const c of g.cards ?? []) {
     const card = c.replace(/\++$/, "") as CardId;
@@ -94,24 +119,48 @@ function given(game: Game, state: GameState, g: Given, had: boolean): GameState 
   return its;
 }
 
+/** Takes a relic away with what it gave. A build from before the engine could has only the relic to take. */
+function taken(sim: Sim, relic: RelicId, id: string): void {
+  const away = (core as { readonly takeRelicAway?: typeof core.takeRelicAway }).takeRelicAway;
+  if (away !== undefined) return away(sim, relic);
+  if ((sim.game.content.relics[relic]?.maxHp ?? 0) !== 0) throw new Error(`${id}: the run had it, and this build cannot take back the most health it gave`);
+  sim.state.run.relics = sim.state.run.relics.filter((r) => r !== relic);
+}
+
 type Fought = Pick<KitRow, "seed" | "salt" | "fights">;
 
-/** `each` fights of every act and kind, from as many runs as there are, every act's first before any second. */
-export function fightsFor<R extends Fought>(rows: readonly R[], tiers: readonly string[], each: number): { readonly row: R; readonly fight: number; readonly act: number; readonly id: string }[] {
-  const all = rows.flatMap((row) => row.fights.map((f, fight) => ({ row, fight, act: f.act, tier: f.tier, id: `${row.seed}.${row.salt} act ${f.act} day ${f.day} ${f.case}` })));
-  const kinds = [...new Set(all.map((f) => f.act))].sort((x, y) => x - y).flatMap((act) =>
+type Of<R> = { readonly row: R; readonly fight: number; readonly is: AtFight["is"]; readonly id: string };
+
+/** What a fight is called: the run it is of, and which one it is there. */
+export const fightName = (r: Pick<KitRow, "seed" | "salt">, f: AtFight["is"]): string => `${r.seed}.${r.salt} act ${f.act} day ${f.day} ${f.case}`;
+
+/**
+ * `each` fights of every act and kind, every act's first before any second. They are spread over the runs: a run's second
+ * fight of a kind waits until every run has had its first, and of the runs that wait the one with the fewest fights so
+ * far is next. Ten fights of one run say little more of a thing than one does: they are all of one deck.
+ */
+export function fightsFor<R extends Fought>(rows: readonly R[], tiers: readonly string[], each: number): Of<R>[] {
+  const all = rows.flatMap((row) => row.fights.map((f, fight) => ({ row, fight, is: { act: f.act, day: f.day, case: f.case }, tier: f.tier, id: fightName(row, f) })));
+  const kinds = [...new Set(all.map((f) => f.is.act))].sort((x, y) => x - y).flatMap((act) =>
     tiers.map((tier) => {
-      // A run's second fight of a kind waits until every run has had its first.
       const nth = new Map<R, number>();
-      const its = all.filter((f) => f.act === act && f.tier === tier).map((f) => ({ f, n: nth.set(f.row, (nth.get(f.row) ?? 0) + 1).get(f.row)! }));
-      return its.sort((x, y) => x.n - y.n).slice(0, each).map((x) => x.f);
+      return all.filter((f) => f.is.act === act && f.tier === tier).map((f) => ({ f, n: nth.set(f.row, (nth.get(f.row) ?? 0) + 1).get(f.row)! }));
     }),
   );
-  return Array.from({ length: each }, (_, i) => kinds.flatMap((k) => k[i] ?? [])).flat().map(({ row, fight, act, id }) => ({ row, fight, act, id }));
+  const used = new Map<R, number>();
+  const uses = (r: R): number => used.get(r) ?? 0;
+  return Array.from({ length: each }, () => kinds.flatMap((left) => {
+    if (left.length === 0) return [];
+    const next = left.reduce((x, y) => (y.n < x.n || (y.n === x.n && uses(y.f.row) < uses(x.f.row)) ? y : x));
+    left.splice(left.indexOf(next), 1);
+    used.set(next.f.row, uses(next.f.row) + 1);
+    const { row, fight, is, id } = next.f;
+    return [{ row, fight, is, id }];
+  })).flat();
 }
 
 /** Each fight as it came to be, and with each thing that can be had by then. */
-export const askedOf = (id: string, fight: number, act: number, things: readonly Given[]): AtFight[] => [
-  { id, fight },
-  ...things.filter((g) => g.acts === undefined || g.acts.includes(act)).map((g) => ({ id: `${id} | ${g.id}`, fight, given: g })),
+export const askedOf = ({ id, fight, is }: Pick<Of<unknown>, "id" | "fight" | "is">, things: readonly Given[]): AtFight[] => [
+  { id, fight, is },
+  ...things.filter((g) => g.acts === undefined || g.acts.includes(is.act)).map((g) => ({ id: `${id} | ${g.id}`, fight, is, given: g })),
 ];
