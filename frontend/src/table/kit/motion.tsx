@@ -9,6 +9,7 @@ import { changeAt, diesByDefault, fatesOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
 import { drawn, goesDown, heavyOf } from './carry';
+import { beside, flies } from './flies';
 import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
 
 interface Stood {
@@ -61,22 +62,6 @@ export function copyOf(el: HTMLElement): HTMLElement {
 
 /** How long a thing with `data-leap` is on its way over so many pixels. */
 export const leapMs = (far: number) => Math.min(720, 380 + far * 0.4);
-
-const GROWS = 1.25; // how large `t-float` in kit.css gets on its way
-/** Words that float over the board, moved until they are wholly in the window. */
-export function within(el: HTMLElement | null): void {
-  if (!el) return;
-  const half = el.offsetWidth * GROWS / 2 + 8;
-  const x = parseFloat(el.style.left);
-  el.style.left = `${Math.max(half, Math.min(window.innerWidth - half, x))}px`;
-}
-
-/** Where a difference flies off a number, by its middle: beside it, on the side that is turned away from the thing it belongs to, and never over it. */
-export function beside(of: DOMRect, thing: DOMRect | undefined, wide: number): number {
-  const away = (wide * GROWS) / 2 + 2, right = of.right + away, left = of.left - away;
-  const outward = !thing || of.left + of.width / 2 >= thing.left + thing.width / 2 - 1;
-  return outward ? (right + away > window.innerWidth ? left : right) : left - away < 0 ? right : left;
-}
 
 const centre = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 /** From the point a thing is scaled about to its middle, as its own `transform` has them: a card of a fan is scaled about a
@@ -238,7 +223,7 @@ class Mover extends Component<Drawn & { play: Play }> {
         const played = next && !!fate?.to && !HAND.test(fate.to) && (!!shown || (fate.from !== null && HAND.test(fate.from)));
         if (played && !el.dataset.leap) {
           this.goesDown(el, id, to, a.x - b.x, a.y - b.y, grown);
-        } else if (dealt && this.over) {
+        } else if (dealt && !shown && this.over) {
           this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
@@ -298,24 +283,12 @@ class Mover extends Component<Drawn & { play: Play }> {
       const change = changeAt(prev.board, now, key.slice(5));
       const el = play.el(key)!;
       if (!change?.by || !r.width || (board && r.top > board.bottom)) continue;
-      // One that changes again while its last change is still in the air says both as one.
-      const last = [...this.over.querySelectorAll<HTMLElement>('.t-float')].find((f) => f.dataset.of === key);
-      const by = change.by + Number(last?.dataset.by ?? 0);
-      last?.remove();
-      if (!by) continue;
-      const float = document.createElement('span');
-      Object.assign(float.dataset, { of: key, by: String(by) });
-      float.className = 't-float';
-      float.dataset.way = (by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
-      float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
-      float.style.top = `${r.top + r.height / 2}px`;
-      const [, of] = /([^.]+)$/.exec(key) ?? [];
-      if (of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage')) float.style.setProperty('--much', Math.min(1, Math.abs(by) / whole / GREAT).toFixed(2));
-      float.style.animationDelay = `${Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands)}ms`; // `late`: when what changes it gets there
-      float.onanimationend = () => float.remove();
-      this.over.append(float);
-      float.style.left = `${el.dataset.above !== undefined ? centre(r).x : beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), float.offsetWidth)}px`; // `data-above`: where things stand close it keeps to its own column, and the game lifts it over the number
-      within(float);
+      const [, of] = /([^.]+)$/.exec(key) ?? [], tells = !!of && (LIFE.test(of) || ARMOUR.test(of) || of === 'damage');
+      flies(this.over, {
+        of: key, by: change.by, good: el.dataset.good === 'down' ? 'down' : 'up', step: step.n,
+        much: tells ? Math.min(1, Math.abs(change.by) / whole / GREAT) : undefined,
+        late: Math.min(late++, 6) * 50 + (Number(el.dataset.late ?? 0) || lands), // `late`: when what changes it gets there
+      }, r.top + r.height / 2, (wide) => (el.dataset.above !== undefined ? centre(r).x : beside(r, el.closest('[data-thing]')?.getBoundingClientRect(), wide))); // `data-above`: where things stand close it keeps to its own column, and the game lifts it over the number
     }
   }
 

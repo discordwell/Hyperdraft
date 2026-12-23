@@ -231,7 +231,7 @@ function show(beat: Beat, s: Stage) {
   /** It is heard on its way, from where it sets off. */
   const flies = (from: { x: number }, to: { x: number }, sets: number) => say('flit', { after: sets / 1000, pan: between(-0.6, ((from.x + to.x) / innerWidth - 1) * 0.8, 0.6), theirs: s.theirs });
 
-  const spits = b.sends && (s.thing(b.sends.from) ?? s.was(b.sends.from)), at = b.sends && s.thing(b.sends.to);
+  const spits = b.sends && (s.thing(b.sends.from) ?? s.was(b.sends.from)), wick = b.sends && s.rect(b.sends.to), at = wick ? { ...wick, y: wick.y - wick.h / 2 } : b.sends && s.thing(b.sends.to);
   if (b.sends && spits && at) {
     const { sets, takes } = flight(s.ms, 0.4, 150, 260);
     flies(spits, at, sets);
@@ -319,8 +319,8 @@ function show(beat: Beat, s: Stage) {
       </>, 950);
       const own = cardOf(b.id);
       if (b.took) {
-        const k = own?.health ?? 0; // under its face, and blows that come one after another do not cover each other
-        s.add(<Wound n={b.took} x={hit.x + jitter(k, 31) * 0.3 * h} y={hit.y + h * 0.12 + jitter(k, 32) * 0.16 * h} size={(108 + 62 * f) * unit * (h < 170 * unit ? 0.72 : 1)} d={b.struck ? d : 0.3 * d} floor={at.y + at.h / 2} />, 1100);
+        const k = own?.health ?? 0, small = h < 170 * unit; // under its face, and blows that come one after another do not cover each other
+        s.add(<Wound n={b.took} x={hit.x + jitter(k, 31) * 0.3 * h} y={hit.y + h * (small ? 0.26 : 0.12) + jitter(k, 32) * 0.16 * h} size={(108 + 62 * f) * unit * (small ? 0.54 : 1)} d={b.struck ? d : 0.3 * d} floor={at.y + at.h / 2} />, 1100);
       }
       if (b.last && at.body && own?.form) s.add(<Ash of={at.body} at={at} form={own.form} mirror={turned(own.form, towards(who) as 1 | -1)} burns={null} />, 1600, undefined, `ash:${b.id}`);
       if (b.struck && f > 0.25) {
@@ -492,7 +492,9 @@ function show(beat: Beat, s: Stage) {
       const out = held && s.shown();
       if (held && out) { // it goes off in their hand, and what is still held up is burnt
         const leaves = flight(s.ms, 0.45, 160, 300).sets;
-        run(held, [{ filter: 'brightness(1)' }, { filter: 'brightness(1)', scale: '.95', offset: 0.3, easing: 'ease-in' }, { filter: 'brightness(2.4)', scale: '1.08', offset: 0.42 }, { filter: 'brightness(.42) sepia(.6)', scale: '1' }], { duration: leaves / 0.42, fill: 'forwards' });
+        run(held, [{ filter: 'brightness(1)' }, { filter: 'brightness(1)', scale: '.95', offset: 0.3, easing: 'ease-in' }, { filter: 'brightness(2.4)', scale: '1.08', offset: 0.42 }, { filter: 'brightness(.6) sepia(.6)', scale: '1' }], { duration: leaves / 0.42, fill: 'forwards' });
+        const box = held.closest<HTMLElement>('.t-announce-card'); // it has been read: it burns up, and does not lie there grey until all is told
+        if (box) Object.assign(box.dataset, { burns: '' }), box.style.setProperty('--after', `${leaves.toFixed(0)}ms`);
         s.add(<Sparks x={out.x} y={out.y} w={out.w} h={out.h * 0.7} n={14} size={14 * unit} colours={['#fff3b0', COLOURS[card?.gives?.[0] ?? 'sun']]} delay={leaves} />, leaves + 900);
       }
       goesTo(b.who === 'you' ? at : s.shown() ?? s.rect('kin:hand:foe') ?? at, card);

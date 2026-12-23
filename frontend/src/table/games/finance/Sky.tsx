@@ -4,7 +4,7 @@ import { still } from '../../kit/motion';
 import { imageOf } from './art';
 
 /** Where a balloon hung last, as it was drawn. */
-export interface Stood { x: number; y: number; w: number; h: number; draw: string; debt: number }
+export interface Stood { x: number; y: number; w: number; h: number; draw: string; debt: number; gone?: boolean }
 interface Scrap { img: HTMLImageElement; at: Stood; from: number; to: number; dx: number; dy: number; spin: number; t0: number }
 
 const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];
