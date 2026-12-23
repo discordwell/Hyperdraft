@@ -466,9 +466,9 @@ export function cuesOf(d: Doing): Cue[] {
   for (const { much, id } of lands.values()) {
     const when = d.hits.get(id)!.at, was = before.cards[id], is = board.cards[id], pan = side(d, id);
     if (known(was) && known(is) && was.keywords?.includes('Shield') && !is.keywords?.includes('Shield')) { put('blocked', when, 0, pan); continue; }
-    put(look === 'heals' ? 'Neutral' : look, when, Math.min(2, much * 0.9 - 6), pan);
-    if (id === mine) put('hurt', when, Math.min(0, much * 1.1 - 8), pan);
-    else if (much >= 6) put('slam', when, Math.min(0, (much - 6) * 0.8 - 5), pan);
+    put(look === 'heals' ? 'Neutral' : look, when, Math.min(2, much * 0.6 - 3.5), pan);
+    if (id === mine) put('hurt', when, Math.min(0, much * 0.7 - 4.5), pan);
+    else if (much >= 6) put('slam', when, Math.min(0, (much - 6) * 0.7 - 2), pan);
     const life = id === mine ? board.you.life : id === board.foe.hero ? board.foe.life : null;
     if (life !== null && life > 0 && life <= 12 && much >= 2) put('cracks', when + 60, 0, pan);
   }
