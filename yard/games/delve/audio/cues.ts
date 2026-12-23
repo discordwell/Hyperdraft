@@ -18,7 +18,7 @@ import type { BedId } from "./beds.ts";
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // Cards
-  "card.over", "card.lift", "card.home", "card.take", "card.laid", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
+  "card.over", "card.lift", "card.home", "card.pass", "card.take", "card.laid", "card.draw", "card.discard", "card.shuffle", "card.gain", "card.remove", "card.spent",
   // The course: what the player lays and lifts, and what a Work does block by block
   "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",

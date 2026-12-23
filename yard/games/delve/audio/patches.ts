@@ -114,6 +114,11 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     swish(s, 0, 0.12, 3000, 1100, 0.6);
     s.burst({ at: 0.115, dur: 0.014, type: "bandpass", freq: s.vary(1500, 0.06), q: 1.1, attack: 0.0006 });
   }),
+  // Passed: what lay there slides away over the stone.
+  "card.pass": fx(240, -11, (s) => {
+    swish(s, 0, 0.2, 2200, 500, 0.6);
+    s.burst({ at: 0.17, dur: 0.03, type: "lowpass", freq: s.vary(420, 0.06), q: 0.8, attack: 0.002, peak: 0.5 });
+  }),
   // Taken up off the table: the paper slides, and is drawn away.
   "card.take": fx(220, -8, (s) => {
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: s.vary(2400, 0.06), q: 1.2, attack: 0.0006, peak: 0.6 });
