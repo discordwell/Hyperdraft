@@ -112,6 +112,10 @@ const NOTHING: Memo = {};
 const LETTER: Readonly<Record<ThingKind, string>> = { crate: "c", wreck: "k", shell: "s", plate: "p", gun: "g", scrap: "h" };
 const quiet = (): Now => ({ let: 0, threw: 0, slip: 0, broke: 0, closed: 0, wounded: 0, bled: 0 });
 const ribOf = (id: string): number => id.charCodeAt(1) - 48;
+/** What hands give to one squeeze, each in its turn: whose, and how much; null: no hand's. */
+type Given = readonly (readonly [string | null, number])[];
+/** A hand of grip `g` that gives `x`: what it gives beyond its grip comes after it, by itself. */
+const gives = (arm: string, g: number, x: number): Given => (x <= 0 ? [] : x > g && g > 0 ? [[arm, g], [arm, x - g]] : [[arm, x]]);
 export const holds = (a: Hand, id: string): boolean => a.on === id || (a.also.length > 0 && a.also.includes(id));
 export const heldBy = (a: Hand): readonly string[] => (a.on === null ? NONE : a.also.length === 0 ? [a.on] : [a.on, ...a.also]);
 const cardOf = (a: Arm): Card => ({ id: a.id, uid: a.uid, card: a.card, way: a.way, plus: a.plus, learned: a.learned, ever: a.ever });
@@ -1065,7 +1069,7 @@ export class Fight implements C {
     this.ev.push({ t: "again", arm: a.id });
   }
   squeeze(a: Hand): void {
-    for (const id of heldBy(a)) if (this.inPlay(a) && holds(a, id)) this.press1(id, this.work(a as Arm, id, this.power(a, id)));
+    for (const id of heldBy(a)) if (this.inPlay(a) && holds(a, id)) { const g = this.power(a, id), x = this.work(a as Arm, id, g); this.press1(id, x, gives(a.id, g, x)); }
   }
   become(h: Hand, card: string, way: Face): void {
     const a = h as Arm;
@@ -1102,11 +1106,11 @@ export class Fight implements C {
     const k = f && this.kind(f);
     return f && k?.hooks.squeezed !== undefined ? k.hooks.squeezed(this, f, k.n, x, a) : x;
   }
-  /** What a squeeze of `x` does to it. */
-  private press1(id: string, x: number): void {
+  /** What a squeeze of `x` does to it. `hands`: what each of them gives to it, one after the other. */
+  private press1(id: string, x: number, hands: Given): void {
     const f = this.foe(id);
     if (f && x > 0) {
-      this.ev.push({ t: "squeeze", id, n: x });
+      this.ev.push({ t: "squeeze", id, n: x, hands });
       this.hurt(f, x, "hands");
     } else if (id.charCodeAt(0) === 119 && x > 0) this.knit(ribOf(id), x, "hands");
     else if (this.thing(id)?.kind === "gun") this.fire(this.thing(id) as Thing);
@@ -1852,10 +1856,11 @@ export class Fight implements C {
   private workAll(when: "end" | "late" | "dawn"): void {
     const jobs: { a: Arm; id: string; g: number }[] = [];
     for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of heldBy(a)) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
-    const sums = new Map<string, number>();
-    for (const { a, id, g } of jobs) if (holds(a, id)) sums.set(id, (sums.get(id) ?? 0) + this.work(a, id, g));
-    if (when === "end") for (const f of this.s.foes) { const g = this.moored(f.id); if (g > 0) sums.set(f.id, (sums.get(f.id) ?? 0) + g); }
-    for (const [id, x] of sums) this.press1(id, x);
+    const sums = new Map<string, { n: number; hands: Given }>();
+    const add = (id: string, n: number, hands: Given): void => { const was = sums.get(id); sums.set(id, { n: (was?.n ?? 0) + n, hands: [...(was?.hands ?? []), ...hands] }); };
+    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g); add(id, x, gives(a.id, g, x)); }
+    if (when === "end") for (const f of this.s.foes) { const g = this.moored(f.id); if (g > 0) add(f.id, g, [[null, g]]); }
+    for (const [id, { n, hands }] of sums) this.press1(id, n, hands);
   }
 
   /** Steps 1 to 7. */
