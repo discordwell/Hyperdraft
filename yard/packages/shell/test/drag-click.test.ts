@@ -21,6 +21,8 @@ afterEach(() => {
 
 const pointer = (type: string, at: { readonly x: number; readonly y: number }, pointerType = "touch") =>
   Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType, button: 0, clientX: at.x, clientY: at.y });
+/** The same, so many ms into the test. */
+const pointerAt = (ms: number, ...how: Parameters<typeof pointer>) => Object.defineProperty(pointer(...how), "timeStamp", { value: ms });
 
 /** A click on the page, as the browser sends it after a release: whether something on the way took it. */
 const click = (): boolean => {
@@ -36,15 +38,43 @@ describe("a card lifted a little and let go", () => {
     it(`by ${kind}: springs back, and its click presses nothing`, () => {
       const store = new DragStore();
       const down = { x: 100, y: 600 };
-      startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", down, kind) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+      startDrag({ uid: 7, from: "hand", event: pointerAt(0, "pointerdown", down, kind) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
       win.dispatchEvent(pointer("pointermove", { x: 100, y: 593 }, kind));
       expect(store.get()).toMatchObject({ uid: 7 });
-      win.dispatchEvent(pointer("pointerup", { x: 100, y: 593 }, kind));
+      win.dispatchEvent(pointerAt(200, "pointerup", { x: 100, y: 593 }, kind));
       expect(store.getBack()).toMatchObject({ uid: 7 });
       expect(click(), "the release's click is taken").toBe(true);
       expect(click(), "and only that one").toBe(false);
     });
+
+    // Regression (Only Skating, 2026-12-23): of eight clicks made by a mouse still going, 8 px on as its button came up,
+    // none picked its card up.
+    it(`by ${kind}: is the click it was meant as where the press was a quick one, made once and on the card`, async () => {
+      vi.stubGlobal("MouseEvent", Event);
+      const store = new DragStore(), onDrop = vi.fn(() => "none" as const), clicked = vi.fn();
+      const card = Object.assign(new EventTarget(), { isConnected: true });
+      card.addEventListener("click", clicked);
+      const down = Object.defineProperty(pointerAt(0, "pointerdown", { x: 100, y: 600 }, kind), "target", { value: card });
+      startDrag({ uid: 7, from: "hand", event: down as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, away: true, onDrop, store });
+      for (const y of [593, 578]) win.dispatchEvent(pointer("pointermove", { x: 100, y }, kind));
+      win.dispatchEvent(pointerAt(190, "pointerup", { x: 100, y: 578 }, kind));
+      await Promise.resolve();
+      expect([store.get(), store.getBack(), onDrop.mock.calls.length, clicked.mock.calls.length]).toEqual([null, null, 0, 1]);
+      expect(click(), "the browser's own click, wherever the mouse had got to").toBe(true);
+    });
   }
+
+  // Regression (2026-12-23): a card raised over its row stands over the table, and one pressed there and moved 8 px was played.
+  it("was taken nowhere, whatever lies under it, until it is well away from where it was pressed", () => {
+    for (const [y, over] of [[580, null], [570, "stage"]] as const) {
+      const store = new DragStore(), dropped: (string | null)[] = [];
+      startDrag({ uid: 7, from: "hand", event: pointerAt(0, "pointerdown", { x: 100, y: 600 }, "mouse") as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, away: true, over: () => "stage", onDrop: (_, to) => (dropped.push(to), "none"), store });
+      win.dispatchEvent(Object.assign(pointer("pointermove", { x: 100, y }, "mouse"), { buttons: 1 }));
+      expect(store.get()?.over).toBe(over);
+      win.dispatchEvent(pointerAt(600, "pointerup", { x: 100, y }, "mouse"));
+      expect(dropped).toEqual([over]);
+    }
+  });
 
   it("where it was let go is known while its drop is answered, and to nothing after it", () => {
     const store = new DragStore();

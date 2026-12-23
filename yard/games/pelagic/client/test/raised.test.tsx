@@ -65,7 +65,7 @@ describe("what answers the pointer", () => {
   it("is every card's own place, with no gap and none twice, from one end of the row to the other", () => {
     for (const d of desks)
       for (let n = 1; n <= MOST; n++) {
-        const spots = slotsOf(d.box, d.laid, n), hits = answering(spots, { y: 0, by: 0 }, null);
+        const spots = slotsOf(d.box, d.laid, n), hits = answering(spots, { line: null, by: 0 }, null);
         hits.forEach((h, i) => {
           expect([h.x <= spots[i]!.x, h.x + h.w >= spots[i]!.x + spots[i]!.w], `${n} cards at ${d.at}, place ${i + 1}`).toEqual([true, true]);
           if (i > 0) expect(h.x, `${n} cards at ${d.at}, before ${i + 1}`).toBeCloseTo(hits[i - 1]!.x + hits[i - 1]!.w, 3);

@@ -199,6 +199,20 @@ describe("a finger's pinned tooltip and the next tap", () => {
   });
 });
 
+describe("a finger's second tap on a card of the hand whose words are open", () => {
+  it("shuts them on one that can only be read, and goes on to one it picks up", () => {
+    for (const refuses of [true, false]) {
+      const { doc, tips } = page();
+      const el = { isConnected: true, matches: () => true, disabled: false, getAttribute: (name: string) => (name === "aria-disabled" && refuses ? "true" : null), hasAttribute: () => false, closest: () => null } as unknown as HTMLElement;
+      tips.show(1, { title: "Beam", line: "It costs 1, and you have none." }, el, true, el);
+      doc.closest = (sel) => (sel === "[data-tip]" ? el : sel === "[data-tip-through]" ? {} : null);
+      const e = new Event("pointerdown", { cancelable: true });
+      doc.dispatchEvent(e);
+      expect([open(tips), e.defaultPrevented]).toEqual([null, refuses]);
+    }
+  });
+});
+
 // Regression (a player's look, 2026-12-22): with one card's explanation held open, a drag of another card did nothing at all.
 describe("a mouse's press on a card of the hand with an explanation held open", () => {
   it("goes on to lift the card, and its click picks up nothing; elsewhere it presses nothing", () => {

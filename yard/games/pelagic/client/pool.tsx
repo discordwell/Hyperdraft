@@ -38,15 +38,27 @@ export function manaLine(fall: Pick<Left, "manaNow" | "mana">): string {
   return `${fall.manaNow} to spend now, from your sources; a source of two colours gives either.${each.length === 0 ? "" : ` In the pool: ${each.join(", ")}.`}`;
 }
 
+/** The colours a ring round a pearl is made of, one third each. */
+const ALL_THREE = `conic-gradient(from 60deg, ${COLOURS.map((c, i) => `var(--game-${c}) ${i * 33.4}% ${(i + 1) * 33.4 - 3}%, var(--ink) ${(i + 1) * 33.4 - 3}% ${(i + 1) * 33.4}%`).join(", ")})`;
+/**
+ * A bead in the cup. One that pays any colour has all three round it: as a plain white pearl it was the mark a card's price
+ * has for any one mana, and nothing said that it pays for a colour (a stranger's run, 2026-12-23).
+ */
+function InCup(props: { readonly glyph: GlyphName; readonly size: number }) {
+  if (props.glyph !== "generic") return <Glyph name={props.glyph} size={props.size} />;
+  const ring = Math.max(2, Math.round(props.size * 0.13));
+  return <span data-any="" style={{ display: "grid", placeItems: "center", width: props.size, height: props.size, borderRadius: "50%", background: ALL_THREE }}><Glyph name="generic" size={props.size - 2 * ring} /></span>;
+}
+
 /** The mana of one kind in the cup: `each` a bead, its number there for who does not see them; else one bead and the number, the bead smaller and closer where four kinds must lie in the cup (`tight`). `goes`: how many of them the play in the hand spends, faint while it is held. */
 function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly goes: number; readonly each: boolean; readonly tight?: boolean; readonly title: string; readonly line: string; readonly field?: string; readonly thing?: string; readonly size: number; readonly quiet: boolean }) {
   const { glyph, n, each, title, line, size, quiet } = props;
   const style: CSSProperties = { color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 };
   const thing = props.thing === undefined ? {} : { thing: props.thing };
-  if (!each && props.tight === true) {
+  if (!each && (props.tight === true || glyph === "generic")) {
     return (
       <Count n={null} title={title} said={`${title} ${n}`} line={line} {...thing} size={size} quiet={quiet} style={{ ...style, gap: 1 }}>
-        <Glyph name={glyph} size={Math.round(size * 0.75)} />
+        <InCup glyph={glyph} size={props.tight === true ? Math.round(size * 0.75) : size} />
         <span data-value-of={props.field}>{n}</span>
       </Count>
     );
@@ -54,7 +66,7 @@ function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly 
   if (!each) return <Count glyph={glyph} n={n} title={title} line={line} {...(props.field === undefined ? {} : { field: props.field })} {...thing} size={size} quiet={quiet} style={style} />;
   return (
     <Count n={null} title={title} said={`${title} ${n}`} line={line} {...thing} size={size} quiet={quiet} style={{ ...style, gap: 3, ...(quiet ? { display: "contents" } : {}) }}>
-      {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= n - props.goes ? "" : undefined} style={{ display: "grid", opacity: i >= n - props.goes ? 0.3 : 1 }}><Glyph name={glyph} size={size} /></span>)}
+      {Array.from({ length: n }, (_, i) => <span key={i} data-goes={i >= n - props.goes ? "" : undefined} style={{ display: "grid", opacity: i >= n - props.goes ? 0.3 : 1 }}><InCup glyph={glyph} size={size} /></span>)}
       <span className="sr-only" data-value-of={props.field}>{n}</span>
     </Count>
   );
@@ -96,7 +108,7 @@ function ManaCup(props: { readonly fall: FallView; readonly then: Left | null; r
       <span className="row" style={{ position: "absolute", left: "8%", right: "8%", ...(only === null && !props.quiet ? { top: "21%" } : { top: "14%", bottom: "8%" }), justifyContent: "center", alignItems: "center", gap: props.quiet ? 2 : 3, flexWrap: "nowrap", fontSize: big, lineHeight: 1, color: "var(--game-glow)" }}>
         {only !== null && (
           <span aria-hidden="true" style={{ display: "grid", placeItems: "center", flex: "none", color: "var(--paper)" }}>
-            <Glyph name={only} size={big} />
+            <InCup glyph={only} size={big} />
             {only !== "generic" && <span className="sr-only" data-value-of={VALUE.mana(only)}>{fall.mana[only]}</span>}
           </span>
         )}
