@@ -136,15 +136,16 @@ export type ThingNow = { readonly name: string; readonly held?: true; readonly s
 
 /** Before a landing's blow: where it does the trick, those still to come don't, so a blow that clears the room has won. */
 export function beforeBlow(es: EncSim, s: LineState, l: Landing): void {
-  const at = l.trick === undefined ? null : openAt(es, s);
+  const at = openAt(es, s);
   if (at === null) return;
-  byLanding.add(at.now);
+  underWay.set(at.now, l);
+  if (l.trick === undefined) return;
   if (at.row.alone === true) callOff(es);
-  at.row.before?.(at, l.trick!);
+  at.row.before?.(at, l.trick);
 }
 
-/** The tricks a landing is doing: from before its blow until it is over, whoever goes is its own. */
-const byLanding = new WeakSet<SpotNow>();
+/** The landing under way at each spot, from before its blow until it is over: what it said it does there is all it does, whoever it fells. */
+const underWay = new WeakMap<SpotNow, Landing>();
 
 /** The trick is done: the row does what it does, and each thing it pays is given. A step only brings it on. */
 function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMoment, did: SpotDid): void {
@@ -173,7 +174,7 @@ function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd | SpotMomen
  */
 export function spotLands(at: ReturnType<typeof spotNow>, end: Extract<SpotEnd, { readonly landing: Landing }>): void {
   if (at === null) return;
-  byLanding.delete(at.now);
+  underWay.delete(at.now);
   if (end.landing.trick?.later === true) return;
   if (end.landing.trick !== undefined) finish(at, end, end.landing.trick);
   else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end);
@@ -361,7 +362,9 @@ export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: Fallen
   const at = openAt(es, s);
   if (at === null) return;
   const did = at.row.gone?.(at, uid as number) ?? null;
-  if (did !== null && !byLanding.has(at.now) && es.enc.outcome === null) finish(at, { t: "ride" }, did);
+  const by = underWay.get(at.now);
+  const its = by !== undefined && (by.trick !== undefined || by.fells.includes(uid as number));
+  if (did !== null && !its && es.enc.outcome === null) finish(at, { t: "ride" }, did);
   if (at.row.boss !== undefined && kindOf(es, at.row.boss).length === 0 && es.enc.outcome === null) walkOff(es);
   const up = enemyByUid(es, uid) !== null;
   const debts = debtOf(es)?.standing.some((b) => b.uid === (uid as number)) === true;
@@ -388,6 +391,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     note: open ? (row.note?.(at) ?? null) : null,
     says: own?.says ?? said(row.says, isHard(es)),
     rule: own?.rule ?? said(row.rule, isHard(es)),
+    pays: (open ? row.paysNow?.(at) : undefined) ?? row.pays,
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     asks: open ? (row.asks?.(at) ?? []) : [],
     who: open ? (row.who?.(at) ?? null) : null,

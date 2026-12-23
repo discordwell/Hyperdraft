@@ -119,6 +119,16 @@ describe("Pressed Men", () => {
     expect(wagon(boss)?.name).toBe("2 plates off");
     // What the men do there is test/bosses.test.ts's.
   });
+  // Regression (2026-12-23, a fresh player): the button said ALL DOWN and nothing of the trick, and the men went home anyway.
+  it("sends home only the men a landing said it would: none by one that fells all three", () => {
+    const s = lineFor(S, uids(S).reduce((n, uid) => n + hpOf(S, uid), 0));
+    const price = landing(s, him).landing;
+    expect([price.trick, price.endsFight, [...price.fells].sort()]).toEqual([undefined, true, [...uids(S)].sort()]);
+    const out = endTurn(game, s, `land:${him}`);
+    expect(over(out.state)).toBe(true);
+    expect(mechEvents(out.events, "line").map((e) => e.ev)).not.toContain("spotDone");
+    expect(holdsMark(lineIn(game, nextFight(game, out.state, fight("a1-boss"))), "home")).toBe(0);
+  });
   it("is worth one man with one of them down, and nothing with none left", () => {
     const one = unhurt(endTurn(game, lineFor(S, hpOf(S, men[0]!)), `land:${men[0]!}`).state);
     expect(landing(lineFor(bare(one), hpOf(one, him)), him).landing.trick?.n).toBe(1);
