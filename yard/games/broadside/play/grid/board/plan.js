@@ -91,7 +91,7 @@ export function track(t, q, burn = 0, quiet = false) {
   for (const leg of q.run) {
     const end = leg.cells.at(-1); if (!end) break
     const way = [at(from), ...(leg.turns ?? []).map((b) => at(b.at)), at(end)]; face = leg.turns?.at(-1).face ?? face // it bends where it turns
-    if (burn && leg.in === 1) blaze(low, way); else if (open) low.line(way, 1.6, color, [0.6, 0.34, 0.14][leg.in - 1] ?? 0.14, { y: 0.9, dash: 5 }); else low.line(way, leg.in === 1 ? (q.mine ? 4 : 1.8) : q.mine ? 2.6 : 1.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
+    if (burn && leg.in === 1) blaze(low, way); else if (open) low.line(way, q.held ? 3 : 1.6, color, (q.held ? [0.95, 0.7, 0.4] : [0.6, 0.34, 0.14])[leg.in - 1] ?? 0.14, { y: 0.9, dash: q.held ? 7 : 5 }); else low.line(way, leg.in === 1 ? (q.mine ? 4 : 1.8) : q.mine ? 2.6 : 1.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
     if (leg.meets) { met = leg; break }
     if (open) continue; const a = sc.face(face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
   }
