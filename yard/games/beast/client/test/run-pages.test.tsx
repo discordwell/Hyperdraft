@@ -414,8 +414,10 @@ describe("the run on the Site's plan", () => {
     // as the range it is drawn from. Regression (A5): the plan said the range's middle as if it were the pay.
     const { min, max } = goldBounds(game.content.economy.gold.elite);
     expect(min).toBeLessThan(max);
-    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card and ${min} to ${max} prize money`);
-    for (const s of ahead("fight")) expect(s.says).toBe("win a card");
+    // Regression (a fresh player on Hard, 2026-12-22, shots 0120 and 0137): it said that range alone, and 16 came, since
+    // the cells pay too, at every fight.
+    for (const s of ahead("hard")) expect(s.says).toBe(`win a trophy, a card, ${min} to ${max} prize money and what the cells you shut there pay`);
+    for (const s of ahead("fight")) expect(s.says).toBe("win a card and what the cells you shut there pay");
     for (const s of ahead(UNKNOWN_STOP)) expect(s.says).toBe(unknownSays());
     // A Rest room's heal and Ruth's cards are the core's own numbers (its words: "heal 21 at most, or make 1 card
     // better"), each said once, with "or" between.
@@ -427,6 +429,7 @@ describe("the run on the Site's plan", () => {
     }
     // Act 1's boss ends the act; the last act's, the run (A4: three acts in the pack).
     expect(stopSays(o, { id: "x", kind: LAST_STOP })).toBe("the last fight of the act");
+    expect(plan.stops.find((s) => s.kind === LAST_STOP)!.says).toMatch(/^the last fight of the act; win .* prize money and what the cells you shut there pay$/);
     expect(stopSays({ ...o, run: { ...o.run, act: 3 } } as typeof o, { id: "x", kind: LAST_STOP })).toBe("the last fight; win it and the run is won");
   });
 

@@ -127,6 +127,13 @@ function payWords(p: Pays | undefined): string[] {
   return [...(p.relic ? ["a trophy"] : []), ...(p.card ? ["a card"] : []), ...(p.gold > 0 ? [`${goldText(p.goldRange ?? p.gold)} prize money`] : [])];
 }
 
+/**
+ * What a fight ahead pays, its tier's pay and its cells', which no plan can put a number on: they pay by who is shut in
+ * them. Regression (a fresh player on Hard, 2026-12-22, shots 0120 and 0137): a Hard fight's tip said "a trophy, a card
+ * and 5 to 7 prize money", and 16 came.
+ */
+const fightPays = (p: Pays | undefined): string => (p === undefined ? "" : `win ${list([...payWords(p), "what the cells you shut there pay"])}`);
+
 /** How many things stand in a fight of a kind's rooms, those of `but` left out, fewest and most, by its cases' slots (a slot read only by a flag left out). */
 function headsOf(g: Game, d: StopKindDef, but: readonly CaseId[] = []): { readonly least: number; readonly most: number } | null {
   if (d.does.does !== "fight" || d.does.cases === undefined) return null;
@@ -154,22 +161,20 @@ export function unknownSays(g: Game = game): string {
 
 /**
  * What a stop ahead holds and pays, in the game's words, for its tooltip after its kind's word ("Hard fight: win a
- * trophy and a card"). A stop taken or walked past says only its kind; its name, where the map gives one, says the rest.
+ * trophy, a card and what the cells you shut there pay"). A stop taken or walked past says only its kind; its name, where the map gives one, says the rest.
  */
 export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): string {
   if (s.been !== undefined) return "";
   if (s.kind === UNKNOWN_STOP) return unknownSays(g);
   if (s.kind === LAST_STOP) {
     const last = g.content.acts.every((a) => a.act <= o.run.act);
-    return last ? "the last fight; win it and the run is won" : list(payWords(s.pays)) === "" ? "the last fight of the act" : `the last fight of the act; win ${list(payWords(s.pays))}`;
+    return last ? "the last fight; win it and the run is won" : s.pays === undefined ? "the last fight of the act" : `the last fight of the act; ${fightPays(s.pays)}`;
   }
   const d = g.content.map?.kinds[s.kind];
   if (d === undefined) return "";
   switch (d.does.does) {
-    case "fight": {
-      const pay = list(payWords(s.pays));
-      return pay === "" ? "" : `win ${pay}`;
-    }
+    case "fight":
+      return fightPays(s.pays);
     case "prize":
       return `${list(payWords(s.pays))}, with no fight`;
     case "rest":
