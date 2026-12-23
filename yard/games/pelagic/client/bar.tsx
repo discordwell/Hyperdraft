@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -29,9 +30,6 @@ import type { Model, Shape } from "./shape.tsx";
 import { Stays } from "./stays.tsx";
 import { ART, THING, keptZone, mechOf, pageObs } from "./shape.tsx";
 
-/** One deed of the fight, as its bar says it (the fall's `deeds`). */
-type DeedSaid = { readonly says: string; readonly pays: number; readonly now: boolean };
-
 /**
  * The words the bar and the run's pages say (WORDS.md: what a person would say then), in one place here; the words
  * unit's table may take them over. A word the screen already shows is not said again at rest (L60).
@@ -42,13 +40,6 @@ export const SAY = {
   // each title is its term's name: "Catch 60" is the catch's page, "Gang page" the gang's (T7 r2's lookers: neither had
   // a way to the wiki).
   catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `Catch ${n}`, line: "Fights pay it, and the cleaners take it." } }),
-  // The fight's deeds: what they pay as things stand, and each with whether it holds (the player of 2026-12-22: the catch
-  // came at the end with no cause given).
-  deeds: (deeds: readonly DeedSaid[]) => {
-    const now = deeds.reduce((n, d) => n + (d.now ? d.pays : 0), 0);
-    const each = deeds.map((d) => `${d.says} (${d.now ? "so now" : "not now"})`).join("; ");
-    return { now, label: `Deeds: ${now} catch more`, tip: { title: "Deeds", line: `Win with things as they stand and you get ${now} catch more. As you win, ${deeds.length === 1 ? "this pays" : "each of these pays"} ${deeds[0]?.pays ?? 0}: ${each}.` } };
-  },
   gang: { label: DRAWERS.gang, tip: { title: "Gang page", line: "Who goes down with you and who stays home; in a fight, who is still to come." } },
   map: { label: DRAWERS.map, tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
   keepsakes: { label: "Every keepsake", tip: { title: DRAWERS.keepsakes, line: "Every keepsake you hold, and what each does." } },
@@ -98,17 +89,6 @@ export function held({ obs, view }: Pick<Model, "obs" | "view">, o: Observation)
   return obs !== null && o.screen.view !== "encounter" && obs.screen.view !== "encounter" ? { now: obs, hp: obs.run.hp } : { now: o, hp: healthOf({ view }, o) };
 }
 
-/** What the fight's deeds would pay as things stand, beside the catch it joins. */
-export function Deeds(props: { readonly deeds: readonly DeedSaid[] }) {
-  const say = SAY.deeds(props.deeds);
-  const tip = useTip(say.tip, { page: THING.term(TERM.deeds) });
-  return (
-    <span {...tip} role="img" aria-label={say.label} data-region="deeds" style={{ display: "inline-flex", alignItems: "center", color: say.now > 0 ? "var(--game-glow)" : undefined, opacity: say.now > 0 ? 1 : 0.7 }}>
-      +{say.now}
-    </span>
-  );
-}
-
 /** The way to the Gang page by its mark, among her piles in a hunt on a desk. */
 export function GangItem(props: { readonly send: Send<Shape> }) {
   return (
@@ -154,14 +134,14 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * What stands round a page of a run: her line down its left side, her health on her, and at its foot what is said of her
  * cards. On a phone her health hangs on the line, but in a hunt, where the water has it on her as on a desk.
  */
-export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; /** Her piles, which a phone's line has at its foot in a hunt. */ readonly piles?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; /** Her piles, which a phone's line has at its foot in a hunt. */ readonly piles?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Whether each of the fight's deeds is done as this turn would leave it (board.ts `deeds`). */ readonly deedsThen?: readonly boolean[] | null; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
   useHoming();
   useCarriedBack();
   const o = pageObs(props.m);
   if (o === null) return null;
   const { box, send, foot } = props;
   const { now, hp } = held(props.m, o);
-  const on = { o, now, box, send, foot };
+  const on = { o, now, box, send, foot, deedsThen: props.deedsThen };
   return (
     <>
       <WentNote m={props.m} box={box} />

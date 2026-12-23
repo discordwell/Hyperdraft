@@ -21,6 +21,7 @@ import { kinBlocks, strikesAhead, strikesOn } from "../mechanics/fall/block.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
+import { deedDone, fightDeeds } from "../mechanics/fall/run.ts";
 import { ownHeeds } from "../mechanics/fall/own.ts";
 import { goingFirst } from "../mechanics/fall/hand.ts";
 import { handThen } from "../mechanics/fall/payload.ts";
@@ -528,7 +529,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [] };
     hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
   }
-  return { followers, foes, hp: Math.max(0, run.after.run.hp), fall: s.fall, hunt: [...hunt.values()] };
+  return { followers, foes, hp: Math.max(0, run.after.run.hp), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(s, d)), hunt: [...hunt.values()] };
 }
 
 /** The page between fights (the board, a reward, the shop): every setting the observation lists with its `now`. Null in a fight. */

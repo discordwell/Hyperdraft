@@ -228,7 +228,7 @@ describe("the number a card shows", () => {
     expect(both(met, "play:2:e1")).toEqual([3, 3]);
     expect(both(met, "play:3")).toEqual([13, 13]);
     const sparks = play(met, "play:4:e1");
-    expect(page(sparks).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage 3 times.");
+    expect(page(sparks).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage (halved) 3 times.");
     expect(hps(sparks)[0]! - hps(play(sparks, "play:5:e1"))[0]!).toBe(6);
   });
 
@@ -240,7 +240,7 @@ describe("the number a card shows", () => {
     expect(both(s, "play:3")).toEqual([7, 7]);
     const next = play(s, "play:2:e1");
     expect(both(next, "play:1:e1")).toEqual([5, 5]);
-    expect(page(next).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage 3 times.");
+    expect(page(next).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage (halved) 3 times.");
     expect(hps(next)[0]! - hps(play(next, "play:5:e1"))[0]!).toBe(6);
   });
 
@@ -589,7 +589,7 @@ describe("the Two Choirs, and the Abbot who comes when both have fallen", () => 
 
   it("the number a card shows is what the Abbot then loses to it", () => {
     const one = play(alone(), "play:1:e3"), text = (state: GameState, uid: number) => page(state).hand.find((c) => c.uid === uid)!.text;
-    expect([text(one, 3), text(one, 2)]).toEqual(["Deal 3 damage. Burns.", "Deal 2 damage 3 times."]);
+    expect([text(one, 3), text(one, 2)]).toEqual(["Deal 3 damage (halved). Burns.", "Deal 2 damage (halved) 3 times."]);
     expect([deals(one, "play:3:e3"), deals(one, "play:2:e3")]).toEqual([[3], [6]]);
     // Over two of them a card that hits all tells what each is dealt.
     expect(text(play(choirs(), "play:1:e1"), 4)).toBe("Deal 7 or 13 damage to every foe.");

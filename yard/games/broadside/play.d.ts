@@ -1,0 +1,165 @@
+// What the shell's half of the game reads of play/, which is plain JavaScript.
+
+declare module "*/run/road.mjs" {
+  export type Hard = "hard" | "regular";
+  export type Rarity = "plain" | "seldom" | "old";
+  export type Stop = { readonly kind: string; readonly id?: string; readonly signal?: string; readonly trade?: number };
+  /** What lies at the stop she is at. */
+  export type Here = { readonly offer?: readonly string[]; /** what a captain leaves besides: one of the parts he holds out, or his crew */ readonly one?: { readonly parts: readonly string[]; readonly crew: number }; readonly part?: string | null; readonly signal?: string; readonly card?: string | null; readonly finds?: readonly { readonly card?: string; readonly part?: string; readonly steel?: number }[]; readonly stock?: readonly { readonly id: string; readonly price: number }[]; readonly goods?: readonly { readonly id: string; readonly price: number }[] };
+  /** The run: plain JSON, which only `step` changes. */
+  export type Run = {
+    readonly v: number; readonly seed: number; readonly hard: Hard;
+    readonly place: "stop" | "fight" | "end"; readonly end: "won" | "lost" | null;
+    readonly act: number; readonly at: number; readonly deck: readonly string[]; readonly parts: readonly string[]; /** every card and part that lay there for nothing and was not taken */ readonly left: readonly string[];
+    readonly hull: number; readonly of: number; readonly steel: number;
+    readonly here: Here | null; readonly want: { readonly next?: number }; readonly ordered: number | null;
+    readonly fight: Fight | null; readonly match: Match | null; readonly fighting: string | null;
+    readonly log: readonly { readonly at: number; readonly id: string; readonly kind: string; readonly before: number; readonly left: number; /** he, or she, got away */ readonly away?: 1; /** a captain who broke up: he lies at his stop */ readonly broke?: 1; readonly match?: Match | null }[];
+    readonly chart: { readonly rows: readonly (readonly Stop[])[]; readonly end: string; readonly cross: readonly (readonly number[])[] };
+  };
+  /** Who waits in a match, as he stands on the map. */
+  export type Captain = { readonly name: string; readonly about: string; readonly asks: string; /** what he has that he had not, where he is met an act later than his own */ readonly now?: string; /** he holds the end of an act, and does not get away */ readonly stays?: number; /** from this turn on he comes for her */ readonly chase?: number; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[] };
+  /** The fights of an act: who stands at the first stop, by what is carried; the other short ones by it; the captains; those who hold its end. */
+  export type Fights = { readonly first?: readonly string[]; readonly kinds: readonly (readonly string[])[]; readonly captains: readonly string[]; readonly end: readonly string[] };
+  /** What a fight began with and every key that was played in it: enough to play it again. */
+  export type Match = { readonly seed: number; readonly id: string; readonly hard: Hard; readonly has: object; readonly keys: readonly string[] };
+  export type Fight = { readonly [k: string]: unknown };
+  export type Key = { readonly key: string; readonly kind: string; readonly text?: string };
+  export type Happened = { readonly t: string; readonly [k: string]: unknown };
+  export type Road = {
+    start(seed: number, hard: Hard): Run;
+    /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
+    legal(s: Run): readonly Key[];
+    step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happened[] };
+    migrate(s: Run): Run | null;
+    replay(match: Match): readonly { readonly key: string | null; readonly state: Fight; readonly events: readonly Happened[] }[];
+    lineup(id: string): { readonly id: string; readonly name: string } | undefined;
+    stopAt(s: Run, at?: number, lane?: number): Stop;
+    see(s: Run): { readonly asks: string | null };
+    act(n: number): Fights;
+    captain(id: string): Captain;
+    /** A refitted card as it was before, any other as it is. */
+    plain(id: string): string;
+    isShip(id: string): boolean;
+    readonly PARTS: Readonly<Record<string, "small" | "great">>;
+    readonly REFITTED: Readonly<Record<string, string>>;
+  };
+  export const VERSION: number;
+  export const NEAREST: Readonly<Record<Rarity, readonly Rarity[]>>;
+  export function road(fight: unknown): Road;
+  /** What is new in a text against the old one: [word, 1 new, 0 as it was, -1 gone]. */
+  export function fresh(was: string, is: string): readonly (readonly [string, 1 | 0 | -1])[];
+}
+
+declare module "*/shadow/rules.mjs" {
+  import type { Fight, Hard, Rarity } from "*/run/road.mjs";
+  export const NAMES: Readonly<Record<string, string>>;
+  export const LINEUPS: readonly { readonly id: string; readonly name: string }[];
+  export const DECKS: Readonly<Record<string, readonly string[]>>;
+  export const VOYAGE: { readonly deck: readonly string[] } | undefined;
+  /** Who comes in a fight: [after which turn, who, ...]. */
+  export const FOES_OF: Readonly<Record<string, readonly (readonly [number, string, ...unknown[]])[]>>;
+  export const ROAD: { readonly acts: readonly { readonly captains: readonly string[] }[]; readonly trades: readonly string[]; /** who comes in another form where he is met an act later than his own: his id, and the id of that form */ readonly again: Readonly<Record<string, string>>; readonly cards: Readonly<Record<string, readonly [number, Rarity]>>; /** the act a card or a part first comes in, 1 to 3 */ readonly from: Readonly<Record<string, number>>; readonly drilled: Readonly<Record<string, string>>; readonly parts: Readonly<Record<string, string>>; readonly ways: readonly string[]; readonly lineups: readonly { readonly id: string; readonly name: string }[] };
+  export function start(seed: number, fight: string, hard: Hard, more?: object): Fight;
+  /** The same fight from the other chair; and what whoever sits in a chair may know. */
+  export function turned(s: Fight): Fight;
+  export function veiled(s: Fight): Fight;
+  /** How it ended, once it has. */
+  export function over(s: Fight): object | null | undefined;
+  /** What may be done now. */
+  export function legal(s: Fight): readonly { readonly key: string }[];
+  export function step(s: Fight, key: string): { readonly state: Fight; readonly events: readonly object[] };
+  /** Every match by itself, and whoever commands the other ship in it. */
+  export const MATCHES: readonly { readonly id: string; readonly name: string }[];
+  export function see(s: Fight): { readonly turn: number; readonly me: { readonly hull: number } };
+}
+
+declare module "*/players/who.mjs" {
+  import type { Fight } from "*/run/road.mjs";
+  /** The keys of a whole turn, without `end`. */
+  export function player(who: string, how?: object): (s: Fight) => readonly string[];
+}
+
+declare module "*/players/captain.mjs" {
+  import type { Fight } from "*/run/road.mjs";
+  /** His orders for one turn, from what he may know in his own chair: the same state, the same orders. */
+  export function captain(state: Fight): readonly string[];
+}
+
+/** The rule that makes a plate of whoever these selectors name: --plate its face, --lit its upper edge, --seam, --cut how deep. */
+declare module "*/board/frame.js" {
+  /** A great ship cut open, as the upper edge of the page shows it. geo: its hull; n: how many marks it has; is: the classes of the room of the mark i + 1. */
+  export function ship(geo: object, n: number, how?: { size?: string; is?: (i: number) => string; lines?: readonly (readonly [number, string])[] }): string;
+  export function notches(now: number, of: number | undefined): string;
+}
+declare module "*/pieces/plate.js" {
+  export const plate: (who: string) => string;
+}
+declare module "*/pieces/palette.js" {
+  export const INK: Readonly<Record<"space" | "star" | "night" | "dusk" | "day" | "her" | "herToo" | "herSide" | "herDark" | "herEdge" | "hers" | "hersToo" | "hersMark" | "him" | "himToo" | "himDark" | "himEdge" | "foe" | "foeToo" | "foeMark" | "lamp" | "fire" | "ice" | "rock", string>>;
+}
+
+declare module "*/run/sailor.mjs" {
+  import type { Road, Run } from "*/run/road.mjs";
+  /** From a stop to the next or into a fight; `keys`: the same as the keys that do it. */
+  export function sailor(run: Road, fight: unknown, plan: string | number): ((s: Run) => Run) & { keys(s: Run): readonly string[] };
+}
+
+declare module "*/shadow/core.mjs" {
+  /** lasts: a match against one who breaks off has so many turns. */
+  export const RULES: { readonly lasts: number };
+  export const FOES: Readonly<Record<string, { readonly size: number; readonly hits: number; readonly go: number }>>;
+  /** `ship`: it goes out and stays. */
+  export const CARDS: Readonly<Record<string, { readonly cost: number; readonly ship?: number; readonly go?: number; readonly hull?: number; readonly hits?: number; readonly fuel?: number; readonly of?: string }>>;
+}
+
+declare module "*/shadow/words.mjs" {
+  export type Card = { readonly name: string; readonly text: string; readonly goes: string; readonly cost: number };
+  type Said = { readonly name: string; readonly text: string };
+  export const WORDS: { readonly title: string; readonly turn: readonly string[]; readonly match: readonly string[]; readonly cards: Readonly<Record<string, Card>>; readonly parts: Readonly<Record<string, Said>>; readonly kinds: Readonly<Record<string, Said>>; /** With so much of his hull left, or less, whoever breaks off is beaten. */ half(hull: number): number };
+}
+
+declare module "*/run/chart.mjs" {
+  import type { Stop } from "*/run/road.mjs";
+  export type Chart = { readonly rows: readonly (readonly Stop[])[]; readonly cross: readonly (readonly number[])[] };
+  export function chart(seed: number, act: number): Chart;
+  export function ways(chart: Chart): Iterable<readonly number[]>;
+  export function passes(chart: Chart): Readonly<Record<string, { readonly least: number; readonly mean: number; readonly most: number }>>;
+}
+
+declare module "*/run/table.mjs" {
+  import type { Rarity } from "*/run/road.mjs";
+  type Odds = Readonly<Partial<Record<Rarity, number>>>;
+  type Costs = { readonly hull?: number; readonly steel?: number; readonly jammed?: number; readonly next?: string };
+  type Gives = { readonly hull?: number; readonly steel?: number; readonly card?: CardGift; readonly part?: number; readonly refit?: number; readonly strike?: number };
+  /** [its kind, how rare, and what is said of it besides: which one it always is, that it is a ship, that it is refitted] */
+  export type CardGift = readonly [number, Rarity, { readonly is?: string; readonly ship?: number; readonly refitted?: number }?];
+  /** [what she does, what it costs, what it gives] */
+  export type Choice = readonly [string, Costs, Gives];
+  export const HULL: Readonly<Record<"hard" | "regular", number>>;
+  export const REGULAR: { readonly mended: number; readonly crew: number };
+  export const ACTS: readonly { readonly id: string; readonly name: string; readonly abreast: number; readonly rows: number; readonly captains: { readonly least: number; readonly most: number; readonly from: number }; readonly fights: number; readonly first: string | null; readonly last: readonly string[]; readonly holds: Readonly<Record<string, number>> }[];
+  export const KINDS: number;
+  export const START: { readonly steel: number; readonly offer: { readonly odds: Odds; readonly refitted: number } };
+  export const LEANS: { readonly from: number; readonly times: number };
+  export const FIGHT: { readonly steel: number; readonly mended: number; readonly offer: { readonly cards: number; readonly first: Odds; readonly odds: Odds; readonly refitted: readonly number[] } };
+  export const JAM: { readonly at: number; readonly brings: number };
+  export const REFUSED: number;
+  export const LUCK: { readonly start: number; readonly adds: number };
+  export const CAPTAIN: { readonly steel: number; readonly crew: number; readonly parts: number; readonly cards: number; readonly odds: Readonly<Record<Rarity, number>> };
+  export const END: { readonly steel: number; readonly parts: number; readonly cards: number; readonly odds: Odds };
+  export const WRECK: { readonly odds: Readonly<Record<"card" | "part" | "steel", number>>; readonly card: Odds; readonly steel: number; readonly looks: readonly number[] };
+  export const QUIET: { readonly watches: number; readonly mend: { readonly hull: number }; readonly strip: { readonly hull: number } };
+  export const YARD: { readonly parts: number; readonly price: Readonly<Record<"small" | "great", number>>; readonly cards: { readonly odds: Odds; readonly refitted: number; readonly price: Readonly<Record<Rarity, number>> }; readonly plates: { readonly price: number; readonly hull: number }; readonly rebuild: number; readonly strike: number; readonly more: number; readonly dearer: number };
+  export const SIGNALS: Readonly<Record<string, { readonly name: string; readonly acts: readonly number[]; readonly choices: Readonly<Record<string, Choice>> }>>;
+  export const RARE: Readonly<Record<Rarity, string>>;
+  export function told(choice: Choice, trades?: readonly string[], name?: (id: string) => string): { readonly costs: string; readonly gives: string };
+}
+
+/** A turn as the page shows it: what lies on the board, and what happens there one after another. */
+declare module "*/board/acts.js" {
+  export function acts(events: readonly object[], before: readonly object[]): object[];
+}
+declare module "*/board/future.js" {
+  export function bodies(view: object): object[];
+}

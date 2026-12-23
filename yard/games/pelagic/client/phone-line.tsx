@@ -19,6 +19,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { cardsArt, leadArt, lineArt, netArt, seahorseArt, snailArt } from "../skin/line.ts";
 import { Held, Kit, KIT_MARK, SAY, kitLine, spentOf } from "./bar.tsx";
+import { Deeds } from "./deeds.tsx";
 import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LIFE_BAR, PHONE_LINE_W as W } from "./frame.ts";
 import { Depth, Keepsake, LINE_CSS, Pressed, Sways, Variant, picture, useLetDown } from "./line.tsx";
@@ -26,12 +27,12 @@ import { depthName, depthNow } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, VALUE, mechOf } from "./shape.tsx";
 
-/** How high each thing on it is, in px, so high at the least that a finger finds it: what deeds add under the net, the lead with its metres, and what stands at its foot. */
-const HIGH = { each: PHONE.tap, deeds: 12, lead: 44, foot: 48 } as const;
+/** How high each thing on it is, in px, so high at the least that a finger finds it: the lead with its metres, and what stands at its foot. */
+const HIGH = { each: PHONE.tap, lead: 44, foot: 48 } as const;
 
 /** What a line in water `foot` high has on it, from its top: where the things hung on it begin, how many keepsakes are there as themselves, whether the rest hang there as a bunch, how many of the `others` (the kit) have room, and the lead by how deep she is. */
-export function closeHung(foot: number, on: { readonly hunt: boolean; readonly deeds: boolean; readonly keepsakes: number; readonly others: number; readonly share: number }): { readonly first: number; readonly keepsakes: number; readonly bunch: boolean; readonly others: number; readonly lead: number } {
-  const first = HIGH.each * (on.hunt ? 3 : 4) + (on.deeds ? HIGH.deeds : 0);
+export function closeHung(foot: number, on: { readonly hunt: boolean; readonly keepsakes: number; readonly others: number; readonly share: number }): { readonly first: number; readonly keepsakes: number; readonly bunch: boolean; readonly others: number; readonly lead: number } {
+  const first = HIGH.each * (on.hunt ? 3 : 4);
   const deepest = foot - HIGH.foot - HIGH.lead;
   const fit = Math.max(1, Math.floor((deepest - first) / HIGH.each));
   const others = Math.min(on.others, on.keepsakes > 0 ? fit - 1 : fit);
@@ -46,19 +47,17 @@ const PLATE: CSSProperties = { position: "absolute", left: 1, minWidth: W - 2, b
 const NUMBER: CSSProperties = { display: "inline-block", fontWeight: 800, fontVariantNumeric: "tabular-nums" };
 const long = (n: number, most: number): number => (n > 999 ? 14 : n > 99 ? 16 : most);
 
-/** Her catch in its net, and under it what the fight's deeds would add: one thing to a finger, which says both. */
-function Net(props: { readonly n: number; readonly deeds: Parameters<typeof SAY.deeds>[0] }) {
+/** Her catch in its net. */
+function Net(props: { readonly n: number }) {
   const say = SAY.catch(props.n);
-  const more = props.deeds.length === 0 ? null : SAY.deeds(props.deeds);
-  const tip = useTip({ ...say.tip, line: more === null ? say.tip.line : `${say.tip.line} ${more.tip.line}` });
+  const tip = useTip(say.tip);
   return (
-    <span {...tip} role="img" aria-label={more === null ? say.label : `${say.label}. ${more.label}`} data-tied="" style={{ position: "absolute", left: 0, top: 0, width: W, height: HIGH.each + (more === null ? 0 : HIGH.deeds), pointerEvents: "auto" }}>
+    <span {...tip} role="img" aria-label={say.label} data-tied="" style={{ position: "absolute", left: 0, top: 0, width: W, height: HIGH.each, pointerEvents: "auto" }}>
       <span data-net="" style={{ display: "block" }}><span style={{ display: "block", width: 56, marginLeft: (W - 56) / 2, scale: ".6", transformOrigin: "50% 0" }}><Sways html={netArt(props.n)} i={1} far={3} /></span></span>
       <span style={{ ...PLATE, top: 21, height: 23 }}>
         <span aria-hidden="true" style={{ flex: "none", lineHeight: 0 }}><Glyph name="catch" size={14} /></span>
         <span data-value-of={VALUE.gold} style={{ ...NUMBER, fontSize: long(props.n, 18) }}>{props.n}</span>
       </span>
-      {more !== null && <span data-region="deeds" className="line-number" style={{ position: "absolute", left: 0, right: 0, top: HIGH.each - 2, textAlign: "center", fontSize: 14, color: more.now > 0 ? "var(--game-glow)" : undefined, opacity: more.now > 0 ? 1 : 0.7 }}>+{more.now}</span>}
     </span>
   );
 }
@@ -88,7 +87,7 @@ function Hers(props: { readonly hp: number; readonly max: number; readonly top: 
 const BUNCH = { at: [[4, 4], [20, 7], [11, 19]], size: 21 } as const;
 
 /** `o`: the page's observation; `now` and `hp`: what she holds, which may be a step ahead of it; `foot`: where the water ends; `piles`: what stands at its foot in a hunt. */
-export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined; readonly piles: ReactNode }) {
+export function PhoneLine(props: { readonly o: Observation; readonly now: Observation; readonly hp: number; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined; readonly piles: ReactNode; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined }) {
   const { o, now, hp, box, send } = props;
   const store = useStore();
   const { shell } = useSnap();
@@ -106,7 +105,7 @@ export function PhoneLine(props: { readonly o: Observation; readonly now: Observ
   const { relics } = now.run;
   const { metres, share } = depthNow(o.run);
   const foot = props.foot ?? box.size.h;
-  const at = closeHung(foot, { hunt, deeds: deeds.length > 0, keepsakes: relics.length, others: others.length, share });
+  const at = closeHung(foot, { hunt, keepsakes: relics.length, others: others.length, share });
   const { end, line } = useLetDown(at.lead, share, level === "off" || frozen);
   const whole = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => whole.current?.style.setProperty("--since", `${Math.round(performance.now()) % 7800}ms`), []);
@@ -124,7 +123,9 @@ export function PhoneLine(props: { readonly o: Observation; readonly now: Observ
       <div ref={line} aria-hidden="true" style={{ position: "absolute", left: W / 2 - 6, top: 0, width: 12, height: at.lead + 3, overflow: "hidden" }}>
         <div dangerouslySetInnerHTML={picture(lineArt(box.size.h))} />
       </div>
-      <Net n={now.run.gold} deeds={deeds} />
+      <Net n={now.run.gold} />
+      {/* Beside the net they join: under it they would take a finger's height from what hangs there. */}
+      {deeds.length > 0 && <span style={{ position: "absolute", left: W + 3, top: 0, pointerEvents: "auto" }}><Deeds deeds={deeds} then={props.deedsThen ?? null} phone level={frozen ? "off" : level} /></span>}
       {!hunt && <Hers hp={hp} max={now.run.maxHp} top={HIGH.each} />}
       <Pressed w={W} bubble={[40, 2]} control="settings" label="Settings" tip={SETTINGS_TIP} at={slot(pressed)} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         <Sways html={snailArt} i={3} far={0} style={{ margin: `6px 0 0 ${W / 2 - 15}px`, width: 28 }} />

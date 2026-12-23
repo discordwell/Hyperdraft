@@ -59,7 +59,9 @@ type Waiting = {
  * What waits: a line; a floor that must make room; the end of an event, where the dead sink; as her turn starts, the cards
  * set aside whose wait is over; as it ends, those that stay no longer.
  */
-type Item = Waiting | "room" | "dead" | "aside" | "until";
+type Item = Waiting | Room | "dead" | "aside" | "until";
+/** Whose place the one that joined was given; null: whoever is the smallest. */
+type Room = { readonly place: number | null };
 /** `steps`: how much has happened since she or the game last started something. */
 type Queue = { busy: boolean; items: Item[]; head: number; steps: number; deep: number };
 
@@ -239,8 +241,8 @@ export function happen(es: EncSim, s: FallState, ev: Ev, x: Told = {}): void {
 }
 
 /** The floor makes room once those who heard the last joining have answered (rules 4). */
-export function makeRoom(s: FallState): void {
-  queueOf(s).items.push("room");
+export function makeRoom(s: FallState, place: number | null = null): void {
+  queueOf(s).items.push({ place });
 }
 
 /** Something happens and is answered before anything goes on: "when it strikes" comes before the strike lands. */
@@ -259,9 +261,9 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
         q.steps += 1;
         const item = q.items[q.head++]!;
         if (item === "dead") sinkTheDead(es, s);
-        else if (item === "room") sinkForRoom(es, s);
         else if (item === "aside") playAside(es, s);
         else if (item === "until") stayNoLonger(es, s);
+        else if ("place" in item) sinkForRoom(es, s, item.place);
         else if (!tooLong(q)) begin(es, s, item);
         else if (s.flags[ENOUGH] === undefined) {
           s.flags[ENOUGH] = 1;
@@ -400,8 +402,8 @@ const NO_ONE: Cause = { by: "rule", key: "toughness" };
 const hurtBy = new WeakMap<object, Cause>();
 export const hurtFrom = (x: Body, cause: Cause): void => void hurtBy.set(x, cause);
 
-function sinkForRoom(es: EncSim, s: FallState): void {
-  const f = whoMakesRoom(es, s);
+function sinkForRoom(es: EncSim, s: FallState, place: number | null): void {
+  const f = whoMakesRoom(es, s, place);
   if (f === null) return;
   const cause: Cause = { by: "rule", key: "room" };
   tell(es, s, FALL_EV.room, f.id, { who: { f: f.id }, cause });

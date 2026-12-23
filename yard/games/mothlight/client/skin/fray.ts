@@ -93,7 +93,7 @@ const homeward: Gift = (c, ms) => {
   shine(c, [x, y], 2.4 * s, 0.9 * burns, C.warm);
 };
 /** Where a blow leaves the ones who are too wide for it to come from their middle, in heights of theirs from there: a mouth, a lamp. */
-const FROM: Readonly<Record<string, readonly [x: number, y: number]>> = { "enemy/moth_3_whale": [-0.86, 0.12], "enemy/moth_3_heart": [-0.42, 0.06] };
+const FROM: Readonly<Record<string, readonly [x: number, y: number]>> = { "enemy/moth_3_whale": [-0.86, 0.12], "enemy/moth_3_heart": [-0.42, 0.06], "enemy/moth_2_gull": [-0.32, 0.28] };
 /** `n` cards go down a throat, from the water at Pip's feet. */
 const swallowed = (n: number): Gift => (c, ms) => {
   for (let i = 0; i < Math.min(8, n); i++) {

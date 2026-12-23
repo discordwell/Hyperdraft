@@ -40,7 +40,8 @@ matte writes an RGBA PNG and prints QC numbers as JSON. It needs Pillow. An imag
 with real alpha (5% or more fully clear) keeps it: alpha under 16 becomes 0 and
 250 or more becomes 255. Otherwise it flood-fills the flat key from the border,
 also keys enclosed near-key regions (gaps between arm and body), and contracts the
-edge by one pixel. A saturated key gets tolerance 40 and keys every enclosed region;
+edge by one pixel; what is left of a saturated key in curls and narrow gaps is taken
+out of their colour and alpha. A saturated key gets tolerance 40 and keys every enclosed region;
 a neutral one gets 16 and keys enclosed regions of 64 px or more. Both drop pieces
 under 64 px.
 """
@@ -514,6 +515,50 @@ def share(ring, hit):
     return ImageChops.multiply(ring, hit).histogram()[255] / n if n else 0.0
 
 
+def unmix(im, mask, key):
+    """Takes the key's colour out of the pixels at a cut edge that hold some of it: curls, the gap between two arms.
+
+    A pixel leans to the key by the least of the key's strong channels less the most of its weak ones. What the figure leans
+    by itself just inside the edge is its own (a green dress on a green ground); the rest is key showing through, and that
+    share leaves the colour and the alpha. A pixel that is mostly key is a gap too small to be cut, and counts as an edge."""
+    from PIL import ImageChops, ImageFilter
+    EDGE, REACH = 4, 8  # px: how far in the key shows through, and from how far inside the figure's own colour is asked
+    strong = [i for i in range(3) if key[i] >= 128]
+    weak = [i for i in range(3) if key[i] < 128]
+    whole = min((key[i] for i in strong), default=0) - max((key[i] for i in weak), default=0)
+    if whole < 128:
+        return 0
+    bands = im.split()
+
+    def all_of(which, chop):
+        out = bands[which[0]]
+        for k in which[1:]:
+            out = chop(out, bands[k])
+        return out
+
+    def grown(m, n):
+        for _ in range(n):
+            m = m.filter(ImageFilter.MaxFilter(3))
+        return m
+
+    lean = ImageChops.subtract(all_of(strong, ImageChops.darker), all_of(weak, ImageChops.lighter))
+    edge = grown(ImageChops.lighter(ImageChops.invert(mask), lean.point(lambda v: 255 if v > whole / 2 else 0)), EDGE)
+    own = grown(ImageChops.multiply(lean.point(lambda v: v if v <= whole / 3 else 0), ImageChops.invert(edge)), REACH).load()
+    band = ImageChops.multiply(edge, mask).tobytes()
+    px, al, le, w, mended = im.load(), mask.load(), lean.load(), im.width, 0
+    i = band.find(255)
+    while i >= 0:
+        at = (i % w, i // w)
+        f = (le[at] - own[at]) / (whole - own[at])
+        if f > 0:
+            left = max(1 - f, 0.01)
+            px[at] = tuple(min(255, max(0, round((v - f * k) / left))) for v, k in zip(px[at], key))
+            al[at] = max(0, round(255 * (1 - f)))
+            mended += 1
+        i = band.find(255, i + 1)
+    return mended
+
+
 def matte(src, dst, key="auto", tol=None, contract=1, holes=None, alpha_floor=16, speck=64):
     """Real alpha is cleaned and kept; otherwise the flat key is flood-filled from the border.
 
@@ -564,6 +609,8 @@ def matte(src, dst, key="auto", tol=None, contract=1, holes=None, alpha_floor=16
         else:
             sizes.append(len(reg))
     mask = Image.frombytes("L", im.size, bytes(fg))
+    if rep["alpha"] == "keyed":
+        rep["unmixed_px"] = unmix(out, mask, key)
     out.putalpha(mask)
     out.save(dst)
     solid = mask.point(lambda v: 255 if v else 0)
