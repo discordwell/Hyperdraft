@@ -40,7 +40,7 @@ class Finance(TableGame):
         return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
-        return "Bull Run", "Old Money"                 # you borrow, as the introduction says, and they are slow enough to let you
+        return "Bull Run", "Vulture Fund"              # you borrow, as the introduction says; Regular wins 40 of 100 with theirs, 70 with Old Money
 
     def printed(self) -> dict[str, Any]:
         return C.CARDS
