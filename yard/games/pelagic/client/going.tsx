@@ -30,6 +30,8 @@ import { Figure } from "./stays.tsx";
 
 type Row = "home" | "down";
 const OTHER: Readonly<Record<Row, Row>> = { home: "down", down: "home" };
+/** How wide Maren is at the door, between those who stay and those who come; a phone has no room for her. */
+const MAREN = 170;
 /** `data-drop` of each place. */
 const DECK_DROP: Readonly<Record<Row, string>> = { home: "deck:home", down: "deck:down" };
 type Entry = DeckCard & { readonly face: CardView };
@@ -92,7 +94,7 @@ function goes(root: HTMLElement, over: HTMLElement, was: Stood, pace: number): v
   }
 }
 
-/** Calls `lift` once a finger's press moves. */
+/** Calls `lift` once a finger's press moves to a side: up and down it scrolls the place. */
 function onceMoved(e: PointerEvent, lift: () => void): void {
   const done = (): void => {
     window.removeEventListener("pointermove", move);
@@ -100,7 +102,7 @@ function onceMoved(e: PointerEvent, lift: () => void): void {
     window.removeEventListener("pointercancel", done);
   };
   const move = (ev: PointerEvent): void => {
-    if (ev.pointerId !== e.pointerId || Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 8) return;
+    if (ev.pointerId !== e.pointerId || Math.abs(ev.clientX - e.clientX) < Math.max(8, Math.abs(ev.clientY - e.clientY))) return;
     done();
     lift();
   };
@@ -155,8 +157,7 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
   const home = here((c) => c.home);
   const kinds = { home: kindsIn(home), down: kindsIn(here((c) => !c.home && c.stands === "counts")) };
   const spare = deck.down - deck.least;
-  const every = kindsIn(here((c) => c.stands === "counts")).length;
-  const lay = gatheredLay(box, Math.min(cards.size, Math.max(kinds.home.length, home.length + Math.max(0, spare))), every);
+  const lay = gatheredLay(box);
   const plain = deck.cards.flatMap((c) => (c.stands === "follows" ? [{ uid: c.uid, card: o.run.deck.find((x) => x.uid === c.uid)?.card as string | undefined }] : []));
   const legal = useMemo(() => new Set(m.legal.map((x) => x.key as string)), [m.legal]);
   const keyOf = (c: Entry): ActionKey | null => {
@@ -243,7 +244,6 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
   const side = (row: Row, more: Pick<Side, "head" | "count" | "beside" | "under" | "none" | "swims" | "apart">): Side => ({ name: row, zone: `deck-${row}`, kinds: kinds[row], drop: DECK_DROP[row], lit: held !== null && held.over === DECK_DROP[row] && held.from !== row, ...more });
   const hunt = huntsAhead(o.run.map);
   const sources = <Sources plain={plain} line={deck.sources} phone={phone} />;
-  const hers = phone ? 74 : 190;
   return (
     <div ref={root} style={{ display: "contents" }}>
       <Gathered
@@ -269,8 +269,9 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
         })}
         press={(x, _side, figure) => {
           const c = cards.get(x.uid)!;
-          return <Mine c={c} k={keyOf(c)} phone={phone} tab={c.uid === first} lifted={held?.uid === c.uid} no={no?.uid === c.uid} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: c.home ? "home" : "down" }), refuse(c))}>{figure}</Mine>;
+          return <Mine c={c} k={keyOf(c)} phone={phone} tab={c.uid === first} lifted={held?.uid === c.uid} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: c.home ? "home" : "down" }), refuse(c))}>{figure}</Mine>;
         }}
+        instead={(x) => (no?.uid === x.uid ? why(cards.get(x.uid)!) : null)}
         under={(x, pointed) => {
           const c = cards.get(x.uid)!;
           return (
@@ -281,9 +282,11 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
           );
         }}
       >
-        <div aria-hidden="true" style={{ position: "absolute", right: phone ? 4 : 18, bottom: phone ? 2 : 10, width: hers, height: hers * 0.87, pointerEvents: "none" }}>
-          <Maren act={act} w={hers} lost={lostNow(m)} />
-        </div>
+        {!phone && (
+          <div aria-hidden="true" style={{ position: "absolute", left: lay.left.w - MAREN / 2, bottom: 6, width: MAREN, height: MAREN * 0.87, pointerEvents: "none" }}>
+            <Maren act={act} w={MAREN} lost={lostNow(m)} />
+          </div>
+        )}
         {hunt.length > 0 && <span className="gathered-word" data-words="hunt" style={{ position: "absolute", bottom: phone ? 6 : 18, fontSize: phone ? 13 : 20, whiteSpace: "nowrap", ...(phone ? { left: lay.rooms.left.x } : { left: lay.rooms.left.x, width: lay.left.w - lay.rooms.left.x, textAlign: "center" }) }}>{DECK_WORDS.hunt(hunt)}</span>}
         <div ref={over} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, zIndex: "var(--z-flight)", pointerEvents: "none" }} />
         <DragLayer faceOf={(uid) => (cards.has(uid) ? faceOf(cards.get(uid)!.face, uid) : null)} draw={(face, w, h) => <div style={{ width: w, height: h }}><Figure card={(face as ReturnType<typeof faceOf>).card} w={w} h={h} /></div>} />
@@ -299,8 +302,6 @@ function Mine(props: {
   readonly phone: boolean;
   readonly tab: boolean;
   readonly lifted: boolean;
-  readonly no: boolean;
-  readonly why: string;
   readonly onDown: (e: ReactPointerEvent<HTMLElement>) => void;
   readonly onFocus: () => void;
   readonly onMove: () => void;
@@ -314,16 +315,11 @@ function Mine(props: {
   const tip = useCardTip(c.face, { title: says, ...face });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
   return (
-    <span data-deck-card={c.uid} data-moves={k === null ? undefined : ""} onPointerDown={props.onDown} onFocus={props.onFocus} style={{ width: "100%", height: "100%", opacity: props.lifted ? 0.3 : 1, touchAction: phone ? "none" : undefined }}>
+    <span data-deck-card={c.uid} data-moves={k === null ? undefined : ""} onPointerDown={props.onDown} onFocus={props.onFocus} style={{ opacity: props.lifted ? 0.3 : 1, touchAction: phone ? "pan-y" : undefined }}>
       {k === null ? (
         <UiButton tip={tip} attrs={attrs} label={name} onClick={props.onNo}>{props.children}</UiButton>
       ) : (
         <ActionButton actionKey={k} tip={tip} attrs={attrs} label={says} onPressed={props.onMove}>{props.children}</ActionButton>
-      )}
-      {props.no && (
-        <span role="status" className="ink" style={{ position: "absolute", left: "50%", bottom: "100%", width: phone ? 150 : 210, transform: "translateX(-50%)", padding: phone ? "4px 6px" : "8px 10px", borderRadius: 14, fontSize: phone ? 13 : 17, lineHeight: 1.25, textAlign: "center", textWrap: "balance", border: "var(--stroke-hair) solid var(--line)", pointerEvents: "none", zIndex: 9 }}>
-          {props.why}
-        </span>
       )}
     </span>
   );

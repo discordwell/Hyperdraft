@@ -1,20 +1,27 @@
 // Her gang in two places at once, each of them whole and as itself (the owner's Mac, 2026-12-23: the deck's page was two dark
 // boxes of small cards, by another hand than the den before it). At home they lie on stones under the den's lamp; those who
-// go down hang in the water before its door (skin/stops, `rest-1-out`). Those of one kind keep together under one name. The
-// one pointed at comes forward, and its card stands large between the two places, always in the same spot. What a press on
-// one does is the page's that shows them: the deck's (going.tsx) moves it over, a hunt's piles (piles.tsx) do nothing.
+// go down hang in the water before its door (skin/stops, `rest-1-out`).
+//
+// Each kind is there once, with its count, and its words stand beside it on her cards' paper, so the whole gang is read
+// without pointing at anybody; where they are many a place scrolls, and nothing in it gets smaller. The one pointed at stands
+// as a large card between the two places, always in the same spot and over nobody (the owner, 2026-12-23, of every list of
+// cards). What a press on one does is the page's that shows them: the deck's (going.tsx) moves it over, a hunt's piles
+// (piles.tsx) do nothing.
 
 import type { CSSProperties, FocusEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Point, Rect, SlotAt } from "../../../packages/shell/src/game.ts";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, inOrder } from "./deck.tsx";
 import { DRAWINGS } from "./later.tsx";
 import { useCardTip } from "./meant.ts";
+import { bodyTag, costMarks } from "./skin.tsx";
 import { Figure } from "./stays.tsx";
 import { Face } from "./yard.tsx";
 
@@ -36,15 +43,21 @@ export function kindsIn(cards: readonly CardView[]): readonly Kind[] {
 
 // ---- where they lie -------------------------------------------------------------------------------------------------------
 
-/** The den's picture (skin/stops/frame.ts `frame`), and in it: where the den's wall stands between the two places, its inner left side, the top of its door and its floor. */
-const DEN = { w: 1960, h: 1000, wall: 1010, left: 92, top: 236, floor: 838 } as const;
+/** The den's picture (skin/stops/frame.ts `frame`), and in it: where the den's wall stands between the two places, its inner left side and its floor. */
+const DEN = { w: 1960, h: 1000, wall: 1010, left: 172, floor: 838 } as const;
 const CARD_SHAPE = 152 / 212;
+/**
+ * `row`: how wide one with its words is; `figure`: how wide it is itself, half as wide again as high; `words`: their size and
+ * lines, 16 px on a desk and 15 on a phone at the least (the owner, 2026-12-23); `apart`: how far under the others those lie
+ * who are not counted.
+ */
 const LAY = {
-  desk: { edge: 22, head: 128, card: { most: 400, least: 300 }, gap: 26, cell: { most: 186, least: 104 }, high: { most: 200, least: 112 }, name: 18, words: 56, figure: 100, foot: 150, aside: { w: 128, h: 112, figure: 74, end: 190 } },
-  phone: { edge: 8, head: 60, card: { most: 0, least: 0 }, gap: 6, cell: { most: 112, least: 66 }, high: { most: 96, least: 62 }, name: 12, words: 27, figure: 50, foot: 44, aside: { w: 74, h: 46, figure: 29, end: 70 } },
+  desk: { edge: 22, head: 122, gap: 24, row: { least: 256, most: 360 }, figure: { least: 84, most: 108 }, between: { x: 14, y: 12 }, name: 20, words: { size: 16, line: 19.5 }, apart: 34 },
+  phone: { edge: 8, head: 58, gap: 4, row: { least: 256, most: 480 }, figure: { least: 76, most: 76 }, between: { x: 8, y: 7 }, name: 16, words: { size: 15, line: 18 }, apart: 22 },
 } as const;
 
-export type Cells = { readonly w: number; readonly h: number; readonly figure: number };
+/** How large each is drawn in both places: one with its words, and itself. */
+export type Cells = { readonly w: number; readonly figure: { readonly w: number; readonly h: number } };
 export type GatheredLay = {
   readonly phone: boolean;
   /** The two places, each with all of the page on its side of the wall, and the room in it for those who are there. */
@@ -52,43 +65,31 @@ export type GatheredLay = {
   readonly right: Rect;
   readonly rooms: { readonly left: Rect; readonly right: Rect };
   readonly cells: Cells;
-  /** How large those are who are not counted, and how far from the page's right they end. */
-  readonly aside: Cells & { readonly end: number };
   /** The large card between them; null on a phone, where a hold shows it. */
   readonly card: Rect | null;
 };
 
-/** The largest cells in which `n` kinds stand in a room `w` by `h`; the least where they do not, and the place slides. */
-function cellsFor(n: number, w: number, h: number, l: (typeof LAY)["desk" | "phone"]): Cells {
-  let best: Cells | null = null;
-  for (let cols = 1; cols * l.cell.least <= w; cols++) {
-    const cell = Math.min(l.cell.most, Math.floor(w / cols)), high = Math.min(l.high.most, Math.floor(h / Math.ceil(Math.max(1, n) / cols)));
-    if (high < l.high.least) continue;
-    const figure = Math.min(l.figure, high - l.words - 6, Math.round((cell - 10) / 1.5));
-    if (best === null || figure > best.figure) best = { w: cell, h: high, figure };
-  }
-  return best ?? { w: l.cell.least, h: l.high.least, figure: l.high.least - l.words - 6 };
-}
-
-/** `left` and `right`: the most kinds that can be in each, so that nobody changes in size as one goes over. */
-export function gatheredLay(box: DesignBox, left: number, right: number): GatheredLay {
+export function gatheredLay(box: DesignBox): GatheredLay {
   const phone = box.form === "phone";
   const l = LAY[phone ? "phone" : "desk"];
   const { w, h } = box.size;
   const k = Math.max(w / DEN.w, h / DEN.h);
   const [ox, oy] = [(w - DEN.w * k) / 2, (h - DEN.h * k) / 2];
   const wall = Math.round(ox + DEN.wall * k);
-  const high = phone ? 0 : Math.round(Math.max(l.card.least, Math.min(l.card.most, h * 0.44)));
-  const wide = Math.round(high * CARD_SHAPE);
+  const wide = Math.round(Math.min(286, w * 0.168, h * 0.44 * CARD_SHAPE));
+  const high = Math.round(wide / CARD_SHAPE);
   const card = phone ? null : { x: wall - Math.round(wide / 2), y: Math.round(h * 0.46 - high / 2), w: wide, h: high };
-  const [ends, begins] = card === null ? [wall - 34, wall + l.gap] : [card.x - l.gap, card.x + card.w + l.gap];
-  const x = Math.max(l.edge, Math.round(ox + DEN.left * k));
-  const top = Math.max(l.head, Math.round(oy + DEN.top * k));
-  const floor = Math.round(oy + DEN.floor * k) + l.words + 8;
-  const rooms = { left: { x, y: top, w: ends - x, h: floor - top }, right: { x: begins, y: l.head, w: w - l.edge - begins, h: h - l.head - l.foot } };
-  const [a, b] = [cellsFor(left, rooms.left.w, rooms.left.h, l), cellsFor(right, rooms.right.w, rooms.right.h, l)];
-  const figure = Math.min(a.figure, b.figure);
-  return { phone, left: { x: 0, y: 0, w: wall, h }, right: { x: wall, y: 0, w: w - wall, h }, rooms, card, aside: l.aside, cells: a.figure < b.figure ? a : b.figure < a.figure ? b : { w: Math.min(a.w, b.w), h: Math.min(a.h, b.h), figure } };
+  const [ends, begins] = card === null ? [wall - 26, wall + l.gap] : [card.x - l.gap, card.x + card.w + l.gap];
+  const x = Math.max(l.edge, Math.round(ox + DEN.left * k) - (phone ? 40 : 0));
+  const floor = Math.min(h - l.edge, Math.round(oy + DEN.floor * k) + (phone ? 14 : 30));
+  const rooms = { left: { x, y: l.head, w: ends - x, h: floor - l.head }, right: { x: begins, y: l.head, w: w - l.edge - begins, h: h - l.head - l.edge } };
+  const across = (room: number): number => {
+    const cols = Math.max(1, Math.floor((room + l.between.x) / (l.row.least + l.between.x)));
+    return Math.floor((room + l.between.x) / cols) - l.between.x;
+  };
+  const cell = Math.min(l.row.most, across(rooms.left.w), across(rooms.right.w));
+  const figure = Math.round(Math.max(l.figure.least, Math.min(l.figure.most, cell * 0.33)));
+  return { phone, left: { x: 0, y: 0, w: wall, h }, right: { x: wall, y: 0, w: w - wall, h }, rooms, card, cells: { w: cell, figure: { w: figure, h: Math.round(figure / 1.5) } } };
 }
 
 // ---- the page --------------------------------------------------------------------------------------------------------------
@@ -107,19 +108,20 @@ const CSS = `
 [data-region="drawer-gang"] h2 { position: absolute; left: var(--gathered-wall, 50%); transform: translateX(-50%); margin: 0; font-size: 30px; line-height: 40px; pointer-events: none; }
 [data-region="drawer-gang"][data-sheet] > .row { padding: 6px 8px; }
 [data-region="drawer-gang"][data-sheet] h2 { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-[data-gathered] :is(h3, .gathered-name, .gathered-word), [data-region="drawer-gang"] h2 { font-family: var(--font-display); color: var(--paper); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
-[data-gathered] .gathered-name { -webkit-text-stroke-width: 4px; }
+[data-gathered] :is(h3, .gathered-word), [data-region="drawer-gang"] h2 { font-family: var(--font-display); color: var(--paper); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 [data-gathered] h3 { margin: 0; display: flex; align-items: baseline; gap: .4em; white-space: nowrap; }
 [data-gathered] h3 > [data-words] { align-self: center; pointer-events: auto; -webkit-text-stroke-width: 4px; }
 [data-gathered] h3 b { font-size: 1.9em; line-height: 1; font-weight: inherit; font-variant-numeric: tabular-nums; display: inline-block; }
-[data-gathered] [data-deck-card] { position: relative; flex: none; display: block; }
-[data-gathered] [data-deck-card] > button { display: block; width: 100%; height: 100%; padding: 0; border: none; background: none; min-width: 0; min-height: 0; color: inherit; text-transform: none; outline: none; text-align: left; }
-[data-gathered] [data-figure] { position: absolute; left: 0; pointer-events: none; }
-[data-gathered] [data-lifts] { display: block; width: 100%; height: 100%; transition: transform 170ms cubic-bezier(.3,1.5,.5,1); }
-[data-gathered] [data-up] [data-lifts] { transform: translateY(-5px) scale(1.12); }
+[data-gathered] [data-deck-card] { position: relative; display: block; width: 100%; }
+[data-gathered] [data-deck-card] > button { display: block; width: 100%; height: 100%; padding: 0; border: none; background: none; min-width: 0; min-height: 0; color: inherit; text-transform: none; letter-spacing: normal; outline: none; text-align: left; box-shadow: none; }
+[data-gathered] [data-figure] { position: relative; display: block; pointer-events: none; }
+[data-gathered] [data-lifts] { display: block; transition: transform 170ms cubic-bezier(.3,1.5,.5,1); }
+[data-gathered] [data-up] [data-lifts] { transform: translateY(-3px) scale(1.12); }
+[data-gathered] [data-paper] { display: block; box-sizing: border-box; background: var(--paper); color: var(--on-paper); border: 3px solid var(--ink); border-radius: 12px; font-family: var(--font-card); transition: box-shadow 120ms; }
+[data-gathered] [data-up] [data-paper], [data-gathered] [data-deck-card] > button:focus-visible [data-paper] { box-shadow: 0 0 0 3px var(--game-lit); }
 [data-gathered] [data-moves] > button:active [data-lifts] { transform: scale(1.02); transition-duration: 60ms; }
-[data-gathered] [data-up] .gathered-name { color: var(--game-lit); }
-[data-gathered] [data-deck-card] > button:focus-visible [data-lifts] { transform: translateY(-5px) scale(1.12); filter: drop-shadow(0 0 2px var(--leaf, #d2f878)) drop-shadow(0 0 2px var(--leaf, #d2f878)); }
+[data-gathered] [data-marks] { display: flex; align-items: center; justify-content: center; gap: 3px; }
+[data-gathered] [data-marks] [data-cost] > span { flex-direction: row !important; }
 [data-gathered] [data-drop]::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 160ms; pointer-events: none; background: radial-gradient(60% 56% at 50% 56%, color-mix(in srgb, var(--game-lit) 34%, transparent), transparent); }
 [data-gathered] [data-drop][data-lit]::before { opacity: 1; }
 [data-gathered="still"] * { transition: none !important; }
@@ -130,7 +132,7 @@ const CSS = `
 [data-gathered="alive"] [data-swims] [data-hangs] { display: block; animation: gathered-hangs 2900ms var(--beat) ease-in-out infinite alternate; }
 [data-gathered="alive"] [data-large] > [data-comes] { animation: gathered-card var(--ms) cubic-bezier(.2,.85,.3,1) backwards; }
 [data-gathered="alive"] h3 b { animation: gathered-count calc(var(--ms) * 1.4) cubic-bezier(.3,1.4,.5,1); }
-[data-gathered="alive"] .gathered-name { animation: gathered-word var(--ms) backwards; }
+[data-gathered="alive"] .gathered-word { animation: gathered-word var(--ms) backwards; }
 `;
 
 const vars = (o: Readonly<Record<string, string>>): CSSProperties => o as CSSProperties;
@@ -151,7 +153,7 @@ export type Side = {
   readonly swims: boolean;
   readonly drop?: string;
   readonly lit?: boolean;
-  /** Those who are there and are not counted: smaller, by themselves at the foot, in the room `lay.aside`. */
+  /** Those who are there and are not counted: after the others, under a line. */
   readonly apart?: readonly Kind[];
 };
 
@@ -166,8 +168,10 @@ type Page = {
   readonly shade?: number;
   readonly left: Side;
   readonly right: Side;
-  /** The button of one of hers, round its figure. */
-  readonly press: (c: CardView, side: Side, figure: ReactNode) => ReactNode;
+  /** The button of one of hers, round what is seen of it. */
+  readonly press: (c: CardView, side: Side, seen: ReactNode) => ReactNode;
+  /** What stands in the place of its words for a moment: why it cannot be moved. */
+  readonly instead?: (c: CardView) => string | null;
   /** What is said under the large card; `pointed`: she looks at it, and it is not only the first that is shown. */
   readonly under: (c: CardView, pointed: boolean) => ReactNode;
   readonly children?: ReactNode;
@@ -195,25 +199,23 @@ export function Gathered(props: Page) {
     if (soon) go();
     else rests.current = { uid, timer: setTimeout(go, RESTS) };
   };
-  const phone = lay.phone;
-  const huddle = (s: Side, k: Kind, cells: Cells): ReactNode => <Huddle key={k.key} of={k} side={s} cells={cells} phone={phone} act={act} up={!phone && k === kind} press={props.press} points={points} leaves={leaves} />;
+  const { phone, cells } = lay;
+  const l = LAY[phone ? "phone" : "desk"];
+  const one = (s: Side, k: Kind): ReactNode => <Those key={k.key} of={k} side={s} cells={cells} phone={phone} act={act} up={!phone && k === kind} press={props.press} instead={props.instead} points={points} leaves={leaves} />;
   const side = (s: Side, where: "left" | "right"): ReactNode => {
     const room = lay.rooms[where], place = lay[where];
+    const apart = s.apart ?? [];
     return (
       <section key={where} aria-label={s.head}>
-        <div
-          data-row={s.name}
-          data-zone={s.zone}
-          {...(s.drop === undefined ? {} : { "data-drop": s.drop })}
-          {...(s.lit === true ? { "data-lit": "" } : {})}
-          {...(s.swims ? { "data-swims": "" } : {})}
-          style={{ ...at(place), boxSizing: "border-box", overflowX: "hidden", overflowY: "auto", scrollbarWidth: "none", paddingLeft: room.x - place.x, paddingRight: place.x + place.w - room.x - room.w, paddingTop: room.y, paddingBottom: place.h - room.y - room.h }}
-        >
-          <div style={{ minHeight: "100%", display: "flex", flexWrap: s.swims ? "wrap" : "wrap-reverse", justifyContent: "center", alignContent: s.swims ? "center" : "flex-start" }}>
-            {s.kinds.map((k) => huddle(s, k, lay.cells))}
-            {s.kinds.length === 0 && s.none !== null && <span className="gathered-word" style={{ alignSelf: "center", fontSize: phone ? 14 : 20 }}>{s.none}</span>}
-          </div>
-          {s.apart !== undefined && s.apart.length > 0 && <div style={{ position: "absolute", right: lay.aside.end, bottom: phone ? 2 : 14, display: "flex" }}>{s.apart.map((k) => huddle(s, k, lay.aside))}</div>}
+        <div data-row={s.name} data-zone={s.zone} {...(s.drop === undefined ? {} : { "data-drop": s.drop })} {...(s.lit === true ? { "data-lit": "" } : {})} {...(s.swims ? { "data-swims": "" } : {})} style={at(place)}>
+          <List room={{ ...room, x: room.x - place.x }} name={s.name} phone={phone}>
+            <div style={{ minHeight: "100%", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: `${l.between.y}px ${l.between.x}px`, justifyContent: s.kinds.length === 0 ? "center" : "flex-start", alignItems: s.swims ? "center" : "flex-end", alignContent: s.kinds.length === 0 ? "center" : s.swims ? "flex-start" : "flex-end" }}>
+              {s.kinds.map((k) => one(s, k))}
+              {s.kinds.length === 0 && s.none !== null && <span className="gathered-word" style={{ fontSize: phone ? 14 : 20 }}>{s.none}</span>}
+              {apart.length > 0 && <hr style={{ flex: "0 0 100%", height: 0, margin: `${(l.apart - 2) / 2 - l.between.y}px 0`, border: "none", borderTop: "2px dashed color-mix(in srgb, var(--paper) 60%, transparent)" }} />}
+              {apart.map((k) => one(s, k))}
+            </div>
+          </List>
         </div>
         <header style={{ position: "absolute", left: phone ? room.x + 4 : room.x, width: room.w, top: phone ? 8 : 18, pointerEvents: "none", fontSize: phone ? 15 : 27, display: "flex", flexDirection: "column", alignItems: phone ? "flex-start" : "center" }}>
           <h3>
@@ -241,57 +243,97 @@ export function Gathered(props: Page) {
   );
 }
 
-/** Those of one kind in a place, one behind the other, the kind's name under them. A press on the name is one on the foremost. */
-function Huddle(props: { readonly of: Kind; readonly side: Side; readonly cells: Cells; readonly phone: boolean; readonly act: number; readonly up: boolean; readonly press: Page["press"]; readonly points: (uid: number, of: Element, soon: boolean) => void; readonly leaves: () => void }) {
-  const { of, side, cells, phone, act, up } = props;
+/** The room of a place: it scrolls where they are many, and says so on a desk. Its edge leaves those in it room to lift. */
+const EDGE = 8;
+function List(props: { readonly room: Rect; readonly name: string; readonly phone: boolean; readonly children: ReactNode }) {
+  const { room } = props;
+  const list = useRef<HTMLDivElement>(null);
+  return (
+    <div style={{ ...at({ x: room.x - EDGE, y: room.y - EDGE, w: room.w + 2 * EDGE, h: room.h + 2 * EDGE }), display: "flex", flexDirection: "column" }}>
+      <div ref={list} style={{ flex: "1 1 auto", minHeight: 0, boxSizing: "border-box", padding: EDGE, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", scrollbarWidth: "none" }}>{props.children}</div>
+      {!props.phone && <ScrollMore list={list} name={props.name} bare />}
+    </div>
+  );
+}
+
+/** By how much each of a kind stands out behind the next, in px, and how much smaller two or more are. */
+const BEHIND = { x: 12, y: 7, size: 0.86 } as const;
+
+/** Those of one kind in a place, one behind the other, what they cost and are under them and their words beside them. A press on the words is one on the foremost. */
+function Those(props: { readonly of: Kind; readonly side: Side; readonly cells: Cells; readonly phone: boolean; readonly act: number; readonly up: boolean; readonly press: Page["press"]; readonly instead: Page["instead"]; readonly points: (uid: number, of: Element, soon: boolean) => void; readonly leaves: () => void }) {
+  const { of, side, cells: { w, figure: place }, phone, act, up } = props;
   const l = LAY[phone ? "phone" : "desk"];
   const { it } = useLater(DRAWINGS);
   const n = of.cards.length;
-  // Two or more of a kind stand a little smaller, so that each is seen behind the next.
-  const figure = n === 1 ? cells.figure : Math.round(cells.figure * 0.84);
-  const w = Math.min(cells.w - 8, Math.round(figure * 1.5));
-  const step = n === 1 ? 0 : Math.max(phone ? 9 : 14, Math.min(figure * 0.46, (cells.w - w) / (n - 1)));
-  const rise = n === 1 ? 0 : Math.min(cells.figure - figure, (cells.figure - figure) / (n - 1) + 4);
-  const seed = useMemo(() => [...of.cards[0]!.card].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7), [of]);
-  const stone = useMemo(() => (it === null || side.swims ? null : it.stoneArt(act, cells.w, seed)), [it, act, cells.w, seed, side.swims]);
   const front = of.cards.at(-1)!;
+  const face = useMemo(() => faceOf(front, 0), [of]);
+  const seed = useMemo(() => [...(front.card as string)].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7), [of]);
+  const stoneW = Math.round(place.w * 1.12);
+  const stone = useMemo(() => (it === null || side.swims ? null : it.stoneArt(act, stoneW, seed)), [it, act, stoneW, seed, side.swims]);
+  const [fw, fh] = n === 1 ? [place.w, place.h] : [Math.round(place.w * BEHIND.size), Math.round(place.h * BEHIND.size)];
+  // The foremost stands furthest right and lowest; those behind it share what is left, however many they are.
+  const from = (i: number): { readonly left: number; readonly top: number } => {
+    const back = n - 1 - i;
+    const [x, y] = [Math.min(BEHIND.x, (place.w - fw) / Math.max(1, n - 1) + 2), Math.min(BEHIND.y, (place.h - fh) / Math.max(1, n - 1) + 2)];
+    return { left: Math.round(place.w - fw - back * x), top: Math.round(place.h - fh - back * y) };
+  };
   const cell = useRef<HTMLDivElement>(null);
-  const figures = (): Element => cell.current!.querySelector("[data-huddle]")!;
+  const figure = (c: CardView): ReactNode => (
+    <span data-lifts="">
+      <span data-hangs="" style={{ display: "block" }}>
+        <span data-figure="" data-card-uid={c.uid} data-card-zone={side.name} style={{ width: fw, height: fh }}>
+          <Figure card={c.card} w={fw} h={fh} />
+        </span>
+      </span>
+    </span>
+  );
+  const at: SlotAt = { form: "desk", w };
+  const body = face.head?.body ?? null;
+  const marks = (
+    <span data-marks="" style={phone ? { flex: "none" } : { position: "relative", marginTop: 3, minHeight: 22 }}>
+      {costMarks(face, at)}
+      {body !== null && bodyTag(body, { borderRadius: 5, padding: "3px 5px", fontSize: 16 })}
+    </span>
+  );
+  const instead = props.instead?.(front) ?? null;
+  const name = DECK_WORDS.kind(called(front), n);
   return (
     <div
       ref={cell}
       data-kind={`${side.name} ${of.key}`}
       {...(up ? { "data-up": "" } : {})}
       // A move and not a coming: as one goes over, the next one closes up under a mouse that rests.
-      onPointerMove={(e: ReactPointerEvent) => e.pointerType !== "touch" && props.points(front.uid, figures(), false)}
+      onPointerMove={(e: ReactPointerEvent) => e.pointerType !== "touch" && props.points(front.uid, cell.current!, false)}
       onPointerLeave={props.leaves}
-      onFocus={(e: FocusEvent) => props.points(Number((e.target as Element).closest<HTMLElement>("[data-deck-card]")?.dataset["deckCard"] ?? front.uid), figures(), true)}
-      style={{ position: "relative", width: cells.w, height: cells.h, flex: "none", display: "flex", flexDirection: "column", alignItems: "center", ...vars({ "--beat": `${-(seed * 37) % 2900}ms` }) }}
+      onFocus={(e: FocusEvent) => props.points(Number((e.target as Element).closest<HTMLElement>("[data-deck-card]")?.dataset["deckCard"] ?? front.uid), cell.current!, true)}
+      style={{ position: "relative", width: w, flex: "none", ...vars({ "--beat": `${-(seed * 37) % 2900}ms` }) }}
     >
-      {stone !== null && <img aria-hidden="true" alt="" draggable={false} src={stone} style={{ position: "absolute", left: 0, top: cells.figure - (phone ? 27 : 22), width: cells.w, maxWidth: "none", pointerEvents: "none" }} />}
-      <div data-huddle="" style={{ display: "flex", height: cells.figure, position: "relative" }}>
-        {of.cards.map((c, i) => {
-          const last = i === n - 1;
-          return (
-            <span key={c.uid} style={{ position: "relative", flex: "none", width: last ? w : step, height: cells.figure, zIndex: i }}>
-              {props.press(
-                c,
-                side,
-                <span data-lifts="">
-                  <span data-hangs="" style={{ display: "block", width: "100%", height: "100%" }}>
-                    <span data-figure="" data-card-uid={c.uid} data-card-zone={side.name} style={{ top: Math.round(cells.figure - figure - (n - 1 - i) * rise), width: w, height: figure }}>
-                      <Figure card={c.card} w={w} h={figure} />
-                    </span>
-                  </span>
-                </span>,
-              )}
+      {of.cards.slice(0, -1).map((c, i) => (
+        <span key={c.uid} style={{ position: "absolute", ...from(i), width: fw, height: fh, zIndex: 1 + i }}>{props.press(c, side, figure(c))}</span>
+      ))}
+      {props.press(
+        front,
+        side,
+        <span style={{ display: "flex", alignItems: "center", gap: phone ? 4 : 6 }}>
+          <span style={{ position: "relative", flex: "none", width: place.w }}>
+            {stone !== null && <span aria-hidden="true" style={{ position: "absolute", left: (place.w - stoneW) / 2, top: place.h - 26, width: stoneW, height: 52, background: `url("${stone}") top / 100% auto no-repeat`, pointerEvents: "none" }} />}
+            <span style={{ position: "relative", zIndex: n, display: "block", height: place.h }}>
+              <span style={{ position: "absolute", ...from(n - 1) }}>{figure(front)}</span>
             </span>
-          );
-        })}
-      </div>
-      <span className="gathered-name" aria-hidden="true" onClick={() => cell.current?.querySelector<HTMLButtonElement>(`[data-deck-card="${front.uid}"] > button`)?.click()} style={{ position: "relative", cursor: "pointer", marginTop: phone ? 2 : side.swims ? 4 : 22, fontSize: l.name, lineHeight: 1.08, textAlign: "center", textWrap: "balance" }}>
-        {DECK_WORDS.kind(called(front), n)}
-      </span>
+            {!phone && marks}
+          </span>
+          <span data-paper="" style={{ flex: "1 1 0", minWidth: 0, padding: phone ? "3px 8px 5px" : "5px 10px 8px" }}>
+            <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontFamily: "var(--font-display)", fontSize: l.name, lineHeight: 1.2, fontWeight: 700 }}>
+              <span data-name="">{name}</span>
+              {phone && marks}
+            </span>
+            <span className="card-text" style={{ display: "block", position: "relative", fontSize: l.words.size, lineHeight: `${l.words.line}px` }}>
+              <span style={{ display: "block", ...(instead === null ? {} : { visibility: "hidden" }) }}><RulesText text={face.text} size={l.words.size} tips={false} /></span>
+              {instead !== null && <span role="status" style={{ position: "absolute", inset: 0, fontWeight: 700 }}>{instead}</span>}
+            </span>
+          </span>
+        </span>,
+      )}
     </div>
   );
 }

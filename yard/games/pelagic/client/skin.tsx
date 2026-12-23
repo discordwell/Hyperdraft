@@ -7,6 +7,7 @@ import { BodyNumbers } from "./body.tsx";
 import { cardOfFace, coloursOf, headOfFace, pipsOf } from "./cards.tsx";
 import { loadType } from "./faces.ts";
 import "./letters.ts";
+import { RULES_SHEET } from "./rules.ts";
 
 export const DRAW = {
   ...p, ground: p.deep, wall: p.ink, line: p.glow, hero: p.pink, enemy: p.hunt,
@@ -31,7 +32,7 @@ const COST_MARK = 12;
 /** A colour's mark, larger than the pearl beside a number: small, nobody could say what it was (three first looks, 2026-12-23). */
 const COLOUR_MARK = 18;
 
-function cost(face: CardFace, at?: SlotAt) {
+export function costMarks(face: CardFace, at?: SlotAt) {
   const head = headOfFace(face), phone = onPhone(at);
   if (!head?.cost || head.kind === "source") return null;
   const { generic, pips } = head.cost;
@@ -66,7 +67,7 @@ function cost(face: CardFace, at?: SlotAt) {
 
 const digitsOf = (b: { readonly power: number; readonly toughness: number }): number => String(b.power).length + String(b.toughness).length;
 /** A follower's power and toughness on its card, as dark as its cost and at the card's other end: a phone's cards and a desk's have them alike. */
-function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
+export function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
   const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = body;
   const tone = (is: typeof powerIs): CSSProperties => ({ color: is === "more" ? p.leaf : is === "less" ? p.pink : p.paper });
   return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums", ...style }}>
@@ -161,8 +162,8 @@ const mat: Skin = {
     hers: DRAW.hero, hunt: DRAW.enemy,
   },
   // The rarity's pearls stand in the top right corner, 9 px wide, a follower's numbers beside them: the name keeps clear of them by that and no more.
-  card: { cost, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game" },
-  sheet: SHEET,
+  card: { cost: costMarks, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game" },
+  sheet: SHEET + RULES_SHEET,
 };
 
 export const skins: SkinSet = { skins: [mat], pick: () => mat };

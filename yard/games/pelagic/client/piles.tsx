@@ -55,7 +55,7 @@ export function Piles(props: ViewProps<Shape>) {
       swims: kind === "draw",
     };
   };
-  return <Gathered box={box} act={o.run.act} lay={gatheredLay(box, kinds.draw.length, kinds.spent.length)} pace={paceOf(model.shell.settings)} art={placeOf(o)} shade={0.42} left={side("draw")} right={side("spent")} press={(c, _side, figure) => <Lying c={c} phone={phone}>{figure}</Lying>} under={() => null} />;
+  return <Gathered box={box} act={o.run.act} lay={gatheredLay(box)} pace={paceOf(model.shell.settings)} art={placeOf(o)} shade={0.42} left={side("draw")} right={side("spent")} press={(c, _side, figure) => <Lying c={c} phone={phone}>{figure}</Lying>} under={() => null} />;
 }
 
 /** One of a pile, read there: a phone's shows its card as it is held. */
@@ -63,7 +63,7 @@ function Lying(props: { readonly c: CardView; readonly phone: boolean; readonly 
   const { c, phone } = props;
   const tip = useCardTip(c, phone ? { extra: { key: `${c.uid}`, node: <Card face={faceOf(c, c.uid as number)} w={150} h={209} zone="gathered" tips={false} kindWord={false} wordsFirst /> } } : { hovers: false });
   return (
-    <span data-deck-card={c.uid} style={{ width: "100%", height: "100%" }}>
+    <span data-deck-card={c.uid}>
       <UiButton tip={tip} label={called(c)} onClick={() => undefined}>{props.children}</UiButton>
     </span>
   );
