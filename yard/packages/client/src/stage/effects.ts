@@ -17,7 +17,7 @@ import { svgUrl } from "../shared/assets/draw/seed.ts";
 import { STATUS_SYMBOL, SYMBOLS } from "../shared/theme/symbols.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Fx, Who } from "./director.ts";
-import { beat } from "./director.ts";
+import { IRIS, beat } from "./director.ts";
 import { ease } from "./motion.ts";
 
 /**
@@ -319,7 +319,7 @@ export class FxLayer {
     return out;
   }
 
-  /** The loss: an ink iris closes on Augie's head and stays closed (§8.5 `encounterEnded` loss). */
+  /** The loss: the dark closes on Augie's hat where he kneels, holds round it, and shuts (§8.5 `encounterEnded` loss). */
   private drawCurtain(t: number, fx: readonly Fx[], spots: ReadonlyMap<Who, Spot>, stage: { readonly width: number; readonly height: number }): void {
     const iris = fx.find((f) => f.kind === "iris" && t >= f.t0);
     const c = this.curtain.clear();
@@ -328,8 +328,10 @@ export class FxLayer {
     const cx = sp?.x ?? stage.width / 2;
     const cy = sp?.headY ?? stage.height / 2;
     const far = Math.hypot(Math.max(cx, stage.width - cx), Math.max(cy, stage.height - cy));
-    const u = iris.t1 <= iris.t0 ? 1 : Math.min(1, (t - iris.t0) / (iris.t1 - iris.t0));
-    const r = far * (1 - ease.inOut(u));
+    const e = t - iris.t0;
+    const held = (IRIS.hat * stage.width) / 1440;
+    const shuts = Math.min(1, Math.max(0, (e - IRIS.closes - IRIS.holds) / IRIS.shuts));
+    const r = iris.t1 <= iris.t0 ? 0 : e < IRIS.closes ? held + (far - held) * (1 - ease.inOut(e / IRIS.closes)) : held * (1 - ease.in(shuts));
     if (r >= far) return;
     // The ink outside the opening, as one wide ring: a hole cut larger than its shape fills the whole shape.
     const outer = far + 16;

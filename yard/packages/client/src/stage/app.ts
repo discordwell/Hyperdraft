@@ -663,7 +663,9 @@ export class StageApp {
       // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter. The
       // one acting passes in front of anyone on its line.
       v.root.zIndex = depth;
-      spots.set(r.who, v.spot(s, r));
+      const spot = v.spot(s, r);
+      const hat = r.who === "augie" && d.fx.some((f) => f.kind === "iris") ? v.crown(s, r) : null;
+      spots.set(r.who, hat === null ? spot : { ...spot, x: hat.x, headY: hat.y + r.height * 0.09 });
     }
     if (city) {
       // Drawn back to front, each a step nearer than the one behind, the room's foreground between those upstage and the
@@ -827,13 +829,13 @@ export class StageApp {
     return at === null ? null : { x: at.x, y: Math.min(r.feetY - r.height * 0.5, Math.max(r.feetY - r.height * 0.78, at.y)) };
   }
 
-  destroy(): void {
-    this.destroyed = true;
   /** Where somebody's chest is as he stands, on the canvas: his place, not where the blow has thrown him. */
   chest(who: "augie" | number): Chest | null {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
   }
 
+  destroy(): void {
+    this.destroyed = true;
     this.cinema?.destroy();
     for (const v of this.views.values()) v.destroyed = true;
     this.rain.destroy();

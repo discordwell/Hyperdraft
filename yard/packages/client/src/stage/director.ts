@@ -62,9 +62,8 @@ export const beat = {
   heal: 300,
   /** Reduced motion: every move is a cut with this hold (§8.1). */
   reducedHold: 80,
-  /** The ink iris that closes the stage on a loss (§8.5 1,600 ms for the whole beat). */
-  irisAt: 300,
-  irisMs: 1100,
+  /** On a loss the dark begins to close (`IRIS`) as he goes down on his knee. */
+  irisAt: 60,
   /** A slot sliding to its new place when the row changes. */
   slide: 350,
   /**
@@ -413,6 +412,9 @@ export type Rig = {
   fall: { readonly t0: number; readonly ms: number } | null;
 };
 
+/** The dark at a lost fight's end: how long it takes to close to `hat` px round his hat (at 1440 wide), how long it holds there, and how long it takes to shut. */
+export const IRIS = { closes: 900, holds: 500, shuts: 240, hat: 90 } as const;
+
 /** Transient marks the stage draws over the figures, as data. */
 export type Fx =
   | { readonly kind: "smear"; readonly who: Who; readonly t0: number; readonly t1: number }
@@ -429,10 +431,10 @@ export type Fx =
    * painting's weapon ends (art top-up 4), not at the victim's front.
    */
   | { readonly kind: "guard"; readonly who: Who; readonly t0: number; readonly t1: number; readonly high: number; readonly toward: 1 | -1; readonly by?: Who }
-  /** A shot: a star at the gun's mouth, at the shooter's front 62% up. */
-  | { readonly kind: "muzzle"; readonly who: Who; readonly t0: number; readonly t1: number }
   /** The lamp dips: the whole picture is `dark` for as long as it `holds`, and comes back by `t1`. */
   | { readonly kind: "veil"; readonly who: Who; readonly t0: number; readonly t1: number; readonly holds: number; readonly dark: number }
+  /** A shot: a star at the gun's mouth, at the shooter's front 62% up. */
+  | { readonly kind: "muzzle"; readonly who: Who; readonly t0: number; readonly t1: number }
   /** A thrown bottle in flight from `who` to `to`; at lively a shot's ink tracer the same way. */
   | { readonly kind: "bottle"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "tracer"; readonly who: Who; readonly to: Who; readonly t0: number; readonly t1: number }
@@ -1990,9 +1992,9 @@ export class Director {
     const size = (this.level === "lively" ? 34 : 26) * (0.8 + 0.4 * Math.min(1, h.amount / 12)) * (1 + beyondHard(h.amount)) * (h.kill ? 1.4 : 1);
     this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 260 : 200), high, size, kill: h.kill, toward: h.toward, ...by });
     if (h.heavy) this.dust(v, t, 1);
+    if (h.amount >= HUGE && !this.fx.some((f) => f.kind === "veil" && f.t0 === t)) this.fx.push({ kind: "veil", who: v.who, t0: t, t1: t + h.hs + 260, holds: h.hs, dark: 0.34 });
   }
 
-    if (h.amount >= HUGE && !this.fx.some((f) => f.kind === "veil" && f.t0 === t)) this.fx.push({ kind: "veil", who: v.who, t0: t, t1: t + h.hs + 260, holds: h.hs, dark: 0.34 });
   /** An `hp` event: a fall to 0 makes its hit a kill's and holds the hurt pose; Bleeding winces; a heal straightens. */
   hp(who: Who, cause: "damage" | "bleeding" | "heal", after: number, t: number): void {
     const r = this.rigs.get(who);
@@ -2343,7 +2345,15 @@ export class Director {
       if (!down) this.fallInto(a, t);
     } else a.pose.cut(t, "hurt");
     a.knock.to(t, 200, 10 * this.scale(), ease.out);
-    this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + (this.reduced ? 0 : beat.irisMs) });
+    this.fx.push({ kind: "iris", who: "augie", t0: t + beat.irisAt, t1: t + beat.irisAt + (this.reduced ? 0 : IRIS.closes + IRIS.holds + IRIS.shuts) });
+  }
+
+  /** Somebody's chest where he stands at `t`, not where a blow has just thrown him: what he loses is read there (encounter/fx/fx.ts). */
+  chest(who: Who, t: number): Chest | null {
+    const r = this.rigs.get(who);
+    if (r === undefined) return null;
+    const high = r.height * r.grow.at(t);
+    return { x: r.slot.at(t) + r.side * r.lunge.at(t), y: r.feetY + r.dy.at(t) - high * 0.64, w: 2 * (this.env.front?.(who, r.rest) ?? high * 0.22), side: r.side };
   }
 
   /** A foe takes a card of yours. One in his seat strikes nobody, and his painted blow is him reaching for it. */

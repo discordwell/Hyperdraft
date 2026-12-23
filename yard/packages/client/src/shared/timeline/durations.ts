@@ -34,6 +34,8 @@ export function homecomings(n: number, dur: number): readonly { readonly away: n
 }
 /** How long after `encounterEnded` the stamp lands on the file. */
 export const CLOSED_AT = QUIET + FILE + STAMP;
+/** A lost fight's end: he goes down, and the dark closes on him, holds and shuts (stage/director.ts `IRIS`). */
+export const LOST_MS = 1700;
 /** A played card from where it is let go into Augie's hand, and out of it to its pile. */
 export const CARD_TO_HAND = 150;
 export const CARD_OFF = 160;
@@ -174,7 +176,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   encounterStarted: (e, c) => fixed(c.startMoves === true && e.opening !== null ? Math.max(300, wordsIn([e.opening.says]) * READ_MS_PER_WORD) : 300),
   turnStarted: () => ({ dur: 300, gap: 40 }),
   // Won: the quiet, the file and the stamp, and from its landing the coins and the heal inside the rest (`CLOSED_HOLD`).
-  encounterEnded: (e) => (e.result === "victory" ? { dur: CLOSED_AT + CLOSED_HOLD, gap: CLOSED_AT } : fixed(1600)),
+  encounterEnded: (e) => (e.result === "victory" ? { dur: CLOSED_AT + CLOSED_HOLD, gap: CLOSED_AT } : fixed(LOST_MS)),
   // A closed case pays in coins, one after another; the page waits till the last is home.
   gold: (e, c) => (e.delta > 0 && c.within.includes("reward") ? { dur: coinsHome(e.delta), gap: 0 } : fixed(300)),
   answered: () => fixed(400),
@@ -204,7 +206,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
         return fixed(350);
     }
   },
-  runEnded: () => fixed(2000),
+  runEnded: (e) => fixed(e.result === "won" ? 2000 : 400),
   // Rule 186: the step that ends an act folds at once, and the store plays the seam from what these said (the closing,
   // the heal, the act card, the opening), then shows the next act's office (store.ts, seam.ts).
   actEnded: () => fixed(0),
