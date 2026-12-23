@@ -95,6 +95,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     },
     model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
     touch: (what, on) => asked(what === "over" && lastStop(on.id) ? touchSound(what, on, true) : touchSound(what, on)),
+    blow: { sound: "hit.foe" },
     at: (o) => {
       const { screen } = o.inner;
       return { ...at(o.inner), hard: screen.view === "encounter" && game.content.cases[screen.case.id]?.tier === "elite", event: o.event !== undefined };

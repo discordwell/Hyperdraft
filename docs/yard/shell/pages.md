@@ -42,6 +42,20 @@ it (`src/app/NewRun.tsx`, `src/ui/Past.tsx`): `<HowHard />` picks Regular or Har
 that does, `<Tunings />` and `<RecordNotice />` draw themselves only where they are wanted, `<GivesUp />` and `<StreakLine />`
 are as above. A whole one: `HowHardCard` in `games/beast/client/cover.tsx`.
 
+## The settings
+
+The shell draws a drawer of them. A game that wants them on a thing of its own gives `views.settings`, which stands in the
+drawer's place and is opened and shut as it is, Escape too. What there is to set comes from `useSettings()` (`src/ui/settings.ts`):
+
+- `rows`, one for each thing: its `title`, a `note` where the title does not say it, its `options` with what each does in a
+  sentence, the `value` that is on, and `pick(v)`. A volume has `slides` as well: `at` from 0 to 1, `to(n)` as it is moved, and
+  `let(n)` as it is let go, which sounds a blow of the game's own. `<Slider>` (`src/ui/Settings.tsx`) is the shell's.
+- `ways`, one for each way out: the rules, the first lesson, the guide again, the credits, the title. Each has its `go()`.
+
+Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
+`data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
+the size of the words will, is then on a page of the game's own with nothing written.
+
 ## A run begins on the newest build
 
 A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
@@ -61,6 +75,11 @@ press and one run. Nothing has to be written for it.
 stands before NEW RUN. A run that goes on has CONTINUE, first. One that is won has only its ending left: SEE THE ENDING, after
 NEW RUN, which asks nothing there and gives nothing up. The shell's title does this by itself; a title a game draws takes the
 label and the order from it. The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
+
+Under CONTINUE stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
+(`runSaid`) and his health; `goesOn` on the client says the whole line in the game's own words instead. A title a game draws puts
+`<GoesOn going={going} />` (`src/app/GoesOn.tsx`) into that button, or beside it where the button has no room, and dresses it by
+`[data-region="goes-on"]`. It is kept in the save, so the title before the script says it too.
 
 ## A card's face
 
@@ -113,6 +132,8 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
   card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
   your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
+- A card UNDO gives back to the hand goes home in 170 ms, from where it lay on the page, or out of the discard pile where it
+  lay nowhere any more, and it is heard as a card put back is (`touch`: "back"). `handMoves: { undone: 0 }` for none of it.
 - `GameClient.handMoves` gives other times, 0 for none of one, or `false`: each stands where the page puts it at once. Nothing
   moves with motion off or at Instant.
 
