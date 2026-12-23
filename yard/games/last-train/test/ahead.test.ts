@@ -373,6 +373,22 @@ describe("what the page promises, played", () => {
     expect(said.fire!.foes![String(uids(state)[0])]!.n).toBe(healthOf(done(own, state, "").state, uids(state)[0]!));
   });
 
+  // Regression (random trains, 2026-12-23): what couples the hand as the next turn ends couples cards nobody knows yet, and one
+  // that puts every fire out left the carriages the page had called sure to burn up.
+  it("a card nobody knows, coupled as the next turn ends, leaves no fire of that end sure", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "putOut" }] } }, { cab_lantern: [{ do: "on", hears: "turnEnd", then: [{ do: "couple", from: "hand", n: "all" }] }] });
+    const { s, cars } = fightWith(own, { hand: [], cars: ["brace"], draw: ["bellows"], fittings: ["cab_lantern"] });
+    const lit = edit(s, (_es, t) => void (t.alight = { [String(cars[0])]: 2 }), own);
+    const foe = String(uids(lit)[0]);
+    const said = turnAhead(own, lit, "")!;
+    expect(said.fire!.gone.map((g) => [g.at, g.card, g.sure])).toEqual([["next", cars[0], false]]);
+    expect(said.fire!.foes![foe]).toMatchObject({ sure: false, falls: false });
+    const next = keeps(own, said, lit, "");
+    const after = done(own, next, "").state;
+    expect(carsOf(after)).toContain(cars[0]);
+    expect(healthOf(after, Number(foe))).toBeLessThanOrEqual(said.fire!.foes![foe]!.n);
+  });
+
   // Regression (random trains, 2026-12-22): a copy of the fight read ahead kept Daisy standing at a million health and more,
   // and a carriage that hits for a share of her health felled every foe on it: in the fires' reading, and over the foes' heads.
   it("a carriage that hits for half her health hits for half of what she has, on every copy read ahead", () => {
@@ -418,5 +434,22 @@ describe("what the page promises, played", () => {
       playsAsSaid(own, s, key);
     }
     expect([...said]).toEqual(["false false"]);
+  });
+
+  // Regression (random trains, 2026-12-23): Cinders were looked for where they lay before the pass, and one thrown to a full
+  // hand goes to the discard pile, which a long draw then shuffled in: the Heat it made was not in the number said as sure.
+  it("a pass that may draw a Cinder thrown past a full hand is not said as sure", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "drawTo", n: 9 }, { do: "throw", n: 2, to: "hand" }] }, headbutt: { coupled: [{ do: "on", hears: "cinderDrawn", then: [{ do: "heat", n: 3 }] }] } });
+    const heat = new Set<number | null>();
+    for (let n = 1; n <= 20; n++) {
+      const { s: dealt } = fightWith(own, { hand: Array.from({ length: 9 }, () => "brace" as const), cars: ["bellows", "headbutt"], seed: n });
+      const s = edit(dealt, (es) => void es.enc.piles.exhausted.push(...es.enc.piles.window.splice(5)), own);
+      const said = turnAhead(own, s, ":hb")!;
+      expect(said.heat.sure).toBe(false);
+      const d = done(own, s, ":hb");
+      hold(`seed ${n}`, said, d);
+      heat.add(d.heat);
+    }
+    expect(heat.size).toBeGreaterThan(1);
   });
 });

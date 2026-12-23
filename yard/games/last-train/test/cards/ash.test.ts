@@ -16,8 +16,8 @@ describe("the Ash cards", () => {
     clinkers_rake: { says: "Play: Burn a Cinder in your hand to deal # damage and draw a card; without one, deal # damage. Couple for #: Burn a Cinder in your hand to deal # damage and draw a card." },
     ash_blanket: { says: "Play: Gain # Block, and # more for each Cinder in your hand. Couple: Gain # Block. Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
     open_her_up: {
-      says: "Play: Highball now. Couple: Activate the next carriage and throw # Cinder onto your next draw.",
-      plus: "Play: Highball now. It throws no Cinders. Couple: Activate the next carriage twice and throw # Cinder onto your next draw.",
+      says: "Play: Highball now. Couple: Activate the carriage behind and throw # Cinder onto your next draw.",
+      plus: "Play: Highball now. It throws no Cinders. Couple: Activate the carriage behind twice and throw # Cinder onto your next draw.",
     },
     ash_hopper: {
       says: "Play: Burn every Cinder in your hand. Deal # damage for each; without one, deal #. Couple: Burn every Cinder in your hand. Deal # damage for each.",
@@ -34,7 +34,7 @@ describe("the Ash cards", () => {
     slag_shot: { says: "Play: Deal # damage and throw # Cinder onto your next draw. Couple: Deal # damage and throw # Cinder onto your next draw." },
     hot_hooves: { says: "Play: Deal # damage, and # more for each Cinder in your hand. Couple for #: Deal # damage, and # more for each Cinder that has burned this fight.", grows: [SCALE_COUNTS.cinders] },
     shake_the_grate: {
-      says: "Play: Put # Cinders in your hand and gain # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
+      says: "Play: Put # Cinders in your hand and generate # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
     },
     smoke_signals: {
       says: "Play: Burn every Cinder in your hand. Draw a card for each and # more. Couple: Burn a Cinder in your hand to draw # cards.",
@@ -46,8 +46,8 @@ describe("the Ash cards", () => {
       grows: [SCALE_COUNTS.cinders],
     },
     fire_drill: {
-      says: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages last a turn longer.",
-      plus: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages last two turns longer.",
+      says: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages burn up a turn later.",
+      plus: "Play: Gain # Block. Put out every fire on your train. Couple: Alight carriages burn up two turns later.",
     },
     slingshot: { says: "Play: Put # Cinders in your hand. This turn you can play Cinders for free. Each deals # damage. Couple: You can play Cinders for free. Each deals # damage.", grows: [SCALE_COUNTS.cinders] },
     ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn every Cinder in it. Deal # damage to every foe for each. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },

@@ -220,6 +220,8 @@ type Read = {
   readonly gone: readonly Omit<Gone, "sure">[];
   /** Null where no carriage burns as the next turn ends. */
   readonly burnt: Healths | null;
+  /** The foes' health as the first card nobody knows coupled in the next turn's end, before the fires: it may put them out. Null where none did. */
+  readonly burntBlind: Healths | null;
 };
 
 type Write<T> = { -readonly [K in keyof T]: T[K] extends readonly (infer U)[] ? U[] : T[K] };
@@ -530,15 +532,17 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     mixed,
     gone,
   };
-  if (es.enc.outcome !== null || !Object.values(s.alight).some((n) => n <= 1)) return { ...read, burnt: null };
+  if (es.enc.outcome !== null || !Object.values(s.alight).some((n) => n <= 1)) return { ...read, burnt: null, burntBlind: null };
 
   // The next turn, ended with nothing done in it. Daisy is kept standing, so what the Boiler burns of her then does not
   // stop the fires being read.
   let burnt: Healths | null = null;
+  let burntBlind: Healths | null = null;
   opened = closed = () => {};
   on = (e) => {
     // The Cinders in that hand burn after the carriages, and what hears them is no fire's.
     if (s.turn.ending === "hand") burnt ??= new Map(hp);
+    if (burnt === null && byTrain(e) && e.ev === "couple" && s.blind!.includes(e.about?.card as number)) burntBlind ??= new Map(hp);
     if (e.e === "hp" && e.unit.unit === "enemy") hp.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated") hp.set(e.enemy as number, 0);
     if (e.e === "arrived") hp.set(e.enemy as number, e.hp);
@@ -548,7 +552,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   es.run.maxHp += UNHURT;
   burning = null;
   runTurnEnd(es, "");
-  return { ...read, burnt: burnt ?? new Map(hp) };
+  return { ...read, burnt: burnt ?? new Map(hp), burntBlind };
 }
 
 /** Whether an act turns on the Cinders in the hand. */
@@ -556,10 +560,10 @@ const readsCinders = (a: Act): boolean => a.do === "burn" || (a.do === "discard"
 
 /**
  * Whether the next pass may turn on which cards come up: a car coupled then, or a fitting, burns or counts the hand's
- * Cinders where a Cinder may lie under the cards that come up: in a pile now, or on a carriage a foe can send to the
- * discard pile, which a long draw shuffles in again. One that discards a Cinder sends there what the lever has only just
- * thrown. A card that comes up and couples does nothing in any reading (types.ts `blind`), and every other car does the
- * same whatever is drawn. `played`: a card played first.
+ * Cinders where a Cinder may lie under the cards that come up: in a pile now, on a carriage a foe can send to the
+ * discard pile, or thrown to a full hand by then; a long draw shuffles that pile in again. One that discards a Cinder
+ * sends there what the lever has only just thrown. A card that comes up and couples does nothing in any reading (types.ts
+ * `blind`), and every other car does the same whatever is drawn. `played`: a card played first.
  */
 function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: number | null = null): boolean {
   if (state.screen.screen !== "encounter") return false;
@@ -577,7 +581,9 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, played: n
   const first = card === undefined ? [] : (cardData(game.content.cards[card.card]!)?.played[tierOf(card.tier)] ?? []);
   const acts = flatActs([...first, ...sides, ...(train?.lasting ?? []).map((l) => l.rule), ...boltedOf(game, state.run, enc.tier).flatMap((b) => b.rules)]);
   if (acts.some((a) => a.do === "discard")) return true;
-  return acts.some(readsCinders) && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER);
+  // A Cinder thrown to a full hand goes to the discard pile.
+  const thrown = acts.some((a) => a.do === "throw" && a.to === "hand");
+  return acts.some(readsCinders) && (thrown || [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER));
 }
 
 /** The most health she can have where it is known only as far as `n`: all of hers where something may heal her, and what she stands up again with where that may be yet to come. */
@@ -672,13 +678,14 @@ function fireOf(r: Read, same: (f: (x: Read) => unknown) => boolean, health: (ui
       : Object.fromEntries(
           [...r.burnt.keys()].map((uid) => {
             const n = health(uid, (x) => x.burnt?.get(uid));
-            return [String(uid), { ...n, falls: n.sure && n.n <= 0 }];
+            const before = r.burntBlind === null ? 0 : (r.burntBlind.get(uid) ?? n.n);
+            return [String(uid), before > 0 ? { n: Math.max(n.n, before), sure: false, falls: false } : { ...n, falls: n.sure && n.n <= 0 }];
           }),
         );
   const gone = r.gone.map((g): Gone => {
     if (g.at === "this") return { ...g, sure: r.blinded === null || r.blinded.acted };
     const fells = (x: Read): string => String(x.gone.find((o) => o.at === "next" && o.card === g.card && o.flatcar === g.flatcar)?.fells);
-    return { ...g, fells: g.fells.filter((uid) => foes?.[String(uid)]?.falls === true), sure: !r.unseen && r.blinded === null && same(fells) };
+    return { ...g, fells: g.fells.filter((uid) => foes?.[String(uid)]?.falls === true), sure: !r.unseen && r.blinded === null && r.burntBlind === null && same(fells) };
   });
   return { gone, foes };
 }

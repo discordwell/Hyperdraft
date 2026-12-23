@@ -65,7 +65,7 @@ export const own: OwnPlan = {
   page: () => ({ note: `Once you've found ${numberWord(LEAN.from)} cards, those of the ${numberWord(LEAN.builds)} builds you hold most come up ${times} times as often as others of their rarity.` }),
   pools,
   stops: {
-    shop: { gives: ["Buys one card from you a visit, at half its price."] },
+    shop: { gives: ["Buys one card from you a visit, at half its price, but none you started with."] },
     pickup: {
       instead: true,
       gives: ["Two riders, and you stop for one of them. She brings one more carriage and her help, for the rest of the run.", "The one you leave stands at the act's next Pick-up.", `With ${numberWord(t.cap)} carriages you get ${t.pickUpAtCap} ${money} in place of the carriage.`],
@@ -81,7 +81,7 @@ export const own: OwnPlan = {
       ],
     },
   },
-  hidden: { 1: [{ title: "What happens on the way", lines: runParts()[0]!.lines.filter((l) => l.startsWith("On row ")).map((l) => l.replace("On row ", "At stop ")) }] },
+  hidden: { 1: [{ title: "What happens on the way", lines: runParts()[0]!.lines.filter((l) => l.startsWith("On day ")) }] },
   taken: `What an Unknown can give is not counted, nor that cards of the builds you hold most come up more often, nor what ${orList(widens.map((d) => d.name))} does to a page of cards.`,
   deal: {
     game: counted,

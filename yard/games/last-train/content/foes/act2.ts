@@ -30,10 +30,11 @@ export const ACT2_FOES = {
     name: "The Chair", role: "regular", hp: 62, data: { at: "alongside" },
     cycle: [move("Call to Order", "club", [hit(10)], 1), move("Strike the Third", "club", [onCar(10, "car:third")], 1)],
   },
-  // grown: 86; 15 with a Fence up, 9, 14
+  // Its hits are a quarter lighter than its neighbours', since each hit on its Fence costs her 2 besides. grown: 86; 15 with a
+  // Fence up, 9, 14
   wire_stringer: {
     name: "Wire-Stringer", role: "regular", hp: 82, data: { at: "ahead", calls: { foe: "fence", hp: 24 } },
-    cycle: [move("Stay of Execution", "reach", [word("call", 13), hit(8)], 1), move("Barbed Remark", "reach", [hit(11)], 2)],
+    cycle: [move("Stay of Execution", "reach", [word("call", 10), hit(6)], 1), move("Barbed Remark", "reach", [hit(8)], 2)],
   },
   // It hits nobody: its wire is what hurts. grown: 24
   fence: {
