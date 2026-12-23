@@ -11,6 +11,11 @@
 .dr-air { position: absolute; inset: 0; z-index: 60; width: 100%; height: 100%; pointer-events: none; }
 .dr-carried > * { opacity: 1 !important; }
 
+/* ---- a sign and its number: what it means is told by signs.tsx */
+.dr-sign { display: inline-flex; align-items: center; gap: .32em; font: 700 21px/1 var(--t-font); font-variant-numeric: tabular-nums; white-space: nowrap; } .dr-sign > svg { flex: none; font-size: 1.12em; }
+.dr-sign > b { font-weight: inherit; } .dr-sign i { font-style: normal; font-size: .8em; opacity: .75; } .dr-sign[data-over] > b { color: #b3202c; } .dr-sign[data-over] i { opacity: 1; color: #14243c; }
+.dr-where { display: inline-flex; align-items: center; gap: 13px; vertical-align: middle; } .dr-where .dr-sign { font-size: 16px; } .dr-round { display: grid; font-size: 19px; margin-right: -6px; } .dr-round[data-won] { color: #7fe3a8; }
+
 /* ---- the packs going round */
 .dr-car { position: absolute; inset: 0; } .dr-car > :not(canvas, svg) { position: relative; }
 .dr-pick-in { display: grid; grid-template-rows: 122px minmax(0, 1fr) 142px; }
@@ -39,7 +44,7 @@
 .dr-pack-card:active { transform: scale(.985); }
 .dr-pack-card:focus-visible, .dr-card:focus-visible { outline: 3px solid var(--t-can); outline-offset: 2px; border-radius: 10px; }
 .dr-hole { width: var(--w); aspect-ratio: 488 / 680; border-radius: 10px; box-shadow: inset 0 0 0 2px rgb(60 44 24 / .22); }
-.dr-went { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 700; } .dr-went-card { width: 54px; } .dr-went span { margin-right: 6px; }
+.dr-went { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 700; } .dr-went-card { width: 54px; } .dr-went > .dr-sign { margin-right: 6px; }
 
 .dr-tells { max-width: min(1000px, 92vw); margin: 0 0 18px; font: 700 clamp(18px, 1.9vw, 32px)/1.25 var(--t-font); text-align: center; text-wrap: balance; }
 .dr-packet-place { display: grid; place-content: center; justify-items: center; gap: 14px; } .dr-packet-place .dr-wrap { animation: dr-laid .42s cubic-bezier(.3, .7, .4, 1) backwards; }
@@ -64,7 +69,7 @@
 .dr [data-flies] { pointer-events: none; } /* what flies past under the pointer is not wanted closer */
 @media (hover: hover) { .dr-slice:hover { transform: translateY(-5px); z-index: 2; } }
 .dr-slice[data-fresh] { box-shadow: 0 0 0 3px #fffdf0, 0 0 14px 5px rgb(255 226 130 / .95); } .dr-slice[data-ghost] { box-shadow: 0 0 0 3px var(--t-can), 0 0 12px 3px rgb(15 154 98 / .6); }
-.dr-mine .dr-plan { flex: none; width: 236px; display: grid; gap: 6px; justify-items: start; margin: 0; font-size: 15px; line-height: 1.2; } 
+.dr-mine .dr-plan { flex: none; display: grid; justify-items: start; margin: 0; }
 .dr-mine > .dr-who { width: 200px; align-self: stretch; margin: -8px 0 -10px; padding-right: 36px; justify-content: flex-end; } .dr-mine > .dr-who .dr-bust { width: 140px; } .dr-mine > .dr-who .dr-person { top: max(6px, calc(100% - 214px)); } .dr-mine > .dr-who .dr-who-is { display: none; }
 .dr-mine > .dr-who .dr-packet { left: 0; bottom: 20px; width: 62px; height: 87px; }
 .dr-stacks { display: grid; grid-template-columns: repeat(6, var(--cw)); justify-content: center; column-gap: 10px; }
@@ -89,9 +94,8 @@
 .dr-land button { pointer-events: auto; width: 31px; height: 31px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fdfcf6, #c9ccd4 75%, #9ea6b6); box-shadow: 0 2px 4px rgb(10 20 40 / .6); color: #14243c; font: 700 21px/1 var(--t-font); cursor: pointer; } .dr-land button:last-child { grid-column: 3; justify-self: end; } .dr-land button:first-of-type { justify-self: start; } .dr-land button:disabled { visibility: hidden; }
 .dr-deck { grid-area: deck; display: grid; grid-template-rows: 66px minmax(0, 1fr); min-width: 0; min-height: 0; padding: 0 0 0 54px; } .dr-deck, .dr-rest { position: relative; border-radius: 16px; }
 .dr-deck::before, .dr-rest::before { content: ''; position: absolute; inset: 6px 0 6px 42px; border-radius: 16px; pointer-events: none; } .dr-rest::before { inset: 0 -6px; } .dr-deck[data-over]::before, .dr-rest[data-over]::before { background: rgb(255 253 240 / .55); box-shadow: 0 0 0 4px var(--t-can); }
-.dr-count { position: relative; display: flex; align-items: center; gap: 14px; } .dr-count h2 { display: flex; align-items: center; gap: 12px; margin: 0; font: 500 18px/1 var(--t-font); } .dr-count h2 b { font-size: 36px; line-height: 0; }
-.dr-count .t-button { box-shadow: 0 3px 6px rgb(40 30 80 / .35); } .dr-undo { width: 40px; padding: 0; font-size: 22px; line-height: 1; }
-.dr-count h2 em { font-style: normal; font-weight: 600; color: #8c1f2b; }
+.dr-count { position: relative; display: flex; align-items: center; gap: 14px; } .dr-count h2 { display: flex; align-items: center; gap: 22px; margin: 0; font-size: 23px; } .dr-count .dr-sign { font-size: inherit; } .dr-count .dr-sign:first-child { font-size: 1.5em; } .dr-count .dr-sign:first-child > svg { font-size: .95em; } .dr-count [data-counts] { display: grid; line-height: 0; }
+.dr-count .t-button { box-shadow: 0 3px 6px rgb(40 30 80 / .35); } :is(.dr-undo, .dr-lays, .dr-trade) { display: grid; place-items: center; width: 40px; padding: 0; font-size: 22px; line-height: 1; }
 /* What a card would change of the lands, and has changed: beside the number it is about. */
 .dr-more { position: absolute; left: calc(50% + 26px); top: 26px; display: grid; place-items: center; min-width: 27px; height: 23px; padding: 0 5px; border-radius: 12px; background: #0f7f47; box-shadow: 0 0 0 2px #fffaf0, 0 3px 5px rgb(10 20 40 / .5); color: #fff; font: 700 16px/1 var(--t-font); animation: dr-counted .26s cubic-bezier(.2, .8, .3, 1); } .dr-more[data-fewer] { background: #a8283a; }
 /* A card as a line: its painting behind its name, as Hearthstone and Arena have them. */
@@ -109,20 +113,21 @@
 .dr-build-in > .dr-four { grid-area: four; align-items: end; padding-right: 40px; justify-content: space-between; }
 .dr-four li { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: start; gap: 1px 8px; font-size: 14px; } .dr-four li > .dr-bust { grid-row: 1 / 4; width: 50px; height: 78px; border-radius: 10px; }
 .dr-four li b { font: 600 18px/1 var(--t-font); } .dr-four li > span { min-height: 18px; } .dr-four strong { font: 700 19px/1 var(--t-font); font-variant-numeric: tabular-nums; } .dr-four li[data-next] b { text-decoration: underline 3px #d5302c; text-underline-offset: 4px; }
-.dr-rest { grid-area: rest; display: grid; grid-template-rows: 40px minmax(0, 1fr); min-height: 0; margin-right: 44px; } .dr-rest h3 { position: relative; margin: 0; font: 600 18px/40px var(--t-font); } .dr-rest h3 b { font-size: 21px; }
+.dr-rest { grid-area: rest; display: grid; grid-template-rows: 40px minmax(0, 1fr); min-height: 0; margin-right: 44px; } .dr-rest h3 { position: relative; margin: 0; align-self: center; }
 .dr-rest-cards { display: flex; gap: 8px; justify-content: center; } .dr-rest-cards > div { width: var(--cw); }
 .dr-rest .dr-card .t-painting { filter: saturate(.75) brightness(.97); }
 /* What is left out lies so close that its own title is under the next card: a title of ours, as high as what shows of it. */
 .dr-title { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; height: max(18px, min(26px, var(--step))); padding: 0 6px 0 8px; border: 1.5px solid #17130f; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--edge, var(--edge-C)) 42%, #fffaf0); color: #14243c; font: 600 13.5px/1 var(--t-font); pointer-events: none; }
 .dr-title b { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; } .dr-title .mx-cost { flex: none; font-size: 11px; }
-.dr-swap { grid-area: deck; place-self: end center; z-index: 5; display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 8px 10px 8px 14px; border-radius: 14px; background: #fff9ec; font-size: 18px; box-shadow: 0 10px 26px rgb(40 30 80 / .5); } .dr-swap > div { width: 44px; }
+.dr-swap { grid-area: deck; place-self: end center; z-index: 5; display: flex; align-items: center; gap: 15px; margin-bottom: 14px; padding: 9px 14px; border-radius: 14px; background: #fff9ec; box-shadow: 0 10px 26px rgb(40 30 80 / .5); } .dr-swap > div { position: relative; width: 52px; } .dr-swap .t-button { width: 52px; font-size: 26px; }
+:is(.dr-swap > div, .dr-line)[data-does]::after { content: attr(data-does); position: absolute; right: -9px; bottom: -6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0f7f47; box-shadow: 0 0 0 2px #fffaf0; color: #fff; font: 700 18px/1 var(--t-font); } :is(.dr-swap > div, .dr-line)[data-does='−']::after { background: #a8283a; } .dr-line[data-does] { z-index: 1; padding-left: 17px; } .dr-line[data-does]::after { right: auto; left: -5px; bottom: 50%; translate: 0 50%; width: 17px; height: 17px; font-size: 15px; }
 .dr-prize { grid-area: deck; place-self: end end; z-index: 4; display: flex; flex-direction: row-reverse; align-items: center; margin: 0 -26px 16px 0; font-size: 17px; line-height: 1.15; text-align: right; } /* it lies beside the button that begins the match it is in your hand for */
 .dr-prize > div { position: relative; flex: none; width: 122px; rotate: 3deg; transition: transform .14s; } .dr-prize > div .mx-face { filter: drop-shadow(0 0 1.5px #ffe9a8) drop-shadow(0 6px 7px rgb(40 30 80 / .5)); } @media (hover: hover) { .dr-prize > div:hover { transform: translateY(-6px); } }
-.dr-prize > span { margin-right: -10px; padding: 9px 22px 9px 14px; border-radius: 12px; background: #fff9ec; box-shadow: 0 5px 14px rgb(40 30 80 / .35); } .dr-prize b { display: block; }
-.dr-foe { grid-area: go; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding-right: 34px; } .dr-foe > .dr-bust { width: 146px; align-self: stretch; } .dr-foe .dr-go { width: 138px; font-size: 25px; } .dr-foe .dr-go > span { max-width: 3.6em; }
+.dr-prize > .dr-sign { z-index: 1; margin: 0 -14px 0 0; padding: 6px 11px 6px 9px; border-radius: 11px; background: #fff9ec; box-shadow: 0 0 0 2px #14243c, 0 5px 10px rgb(40 30 80 / .4); font-size: 23px; }
+.dr-foe { grid-area: go; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding-right: 34px; } .dr-foe > .dr-bust { width: 146px; align-self: stretch; } .dr-foe .dr-go { width: 138px; font-size: 25px; } .dr-foe .dr-go > span { max-width: 3.6em; } .dr-foe .dr-go > span > svg { display: block; margin: 0 auto 3px; font-size: 1.1em; }
 
 /* ---- the spoils */
-.dr-spoils-in { display: grid; grid-template-rows: 122px 56px minmax(0, 1fr) 142px; } .dr-spoils h1 { align-self: center; text-align: center; font: 600 29px/1.1 var(--t-font); }
+.dr-spoils-in { display: grid; grid-template-rows: 122px 56px minmax(0, 1fr) 142px; } .dr-spoils h1 { align-self: center; text-align: center; font: 600 29px/1.1 var(--t-font); } .dr-spoils h1 .dr-sign { margin-left: .3em; vertical-align: middle; font-size: .9em; }
 .dr-spread { min-height: 0; margin: 0 66px 6px; display: grid; align-content: center; } .dr-spoils .dr-mine::before { right: 300px; } .dr-mine > .dr-go { margin-right: 14px; } .dr-spoils .dr-mine { padding-right: 40px; }
 .dr-go[data-small] { width: 88px; font-size: 17px; }
 .dr-theirs { margin: 0; cursor: default; font-size: 18px; } .dr-theirs:hover { transform: none; }
@@ -162,15 +167,15 @@
   .dr-cost { height: var(--sh); gap: 4px; }
   .dr-stacks { column-gap: 4px; } .dr-cost-of { height: 26px; font-size: 14px; gap: 4px; }
   .dr-build-in { grid-template: 'window' 102px 'count' 38px 'two' minmax(0, 1fr) 'go' 92px / minmax(0, 1fr); gap: 0; }
-  .dr-count { grid-area: count; gap: 8px; padding: 0 8px; } .dr-count h2 { flex: 1; gap: 8px; font-size: 14px; } .dr-count h2 b { font-size: 25px; } .dr-count h2 em { display: none; } .dr-count .t-button { min-height: 34px; padding: 0 10px; } .dr-count .dr-undo { width: 40px; padding: 0; }
+  .dr-count { grid-area: count; gap: 8px; padding: 0 8px; } .dr-count h2 { flex: 1; gap: 14px; font-size: 18px; } .dr-count .t-button { min-height: 34px; } .dr-count { gap: 6px; } .dr-count > .t-button { width: 38px; }
   .dr-two { grid-area: two; min-height: 0; padding: 0 8px; overflow: clip auto; overscroll-behavior: contain; scrollbar-width: none; } .dr-two > section { border-radius: 8px; } .dr-two > section[data-over] { background: rgb(255 253 240 / .55); box-shadow: 0 0 0 4px var(--t-can); }
-  .dr-two h3 { display: flex; align-items: center; gap: 6px; height: var(--head-rest); font: 600 14px/1 var(--t-font); } .dr-two h3 b { font-size: 15px; } .dr .dr-two [data-card] { touch-action: pan-y; }
+  .dr-two h3 { display: flex; align-items: center; height: var(--head-rest); margin: 0; } .dr-two h3 .dr-sign { font-size: 16px; } .dr .dr-two [data-card] { touch-action: pan-y; }
   .dr-curve { display: flex; align-items: center; justify-content: space-between; height: var(--head-deck); padding: 0 4px; } .dr-curve .dr-cost-of { height: auto; font-size: 15px; } .dr-curve .dr-coin { width: 20px; height: 20px; font-size: 12px; }
   .dr-more { left: calc(50% + 15px); top: -3px; min-width: 22px; height: 19px; padding: 0 3px; font-size: 14px; }
   .dr-build-in > .dr-window { padding-inline: 8px; } .dr-lands { gap: 6px; padding: 5px 0 38px; } .dr-land { min-width: 0; } .dr-land-is { inset: 0 0 -36px; padding: 0; gap: 0; } .dr-land-is .mx-pip { top: 38px; font-size: 13px; } .dr-land-is b { top: 8px; font-size: 24px; height: 24px; } .dr-land button { width: 34px; height: 32px; border-radius: 9px; }
   .dr-build-in > .dr-four { grid-area: go; justify-content: flex-start; align-self: center; align-items: end; gap: 4px; padding: 0 0 0 6px; } .dr-four li { grid-template-columns: auto; justify-items: center; font-size: 11px; } .dr-four li > .dr-bust { grid-row: auto; width: 40px; height: 48px; } .dr-four b { font-size: 13px; } .dr-four li b { font-size: 13px; } .dr-four strong { font-size: 14px; } .dr-four li > span:not(.dr-bust) { min-height: 14px; }
-  .dr-prize { grid-area: go; place-self: center end; margin: 0 112px 0 0; } .dr-prize > div { width: 52px; } .dr-prize > span { display: none; }
-  .dr-swap { grid-area: two; gap: 8px; margin-bottom: 6px; padding: 6px 8px; font-size: 14px; }
+  .dr-prize { grid-area: go; place-self: center end; margin: 0 112px 0 0; } .dr-prize > div { width: 52px; } .dr-prize > .dr-sign { padding: 3px 6px 3px 5px; margin-right: -9px; border-radius: 8px; font-size: 15px; }
+ 
   .dr-foe { padding: 0 10px 0 0; } .dr-foe > .dr-bust { display: none; } .dr-foe .dr-go { width: 96px; font-size: 18px; }
   .dr-spoils-in { grid-template-rows: 70px 46px minmax(0, 1fr) 196px; } .dr-spoils h1 { font-size: 17px; padding: 0 10px; } .dr-spread { margin: 0; overflow-y: auto; align-content: start; padding: 0 8px; } .dr-spread [data-card] { touch-action: pan-y; } .dr-spread .dr-pack-cards { gap: 8px; }
   .dr-spoils .dr-mine { grid-template: 'slices none' minmax(0, 1fr) 'slices go' 96px / minmax(0, 1fr) 100px; padding-right: 8px; } .dr-spoils .dr-mine::before { right: 110px; } .dr-spoils .dr-mine > .dr-go { margin: 0; } .dr-go[data-small] { grid-area: none; width: 70px; font-size: 14px; }
