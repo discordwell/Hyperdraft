@@ -30,6 +30,7 @@ import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/co
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { rewardPart } from "./turns.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
@@ -1794,12 +1795,15 @@ function SceneOver(props: Dressed) {
 
 /** Where the model says the page is: the presented observation's screen (a Rest just slept is the run page, `Run`). */
 export function route(m: Model): Route {
-  const v = pageObs(m)?.screen.view;
+  const o = pageObs(m);
+  const v = o?.screen.view;
   switch (v) {
     case "encounter":
       return { view: "fight" };
-    case "reward":
-      return { view: "reward" };
+    case "reward": {
+      const part = rewardPart(o);
+      return { view: "reward", ...(part === null ? {} : { part }) };
+    }
     case "fence":
     case "study":
       return { view: "service", service: v };

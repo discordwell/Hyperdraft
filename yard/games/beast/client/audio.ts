@@ -16,7 +16,7 @@ import { PATCHES } from "../audio/patches.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastObs, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
-import { endOf, moveOf } from "./turns.ts";
+import { endOf, moveOf, rewardPart } from "./turns.ts";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
 export const takeSeed = (id: BeastSound, variant: number): number => hashString(id) + variant * 7919;
@@ -83,7 +83,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const page = o?.screen.view === "encounter" ? "fight" : "run";
       return turnSound(from ?? page, to ?? page);
     },
-    model: (from, to) => (from.scene !== to.scene && to.obs?.screen.view === "over" ? TURN_SOUND.shutter : null),
+    model: (from, to) => {
+      if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
+      return rewardPart(from.obs) === "card" && rewardPart(to.obs) === "trophy" ? TURN_SOUND.swing : null;
+    },
     // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
     // the browser fetched all seven beds (about 15 MB) before the run had played one.
