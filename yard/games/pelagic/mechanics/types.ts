@@ -113,7 +113,7 @@ export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "r
  */
 export type What =
   | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
-  | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
+  | "plays" | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
   | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards";
 
 /**
@@ -129,7 +129,7 @@ export type Was = { readonly key: string; readonly side: "mine" | "kin"; readonl
 export type TurnCount =
   | "joined" | "sunk" | "sunkany" | "lifted" | "tricks" | "cards" | "drawn" | "laid" | "vented" | "burned" | "eaten"
   | "dropcount" | "mydropped" | "struckcount" | "inked" | "looks";
-export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "fries" | "sourcessunk";
+export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "joins" | "sourcessunk";
 export type Ledger = {
   turn: Record<TurnCount, number>;
   last: Record<TurnCount, number>;

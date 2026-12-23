@@ -79,6 +79,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   // Of this turn.
   joined: turn("joined"), sunk: turn("sunk"), sunkany: turn("sunkany"), lifted: turn("lifted"), tricks: turn("tricks"), cards: turn("cards"), drawn: turn("drawn"), laid: turn("laid"),
   vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"),
+  inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
   inks: fight("inks"), inkcards: fight("inkcards"), mysunk: fight("mysunk"), allsunk: fight("allsunk"), burnedfight: count((c) => c.s.flags[BURNED] ?? 0),
@@ -594,7 +595,6 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     for (const uid of cards(c)) if (k < whole(n) && unlay(c.es, c.s, uid, "hand", c.cause)) k += 1;
     return k;
   }),
-  sourceback: v("", 0, (c) => takeBack(c, cardIn(c.it as Any))),
   stone: v("n", 1, (c, n) => {
     c.s.flags[MORE_MANA] = (c.s.flags[MORE_MANA] ?? 0) + whole(n);
     gain(c.es, c.s, whole(n), c.cause);
@@ -609,13 +609,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     c.es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: c.es.run.hp, cause: "heal" });
     tell(c.es, c.s, FALL_EV.heals, healed, { cause: c.cause });
   }),
-  homebones: v("n", 1, (c, n) => {
+  // The dearest followers left at home come to the fight: so many to her hand, and the next to her spent pile.
+  fromhome: v("hand spent", 2, (c, hand, spent) => {
     const home = fallRunOf(c.es.run).home.filter((u) => kindOf(c.es, u) === "follower");
-    for (let i = 0; i < whole(n); i++) {
+    for (let i = 0; i < whole(hand) + whole(spent); i++) {
       const uid = dearest(c.es, home);
       if (uid === null) return;
       home.splice(home.indexOf(uid), 1);
-      moveCard(c.es, c.s, uid, "spent", c.cause);
+      moveCard(c.es, c.s, uid, i < whole(hand) ? "hand" : "spent", c.cause);
     }
   }),
   growguards: v("n", 1, (c, n) => {

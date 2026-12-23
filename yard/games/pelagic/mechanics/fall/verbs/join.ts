@@ -94,6 +94,13 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   let f: Follower;
   let growth = o.growth ?? 0;
   let { keepsake } = o;
+  s.ledger.fight.joins += 1;
+  // Counted here and not heard: what the third brings with it as it joins is not to be taken for the third.
+  const third = s.ledger.fight.joins % 3 === 0 ? keepsakeStatic(es, s, "third_grown") : 0;
+  if (third > 0) {
+    growth += third;
+    keepsake = keepsakeOf(es, s, "third_grown", third);
+  }
   if ("card" in who) {
     const card = cardByUid(es, who.card);
     if (card === null || card.data.kind !== "follower") throw new Error(`card ${who.card} is no follower`);
@@ -116,13 +123,6 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     countJoin(es, s, who.card);
   } else {
     f = newBody(id, who.key, who.tier ?? 0, null, who.power, who.toughness);
-    if (who.key === "fry") {
-      s.ledger.fight.fries += 1;
-      if (s.ledger.fight.fries % 3 === 0 && keepsakeStatic(es, s, "third_pup") > 0) {
-        f = newBody(id, "pup", 0, null, 3, 3);
-        keepsake = keepsakeOf(es, s, "third_pup");
-      }
-    }
     f.young = o.needs ?? null;
   }
   f.growth = growth;

@@ -6,7 +6,7 @@
 import type { CardId, CardUid, EncSim, Game, GameState, RelicId } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, addEnemy, arrivalOrigin, cloneState, createCard, createLog, encSim, endTurnThroughEnemyTurn, initialRun, seed, startEncounter, startPlayerTurn } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { Cause, FallState, Follower } from "../types.ts";
+import type { CardKind, Cause, FallState, Follower } from "../types.ts";
 import { PLAY } from "../types.ts";
 import { shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, keepsakeOf, keepsakeWords, moreCome, wordsOf } from "./data.ts";
@@ -154,14 +154,21 @@ function roundEnds({ es, s }: At, guard: number | null, idle: number | null = nu
   if (es.enc.outcome === null) startPlayerTurn(es);
 }
 
-/** A little of everything a turn holds, for those who hear it: a trick, a source, food, a Vent, one that joins and one that sinks. */
-function aTurn({ es, s }: At): void {
+/** A little of everything a turn holds, for those who hear it: a trick, a source, food, a Vent, one that joins and one that sinks. `full`: the one that joins is the fourth card of the turn. */
+function aTurn({ es, s }: At, full = false): void {
+  const plays = (kind: CardKind, n: number): void => {
+    const card = Object.values(es.run.deck).find((c) => cardOf(es.game, c.card)?.kind === kind);
+    if (card !== undefined) happen(es, s, { what: "plays", who: { c: card.uid as number }, n, cause: RULE });
+  };
   s.ledger.turn.cards += 2;
+  plays("trick", 1);
   happen(es, s, { what: "trick", who: null, n: 1, cause: RULE });
+  plays("source", 2);
   happen(es, s, { what: "lays", who: null, n: 1, cause: RULE });
   oneThing(es, s, () => drop(es, s, 1, RULE));
   oneThing(es, s, () => void vent(es, s, 1, RULE));
   let fry: Follower | null = null;
+  plays("follower", full ? 4 : 3);
   oneThing(es, s, () => (fry = join(es, s, { key: "fry", power: 1, toughness: 1 }, { cause: RULE })));
   if (fry !== null) oneThing(es, s, () => sink(es, s, fry!, RULE));
 }
@@ -346,7 +353,7 @@ export function keepsakeYield(game: Game, relic: RelicId, kin: With): Yield {
     let mana = 0;
     let stops = 0;
     for (let i = 0; i < 3; i++) {
-      aTurn(x);
+      aTurn(x, i === 1);
       const turn = inTurn(x);
       mana += turn.mana;
       stops += turn.stops;
