@@ -4,7 +4,7 @@
 // a press is kept, and one sees that it was (packages/shell/src/app/early.ts). No orange on black, here or anywhere in the game: what is pressed first is as pale as what is hers (the
 // owner, by the lead, 2026-12-23). The colours are the look's: play/grid/pieces/palette.js, by theme.ts.
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -19,8 +19,11 @@ const CSS = `
 .sa-title p{margin:0;max-width:34em;font-size:clamp(15px,2.4vh,21px);line-height:1.35}
 .sa-title .sa-go{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
 .sa-title button{text-transform:none;letter-spacing:normal;font:700 clamp(18px,2.8vh,24px)/1.1 var(--font-display);padding:12px 20px;text-align:left;display:grid;gap:3px;align-content:start}
+.sa-title button:not(:has(small)){align-content:center}
 .sa-title button small{font:500 14px/1.25 var(--font-body)}
 .sa-title .sa-first{background:var(--game-first);color:var(--game-dark);border-color:var(--game-white)}
+.sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
+@keyframes sa-leaves{to{opacity:0}}
 .sa-title .sa-say{font-size:15px;min-height:1.35em;max-width:none}
 [data-early] button{opacity:1!important;cursor:pointer}
 [data-early] [data-kept-press]{outline:3px solid var(--game-blue);outline-offset:2px}
@@ -40,8 +43,22 @@ export function Title({ model, send }: ViewProps<Shape>) {
   /** How hard the run would be that takes the place of the saved one: asked for once more before it is given up. */
   const [sure, setSure] = useState<Difficulty | null>(null);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
+  // When a run begins the words go out over the ship that stays (play.tsx): what React takes away at once is left there as a picture of itself.
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const at = page.current!;
+    const over = at.parentElement;
+    return () => {
+      const last = at.cloneNode(true) as HTMLElement;
+      for (const e of [last, ...last.querySelectorAll<HTMLElement>("*")]) for (const k of Object.keys(e.dataset)) delete e.dataset[k];
+      last.classList.add("sa-leaves");
+      last.inert = true;
+      last.addEventListener("animationend", () => last.remove());
+      if (over?.isConnected) over.append(last);
+    };
+  }, []);
   return (
-    <div className="sa-title" data-region="title">
+    <div className="sa-title" data-region="title" ref={page}>
       <style>{CSS}</style>
       <div className="sa-in">
         <h1>{words.title}</h1>

@@ -56,7 +56,7 @@ function captains(ship, count) {
 }
 
 /** table.scene.lend((s) => chart(s, ...)). rows: how many stops before the end, abreast: how many lanes, act: 0 to 2. phone: a finger, and a small page. */
-export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0, calm = false, phone = false, shows = () => {} }) {
+export function chart({ R, cam, space, ship, her, flies = () => false }, { rows, abreast = 3, act = 0, calm = false, phone = false, shows = () => {} }) {
   const WIDE = LANES[abreast] ?? 540, small = HIM * (abreast > 3 ? 0.88 : 1)
   const big = MASS[act] ?? MASS[0], mid = (rows + 1.72) * STEP + big // where the middle of it is, on the axis of the act
   /** Where a stop lies: before the first row at 0, then the rows, then the end. lane: null is the middle, whatever number of lanes there is. A row is a piece of an orbit, and the lanes bow outward between the beginning and the end. */
@@ -77,6 +77,7 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
   const v = new T.Vector3(), size = new T.Vector2()
   const ground = planet.position.clone()
   let W = 1, H = 1, box = [0, 0, 1, 1], span = [0, rows + 1.7], eye = { x: 0, z: 0, far: 6000 }, disc = null, dive = null, goes = null, clock = 0, gone = false, stale = true, painted = '' // stale: the picture is not what it should be. While nothing moves none is drawn
+  let hung = false; sky.onBeforeRender = (_, scene, eye) => { if (eye.disc) { const d = eye.disc(disc); hung = true; far.dark = 1 - d.k; hang(far, eye, d) } else if (hung) { hung = false; far.dark = 0; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true) } } // on the way here from another page it comes from where it lay there (flight.js)
   const map = cam.clone() // the eye that has all of the map: the marks stand where that one sees the stops, wherever the eye is now
   const px = ([x, z], y = 0, by = cam) => { v.set(x, y, z).project(by); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   function stand(e) { cam.aspect = W / H; cam.near = e.far * 0.12; cam.far = e.far * 6 + 3000; cam.position.set(e.x, Math.sin(PITCH) * e.far, e.z + Math.cos(PITCH) * e.far); cam.lookAt(e.x, 0, e.z); cam.setViewOffset(W, H, (W - box[0] - box[2]) / 2, (H - box[1] - box[3]) / 2, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); R.getDrawingBufferSize(size); const dots = R.getPixelRatio(); for (const { u } of [net, grows]) { u.uPage.value.copy(size); u.uDots.value = dots } sky.material.uniforms.uDots.value = dots }
@@ -126,7 +127,7 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
     /** She goes there in so many seconds, and her line grows behind her. near: how the fight that waits there will show her, { x, y, far, turn, him } (scene.js, seen and lies): then the eye comes down on her while she goes. */
     sails(from, to, seconds, near = null) { self.now(); goes = { f: course(from, to), seconds, t0: null, end: to, near }; if (near) dives(to[0] > rows ? [rows + 1, null] : to, near); grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
     /** The eye is close to her, as a fight has shown her or as an act begins, and draws back to the whole map in so many seconds. there: called when it has all of it, however it came to that. */
-    draws(at, lane, seconds, near, there) { self.now(); dives([at, lane], near); dive.back = { t0: null, seconds, turn: her.at0.turn, there } },
+    draws(at, lane, seconds, near, there) { self.now(); if (flies()) return there?.() /* the eye is on its way here already, from another page (flight.js) */; dives([at, lane], near); dive.back = { t0: null, seconds, turn: her.at0.turn, there } },
     /** The eye has all of the map. */
     get whole() { return !dive },
     /** How she is seen now, for the fight that comes next. */
@@ -137,7 +138,7 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
     now() { if (goes) { const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } else if (dive?.back) put(...dive.at, dive.back.turn); lands(); stale = true },
     frame(dt, time) {
       if (play) { const { seconds, each, end } = play, t = time - (play.t0 ??= time); each?.(Math.min(t, seconds)); if (t >= seconds) { play = null; return end() } }
-      if (rests()) return; stale = moves()
+      if (rests() && !flies()) return; stale = moves() || flies() // and the picture after that way is one more
       clock = time
       if (goes) {
         const q = clamp((clock - (goes.t0 ??= clock)) / goes.seconds), k = lerp(q, smooth(0, 1, q), 0.62), [x, z] = goes.f(k), a = wayOf(goes.f, k), { near } = goes; if (near && dive) comes(slowly(clamp((q - 0.12) / 0.88))) // she is under way from the first moment

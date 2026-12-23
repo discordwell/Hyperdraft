@@ -28,16 +28,17 @@ const rocks = () => { const g = new T.Group(), r = rng(29), stuff = new T.Shader
     void main(){ ${FACE} vec3 c = vI.x > 0.45 ? ${vec(INK.rock)} : ${vec(INK.ice)}; c *= l > 0.62 ? 1.0 : l > 0.18 ? 0.66 : l > -0.25 ? 0.24 : 0.10; gl_FragColor = vec4(mix(c, ${vec(INK.space)}, mix(0.30, 0.86, sqrt(vI.y))), 1.0); }` })
   for (const [k, seed] of [3, 8, 21].entries()) { const n = Math.ceil((COUNT - k) / 3); g.add(many(block(seed), n, Array.from({ length: n }, () => { const deep = r(); return [r(), deep, r(), 9 + 62 * r() ** 2.6] }).flat(), Array.from({ length: n * 4 }, () => r()), stuff, -80)) } return g }
 /** Two that lie high over the board, between it and whoever looks: large and dark, at the lower rim of the picture, under the hand, where nothing is played and nothing can be hidden. They go by faster than anything else. at: where along the rim, how low, how near (1: on the board), how large */
-const close = () => many(block(14), 2, [2.10, -1.02, 0.58, 40, 0.90, -1.02, 0.46, 70], [0.2, 0.8, 0.4, 0.31, 0.7, 0.3, 0.9, 0.12], new T.ShaderMaterial({ toneMapped: false, depthTest: false, depthWrite: true, uniforms: U,
-  vertexShader: /* glsl */`attribute vec4 at, how; uniform vec4 uEye; uniform float uT; varying vec3 vP; ${TURN}
+const close = () => many(block(14), 2, [2.10, -1.02, 0.58, 40, 0.90, -1.02, 0.46, 70], [0.2, 0.8, 0.4, 0.31, 0.7, 0.3, 0.9, 0.12], new T.ShaderMaterial({ toneMapped: false, depthTest: false, depthWrite: true, uniforms: { ...U, uLow: { value: 0 } },
+  vertexShader: /* glsl */`attribute vec4 at, how; uniform vec4 uEye; uniform float uT, uLow; varying vec3 vP; ${TURN}
     void main(){ float c = cos(uEye.z), s = sin(uEye.z), D = length(cameraPosition - vec3(uEye.x, 0.0, uEye.y))*at.z, go = dot(uEye.xy, vec2(c, s))*projectionMatrix[0][0]/D, x = mod(at.x - go + 1.4, 2.8) - 1.4;
-      vec4 v = vec4(D*(x + projectionMatrix[2][0])/projectionMatrix[0][0], D*(at.y + projectionMatrix[2][1])/projectionMatrix[1][1], -D, 1.0); vec3 p = turned(position*at.w, normalize(how.xyz - 0.5), how.w*40.0 + uT*0.02);
+      vec4 v = vec4(D*(x + projectionMatrix[2][0])/projectionMatrix[0][0], D*(at.y - uLow + projectionMatrix[2][1])/projectionMatrix[1][1], -D, 1.0); vec3 p = turned(position*at.w, normalize(how.xyz - 0.5), how.w*40.0 + uT*0.02);
       v.xyz += (viewMatrix*vec4(p, 0.0)).xyz; vP = (inverse(viewMatrix)*v).xyz; gl_Position = projectionMatrix*v; }`,
   fragmentShader: /* glsl */`varying vec3 vP; uniform vec3 uSun; void main(){ ${FACE} gl_FragColor = vec4(mix(${vec(INK.space)}, ${vec(INK.rock)}, l > 0.55 ? 0.20 : l > 0.1 ? 0.11 : 0.045), 1.0); }` }), 30)
 /** world(act): the sky of that act, whose world lies in it (../pieces/worlds.js). */
 export function makeSky() {
-  const g = new T.Group(), all = far(), worlds = []; let now = null; g.name = 'sky'; g.add(all, rocks(), close())
+  const g = new T.Group(), all = far(), rim = close(), worlds = []; let now = null; g.name = 'sky'; g.add(all, rocks(), rim)
+  rim.onBeforeRender = (R, scene, cam) => { rim.material.uniforms.uLow.value = cam.low ?? 0; rim.material.uniformsNeedUpdate = true } // while the eye is on its way they are still under the page (../board/flight.js)
   g.world = (act) => { if (now) now.w.visible = false; if (!worlds[act]) { const q = worlds[act] = world(act, 1); q.dark = 1; q.act = act; q.w.renderOrder = -85; q.w.traverse((m) => { m.renderOrder = -85 }); g.add(q.w) } now = worlds[act]; now.w.visible = true }
-  all.onBeforeRender = (R, scene, cam) => { if (now) hang(now, cam, seat(now.act, cam.aspect, U.uEye.value.z)) } // the first thing that is drawn: it lies where this camera has that corner
+  all.onBeforeRender = (R, scene, cam) => { if (!now) return; const disc = seat(now.act, cam.aspect, U.uEye.value.z); hang(now, cam, cam.lies = cam.disc?.(disc) ?? disc) } // the first thing that is drawn: it lies where this camera has that corner. disc: a camera that has it elsewhere on the page (../board/title.js, ../board/flight.js)
   g.world(0); return g
 }
