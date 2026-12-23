@@ -334,7 +334,7 @@ function penned(name, k) {
   }
   run(["-size", `${w}x${h}`, "-depth", "8", "gray:-", "-quality", "82", join(OUT, `${name}.pen.webp`)], { input: out });
 }
-if (BOOK) for (const [name, k] of Object.entries(kept)) if (name.startsWith("hero/") && k.w !== undefined && all.some((f) => f.name === name) && (only.length === 0 || only.includes(name))) { penned(name, k); if (MEND[name]?.she !== undefined) parted(name, k); else if (!name.startsWith("hero/soft")) ordered(name, k); }
+if (BOOK) for (const [name, k] of Object.entries(kept)) if ((name.startsWith("hero/") || name === "cast/front") && k.w !== undefined && all.some((f) => f.name === name) && (only.length === 0 || only.includes(name))) { penned(name, k); if (MEND[name]?.she !== undefined) parted(name, k); else if (!name.startsWith("hero/soft")) ordered(name, k); }
 writeFileSync(KEPT, `${JSON.stringify(Object.fromEntries(Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
 
 const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([name, k]) => {

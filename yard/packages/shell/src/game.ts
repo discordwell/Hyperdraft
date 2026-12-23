@@ -64,7 +64,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", next: "next", sought: "sought", lesson: "lesson" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", lesson: "lesson" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -259,6 +259,8 @@ export type ShellState = {
   readonly boards?: BoardsNow | null;
   /** The step of the lesson on the page (`GameClient.coached`), from 0, and how often he went wrong at it; null outside it. */
   readonly coached: CoachedAt | null;
+  /** The names of the story's pictures this browser has been told, in a run (session/told.ts); none in a frame or a test. */
+  readonly told?: ReadonlySet<string>;
 };
 
 /** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. */
@@ -283,6 +285,8 @@ export type Input<Msg> =
   | { readonly kind: "settings"; readonly patch: Partial<Settings> }
   /** Something looked at between actions, for the run's record. */
   | { readonly kind: "look"; readonly what: string }
+  /** Pictures of the story gone through, by the game's names for them: this browser is not shown them again unasked (`ShellState.told`). */
+  | { readonly kind: "told"; readonly what: readonly string[] }
   /** Opens the shell's new-run page (Regular or Hard, and the variants) without starting a run: the title's NEW RUN. */
   | { readonly kind: "newRunPage" }
   /** Starts a run. `again`: the ending's one press to the next run (ui/Again.tsx), which does not show the run's introduction again. */
@@ -727,14 +731,19 @@ export type Beat =
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
    * `light`: a scratch: whoever is struck stays in the drawing it is in and is knocked a little, and the next cue comes sooner.
    * `held`: what of it Block held, beside what went through or in all: a game with numbers of its own (`GameClient.numbers`) has it as one more number.
+   * `pause`: how long it holds, in ms at Normal, instead of what its amount and force would. `next`: how long after it the
+   * attack's next blow lands: what this one does goes on under that, so a row goes down like stones that push each other.
    * `jolt`: how far the whole picture jolts for it on a 3D stage (cinema/stage.tsx), figures and place together, in px at 1440
    * wide, in place of the figures' own small shake. Absent: the stage reckons that shake by the blow.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly jolt?: number; readonly held?: number; readonly light?: true }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly light?: true; readonly jolt?: number; readonly held?: number; readonly pause?: number; readonly next?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
-  /** A status stamp slams onto the figure and drops to its plate. */
-  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
+  /**
+   * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
+   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin.
+   */
+  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly by?: FigureId; readonly pieces?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body, or, with `by`, by a move of its own; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut; readonly by?: OwnMove }
   /**
@@ -743,8 +752,11 @@ export type Beat =
    * A fall that comes straight after the blow it is from begins with that blow, a moment after its pause (stage/timeline.ts
    * `withItsBlow`), and is heard there; what its event changes on the page keeps its time. `late`: it waits for its own
    * cue. `after` is the replay's word for one that goes with the blow in its cue: how long after it, ms.
+   *
+   * `own`, with `down`: a stage that has a move of the figure's named `defeat` shows that instead of turning it over, `ms`
+   * long; at each of its `knocks` it comes down, and the picture feels it.
    */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly by?: OwnMove; readonly late?: true; readonly after?: number }
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly by?: OwnMove; readonly late?: true; readonly after?: number; readonly own?: { readonly ms: number; readonly knocks: readonly number[] } }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -760,10 +772,17 @@ export type Beat =
   | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
-  /** A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it. */
-  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean }
-  /** The picture changes: a dip to dark while the stage is set again. */
-  | { readonly beat: "cut" }
+  /**
+   * A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it;
+   * `gap`: how soon the next sets out, ms at Normal, where that is not what the shell gives it. `behind`: what comes next
+   * does not wait till it is there. `turns`: it sets out face down and is turned up on its way.
+   */
+  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean; readonly gap?: number; readonly behind?: true; readonly turns?: true }
+  /**
+   * The picture changes: a dip to dark while the stage is set again, and the page is drawn from what the step came to.
+   * `same`: the picture stays and nothing waits for it; only the page is drawn anew (a card played is in its place).
+   */
+  | { readonly beat: "cut"; readonly same?: true }
   /**
    * The game's own moment, with no motion of the shell's: time for its view to show something. `press`: a press while it
    * holds goes straight to its end ("ends": a moment before it, for the wind-up of what follows; "over": to its very end, where
@@ -979,9 +998,10 @@ export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides"
 /**
  * How a figure comes into the fight: walking in strides, or `slides`, on from its side's edge with no step (a car
  * coupled on, a vehicle drawing up; ask last-train T6-train-stage), or `stands`, in its place from the first frame (a
- * train the fight finds already running). One that does not walk in rolls to a new place too, with no step.
+ * train the fight finds already running). One that does not walk in rolls to a new place too, with no step. `brakes`: it
+ * walks in and stops hard: its head goes down and comes back, and the picture jolts.
  */
-export type EnterLook = "walks" | "slides" | "stands";
+export type EnterLook = "walks" | "slides" | "stands" | "brakes";
 
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;

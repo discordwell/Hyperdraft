@@ -43,13 +43,28 @@ const EDGE = [[0.4, 1.4], [23, 0.3], [51, 1.1], [78, 0.2], [99.7, 1], [99.4, 34]
 const edge = `M${EDGE.map(([x, y]) => `${x} ${y}`).join("L")}Z`;
 export const Slip = (): ReactNode => <svg className="m-slip" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={edge} vectorEffect="non-scaling-stroke" /></svg>;
 
+/** A thing not painted yet: its place in the field is bare skin, and on that is its contour in ink. */
+export const Bare = (): ReactNode => (
+  <svg aria-hidden="true" width={0} height={0} style={{ position: "absolute" }}>
+    <filter id="m-bare" x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+      <feFlood floodColor={INK.flake} /><feComposite in2="SourceAlpha" operator="in" result="skin" />
+      <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .2 .3 .5 0 0" result="light" />
+      <feGaussianBlur in="light" stdDeviation="1.6" /><feComposite in2="light" operator="arithmetic" k2={1} k3={-1} />
+      <feColorMatrix values={`${IRON} 0 0 0 12 -.42`} /><feComposite in2="SourceAlpha" operator="in" result="line" />
+      <feColorMatrix in="light" values={`${IRON} 0 0 0 -3 .8`} /><feComposite in2="SourceAlpha" operator="in" result="wash" />
+      <feMerge><feMergeNode in="skin" /><feMergeNode in="wash" /><feMergeNode in="line" /></feMerge>
+    </filter>
+  </svg>
+);
+const IRON = "0 0 0 0 .165  0 0 0 0 .11  0 0 0 0 .075 ";
+
 /** The painted initial: what the card costs, in the colour of its kind, in a frame of gold where it is rare, a hair of gold where it is not common; a card with no cost has its colour alone. */
 export const Initial = (props: { readonly cost: number | null }): ReactNode => <i className="m-initial">{props.cost ?? ""}</i>;
 
 export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded ? "+" : ""}`;
 
-/** How large its initial is, and how high a line of its words, in the size of the words. */
-export const INITIAL = 2.35, LINE = 1.17;
+/** How large its initial is, how high a line of its words, and how large its name is written, in the size of the words. */
+export const INITIAL = 2.35, LINE = 1.17, TITLE = 1.36;
 
 /** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
 export function EntryFace(props: { readonly face: CardFace; readonly h: number; readonly e: number; readonly k: number }): ReactNode {
@@ -61,7 +76,7 @@ export function EntryFace(props: { readonly face: CardFace; readonly h: number; 
     return () => setCardFace(on, null);
   });
   return (
-    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
+    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={props.h - INITIAL * props.e} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
@@ -74,10 +89,12 @@ export function EntryFace(props: { readonly face: CardFace; readonly h: number; 
 
 const kinds = (["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entry[data-kind="${k}"], .m-line[data-kind="${k}"] { --kind: ${initial[k]}; }`).join("\n");
 
-/** `--e` is the size its words are written at, px, `--name` how high the line of its name is in that, and `--apart` what is between it and the next. */
+/** `--e` is the size its words are written at, px, `--name` how high the line of its name is in that, `--title` how large the name, and `--apart` what is between it and the next. */
 export const ENTRY_CSS = `
 ${kinds}
 .m-initial { box-sizing: border-box; display: grid; place-items: center; background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 700; line-height: 1; box-shadow: inset 0 0 0 1.4px ${INK.iron}; }
+/* What cannot be played has a level stroke of the pen where another has its cost: no cross, which players of such games read as "all you have". */
+.m-initial:empty:not([data-n])::after, .m-initial.h-ink[data-n=""]::after { content: ""; width: .52em; height: .13em; background: currentcolor; clip-path: polygon(0 22%, 52% 0, 100% 14%, 97% 88%, 45% 100%, 3% 90%); }
 .m-entry { position: relative; display: grid; grid-template: auto 1fr / calc(${INITIAL} * var(--e)) minmax(0, 1fr) auto; column-gap: calc(.62 * var(--e)); align-items: start; text-align: left; color: ${INK.iron}; font-size: var(--e); }
 .m-entry > :not(.m-slip) { position: relative; }
 .m-entry > .m-initial { grid-area: 1 / 1 / 3 / 2; width: calc(${INITIAL} * var(--e)); height: calc(${INITIAL} * var(--e)); font-size: calc(1.8 * var(--e)); box-shadow: inset 0 0 0 1.6px ${INK.iron}, inset 0 0 0 calc(1.6px + .06 * var(--e)) var(--kind), inset 0 0 0 calc(2.6px + .06 * var(--e)) ${INK.flake}; }
@@ -85,7 +102,7 @@ ${kinds}
 .m-entry[data-rarity="uncommon"] > .m-initial { box-shadow: inset 0 0 0 1.6px ${INK.iron}, inset 0 0 0 calc(1.6px + .06 * var(--e)) var(--kind), inset 0 0 0 calc(3.2px + .06 * var(--e)) ${fillet.gold}; }
 .m-entry > .m-bar { position: absolute; left: 0; top: calc(${INITIAL} * var(--e)); }
 .m-penwork { display: block; overflow: visible; }
-.m-entry-name { grid-area: 1 / 2; align-self: start; height: calc(var(--name) * var(--e)); display: flex; align-items: center; font-family: var(--font-display); font-weight: 700; font-size: calc(1.36 * var(--e)); line-height: 1.02; }
+.m-entry-name { grid-area: 1 / 2; align-self: start; height: calc(var(--name) * var(--e)); display: flex; align-items: center; font-family: var(--font-display); font-weight: 700; font-size: calc(var(--title, ${TITLE}) * var(--e)); line-height: 1.02; }
 .m-entry-says { grid-area: 2 / 2; font-family: var(--font-body); font-weight: 500; line-height: ${LINE}; text-wrap: pretty; }
 .m-entry-mini { grid-area: 1 / 3 / 3 / 4; align-self: start; box-sizing: border-box; border: 1.6px solid ${INK.iron}; overflow: hidden; }
 .m-slip { position: absolute; left: calc(-.6 * var(--e)); top: calc(-.5 * var(--apart)); width: calc(100% + 1.2 * var(--e)); height: calc(100% + var(--apart)); opacity: 0; transition: opacity .1s; overflow: visible; }

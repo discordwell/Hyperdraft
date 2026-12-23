@@ -339,7 +339,7 @@ export const waterTower: CaseDef = {
   people: [{ who: BRAKEMAN, at: 0.05 }],
   // Nobody watches the clock here: the mark read, the yard boss comes out of the office.
   grows: GROWS,
-  mech: says(`Buy him a drink, ${A_DRINK} gold, and he remembers 1 of the mark. He sings on it, too, and a yard man comes running.`, "Each drink brings a man", {
+  mech: says(`Each drink for the brakeman, ${A_DRINK} gold, gives 1 of the mark and brings a man.`, "Each drink brings a man", {
     gold: { price: A_DRINK, steps: [stepKey("the_mark_by_matchlight")], onceATurn: true }, rule: { id: "he_sings", brings: GOON, upTo: YARD_MEN },
   }),
   enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), { enemy: GOON, cast: { cast: "fixed", name: "the yard man" }, ownStep: null }],

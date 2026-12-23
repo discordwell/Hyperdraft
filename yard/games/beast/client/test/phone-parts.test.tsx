@@ -10,7 +10,6 @@ import { STARSTRUCK } from "../../content/keys.ts";
 import { MARKS } from "../../mechanics/cage/words.ts";
 import type { CageThing } from "../../mechanics/cage/words.ts";
 import { statusWords } from "../cage.tsx";
-import { script } from "../facts.tsx";
 import { PILE_OPENS, PILE_TIPS } from "../fight.tsx";
 import { doorShut } from "../history.tsx";
 import client from "../index.tsx";
@@ -18,6 +17,7 @@ import { pastPlanRows, tally } from "../phone/history.tsx";
 import { chipRows, lineChips } from "../phone/marks.tsx";
 import { columnRows, discardWords } from "../phone/play.tsx";
 import { groundPress, holdPress, holdReads } from "../phone/press.ts";
+import { script } from "./scripted.ts";
 
 afterEach(() => {
   vi.useRealTimers();

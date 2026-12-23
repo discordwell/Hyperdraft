@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { fenceFaceScale } from "../../src/run/Fence.tsx";
+import { hisPlaces } from "../../src/shared/layout/his.ts";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { frameAt } from "./helpers.ts";
@@ -24,9 +25,10 @@ describe("the Fence's cards", () => {
     for (const [w] of sizes) {
       const k = fenceFaceScale(w);
       const wide = w >= 1280;
-      const used = (wide ? 16 * 2 + 220 + 24 + 5 * 16 : 12 * 2 + 5 * 8) + 6 * skin.card.wide.w * k;
-      expect(used, `${w}`).toBeLessThanOrEqual(w);
+      const used = hisPlaces({ w, h: 900 }).column + (wide ? 8 + 16 + 176 + 18 + 5 * 10 : 12 * 2 + 5 * 8) + 6 * skin.card.wide.w * k;
+      expect(used, `${w}`).toBeLessThanOrEqual(w + 1e-6);
     }
-    expect(fenceFaceScale(1440)).toBeCloseTo(1.15);
+    // On a window of 1728 by 934 the page is 1665 wide: its rules are 16 px and more there.
+    expect(fenceFaceScale(1665) * 13 * (1728 / 1665)).toBeGreaterThanOrEqual(16);
   });
 });

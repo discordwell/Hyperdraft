@@ -6,6 +6,7 @@ import * as T from 'three';
 import { box, cord, egg, mesh, plate, ring, rod, type Pt } from '../materials.ts';
 import { P } from '../palette.ts';
 import { glow, lancet, pierced, round, spoked } from '../citykit.ts';
+import { turned } from '../front-parts.ts';
 import type { Kit, Move, SpotSet } from '../spot.ts';
 
 type Group = ReturnType<Kit['pin']>;
@@ -14,6 +15,12 @@ type Group = ReturnType<Kit['pin']>;
 function lamp(p: Group): void {
   for (const s of [-1, 1]) rod(p, P.iron, [s*13, 8, 0], [0, 60, 0], 1.6); rod(p, P.iron, [0, 60, 0], [0, 420, 0], 1.6);
   rod(p, P.bronze, [0, -8, 0], [0, 10, 0], 15, 19); egg(p, P.bronze, 0, -14, 0, 11, 9, 11); egg(p, P.wick, 0, 17, 0, 7, 12, 7);
+}
+
+/** The nave of a great wheel, capped in iron as broad as a pot's lid. */
+function nave(p: T.Object3D, r: number): void {
+  const cap = new T.Group(); cap.rotation.x = Math.PI/2; cap.position.z = 44; p.add(cap); turned(cap, P.iron, [[r, -30], [r, 4], [r-6, 9], [0, 9]], 30);
+  for (let i = 0; i<7; i++) { const a = i/7*Math.PI*2; egg(p, P.rubbed, Math.cos(a)*r*.45, Math.sin(a)*r*.45, 54, 4.6); }
 }
 
 const set: SpotSet = {
@@ -52,6 +59,7 @@ const set: SpotSet = {
     if (!late) {
       const hang = k.pin(U, V, .2), great = k.part(hang);
       spoked(great, R, 14, P.tomb, P.rubbed, [], .085); mesh(great, P.tomb, new T.TorusGeometry(R*.52, 9, 4, 36));
+      nave(great, 80);
       for (let i = 0; i<14; i++) { const a = (i+.5)/14*Math.PI*2+.13; egg(great, P.bronze, Math.cos(a)*R*.88, Math.sin(a)*R*.88, 24, 7); }
       for (const s of [-1, 1]) cord(hang, P.iron, [[s*R*.62, R*.7, 10], [s*R*.5, 500, 0]], 7, false);
       // Rags of the carts that came home without a driver.
@@ -61,7 +69,7 @@ const set: SpotSet = {
       // Down on the table, leaned on its trestle for the light, its spokes in a bundle on the floor.
       const table = k.pin(U+.012, .662, 1.7), great = k.part(table, 0, 196, -30);
       great.rotation.set(-.32, 0, .3); const wheel = k.part(great);
-      spoked(wheel, 214, 14, P.bark, P.scrap, [1, 2, 4, 5, 6, 9, 12], .095);
+      spoked(wheel, 214, 14, P.bark, P.scrap, [1, 2, 4, 5, 6, 9, 12], .095); nave(wheel, 72);
       box(table, P.bark, 0, -14, 0, 520, 22, 190); box(table, P.hide, 0, -30, 60, 500, 12, 20);
       for (const s of [-1, 1]) { rod(table, P.bark, [s*200, -20, 50], [s*232, -150, 70], 12); rod(table, P.bark, [s*200, -20, 50], [s*160, -150, 60], 12); }
       for (let i = 0; i<7; i++) rod(table, i%2 ? P.wood : P.bark, [-236+i*3, -2+i%3*10, 74-i*5], [-86+r()*22, 2+i%3*10, 80-i*6], 6, 4.4, 6);

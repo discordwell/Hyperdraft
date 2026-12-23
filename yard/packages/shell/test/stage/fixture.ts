@@ -89,12 +89,12 @@ export type FxEvent =
   /** A figure goes over and lies where it stood, still on the board: an `enter` from the floor gets it up. */
   | { readonly e: "down"; readonly who: FigureId }
   /** The blow that fells a figure, on whose cue it goes over; its `fall` comes later in the log. `force`: a blow built up to. */
-  | { readonly e: "fell"; readonly who: FigureId; readonly amount: number; readonly force?: number }
+  | { readonly e: "fell"; readonly who: FigureId; readonly amount: number; readonly force?: number; readonly pause?: number; readonly next?: number }
   /** The fight is won: the picture changes. */
   | { readonly e: "won" }
   | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" | "floor" }
   | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
-  | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
+  | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number; readonly by?: FigureId; readonly pieces?: number }
   /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */
   | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
   /** A count that a press ends. */
@@ -103,7 +103,7 @@ export type FxEvent =
   | { readonly e: "pace"; readonly rate: number; readonly ends?: true }
   /** Several moves in one cue, each begun `after` its start (the pose beat's own). */
   | { readonly e: "line"; readonly who: FigureId; readonly moves: readonly { readonly pose: string; readonly ms: number; readonly after: number }[] }
-  | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string }
+  | { readonly e: "move"; readonly gap?: number; readonly behind?: true; readonly uid: number; readonly from: string; readonly to: string }
   /** The engine's own word on a card, which no beat of the fixture's shows. */
   | { readonly e: "cardMoved"; readonly card: number; readonly from: string; readonly to: string };
 
@@ -165,7 +165,7 @@ export const fixtureCues: CueTable<FxShape> = {
         return [{ beat: "defeat", who: e.who, how: "down", weight: w(e.who) }];
       case "fell":
         return [
-          { beat: "hit", who: e.who, amount: e.amount, blocked: false, by: null, ...(e.force === undefined ? {} : { force: e.force }) },
+          { beat: "hit", who: e.who, amount: e.amount, blocked: false, by: null, ...(e.force === undefined ? {} : { force: e.force }), ...(e.pause === undefined ? {} : { pause: e.pause }), ...(e.next === undefined ? {} : { next: e.next }) },
           { beat: "defeat", who: e.who, how: "down", weight: w(e.who) },
         ];
       case "won":
@@ -175,7 +175,7 @@ export const fixtureCues: CueTable<FxShape> = {
       case "brace":
         return [{ beat: "guard", who: e.who, amount: e.n }];
       case "mark":
-        return [{ beat: "status", who: e.who, glyph: e.glyph, delta: e.n }];
+        return [{ beat: "status", who: e.who, glyph: e.glyph, delta: e.n, ...(e.by === undefined ? {} : { by: e.by }), ...(e.pieces === undefined ? {} : { pieces: e.pieces }) }];
       case "play":
         return [
           { beat: "pose", who: e.who, pose: e.pose, ...(e.ms === undefined ? {} : { ms: e.ms }), ...(e.after === undefined ? {} : { after: e.after }), ...(e.at === undefined ? {} : { at: e.at }) },
@@ -184,7 +184,7 @@ export const fixtureCues: CueTable<FxShape> = {
       case "line":
         return e.moves.map((m) => ({ beat: "pose", who: e.who, ...m }) as const);
       case "move":
-        return [{ beat: "card", uid: e.uid, from: e.from, to: e.to }];
+        return [{ beat: "card", uid: e.uid, from: e.from, to: e.to, ...(e.gap === undefined ? {} : { gap: e.gap }), ...(e.behind === undefined ? {} : { behind: e.behind }) }];
       case "cardMoved":
         return [];
     }
