@@ -131,7 +131,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
     const throws = foot ? { x: foot.x, y: foot.y - (hall.phone ? 40 : 120) } : point(b.thrown, 0.62);
     if (throws && at && !striker) {
       later(0, salvo(throws, at, s(clock.hits), (0.75 + 0.3 * hardness(b.hit ?? b.through ?? 0)) * u, seed, !!foot));
-      hear('wind', 0, throws.x);
+      hear(foot ? 'spray' : 'scrap', 0, throws.x);
     }
     const force = Math.max(b.hit ?? 0, b.back ?? 0);
     if (b.kind === 'clash' && from && at) {
