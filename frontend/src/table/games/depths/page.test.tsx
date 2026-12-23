@@ -120,4 +120,7 @@ it('what a torpedo of yours will do stands beside the hull until it hits, and go
   expect(left(null)).toBe(23);
   expect(left({ kind: 'guard', from: them })).toBe(23);
   expect(left({ kind: 'guard', from: 'f9' })).toBeUndefined();
+  // On 2026-12-23 a boat saved like that wore "25 to 23", or a skull, again as soon as the guard was hit.
+  expect(left({ kind: 'hurt', to: 'f9' })).toBeUndefined();
+  expect(left({ kind: 'sunk', to: 'f9' })).toBeUndefined();
 });

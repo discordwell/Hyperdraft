@@ -46,6 +46,8 @@ export interface Held {
   long: number;
   /** It hangs on the pointer; otherwise it only shows what would be. */
   pulled: boolean;
+  /** Where it would lie, if it is only shown. */
+  berth?: Berth;
   /** It has been let go where it may go, and the answer is on its way: it goes there and does not come home first. */
   sent: boolean;
 }
@@ -153,6 +155,9 @@ type Glow = { depth: number; colour: string; x: [number, number]; a: number; on:
 
 /** A boat that is hit for good is out of sight after so many seconds. */
 const FALLS = 2.1;
+/** Where the water carries an element's top left corner. Of what hangs on it, from `left` on and down to `foot`, nothing comes into the
+ * lower left corner of the window, however near the eye is. */
+export interface Rides extends XY { hangs?: { left: number; foot: number } }
 /** A Flagship breaks after so many seconds, and is gone after so many. */
 const BREAKS = 0.95;
 const SUNK = 4;
@@ -186,7 +191,7 @@ export class Stage {
   private foam: ReturnType<typeof foamStrip> | null = null;
   private shafts: Shaft[] = [];
   private glows = new Map<string, Glow>();
-  private riders = new Map<string, { el: HTMLElement; at: () => XY | null }>();
+  private riders = new Map<string, { el: HTMLElement; at: () => Rides | null }>();
   private T = 0;
   private last = 0;
   private frame = 0;
@@ -333,7 +338,7 @@ export class Stage {
     }
   }
 
-  private home({ berth }: Pose): XY {
+  private home({ berth }: Pick<Pose, 'berth'>): XY {
     const m = this.view!.m;
     return { x: berth.x, y: berth.depth === 0 ? m.water + 3 + Math.max(0, berth.y - m.band[0]) : berth.y };
   }
@@ -381,10 +386,12 @@ export class Stage {
 
   /** Let go of, a boat goes into the water with all its weight: it dips, throws water aside, and the others feel it. */
   private launched(b: Body, y: number): void {
-    const w = this.weight(b.card);
+    const heavy = this.weight(b.card);
+    const w = 0.4 + 0.6 * heavy; // even a drone is seen to go in
+    const long = Math.max(b.long, this.view!.m.boat * 0.66);
     const z = this.view!.m.phone ? 0.6 : 1;
-    b.vy += (190 + 330 * w) * z;
-    this.blasts.wash({ x: b.x, y: Math.max(y, this.view!.m.water) }, b.long, w, y < this.view!.m.water + 24);
+    b.vy += (190 + 330 * heavy) * z;
+    this.blasts.wash({ x: b.x, y: Math.max(y, this.view!.m.water) }, long, w, y < this.view!.m.water + 24);
     b.goal = null;
     for (let i = 0; i < 16 + 60 * w; i++) { // off the bow and the stern, and up along the hull
       const side = Math.random() < 0.5 ? -1 : 1;
@@ -394,7 +401,7 @@ export class Stage {
         s: (1.2 + Math.random() * 5) * z, l: 0.4 + Math.random() * 0.8, m: 1.2, c: Math.random() < 0.6 ? '#ffffff' : '#cfe6dc',
       });
     }
-    this.rock({ x: b.x, y }, 40 + 110 * w, b.id);
+    this.rock({ x: b.x, y }, 40 + 110 * heavy, b.id);
   }
 
   /** It may not: a shudder, and it stays. */
@@ -662,7 +669,7 @@ export class Stage {
   }
 
   // ----------------------------------------------------------------------------------------------- where things are
-  follow(key: string, el: HTMLElement | null, at: () => XY | null = () => null): void {
+  follow(key: string, el: HTMLElement | null, at: () => Rides | null = () => null): void {
     if (!el) this.riders.delete(key);
     else {
       this.riders.set(key, { el, at });
@@ -700,24 +707,34 @@ export class Stage {
     return this.tip ?? this.torpedoes.find((o) => o.hold !== null)?.p ?? null;
   }
 
-  private ride(el: HTMLElement, p: XY | null): void {
+  private ride(el: HTMLElement, p: Rides | null): void {
     if (!p) return;
     const { x, y, z } = this.eye;
-    el.style.transform = `translate(${(p.x + (p.x - x) * z + this.shift.x).toFixed(1)}px, ${(p.y + (p.y - y) * z + this.shift.y).toFixed(1)}px)${z ? ` scale(${(1 + z).toFixed(4)})` : ''}`;
+    const at = { x: p.x + (p.x - x) * z + this.shift.x, y: p.y + (p.y - y) * z + this.shift.y };
+    if (p.hangs && this.view) {
+      const { right, top } = this.view.m.purse;
+      const aside = right - at.x - p.hangs.left * (1 + z);
+      const up = at.y + p.hangs.foot * (1 + z) - top;
+      if (aside > 0 && up > 0) aside < up ? (at.x += aside) : (at.y -= up);
+    }
+    el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)${z ? ` scale(${(1 + z).toFixed(4)})` : ''}`;
   }
 
-  /** The eye comes closer to where a torpedo will strike, by `z`, the more the harder it does, and goes back when it has seen it. */
+  /** The eye comes closer to where a torpedo will strike, by `z`, the more the harder it does, and goes back when it has seen it.
+   * A Flagship that is lost it watches break up, and goes back as she goes down. */
   private eye = { x: 0, y: 0, z: 0 };
   private sees: XY & { z: number; until: number } = { x: 0, y: 0, z: 0, until: 0 };
   private looks(dt: number, { held, m }: View): void {
     if (this.still) return;
     const { eye, sees } = this;
     const o = this.torpedoes.find((x) => x.hold === null && x.delay <= 0 && x.left > 0 && (x.blow?.n ?? 0) > 0);
-    if (o) this.sees = { ...o.b, z: clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0), 0, 0.18), until: this.T + 0.34 };
+    if (o) Object.assign(sees, o.b, { z: clamp(0.045 + 0.02 * o.blow!.n + (o.blow!.sinks ? 0.03 : 0), 0, 0.18), until: this.T + 0.34 });
+    const lost = [...this.bodies.values()].find((b) => b.card.flagship && b.sinking !== null);
+    if (lost && lost.sinking! < BREAKS + 0.5) Object.assign(sees, this.centre(lost), { z: 0.2, until: this.T + 0.1 });
     const goal = !held && this.T < sees.until ? sees.z : 0;
     const k = 1 - Math.exp(-dt * (eye.z > 0.01 ? 7 : 1000));
     if (goal) Object.assign(eye, { x: mix(eye.x, sees.x, k), y: mix(eye.y, sees.y, k) });
-    eye.z = mix(eye.z, goal, 1 - Math.exp(-dt * (goal > eye.z ? 7 : held ? 16 : 4.5)));
+    eye.z = mix(eye.z, goal, 1 - Math.exp(-dt * (goal > eye.z ? 7 : lost ? 1.5 : held ? 16 : 4.5)));
     if (!goal && eye.z < 0.0008) eye.z = 0;
     const by = 1 + eye.z + this.jolt * 0.016;
     this.sea.style.transform = this.live.style.transform = by === 1 ? '' : `translate(${(this.shift.x + eye.z * (m.W / 2 - eye.x)).toFixed(1)}px, ${(this.shift.y + eye.z * (m.H / 2 - eye.y)).toFixed(1)}px) scale(${by.toFixed(4)})`;
@@ -816,8 +833,9 @@ export class Stage {
       if (held?.id === b.id) {
         const [lo, hi] = held.between;
         if (b.ghost) {
-          at.x = clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20);
-          at.y = held.depth === null ? pointer.y : (held.depth === 0 ? m.water + 3 : m.band[held.depth]) - (m.phone ? 9 : 20); // it hangs over its place until it is let go
+          at = held.berth ? this.home({ berth: held.berth }) : { x: clamp(pointer.x, m.left + b.long * 0.4, m.middle + 20), y: held.depth === null ? pointer.y : held.depth === 0 ? m.water + 3 : m.band[held.depth] };
+          if (held.berth) b.long = mix(b.long, held.berth.long, 1 - Math.exp(-dt * 6));
+          if (held.depth !== null) at.y -= m.phone ? 9 : 20; // it hangs over its place until it is let go
           k = 190;
         } else if (pulls || (held.can.guard && (held.pulled || held.sent))) {
           const a = Math.atan2(pointer.y - at.y, pointer.x - at.x);
@@ -1068,6 +1086,8 @@ export class Stage {
   /** The marks it goes down past: each depth says its name as the wreck comes by. */
   private marks(g: CanvasRenderingContext2D, b: Body, m: Metrics): void {
     const y = this.halves(b, m)[0].y;
+    const x = b.x < m.W / 2 ? m.W - m.left : m.lead + (m.phone ? 26 : 50);
+    const at = (x + this.eye.x * this.eye.z) / (1 + this.eye.z); // it keeps its place in the window, however near the eye is
     g.save();
     g.font = `400 ${m.phone ? 34 : 68}px Draft`;
     g.textBaseline = 'middle';
@@ -1076,7 +1096,7 @@ export class Stage {
     for (let d = 1; d < 5; d++) {
       if (m.band[d] < b.y + 8) continue;
       g.globalAlpha = smooth(m.band[d] - m.pitch * 0.5, m.band[d], y) * (1 - smooth(m.band[d] + m.pitch * 0.9, m.band[d] + m.pitch * 2.2, y));
-      if (g.globalAlpha > 0.01) g.fillText(DEPTH_NAMES[d].toUpperCase(), b.x < m.W / 2 ? m.W - m.left : m.lead + (m.phone ? 26 : 50), m.band[d]);
+      if (g.globalAlpha > 0.01) g.fillText(DEPTH_NAMES[d].toUpperCase(), at, m.band[d]);
     }
     g.restore();
   }

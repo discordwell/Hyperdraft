@@ -79,10 +79,8 @@ const voices: Record<string, Voice> = {
     thud(s, 0, 132, 0.12, 0.4);
     paper(s, 0.01, 0.09, 1500, 700, 0.25);
   }),
-  draw: v(150, -12, (s) => {
-    paper(s, 0, 0.1, 2700, 1000);
-    knock(s, 0, 2400, 0.3, 0.006);
-  }),
+  /** Heard more often than anything else, and so the softest of what the cards do. */
+  draw: v(110, -20, (s) => paper(s, 0, 0.08, s.vary(2100, 0.12), s.vary(1000, 0.1))),
   deal: v(740, -10, (s) => {
     for (let i = 0; i < 5; i++) {
       paper(s, i * 0.11, 0.07, 2600, 1100, 0.6);
@@ -132,6 +130,11 @@ const voices: Record<string, Voice> = {
     glass(s, 0, note('D5'), 0.42, 0.8);
     breath(s, 0, 0.3, 900, 500, 0.2);
   }, 2),
+  /** A light on its way to somebody: a breath, and one tooth of the comb, gone as it arrives. */
+  flit: v(300, -15, (s) => {
+    breath(s, 0, 0.24, s.vary(800, 0.1), 2700);
+    tine(s, 0.05, s.vary(note('A5'), 0.004), 0.2, 0.3);
+  }),
   /** A light goes out of a cup. */
   dim: v(330, -13, (s) => {
     pinched(s, 0, 0.6);
