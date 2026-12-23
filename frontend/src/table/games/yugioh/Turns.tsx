@@ -28,8 +28,8 @@ export function Turns() {
   return <div ref={own} className="yg-sweep" data-side={who} aria-hidden style={{ '--water': `${court.project(0, 0, 0)[1].toFixed(0)}px` } as CSSProperties} />;
 }
 
-/** At rest the water moves a little: the sun glints on it, here and there. */
+/** At rest the sun glints on the water, here and there, and the shadow of a cloud goes over the court. */
 export function Water() {
   const court = useCourt(), y = court.project(0, 0, 0)[1], n = court.phone ? 4 : 8;
-  return <div className="yg-water" aria-hidden style={{ top: y }}>{Array.from({ length: n }, (_, i) => <i key={i} style={{ left: `${((i + 0.2 + ((i * 7) % 5) * 0.12) / n) * 100}%`, animationDelay: `${-((i * 2.7) % 6.4).toFixed(1)}s` }} />)}</div>;
+  return <><div className="yg-cloud" aria-hidden /><div className="yg-water" aria-hidden style={{ top: y }}>{Array.from({ length: n }, (_, i) => <i key={i} style={{ left: `${((i + 0.2 + ((i * 7) % 5) * 0.12) / n) * 100}%`, animationDelay: `${-((i * 2.7) % 6.4).toFixed(1)}s` }} />)}</div></>;
 }
