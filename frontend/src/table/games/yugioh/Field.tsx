@@ -257,9 +257,9 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>(), card = useCard(id, ghost);
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost);
   const own = useRef<HTMLDivElement>(null), ownWay = useLanding(id, own, card, ghost);
-  const up = !!card?.up, live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
+  const up = !!card?.up, away = up && (table.shows?.id === id || board.chain.some((l) => l.card === id)), live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   if (!card) return null;
   const guess = side === 'foe' && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
   // In an attack the other side may answer, the cards that could are the open question.
@@ -267,7 +267,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
     <Thing
       id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}
       data-side={side} data-tone={card.hidden ? side : toneOf(card, side)} data-up={up ? '' : undefined} data-live={live ? '' : undefined}
-      data-guess={guess ? '' : undefined} data-own-way={ownWay ? '' : undefined}
+      data-guess={guess ? '' : undefined} data-own-way={ownWay ? '' : undefined} data-away={away ? '' : undefined}
     >
       <div ref={own} className="yg-body">
         <Stone of={s}><Top card={card} width={artWidth(court.phone)} faded={!up} />{!ghost && <Breaks id={id} />}</Stone>

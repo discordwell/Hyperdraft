@@ -32,6 +32,8 @@
 .yg-block.t-thing[data-acting] { scale: none; z-index: auto; }
 .yg-body { position: absolute; inset: 0; transition: transform .26s cubic-bezier(.2, .8, .25, 1); }
 .yg-body[data-held] { z-index: 6; pointer-events: none; }
+.yg-back[data-away] .yg-body { visibility: hidden; } /* it is held up: its hollow is empty until it comes back */
+.yg-face.yg-spent { position: absolute; z-index: 14; pointer-events: none; }
 .yg-body[data-goes] { z-index: 6; transition: transform .3s cubic-bezier(.3, .1, .2, 1.2); }
 .yg-shade, .yg-sides { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 .yg-shade { z-index: -1; }
@@ -204,7 +206,7 @@
 
 /* ---- a card as a slab: the hand, the panels, held up */
 .yg-face { --top: #f3ecdf; --front: #cfc3ae; --cut: rgb(28 33 64 / .3); --edge: #fffaf0; position: relative; display: block; width: 100%; aspect-ratio: 1 / 1.32; container-type: inline-size; background: var(--top); box-shadow: inset 0 0 0 1px var(--edge), 0 5px 0 var(--front), 0 12px 16px rgb(20 20 50 / .4); color: #1c2140; }
-.yg-face[data-tone=foe] { --top: #9c4b55; --front: #7d3640; --cut: rgb(44 8 24 / .5); --edge: #b9636c; }
+.yg-face[data-tone=foe], .t-announce-back .yg-face { --top: #9c4b55; --front: #7d3640; --cut: rgb(44 8 24 / .5); --edge: #b9636c; }
 .yg-face[data-tone=spell] { --top: #259c97; --front: #115654; --edge: #45b8b2; }
 .yg-face[data-tone=trap] { --top: #7d3479; --front: #421846; --edge: #a0539b; }
 .yg-face .yg-face-art { position: absolute; inset: 0; }
@@ -492,6 +494,7 @@
 /* What is played lies at the side, over one monster at most, and is gone while you choose: its name and words stand below. */
 .yg[data-phone] .yg-chain { --edge: 68px; left: auto; right: 10px; top: 25%; width: 116px; }
 .yg[data-phone] [data-picks] .yg-chain:not([data-under]) { display: none; }
+.yg[data-phone] [data-picks]:has(.yg-chain:not([data-under])) .yg-back[data-away] .yg-body { visibility: visible; }
 .yg[data-phone] .yg-back .yg-chip { font-size: 12px; }
 .yg[data-phone] .yg-hand .t-hand-card { top: 10px; }
 .yg[data-phone] .yg-pick { width: 92px; }

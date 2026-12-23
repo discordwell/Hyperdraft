@@ -128,7 +128,7 @@ export function Sky() {
       return r && base ? [{ x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top }] : [];
     });
     setNow({ kind, key, by, spots, ms: table.beatMs });
-    if (kind === 'storm') for (const at of spots.length ? spots : [middle]) whirl(at, spots.length ? 150 * court.s : court.W * 0.52, (spots.length ? 170 : 520) * court.s, Math.min(LASTS, table.beatMs * 1.7), spots.length ? 26 : 52);
+    if (kind === 'storm') for (const at of spots.length ? spots : [middle]) whirl(at, spots.length ? 230 * court.s : court.W * 0.52, (spots.length ? 260 : 520) * court.s, Math.min(LASTS, table.beatMs * 1.7), spots.length ? 34 : 70);
     const goes = (table.beatMs * BURSTS) / 1000, pan = panOf(court, spots[0]?.x ?? middle.x), theirs = by === 'foe';
     if (kind === 'quake') say('quake', { after: goes, pan, theirs });
     if (kind !== 'ring') return;

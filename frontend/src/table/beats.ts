@@ -49,9 +49,3 @@ export interface Held {
   fresh: boolean;
   glance?: boolean;
 }
-
-/** The names of the cards a step held up, its beats' too. */
-export function namesHeld(step: Step, before: Board): string[] {
-  return [cardOf(step, before), ...step.beats.map(cardIn)]
-    .flatMap((id) => (id === null ? [] : [(step.board.cards[id] ?? before.cards[id])?.name ?? []].flat()));
-}

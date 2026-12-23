@@ -7,7 +7,7 @@ import type { Cue, Palette, Voice } from '../../audio';
 import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import type { Beat } from '../../types';
-import { MOBS, known, type McBoard, type McCard } from './board';
+import { MOBS, blasts, known, type McBoard, type McCard } from './board';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
 
@@ -58,16 +58,21 @@ const panOf = (board: McBoard, id: string | undefined): number => {
 };
 const more = (n: number) => Math.min(5, Math.max(-3, (n - 3) * 1.2));
 
+/** Somebody blows itself up: the ground, and the fire after it. */
+const BLAST: Cue[] = [{ voice: 'slam', gain: 2 }, { voice: 'burn', gain: 3 }];
+
 function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[] | undefined {
   const id = beat.targets?.[0];
   const card = id ? before.cards[id] : undefined;
   const n = typeof beat.n === 'number' ? beat.n : 1;
   const pan = panOf(before, id);
+  const blast = beat.blast || beat.tnt ? BLAST : [];
   switch (beat.kind) {
-    case 'strike': case 'swing': return [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
+    case 'strike': case 'swing': return blasts(before.cards[beat.source ?? '']) ? [{ voice: 'snuff', gain: 2, pan: panOf(before, beat.source ?? undefined) }] : [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
     case 'hurt': { // the board says it in the picture of the contact
       if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }]; // you struck, and are struck back
       const falls = beat.falls ? [{ voice: 'fall', after: 0.4, pan }] : [];
+      if (blast.length) return [...blast, ...(id === before.you.id ? [{ voice: 'hurt', gain: -3, pan }] : []), ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
       if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
       if (beat.last) return [{ voice: 'slam', pan }, { voice: 'last' }];
       if (isStone(card)) return [{ voice: 'chip', gain: more(n), pan }];
@@ -77,9 +82,9 @@ function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[
     case 'die': {
       const gone = Object.keys(before.cards).filter((k) => beat.set && standsIn(before, k) && !standsIn(after, k)).map((k) => before.cards[k])[0];
       if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter' }, { voice: 'slam', gain: -3 }]; // nobody wakes in it any more
-      return [{ voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
+      return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
-    case 'dark': return [{ voice: 'snuff' }];
+    case 'dark': return blast.length ? blast : [{ voice: 'snuff' }];
     case 'light': return [{ voice: 'kindle' }];
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
