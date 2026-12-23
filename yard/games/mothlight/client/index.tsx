@@ -45,6 +45,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   bleeds: true,
   // Sail, the chart's Back and a card's last choice each stood where End turn comes up under a second tap.
   settleMs: { phone: 600 },
+  // The game turns its own pages (turning.ts, story.tsx). What lies over a page comes and goes as in every game.
+  turn: (from, to) => (/^(drawer|over):/.test(from) || /^(drawer|over):/.test(to) ? undefined : null),
   words: {
     intro: STORY,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
