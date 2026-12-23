@@ -8,11 +8,11 @@
 import type { EncSim, EnemyId, EnemyState, RunState } from "../../../../../packages/core/src/index.ts";
 import { arrivalOrigin, addEnemy, defeatEnemies } from "../../../../../packages/core/src/index.ts";
 import { fallRunOf } from "../../state.ts";
-import type { Cause, FallState, Follower, Off, Was, Who } from "../../types.ts";
+import type { Cause, FallState, Follower, Off, ToldOf, Was, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
-import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
+import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeCause, foeGrows, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
@@ -50,6 +50,8 @@ export type JoinOpts = {
   readonly named?: Named;
   /** Its body, where it is not the printed one (one that joins again with less toughness). */
   readonly body?: { readonly power: number; readonly toughness: number };
+  /** The keepsake that has a hand in what it does as it joins, which the log names. */
+  readonly keepsake?: ToldOf["keepsake"];
   /** The food a copy of a young one still needs. */
   readonly needs?: number | null;
   /** Of a copy: the creature it is like, whose guests it has the like of. `grown`: with what they have grown. */
@@ -92,6 +94,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   s.nextId += 1;
   let f: Follower;
   let growth = o.growth ?? 0;
+  let { keepsake } = o;
   if ("card" in who) {
     const card = cardByUid(es, who.card);
     if (card === null || card.data.kind !== "follower") throw new Error(`card ${who.card} is no follower`);
@@ -104,7 +107,10 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     } else growth += grownBefore(es.run, s, who.card);
     if (lies(es, who.card, s) === "spent") {
       const n = keepsakeStatic(es, s, "fromspent");
-      if (n > 0) f.quick = true;
+      if (n > 0) {
+        f.quick = true;
+        keepsake = keepsakeOf(es, s, "fromspent", n);
+      }
       growth += n;
     }
     moveCard(es, s, who.card, "floor", o.cause);
@@ -113,7 +119,10 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     f = newBody(id, who.key, who.tier ?? 0, null, who.power, who.toughness);
     if (who.key === "fry") {
       s.ledger.fight.fries += 1;
-      if (s.ledger.fight.fries % 3 === 0 && keepsakeStatic(es, s, "third_pup") > 0) f = newBody(id, "pup", 0, null, 3, 3);
+      if (s.ledger.fight.fries % 3 === 0 && keepsakeStatic(es, s, "third_pup") > 0) {
+        f = newBody(id, "pup", 0, null, 3, 3);
+        keepsake = keepsakeOf(es, s, "third_pup");
+      }
     }
     f.young = o.needs ?? null;
   }
@@ -121,7 +130,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   if (o.quick === true) f.quick = true;
   if (o.like !== undefined) f.guests = guestsLike(s, o.like.of, o.like.grown, o.until ?? null);
   if (o.until !== undefined) f.until = o.until;
-  stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named);
+  stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named, keepsake);
   return f;
 }
 
@@ -131,23 +140,23 @@ function takesPlace(s: FallState, f: Follower): void {
   Object.assign(f, { joined: s.joins });
 }
 /** The body stands, aboard its host or in a place of its own, and has joined. */
-function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named): void {
+function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named, keepsake?: ToldOf["keepsake"]): void {
   takesPlace(s, f);
   if (host === null) s.followers.push(f);
   else host.guests.push(f);
   hadKeywords(es, s, f);
-  hasJoined(es, s, f, cause, named);
+  hasJoined(es, s, f, cause, named, keepsake);
   if (host === null) makeRoom(s);
 }
 /** Siphonophore, practised, has every keyword that stood this fight. */
 function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
   if (owns(es.run, "siphonophore")) for (const k of wordsNow(es, f).keywords) s.flags[HAD + k] = 1;
 }
-function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named): void {
+function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named, keepsake?: ToldOf["keepsake"]): void {
   // "All followers join Quick" (The Night Rise): from her hand, again, off a host's back, or grown up.
   if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) f.quick = true;
   const who = { f: f.id };
-  tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f) });
+  tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f), ...(keepsake === undefined ? {} : { keepsake }) });
   happen(es, s, { what: "joins", who, n: s.ledger.turn.joined + 1, cause }, { body: f, ...(named === undefined ? {} : { named }) });
 }
 
@@ -205,6 +214,7 @@ export function sink(es: EncSim, s: FallState, f: Follower, cause: Cause): void 
     const back = ownStatic(es, s, ward, "ward") >= 2;
     const grows = ownStatic(es, s, ward, "ward_grows");
     f.damage = 0;
+    delete f.holes;
     dies(es, s, ward, cause, back ? "hand" : "spent");
     grow(es, s, f, grows, causeOf(ward));
     return;
@@ -488,11 +498,13 @@ function aboard(s: FallState, host: Follower, f: Follower): void {
   without(s.followers, f);
   host.guests.push(f, ...f.guests);
   host.damage += f.damage;
+  if (f.holes !== undefined) host.holes = (host.holes ?? 0) + f.holes;
   host.stung += f.stung;
   host.more += f.more;
   host.clear ||= f.clear;
   host.wake ||= f.wake;
   Object.assign(f, { guests: [], damage: 0, stung: 0, more: 0 });
+  delete f.holes;
 }
 /** Several become one: one place, all their bodies, all they do. */
 export function fuse(es: EncSim, s: FallState, all: readonly Follower[], cause: Cause): void {

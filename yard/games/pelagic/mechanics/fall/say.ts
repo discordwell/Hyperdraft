@@ -19,7 +19,7 @@ import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { lies } from "./verbs/card.ts";
-import { PACK, ownAway } from "./own.ts";
+import { PACK, ownAway, ownFinds } from "./own.ts";
 import { grownBefore } from "./verbs/join.ts";
 import { nth, numberWord } from "./words.ts";
 
@@ -382,7 +382,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.swallows:
       return `${who} swallows ${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)}`;
     case FALL_EV.back:
-      return `${who} comes to your hand`;
+      // A kin she took is a card now: what it had grown is gone.
+      return t.foe === undefined ? `${who} comes to your hand` : `${who} comes to your hand as a card, ${now ?? "as it is printed"}`;
     case FALL_EV.given:
       return t.gives === undefined ? "" : t.gives === "run" ? grownForRun(es, f, who, n) : givenSaid(es, s, t.gives, who, n);
     case FALL_EV.heals:
@@ -400,6 +401,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return t.foe !== undefined && foeFrom(es, t, t.foe) === "The hunter" ? `${who} hits the hunter back for ${n}` : `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t, t.foe)} for ${n}`;
     case FALL_EV.guard:
       return `${who} guards and takes ${n}`;
+    case FALL_EV.bitten:
+      return `${t.foe === undefined ? "a kin" : foeFrom(es, t, t.foe)} bites ${who}: ${n} toughness gone for the fight`;
     case FALL_EV.missed:
       return `${who}'s strike misses`;
     case FALL_EV.reaches:
@@ -412,6 +415,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, who)} Grows ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.stays:
       return `${foeOfTold(es, t, who)} waits, and can block`;
+    case FALL_EV.fed:
+      return `${foeOfTold(es, t, who)} has eaten, and cannot block`;
     case FALL_EV.rests:
       return `${foeOfTold(es, t, who)} strikes nothing this turn`;
     case FALL_EV.fewer:
@@ -424,6 +429,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, "")} lets ${who} go${n === 0 ? "" : `, and still holds ${numberWord(n)}`}`;
     case FALL_EV.smells:
       return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
+    case FALL_EV.finds:
+      return ownFinds(es, n);
     case FALL_EV.arms:
       return `${n === 1 ? "one of yours" : `${numberWord(n)} of yours`} struck, and the hunter strikes ${n === 1 ? "once" : `${numberWord(n)} times`} more`;
     case FALL_EV.unfound:
@@ -529,5 +536,6 @@ export function saidOf(es: EncSim, s: FallState, t: Told): string {
   // A cause the sentence names already is said once: "Whisk 8 joins your floor", never "Whisk: Whisk 8 joins".
   const named = cause !== null && said.toLowerCase().split(cause.toLowerCase()).slice(1).some((after) => !/^\d/.test(after));
   const line = cause === null || named ? said : `${cause}: ${said.replace(/^The hunter/, "the hunter")}`;
-  return `${line.charAt(0).toUpperCase()}${line.slice(1)}.`;
+  const by = t.keepsake === undefined ? "" : ` (${es.game.content.relics[relicId(idOf(t.keepsake.key))]?.name ?? t.keepsake.key}${t.keepsake.n === undefined ? "" : ` +${t.keepsake.n}`})`;
+  return `${line.charAt(0).toUpperCase()}${line.slice(1)}${by}.`;
 }

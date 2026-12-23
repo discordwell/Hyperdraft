@@ -14,7 +14,7 @@ import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
 import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
-import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
@@ -215,7 +215,8 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardF
   const { ask } = face;
   if (ask === undefined || leastOf(card.data, ask) === 0) return null;
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
-  return there > 0 ? null : `there is not ${WANTS[ask.of]}`;
+  // "A card" would be a lie over a spent pile of tricks and sources.
+  return there > 0 ? null : `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
 }
 
 export const fallPlays: Plays<FallState> = {
@@ -277,7 +278,7 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
 function cast(es: EncSim, s: FallState, uid: number, way: Way, named: Named, cause: Cause): void {
   const first = s.flags[CAST.follower] === undefined;
   const firstOf = (name: string): boolean => first && keepsakeStatic(es, s, name) > 0;
-  const f = join(es, s, { card: uid, ...(way.way === "young" ? { young: true as const } : {}) }, { cause, quick: firstOf("first_less"), named, ...(way.way === "guest" ? { host: way.host } : {}) });
+  const f = join(es, s, { card: uid, ...(way.way === "young" ? { young: true as const } : {}) }, { cause, quick: firstOf("first_less"), named, ...(firstOf("first_thrice") ? { keepsake: keepsakeOf(es, s, "first_thrice") } : {}), ...(way.way === "guest" ? { host: way.host } : {}) });
   if (firstOf("first_thrice")) s.flags[THRICE] = f.id;
   const twin = keepsakeStatic(es, s, "twin");
   if (twin > 0 && costOf(es, uid) >= twin && s.flags[TWIN] === undefined) {

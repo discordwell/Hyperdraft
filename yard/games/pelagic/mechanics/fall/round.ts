@@ -1,6 +1,6 @@
 // END TURN, in the order of rules 2, and a strike made now, in the middle of her turn (rules 5).
 //
-// The eaters eat; the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
+// The eaters eat (kin that race her for the food before them); the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
 // then the strikes land one after another in the order the strikers joined, each finished with all it set off before the
 // next, so one that sinks before its strike does not strike, and its numbers are read as it lands. Then what says "as your
 // turn ends", the mana and the hand; and the hunt's turn begins with its Sting.
@@ -12,9 +12,9 @@ import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/in
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
-import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikePower, throughLoss, together } from "./block.ts";
+import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsFoe, setsForth, shellBack, strikeParts, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
-import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
+import { anyStatic, byId, foeMark, gulpOf, keepsakeOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
 import { ownHears, ownHides } from "./own.ts";
@@ -58,7 +58,9 @@ function setsOut(es: EncSim, s: FallState, f: Follower, cause: Cause): boolean {
  */
 function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonly kin: EnemyUid | null; readonly unhurt?: boolean }): number {
   let took = 0;
-  const power = strikePower(es, s, f);
+  const parts = strikeParts(es, s, f);
+  const power = parts.reduce((n, p) => n + p.n, 0);
+  const first = parts.find((p) => p.by === "first");
   const met = o.kin === null ? null : enemyByUid(es, o.kin);
   const kin = met === null || met.hp <= 0 ? null : met;
   const foe = kin === null ? null : foeData(es, kin);
@@ -83,7 +85,8 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
     const hunter = theHunter(es);
     if (past > 0 && hunter !== null && ownHides(es, s)) tell(es, s, FALL_EV.unfound, 0, { who, foe: { e: hunter }, cause });
     else if (past > 0 && hunter !== null) {
-      const own = { who, foe: { e: hunter }, cause } as const;
+      const chip = first === undefined ? undefined : keepsakeOf(es, s, "firststriker", first.n);
+      const own = { who, foe: { e: hunter }, cause, ...(chip === undefined ? {} : { keepsake: chip }) } as const;
       const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { told: (n) => tell(es, s, FALL_EV.strike, n, kin === null ? own : { ...own, past: true }) });
       took = lost;
       if (lost > 0 && es.enc.outcome !== null) s.flags[LAST_BLOW] = f.id;
@@ -131,6 +134,7 @@ const STRIKE = ruleCause("strike");
 export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<string> {
   s.flags[ENDED] = 1;
   s.orders = [...ordersTaken(es, s, orders)];
+  ownHears(es, s, "feeds");
   const out = new Set<string>();
   for (const f of ordered(s, "e")) {
     if (!fit(es, s, f)) continue;
