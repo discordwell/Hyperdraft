@@ -108,6 +108,8 @@ export type GameEvent =
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly taken?: undefined; readonly up: number }
   /** Somebody who lay beaten stands again, with this health. */
   | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
+  /** A part of his move that had to get through your Block (ops.ts `isThroughBlock`) did not; `card` is the name of the one it would have put in your deck, if any. */
+  | { readonly e: "keptOut"; readonly enemy: EnemyUid; readonly card: string | null }
   /** An enemy changed its place in the row, from 0, the others keeping their order (engine/damage.ts `moveEnemy`). */
   | { readonly e: "moved"; readonly enemy: EnemyUid; readonly at: number }
   /**

@@ -640,6 +640,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "moved":
         lines.push(`${n.enemy(e.enemy)} moves to place ${e.at + 1} in the line.`);
         break;
+      case "keptOut":
+        lines.push(`Your ${blockWord(w)} keeps ${e.card === null ? "the rest of it" : `the ${e.card}`} out.`);
+        break;
       case "stoodUp":
         lines.push(`${n.enemy(e.enemy)} gets up (${healthWord(w)} ${e.hp}).`);
         break;
