@@ -791,6 +791,33 @@ describe("a second wave", () => {
     expect([bled(1), bled(2)]).toEqual([0, behind]);
   });
 
+  // With 1 energy asked for in every room, each of these fights was the same sum as its end (three guests of three, 2026-12-23).
+  it("comes without Block for cards or Block held back, where that is what the room asks, and the plate says which", () => {
+    const FLASH = Array.from({ length: 10 }, () => "flash");
+    const opened = (room: string) => down(fight(room, FLASH));
+    const comes = (state: GameState, key: string) => foes(play(state, key)).at(-1)!.block;
+    const cards = (n: number) => {
+      const s = opened("2_shoal"), { piles } = (s.screen as unknown as { enc: { piles: { hand: unknown[] } } }).enc;
+      piles.hand.length = n + 1;
+      return comes(s, "play:1:e1");
+    };
+    expect(plateOf(opened("2_shoal"))["next"]).toContain("or with none if you hold 2 or more cards then.");
+    expect([cards(3), cards(2)]).toEqual([0, 0]);
+    expect(cards(1)).toBeGreaterThan(0);
+    const block = (n: number) => {
+      const s = opened("2_mast");
+      (s.screen as unknown as { enc: { player: { block: number } } }).enc.player.block = n;
+      return comes(s, "play:1:e1");
+    };
+    expect(plateOf(opened("2_mast"))["next"]).toContain("or with none if you have 15 or more Block then.");
+    expect(block(15)).toBe(0);
+    expect(block(14)).toBeGreaterThan(0);
+    // Left to bleed out: the cards your turn ended with count, and not the empty hand of the foes' turn.
+    const bled = opened("2_shoal");
+    foesOf(bled)[0]!.statuses.bleeding = 5;
+    expect(foes(end(bled))[0]!.block).toBe(0);
+  });
+
   // A guest's Open the Sluice came again as a turn began and felled the Gargoyle; what came could not be hurt and did
   // not move all that turn, and there was nothing to do but end it (2026-12-22).
   it("can be hurt that turn where the first fell as your turn began, and moves at its end", () => {

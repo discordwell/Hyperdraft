@@ -4,7 +4,7 @@
 import type { ActDef, ActNo, BossDef, CaseDef, CaseId, EnemyId, LeadDef } from "../../../packages/core/src/index.ts";
 import { caseId, leadId } from "../../../packages/core/src/index.ts";
 import { cast, enemies } from "./foes.ts";
-import type { Room } from "../mechanics/foes.ts";
+import type { Bare, Room } from "../mechanics/foes.ts";
 
 export { enemies };
 export const fights: CaseDef[] = [];
@@ -26,6 +26,12 @@ const DARK: Readonly<Partial<Record<ActNo, { readonly alone: number; readonly no
   2: { alone: 5, normal: 3, elite: 3, boss: 3 }, 3: { alone: 8, normal: 4, elite: 4, boss: 4 },
 };
 
+/** What to hold back as the first foes fall, by who comes after them. Those who fear the light come bare to 1 energy, as anyone does who is not named. */
+const BARE: Readonly<Partial<Record<EnemyId, Bare>>> = {
+  [cast[2].chorister]: { hold: "cards", n: 2 }, [cast[2].beadle]: { hold: "cards", n: 2 }, [cast[2].leech]: { hold: "block", n: 15 },
+  [cast[3].urchin]: { hold: "cards", n: 3 }, [cast[3].lamprey]: { hold: "cards", n: 3 }, [cast[3].pearl]: { hold: "block", n: 20 },
+};
+
 /** A coast and its fights: the road (content/road.ts) deals them by act and tier, the heavier half of the plain ones later. */
 function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
   const cases = new Map<Fight, CaseId>();
@@ -38,7 +44,7 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
       place: { plate: `bg/district/moth_${act}_coast`, mirror: false, ways: [] }, opening: null, people: [],
       enemies: f.foes.map((enemy) => ({ enemy, cast: null, ownStep: null })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
       onClose: [], followUps: [],
-      ...(dark === 0 && f.then.length === 0 ? {} : { mech: { foes: { dark, ...(f.then.length === 0 ? {} : { then: [f.then] }) } satisfies Room } }),
+      ...(dark === 0 && f.then.length === 0 ? {} : { mech: { foes: { dark, ...(f.then.length === 0 ? {} : { then: [f.then] }), ...(BARE[f.then[0]!] === undefined ? {} : { bare: BARE[f.then[0]!] }) } satisfies Room } }),
       ...(f.more === 0 ? {} : { grows: { days: [1, 1], healthBps: [10_000 + 100 * f.more, 10_000 + 100 * f.more] } }),
     });
   }

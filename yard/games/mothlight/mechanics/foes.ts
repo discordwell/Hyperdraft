@@ -54,7 +54,12 @@ export type Trait =
  * dark, and who comes once those before them have fallen (`then`). A foe that stood alone fell to one long turn before it
  * had moved, whatever its health (three first players of three, 2026-12-22); the bosses that come back did not.
  */
-export type Room = { readonly dark: number; readonly then?: readonly Rise[] };
+export type Room = { readonly dark: number; readonly then?: readonly Rise[]; readonly bare?: Bare };
+/** What you hold back as the last one falls, for who comes next in an ordinary fight to come without Block: exactly 1 energy where a room names nothing else. */
+export type Bare = { readonly hold: "cards" | "block"; readonly n: number };
+/** "you have 1 energy left then". */
+export const bareWords = (bare: Bare | undefined): string =>
+  bare === undefined ? "you have 1 energy left then" : bare.hold === "cards" ? `you hold ${bare.n} or more cards then` : `you have ${bare.n} or more Block then`;
 
 export type TraitName = Trait["is"];
 type Of<K extends TraitName> = Extract<Trait, { readonly is: K }>;
@@ -121,7 +126,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   locks: { title: "Locks", says: (t) => `Locks the first and last card of your hand as your turn starts. Play ${t.n} others to open them.` },
   nails: { title: "Boards up", says: () => "When you gain Block, it nails as much onto itself. Its Block stays until you knock it off." },
   learns: { title: "Remembers", says: () => "Takes half from a card if one of that name has already hit it this turn." },
-  returns: { title: "Comes back", says: (t) => `${t.says} Only Bleeding hurts what comes until your next hand.` },
+  returns: { title: "Comes back", says: (t) => `${t.says} What comes strikes at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts it until your next hand.` },
 };
 
 /** A trait in words, for the foe's page and the text game. */
@@ -275,7 +280,7 @@ function rise(es: EncSim, s: Fight): void {
     const e = comeIn(es, id);
     if (e === null) continue;
     darken(es, e);
-    const brace = byTheWick(es, s) ? 0 : braceOf(es, id);
+    const brace = heldBack(es, s) ? 0 : braceOf(es, id);
     if (brace > 0) addBlock(es, { unit: "enemy", uid: e.uid }, brace);
     if (!yourTurn(es) || !atOnce(es)) continue;
     e.justIn = false;
@@ -290,13 +295,17 @@ const atOnce = (es: EncSim): boolean => es.game.content.cases[es.enc.caseId]?.ti
 
 /**
  * The Block who comes next in an ordinary fight comes behind, which stands until it moves: it waits a turn, and six people
- * felled nearly every one in that turn (22 December). Bleeding goes under it. It comes without where the last before it
- * fell by the light of the wick, on 1 energy: that light was asked for only as a fight ended, and from Act 2 on it cost a
- * strong deck nothing but filler cards; and these foes were no more than a longer health bar (three guests, 2026-12-23).
+ * felled nearly every one in that turn (22 December). Bleeding goes under it. It comes without where you held something
+ * back as the last before it fell: these foes were no more than a longer health bar (three guests, 2026-12-23). With 1
+ * energy asked for in every room, each was the same sum as the fight's end (three guests, 2026-12-23), so who comes says what.
  */
 const braceOf = (es: EncSim, id: EnemyId): number => (atOnce(es) ? 0 : Math.floor(healthOf(es, id) * 0.75));
-/** Whether the energy you hold counts as 1, or as your turn ended where that turn is over. */
-const byTheWick = (es: EncSim, s: Fight): boolean => s.spark ?? countOf(es, "spark") > 0;
+/** Whether you hold back what the room asks for: energy and cards as your turn ended, where that turn is over. */
+function heldBack(es: EncSim, s: Fight): boolean {
+  const bare = roomOf(es)?.bare, over = s.spark !== undefined;
+  if (bare === undefined) return s.spark ?? countOf(es, "spark") > 0;
+  return (bare.hold === "block" ? es.enc.player.block : over ? s.left : es.enc.piles.hand.length) >= bare.n;
+}
 
 const roomOf = (es: EncSim): Room | undefined => es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined;
 /** Whether nothing hurts it for the rest of this turn. */
@@ -326,7 +335,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
   const many = ids.length > 1;
   if (!atOnce(es)) {
     const braces = [...new Set(ids.map((id) => braceOf(es, id)))];
-    return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if you have 1 energy left then. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
+    return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if ${bareWords(roomOf(es)?.bare)}. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
   }
   return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts what comes until your next hand.${opening(es, s, next!)}`;
 }
