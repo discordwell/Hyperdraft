@@ -3,8 +3,9 @@
 
   python3 games/put-it-down/art/map.py ../art-runs/yard-put-it-down/world [--out DIR]
 
-`map.floors`: four galleries one over the other, for client/building.tsx to repeat and mix. `map.far`: sky and port. `map.wall`: sunlit plaster. `map.two`: the two of them and the piano.
-`map.grand`: a piano that stayed, with a plant on it. `map.lift`: the lift's shut doors. `map.street`: the pavement. `map.signs`: what each kind of stop is, a cell each, in the order of SIGNS.
+`map.floors`: four galleries one over the other, for client/building.tsx to repeat and mix. `map.far`: sky and port. `map.wall`: sunlit
+plaster. `map.two`: the two of them and the piano. `map.grand`: a piano that stayed. `map.lift`: the lift's shut doors. `map.street`: the
+pavement. `map.signs`: what each kind of stop is, a cell each, in the order of SIGNS (the same order stands in client/building.tsx).
 """
 import argparse, subprocess, sys, tempfile
 from pathlib import Path
