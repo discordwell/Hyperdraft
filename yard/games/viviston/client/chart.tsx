@@ -2,7 +2,7 @@
 // at a stop draws the way there and says what it costs and what stands at the end of it; one press goes.
 
 import type { CSSProperties, PointerEvent } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { book } from "../content/game.ts";
 import { journeys } from "../rules/chart.ts";
@@ -382,7 +382,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   const foes = whoOf(stop.foes);
   const tight = !phone && box.size.w < 1600;
   // Whoever is locked up there has room for two lines, and several ships stand one under the other for it.
-  const locked = pays?.person?.id ?? null, stacked = !phone && locked !== null && foes.length > 1;
+  const held = pays?.person ?? null, locked = held?.is === "person" ? held.id : null, stacked = !phone && locked !== null && foes.length > 1;
   const crowd = foes.length > 3 && !stacked;
   const who = locked !== null && tight ? 104 : stacked ? 130 : crowd ? (foes.length > 4 ? (tight ? 3 * 104 + 12 : 3 * 111 + 20) : 2 * 111 + 10) : foes.length * (foes.length > 2 ? 104 : 130) + (foes.length - 1) * 14;
   // The one ship at the end of an act is named under the heading, and not again under its picture.
@@ -416,7 +416,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
       </section>
       {stop.group !== null && (
         <>
-          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}</section>
+          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
           {last && <section className="pl-last"><p>{CHART.hull(hullOf(stop.foes[0]?.id ?? ""))}</p><p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (
             <section className="pl-may">
@@ -427,9 +427,11 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
           {pays !== null && !phone && (
             <section className="pl-pays" data-locked={locked !== null}>
               <h3>{CHART.each}</h3>
-              <p>{CHART.shows(pays.shows)} <br />{CHART.eat(pays.eat)} <br />{CHART.strip(pays.strip, pays.feasts)}</p>
+              <p>{CHART.gives(pays).map((line) => <Fragment key={line}>{line} <br /></Fragment>)}</p>
               {pays.arm && <p><b>{CHART.arm}</b></p>}
-              {locked !== null ? <Locked id={locked} size={tight ? 44 : 64} whole /> : pays.person !== null && <p><b>{CHART.person}</b></p>}
+              {held?.is === "person" && <Locked id={held.id} size={tight ? 44 : 64} whole />}
+              {held?.is === "stranger" && <p><b>{CHART.person}</b></p>}
+              {held?.is === "containers" && <p><b>{CHART.instead(held.n)}</b></p>}
             </section>
           )}
         </>

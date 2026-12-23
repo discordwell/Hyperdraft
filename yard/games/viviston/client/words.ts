@@ -103,10 +103,12 @@ export const CHART = {
   with: (n: number): string => (n <= 0 ? "If we go now, no light is left to burn the last ship with." : `If we go now, the city burns the last ship for ${n} a turn.`),
   carries: "May carry",
   each: "Each wreck you hold",
-  shows: (n: number): string => `graft one of ${n} parts`,
-  eat: (n: number): string => `or eat it: ${n} blood`,
-  strip: (n: number, also: boolean): string => `${also ? "and" : "or"} strip it: ${boxes(n)}`,
+  // Asked for by the lead, 2026-12-23, in these words. `feasts`: eating it strips it as well.
+  gives: ({ shows, eat, strip, feasts }: { readonly shows: number; readonly eat: number; readonly strip: number; readonly feasts: boolean }): readonly [string, string, string] =>
+    feasts ? [`graft one of ${shows} parts,`, `or eat it for ${eat} blood`, `and strip it for ${boxes(strip)}`] : [`graft one of ${shows} parts,`, `eat it for ${eat} blood,`, `or strip it for ${boxes(strip)}`],
   person: "Somebody asks to come aboard.",
+  // Asked for by the lead, 2026-12-23: where nobody is left to meet, only what lies there instead.
+  instead: (n: number): string => boxes(n),
   arm: "She grows another arm.",
   go: "Go",
   sheet: (hard: boolean, act: number): string => `${hard ? "Hard" : "Regular"}, act ${act}`,
