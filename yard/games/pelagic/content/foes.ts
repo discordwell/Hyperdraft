@@ -300,7 +300,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // The kin first, and at once, while a small guard can still bite them.
   "a3-wavers": { name: "Hairy Crab", health: 78,
     own: { word: "told", says: "Its Wavers strike every turn, and then grow 1." },
-    turns: [[grow(1)], [light(9)], [heavy(12, "through"), light(5)], [light(9), light(5)], [heavy(13), light(5)]],
+    turns: [[grow(1)], [light(9)], [heavy(12), light(5)], [light(9), light(5)], [heavy(13), light(5)]],
     frenzy: [[light(8), heavy(11), light(3)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
   "a3-carrier": { name: "Carrier Crab", health: 76,
