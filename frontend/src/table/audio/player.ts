@@ -8,7 +8,7 @@ import { Synth, seedOf } from './synth';
 import type { Cue, Palette, Room, Voice } from './types';
 
 /** Level 0 is this loud, at the most and in its peak: dBFS and LUFS over 0.4 s. */
-export const TOP = { peak: -3, loud: -17 } as const;
+export const TOP = { peak: -5, loud: -19 } as const;
 const RATE = 48_000;
 /** A room has nothing above 16 kHz worth the memory. */
 const ROOM_RATE = 32_000;
@@ -23,6 +23,12 @@ const ROOM_IN = 3, ROOM_OUT = 1.4;
 const DIP = { from: -4, by: -5, down: 0.02, hold: 0.18, up: 0.5 } as const;
 const ROOMS_KEPT = 4;
 const SLICE_MS = 5;
+/** What was asked for and is there within this is heard then: the first press of all, whose own sound is still being drawn. Later is too late. */
+const OWED_MS = 130;
+/** Where a game has the one and not the other: a blow in four weights is one voice, louder and softer. */
+const INSTEAD: Record<string, readonly (readonly [voice: string, gain: number])[]> = {
+  graze: [['hit', -5]], slam: [['hit', 3]], hurt: [['slam', 0], ['hit', 2]],
+};
 
 export const gainOf = (db: number): number => 10 ** (db / 20);
 
@@ -94,6 +100,7 @@ export class Player {
   private wanted: Room[] = [];
   private soon: Room[] = [];
   private drawing = false;
+  private owed: { cue: Cue; theirs: boolean; until: number }[] = [];
 
   constructor(private readonly ctx: AudioContext, private readonly common: Palette, loudOfPlace: number) {
     const limiter = ctx.createDynamicsCompressor();
@@ -124,15 +131,32 @@ export class Player {
     this.place.gain.setTargetAtTime(loud, this.ctx.currentTime, 0.2);
   }
 
-  private voiceOf(name: string): Voice | undefined {
-    return this.palette?.voices[name] ?? this.common.voices[name];
+  /** The game's own voice of that name, its nearest to it, or the frame's. */
+  private voiceOf(asked: string): { name: string; voice: Voice | undefined; more: number } {
+    const own = this.palette?.voices ?? {};
+    const [name, more] = (own[asked] ? undefined : INSTEAD[asked]?.find(([other]) => own[other])) ?? [asked, 0];
+    return { name, voice: own[name] ?? this.common.voices[name], more };
+  }
+
+  play(cue: Cue, theirs = false): void {
+    if (this.start(cue, theirs)) return;
+    const now = performance.now();
+    this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, until: now + OWED_MS }];
+  }
+
+  /** Something has been drawn, or the browser lets us be heard. */
+  settleOwed(): void {
+    const now = performance.now();
+    this.owed = this.owed.filter((o) => o.until > now && !this.start(o.cue, o.theirs));
   }
 
   /** Whether it is heard, now or as one with the one before it. */
-  play({ voice: name, after = 0, gain = 0, pan = 0 }: Cue, theirs = false): boolean {
-    const voice = this.voiceOf(name);
+  private start({ voice: name, after = 0, gain: asked = 0, pan = 0 }: Cue, theirs: boolean): boolean {
+    if (this.ctx.state !== 'running') return false;
+    const { voice, more } = this.voiceOf(name);
     const takes = voice && this.drawn.get(voice)?.filter((take) => take !== null);
     if (!takes?.length) return false;
+    const gain = asked + more;
     const at = this.ctx.currentTime + after;
     const before = this.last.get(name);
     if (before !== undefined && Math.abs(at - before) < (name === 'over' ? ONCE_OVER : ONCE)) return true;
@@ -192,14 +216,18 @@ export class Player {
   private next(): (() => Promise<void>) | null {
     const own = Object.entries(this.palette?.voices ?? {});
     const theirs = Object.entries(this.common.voices);
-    const frame = theirs.map(([name, voice]): [string, Voice] => [name, this.palette?.voices[name] ?? voice]);
-    const all = [...frame, ...own.filter(([name]) => !(name in this.common.voices))];
+    const frame = theirs.map(([asked]): [string, Voice] => {
+      const { name, voice } = this.voiceOf(asked);
+      return [name, voice!];
+    });
+    const all = [...frame, ...own];
     const take = (nth: number) => {
       const due = all.find(([, voice]) => nth < (voice.variants ?? 1) && (this.drawn.get(voice)?.length ?? 0) <= nth);
       return due && (async () => {
         const [name, voice] = due;
         const drawn = await drawVoice(name, voice, nth).catch(() => null);
         this.drawn.set(voice, [...(this.drawn.get(voice) ?? []), drawn]);
+        this.settleOwed();
       });
     };
     const loop = (rooms: Room[]) => {
@@ -220,7 +248,7 @@ export class Player {
     if (this.drawing) return;
     this.drawing = true;
     for (let due = this.next(); due; due = this.next()) {
-      await idle();
+      if (!this.owed.length) await idle();
       await due();
     }
     this.drawing = false;

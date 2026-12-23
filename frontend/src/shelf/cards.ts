@@ -37,7 +37,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Place all six counters at once', at: '2026-12-23T04:04:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'Lost Soul puts out a torch', at: '2026-12-23T05:31:00Z' } },
+    news: { said: 'Polish: blows land with weight and sound', at: '2026-12-23T06:42:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
     news: { said: 'You start with six cats', at: '2026-12-23T02:38:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,

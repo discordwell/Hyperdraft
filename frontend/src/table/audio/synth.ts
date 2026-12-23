@@ -1,8 +1,8 @@
 /**
  * What a voice or a room is drawn with: seeded noise, filters, envelopes, tones, grains, struck partials; and for a room what
  * goes round without a seam (`air`, `hum`, `strew`). Every chance comes from the seed, so a take is always the same.
- * Copied from the roguelikes' yard (`origin/main:yard/packages/shell/src/audio/synth.ts`), whose sounds the owner has heard; the
- * second half is ours.
+ * Copied from the roguelikes' yard (`origin/main:yard/packages/shell/src/audio/synth.ts`), whose sounds the owner has heard; what is
+ * for a room is ours. What things are made of is in `stuff.ts`.
  */
 type Shape = OscillatorType;
 type Kind = BiquadFilterType;
@@ -158,18 +158,58 @@ export class Synth {
     this.burst({ at, dur: Math.min(0.12, dur), type: 'bandpass', freq: freq * 8, q: 1.2, attack: 0.01, peak: peak * 0.12 });
   }
 
-  // For a room.
-
-  /** What `draw` draws stands there: -1 left, 1 right. (A voice has one channel: its cue's `pan` places it.) */
-  from(pan: number, draw: () => void): void {
+  /** What `draw` draws goes through these first: a filter, a gain, a panner. */
+  through(nodes: readonly AudioNode[], draw: () => void): void {
     const was = this.out;
-    const place = this.ctx.createStereoPanner();
-    place.pan.value = pan;
-    place.connect(was);
-    this.out = place;
+    this.chain(...nodes);
+    this.out = nodes[0];
     draw();
     this.out = was;
   }
+
+  /** It stands there: -1 left, 1 right. For a room; a voice has one channel, and its cue's `pan` places it. */
+  from(pan: number, draw: () => void): void {
+    const place = this.ctx.createStereoPanner();
+    place.pan.value = pan;
+    this.through([place], draw);
+  }
+
+  /** It is heard in a hall: `seconds` until the echo is gone, `dark` Hz above which there is little of it, `wet` dB beside the
+   * sound itself (-6 a cellar, -14 a room). A voice needs its `ms` for it. */
+  hall(seconds: number, dark: number, wet: number, draw: () => void): void {
+    const hall = this.ctx.createConvolver();
+    hall.normalize = false;
+    hall.buffer = this.echo(seconds, dark);
+    const dry = this.ctx.createGain(), send = this.ctx.createGain();
+    send.gain.value = 10 ** (wet / 20);
+    dry.connect(this.out);
+    dry.connect(hall).connect(send).connect(this.out);
+    const was = this.out;
+    this.out = dry;
+    draw();
+    this.out = was;
+  }
+
+  /** Noise that dies away as an echo does, its highs gone first. */
+  private echo(seconds: number, dark: number): AudioBuffer {
+    const { sampleRate: rate } = this.ctx;
+    const buffer = this.ctx.createBuffer(this.tail ? 2 : 1, Math.ceil(seconds * rate), rate);
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const data = buffer.getChannelData(c);
+      let low = 0, energy = 0, shut = 0;
+      for (let i = 0; i < data.length; i++) {
+        const t = i / data.length;
+        if (i % 64 === 0) shut = 1 - Math.exp((-2 * Math.PI * dark * (1 - 0.8 * t)) / rate);
+        low += shut * (this.rng() * 2 - 1 - low);
+        data[i] = low * Math.exp(-6.9 * t) * Math.min(1, i / (0.012 * rate));
+        energy += data[i] ** 2;
+      }
+      for (let i = 0; i < data.length; i++) data[i] /= Math.sqrt(energy);
+    }
+    return buffer;
+  }
+
+  // For a room.
 
   /** `count` moments all over the round, never two at once: a drop, a creak, a far hammer. What rings past the end goes on at the beginning, as long as the tail. */
   strew(count: number, draw: (at: number, i: number) => void): void {

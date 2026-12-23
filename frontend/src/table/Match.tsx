@@ -21,8 +21,8 @@ import { Inspect } from './kit/Inspect';
 import { Motion } from './kit/motion';
 import { Announce, Banner, Held, LastCards, Notes } from './kit/Over';
 import { Sheet } from './kit/Sheet';
-import { BookSign, LogSign, MenuSign, SoundSign } from './kit/icons';
-import { soundOn, switchSound } from './sound';
+import { BookSign, LogSign, MenuSign, PlaceSign, SoundSign } from './kit/icons';
+import { PLACE_LOUD, placeLoud, say as hear, setPlaceLoud, soundOn, soundsOf, switchSound, type PlaceLoud } from './audio';
 import { Sounds } from './Sounds';
 
 const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
@@ -124,7 +124,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       over={(
         <>
           <Motion />
-          <Sounds />
+          <Sounds covered={covered} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
           {panel !== 'intro' && !empty && <YourTurn table={table} game={game} />}
           <Announce />
@@ -237,20 +237,37 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
       <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
-      <SoundSwitch />
+      <SoundSwitch game={game.id} />
       <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
     </header>
   );
 }
 
-/** One switch for all the card games. */
-function SoundSwitch() {
+/** One switch for all the card games, and beside it how loud the place is. */
+function SoundSwitch({ game }: { game: string }) {
   const [on, setOn] = useState(soundOn);
+  const [loud, setLoud] = useState(placeLoud);
   const press = () => {
     switchSound(!on);
     setOn(!on);
   };
-  return <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>;
+  return (
+    <>
+      <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>
+      {on && hasRooms(game) && (
+        <button type="button" className="t-icon t-place" aria-label={`The sound of the place: ${LOUD_WORDS[loud]}`} title={`The sound of the place: ${LOUD_WORDS[loud]}`} onClick={() => setLoud(turnPlace(loud))}><PlaceSign loud={loud} /></button>
+      )}
+    </>
+  );
+}
+const LOUD_WORDS: Record<PlaceLoud, string> = { off: 'off', quiet: 'quiet', made: 'as made' };
+const LOUDS = Object.keys(PLACE_LOUD) as PlaceLoud[];
+const hasRooms = (game: string): boolean => Object.keys(soundsOf(game)?.rooms ?? {}).length > 0;
+/** As made, quiet, off, and round again. */
+function turnPlace(loud: PlaceLoud): PlaceLoud {
+  const next = LOUDS[(LOUDS.indexOf(loud) + LOUDS.length - 1) % LOUDS.length];
+  setPlaceLoud(next);
+  return next;
 }
 
 /** What brings the person's AI back to its seat, in the browser that opened it. */
@@ -284,6 +301,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
           <button key={p} type="button" className="t-button" aria-pressed={p === pace} onClick={() => setPace(p)}>{PACE_WORDS[p]}</button>
         ))}
       </div>
+      <PlaceInMenu game={game.id} />
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
@@ -297,6 +315,22 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
   );
 }
 
+/** On a phone, whose strip has no room for it beside the switch. */
+function PlaceInMenu({ game }: { game: string }) {
+  const [loud, setLoud] = useState(placeLoud);
+  if (!hasRooms(game) || !soundOn()) return null;
+  const choose = (next: PlaceLoud) => {
+    setPlaceLoud(next);
+    setLoud(next);
+  };
+  return (
+    <div className="t-menu-pace t-menu-place" role="group" aria-label="The sound of the place">
+      <span>The place</span>
+      {LOUDS.map((l) => <button key={l} type="button" className="t-button" aria-pressed={l === loud} onClick={() => choose(l)}>{l === 'made' ? 'As made' : l === 'quiet' ? 'Quiet' : 'Off'}</button>)}
+    </div>
+  );
+}
+
 function YourTurn({ table, game }: { table: Table; game: GameModule }) {
   const [words, setWords] = useState<string | null>(null);
   const last = useRef<number | null>(null);
@@ -307,7 +341,10 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
     if (say === null) return; // you only answer: the turn is still to be called out
     last.current = turn;
     setWords(null);
-    const timer = setTimeout(() => setWords(say), 0);
+    const timer = setTimeout(() => {
+      setWords(say);
+      if (table.steps.length > 1) hear('turn'); // the first of all begins with the match
+    }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table.yours, turn, game]);

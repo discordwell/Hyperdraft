@@ -2,7 +2,7 @@
  * The board: a small land of blocks, lit by its own hour (`scene/`), and over it what can be touched: every figure, thing
  * and place is an element of the frame that lies exactly where the scene draws it.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
 import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
@@ -14,6 +14,7 @@ import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
 import { paintFog } from './scene/sky.js';
 import { Stage } from './scene/stage';
+import { still } from '../../kit/motion';
 import { blowOf, figOf, rowOf, viewOf, wornBy } from './scene/view';
 
 const LANES = [0, 1, 2] as const;
@@ -494,18 +495,19 @@ const SPELLS: Record<string, number[]> = {
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
 function useHappenings(stage: Stage | null, places: Places) {
   const { table } = usePlay<McBoard>();
-  const { beat, coming, step, board } = table;
+  const { beat, beatMs, coming, step, board } = table;
   useEffect(() => {
     if (!stage || !beat) return;
     const at = beat.targets?.[0];
     const n = typeof beat.n === 'number' ? beat.n : 1;
     const by = (id: string) => blowOf(board?.cards[id]);
     const cast = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
-    if (beat.kind === 'strike' && beat.source) stage.strike(beat.source, beat.targets ?? [], n, by(beat.source));
-    else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source));
+    if (beat.kind === 'strike' && beat.source) stage.strike(beat.source, beat.targets ?? [], n, by(beat.source), beatMs);
+    else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source), beatMs);
     else if (cast === 'TNT Blast' && at) stage.blast(at);
     else if (beat.kind === 'hurt' && at) {
-      stage.hurt(at, n);
+      stage.took(at, n);
+      if (beat.last) stage.fell(at);
       if (cast && SPELLS[cast]) stage.rise(at, SPELLS[cast]);
     }
     else if (beat.kind === 'burn' && at) stage.rise(at, [0xff9a30, 0xffd868, 0xff5a2a]);
@@ -537,6 +539,26 @@ function useHappenings(stage: Stage | null, places: Places) {
     // once for each step
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, step?.n]);
+}
+
+/** What reaches a player is felt: its heart jolts by the size of it, and on your side the edges of the world redden. */
+function useFelt(own: RefObject<HTMLDivElement>) {
+  const { table } = usePlay<McBoard>();
+  const { beat, board } = table;
+  const edge = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const who = beat?.kind === 'hurt' && board ? SIDES.find((s) => board[s].id === beat.targets?.[0]) : undefined;
+    if (!who || typeof beat!.n !== 'number') return;
+    const force = Math.min(1, 0.25 + beat!.n * 0.12);
+    const heart = own.current?.querySelector<HTMLElement>(`.mc-life[data-who=${who}] .mc-heart`);
+    if (!still()) heart?.animate?.([
+      { transform: 'none' }, { transform: `scale(${1 - 0.16 * force}) rotate(${-5 * force}deg)`, offset: 0.12 }, { transform: `scale(${1 + 0.26 * force}) rotate(${4 * force}deg)`, offset: 0.4 }, { transform: 'none' },
+    ], { duration: 380, easing: 'ease-out' });
+    if (who === 'you') edge.current?.animate?.([{ opacity: 0.35 + 0.65 * force }, { opacity: 0 }], { duration: 260 + 380 * force, easing: 'ease-in' });
+    // once for each beat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat]);
+  return edge;
 }
 
 export function World({ board }: BoardProps<McBoard>) {
@@ -592,6 +614,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const marks = useMarks(board, places);
   useEffect(() => { stage?.mark(marks); }, [stage, marks]);
   useHappenings(stage, places);
+  const felt = useFelt(own);
 
   // you, or a mob of yours, taken up
   const id = hold?.source ?? null;
@@ -599,10 +622,13 @@ export function World({ board }: BoardProps<McBoard>) {
   const carry = figure && (by === 'drag' || by === 'click') && !sent && !ways;
   const over = carry && aim !== null && aimed !== null;
   const strikes = over && /strike|hit/.test(aimed!.kind);
+  const strikesNow = useRef(false);
   useEffect(() => {
+    if (sent && figure && strikesNow.current) { stage?.poise(); return; } // let go over whom it strikes, it goes on from there
+    strikesNow.current = strikes;
     const { phone } = places;
     stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
-  }, [stage, carry, id, strikes, over, pointer, places]);
+  }, [stage, carry, id, strikes, over, pointer, places, sent, figure]);
 
   const question = wanted(board);
   const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
@@ -635,6 +661,7 @@ export function World({ board }: BoardProps<McBoard>) {
       </div>
       {question && <div className="mc-asked">{board.asked!.by}: choose {question}</div>}
       <Says />
+      <i ref={felt} className="mc-felt" aria-hidden />
       {stage && !stage.works && <div className="mc-asked">This world is drawn with WebGL 2, which this browser has switched off.</div>}
     </div>
   );
