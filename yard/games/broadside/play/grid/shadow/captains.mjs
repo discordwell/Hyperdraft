@@ -3,6 +3,7 @@
 // name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away.
 // temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. After each stands what he asks of her.
 import { TEMPERS } from '../players/tempers.mjs'
+import { HULL } from './tuning.mjs'
 
 const n = (k, ...ids) => ids.flatMap((id) => Array(k).fill(id)), like = (id, more = {}) => ({ ...TEMPERS[id], ...more })
 
@@ -41,3 +42,4 @@ export const CAPTAINS = [[
   { id: 'other', name: 'The Other One', hull: 18, parts: ['ram', 'crew', 'bowTugs'], temper: like('ram', { care: 10, ram: 20, stern: 12, salvo: 4, ships: 1.1, guns: 1.2 }), far: 3, at: [14, 4, 2], stays: 1, // she against herself
     deck: [...n(2, 'corvette2', 'torpedo2', 'gun2'), ...n(1, 'fighters2', 'bombers2', 'lead2', 'frigate2', 'destroyer2', 'decoy2', 'tug2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
+for (const c of CAPTAINS.flat()) c.hull = HULL[c.id] ?? c.hull
