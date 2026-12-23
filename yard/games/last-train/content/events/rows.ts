@@ -43,9 +43,8 @@ export type StepOf<K extends StepKind> = Step & { readonly do: K };
 
 /**
  * One way to answer a stop. `was`, `not`: only where the run has done this, or has not ("a1-points/rob"; "left/old_milkers").
- * `says`: the answer the story has for it (bible `answers`), where that is not its key.
  */
-export type Choice = { readonly key: string; readonly name: string; readonly says?: string; readonly steps: readonly Step[]; readonly was?: string; readonly not?: string };
+export type Choice = { readonly key: string; readonly name: string; readonly steps: readonly Step[]; readonly was?: string; readonly not?: string };
 
 /** One happening of an Unknown stop. `after`: only once this one has been met, and then at the next stop it can stand at. */
 export type EventRow = { readonly act: ActNo; readonly choices: readonly Choice[]; readonly after?: string };

@@ -83,6 +83,8 @@ export const client: GameClient<Shape> = {
   // Drawn on a desk's box and on a phone's held sideways (the YARD kit, last-train-phone, 2026-12-19): each view, the
   // stage and the layout functions branch on `box.form` (phone/).
   forms: ["desk", "phone"],
+  // A second tap of one place landed on what the page had put there since: SKIP, LEAVE and CONTINUE after END TURN.
+  settleMs: { phone: 600 },
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
   // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
