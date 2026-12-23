@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { Arrow, Painting, pic, Thing, usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
+import { LaidOn, useLaid } from './lay';
 import { Bead, COLOURS, CONDITIONS, ConditionSign } from './signs';
 import type { Card, PokemonBoard, Strike } from './types';
 
@@ -29,6 +30,8 @@ const health = (left: number, of: number) => (left * 2 > of ? 'good' : left * 4 
  */
 function useLeft(id: string, left: number): { sure: number; least: number | null } {
   const { preview, aimed, board } = usePlay<PokemonBoard>();
+  const laid = useLaid(id).left;
+  if (laid !== null) return { sure: laid, least: laid };
   const change = preview?.change(`${id}.hp_left`) ?? null;
   const by = aimed?.kind === 'attack' && board.you.active ? board.cards[board.you.active] : undefined;
   const a = by?.attacks?.[Number(aimed?.id.split('|')[1])];
@@ -71,6 +74,7 @@ function Hp({ id, card, left }: { id: string; card: Card; left: number }) {
  */
 function Beads({ id, card }: { id: string; card: Card }) {
   const { preview, asked, card: find, table: { moves }, hold, board } = usePlay<PokemonBoard>();
+  const { n: laid, energy } = useLaid(id);
   const now = card.energy ?? [];
   const then = preview && (preview.board as PokemonBoard).cards[id]?.energy;
   const later = Array.isArray(then) ? then.filter((e) => typeof e?.id === 'string') : now;
@@ -87,6 +91,7 @@ function Beads({ id, card }: { id: string; card: Card }) {
         return like ? <span key={e.id} className="pk-bead-thing" data-thing={like.id} data-can="spot">{bead}</span> : <span key={e.id}>{bead}</span>;
       })}
       {coming.map((e) => <span key={e.id}><Bead type={e.type} className="pk-bead-comes" /></span>)}
+      {energy && Array.from({ length: laid }, (_, i) => <span key={i}><Bead type={energy} className="pk-bead-comes" /></span>)}
       {waits && <i className="pk-bead-waits" aria-hidden />}
     </span>
   );
@@ -395,6 +400,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const { card: find, preview, board, hold, aimed, make } = usePlay<PokemonBoard>();
   const card = find(id);
   const grown = useGrown(card?.name ?? '');
+  const falls = useLaid(id).left === 0 && !ghost;
   if (!card?.name) return <div className="pk-mon pk-unknown">?</div>;
   const whose = card.side ?? 'you';
   const then = !ghost && preview && hold ? (preview.board as PokemonBoard).cards[id] : undefined;
@@ -417,6 +423,8 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
         {active ? <Strikes id={id} card={card} whose={whose} /> : <AbilityTag id={id} card={card} active={false} />}
         <Beads id={id} card={card} />
         <i className="pk-white" aria-hidden />
+        {falls && !card.fallen && <span className="t-fate" data-kind="dies" />}
+        {!ghost && <LaidOn id={id} name={card.name} />}
         {struck && <span className="pk-struck" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
       </div>
       <Hp id={id} card={becomes ? { ...card, hp: becomes.hp } : card} left={card.hp_left ?? 0} />

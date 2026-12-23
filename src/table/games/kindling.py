@@ -229,7 +229,7 @@ class Kindling(TableGame):
         return [Deck(d.id, d.name, d.line, d.art) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "dawn", "storm"  # the evenest of the short pairings, and the lead changes hands in two of three
+        return "dawn", "storm"  # short, leans a little to the newcomer, and the lead changes hands in two of three
 
     def printed(self) -> dict[str, Any]:
         return {**BOOK.cards, "the whole book": BOOK}

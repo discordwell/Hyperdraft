@@ -53,6 +53,16 @@ export type Theme = Partial<Record<
   string
 >> & Record<`--${string}`, string>;
 
+/** A question that is laid out before it is answered (`GameModule.lays`). */
+export interface Laying {
+  /** How many answers are still due. */
+  due: number;
+  /** What is laid may be made as it is. */
+  ready: boolean;
+  /** What the big button says. */
+  word: string;
+}
+
 export interface GameModule<B extends Board = Board> {
   id: string;
   name: string;
@@ -135,10 +145,17 @@ export interface GameModule<B extends Board = Board> {
    * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
    * button then says ("Put back 2"). */
   gathers?: { kind: string; word: (n: number) => string };
+  /** A question that comes again and again for the same things ("put 6 damage counters on their Bench"), or null. It is laid out
+   * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
+   * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */
+  lays?: (board: B, laid: ReadonlyMap<string, number>) => Laying | null;
   /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
   asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
+  /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
+   * press more does it, on a phone too. Default: as every way, which a finger points out first. */
+  lone?: (move: Move, board: B) => ReactNode | undefined;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 
