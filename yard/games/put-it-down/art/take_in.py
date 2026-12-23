@@ -6,7 +6,8 @@
   python3 games/put-it-down/art/take_in.py SHEET.png bg.fight --whole [--wide 1920]
 
 A sheet stands on one flat ground (tools/art/codex_image.py matte takes it away); what stands apart on it is cut apart, from left to right,
-and named in that order. `--tall`: how high each stands on a board of 934 px; it is kept at twice that. `--scale`: how high the tallest
+and named in that order. `--tall`: how high each stands on a board of 934 px; it is kept at twice that, or at
+`--fine` times that, for what is also shown larger than it stands there (a thing on offer). `--scale`: how high the tallest
 stands, the others as they were painted beside him. `--hands`: where each holds on, as a share of his width and of his height over his feet (- for one who does not).
 `--without`: what was painted there and nobody asked for (a lost shoe, a wire), as boxes x,y,x,y
 or shapes of more corners, in shares of the sheet; it goes first.
@@ -57,6 +58,7 @@ def main():
     p.add_argument("names")
     p.add_argument("--tall")
     p.add_argument("--scale", type=int)
+    p.add_argument("--fine", type=int, default=2)
     p.add_argument("--hands")
     p.add_argument("--without")
     p.add_argument("--whole", action="store_true")
@@ -96,7 +98,7 @@ def main():
     for one, pose, tall, hand in zip(ones, poses, talls, hands):
         w = round(one.width * tall / one.height)
         name = base + (f".{pose}" if pose else "")
-        one.resize((2 * w, 2 * tall), Image.LANCZOS).save(HERE / f"{name}.webp", quality=88, method=6)
+        one.resize((a.fine * w, a.fine * tall), Image.LANCZOS).save(HERE / f"{name}.webp", quality=88, method=6)
         sizes[name] = {**sizes.get(name, {}), "w": w, "h": tall, **({} if hand is None else {"hand": [round(hand[0] * w), round(hand[1] * tall)]})}
         print(name, w, tall)
     kept.write_text(json.dumps(dict(sorted(sizes.items())), indent=1) + "\n")

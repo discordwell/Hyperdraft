@@ -72,6 +72,8 @@ export function Bar(props: Props) {
         <>
           <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
           <BarItem glyph="gold" n={clock(v.gold)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} />
+          {/* A cut-out is seen whole in its ring; the shell fills the ring with the middle of it. */}
+          <style>{"[data-held] img { object-fit: contain !important; box-sizing: border-box; padding: 3px; }"}</style>
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
         </>
       }
@@ -133,7 +135,7 @@ export function Standing(props: { readonly id: string; readonly h: number; reado
   const tip = useTip({ title: thing.name, line: thing.text }, { page: thingPage(thing) });
   const held = (
     <span style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
-      <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" /></span>
+      <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" style={{ objectPosition: "50% 100%" }} /></span>
       <span style={{ boxSizing: "border-box", width: large ? 380 : 300, marginBottom: 18, padding: large ? "18px 22px 20px" : "12px 16px 14px", display: "flex", flexDirection: "column", gap: 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
         <span className="display" style={{ fontSize: large ? 34 : 26, lineHeight: 1.05, textTransform: "uppercase" }}>{thing.name}</span>
         <Does text={thing.text} size={large ? 23 : 19} />
