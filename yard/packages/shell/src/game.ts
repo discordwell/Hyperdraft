@@ -749,7 +749,7 @@ export type Beat =
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
-   * `light`: a scratch: whoever is struck stays in the drawing it is in and is knocked a little, and the next cue comes sooner.
+   * `light`: a scratch: whoever is struck stays in the drawing it is in, is knocked a little and does not flash, and the next cue comes sooner.
    * `held`: what of it Block held, beside what went through or in all: a game with numbers of its own (`GameClient.numbers`) has it as one more number.
    * `pause`: how long it holds, in ms at Normal, instead of what its amount and force would. `next`: how long after it the
    * attack's next blow lands: what this one does goes on under that, so a row goes down like stones that push each other.
@@ -843,7 +843,8 @@ export type Beat =
   /**
    * This cue is over `ms` after it began, at the latest, whatever its other beats take, and with it its block, where it is the
    * last: what they show runs on under what follows (a number still hangs, whoever struck is on his way home) and is cut off by
-   * nothing. It lengthens no cue, and does nothing with motion off, where every hold is only as long as it takes to read.
+   * nothing. It lengthens no cue. With motion off no two come nearer together than the eye tells them apart
+   * (stage/timing.ts `APART_MS`).
    */
   | { readonly beat: "under"; readonly ms: number };
 
