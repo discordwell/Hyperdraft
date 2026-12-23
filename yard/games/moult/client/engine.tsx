@@ -289,6 +289,12 @@ function inPearls(state: GameState): GameState {
   } as unknown as GameState;
 }
 
+/** What the chassis logs in words that are not this game's: one pearl counted as many, and a jar that owes her something. */
+const OURS: readonly (readonly [RegExp, string])[] = [
+  [/\b1 pearls\b/g, "1 pearl"], [/^(.+) no longer owes you one\.$/, "$1 is left behind."], [/^(.+) owes you one\.$/, "And a jar: $1."], [/^You and (.+) are even\.$/, "$1 is used up."],
+];
+const inOurWords = (line: string): string => OURS.reduce((said, [theirs, ours]) => said.replace(theirs, ours), line);
+
 export const engine: Engine<Shape> = {
   // Not raised as the game grows: a run saved under another number is refused before `migrateSave` is asked.
   schema: SCHEMA,
@@ -331,7 +337,7 @@ export const engine: Engine<Shape> = {
     return a.t === "doneChoosing" ? "Keep the rest" : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
   // The log a player reads says when a turn starts with a rule, not its number.
-  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }).map((line) => line.replace(/\b1 pearls\b/g, "1 pearl")),
+  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }).map(inOurWords),
   own: (action) => OWN.has(action.t) || isMoult(action),
   undoable: (action, log) => (UNDOABLE.has(action.t) || isMoult(action)) && !walk(asBlocks(log), (e) => reveals(e, isMoult(action))),
   // The cards given to a card that asks for them go back into the hand with it, at one press.

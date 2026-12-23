@@ -103,6 +103,8 @@ export const dot = (paint: Paint, x: number, y: number, rx: number, ry = rx): st
 export const l = (...p: number[]): string => `<path d="${nib(through(p, false), false, NIB * 0.8)}" style="stroke-width:calc(.3px*var(--e,8))"/>`;
 export const L = (wide: number, ...p: number[]): string => `<path d="${nib(through(p, false), false, wide * 0.27)}" stroke-width="${n(wide * 0.55)}"/>`;
 export const z = (paint: Paint, wide: number, ...p: number[]): string => `<path d="${nib(through(p, false), false, wide * 0.27)}" fill="${PAINTS[paint]}" stroke="${PAINTS[paint]}" stroke-width="${n(wide * 0.5)}"/>`;
+/** One stroke alone, the way `z` draws it, for a page that gives it its colour. */
+export const stroke = (wide: number, ...p: number[]): string => nib(through(p, false), false, wide * 0.27);
 /** The same on the other side of the middle, and both; moved, turned about 0, 0 by degrees and made larger. */
 export const over = (s: string): string => `<g transform="matrix(-1 0 0 1 96 0)">${s}</g>`;
 export const both = (s: string): string => s + over(s);
