@@ -482,13 +482,14 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     parts.push(...r.parts);
     ({ pair, scrolls: cardsScroll } = r);
   } else if (n > 0) {
-    const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(Math.min(READ_FACE_MOST.h, room.h) / 1.4), Math.floor((open.w - (n - 1) * GAP) / n)));
+    const wide = (h: number): number => Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(Math.min(READ_FACE_MOST.h, h) / 1.4), Math.floor((open.w - (n - 1) * GAP) / n)));
+    // A row that reaches back over her plate, or what stands past it, ends over them.
+    const hers = plate.x + plate.w + more * (GAIN.w + 3), over = open.x + open.w - n * wide(room.h) - (n - 1) * GAP < hers, w = wide(over ? plate.y - GAP - room.y : room.h);
     face = { w, h: Math.round(w * 1.4) };
     const span = n * w + (n - 1) * GAP;
     cardsScroll = span > open.w + 0.5;
     left = cardsScroll ? open.x : open.x + open.w - span;
-    // Where the cards reach back over her plate, the room they are looked through in ends over it.
-    const high = left < plate.x + plate.w ? Math.min(room.h, Math.max(face.h, plate.y - GAP - room.y)) : room.h;
+    const high = left < hers ? Math.min(room.h, Math.max(face.h, plate.y - GAP - room.y)) : room.h;
     parts.push(part("offer", "area", { x: left, y: room.y, w: room.x + room.w - left, h: high }));
     for (let i = 0; i < n; i++) {
       const r = { x: left + i * (w + GAP), y: room.y, w, h: face.h };
