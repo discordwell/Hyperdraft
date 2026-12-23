@@ -739,6 +739,11 @@ const NAMED: Readonly<Record<string, () => void>> = {
     // Caught in the middle of a turn: what waits goes on waiting, and nothing more is put off.
     const mid = press(board({ hand: ["palm:4", "palm:4", "palm:4", "palm:20", "palm:4"], foes: ["usualChannels"], crates: 2, turn: 3 }), "grab:a0:c0", "grab:a1:f1", "grab:a3:f1", "grab:a4:c1");
     expect([ask(mid).caught(mid.foes[0]!), ...["a0", "a4"].map((id) => of(mid, id)?.waits ?? null)]).toEqual([true, "grab:a0:c0", null]);
+    // Half gone: out of the hand, and nothing comes that turn; held again, the ram does not come either.
+    const held = board({ hand: ["palm:12", "palm:12", "palm:12", "palm:12"], foes: [{ kind: "usualChannels", acts: [{ t: "shot", rib: 0, n: 9 }] }], on: { a0: "f1" }, crates: 2, turn: 3 }), torn = end({ ...held, foes: held.foes.map((f) => ({ ...f, hull: 30 })) }), sum = (t: typeof torn) => t.wounds.reduce((n, w) => n + w.n, 0);
+    expect([of(torn, "a0")?.on, sum(torn), shotsOf(torn)[0]?.n]).toEqual([null, 0, numberOf("usualChannels", "ram")]);
+    const [p, q, r] = freeHands(torn), stopped = end(press(torn, `grab:${p}:c0`, `grab:${q}:c1`, `grab:${r}:f1`));
+    expect([sum(end(torn)) > 0, sum(stopped)]).toEqual([true, 0]);
   },
   monitor: () => {
     const on = (turn: number, grip: number) => end(board({ hand: [`palm:${grip}`], foes: ["monitor"], turn, on: { a0: "f1" } })), every = numberOf("monitor", "every");
