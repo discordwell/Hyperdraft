@@ -89,8 +89,9 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
   const wide = goal?.w ?? (!card ? 0 : isPart(card) ? (phone ? 104 : 190) * (hangOf(card).size ?? 1) : cut ? (phone ? 118 : 215) : phone ? 92 : 150);
   const high = cut ? (wide * cut.h) / cut.w : wide * 0.86;
   const turned = goal ?? (card && isPart(card) ? hung(card, way) : { turn: 0, flip: flipped });
-  const live = useRef({ goal, high, by, load, aside });
-  live.current = { goal, high, by, load, aside };
+  const paper = !cut; // a card with nothing to build or weld on it
+  const live = useRef({ goal, high, by, load, aside, paper });
+  live.current = { goal, high, by, load, aside, paper };
 
   // It is taken up where it lies: out of your hand, off the yard, or from their store at the back.
   const { el } = play;
@@ -131,7 +132,7 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
       const near = (quick: number) => (calm ? 1 : 1 - quick ** dt);
       const held = !!l.load && !l.load.theirs && l.by !== 'tap' && !!box;
       if (held) { // in your hand: at the pointer, or right on the mount it would be welded on
-        const [x, y] = l.goal ? [l.goal.x, l.goal.y] : [(pointer.current.x - box.left) / s, (pointer.current.y - box.top) / s];
+        const [x, y] = l.goal ? [l.goal.x, l.goal.y] : [(pointer.current.x - box.left) / s, (pointer.current.y - box.top) / s - (l.paper ? l.high * 0.62 : 0)]; // a card that is no part hangs over what it is pointed at
         at.x += (x - at.x) * near(l.goal ? 1e-7 : 1e-10);
         at.y += (y - at.y) * near(l.goal ? 1e-7 : 1e-10);
         at.v = 0;

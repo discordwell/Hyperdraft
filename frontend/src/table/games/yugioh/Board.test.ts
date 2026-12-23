@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Table } from '../../useTable';
-import { isDull } from './Board';
+import { isDull, thrown } from './Board';
 import type { DuelBoard } from './types';
 
 /** 2026-12-23: a monster you put down vanished, was held up at the right, and flew back to where you had let it go. */
@@ -11,4 +11,12 @@ it('does not hold up a card you put down yourself', () => {
   expect([holds('you', 'summon'), holds('you', 'set')]).toEqual([true, true]);
   expect([holds('you', 'play'), holds('foe', 'summon'), holds('you', 'summon', { watch: true })]).toEqual([false, false, false]); // a match you only watch shows both sides alike
   expect([holds('foe', 'set', { hidden: true }), holds('foe', 'set', { hidden: true, fresh: true })]).toEqual([true, false]);
+});
+
+/** 2026-12-23: on a phone a spell you let go covered the whole screen for a quarter of a second: where it was to lie was not seen yet, and had no width. */
+it('throws a card you play only to a place that is seen', () => {
+  const held = { left: 100, top: 300, width: 92, height: 60 };
+  expect(thrown(held, { left: 0, top: 0, width: 0, height: 0 })).toBeNull();
+  expect(thrown(null, held)).toBeNull();
+  expect(thrown(held, { left: 264, top: 200, width: 116, height: 170 })!.k).toBeLessThan(1);
 });

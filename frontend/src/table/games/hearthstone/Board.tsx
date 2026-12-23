@@ -194,8 +194,9 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     if (!l || stands) return;
     let live = true;
     const art = (who: 'you' | 'foe') => { const hero = board.cards[board[who].hero]; return known(hero) ? hero.art : null; };
+    const timer = setTimeout(setStands, 1500, true); // on a slow machine the rest comes as it is ready
     void Promise.all(standing(l, { you: art('you'), foe: art('foe') }).map((job) => bake(job))).then(() => live && setStands(true));
-    return () => { live = false; };
+    return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [l]);
   return (
