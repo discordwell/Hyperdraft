@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import type { ActView, EatView, GuestView, HunterView, PlateNumbers, RiseView } from "../../mechanics/fall/observe.ts";
 import { foeOf } from "../../mechanics/fall/data.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
-import type { BlockWhy, Told } from "../../mechanics/types.ts";
+import type { BlockWhy, Told, Who } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
@@ -21,6 +21,8 @@ import { ahead, orderOf } from "../turn.tsx";
 import type { Fate } from "./fate.ts";
 import { fateOf } from "./fate.ts";
 import type { Pt } from "./measure.ts";
+import type { FoodPart } from "./heap.ts";
+import { foodParts } from "./heap.ts";
 import type { Own, Tail } from "./own.ts";
 import { leavesBy, ownOf, rests, tailOf } from "./own.ts";
 
@@ -146,7 +148,7 @@ export type Board = {
   readonly nears: boolean;
   readonly lanes: readonly Lane[];
   /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
-  readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number };
+  readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number };
   /** `arms`: how many cards her ink takes, so many places stand over her head. */
@@ -395,6 +397,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
 
   const acting = m.local?.act ?? null;
   const wins = after !== null && hunter !== null && (hunter.dies || hunter.leaves) && after.hp > 0;
+  const foodAfter = after?.fall ?? key?.fall.fall ?? fall.fall;
+  const artOf = (who: Who): string | null => ("f" in who ? (fish.find((f) => f.id === who.f)?.art ?? ghosts.find((g) => g.id === who.f)?.art ?? null) : "e" in who ? (hunter?.uid === who.e ? hunter.art : (kin.find((x) => x.uid === who.e)?.art ?? null)) : null);
   return {
     key: `${o.run.act}:${o.run.map?.at ?? ""}`,
     turn: enc.turn,
@@ -405,7 +409,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     hunter,
     nears: hunter === null && enc.enemies.some((e) => isHunter(e) && isBoss(e)),
     lanes,
-    food: { now: fall.fall, after: after?.fall ?? key?.fall.fall ?? fall.fall, eaten: out?.huntEats ?? 0, simmers: fall.simmers },
+    food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
