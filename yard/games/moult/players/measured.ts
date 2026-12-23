@@ -27,4 +27,9 @@ export const CARDS: Readonly<Record<string, readonly [number, number?]>> = {
   stool: [0.9, 1.5], straps: [0.8, 1.1], stretch: [-0.1, 0.5], stripped: [-0.3, 0.0], swing: [1.2, 1.5], takedoor: [0.9, 1.2], teneral: [-0.2, 0.4],
   tight: [-0.6, 0.7], tomorrow: [0.2, 0.8], topple: [1.0, 1.6], tryon: [0.5, 0.8], twogrew: [-0.4, 1.4], under: [1.9, 2.4], worry: [1.2, 1.8],
 };
-export const RELICS: Readonly<Record<string, number>> = {};
+/** A relic in decks of all five ways, by `knows`, sure to about 0.6. A boss's that has changed since is left to what its kind is worth. */
+export const RELICS: Readonly<Record<string, number>> = {
+  stone: 1.4, bud: 2.9, peg: 2.1, jack: 1.3, gauge: 1.6, steel: 1.9, pauldron: 1.4, shirt: 1.8, hook: 2.2, aniseed: 2.4, splint: 0.9, moss: 1.4,
+  couple: 1.1, blanket: 1.3, shoehorn: 1.0, apron: 1.7, cover: 1.1, sinkers: 2.0, cord: 3.5, gaff: 0.9, funnel: 1.7, oil: 2.6, silk: 4.8, cuirass: 3.3,
+  kettle: 2.7, broom: 4.6, sledge: 2.1, key: 2.2, horn: 2.9, rasp: 2.2, hinge: 3.7, thumb: 3.5, fare: 2.3, jaws: 2.1,
+};

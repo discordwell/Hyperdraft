@@ -58,7 +58,7 @@ export function cardIn(game: Game, deck: readonly Held[], card: string, up: bool
 /** Below this a card thins the deck more than it helps it: it grows as the deck does. */
 const bar = (deck: number): number => 0.4 + 0.09 * Math.max(0, deck - 14);
 
-const relicWorth = (game: Game, id: string): number => RELICS[id] ?? ({ common: 2.4, uncommon: 3.2, rare: 4, boss: 5 } as Record<string, number>)[game.content.relics[id as never]?.rarity ?? "common"] ?? 2.5;
+const relicWorth = (game: Game, id: string): number => RELICS[id] ?? ({ common: 1.5, uncommon: 1.8, rare: 3.4, boss: 2.8 } as Record<string, number>)[game.content.relics[id as never]?.rarity ?? "common"] ?? 1.5;
 
 // ---- the road -------------------------------------------------------------------------------------------------------
 
