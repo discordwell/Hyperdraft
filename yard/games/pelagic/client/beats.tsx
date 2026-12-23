@@ -94,6 +94,8 @@ const MS = {
   mouth: { on: 520, off: 200 },
   lightOut: { on: 900, off: 300 },
   meal: { on: 760, off: 240 },
+  clasp: { on: 520, off: 180 },
+  letsGo: { on: 760, off: 260 },
 } as const;
 type Move = keyof typeof MS;
 
@@ -416,7 +418,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.join:
         // Those her light lets go come out of her mouth, close on one another.
         if (fish !== null && kids.slice(0, i).some((x) => isEv(x, FALL_EV.lightOut))) return [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, FIG.foe(hunterOf(at) ?? 0)) }, 0.6)];
-        return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, isEv(kids[i - 1], FALL_EV.frees) ? FIG.foe(hunterOf(at) ?? 0) : by) })];
+        return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, isEv(kids[i - 1], FALL_EV.frees) || isEv(kids[i - 1], FALL_EV.letsGo) ? FIG.foe(hunterOf(at) ?? 0) : by) })];
       case FALL_EV.room:
         return fish === null ? [] : [own(lv, "room", fish)];
       // What dies sinks, and is food: its body first where nothing else says it died.
@@ -430,6 +432,11 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return fish === null || foe === undefined ? [] : [own(lv, "mouth", fish, { to: FIG.foe(foe), n: e.n })];
       case FALL_EV.sword:
         return fish === null || foe === undefined ? [] : [own(lv, "sword", fish, { to: FIG.foe(foe), n: e.n })];
+      // An arm of hers that reached Maren stays round her, one more of `n`; with the fifth she lets go of the one she had.
+      case FALL_EV.clasp:
+        return foe === undefined ? [] : [own(lv, "clasp", FIG.hero, { to: FIG.foe(foe), n: e.n })];
+      case FALL_EV.letsGo:
+        return foe === undefined ? [] : [own(lv, "letsGo", FIG.foe(foe), { n: e.n })];
       case FALL_EV.lightOut: {
         const h = foe ?? hunterOf(at);
         return h === null ? [] : [own(lv, "lightOut", FIG.foe(h), { n: e.n })];

@@ -3,6 +3,7 @@ import { arms } from './arms.ts'
 import { claws } from './claws.ts'
 import { fish } from './fish.ts'
 import { giants } from './giants.ts'
+import { holding } from './holdfast.ts'
 import { hunt } from './hunt.ts'
 import { huntersSparks } from './hunters_sparks.ts'
 import { huntersBlue } from './hunters_blue.ts'
@@ -15,7 +16,7 @@ import { stings } from './stings.ts'
 import { whales } from './whales.ts'
 import { worms } from './worms.ts'
 
-const all = { ...fish, ...jellies, ...worms, ...claws, ...arms, ...lights, ...riders, ...giants, ...stings, ...whales, ...hunt, ...huntersSparks, ...huntersBottom, ...huntersBlue }
+const all = { ...fish, ...jellies, ...worms, ...claws, ...arms, ...lights, ...riders, ...giants, ...stings, ...whales, ...hunt, ...huntersSparks, ...huntersBottom, ...huntersBlue, ...holding }
 export type Pooled = keyof typeof all
 export const pooled: Readonly<Record<string, Made>> = all
 export const poolKeys = Object.keys(all) as unknown as readonly Pooled[]

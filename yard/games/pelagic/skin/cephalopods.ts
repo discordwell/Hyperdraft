@@ -84,6 +84,8 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     const [x, y, z] = knots[0]!, arm = j.joint(x, y, z)
     const path = knots.map(([a, b, c, r]): Knot => [a - x, b - y, c - z, r])
     suckers(arm, path, j.detail ? 3.4 : 5.5, i < 4 ? -1 : 1)
+    // Where another's arm goes round this one, and which way it runs there (client/board/holdfast.ts).
+    for (const [name, k] of [['elbow', 1], ['wrist', 2]] as const) if (path[k]) arm.joint(path[k]![0], path[k]![1], path[k]![2]).name = name + i
     if (healed && i === 4) {
       arm.oval(p.pink, 19, 6, 7, 4.3, 3.1, 4.4, -.56)
       arm.oval('#b98ca4', 20, 7.6, 7.6, 3.5, 1.7, 3.5, -.56)

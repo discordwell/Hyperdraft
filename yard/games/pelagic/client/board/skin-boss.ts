@@ -14,6 +14,7 @@ import type { Figure } from "./cast.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
+import { herself, paintHoldOver, paintHoldUnder, paintHoldWater } from "./skin-holdfast.ts";
 import { tipOf } from "./skin-own.ts";
 import type { G } from "./skin-paint.ts";
 import { sign, strand } from "./skin-paint.ts";
@@ -228,6 +229,7 @@ export function withBoss(s: Scene, list: readonly { readonly a: Actor; readonly 
   return list.flatMap(({ a, figure }): readonly Figure[] => {
     if (fate === null || a.id !== s.board.hunter?.fig) return [figure];
     if (fate.word === "mouth") return mouthful(s, figure, a);
+    if (fate.word === "clasp") return herself(s, figure, a);
     if (fate.word === "smallest" && !a.gone) return [{ ...figure, aims: s.boss.arms.map((q) => ({ x: q.x, y: q.y, way: q.way })) }];
     return [figure];
   });
@@ -345,6 +347,7 @@ export function paintBossWater(g: G, s: Scene): void {
   if (H === undefined || word === undefined) return;
   const { m, boss } = s;
   if (word === "mouth") lampLight(g, s, H);
+  if (word === "clasp") paintHoldWater(g, s);
   if (word === "sword") wildWater(g, s, H, clamp(boss.wild));
   if (word === "smallest" && boss.blood > 0.01) {
     const k = clamp(boss.blood);
@@ -362,19 +365,21 @@ export function paintBossWater(g: G, s: Scene): void {
 }
 
 /** Under the animals, over the lanes. */
-export function paintBossUnder(g: G, s: Scene, _act: Act): void {
+export function paintBossUnder(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
   const word = s.board.hunter?.fate?.word;
+  if (word === "clasp") return paintHoldUnder(g, s, act);
   if (H === undefined || H.gone) return;
   if (word === "mouth") lines(g, s, H);
   if (word === "smallest") packed(g, s);
 }
 
-export function paintBossOver(g: G, s: Scene): void {
+export function paintBossOver(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
   const fate = s.board.hunter?.fate ?? null;
   if (H === undefined || fate === null) return;
   const { boss, clock, m } = s;
+  if (fate.word === "clasp") paintHoldOver(g, s, act);
   if (fate.word === "sword") {
     const held = boss.holder === null ? undefined : s.actor(boss.holder);
     if (held !== undefined) blade(g, onHolder(held), clamp(held.fade) * (1 - 0.35 * clamp(held.dead)));

@@ -20,6 +20,7 @@ import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
+import { paintHeld } from "./skin-holdfast.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
@@ -129,6 +130,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
 
   paintOwnUnder(g, s, act);
+  if (b.hunter?.fate?.word === "clasp") paintHeld(g, s, act);
 
   // Her ink, gathered behind her before it goes out.
   if (s.pool !== null) {
@@ -354,7 +356,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   }
   whips(g, s);
   paintOwnOver(g, s, act);
-  paintBossOver(g, s);
+  paintBossOver(g, s, act);
   paintBottomOver(g, s);
   ghosts(g, s, act, true);
   paintBoarding(g, s, act);

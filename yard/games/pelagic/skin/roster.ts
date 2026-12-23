@@ -12,7 +12,7 @@ const hunt: Record<string, Animal> = {
   hunter_a1_first_stragglers: 'pack_leader', hunter_a1_first_threads: 'jelly', hunter_a1_first_fangs: 'lancetfish', hunter_a1_long: 'siphonophore',
   hunter_a1_shark: 'blue_shark', hunter_a1_biggest: 'biggest', hunter_boss_1: 'broadbill',
   hunter_a2_first_lamp: 'dragonfish', hunter_a2_first_teeth: 'daggertooth', hunter_a2_first_cold: 'kit_deserter', hunter_a2_fangtooth: 'fangtooth',
-  hunter_a2_red: 'loosejaw', hunter_a2_giant: 'bigfin', hunter_boss_2: 'glim',
+  hunter_a2_red: 'loosejaw', hunter_a2_giant: 'bigfin', hunter_boss_2: 'glim', hunter_boss_2b: 'holdfast',
   hunter_a3_first_slime: 'hagfish_knot', hunter_a3_first_shells: 'giant_isopod', hunter_a3_first_frozen: 'kit_deserter_late', hunter_a3_unfed: 'unfed',
   hunter_a3_spider: 'long_legs', hunter_boss_3: 'carmine',
   hunter_a1_barracudinas: 'barracudinas', hunter_a1_tiger: 'tiger_shark', hunter_a1_gannets: 'gannets', kin_gannet: 'gannet',
@@ -20,8 +20,8 @@ const hunt: Record<string, Animal> = {
   hunter_a2_seal: 'hooded_seal', hunter_a2_oarfish: 'oarfish', hunter_a2_cookies: 'big_cookiecutter', kin_cookie: 'cookiecutter',
   hunter_a2_blackfish: 'blackfish', hunter_a2_swallower: 'swallower', hunter_a2_phronima: 'pram_bug', kin_barrel: 'barrel',
   hunter_a3_rattails: 'rattails', hunter_a3_lizardfish: 'mud_lizardfish', hunter_a3_wavers: 'mop_crab', hunter_a3_carrier: 'carrier_crab',
-  // Act 1's and Act 2's other bosses are not drawn yet (content/keys.ts `undrawn`): each stands here as the animal nearest it.
-  hunter_boss_1b: 'blue_shark', kin_silky: 'blue_shark', hunter_boss_2b: 'maren',
+  // Act 1's other boss is not drawn yet (content/keys.ts `undrawn`): it stands here as the animal nearest it.
+  hunter_boss_1b: 'blue_shark', kin_silky: 'blue_shark',
   hunter_a3_brisinga: 'brisinga', hunter_a3_goosebeak: 'goosebeak', hunter_a3_phantom: 'phantom_jelly', kin_waver: 'waver', kin_sponge: 'sponge',
 }
 

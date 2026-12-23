@@ -414,7 +414,9 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
   const hunter = hunterSize(b);
   // Out of the flock itself, which has the sky over it and nothing under it.
   const over = atTheTop(b.hunter) ? den(b, m).y - m.hunter.y - 34 : 0;
+  // A squeeze comes down no lane: the arms that make it are round her already, and nobody can stand in it (skin-holdfast.ts).
   const list = lanes
+    .filter((lane) => !lane.flags.includes("squeeze"))
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
@@ -447,7 +449,9 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pi
   const wide = first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - left) / m.k;
   // A narrow hunter throws from over its own life, and one that strikes twice from level with it: all its numbers stand
   // side by side with it, none on its heart (Pelagic's screen, 2026-12-22: the second strike's number stood on it).
-  const marks = Math.max(0, ...b.lanes.filter((l) => byHunter(l.ref)).map((l) => l.flags.length));
+  // What the arms round Maren add is written there too, about as wide as two marks.
+  const sleeve = !m.phone && b.hunter.fate?.word === "clasp" && b.hunter.fate.harder > 0 ? 2 : 0;
+  const marks = Math.max(0, ...b.lanes.filter((l) => byHunter(l.ref)).map((l) => l.flags.length)) + sleeve;
   const half = (letter(m, 20, 13) * 1.16 * (2 + (m.phone ? 0 : marks))) / 2;
   // A big one throws from so far out before its life that nothing more is needed.
   const big = m.phone && hunterSize(b).w * 0.48 >= THROWS;

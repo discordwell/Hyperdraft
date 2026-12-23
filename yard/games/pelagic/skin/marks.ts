@@ -91,6 +91,8 @@ export const marks = {
   frenzies: fill(fin(12, 10, .84) + fin(5.6, 20.4, .74) + fin(18, 20.4, .74)) + line('M1.4 22.8H22.6', 2),
   // An open eye, where a wait's is shut.
   wakes: line('M1.6 13Q12 1.6 22.4 13Q12 22.6 1.6 13Z', 2.6) + fill(bead(12, 12.4, 4.2)) + line('M5 6L3 3M12 4V1M19 6L21 3', 2.2),
+  // An arm of Mother Holdfast's round something, twice.
+  clasp: line('M3 5Q12 12.5 21 5', 4.4) + line('M3 13Q12 20.5 21 13', 4.4) + line('M20 5.6Q23 9 20 12.6', 2.4),
   // Broadbill's sword, broken off, and the lamp over Auntie Glim's jaws.
   sword: fill('M23 1L8.6 18.6L10.6 21.6L6.8 20.4L5.4 23L4 19.6L1 18.4L3.8 16.8L3 13.2L6 15.4Z'),
   lamp: line('M1.6 21Q2 4 12.4 5.4', 2.6) + fill(bead(15.4, 9.6, 4.8)) + line('M15.4 1.4V3M22.8 9.6H21.6M20.6 4.4L19.8 5.2M20.6 14.8L19.8 14', 2),
