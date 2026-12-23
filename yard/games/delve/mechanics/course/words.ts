@@ -351,7 +351,7 @@ function wallText(wall: WallData, tier: number, t: CourseTuning): string[] {
   const base = n(wall.health);
   const per = wall.healthPer;
   const gain = n(wall.mend);
-  const gains = gain > 0 ? `, +${gain} each fire` : "";
+  const gains = gain > 0 ? `, +${gain} each fire${wall.byWall === true ? " beside a wall" : ""}` : "";
   const later = per === undefined ? "" : `${n(per.per)}${base > 0 ? " more" : ""} per ${countWords(per.count)}`;
   const out = per !== undefined && base === 0 ? [`After this Work, wall ${later}${gains}`] : [`Wall ${base}${gains}${per === undefined ? "" : `. After this Work, ${later}`}`];
   if (wall.bites !== undefined) out.push(`A foe that hits it gains ${n(wall.bites.stacks)} ${statusName(wall.bites.status)}`);
