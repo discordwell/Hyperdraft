@@ -16,6 +16,7 @@ import { debtOf } from "../state.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Landing, LineState, SpotDid, SpotNow, SpotPay, SpotTrickView } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
+import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
@@ -32,7 +33,10 @@ export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3].flatMa
 export const said = (w: Says, hard: boolean): string => (typeof w === "string" ? w : w(hard));
 
 /** What a trick pays, in words: "30 coin, and two fewer come". */
-export const payWords = (pays: readonly SpotPay[]): string => pays.map((p) => payOf(p).words).join(", and ");
+export const payWords = (pays: readonly SpotPay[]): string => {
+  const words = pays.map((p) => `${payOf(p).words}${p.for === undefined ? "" : ` for ${KIND_WORD[p.for].many}`}`);
+  return words.length < 3 ? words.join(", and ") : `${words.slice(0, -1).join(", ")}, and ${words.at(-1)!}`;
+};
 
 /** What reads a spot's kinds where the spot pays none of them: a part of hers, or a card in her deck. */
 const READS_KINDS: { readonly part: PartKey; readonly card: CardKey } = { part: "locals_only", card: "when_in_rome" };
