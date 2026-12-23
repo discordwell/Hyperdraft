@@ -292,9 +292,10 @@ function RaisedFace(props: { readonly faced: Faced; readonly uid: number; readon
  * drawn alone (a test's markup), it stands beside the card in the wrapper. `note`: the words of the thing the card is
  * drawn as where it is more than the card (a forge's tile: the raise's price and what the card will read), which the
  * desk gives as the thing's tooltip and a phone's sheet shows, since the hold that opens the sheet is the tooltip's.
+ * `grows`: the card is as large as the place the wrapper stands in, `w` by `h` at the least (a strip, listed.tsx).
  * `change`: what a press on it does to the deck, for the found cards' sign on the bar (found.tsx).
  */
-export function Peekable(props: { readonly change?: Change | undefined; readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
+export function Peekable(props: { readonly change?: Change | undefined; readonly grows?: boolean; readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly w: number; readonly h: number; readonly side?: "left" | "right" | "above"; readonly face?: { readonly w: number; readonly h: number }; readonly frame?: boolean; readonly note?: SheetNote; readonly children: ReactNode }): ReactNode {
   const store = useStore();
   // The raised face's size: the card's own, or a card's where the page draws the card as no card (a forge's tile, 150 by
   // 60: its raised face drawn in the tile's box cut its words 30 px past it with Names on; G2 integrator, 2026-12-12).
@@ -377,7 +378,7 @@ export function Peekable(props: { readonly change?: Change | undefined; readonly
       data-peekable={String(props.uid)}
       {...(props.change === undefined ? {} : changes(props.change))}
       data-peek-open={open ? "true" : undefined}
-      style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none", ...(props.frame === false ? {} : cardFrame(props.card.tier)) }}
+      style={{ position: "relative", display: "block", ...(props.grows === true ? { minWidth: props.w, minHeight: props.h, height: "100%" } : { width: props.w, height: props.h }), flex: "none", ...(props.frame === false ? {} : cardFrame(props.card.tier)) }}
     >
       {props.children}
       {face}

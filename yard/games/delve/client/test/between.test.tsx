@@ -637,7 +637,8 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     const store = bunk();
     const picks = nightsAt(store.obs())!.cards.sit;
     const page = () => renderToStaticMarkup(createElement(BoxContext.Provider, { value: phone.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: phone.box }))));
-    const listed = () => tagsWithAttr(page(), "data-night-card").length;
+    // The list stands under the picked card where it was, out of reach.
+    const listed = () => (/data-zone="sit" inert=""/.test(page()) ? 0 : tagsWithAttr(page(), "data-night-card").length);
     store.send({ kind: "local", msg: openNight("sit") });
     const all = listed();
     expect(all).toBeGreaterThan(1);

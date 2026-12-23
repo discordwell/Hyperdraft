@@ -64,6 +64,8 @@ function elements(markup: string): El[] {
 const isControl = (e: El): boolean =>
   e.tag === "button" || "data-control" in e.attrs || (e.tag === "a" && "href" in e.attrs) || "data-move-on" in e.attrs || e.attrs["role"] === "button" || ["input", "select", "textarea", "summary"].includes(e.tag);
 
+/** A card in a list says all it does on its own face, and stands large beside the list when it is pointed at (2026-12-23, listed.tsx): a label for a reader, and no tooltip. */
+const saidInAList = (e: El): boolean => "data-listed" in e.attrs && (e.attrs["aria-label"] ?? "").trim() !== "";
 const tipped = (e: El): boolean => (e.attrs["data-tip"] ?? "").trim() !== "";
 
 /** Whether a hover on the control opens a tooltip with words: it or an element round it carries one, or the element filling it. */
@@ -118,7 +120,7 @@ function rendered(store: Store<Shape>, w: number, h: number): string {
 describe("every control delve draws", () => {
   const frames = script(null).frames;
 
-  it("anchors a tooltip with words, on every scripted frame at every size of the grid", () => {
+  it("anchors a tooltip with words, or is a listed card that says them itself, on every scripted frame at every size of the grid", () => {
     const bare: string[] = [];
     let read = 0;
     for (const f of frames) {
@@ -126,7 +128,7 @@ describe("every control delve draws", () => {
       for (const [w, h] of SIZE_GRID) {
         for (const e of elements(rendered(store, w, h)).filter(isControl)) {
           read++;
-          if (!anchorsTip(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
+          if (!anchorsTip(e) && !saidInAList(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
         }
       }
     }

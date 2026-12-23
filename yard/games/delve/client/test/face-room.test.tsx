@@ -22,6 +22,10 @@ import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { faceWords } from "../../mechanics/course/words.ts";
 import { laidBox } from "../course.tsx";
+import { RAISE } from "../bunk.tsx";
+import { LISTED } from "../listed.tsx";
+import { phoneNightLayout } from "../phone/pages.tsx";
+import { PHONE_SIZES } from "../phone/rect.tsx";
 import { readsAt } from "../skin.tsx";
 import { cellAt, fightLayout, handFull, handSlots } from "../table.tsx";
 import { OFFERED, SMALL_LAYOUT, offeredAt } from "../views.tsx";
@@ -135,7 +139,15 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     for (const wide of [2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), handFull(handSlots(DESK.l, [wide, 1, 1, 1, 1, 1, 1, 1])[0]!)), `${wide} wide`).toEqual([]);
   });
 
-  it("laid, and in the lists of the bunk and the stall", () => {
+  it("in a list whole, with every sentence and a picture over it (as asked, 2026-12-23: a list may scroll, it may not shrink a card)", () => {
+    expect(small(PRINTED, LISTED)).toEqual([]);
+    const at = PRINTED.map((c) => ({ c, at: shared(c, LISTED) }));
+    expect(at.filter((x) => x.at.lines < x.c.rest.length || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
+    // A phone's two large ones, before and after the forge, at each of its sizes.
+    for (const s of PHONE_SIZES) expect(PRINTED.filter((c) => shared(c, phoneNightLayout(s, { cards: 1, picked: RAISE }).face).past > 1).map((c) => c.k), `${s.w} by ${s.h}`).toEqual([]);
+  });
+
+  it("laid, and on the stall", () => {
     for (const wide of [1, 2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), laidBox(cellAt(DESK.l.course, 1, wide)), "first"), `laid, ${wide} wide`).toEqual([]);
     // In a list a card with no first thing says its first sentence, a px under that where it is a long one (Leave a Gap).
     expect(small(PRINTED, SMALL_LAYOUT, "sentences", 14.5)).toEqual([]);
