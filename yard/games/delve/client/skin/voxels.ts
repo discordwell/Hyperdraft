@@ -59,7 +59,7 @@ export type Frame = { readonly o: V3; readonly axes: readonly [V3, V3, V3] };
 const through = (f: Frame, [x,y,z]: V3, o: V3 = [0,0,0]): V3 => [0,1,2].map(k => o[k]! + f.axes[0][k]!*x + f.axes[1][k]!*y + f.axes[2][k]!*z) as unknown as V3;
 type Light = { x: number; y: number; z: number; radius: number; most: number };
 /** A thing in a picture that lives (alive.ts), and the cells it takes there, from the left and the top. A `light` is a lamp of another picture, laid over this one. */
-export type Lives = { readonly what: "lamp" | "light" | "window" | "fire" | "smoke" | "star" | "tuft"; readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Lives = { readonly what: "lamp" | "light" | "window" | "fire" | "smoke" | "star" | "tuft"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Whether a cell of the picture is open to it, for one that something stands before. */ readonly open?: (x: number, y: number) => boolean };
 
 export class Raster {
   private readonly view?: View;
