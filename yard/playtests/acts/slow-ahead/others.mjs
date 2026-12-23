@@ -32,6 +32,16 @@ export const TURNS = {
     const keys = base(own); let q = keys.reduce((s, k) => R.step(s, k).state, own); const [dx, dy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][own.face], right = (own.him.x - own.x) * dx + (own.him.y - own.y) * dy > 0
     for (;;) { if (q.orders <= 0) return keys; const l = R.legal(q), key = l.map((k) => k.key).find((k) => { const [w, a, b] = k.split(':'), c = w === 'card' && q.hand.find((h) => h.uid === a); return c && CARDS[c.id].torp && +b > 2 === right }) ?? l.find((k) => k.key === 'fire')?.key; if (!key) return keys; keys.push(key); q = R.step(q, key).state }
   },
+  /** Her chair only: fires a full side every time she can have one this turn, some of the guns still in the hand, and it would hurt him. */
+  full: () => ({ R, CARDS, base }) => (own) => {
+    const gun = (id) => CARDS[id]?.gun && !CARDS[id].itself, guns = own.hand.filter((q) => gun(q.id)).sort((a, b) => CARDS[a.id].cost - CARDS[b.id].cost)
+    for (const q of own.aim ? [] : [0, 3]) {
+      const free = [0, 1, 2].map((i) => q + i).filter((b) => !(own.bays[b] && gun(own.bays[b].card))); if (free.length > guns.length || free.some((b) => own.bays[b] || own.shut[b])) continue
+      try { let s = own; const keys = [...free.map((b, i) => `card:${guns[i].uid}:${b}`), 'fire']; for (const k of keys) s = R.step(s, k).state; let big = false, hurt = false; for (const e of R.step(s, 'end').events) { if (e.t === 'gun') big = e.id === 'me' && e.full; if (big && e.t === 'hit' && e.to === 'him' && CARDS[e.by]?.gun && e.dmg > 0) hurt = true } if (hurt) return [...keys, ...base(s).filter((k) => k !== 'fire')] } catch { /* more than she has orders for */ }
+    } return base(own)
+  },
+  /** Plays Again every time two ships of hers or more are at his side. */
+  again: () => ({ R, CARDS, base }) => (own) => { const c = own.hand.find((q) => (CARDS[q.id].of ?? q.id) === 'again'), n = own.ships.filter((p) => p.bay === null && p.on === 'him' && CARDS[p.card].hits > 0).length; return first(R, own, c && n > 1 && lay(R, own, c.id), base) },
   /** May send any ship home, and weighs it. */
   home: () => ({ lifted }) => lifted,
   /** Never sends a ship home. */

@@ -17,7 +17,7 @@ export function others(runs, least = 30) {
   const out = []; for (const chair of [0, 1]) {
     const c = chair ? 'he' : 'she', m = T.opened(runs, 'strongest', chair), names = new Set([`${c}:fill`, `${c}:fire`, `${c}:nofire`, `${c}:home`])
     for (const { key, taken } of T.always(m, least)) { const [w, card] = key.split(':'); if (w === 'card') names.add(`${c}:${taken ? 'hide' : 'lay'}:${card}`) }
-    for (const name of names) { const [, w, card] = name.split(':'), open = card ? `card:${card}` : w === 'home' ? 'home:' : w === 'fill' ? 'card:torpedo' : 'fire'; out.push({ name, chair, open }) }
+    if (!chair) { names.add('she:full'); names.add('she:again') } for (const name of names) { const [, w, card] = name.split(':'), open = card ? `card:${card}` : w === 'home' ? 'home:' : w === 'fill' ? 'card:torpedo' : w === 'full' ? 'full!' : w === 'again' ? 'again!' : 'fire'; out.push({ name, chair, open }) }
   } return out
 }
 /** All jobs after the runs. */
