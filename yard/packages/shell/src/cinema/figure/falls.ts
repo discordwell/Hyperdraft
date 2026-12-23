@@ -4,6 +4,8 @@
 
 import { GOES_DOWN } from "../../stage/timing.ts";
 import type { Pose } from "./blows.ts";
+import type { Rise } from "./rises.ts";
+import { RISES } from "./rises.ts";
 
 /** What a fall has done to a body by a moment. Angles in radians, lengths in its heights. */
 export type Fallen = {
@@ -27,6 +29,9 @@ export type Fallen = {
   readonly drops?: number;
   /** How far each part of him is into the pose his fall ends in (`Fall.ends`), 0 to 1. */
   readonly sinks?: { readonly legs: number; readonly trunk: number; readonly head: number; readonly hands: number };
+  /** How far the hand that carries nothing sinks on to him, and how far he is on what of him hangs on a pin (joints.ts `Door`), 0 to 1. */
+  readonly limp?: number;
+  readonly shuts?: number;
   /** For one in a cloak: how far down what is over his belt goes into it, and how far it has spread on the floor by itself, 0 to 1. */
   readonly into?: number;
   readonly spreads?: number;
@@ -36,6 +41,10 @@ export type Fall = {
   readonly knocks: readonly { readonly at: number; readonly hard: number }[];
   /** How much of what he rests on as he lies is his feet, 0 to 1: all but nothing where they give. */
   readonly feet?: number;
+  /** He lies on the doors he wears as well: iron does not give. */
+  readonly broad?: true;
+  /** How he gets up again from it, one with knees (rises.ts). */
+  readonly rises?: Rise;
   /** For one with knees: how he sits as he lies, in the words of a blow's pose. */
   readonly ends?: Pose;
   /** `own`: this body's own number, 0 to 1, so that three of a kind do not go down as one. */
@@ -67,9 +76,10 @@ export const FALLS = {
   /** In iron, broad and stiff: he hangs over his heels, and goes over from there in one piece like a cupboard. What he held falls out of his hand and lies flat beside him. */
   cupboard: {
     knocks: [{ at: TREE, hard: 1.7 }],
+    broad: true, rises: RISES.heaves,
     at(ms, own) {
       const down = part(ms, 110 + 40 * own, TREE) ** 2.6, jars = jar(ms, TREE, 190), sways = Math.sin(Math.PI * part(ms, 0, 230 + 40 * own));
-      return { ...UP, over: 1.5 * down - 0.05 * sways - 0.07 * jars, round: (0.1 + 0.12 * own) * Math.sqrt(down), chest: 0.1 * sways + 0.04 * jars, crown: 0.2 * sways - 0.16 * down + 0.12 * jars, close: 0.5 * down, drops: part(ms, 330, TREE + 40) ** 1.5 };
+      return { ...UP, over: 1.58 * down - 0.05 * sways - 0.07 * jars, round: -(0.16 + 0.16 * own) * Math.sqrt(down), chest: 0.1 * sways + 0.04 * jars, crown: 0.2 * sways - 0.16 * down + 0.12 * jars, close: 0.5 * down, limp: soft(part(ms, 240, TREE + 60)), shuts: soft(part(ms, TREE - 160, TREE + 40)), drops: part(ms, 330, TREE + 40) ** 1.5 };
     },
   },
   /** Straight as what he holds, and holding it: over from his heels in one piece, his front to the one who plays all the way down. */

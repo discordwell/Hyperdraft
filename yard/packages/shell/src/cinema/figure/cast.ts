@@ -27,6 +27,7 @@ import { AMONG, copier } from "./copies.ts";
 import type { Clips, Figure } from "./read.ts";
 import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
 import { strikerOf } from "./strike.ts";
+import { risenAt } from "./rises.ts";
 import type { GoesBy } from "./steps.ts";
 import { GOES } from "./steps.ts";
 
@@ -262,7 +263,8 @@ export function stand(figure: Figure, as: Stands): Cast {
   }
   const fly = breaks instanceof THREE.SkinnedMesh && kind.pieces ? broken(root, breaks, kind.pieces, as.height, as.ground) : null;
   const trunk = model.getObjectByName("chest") === undefined ? "body" : "chest", hangs = hanging(model, round, figure.hangs), under = new THREE.Vector3();
-  const points = figure.points.flatMap(({ mesh, at, leg }) => (as.without?.includes(mesh) ? [] : [{ mesh: model.getObjectByName(mesh) as THREE.Mesh, at, leg }])), at = new THREE.Vector3(), out = new THREE.Matrix4();
+  const mine = (all: typeof figure.points) => all.flatMap(({ mesh, at, leg }) => (as.without?.includes(mesh) ? [] : [{ mesh: model.getObjectByName(mesh) as THREE.Mesh, at, leg }]));
+  const points = mine(figure.points), sides = falls.broad ? mine(figure.sides) : [], at = new THREE.Vector3(), out = new THREE.Matrix4();
   /** Its lowest point as it is bent now, over the ground; `lain`: how far it is no longer its feet but the rest of it that it rests on, 0 to 1. */
   function lowest(lain = 0): number {
     settle(root);
@@ -273,7 +275,16 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (p.leg) foot = Math.min(foot, y);
       else trunk = Math.min(trunk, y);
     }
-    return THREE.MathUtils.lerp(Math.min(foot, trunk), trunk, lain) - as.ground;
+    let side = trunk;
+    if (lain > 0) for (const p of sides) side = Math.min(side, cornerOf(p.mesh, p.at, at).applyMatrix4(out).y);
+    return THREE.MathUtils.lerp(Math.min(foot, trunk), side, lain) - as.ground;
+  }
+  /** How far each leg goes through the ground as he lies: it is over his belt that he is laid on it. */
+  function through(): ReadonlyMap<string, number> {
+    settle(root);
+    const by = new Map<string, number>();
+    for (const p of points) if (p.leg) by.set(p.leg, Math.max(by.get(p.leg) ?? 0, as.ground - cornerOf(p.mesh, p.at, at).applyMatrix4(out.multiplyMatrices(root.matrixWorld, p.mesh.matrix)).y));
+    return by;
   }
   const rests = lowest();
   let lies = 0;
@@ -318,7 +329,8 @@ export function stand(figure: Figure, as: Stands): Cast {
     });
   }
 
-  function fall(fallen: Fallen, left: number): void {
+  /** `props`: how much of his weight is on the hand under him as he gets up; `feet`: and how far his feet carry him again, 0 to 1. */
+  function fall(fallen: Fallen, left: number, props = 0, feet = 0): void {
     const down = soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left;
     over.rotation.z = faces * fallen.over * left;
     round.rotation.y += -faces * fallen.round * left;
@@ -337,7 +349,8 @@ export function stand(figure: Figure, as: Stands): Cast {
       bones.turn(`shin${side}`, X, bent * left);
       bones.turn(`sleeve${side}`, X, (fallen.arms ?? 0) * left);
     }
-    over.position.y = as.ground - (lowest((1 - (falls.feet ?? (fallen.shins === undefined ? 0.2 : 0.7))) * down) - rests);
+    over.position.y = as.ground - (lowest((1 - (falls.feet ?? (fallen.shins === undefined ? 0.2 : 0.7))) * down * (1 - feet)) - rests);
+    if (body && (fallen.limp || props > 0)) body.rests((fallen.limp ?? 0) * left, props, through());
     if (fallen.drops) drops(fallen.drops * left);
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
   }
@@ -431,6 +444,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     footing: kind.footing,
     gait: goes,
     falls,
+    ...(falls.rises === undefined || body === null || !kneed ? {} : { rises: falls.rises.ms }),
     lies: () => lies,
     ...(body === null ? {} : { strikes: true as const, answers: true as const, reach }),
     ...(copies === null ? {} : { watches: true as const }),
@@ -492,15 +506,19 @@ export function stand(figure: Figure, as: Stands): Cast {
       // A blow finds him where he stands.
       if (told?.struck) big = told.struck.big;
       const far = steps || swing ? 0 : soft(clamp(hit)) * THREE.MathUtils.lerp(LIGHT, HEAVY, big ** MUCH), fallen = felled && falls.at(Math.min(LYING_MS, felled.ms), own);
-      if (body && felled && falls.ends && fallen?.sinks) {
+      const rise = body && kneed && felled?.up !== undefined && falls.rises ? risenAt(falls.rises, felled.up) : null, left = rise ? THREE.MathUtils.lerp(rise.from.lies, rise.to.lies, rise.by) : (felled?.left ?? 0);
+      if (body && rise) {
+        bones.drop("body", (fallen!.into ?? 0) * left * figure.tall);
+        body.rises(rise.from, rise.to, rise.by, falls.ends ?? null);
+      } else if (body && felled && falls.ends && fallen?.sinks) {
         bones.drop("body", (fallen.into ?? 0) * felled.left * figure.tall);
         const { legs: sits, trunk: bent, head, hands } = fallen.sinks, k = felled.left;
         body.sinks(falls.ends, { legs: sits * k, trunk: bent * k, head: head * k, hands: hands * k }, far);
       } else if (body && far > 0) body.takes(far);
-      if (felled) fall(fallen!, felled.left);
+      if (felled) fall(fallen!, left, rise ? THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by) : 0, rise ? soft(clamp(felled.up! * 4)) : 0);
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
-      hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * felled.left : 0);
+      hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * left : 0, felled ? (fallen!.shuts ?? 0) * left : 0);
       return [0, up];
     },
   };
