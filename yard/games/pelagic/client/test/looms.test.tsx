@@ -42,6 +42,19 @@ function begins(hunt: string, level: MotionLevel): readonly Beat[] {
 }
 
 describe("a boss", () => {
+  // Regression (the mix, 2026-12-23): the splash of one that arrives and the deck's shuffle were heard in the dark before it, louder than its own shape going by.
+  it.each(BOSSES)("is come before in silence: %s", (hunt) => {
+    const st = hunted(hunt);
+    const obs = engine.observe(st);
+    const foe = obs.screen.view === "encounter" ? obs.screen.enemies[0]! : null;
+    const events = [{ e: "arrived", enemy: foe!.uid, def: foe!.enemy }, { e: "shuffled" }] as unknown as GameEvent[];
+    const block = { block: "encounterStart", detail: "", children: events } as unknown as Block<GameEvent>;
+    for (const event of events) {
+      const heard = cues.beats({ t: "event", event, within: [block] }, { view: engine.present(st), obs, before: null, level: "light" }).filter((b) => b.beat === "sound");
+      expect(heard).toEqual([{ beat: "sound", sound: "boss.hush", instead: true }]);
+    }
+  });
+
   it.each(BOSSES)("comes in out of the dark to its place, and is let go there without a jerk: %s", (hunt) => {
     const { s, a, how } = opened(hunt);
     let far = 0;

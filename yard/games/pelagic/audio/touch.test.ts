@@ -193,6 +193,7 @@ describe("a touch", () => {
     const { does } = handled();
     for (const zone of ["home", "down", "arms"]) expect(does("press", { ...card, zone }), zone).toBeNull();
     expect(does("press", { ...card, zone: "look" })).toBeNull();
+    expect(["drips:0", "drips:5", "drips:12"].map((id) => does("back", on(id)))).toEqual(["mana.0", "mana.5", "mana.9"]);
     expect(["shows:0", "lands:hand", "lands:pool", "lands:draw", "lands:spent"].map((id) => does("back", on(id)))).toEqual(["ui.put", "ui.put", "ui.put", "ui.back", "ui.back"]);
   });
 

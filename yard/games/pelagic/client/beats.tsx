@@ -18,6 +18,7 @@ import { FIG, ZONE } from "./shape.tsx";
 import { LONGER, goesOf, heardAs, heardOfHers, lesson } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
+import type { LoomSound } from "../audio/cues.ts";
 import type { Turn } from "./blow.ts";
 import { RUSH, closing, feltMs, heardComing, heardGoing, heardLanding, heardOnHer, rowOf, throughMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
@@ -186,6 +187,8 @@ const stays = (uid: number): Beat => ({ beat: "card", uid, from: ZONE.hand, to: 
 const meets = (level: MotionLevel | undefined, who: FigureId, how: Works, n: number): Beat => own(level, "meets", who, { to: doing(how, []), n }, level === "off" ? 1 : feltMs(n));
 /** One of hers draws back and sets out. */
 const sets = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, k: number): readonly Beat[] => [own(level, "lunge", who, { to: FIG.foe(foe) }, k), ...(level === "off" ? [] : [{ beat: "sound", ...heardGoing(n, RUSH * k) } as const])];
+/** All is quiet as a boss is about to come (looms.ts): who is there with it and what is shuffled meanwhile are not heard. */
+const QUIET: readonly Beat[] = [{ beat: "sound", sound: "boss.hush" satisfies LoomSound, instead: true }];
 const own = (level: MotionLevel | undefined, move: Move, who: FigureId, more: { readonly to?: string; readonly n?: number } = {}, k = 1): Beat => ({ beat: "own", move, who, ms: Math.round(MS[move][level === "off" ? "off" : "on"] * k), ...more });
 
 const whoOf = (u: UnitRef): FigureId => (u.unit === "player" ? FIG.hero : FIG.foe(u.uid as number));
@@ -609,8 +612,10 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const was = kids.slice(i + 1, i + 4).map(mechOf).find((x) => x?.ev === FALL_EV.arrives && x.about?.foe === e.enemy);
         const from = was == null ? undefined : ownOf(was).foe;
         const over = from !== undefined && "f" in from;
-        return [own(lv, "arrive", FIG.foe(e.enemy as number), { to: comes(e.def as string, over ? FIG.follower(from.f) : FIG.hero) }, boss !== null ? 0 : over ? 3.4 : 1)];
+        return [own(lv, "arrive", FIG.foe(e.enemy as number), { to: comes(e.def as string, over ? FIG.follower(from.f) : FIG.hero) }, boss !== null ? 0 : over ? 3.4 : 1), ...(boss !== null ? QUIET : [])];
       }
+      case "shuffled":
+        return boss !== null ? QUIET : [];
       case "defeated": {
         const who = FIG.foe(e.enemy as number);
         // The kin that stand as the hunter rises again go into him (types.ts `second`).

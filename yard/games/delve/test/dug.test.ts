@@ -10,7 +10,7 @@ import { cloneState, legalAction, newRun, observe, seed, step } from "../../../p
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
-import { digOf } from "../mechanics/course/dug.ts";
+import { digOf, dugHere } from "../mechanics/course/dug.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 
@@ -108,6 +108,20 @@ describe("the way through the run", () => {
     }
     expect(most).toBeGreaterThan(0);
     expect(dig.best).toBe(most);
+  });
+
+  it("holds, on the act's map, the stops she has made of that act, and what the night just spent was spent on", () => {
+    let nights = 0;
+    for (const [i, s] of run.entries()) {
+      if (s.screen.screen !== "board") continue;
+      const map = s.run.map!, here = dugHere(quick, s.run), taken = map.stops.filter((x) => map.taken.includes(x.id));
+      expect(here.map((x) => [x.act, x.row, x.kind])).toEqual(taken.map((x) => [map.act, x.row, x.kind]).sort((a, b) => (a[1] as number) - (b[1] as number)));
+      const last = here.at(-1), before = run[i - 1]!;
+      if (last?.kind !== "bunk" || before.screen.screen !== "board" || before.run.map!.at !== map.at) continue;
+      nights++;
+      expect(last.did).toBe(dig.stops.find((x) => x.act === last.act && x.row === last.row)!.did);
+    }
+    expect(nights).toBeGreaterThan(0);
   });
 
   it("ends a lost run in the fight she fell in, with who stood over her, and knows what waited below", () => {

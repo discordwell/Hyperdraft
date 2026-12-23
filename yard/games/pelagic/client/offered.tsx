@@ -96,8 +96,8 @@ export const comesMs = (pace: number): number => MS.comes * pace;
 export const goesMs = (pace: number): number => MS.goes * pace;
 export const apartMs = (pace: number): number => MS.apart * pace;
 
-/** A thing offered comes to its place (`shows`, the i-th), or lands where it went: heard as it touches (audio/touch.ts `LANDS`). */
-export const landed = (what: "shows" | "hand" | "draw" | "spent" | "pool", i = 0): void => sayTouch("back", { kind: "control", id: `${what === "shows" ? `shows:${i}` : `lands:${what}`}` });
+/** A thing offered comes to its place (`shows`, the i-th), a drop of mana falls into the cup (`drips`, the i-th), or a thing lands where it went: heard as it touches (audio/touch.ts `LANDS`). */
+export const landed = (what: "shows" | "drips" | "hand" | "draw" | "spent" | "pool", i = 0): void => sayTouch("back", { kind: "control", id: what === "shows" || what === "drips" ? `${what}:${i}` : `lands:${what}` });
 
 // ---- on their way ------------------------------------------------------------------------------------------------------
 

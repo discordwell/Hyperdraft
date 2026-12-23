@@ -30,6 +30,7 @@ import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
+import { useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
 import { Reward } from "./reward.tsx";
@@ -119,15 +120,17 @@ export function runLayout(box: DesignBox, body: Rect): { readonly map: Rect; rea
 /** The run page: the bar; the slope's map with the stops open now; and the key to its marks. */
 function Run(props: Dressed) {
   const o = pageObs(props.model);
-  if (o === null) return null;
   const layer = layerOf(props.model);
+  const open = stopsOpen(props.model.legal);
+  useHuntReady(o, layer.map?.stops.some((s) => s.kind === "last" && open[s.id] !== undefined) === true);
+  if (o === null) return null;
   const body = bodyOf(props.dress, props.box, o);
   const l = runLayout(props.box, { x: 0, y: 0, w: body.w, h: body.h });
   return (
     <>
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
       <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
-        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} />}
+        {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} />}
         {layer.map !== undefined && l.key !== null && (
           <div style={{ ...at(l.key), pointerEvents: "none", display: "flex", alignItems: "flex-start", justifyContent: "flex-end" }}>
             <MapKey map={layer.map} />

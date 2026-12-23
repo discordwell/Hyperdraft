@@ -154,6 +154,20 @@ describe("the beds", () => {
     expect(pelagicAudio(at, beds).bed("run", { act: 1, boss: false })).toBe("blue");
   });
 
+  test("the music of a hunt is over with the blow that ends it, and at once as Maren falls; where she has a turn again it begins again", () => {
+    const at = { at: () => ({ act: 1, boss: false }), held: (turn: number | null) => ({ drawer: null, list: false, fish: null, arms: 0, turn, orders: new Map(), home: "", undo: 0 }) } as unknown as Read<GameShape>;
+    const audio = pelagicAudio(at, {});
+    const did: (number | "again")[] = [];
+    audio.bedHand!({ sink: () => {}, end: (over) => did.push(over), again: () => did.push("again") });
+    const own = (move: string, ms: number): Beat => ({ beat: "own", move, who: "f", ms });
+    for (const b of [own("struck", 300), own("fell", 2000), own("lost", 2800)]) audio.beat!(b);
+    expect(did).toEqual([3600, 280]);
+    audio.model!(2 as never, null as never);
+    expect(did).toHaveLength(2);
+    audio.model!(null as never, 1 as never);
+    expect(did.at(-1)).toBe("again");
+  });
+
   test("a bed builds, as long and as loud as it says", () => {
     const to = testDir("pelagic-beds-");
     const b = BEDS.find((x) => x.id === "blue-fight")!;

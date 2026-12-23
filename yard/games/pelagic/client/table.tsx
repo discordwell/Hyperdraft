@@ -20,7 +20,7 @@ import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
 import { restOf } from "./board/stand.ts";
 import { isBoss, isHunter, statusLine, termShort, weightOf } from "./foes.ts";
-import type { FightLayout, Model } from "./shape.tsx";
+import type { FightLayout, Model, PgObs } from "./shape.tsx";
 import { ART, depthOf, mechOf, pageObs, placeOf } from "./shape.tsx";
 
 export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
@@ -262,6 +262,9 @@ export function backdropOf(o: Observation, foes: readonly EnemyView[]): string {
   const hunter = foes.find(isHunter) ?? null;
   return hunter !== null && isBoss(hunter) ? ART.backdrop(depthOf(o), figureOf("foe", hunter.enemy as string)) : placeOf(o);
 }
+
+/** The next hunt's water, as far as the slope says: the boss's own where the way to the one at its foot is open. */
+export const nextWater = (o: PgObs, toFoot: boolean): string => (toFoot ? ART.backdrop(depthOf(o), figureOf("foe", `hunter_${o.foot.replace("-", "_")}`)) : placeOf(o));
 
 /**
  * What the stage stands on a fight page (Views.stage): the water and its place; and everyone at their place at rest, by

@@ -98,7 +98,7 @@ describe("the order of what is heard", () => {
 });
 
 describe("a blow", () => {
-  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes"].includes(id)), "hit.0", "hit.heavy", "guard.dies", "stung", "works.snap", "works.slap", "end.blow"] as const satisfies readonly PelagicSound[];
+  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes"].includes(id)), "hit.0", "hit.heavy", "guard.dies", "stung", "works.snap", "works.slap", "works.hiss", "end.blow"] as const satisfies readonly PelagicSound[];
 
   // The shell starts a sound 25 ms after its cue at the latest, and the picture's contact is held for longer than that.
   test("begins with its contact", async () => {
@@ -114,7 +114,8 @@ describe("a blow", () => {
       expect(await asked(heardLanding([n])[0]!) - await asked(heardGoing(n, 330)), `hers, ${n}`).toBeGreaterThan(3);
       for (const how of WORKS) {
         const lands = heardOf(how, n, true);
-        const comes = heardOf(how, n, false);
+        // Food that is Vented is heard as it goes up: 3 of health for each.
+        const comes = how === "vents" ? { sound: n >= 9 ? "vent.big" : "vent.small" } : heardOf(how, n, false);
         // What tears the bed open has its contact in it.
         if (comes === null || how === "quake") continue;
         const hit = await strength(n >= 7 ? "hit.heavy" : "hit.0");
