@@ -4,10 +4,10 @@
  * the same list the pictures go by.
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
-import { bell, chain, creak, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
+import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { BLOW, BORN, CAST, SET, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, slowness, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, SET, SWALLOWED, THEIRS_BORN, cardIn, doingOf, lookOf, slowness, type Doing } from './doing';
 import { shining } from './Hearth';
 import type { Look } from './paint/blow';
 import { known, type Hearthstone } from './types';
@@ -35,6 +35,8 @@ function sings(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   for (const [k, amp] of [[1, 0.6], [1.003, 0.4], [2.32, 0.1]] as const) s.chain(s.osc('sine', f * k, at, dur), s.swell(at, dur * 0.45, dur * 0.1, dur * 0.43, amp * peak));
 }
 
+/** How long the gold is heard running before it closes, in ms. */
+const RUNS = 220;
 /** What each class strikes with; 0 is the contact. All of them fall on glass. */
 const BLOWS: Record<Exclude<Look, 'heals'>, (s: Synth) => void> = {
   Neutral: (s) => { // a plain blade
@@ -56,8 +58,8 @@ const BLOWS: Record<Exclude<Look, 'heals'>, (s: Synth) => void> = {
     pane(s, 0, 440, 0.9);
   },
   Hunter: (s) => { // an arrow, and its shaft that hums
-    thud(s, 0, 148, 0.09, 0.8);
-    wood(s, 0, s.vary(330, 0.05), 1, 0.08);
+    thud(s, 0, 136, 0.15);
+    wood(s, 0, s.vary(330, 0.05), 0.9, 0.1);
     pane(s, 0, 700, 0.8);
     const hums = s.ctx.createGain(), deep = s.ctx.createGain();
     deep.gain.value = 0.5;
@@ -141,8 +143,8 @@ const voices: Record<string, Voice> = {
     shatter(s, 0.03, 0.2, 5, 2400, 0.14);
   }, 2),
   stone: v(440, -7, (s) => { // it drops into its bed, and hisses
-    struck(s, { at: 0, f: s.vary(300, 0.04), ring: 0.08, peak: 1, modes: MODES.casting, dull: 1.4 });
-    thud(s, 0, 150, 0.07, 0.6);
+    struck(s, { at: 0, f: s.vary(300, 0.04), ring: 0.1, peak: 1, modes: MODES.casting, dull: 1.4 });
+    thud(s, 0, 138, 0.13, 0.9);
     glass(s, 0.004, s.vary(note('E5'), 0.01), 0.36, 0.6);
     s.burst({ at: 0.01, dur: 0.5, type: 'highpass', freq: 4200, to: 2600, q: 0.6, attack: 0.012, peak: 0.28 });
     embers(s, 0.01, 0.3, 8, 0.35);
@@ -182,10 +184,14 @@ const voices: Record<string, Voice> = {
     }
   }, 2),
   // ---- cards
-  play: v(200, -8, (s) => {
-    pane(s, 0, 600, 0.8);
-    slap(s, 0, 170, 0.6);
-    leads(s, 0.02, 2, 0.06, 0.5);
+  play: v(220, -13, (s) => { // out of the rack and away; `down`, `setLight` … are where it is set in
+    paper(s, 0, 0.14, 1100, 2600, 0.7);
+    glass(s, 0.02, s.vary(note('A5'), 0.02), 0.14, 0.4);
+  }),
+  down: v(260, -9, (s) => { // a pane laid into its lead
+    pane(s, 0, 560, 0.8);
+    thud(s, 0, 150, 0.12, 0.7);
+    leads(s, 0.016, 3, 0.09, 0.6);
   }),
   draw: v(230, -12, (s) => { // one pane slides off another
     s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: s.vary(2500, 0.07), to: 3700, q: 1.6, attack: 0.05, peak: 0.6 });
@@ -196,13 +202,13 @@ const voices: Record<string, Voice> = {
     glass(s, 0.05, s.vary(note('D5'), 0.01), 0.4, 0.6);
     glass(s, 0.05, note('A5'), 0.22, 0.2);
   }, 2),
-  setLight: v(200, -9, (s) => {
-    pane(s, 0, 680, 0.9);
-    thud(s, 0, 176, 0.06, 0.45);
+  setLight: v(260, -8, (s) => {
+    pane(s, 0, 680, 0.8);
+    thud(s, 0, 158, 0.12, 0.8);
     leads(s, 0.016, 3, 0.07, 0.8);
   }),
-  set: v(260, -6, (s) => {
-    thud(s, 0, 136, 0.13, 0.9);
+  set: v(320, -6, (s) => {
+    thud(s, 0, 126, 0.17);
     pane(s, 0, 440);
     leads(s, 0.014, 5, 0.17, 0.9);
   }),
@@ -283,9 +289,9 @@ const voices: Record<string, Voice> = {
     swish(s, 0, 0.22, 900, 3000, 0.5);
   }),
   ...blows,
-  graze: v(200, -9, (s) => {
-    pane(s, 0, 760, 0.8);
-    thud(s, 0, 180, 0.06, 0.4);
+  graze: v(260, -7, (s) => {
+    pane(s, 0, 700, 0.8);
+    thud(s, 0, 160, 0.12, 0.8);
     leads(s, 0.02, 2, 0.04, 0.6);
   }),
   hit: blows.Neutral,
@@ -318,6 +324,19 @@ const voices: Record<string, Voice> = {
       glass(s, i * 0.07 + 0.02, note(name) * 2, 0.22, 0.12);
     }
   }, 1),
+  grows: v(560, -11, (s) => { // gold runs up the leads, and closes at the top: 0.22
+    swish(s, 0, 0.2, 700, 3000, 0.22);
+    for (let i = 0; i < 5; i++) glass(s, 0.03 + i * 0.038, note((['D5', 'E5', 'A5', 'B5', 'D6'] as const)[i]), 0.12, 0.16 + i * 0.05);
+    pane(s, RUNS / 1000, s.vary(740, 0.04), 0.5);
+    glass(s, RUNS / 1000, note('D6'), 0.3, 0.45);
+  }, 2),
+  growsGreat: v(900, -6, (s) => s.hall(0.6, 1700, -14, () => { // the same, and the whole window hears it
+    swish(s, 0, 0.2, 420, 2600, 0.4);
+    for (let i = 0; i < 6; i++) glass(s, 0.01 + i * 0.036, note((['A4', 'D5', 'E5', 'A5', 'B5', 'D6'] as const)[i]), 0.16, 0.22 + i * 0.05);
+    thud(s, RUNS / 1000, 150, 0.1, 0.7);
+    pane(s, RUNS / 1000, s.vary(480, 0.04), 0.9);
+    for (const name of ['D5', 'A5', 'D6'] as const) glass(s, RUNS / 1000 + 0.004, note(name), 0.5, 0.4);
+  }), 2),
   ice: v(520, -9, (s) => {
     s.grains({ at: 0, span: 0.24, count: 26, dur: [0.002, 0.008], freq: [2200, 5200], q: 2, db: [-14, -3], accel: 0.7 });
     glass(s, 0.2, s.vary(note('E6'), 0.02), 0.26, 0.6);
@@ -455,6 +474,9 @@ export function cuesOf(d: Doing): Cue[] {
   }
   if (attack && !lands.size && d.targets.length && !d.rest) put('graze', (BLOW.back + BLOW.drive) * slow, 0, side(d, d.targets[0]));
   if (healed && !lands.size) put('heal', d.set ? SET * slow : 0);
+  // Gold runs round those that grow: it is heard running, and closes on the moment their numbers change.
+  let grows = 0;
+  for (const [id, { by: more, at: when }] of d.grown) if (grows < 3) put(more >= 5 ? 'growsGreat' : 'grows', when - RUNS, -3 * grows++, side(d, id));
 
   // Glass that is gone.
   let nth = 0;
@@ -470,7 +492,7 @@ export function cuesOf(d: Doing): Cue[] {
   for (const who of ['you', 'foe'] as const) {
     const was = before[who], now = board[who], left = was.hearth.filter((id) => !now.hearth.includes(id));
     if (now.armor > was.armor) put('block', d.kind === 'power' ? 90 : 0);
-    if (now.weapon && now.weapon !== was.weapon) put('arm', d.kind === 'power' || spell ? 100 : 0);
+    if (now.weapon && now.weapon !== was.weapon) put('arm', (d.kind === 'power' || spell ? 100 : 0) + ARMED - 150);
     if (left.some((id) => now.hand.includes(id)) || (left.length && who === 'foe' && now.hand_size > was.hand_size)) put('take', 0, 0, -0.2);
     else if (left.length && d.kind !== 'trap' && !d.threw && !left.some((id) => now.minions.includes(id))) put('melt');
     if (now.dim_next > was.dim_next || now.dim_now > was.dim_now) put('dim', 160);
@@ -494,20 +516,19 @@ function begins({ step, before, theirs }: Moment<Hearthstone>): Cue[] {
   return [];
 }
 
-const ROUND = 32;
 export default {
   voices,
   rooms: {
     /** An old church with a hearth in it: the fire near you, the wind at the window, far off a bell. */
     church: {
-      seconds: ROUND, level: -18, draw(s) {
-        s.air({ type: 'lowpass', freq: 240, q: 0.5, peak: 0.6, sways: { times: 3, by: 0.25 } });
+      seconds: 38, level: -18, draw(s) {
+        s.air({ type: 'lowpass', freq: 240, q: 0.5, peak: 0.24, sways: { times: 3, by: 0.25 } });
         s.from(-0.55, () => { // the hearth
-          s.air({ type: 'bandpass', freq: 300, q: 0.6, peak: 0.5, sways: { times: 11, by: 0.4 } });
+          s.air({ type: 'bandpass', freq: 300, q: 0.6, peak: 0.2, sways: { times: 11, by: 0.4 } });
           s.strew(54, (at) => embers(s, at, s.between(0.02, 0.3), 1 + Math.floor(s.rng() * 4), s.between(0.12, 0.5)));
           s.strew(3, (at) => { knock(s, at, 520, 0.4, 0.05); embers(s, at, 0.5, 9, 0.4); }); // a log settles
         });
-        s.from(0.35, () => s.air({ type: 'bandpass', freq: 620, q: 3.2, peak: 0.16, sways: { times: 2, by: 0.7, moves: 0.22 } })); // the wind
+        s.from(0.35, () => s.air({ type: 'bandpass', freq: 620, q: 3.2, peak: 0.064, sways: { times: 2, by: 0.7, moves: 0.22 } })); // the wind
         s.strew(5, (at, i) => s.from(i % 2 ? 0.5 : -0.3, () => sings(s, at, note((['D4', 'A3', 'E4', 'G3', 'A4'] as const)[i]), 4.2, 0.07))); // a pane that sings with it
         s.strew(2, (at) => s.from(s.between(0, 0.7), () => leads(s, at, 4, 0.3, 0.09)));
         s.strew(1, (at) => s.from(0.7, () => s.through([s.filter('lowpass', 900)], () => { for (let k = 0; k < 3; k++) bell(s, at + k * 2.1, note('D4'), 3, 0.09, 8); })));
@@ -515,26 +536,25 @@ export default {
     },
     /** Somebody is nearly down: the wind presses on the window, and something beats under it. */
     storm: {
-      seconds: ROUND, level: -18, draw(s) {
+      seconds: 43, level: -22, draw(s) {
         s.from(-0.3, () => s.air({ type: 'bandpass', freq: 480, q: 4, peak: 0.7, sways: { times: 5, by: 0.6, moves: 0.3 } }));
         s.from(0.4, () => s.air({ type: 'bandpass', freq: 860, q: 6, peak: 0.4, sways: { times: 3, by: 0.8, moves: 0.25 } }));
-        s.hum({ type: 'triangle', freq: 110, peak: 0.12, sways: { times: 8, by: 0.5 } });
-        s.hum({ type: 'sine', freq: 220, peak: 0.07, sways: { times: 16, by: 0.6 } });
-        for (let i = 0; i < 16; i++) thud(s, i * 2, 96, 0.3, i % 2 ? 0.14 : 0.24);
+        s.strew(3, (at, i) => drone(s, at, [110, 98, 82.4][i], 5, 0.12));
+        s.strew(4, (from, i) => { for (let k = 0, at = from; k < 2 + (i % 2); k++, at += s.between(0.9, 1.3)) thud(s, at, 92, 0.32, k ? 0.16 : 0.24); }); // it beats, and it waits
         s.strew(6, (at) => s.from(s.between(-0.7, 0.7), () => leads(s, at, 6, 0.4, 0.2)));
       },
     },
     /** Outside, before the match: the same fire through the door. */
     porch: {
-      seconds: ROUND, level: -20, draw(s) {
-        s.air({ type: 'lowpass', freq: 260, q: 0.5, peak: 0.5, sways: { times: 2, by: 0.3 } });
-        s.from(-0.4, () => { s.air({ type: 'bandpass', freq: 320, q: 0.6, peak: 0.4, sways: { times: 9, by: 0.4 } }); s.strew(38, (at) => embers(s, at, 0.2, 1 + Math.floor(s.rng() * 3), s.between(0.1, 0.4))); });
+      seconds: 37, level: -19, draw(s) {
+        s.air({ type: 'lowpass', freq: 260, q: 0.5, peak: 0.3, sways: { times: 2, by: 0.3 } });
+        s.from(-0.4, () => { s.air({ type: 'bandpass', freq: 320, q: 0.6, peak: 0.24, sways: { times: 9, by: 0.4 } }); s.strew(38, (at) => embers(s, at, 0.2, 1 + Math.floor(s.rng() * 3), s.between(0.1, 0.4))); });
         s.strew(4, (at, i) => sings(s, at, note((['D4', 'G4', 'A3', 'E4'] as const)[i]), 4.6, 0.09));
       },
     },
     /** The sun through the hole where they stood: bells, and sparrows that have got in. */
     dawn: {
-      seconds: ROUND, level: -19, draw(s) {
+      seconds: 38, level: -19, draw(s) {
         s.air({ type: 'lowpass', freq: 420, q: 0.5, peak: 0.35, sways: { times: 3, by: 0.3 } });
         s.strew(5, (at, i) => s.from(i % 2 ? -0.5 : 0.6, () => { for (let k = 0; k < 2 + (i % 3); k++) s.tone({ type: 'sine', freq: s.between(3000, 3700), to: s.between(2300, 4100), at: at + k * s.between(0.12, 0.2), dur: 0.09, attack: 0.02, peak: 0.07 }); }));
         s.strew(5, (at, i) => s.from(0.5, () => s.through([s.filter('lowpass', 1300)], () => bell(s, at, note((['D4', 'A4', 'E4', 'D4', 'G4'] as const)[i]), 3.4, 0.13, 5))));
@@ -544,9 +564,9 @@ export default {
     },
     /** The wind through your own window, and a fire that is nearly out. */
     cold: {
-      seconds: ROUND, level: -18, draw(s) {
-        s.from(-0.4, () => s.air({ type: 'bandpass', freq: 420, q: 3, peak: 0.8, sways: { times: 4, by: 0.6, moves: 0.3 } }));
-        s.air({ type: 'lowpass', freq: 220, q: 0.5, peak: 0.6, sways: { times: 2, by: 0.3 } });
+      seconds: 39, level: -18, draw(s) {
+        s.from(-0.4, () => s.air({ type: 'bandpass', freq: 420, q: 3, peak: 0.56, sways: { times: 4, by: 0.6, moves: 0.3 } }));
+        s.air({ type: 'lowpass', freq: 220, q: 0.5, peak: 0.42, sways: { times: 2, by: 0.3 } });
         s.strew(7, (at) => s.from(-0.5, () => glass(s, at, s.between(1500, 3200), 0.12, 0.1))); // what is left of it drops
         s.strew(3, (at, i) => sings(s, at, note((['D4', 'C4', 'A3'] as const)[i]), 5, 0.1));
         s.from(-0.6, () => s.strew(14, (at) => embers(s, at, 0.1, 2, 0.2)));
