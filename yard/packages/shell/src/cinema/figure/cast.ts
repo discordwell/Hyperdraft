@@ -283,7 +283,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   /** What brings each leg down onto the floor with the rest of him once he lies, where his fall says nothing of his knees: a turn about an axis of the figure. Found the first time he falls. */
   let laid: readonly { readonly axis: THREE.Vector3; readonly by: number }[] | null = null;
   function layLegs(): NonNullable<typeof laid> {
-    const lying = falls.at(LYING_MS, own);
+    const lying: Fallen = falls.at(LYING_MS, own);
     if (lying.shins !== undefined) return [];
     rest();
     fall(lying, 1);
