@@ -221,7 +221,8 @@ describe("the mechanic's own sounds", () => {
     // A sign is heard as what it is: winding up is no running (2026-12-23).
     const sign = (kind: SignKind) => soundOf(ev({ e: "mech", by: CAGE, ev: "sign", n: 1, about: { own: { foe: 1, kind, on: { thing: 1 } } } }));
     expect([sign("winds"), sign("slips")]).toEqual(["thing.winds", "thing.runs"]);
-    expect(soundOf(ev({ e: "hp", unit: FOE, delta: -4, after: 4, cause: "bleeding" }))).toBe("fright.land");
+    // A Fright is heard by its beat, which knows whose blow it is (client/test/beats.test.tsx).
+    expect(soundOf(ev({ e: "hp", unit: FOE, delta: -4, after: 4, cause: "bleeding" }))).toBeNull();
     expect(soundOf(ev({ e: "hp", unit: FOE, delta: 4, after: 8, cause: "heal" }))).toBeNull();
     expect(soundOf(ev({ e: "mech", by: CAGE, ev: "panicked", n: 2 }))).toBe("fright.panic");
     expect(soundOf(ev({ e: "defeated", enemy: 1, how: "killed", caged: true }))).toBe("cell.head");

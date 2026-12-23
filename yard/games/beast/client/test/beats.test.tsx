@@ -194,6 +194,8 @@ describe("beast's cue table on the cage", () => {
     // The Loud's pops are one cue, a moment after the blow, pass along the row at 40 to 80 ms a place, and take no
     // attacker's weight.
     const loud = pops.slice(1);
+    // Regression (a listener, 2026-12-23): one Surprise! was heard to land twice, on the blow and again on its noise.
+    expect(all(laid, "sound").filter((x) => x.b.sound === "fright.land").map((x) => x.c)).toEqual([pops[0]!.c]);
     expect(new Set(loud.map((x) => x.c))).toEqual(new Set([loud[0]!.c]));
     expect(loud[0]!.c.at).toBeGreaterThan(pops[0]!.c.at);
     for (const x of loud) expect(x.b.by).toBeNull();

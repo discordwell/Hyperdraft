@@ -578,7 +578,9 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount)) : popOf(l, at, null, heard[i], i === hardest ? blowForce(l.amount) : 0))), ...rolls];
   const force = blowForce(his ? head.amount : most);
   // He sounds his horn in its face, not as he sets out for it, the lower the bigger the scare (2026-12-23).
-  const honks: readonly Beat[] = [...lands("fright.land", force, isFright(cue.event)), ...(his ? [{ beat: "sound", sound: "beast.honk", rate: 1.12 - 0.27 * force } as const] : [])];
+  // The noise after his own blow is seen on each and not heard as a second one (2026-12-23), but where it is the harder.
+  const after = g.kind !== "blow" && !his && most <= PLAIN && block?.block === "play" && hisOf(block, groups, at) !== undefined;
+  const honks: readonly Beat[] = [...(after ? [] : lands("fright.land", force, isFright(cue.event))), ...(his ? [{ beat: "sound", sound: "beast.honk", rate: 1.12 - 0.27 * force } as const] : [])];
   return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops, ...honks];
 }
 
