@@ -77,7 +77,7 @@ export function heardIn(before: Board, after: Board, step: Step, beat: Beat | nu
 
   const hit = hurt > 0 || (!stopped && clash) || (falls && blow > 0);
   const heard: Cue[] = [];
-  if (struck > 0) heard.push({ voice: 'hurt', after: blow, gain: struck <= SMALL ? -5 : struck < GREAT ? -2 : 0 });
+  if (struck > 0) heard.push({ voice: 'hurt', after: blow, gain: struck <= SMALL ? -3 : struck < GREAT ? -1.5 : 0 });
   else if (hit) heard.push({ voice: hurt >= GREAT ? 'slam' : hurt > 0 && hurt <= SMALL ? 'graze' : 'hit', after: blow });
   else if (stopped) heard.push({ voice: 'blocked', after: blow });
   else if (healed) heard.push({ voice: 'heal' });

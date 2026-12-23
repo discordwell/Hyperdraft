@@ -120,6 +120,15 @@ describe.each(['mouse', 'touch'])('with a %s, an Ability', (by) => {
     await waitFor(() => expect(sent).toEqual(['ability|c0']));
   });
 
+  it('stays pointed out when its big button comes up under a mouse that lies on "End turn"', async () => {
+    await sit('fight');
+    const end = document.querySelector('.t-controls .t-end[data-move]')!;
+    press(box(), by);
+    await screen.findByText('Use Tandem Unit');
+    fireEvent.pointerLeave(end, { pointerType: 'mouse' });
+    expect(screen.queryByText('Use Tandem Unit')).toBeTruthy();
+  });
+
   it('that is aimed is pulled onto its target', async () => {
     const { theirs } = await sit('aims');
     pull(box(), theirs, WHERE.theirs, by);
