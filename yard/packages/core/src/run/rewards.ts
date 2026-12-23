@@ -37,7 +37,7 @@ import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { removable } from "./fence.ts";
-import { shopAhead, stopPay } from "./map.ts";
+import { playChoiceScenes, shopAhead, stopPay } from "./map.ts";
 import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
@@ -760,6 +760,7 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
     const choice = rollChoice(sim.game, sim.state.run, roll!);
     if (choice.options.length === 0) continue;
     if (choice.choice !== "card" && choice.choice !== "thing") showRelics(sim.game, sim.state.run, choice.options, roll!.choice === "opening");
+    if (roll!.choice === "opening") playChoiceScenes(sim);
     screen.queue = [choice];
   }
   if (screen.queue.length === 0) finishRewards(sim);

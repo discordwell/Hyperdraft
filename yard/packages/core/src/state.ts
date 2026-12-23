@@ -248,7 +248,7 @@ export type MapState = {
    */
   dealt?: Readonly<Record<StopId, CaseId>>;
   /**
-   * The scenes played as the run came to its row (content `MapRules.scenes`), by id, showing until the player's next
+   * The scenes played as the run came to its row or its first choice (content `MapRules.scenes`), by id, showing until the player's next
    * action (engine/step.ts): a save taken on them shows them again. Absent when none shows.
    */
   scenes?: readonly string[];

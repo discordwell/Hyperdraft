@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActDef, CaseDef, EventBlock, Game, GameState, LogEntry, MapRules } from "../../src/index.ts";
-import { caseId, hubOffers, initialRun, legalActions, makeMap, mapFaults, newRun, observe, seed, spacingOf, step } from "../../src/index.ts";
+import { caseId, deckCards, hubOffers, initialRun, legalActions, makeMap, mapFaults, newRun, observe, seed, spacingOf, step } from "../../src/index.ts";
 import { BY, STOP_RULES, act, boardBefore, stopsGame, travelTo, yardOf } from "./stops.ts";
 
 const game = stopsGame();
@@ -116,6 +116,27 @@ describe("a row scene that does a module's act", () => {
       expect(yardOf(s.run).scenes).toBe(1);
       expect(blocksSeen).toBe(1);
     }
+  });
+});
+
+// Only Skating, 2026-12-23: the scene that warns of the gods' gifts played after the page that sells them.
+describe("a scene of the run's own first choice (RowScene.at)", () => {
+  it("shows over the choice from the moment it opens until the player's next action, and never on its row", () => {
+    const played = stopsGame({ rules: { ...STOP_RULES, scenes: [{ id: "seller", act: 1, row: 1, at: "firstChoice", panels: [], does: { id: BY, payload: "scene" } }] } });
+    const game = { ...played, content: { ...played.content, firstChoice: { at: "firstFight" as const, cards: [...new Set(deckCards(newRun(played, { seed: seed(3), difficulty: "regular" }).run).map((c) => c.card))].slice(0, 2) } } } as typeof played;
+    let s = newRun(game, { seed: seed(3), difficulty: "regular" });
+    let over = 0;
+    for (let i = 0; i < 4000 && s.screen.screen !== "over" && s.run.day <= 3; i++) {
+      const choosing = s.screen.screen === "reward" && (s.screen.queue[0] as { readonly opening?: true } | undefined)?.opening === true;
+      expect(s.run.map?.scenes ?? [], `day ${s.run.day}, ${s.screen.screen}`).toEqual(choosing ? ["seller"] : []);
+      if (choosing) over++;
+      const legal = legalActions(game, s);
+      const r = step(game, s, (legal.find((l) => l.action.t !== "mech") ?? legal[0]!).action);
+      if (!r.ok) throw new Error("refused");
+      s = r.state;
+    }
+    expect(over).toBe(1);
+    expect(yardOf(s.run).scenes).toBe(1);
   });
 });
 

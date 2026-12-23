@@ -661,6 +661,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     // The cold open's reward: three cards, with the gods' offer beside them where the pack stands it there.
     push("reward", s);
     s = press(s, must(s, (k) => k.startsWith("takeCard:"), "card"));
+    // Velvet's scene plays over the stash, before anything of hers is taken (content/map.ts).
+    pushScenes(s);
+    s = pastScenes(s);
     const stash = obsOf(s);
     const wrapped = offerOf(stash)
       .map((h) => readHub(h.key as string))

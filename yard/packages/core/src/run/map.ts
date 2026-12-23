@@ -729,8 +729,17 @@ export function stopAt(map: Pick<MapState, "stops" | "at">): MapStop | null {
   return map.at === null ? null : (map.stops.find((s) => s.id === map.at) ?? null);
 }
 
-/** The act's scenes of a row (content `MapRules.scenes`), in the order listed. */
-export const rowScenes = (rules: MapRules, act: ActNo, row: number): RowScene[] => (rules.scenes ?? []).filter((x) => x.act === act && x.row === row);
+/** The act's scenes of a row (content `MapRules.scenes`), in the order listed; none that waits for the first choice. */
+export const rowScenes = (rules: MapRules, act: ActNo, row: number): RowScene[] => (rules.scenes ?? []).filter((x) => x.act === act && x.row === row && x.at === undefined);
+
+/** The run's own first choice opens (rewards.ts `nextChoice`): the scenes that play there (`RowScene.at`) show over it until the player's next action. */
+export function playChoiceScenes(sim: Sim): void {
+  const map = sim.state.run.map;
+  const plays = (mapRulesOf(sim.game)?.scenes ?? []).filter((x) => x.at === "firstChoice" && x.act === map?.act);
+  if (map === undefined || plays.length === 0) return;
+  map.scenes = plays.map((x) => x.id);
+  for (const x of plays) playSceneAct(sim, x);
+}
 
 /**
  * The scenes of the row a day comes to (its row is the day less one), whatever stop is then taken: each one's pictures
