@@ -26,6 +26,8 @@ import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
 import { Travel } from "./travel.ts";
 import { Under } from "./under.ts";
+import { Trip } from "./trip.ts";
+import type { Stands } from "./trip.ts";
 import { Unload } from "./unload.ts";
 import { Wide } from "./wide.ts";
 
@@ -37,33 +39,7 @@ import { Wide } from "./wide.ts";
 const OPEN = { nearest: 1.9, least: 1.16, ms: 760, car: 40 } as const;
 /** A carriage with nothing on it, by its art: the desk's train draws one lower (layout.tsx `BARE`). */
 const isBare = (art: string): boolean => art === ART.empty || art === ART.flat;
-/** How long the land takes to a new page's rail and scale, and to the train's new scale on the same rail: the shell's own times (stage/director.ts `beat`). */
-const MOVE_MS = 700;
-const SHUNT_MS = 320;
-
 const smooth = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
-
-/** A number that eases to a new value. */
-class Eased {
-  private from = Number.NaN;
-  private to = Number.NaN;
-  private at = 0;
-  private ms = MOVE_MS;
-  aim(v: number, clock: number, now: boolean, ms: number): void {
-    if (v === this.to) return;
-    this.from = Number.isNaN(this.to) || now ? v : this.value(clock);
-    this.to = v;
-    this.at = clock;
-    this.ms = ms;
-  }
-  /** There now. */
-  land(): void {
-    this.from = this.to;
-  }
-  value(clock: number): number {
-    return this.from + (this.to - this.from) * smooth((clock - this.at) / this.ms);
-  }
-}
 
 /**
  * Turns a layer on a figure's drawing from the px of its picture on the page to those of its painting: the running gear is
@@ -103,8 +79,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   let going: Going | null = null;
   let moving = false;
   let snapped = false;
-  const rail = new Eased();
-  const scale = new Eased();
+  const trip = new Trip();
+  /** Where her engine stood as the last frame was drawn. */
+  let engineAt: Stands | null = null;
   let heat = 0;
   let night = 0;
   let opening: { readonly at: number; readonly zoom: number; readonly ms: number } | null = null;
@@ -141,9 +118,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       view = v;
       running = s.scenery as unknown as Running;
       travel.load(running.flatcars + 1);
-      const ms = Math.abs(was.rail - running.rail) > 1 ? MOVE_MS : SHUNT_MS;
-      rail.aim(running.rail, travel.clock, now, ms);
-      scale.aim(running.engine / FULL_ENGINE, travel.clock, now, ms);
+      const engine = s.figures.find((f) => f.id === FIG.engine);
+      trip.aim({ rail: running.rail, scale: running.engine / FULL_ENGINE }, engineAt, engine === undefined ? null : { y: engine.feet.y, height: engine.height }, now);
       if (first) heat = running.heat;
       const aboard = running.page === "fight" ? aboardIn(running.aboard) : NOBODY;
       if (running.page !== "fight" || was.fight !== running.fight) {
@@ -222,8 +198,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // As the shell's figures are (director.ts `snap`): there now, and where the next scene puts it with no roll.
       snapped = true;
       late = [];
-      rail.land();
-      scale.land();
+      trip.land();
       opening = null;
       travel.stop();
       pass.ran(travel.clock);
@@ -246,12 +221,14 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         ride.step();
         heat += (running.heat - heat) * (1 - Math.exp(-f.dt / 260));
       } else heat = running.heat;
+      engineAt = f.where(FIG.engine);
+      const { rail, scale } = moving ? trip.value(engineAt) : { rail: running.rail, scale: running.engine / FULL_ENGINE };
       camera = null;
       if (opening !== null && moving) {
         const u = (travel.clock - opening.at) / opening.ms;
         if (u >= 1) opening = null;
         // About the engine's own wheels, held at the left of the picture, so the cars come in one by one behind it.
-        else camera = { x: view.left + 24, y: rail.value(travel.clock), zoom: 1 + (opening.zoom - 1) * (1 - smooth(u) ** 0.8) };
+        else camera = { x: view.left + 24, y: rail, zoom: 1 + (opening.zoom - 1) * (1 - smooth(u) ** 0.8) };
       }
       const all = scene.figures.map((s) => standing(s, f.where));
       going = {
@@ -263,8 +240,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         speed: moving ? travel.pace * CRUISE : 0,
         pace: moving ? travel.pace : 0,
         rush: moving ? travel.rush : 0,
-        scale: moving ? scale.value(travel.clock) : running.engine / FULL_ENGINE,
-        rail: moving ? rail.value(travel.clock) : running.rail,
+        scale,
+        rail,
         view,
         page: running.page,
         act: running.act as 1 | 2 | 3,
