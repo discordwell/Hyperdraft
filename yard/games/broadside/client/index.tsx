@@ -9,7 +9,7 @@ import { Menu } from "./menu.tsx";
 import { Game } from "./play.tsx";
 import { skins } from "./theme.ts";
 import { terms } from "../wiki/terms.ts";
-import { MENU } from "./window.ts";
+import { MENU, handAt } from "./window.ts";
 
 const { VITE_YARD_TITLE: title, VITE_YARD_HOOK: hook } = import.meta.env as { readonly VITE_YARD_TITLE?: string; readonly VITE_YARD_HOOK?: string | null };
 const glyphs: GlyphSet = {};
@@ -23,7 +23,7 @@ export default defineGame<Shape>({
   glyphs,
   // The page makes its own sound.
   audio: null,
-  hooks: null,
+  hooks: () => ({ hand: handAt }),
   forms: ["desk", "phone"],
   fillsWindow: true,
   bleeds: true,

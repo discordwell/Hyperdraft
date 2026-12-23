@@ -619,6 +619,8 @@ export function makeRoad(table, toy, words) {
       const lie = calm ? [] : table.scene.wrecks(); s = host ? host.run() : R.stands(s, table.state, true); meets(); draws = s.at === 0; fought = !calm && !s.end; keep(); enter(); if (!s.end && s.here.won?.steel) gathers(lie, s.here.won.steel); return true },
     /** Where he left off, when the page is opened again. */
     open: () => { if (on) enter() },
+    /** She is on her way, or what was taken is. */
+    get moves() { return !!sailing },
     get state() { return s }, set state(q) { s = q; on = true; keep(); enter() }, get on() { return on }, act, rules: R,
   }
 }

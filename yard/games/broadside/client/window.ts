@@ -30,8 +30,9 @@ export type Host = {
   stands(): void;
 };
 
+type At = readonly [x: number, y: number];
 /** What the shell asks of the page. `goesOn`: from the first page into the run; it is there once the first page is drawn. */
-export type Table = { readonly road: { back(): boolean } | null; hear(on: boolean): void; tune(is: Tuned): void; pressed(): void; /** a press beside the page that met no button: she may be heard from now on */ wakes(): void; /** the pointer has come onto a button beside the page */ pointed(): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
+export type Table = { readonly road: { back(): boolean } | null; hand(key: string): Promise<At | null>; hear(on: boolean): void; tune(is: Tuned): void; pressed(): void; /** a press beside the page that met no button: she may be heard from now on */ wakes(): void; /** the pointer has come onto a button beside the page */ pointed(): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
 /** steel: the address of the script that makes its sound beside it (play/grid/her/steel.worker.js). */
 export type PageWindow = Window & { host?: Host & { readonly steel: string }; table?: Table };
 
@@ -39,5 +40,17 @@ let page: PageWindow | null = null;
 export const setPage = (win: PageWindow | null): void => void (page = win);
 /** The page as it stands, for the drawer that opens over it; null before it has come. */
 export const pageNow = (): Table | null => (typeof page?.table?.hear === "function" ? page.table : null); // until its script has run, `table` is the place in the page that is called so (23 December: a press on the title in that moment broke)
+
+/**
+ * Where a hand presses next for `key`, in the pixels of the shell's page: its `HandHook` (packages/shell/src/game.ts). The
+ * page in the window knows the place in its own (play/grid/board/reach.js), and says it when all has come to rest.
+ */
+export async function handAt(key: string): Promise<{ readonly press: At } | null> {
+  for (let i = 0; i < 400 && typeof pageNow()?.hand !== "function"; i++) await new Promise((go) => setTimeout(go, 50));
+  const at = (await pageNow()?.hand(key)) ?? null;
+  const frame = page?.frameElement?.getBoundingClientRect();
+  if (at === null || page === null || frame === undefined) return null;
+  return { press: [frame.x + (at[0] * frame.width) / page.innerWidth, frame.y + (at[1] * frame.height) / page.innerHeight] };
+}
 
 export const MENU = "menu";

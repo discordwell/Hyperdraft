@@ -21,6 +21,7 @@ import { longer, raised, rowOf as laidOut } from './row.js'
 import { deck as strip, FORMS, lift, LIFTS, slot } from './lift.js'
 import { title } from './title.js'
 import { presses } from './press.js'
+import { reach } from './reach.js'
 import { foot, plate } from '../pieces/plate.js'
 import { bursts, FRAME, notches, ship as opened } from './frame.js'
 
@@ -823,6 +824,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick; sc.voice.paces(quick ? QUICK : 1) }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() }, /** Or no button was: that makes no sound of its own, but from now on she may be heard. */ wakes, /** Or it was only pointed at: a soft tick, once anything is heard at all. */ pointed: () => { if (woken) sc.voice.tick() } }
   if (options.host?.tuned) shell.tune(options.host.tuned())
   const api = { esc, account, balks: hit.balks, get review() { return match() ? review : null }, felled: killed, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, get begins() { return giving() }, costs: cost, get busy() { return busy }, get fell() { return fell() }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, under, whoAt, root, tag, fly, outline }
+  /** Where a hand goes next for an order, for whoever plays this page from outside (reach.js). */
+  api.hand = reach({ root, canvas, scene: sc, under, ways, ship, who: whoAt, takes: (x, y) => ((lifted || sendable(ship(sc.bodyUnder(x, y)?.id)) ? null : behind(x, y)) ?? ship(whoAt(x, y)))?.id, get held() { return lifted }, get guided() { return !!guide }, get road() { return road }, get asks() { return !panel.hidden },
+    get moves() { return fronts || sc.flying || !!lastly || !!closing || root.matches('.enters,.flies,.leads') || (road?.on && road.state.place !== 'fight' ? road.moves : busy || plays > 0 || !!gives || !sc.still || cardsOf.moves || (panel.hidden && !!rules.over(S))) } })
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   /** The first page (title.js), for a shell that writes the name and the buttons over it. Nobody orders anything there, and nothing of the table is seen. shows(): it is drawn. */
   api.front = async (state, shows) => {
