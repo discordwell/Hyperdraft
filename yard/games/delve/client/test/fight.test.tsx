@@ -31,6 +31,7 @@ import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
+import { pinnedOf } from "../skin.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
@@ -414,7 +415,7 @@ describe("a card's face", () => {
   // Names off a mark stays with what it multiplies or names.
   it("holds one kind of mark to a group with Names on, and keeps an op whole with Names off", () => {
     const kindsIn = (group: string) => new Set([...group.matchAll(/\{glyph:([^}]+)\}/g)].map((m) => m[1]));
-    const faceOfData = (d: NonNullable<ReturnType<typeof data>>, width: number, tier: number) => ({ uid: 0, title: "", text: faceLine(d, tier, width, t), kind: "skill" as const, rarity: "common" as const, art: null, glyph: null, cost: null, upgraded: false, pinned: String(tier) });
+    const faceOfData = (d: NonNullable<ReturnType<typeof data>>, width: number, tier: number) => ({ uid: 0, title: "", text: faceLine(d, tier, width, t), kind: "skill" as const, rarity: "common" as const, art: null, glyph: null, cost: null, upgraded: false, pinned: pinnedOf(tier, 150) });
     for (const def of Object.values(game.content.cards)) {
       const d = cardData(game, def.id);
       if (d === null) continue;

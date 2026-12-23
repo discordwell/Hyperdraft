@@ -27,6 +27,7 @@ import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, doesText, tierName, timesWord } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
+import { SIGNS, pinnedOf, tierPinned } from "./skin.tsx";
 import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
@@ -1957,8 +1958,34 @@ const HIT_PART = /^(\{glyph:hit\}\d+)( [a-z{}:]+)?$/;
  */
 export function faceFor(face: CardFace, names: boolean): CardFace {
   if (!names) return face;
-  const line = [...(face.pinned === undefined ? [] : [`tier ${face.pinned}`]), ...face.text.split(" ").filter((x) => x !== "")];
-  return { ...face, text: line.map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
+  const tier = face.pinned === undefined ? null : tierPinned(face.pinned);
+  const line = [...(tier === null ? [] : [`tier ${tier}`]), ...face.text.split(" ").filter((x) => x !== "")];
+  return { ...face, ...(tier === null ? {} : { pinned: pinnedOf(tier, 100) }), text: line.map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
+}
+
+/** How wide a part of a face's line stands, in ems of its size: a sign, a figure, an arrow, any other letter. */
+const SIGN_EM = 1.15;
+const emsOf = (part: string): number => [...part.replaceAll(/\{glyph:[^}]+\}/g, "\u25a0")].reduce((n, c) => n + (c === "\u25a0" ? SIGN_EM : /\d/.test(c) ? 0.556 : /[\u2190-\u21ff]/.test(c) ? 1 : 0.584), 0);
+/** The room the signs of the smallest card in a hand have under a whole picture, in px, and the least size the shell fits words at with it. */
+const SIGN_ROOM = { w: 84, h: 41, px: 11 } as const;
+
+/**
+ * How large a line's signs may stand (skin.tsx `SIGNS`), 2026-12-23: the largest at which the smallest card in a hand
+ * holds them under its whole picture. So a card of two signs is read across the table, and one of ten loses neither a
+ * number nor its picture to their size.
+ */
+export function signSize(line: string): (typeof SIGNS)[number] {
+  const parts = line.split(" ").map(emsOf);
+  const fits = (px: number): boolean => {
+    let lines = 1, x = 0;
+    for (const w of parts) {
+      if (w * px > SIGN_ROOM.w) return false;
+      if (x > 0 && (x + 0.278 + w) * px > SIGN_ROOM.w) (lines++, (x = 0));
+      x += (x > 0 ? 0.278 : 0) + w;
+    }
+    return lines * 1.22 * px <= SIGN_ROOM.h;
+  };
+  return SIGNS.find((n) => fits((SIGN_ROOM.px * n) / 100)) ?? 100;
 }
 
 /** A card's width as `faceLine` writes it, its blocks one group. */
@@ -2163,10 +2190,11 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
+  const line = honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, dealt === undefined ? rise + more : 0), data, own, honed);
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and its frame says it by its notches.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, dealt === undefined ? rise + more : 0), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: String(tier) }) },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: line, kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(tier, signSize(line)) }) },
     said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${data === null ? "" : ` ${tierSaid(tier)}`}` },
   };
 }

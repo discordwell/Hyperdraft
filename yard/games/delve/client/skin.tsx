@@ -187,8 +187,17 @@ export const voxel: Skin = {
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
-  card: { frame: "game", pinned: (what, h) => <Notches n={Number(what)} h={h} /> },
+  card: { frame: "game", pinned: (what, h) => <Notches n={tierPinned(what)} signs={what.split(" ")[1]} h={h} /> },
 };
+
+/** What a face has pinned on it (`CardFace.pinned`): the tier it fires at, for its notches, and how large its signs stand, in hundredths of its words' size (`SIGNS_CSS`). */
+export const pinnedOf = (tier: number, signs: number): string => `${tier} ${signs}`;
+export const tierPinned = (what: string | undefined): number => Number(what?.split(" ")[0] ?? NaN);
+
+/** How large a card's signs may stand, in hundredths of the size its words are fitted at, largest first (table.tsx `signSize`). */
+export const SIGNS = [150, 135, 120, 100] as const;
+/** 2026-12-23, off a film: a card's signs stand up to half as large again. In em, so the shell's fit measures them as drawn. */
+export const SIGNS_CSS = SIGNS.filter((n) => n > 100).map((n) => `.card:has([data-signs="${n}"]) .card-text > div { font-size: ${n / 100}em; }\n`).join("");
 
 /** The most notches drawn one by one; past them (a card honed all fight) a number stands in the metal. */
 const NOTCHES = 5;
@@ -198,13 +207,13 @@ const NOTCHES = 5;
  * a notch cut in it for each tier. It stands in the frame and the face's own margin, so it covers no word and no picture,
  * and in the metal of the tier itself, so a card fired higher than its own metal shows both. Wood has none.
  */
-function Notches(props: { readonly n: number; readonly h: number }) {
-  const { n } = props;
-  if (!(n > 0)) return null;
+function Notches(props: { readonly n: number; readonly signs: string | undefined; readonly h: number }) {
+  const { n, signs } = props;
+  if (!(n > 0)) return <span hidden data-signs={signs} />;
   const u = Math.max(0.8, Math.min(1.6, props.h / 157));
   const many = n > NOTCHES, w = many ? 17 : 10, tall = many ? 16 : n * 11 + 5;
   return (
-    <svg data-notches={n} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -4 * u, top: 32 * u, pointerEvents: "none", overflow: "visible" }}>
+    <svg data-notches={n} data-signs={signs} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -4 * u, top: 46 * u, pointerEvents: "none", overflow: "visible" }}>
       <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: cardFrame(n)["--card-frame" as keyof CSSProperties] as string, stroke: INK.text, strokeWidth: 1.5 }} />
       {many ? (
         <text x={w / 2} y={12.5} textAnchor="middle" className="display" style={{ fontSize: 13, fill: INK.text }}>{n}</text>

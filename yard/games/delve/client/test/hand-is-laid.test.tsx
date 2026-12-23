@@ -23,6 +23,7 @@ import { laidWords, rowFace } from "../course.tsx";
 import { nextFace } from "../peek.tsx";
 import type { CourseView } from "../../mechanics/course/words.ts";
 import type { DelveObs } from "../shape.tsx";
+import { tierPinned } from "../skin.tsx";
 import { faceOf, fireMarks, liftWords, withoutWidth } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { upgradesOf } from "../wiki.tsx";
@@ -60,7 +61,7 @@ function both(s: GameState, k: KindKey): { /** Their signs, and the tier their f
   const hand = faceOf(c, c.uid, inner);
   const o = { inner, row, turn: turnOf(game, s, row) } as unknown as DelveObs;
   const laid = rowFace(o, c.uid)!;
-  return { hand: withoutWidth(hand.face.text), laid: laid.face.text, tiers: [Number(hand.face.pinned), Number(laid.face.pinned)], handWords: hand.said.line, laidWords: laid.said.line, fires: fireMarks(o.turn!.fires).get(c.uid)?.times ?? 0, tip: laidWords(o, c.uid, laid.said).line };
+  return { hand: withoutWidth(hand.face.text), laid: laid.face.text, tiers: [tierPinned(hand.face.pinned), tierPinned(laid.face.pinned)], handWords: hand.said.line, laidWords: laid.said.line, fires: fireMarks(o.turn!.fires).get(c.uid)?.times ?? 0, tip: laidWords(o, c.uid, laid.said).line };
 }
 
 /** The keepsakes that fire a card at a higher tier wherever it is laid, with what each gives an edge, a Pick and any other card here. */
@@ -115,7 +116,7 @@ describe("a card in the hand says what it says laid on an empty course", () => {
       const next = upgradesOf(faceOf(c, c.uid, o).face, { obs: { inner: o }, shown: null } as never)![0];
       if (up === null) continue;
       const then = both(fight([[k, up.tier]], relics), k);
-      expect([Number(up.face.pinned), withoutWidth(up.face.text)], k).toEqual([then.tiers[0], then.hand]);
+      expect([tierPinned(up.face.pinned), withoutWidth(up.face.text)], k).toEqual([then.tiers[0], then.hand]);
       expect(then.tiers[0], k).toBe(up.tier + 1);
       expect(next?.text, k).toBe(up.face.text);
     }

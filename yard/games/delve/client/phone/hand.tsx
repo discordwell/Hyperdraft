@@ -36,10 +36,10 @@ export type HandItem = { readonly uid: number; readonly tier: number; readonly w
 /** The ghost a tab's drag carries: a small card, standing over the finger so the finger hides none of it. */
 export const TAB_GHOST = { w: 88, h: 123 } as const;
 
-/** A card's main sign: the first on its face with a number, else its first; its width is the pips'. Null for a face with none. */
+/** A card's main sign: the first on its face with a number, else its first but for the one that says it stands; its width is the pips'. Null for a face with none. */
 export function mainSign(line: string): { readonly glyph: string; readonly n: string } | null {
   const all = [...line.matchAll(/\{glyph:([\w-]+)\}([+×\d]*)/g)].map((m) => ({ glyph: m[1]!, n: m[2]! })).filter((x) => x.glyph !== "width");
-  return all.find((x) => /\d/.test(x.n)) ?? all[0] ?? null;
+  return all.find((x) => /\d/.test(x.n)) ?? all.find((x) => x.glyph !== "stands") ?? all[0] ?? null;
 }
 
 /** A hand card's tab: a tap picks it up, a drag lays it; its ghost is a small card over the finger. */

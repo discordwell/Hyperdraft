@@ -23,7 +23,7 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
-import { skins } from "./skin.tsx";
+import { skins, SIGNS_CSS } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
@@ -115,20 +115,14 @@ export const words: GameWords = {
   },
 };
 
-/**
- * 2026-12-23, off a film: a card's signs are half as large again as its fitted words' size, which the fit measures as
- * drawn (in em); with Names on, whose words are longer, they stay as they were. And the notes a mouse opens are 17 px.
- */
-const SIGNS_CSS = `
-.card-text > div:not(:has([data-label-of])) { font-size: 1.5em; line-height: 1.15; }
-@media (hover: hover) { .tip { --fs-sm: 17px; } }
-`;
+/** The notes a mouse opens are 17 px (2026-12-23, off a film). */
+const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
 
 // The turns' dress stands with the document, over whichever two pages turn.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + SIGNS_CSS;
+  dress.textContent = TURN_CSS + SIGNS_CSS + NOTES_CSS;
   document.head.append(dress);
 }
 
