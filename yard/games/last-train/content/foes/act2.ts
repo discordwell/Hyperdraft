@@ -22,12 +22,12 @@ export const ACT2_FOES = {
   // ---- the plain fights ----
   // grown: 54; 11, 12. small: 39; 8, 7
   committee_man: {
-    name: "Committee Man", role: "regular", hp: 72, data: { at: "alongside" },
+    name: "Committee Man", role: "regular", hp: 78, data: { at: "alongside" },
     cycle: [move("Move to Strike", "club", [onCar(9, "car:front")], 1), move("Point of Udder", "club", [hit(10)], 1)],
   },
   // It hits as its committee man goes for the front carriage, and goes for the third as he hits. grown: 54; 12, 11
   chair: {
-    name: "The Chair", role: "regular", hp: 72, data: { at: "alongside" },
+    name: "The Chair", role: "regular", hp: 78, data: { at: "alongside" },
     cycle: [move("Call to Order", "club", [hit(10)], 1), move("Strike the Third", "club", [onCar(10, "car:third")], 1)],
   },
   // Its hits are a quarter lighter than its neighbours', since each hit on its Fence costs her 2 besides. grown: 86; 15 with a
@@ -43,37 +43,37 @@ export const ACT2_FOES = {
   },
   // grown: 78; 13, 14. small: 59; 9, 9
   repo_man: {
-    name: "Repossessor", role: "regular", hp: 90, data: { at: "aboard" },
+    name: "Repossessor", role: "regular", hp: 98, data: { at: "aboard" },
     first: move("Serve Papers", null, [word("board:third")], 1),
-    cycle: [move("Tag the Carriage", "hook", [onCar(12, "car:mine")], 1), move("Collect", "fist", [hit(11)], 1)],
+    cycle: [move("Tag the Carriage", "hook", [onCar(15, "car:mine")], 1), move("Collect", "fist", [hit(14)], 1)],
   },
   // He climbs onto nothing: he walks beside the line with his bag out. He acts before the Repossessor (his room), so her
   // Block meets the bag first. grown: 50; 10, 11
   bailiff: {
-    name: "Bailiff", role: "regular", hp: 60, data: { at: "alongside" },
-    cycle: [move("Pass the Bag", "reach", [hit(10), word("rob", 8)], 1), move("Strong Arm", "fist", [hit(12)], 1)],
+    name: "Bailiff", role: "regular", hp: 68, data: { at: "alongside" },
+    cycle: [move("Pass the Bag", "reach", [hit(11), word("rob", 8)], 1), move("Strong Arm", "fist", [hit(14)], 1)],
   },
   // It sets a carriage alight, the one that hit hardest or the front one, and hits. Two of them make both on turn 1.
   slag_ladle: {
-    name: "Slag Ladle", role: "regular", hp: 66, data: { at: "ahead" }, apart: 2,
+    name: "Slag Ladle", role: "regular", hp: 74, data: { at: "ahead" }, apart: 2,
     cycle: [move("Pour on the Best", "flame", [word("light:hardest"), hit(7)]), move("Splash", "flame", [hit(14)], 1), move("Pour on the Front", "flame", [word("light:front"), hit(9)])],
   },
   // grown: 78; 7, 16, 12
   tuba: {
-    name: "The Tuba", role: "regular", hp: 104, data: { at: "aboard" },
+    name: "The Tuba", role: "regular", hp: 116, data: { at: "aboard" },
     first: move("Take the Back Seat", "club", [word("board:rear"), hit(7)]),
     cycle: [move("Low Note", "club", [hit(15)], 1), move("Blow the Doors Off", "club", [onCar(12, "car:mine")], 1)],
   },
   // Every hit of both grows by what it plays, by more than either gains of its own, and it is the soft one: so it is
   // the one to fell first, while the train's hits are the Tuba's. grown: 46; 7 and 2 Strength
   drum: {
-    name: "The Drum", role: "regular", hp: 45, data: { at: "aboard" },
+    name: "The Drum", role: "regular", hp: 50, data: { at: "aboard" },
     first: move("Take the Front Seat", null, [word("board:front")]),
     cycle: [move("Drum Up Trouble", null, [everyFoe(3), block(5)]), move("Beat It", "club", [hit(8)])],
   },
   // grown: 122; 11, 17, 11
   cold_front: {
-    name: "The Cold Front", role: "regular", hp: 132, data: { at: "alongside" },
+    name: "The Cold Front", role: "regular", hp: 140, data: { at: "alongside" },
     cycle: [move("Cold Snap", "reach", [word("halve"), word("freeze:newest"), hit(11)], 1), move("Whiteout", "reach", [hit(16)], 2), move("Pack It Hard", "club", [block(8), hit(11)], 1)],
   },
   // ---- the hard fights ----
