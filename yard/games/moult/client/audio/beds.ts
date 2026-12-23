@@ -66,6 +66,7 @@ function unpack(p: number): Now {
 }
 
 const figureOf = (enemy: string): number => FIGURES.findIndex(([id]) => enemy.startsWith(id)) + 1;
+const roleOf = (enemy: string): string | undefined => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[enemy]?.role;
 /** Who waits at the end of the act's road, by the name on the map. */
 function ahead(obs: ObsOf<Shape>): number {
   const name = obs.run.map?.stops.at(-1)?.name;
