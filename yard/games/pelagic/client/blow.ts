@@ -75,7 +75,7 @@ export function heardLanding(row: readonly Heft[]): readonly (readonly SoundAsk[
   let loudest = -Infinity;
   return row.map(({ n, w, felt }, i) => {
     if (n <= 0) return [{ sound: "guard.holds" satisfies One }];
-    const by = w <= 0.35 ? "light" : w <= 0.75 ? "mid" : "heavy";
+    const by = w <= 0.42 ? "light" : w <= 0.75 ? "mid" : "heavy";
     const up = row.length === 1 ? 0 : -2.5 + 3 * (i / (row.length - 1));
     const gain = row.length > 1 && i === row.length - 1 ? Math.min(9, Math.max(up, loudest + 1.5 - LANDS_AT[by])) : up;
     loudest = Math.max(loudest, LANDS_AT[by] + gain);
