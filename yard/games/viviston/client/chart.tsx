@@ -39,6 +39,7 @@ import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { flickers, floats } from "./rocks.ts";
 import { Said } from "./steps/said.tsx";
+import { body } from "./ship.ts";
 import type { Moored } from "./ships.ts";
 import { HULL, moor } from "./ships.ts";
 import { sound } from "./sound/mouth.ts";
@@ -157,7 +158,7 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
   const name = stop.group === null ? called : `${called}: ${stop.foes.map((f) => nameOf(f.id)).join(", ")}`;
   const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
-      {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} /></span></i>; })}</span>}
+      {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}
       <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />
     </>
   );
@@ -322,7 +323,7 @@ export function ChartPage(props: Props) {
   // Beside the name of the act stands what was left behind, and nothing else is said there (asked for so, 2026-12-23).
   const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
-    <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
+    <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
       <style>{SPINE_CSS}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>

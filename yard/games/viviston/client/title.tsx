@@ -10,6 +10,7 @@ import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { body as made } from "./ship.ts";
 import { startBody } from "./start.ts";
 import type { Shape } from "./engine.ts";
 import { USUAL, engine, nameOf } from "./engine.ts";
@@ -17,6 +18,7 @@ import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { First } from "./first/first.tsx";
 import { Greets } from "./greets.tsx";
+import type { Stand } from "./her-layer.tsx";
 import { Her, within } from "./her-layer.tsx";
 import { lastLook } from "./last.ts";
 import { Mark } from "./marks.tsx";
@@ -36,6 +38,9 @@ function Name() {
     </h1>
   );
 }
+
+/** She herself in the middle of the page and `y` high, whatever room she asks for round her (asked for so, 2026-12-23). */
+const sitting = (view: Stand, y: number): Stand => (made.sits === undefined ? view : { x: view.x - made.sits.x * view.w, y: y - made.sits.y * view.w, w: view.w, band: [view.band![0], 2 * y - view.band![0]] });
 
 export function Title({ box, model, send }: Props) {
   const store = useStore();
@@ -61,7 +66,7 @@ export function Title({ box, model, send }: Props) {
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
-  const view = phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : within(box, 182, h - 144);
+  const view = phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
   const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
