@@ -80,8 +80,10 @@ class Mind:
         return ("pick", max(range(len(f.ask.options)), key=value))
 
     def _blocks(self, f: Floor, clock: Optional[Callable[[], bool]]) -> list[Move]:
-        """The sensible blocks, and every change of one of them, played out on a copy; the best of them played on."""
+        """The sensible blocks. A level that plays on also tries every change of one of them on a copy, and plays the best on."""
         base = S.best_blocks(f)
+        if not self.level.tries:
+            return self._blocked(f, base)
         tried = [base, {}]
         mine = [b.id for b in f.seats[self.seat].floor]
         for a in f.sent:
@@ -100,12 +102,15 @@ class Mind:
 
         tried = list({tuple(sorted(blocks.items())): blocks for blocks in tried}.values())
         seen = sorted(((S.ended(after(world.copy(), blocks), self.seat, self.judge), i) for i, blocks in enumerate(tried)), reverse=True)
-        if self.level.tries and len(tried) > 1:
+        if len(tried) > 1:
             seen = seen[:self.level.lines]
             order = self._played([v for v, _ in seen], lambda g, i: after(g, tried[seen[i][1]]), f, clock)
             seen = [seen[i] for i in order]
-        best = tried[seen[0][1]]
-        return [("block", b, a) for a, b in best.items() if a not in f.blocks] + [("done",)]
+        return self._blocked(f, tried[seen[0][1]])
+
+    @staticmethod
+    def _blocked(f: Floor, blocks: dict[str, str]) -> list[Move]:
+        return [("block", b, a) for a, b in blocks.items() if a not in f.blocks] + [("done",)]
 
     def ranked(self, f: Floor, clock: Optional[Callable[[], bool]] = None) -> list[S.Line]:
         """The lines worth playing for the rest of this turn, best first: by where they end, and at the levels that play
