@@ -9,7 +9,7 @@ import { skin } from '../painted/page.ts';
 import { dims, drifts } from '../ship/dead.ts';
 import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
 import { besideOf, type Bays, frontOf, type Room, seatAt, standsIn } from './bays.ts';
-import { footAt, RESTS } from './stand.ts';
+import { footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { looseOf } from './parts.ts';
@@ -234,7 +234,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const hauls = (bays: Bays): Promise<Cargo> => (cargo ??= cargoOn(host, glow, {
     has: (id) => shows.has(Number(id.slice(4))),
     place: (id) => { const p = seen() ? boxesIn(bays, stowed(true)).get(Number(id.slice(4))) : undefined; return p === undefined ? null : { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck }; },
-    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + RESTS.back.x * F.w) * k, y: oy + (p.y + RESTS.back.y * F.w) * k }, palm: RESTS.palm * F.w * k }; },
+    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = restOf('back', i, among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
     look: (id) => { const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
   }).then((it) => { sheets.push(...it.sheets); return it; }));
   return {
