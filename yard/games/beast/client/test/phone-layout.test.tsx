@@ -26,7 +26,7 @@ import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, LINE, MARK_W, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, LINE, MARK_W, READ_FACE_MOST, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand } from "../phone/fight.tsx";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
@@ -336,14 +336,24 @@ describe("the fight on a phone", () => {
     for (const beat of FIGHT_LINES.values()) expect(captionHolds(wide.phone.caption, beat.map((x) => (x.by === null ? x.text : `${x.by}: ${x.text}`)).join(" "))).toBe(CAPTION_PX);
   });
 
-  it("holds every card's whole words, made better or not, in the read band and the sheet, at 12 px at the least", () => {
+  it("holds every card's whole words, made better or not, in the read band at 12 px at the least, and on the sheet's cards at 13", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
       const box = { x: 0, y: 0, w: s.w, h: s.h };
       for (const f of FACES) {
         for (const free of [false, true]) expect(bandHolds(phoneReadBand(l.phone.band, free).words, f.name, f.text), `${at(s)}: the band${free ? " with PLAY" : ""}, ${f.name}: ${f.text}`).not.toBeNull();
-        for (const act of [false, true]) expect(sheetHolds(phoneCardSheet(box, act).words, f.name, f.text), `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).not.toBeNull();
       }
+      // On the sheet both cards say their words themselves (2026-12-23), large: their name, the mark over a picture at its lowest, and the words.
+      for (const act of [false, true])
+        for (const top of [0, BAR_H]) {
+          const { face, peek } = phoneCardSheet({ x: 0, y: top, w: s.w, h: s.h - top }, act);
+          expect([peek!.w, peek!.h, peek!.y], `${at(s)}: the card made better, as large`).toEqual([face.w, face.h, face.y]);
+          expect(face.w, at(s)).toBeGreaterThanOrEqual(READ_FACE_MOST.w);
+          for (const f of FACES) {
+            const [name, text] = [wrap(f.name, 14, face.w - 16, "display"), wrap(f.text, RULES_LEAST + 1, face.w - 16)];
+            expect(name.fits && text.fits && name.lines * 17 + 30 + text.lines * lineH(RULES_LEAST + 1) + 20 <= face.h, `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).toBe(true);
+          }
+        }
       const sheet = phoneCardSheet(box, true);
       keep({ size: s, parts: sheetParts(sheet, 0) }, "a card's sheet");
       // Under TAKE and BUY stands what the card does to the bag (bag.tsx), on one line: seen over the button's edges at 132 (2026-12-22).

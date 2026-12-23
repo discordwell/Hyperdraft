@@ -1,25 +1,23 @@
 // The parts the phone's pages share (the YARD kit, beast stage 2, 2026-12-19): the run bar a finger's height, a card's
-// sheet (its face, its words, the card made better beside it), the list a tap on a figure's column opens, and the phone's
+// sheet (the card and the card made better beside it), the list a tap on a figure's column opens, and the phone's
 // own rules of the page's CSS. Every press here is a finger's size (rect.tsx `TAP`); no words under 11 px, and a card's
 // rules at 12 or more.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { Card } from "../pictured.tsx";
-import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CardPage } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { useSaid } from "./words.tsx";
 import { raisedOf } from "../raised.tsx";
 import { faceOf } from "../table.tsx";
-import { SHEET_RULES_PX, SHEET_TITLE_PX, phoneCardSheet, sheetHolds } from "./fight.tsx";
+import { SHEET_BETWEEN, phoneCardSheet } from "./fight.tsx";
 import { groundPress } from "./press.ts";
-import { TAP, TEXT_LEAST } from "./rect.tsx";
+import { TAP } from "./rect.tsx";
 
 /** An element's place as an absolute box. */
 export const box = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
@@ -101,24 +99,19 @@ export function wordsIn(host: Element | null, r: Rect, skip: Element | null): Li
 export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as const;
 
 /**
- * A card read whole on a phone (`phoneCardSheet`): its face at the left, its words beside it at 13 px (12 where 13 does
- * not hold them), the card made better beside them where it has one, the close mark at the top right where a right thumb
- * reaches, the way to its wiki page under it, and the page's action on it (`act`: TAKE, BUY, MAKE BETTER) under its words. A tap on the made-better face puts
- * its words beside the face; a tap on the face puts back the card's own; a tap on the sheet's ground or the close mark
- * shuts it. Its words and both faces mark the game's keywords, a tap on one opens what it means (rule 1). Regression
- * (the beast-phone verifier, r1): the sheet drew its words plain and its face without its keywords' words, so no
- * keyword's meaning (Frighten, Loud, bar, door...) could be read on a phone at all.
+ * A card read whole on a phone (`phoneCardSheet`): the card, and beside it the card made better where it has one, what is
+ * new on it marked; the close mark at the top right where a right thumb reaches, the way to its wiki page under it, and
+ * the page's action on it (`act`: TAKE, BUY, MAKE BETTER). A tap on the sheet's ground or the close mark shuts it. Both
+ * cards mark the game's keywords, and a tap on one opens what it means (rule 1). Regression (the beast-phone verifier,
+ * r1): the sheet drew its face without its keywords' words, so no keyword's meaning (Frighten, Loud, bar, door...) could
+ * be read on a phone at all.
  */
 export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; readonly close: () => void; readonly act?: ReactNode; readonly zIndex?: number | string }) {
-  const [up, setUp] = useState(false);
   const ground = useRef(groundPress()).current;
   const closeTip = useTip(SHEET_CLOSE);
-  const s = phoneCardSheet(props.room, props.act !== undefined);
   const face = faceOf(props.card, props.uid, props.o);
   const raised = raisedOf(props.card, props.uid, props.o);
-  const peekTip = useSaid(raised === null ? { title: "", line: "" } : { title: raised.said.title, line: "Click it to read it made better. Click the card to read it as it is." });
-  const shown = up && raised !== null ? { title: raised.said.title, text: raised.face.text, was: raised.face.was?.text } : { title: face.title, text: face.text };
-  const px = sheetHolds(s.words, shown.title, shown.text) ?? SHEET_RULES_PX - 1;
+  const s = phoneCardSheet(props.room, props.act !== undefined, raised !== null);
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -137,25 +130,18 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
       onContextMenu={(e) => e.preventDefault()}
       style={{ ...box(s.box), zIndex: props.zIndex ?? "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)", touchAction: "manipulation" }}
     >
-      <div data-sheet-face="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
+      <div data-sheet-face="" style={rel(s.face)}>
         <Card face={face} w={s.face.w} h={s.face.h} zone="sheet" tips />
       </div>
-      <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto" }}>
-        <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
-          {shown.title}
-        </div>
-        <div style={{ fontSize: TEXT_LEAST, opacity: 0.8, margin: "2px 0 4px" }}>{up ? "Made better" : "As it is now"}</div>
-        <div data-sheet-line="" style={{ fontSize: Math.max(12, px), lineHeight: 1.32 }}>
-          <RulesText text={shown.text} size={Math.max(12, px)} tips was={shown.was} />
-        </div>
-      </div>
-      {raised !== null && (
-        <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
-          <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" tips />
-          <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -12, width: 24, height: 24, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
-            <Glyph name="raised" size={16} />
+      {raised !== null && s.peek !== null && (
+        <>
+          <span aria-hidden="true" style={{ ...rel({ x: s.face.x + s.face.w, y: s.face.y, w: SHEET_BETWEEN, h: s.face.h }), display: "grid", placeItems: "center", pointerEvents: "none" }}>
+            <Glyph name="raised" size={SHEET_BETWEEN - 10} style={{ transform: "rotate(90deg)" }} />
           </span>
-        </div>
+          <div data-region="peek" data-peek-of={String(props.uid)} style={rel(s.peek)}>
+            <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" tips />
+          </div>
+        </>
       )}
       {s.act !== null && props.act !== undefined && (
         <div data-sheet-act="" style={{ ...rel(s.act), display: "flex", alignItems: "stretch" }}>
