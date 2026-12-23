@@ -3,9 +3,9 @@
 // only its model knows them. (The X5 check, 2026-12-08: one size for every ghost drew a bench card two slots wide at a
 // hand card's size.)
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
-import type { CardFace } from "../game.ts";
+import type { CardFace, Rect } from "../game.ts";
 import { Card } from "./card/Card.tsx";
 import type { DragState, DragStore } from "./drag.ts";
 import { BACK_MS, drags, refit } from "./drag.ts";
@@ -18,6 +18,10 @@ import { BACK_MS, drags, refit } from "./drag.ts";
 export const ghostTop = (s: Pick<DragState, "y" | "grab">): number => Math.max(GHOST_TOP, s.y - s.grab.y);
 /** Room over the ghost for the corner its tilt lifts. */
 const GHOST_TOP = 6;
+
+/** The way home of a card nothing took, from the middle of where it was let go to the middle of its place, at its place's size (theme/css.ts `yard-home`). */
+const homeward = (from: Rect, to: Rect): CSSProperties =>
+  ({ "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w }) as CSSProperties;
 
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
@@ -41,12 +45,12 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   return (
     <>
       {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
           {draw(face, s.w, s.h)}
         </div>
       )}
-      {back !== null && backFace !== null && (
-        <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", opacity: 0, transition: `opacity ${BACK_MS}ms` }}>
+      {back !== null && back.home !== null && backFace !== null && (
+        <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", animation: `yard-home ${BACK_MS}ms cubic-bezier(.3, .1, .2, 1) both`, ...homeward(back, back.home) }}>
           {draw(backFace, back.w, back.h)}
         </div>
       )}
