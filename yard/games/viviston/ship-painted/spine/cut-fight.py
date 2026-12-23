@@ -17,7 +17,7 @@ over = (X - Q[0]) * ax[0] + (Y - Q[1]) * ax[1]; side = (X - Q[0]) * ax[1] - (Y -
 upper = [(500, 0), (520, 0), (566, 26), (597, 55), (640, 120), (690, 205), (740, 285), (757, 320), (712, 348), (670, 306), (585, 246), (525, 186), (485, 146), (425, 62), (388, 0)]; mu = carve(f2, upper, 4, 6); up_, out_, c0, big_ = np.array([-.658, -.754]), np.array([.754, -.658]), np.array([661., 253.]), 1.32 # a longer upper arm out of another picture, laid on where both are equally wide
 mx, my = [(c0[i] + up_[i] * over / big_ + out_[i] * (side / (big_ * .90) + 5)).astype(np.float32) for i in range(2)]; mir_c, mir_a = cv2.remap(bleed(f2, mu, 12), mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), cv2.remap(mu, mx, my, cv2.INTER_LINEAR)
 S_ = E_ + ax * 270; past_ = (X - S_[0]) * ax[0] + (Y - S_[1]) * ax[1]; mir_a = np.where((past_ < 66) & (my > 1), mir_a, 0).astype(np.uint8)
-w = np.clip((over + 9) / 18, 0, 1)[..., None]; col = (col * (1 - w) + mir_c * w).astype(np.uint8); a = (m * (1 - w[..., 0]) + mir_a * w[..., 0]).astype(np.uint8); a = smooth(a, 1.6)
+w = np.clip((over - 10 + side * .9 + 5) / 10, 0, 1)[..., None]; col = (col * (1 - w) + mir_c * w).astype(np.uint8); a = (m * (1 - w[..., 0]) + mir_a * w[..., 0]).astype(np.uint8); a = smooth(a, 1.6)
 def fade(a, at, to, soft): # nothing beyond `at`, seen along the way to `to`, all of it `soft` pixels on
     d_ = np.subtract(to, at) / np.hypot(*np.subtract(to, at)); yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]; return (a * np.clip(((xx - at[0]) * d_[0] + (yy - at[1]) * d_[1]) / soft, 0, 1)).astype(np.uint8)
 full = a.copy(); a = fade(a, (410, 478 + pad), (150, 120 + pad), 26)
@@ -36,11 +36,15 @@ def widths(a, W, up, step=10, n=14):
         out.append(e)
     return out
 units["limb"]["wide"] = widths(full, (410, 478 + pad), (150, 120 + pad))
+def skin_at(img, a, p, q):
+    """The middle colour of skin, not of muscle, between two places on the way to the wrist."""
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]; d_ = np.subtract(q, p); t = ((xx - p[0]) * d_[0] + (yy - p[1]) * d_[1]) / (d_ @ d_); r, g, b, v, sat = hsv(img); return np.median(img[(a > 200) & (t > 0) & (t < .8) & (sat < .36) & (v > .5)], 0)
+LIMB_SKIN = skin_at(col, full, (367, 412 + pad), (410, 478 + pad))
 # ---- hands. `W` the wrist, `from` a place up the forearm, `half` half the width there; `fingers` from the knuckle over the middle joint to the tip, the thumb first
 def hand(name, img, poly, W, up, half, fingers, z=1.0, smoothed=1.8, behind=()):
     poly = [tuple(p) for p in poly]
     if z != 1: img = cv2.resize(img, None, fx=z, fy=z, interpolation=cv2.INTER_CUBIC); soft = cv2.GaussianBlur(img, (0, 0), 1.6); img = np.clip(img * 1.7 - soft * .7, 0, 255).astype(np.uint8)
-    s = lambda p: [p[0] * z, p[1] * z]; m = carve(img, [s(p) for p in poly], 6, 5, bans=not_skin(img)); save(name, img, fade(smooth(m, smoothed), s(up), s(W), 24 * z), 0, form=24, wide=widths(smooth(m, smoothed), s(W), s(up), 10 * z), step=10 * z, W=s(W), up=s(up), half=half * z, fingers=[[s(p) for p in f] for f in fingers])
+    s = lambda p: [p[0] * z, p[1] * z]; m = carve(img, [s(p) for p in poly], 6, 5, bans=not_skin(img)); mine = skin_at(img, m, s(up), s(W)); img = np.clip(img * np.clip(LIMB_SKIN / mine, .82, 1.2), 0, 255).astype(np.uint8); print(name, "skin at the wrist", mine.round(), "becomes", LIMB_SKIN.round()); save(name, img, fade(smooth(m, smoothed), s(up), s(W), 24 * z), 0, form=24, wide=widths(smooth(m, smoothed), s(W), s(up), 10 * z), step=10 * z, W=s(W), up=s(up), half=half * z, fingers=[[s(p) for p in f] for f in fingers])
     if behind: # the same hand without what lies behind the thing it holds
         u = units[name]; i = cv2.imread(f"{OUT[0]}/{name}.webp", cv2.IMREAD_UNCHANGED); cut = np.zeros(i.shape[:2], np.uint8)
         for b_ in behind: cv2.fillPoly(cut, [np.array([(p[0] * z - u["x"], p[1] * z - u["y"]) for p in b_], np.int32)], 255, cv2.LINE_AA)
