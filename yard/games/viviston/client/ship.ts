@@ -28,8 +28,12 @@ export type Told = {
   readonly view?: View;
   /** She is dead, and how far it has come with her; null: she lives. */
   readonly dead?: Dead | null;
-  /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. */
-  readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number };
+  /** Something struck her there just now, and it costs her so much blood. `room`: so many seconds until she is struck again, and has to lie level; left out, as long as she needs. `null`: the turn is over, and if she still swings she comes home at once. */
+  readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number } | null;
+  /** She beats her tail, once. */
+  readonly beats?: true;
+  /** A hand has one of her containers: how far out of its rack, 0 to 1, and rolled how far, in turns. It stays as it was told last. */
+  readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
 };
 
 /** What she answers. She moves, so it is asked again for every picture. */

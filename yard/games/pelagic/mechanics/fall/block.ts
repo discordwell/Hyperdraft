@@ -296,7 +296,7 @@ export function turnText(es: EncSim, s: FallState, uid: EnemyUid, orders: readon
   const lands = shownStrikes(at).filter((x) => x.foe === uid && x.hidden !== true).map((x) => x.amount);
   if (lands.length === 0 && holdsStrike(a)) return null;
   let i = 0;
-  return actionText({ game: es.game, combat: null }, { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: lands[i++]! } : op)) }, "enemy");
+  return actionText({ game: es.game, combat: null }, { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: lands[i++]!, sized: true } : op)) }, "enemy");
 }
 const holdsStrike = (a: ActionDef): boolean => a.effect.some((op) => op.op === "attack");
 

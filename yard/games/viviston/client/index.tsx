@@ -125,8 +125,8 @@ export default defineGame<Shape>({
     beats(cue, at) {
       if (cue.t !== "event") return [];
       // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null)];
-      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null)];
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null, at.obs)];
+      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null, at.obs)];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },

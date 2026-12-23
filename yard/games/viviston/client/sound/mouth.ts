@@ -10,6 +10,7 @@ import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
 import type { Sound } from "./index.ts";
 import { SAID, SOUND, begin, hand, tell } from "./index.ts";
+import { PUSH } from "./flesh.ts";
 import { mix } from "./kit.ts";
 import { blowOf } from "./strikes.ts";
 import { varied } from "./varied.ts";
@@ -132,6 +133,8 @@ export const sound = {
   grip: (how: Whose = {}): void => theirs("grip", how),
   /** `harm`: what it took off the hull. */
   squeeze: (harm = 6, how: Whose = {}): void => theirs("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
+  /** It closes on nothing. */
+  closes: (how?: How): void => say("closes", how),
   letGo: (how?: How): void => say("letGo", how),
   /** Her wrist is struck aside with something flat and heavy: whoever does it means her to wait. */
   knocks: (how?: How): void => say("knocks", how),
@@ -147,6 +150,8 @@ export const sound = {
   leaves: (how?: How): void => say("leaves", how),
   /** One is put on its rack. */
   rack: (how?: How): void => say("rack", how),
+  /** A craft pushes off from the station, so many ms from now. */
+  undocks: (after: number): void => say("undocks", { after: Math.max(0, after - PUSH * 1000) }),
   /** She throws. */
   tumble: (how?: How): void => say("tumble", how),
   burst: (harm = 12, how: How = {}): void => say("burst", { gain: [-5, -2, 0][size(harm, 8, 18) - 1]!, dip: 5, ...how }),

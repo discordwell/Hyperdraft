@@ -21,7 +21,7 @@ import { BOX, box, picture, plate, ship, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
-import { C, type Face, MORE, NAMES, NAMES_PHONE, drop, fold, font, named, pitch, plated, quote, speech, spread, under, whole, write } from "./ink.ts";
+import { C, type Face, NAMES, NAMES_PHONE, UNDER, drop, first, fold, font, named, pitch, plated, quote, speech, spread, under, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
 import { Clasps } from "./clasps.ts";
 import { Flights, type Hit } from "./flights.ts";
@@ -939,6 +939,7 @@ export class Stage {
     if (this.playing?.begun === true && !undone && !this.o.calm) this.relieves(this.view as Fight, s.see);
     if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
     if (s.see.over === null) this.host.style.opacity = "";
+    this.shaken?.cancel(); this.o.her.tell({ struck: null });
     this.playing = null; this.going = null; this.idle = null; this.view = clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
   }
   /** The hands that are spent draw back into her, and those of the next turn come out in their places: one after the other from left to right. All of them can be taken from the first moment. */
@@ -1158,11 +1159,16 @@ export class Stage {
   }
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
   jolt(how: number): void { if (!this.o.calm) this.quake = Math.max(this.quake, how); }
+  /** The whole picture under a heavy blow. */
+  private shaken: Animation | undefined;
   /** A weapon is in this rib of hers. `room`: milliseconds of the turn until the next one is. A heavy one holds everything still for a moment, and then the whole picture shakes, she and the ships and the numbers as one (asked for so, 2026-12-23). */
   struck(rib: number, harm: number, room: number): void {
-    const { stop, level } = weighs(harm), k = Math.min(1, room / 1000 / level); this.o.her.tell({ struck: { at: this.rib(rib), harm, room: (k * level) / this.rate } }); if (this.o.calm || stop === 0) return;
+    const { stop, level } = weighs(harm), k = Math.min(1, room / 1000 / level); this.o.her.tell({ struck: { at: this.rib(rib), harm, room: (k * level) / this.rate } }); if (this.o.calm) return;
+    // From 10 her free hands are flung out to the side the blow came down on, and swing home: their numbers with them.
+    const flung = harm < 10 ? 0 : 55 * Math.min(20, harm) * this.z * k, side = this.rib(rib, true).x < this.rib(2, true).x ? -1 : 1; if (flung > 0) for (const a of (this.view as Fight).arms) { const q = a.on === null ? this.pos.get(a.id) : undefined; if (q !== undefined) { q.vx += side * flung; q.vy -= 0.5 * flung; } }
+    if (stop === 0) return;
     this.stop = { left: stop * k, owes: 0 }; const far = 9 * this.k, all = Array.from({ length: SHAKES + 1 }, (_, i) => { const q = far * (1 - i / SHAKES) ** 1.4; return { translate: `${(q * Math.sin(i * 2.4) * 0.7).toFixed(2)}px ${(q * Math.cos(i * 2.9)).toFixed(2)}px` }; });
-    this.host.parentElement?.animate([{ translate: "0 0" }, ...all], { delay: (stop * k * 1000) / this.rate, duration: 220 / this.rate });
+    this.shaken = this.host.parentElement?.animate([{ translate: "0 0" }, ...all], { delay: (stop * k * 1000) / this.rate, duration: 220 / this.rate });
   }
   voice(e: Ev): void {
     // What grows on its way to a hand is heard as the hand has it (`grows`).
@@ -1600,15 +1606,15 @@ export class Stage {
     const home = this.homing(q.id);
     // Two that drift side by side: the words of the second stand a line lower (asked for so by the lead, 2026-12-22).
     const above = v.things.slice(0, v.things.indexOf(q)).filter((x) => x.left !== null && x.home === null && handsOn(v, x.id).length === 0 && Math.abs(this.p(x.id).x - p.x) < 150 * z && Math.abs(this.p(x.id).y - p.y) < 20 * z).length;
+    // A container on her back turns gold where it lies, for it is she who is drawn there.
+    const berth = stowed && home > 0 ? this.berths.get(q.id) : undefined, spot = berth === undefined ? null : this.o.her.place(berth);
+    if (spot !== null) gold(g, spot, (this.now - (this.going?.from ?? 0) - (this.going?.gold.get(q.id) ?? 0)) / 0.24, this.o.calm);
     g.save(); g.globalAlpha = alpha * (1 - home ** 4) * (drifts ? [0.55, 0.75, 0.95][Math.min(2, q.left ?? 2)]! : 1); g.translate(p.x + j.x, p.y + j.y);
     if (drifts && !this.o.calm) g.rotate(0.12 * Math.sin(this.now * 0.6 + p.x));
     if (flies) g.rotate(this.astray.get(q.id)?.lean ?? 0);
     // The turn a last foe would break: what is in her hands is hers, and shines; what is not says how long it stays.
     const won = end?.over === "won", hers = (won && held || home > 0) && (q.kind === "wreck" || q.kind === "crate");
-    // A container on her back catches the light at its own edge, for it is she who is drawn there.
-    const berth = stowed && home > 0 ? this.berths.get(q.id) : undefined, edge = berth === undefined ? null : this.o.her.place(berth);
-    if (edge !== null) gold(t, edge, (this.now - (this.going?.from ?? 0) - (this.going?.gold.get(q.id) ?? 0)) / 0.24, this.o.calm);
-    else if (hers) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
+    if (hers && spot === null) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
     if (stowed && (this.berths.has(q.id) || this.unmoored())) { /* she carries it herself, or will in a moment */ }
     else if (q.kind === "crate") box(g, this.paint(q.id), stowed ? 50 * this.k : 98 * z);
     else if (q.kind === "shell") { g.rotate(this.points(q) - Math.PI / 2); missile(g, 96 * z, !held, this.o.calm ? 0 : this.now, this.iron()); }
@@ -1821,8 +1827,8 @@ export class Stage {
   private fits(text: string, px: number, room: number): number { const { t } = this; t.save(); t.font = font(px, "sans"); const wide = t.measureText(text).width; t.restore(); return Math.max(0.68 * px, Math.min(px, (px * room) / Math.max(1, wide))); }
   /** The words under an empty hand, and the middle they stand round. What has no room at its own place may use that of a neighbour who has none (the lead, 2026-12-23). */
   private worded(v: Fight, a: Hand, slot: Spot) {
-    const { t, z } = this, { rules } = this.o, text = rules.words(v, a), { room, y } = this.label(a, slot), sizes = under((this.h - 3 * z - y) / z, z), [from, to] = [180 * z, this.ends() - 8 * z];
-    const at = (wide: number) => whole(text, sizes, (q, px) => fold(t, q, wide, px * z)), own = Math.min(room.words, 2 * (to - slot.x)), it = at(own);
+    const { t, z } = this, { rules } = this.o, text = rules.words(v, a), { room, y } = this.label(a, slot), px = under(z), [from, to] = [180 * z, this.ends() - 8 * z];
+    const at = (wide: number) => ({ ...first(text, UNDER, (q) => fold(t, q, wide, px * z)), px }), own = Math.min(room.words, 2 * (to - slot.x)), it = at(own);
     if (!it.more) return { ...it, x: slot.x };
     // How far the name of a neighbour without words reaches into its place.
     const beside = (side: 1 | -1): number | null => {
@@ -1892,7 +1898,6 @@ export class Stage {
         const { name, more, y, sits: where } = this.label(a, slot), words = this.phone || this.seats.among >= CROWD ? null : this.worded(v, a, slot);
         if (where !== null) write(t, where.name, slot.x, where.y, where.px, C.lagoon, "center", "sans");
         name.lines.forEach((q, n) => write(t, q, slot.x, y - more + n * name.px, name.px, rules.grown(a) === null ? C.chalk : C.lamp));
-        if (words?.more === true && words.lines.length === 0) { t.font = font(name.px); write(t, MORE, slot.x + t.measureText(name.lines.at(-1) ?? "").width / 2 + 3 * z, y, 14 * z, C.bone, "left", "sans"); }
         words?.lines.forEach((line, n) => write(t, line, words.x, y + (6.5 + words.px * (0.93 + 1.1 * n)) * z, words.px * z, C.bone, "center", "sans", 400));
         // The picture of its card, round the wrist: the eye goes from the card to the hand.
         const im = picture(rules.slot(a)), r = (this.phone ? 24 : 27) * z;

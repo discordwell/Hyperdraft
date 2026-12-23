@@ -667,11 +667,14 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
     return c === null ? [] : [c];
   });
   const found = b.relics.map((relic) => ART.relic(relic)).filter((art) => app.querySelector(`[data-home="${art}"]`) === null);
-  const seen = carried.length + given.length > 0 || better !== null || her !== null || it !== null || b.gold > 0;
+  const seen = carried.length + given.length > 0 || better !== null || her !== null || it !== null || b.gold > 0 || b.got > 0;
   if (!seen) return g;
   // The bar's numbers go with what is seen of them, from the press on.
   if (b.gold > 0 || (lay ?? it) !== null) g.owed[VALUE.gold] = -b.gold;
-  if (her !== null) g.owed[VALUE.hp] = b.lost - b.got;
+  // Where a page has her in no known place, her health comes out of the control that was pressed, as catch does.
+  const press = pressed(app);
+  const heals = her ?? { ...press, w: 0.06 * app.offsetWidth, h: 0.05 * app.offsetHeight };
+  g.owed[VALUE.hp] = (her === null ? 0 : b.lost) - b.got;
   if (it !== null) for (const art of found) rules.textContent += `[data-held="${art}"]{visibility:hidden}`;
   // The page after it is there by now, and whoever is on it.
   g.parts.push({ at: 0, ms: 0, end: () => {
@@ -682,9 +685,9 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
     let next = at;
     if (b.lost > 0 && her !== null) next = hurt(g, b.lost, her);
     // What is given with nothing else comes out of the picture, or from the control that was pressed.
-    if (b.gold > 0) caught(g, b.gold, it ?? pressed(app), next);
+    if (b.gold > 0) caught(g, b.gold, it ?? press, next);
     if (it !== null) for (const art of found) (rises(g, art, next, it), (next += 200));
-    if (b.got > 0 && her !== null) healed(g, found.length > 0 ? next + LIFTS : Math.max(next, RESTS), b.got, her);
+    if (b.got > 0) healed(g, found.length > 0 ? next + LIFTS : her === null ? next : Math.max(next, RESTS), b.got, heals);
   } });
   return g;
 }

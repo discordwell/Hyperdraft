@@ -11,6 +11,7 @@ export const CSS = `
 .hs-steps { display: flex; gap: 6px; margin-top: 9px; clear: both; } .hs-step { flex: 1 1 0; width: 146px; } .hs-step svg { display: block; width: 100%; height: auto; overflow: visible; }
 .hs-step b, .hff-tell .hs-step b { display: block; margin: 3px 0 0; text-align: center; font: 700 14px/1.2 var(--font-body); color: var(--game-ink); }
 .hff-tell:has(.hs-steps) { max-width: 452px; } .hs-open:has(.hs-steps) { max-width: min(480px, calc(100vw - 16px)); }
+.hs-open[data-lies="down"] { max-width: 208px; } .hs-open[data-lies="down"] .hs-steps { flex-direction: column; gap: 10px; margin: 0; } .hs-open[data-lies="down"] .hs-step { flex: none; width: 146px; margin: auto; display: flex; flex-direction: column-reverse; } .hs-open[data-lies="down"] .hs-step b { margin: 0 0 4px; }
 .hff-tell[data-form="phone"]:has(.hs-steps) { max-width: 430px; } .hff-tell[data-form="phone"] .hs-steps { margin-top: 4px; } .hff-tell[data-form="phone"] .hs-step b { font-size: 13px; margin: 1px 0 0; }
 .hb-three .hs-steps { flex-direction: column; gap: 14px; margin: 6px 0 0; } .hb-three .hs-step { display: flex; align-items: center; gap: 12px; width: 300px; } .hb-three .hs-step svg { width: 168px; flex: none; } .hb-three .hs-step b { margin: 0; text-align: left; font-size: 16px; }
 @media (max-height: 500px) { .hs-open { font-size: 13px; padding: 6px 10px 7px; max-width: 240px; } .hs-means b { font-size: 14px; } }

@@ -12,7 +12,8 @@ test("nothing is heard twice alike in a row: another speed each time, or another
   });
   expect(twice).toEqual([]);
 });
-test("two that are said in one moment are one sound", () => {
+test("two that are said in one moment are one sound, and one that comes before another already planned is not", () => {
   const first = varied("through", 1, 0, 1e6);
   expect(varied("through", 1, 0, 1e6 + 20)).toBe(first);
+  expect(varied("through", 1, 0, 1e6 - 500)).not.toBe(first);
 });

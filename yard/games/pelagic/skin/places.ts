@@ -9,8 +9,8 @@ export type Place = 'fight' | 'ribs' | 'intro' | 'a2' | 'home' | 'run' | 'boss' 
 
 /** The kind of place a backdrop's key names: a boss's fight, a fight on the Bottom among the ribs, or a fight. */
 export function plateKind(backdrop: string): Place {
-  const parts = backdrop.split(/[./-]/)
-  if (parts.some(x => ['boss', 'broadbill', 'glim', 'holdfast', 'carmine'].includes(x))) return 'boss'
+  const parts = backdrop.split(/[./-]|foe_/)
+  if (parts.some(x => ['boss', 'broadbill', 'gloves', 'glim', 'holdfast', 'carmine'].includes(x))) return 'boss'
   if (parts.includes('nursery')) return 'nursery'
   if (parts.includes('passage')) return 'passage'
   return parts.includes('ribs') ? 'ribs' : 'fight'
