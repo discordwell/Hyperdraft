@@ -97,6 +97,15 @@ it('goes on with their answer to your shot at once, and takes as long where some
   expect(answer.stands).toBeLessThan(0.2);
   const could_not = told([steps[55], before, whole], 2);
   const hits = shot.before + shot.stands + shot.beats[0] + answer.before + answer.stands + answer.beats[0];
-  console.log(shot, answer, could_not);
-  expect(could_not.before + could_not.stands + could_not.beats[0] + could_not.beats[1]).toBeGreaterThan(hits * 0.95);
+  const alone = could_not.before + could_not.stands + could_not.beats[0] + could_not.beats[1];
+  expect(alone).toBeGreaterThan(hits); // and the moment they think
+  expect(alone).toBeLessThan(hits + 0.25);
+});
+
+// On 2026-12-23 a boat had sunk one depth when the next card stood in the middle of the sea before it.
+it('lets a boat go down before their next step begins', () => {
+  const told = (n: number) => tellingOf(steps as unknown as Step[], n, game, { others: (step) => step?.by === 'foe', read: () => true, waited: 0, still: 0 });
+  expect(steps[27].beats.map((b) => b.kind)).toEqual(['fire', 'run', 'hurt', 'sunk']);
+  expect(steps[28].by).toBe('foe');
+  expect(told(28).before + told(27).beats[3]).toBeGreaterThan(0.8);
 });

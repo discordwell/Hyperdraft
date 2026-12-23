@@ -176,6 +176,24 @@ describe('the length of the other side\'s turn', () => {
       ]), {}).slice(3).reduce((sum, told) => sum + all(told), 0);
       expect(goesOff(['mine'])).toBeLessThan(goesOff([]) - 0.5);
     });
+    it('a spell of theirs that was read happens at once, also to you, and the reading is as long as it was; a word of yours between the two gives it its time again', () => {
+      const card = { text: 'Destroy target creature with the greatest power among the creatures of whoever owns it.' };
+      const casts = foe('cast', ['h1'], { source: 'v', targets: ['mine'] }), happens = foe('resolve', ['h1'], { source: 'v', board: board(['h1'], 18) });
+      const told = (goesOn: boolean, ...between: Partial<Step>[]) => inTurn(stepsOf([{ board: board(['h1', 'v']) }, casts, ...between, happens]), { about: () => card, goesOn: (step, last) => (goesOn && step.source === last.source) || undefined }, { read: () => false });
+      const [, reads, goes] = told(true), [, readsApart, apart] = told(false);
+      expect([goes.before, goes.stands, goes.own]).toEqual([0, 0, null]);
+      expect(all(apart)).toBeGreaterThan(0.5);
+      expect(reads.stands).toBe(readsApart.stands);
+      expect(all(told(true, { by: 'you', kind: 'pass', board: board(['h1']) })[3])).toBeGreaterThan(0.3);
+    });
+    it('your own blow waits until what an ability of yours took just before it is seen to go, and nothing else of yours waits', () => {
+      const own = (kind: string, life: number, more: Partial<Step> = {}): Partial<Step> => ({ by: 'you', kind, board: { ...board([]), foe: { ...board([]).foe, life } } as unknown as Board, ...more });
+      const before = (last: Partial<Step>, step: Partial<Step>) => inTurn(stepsOf([own('attack', 20), last, step]), { leaves: ({ kind }) => (kind === 'resolve' ? 0.3 : 0) })[2].before;
+      const blow = own('damage', 18, { beats: [{ kind: 'blow', set: {} } as Step['beats'][number]] });
+      expect(before(own('resolve', 19), blow)).toBe(0.3);
+      expect(before(own('block', 20), blow)).toBe(0);
+      expect(before(own('resolve', 19), own('cast', 19))).toBe(0);
+    });
     it('and what a game says needs no card held up is only seen going where it goes', () => {
       const [, told] = inTurn(stepsOf([{ board: board(['v']) }, foe('energy', [], { source: 'v', targets: ['k'] })]), { reads: () => null }, { read: () => false });
       expect(told.own).toBeNull();

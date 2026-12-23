@@ -2,7 +2,7 @@ import { defineGame } from '../../module';
 import { Painting } from '../../kit';
 import { slug } from '../../kit/Inspect';
 import { Board } from './Board';
-import { beat, goesOn, tell } from './beats';
+import { beat, goesOn, leaves, tell } from './beats';
 import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board';
 import { Face } from './Face';
 import { Ending } from './Ending';
@@ -70,6 +70,7 @@ export default defineGame<DepthsBoard>({
   beat: (raw, board, step) => beat(raw, board, step),
   reads: (step) => step.board.cards[step.source!]?.kind !== 'dark', // a shape in the dark is not held up, so nobody waits for it
   goesOn,
+  leaves,
   tell,
   turnName: (board) => `Round ${board.round}`,
   modeName: (move) => (

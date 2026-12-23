@@ -9,7 +9,7 @@
 .t-table:has(.scp-scene:not([data-gone])) .t-strip { color: #ece6d4; }
 .t-table:has(.scp-scene:not([data-gone])) :is(.t-strip-turn, .t-strip-decks) { color: #b9b3a2; }
 .t-choice-one .scp-card { width: calc(var(--t-card-w) * 1.12); }
-.t-inspect-face .scp-card, .t-announce-face .scp-card, .t-goes-on .scp-card { width: 100%; }
+.t-announce-face .scp-card, .t-goes-on .scp-card { width: 100%; }
 .scp i { font-style: normal; }
 .scp-light { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .scp-house { transition: opacity .35s .06s; } /* the numbers come with the light, or without it after a second and a half */
@@ -86,6 +86,29 @@
 .scp-office-card { width: calc(50 * var(--u)); aspect-ratio: 5 / 7; margin-left: calc(-15 * var(--u)); border-radius: 2px; box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
 .scp-office-card:first-child { margin-left: 0; }
 .scp-office-card > .t-painting { border: 2px solid var(--paper); }
+.scp-office-card[data-thing] { animation: scp-turns .3s calc(var(--i) * 45ms) backwards cubic-bezier(.3, 0, .2, 1); } /* it was there, and is turned over */
+@keyframes scp-turns { from { transform: scaleX(0); } }
+.scp-office-card:last-child { transition: transform .2s cubic-bezier(.3, 1.3, .5, 1); }
+.scp-office-cards[data-takes] .scp-office-card:last-child { transform: translateY(calc(-30 * var(--u))) rotate(-4deg) scale(1.3); }
+.scp[data-side=thieves] .t-place[data-struck]::after { display: none; } /* what comes to a place is seen coming */
+
+/* ---- what the guards send out of the office (`Sent`) */
+.scp-sent, .scp-sent > * { position: absolute; pointer-events: none; }
+.scp-sent { z-index: 6; left: 0; top: 0; }
+.scp-sent-card { will-change: transform; border-radius: 3px; box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(0 0 0 / .5); }
+.scp-sent-cell { overflow: clip; }
+.scp-sent-cell canvas { display: block; width: 100%; height: 100%; transform-origin: 50% 0; filter: drop-shadow(0 calc(3 * var(--u)) calc(6 * var(--u)) rgb(0 0 0 / .6)); }
+.scp-sent-slab { display: flex; will-change: transform; filter: drop-shadow(0 calc(5 * var(--u)) calc(6 * var(--u)) rgb(0 0 0 / .5)); }
+.scp-sent-slab i { flex: 1; background: linear-gradient(#cfe0d3 0, #6fae9d 6%, #3f8071 14%, #35705f 55%, #2d6356 88%, #1d443b); transform-origin: 0 50%; }
+.scp-sent-slab i + i { transform-origin: 100% 50%; box-shadow: inset 2px 0 0 #1d443b; }
+.scp[data-phone] .scp-sent-slab { flex-direction: column; }
+.scp[data-phone] .scp-sent-slab i { background: linear-gradient(90deg, #cfe0d3 0, #6fae9d 6%, #3f8071 14%, #35705f 55%, #2d6356 88%, #1d443b); transform-origin: 50% 0; }
+.scp[data-phone] .scp-sent-slab i + i { transform-origin: 50% 100%; box-shadow: inset 0 2px 0 #1d443b; }
+.scp-sent-dust { border-radius: 50%; background: radial-gradient(closest-side, rgb(236 230 212 / .9), rgb(200 194 176 / .5) 50%, transparent); }
+.scp-sent-line { transform-origin: 0 50%; border-radius: 99px; background: linear-gradient(90deg, rgb(255 40 90 / 0), rgb(255 60 100 / .75) 45%, #ffd9cc); box-shadow: 0 0 calc(16 * var(--u)) rgb(255 40 90 / .75); }
+.scp[data-phone] .scp-sent-line { transform-origin: 50% 0; background: linear-gradient(rgb(255 40 90 / 0), rgb(255 60 100 / .75) 45%, #ffd9cc); }
+.scp-sent-head { border-radius: 50%; background: radial-gradient(closest-side, #fff, #ffc9b8 28%, rgb(255 60 100 / .7) 52%, transparent); }
+.scp-sent-coin { border: var(--b) solid #8a6a12; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff3b8, #f0d64a 46%, #c79a22); box-shadow: 0 2px 5px rgb(0 0 0 / .4); }
 
 /* ---- what a match risks */
 .scp-stake { position: absolute; z-index: 4; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(9 * var(--u)); padding-bottom: calc(24 * var(--u)); background: radial-gradient(closest-side, rgb(20 2 8 / .72), rgb(20 2 8 / 0)); color: #ffe9e0; pointer-events: none; animation: scp-in .14s; }
@@ -131,7 +154,7 @@
 .scp-door-toll[data-no] { background: var(--hot); color: #fff; }
 
 /* ---- the drain */
-.t-table:has(.scp) .t-float { font-size: calc(46 * var(--u, 1px)); -webkit-text-stroke-width: 5px; }
+.t-table:has(.scp) .t-float { font-size: calc(46 * var(--u, 1px)); -webkit-text-stroke-width: 5px; animation-duration: .5s; }
 .t-table:has(.scp) .t-float[data-of$='you.money'] { margin-top: calc(-58 * var(--u, 1px)); } /* over the coin */
 .t-table:has(.scp[data-side=guards]:not([data-phone])) .t-float[data-of$='foe.money'] { margin: calc(-112 * var(--u, 1px)) 0 0 calc(-22 * var(--u, 1px)); } /* before their box: there is no other room between the signs and the one in front */
 .t-table:has(.scp) .t-float[data-of$='.heat'] { margin-top: calc(-92 * var(--u, 1px)); } /* over the flame, its number and the name, not on them */
@@ -497,8 +520,6 @@
 .scp-curtained em { margin-left: .4em; padding: .2em .5em; border-radius: 3px; background: var(--hot); color: #fff; font-size: .42em; font-style: normal; }
 .scp-curtained .scp-suspects { justify-items: center; }
 .scp-curtained .scp-suspects em { margin: 0; padding: .1em .25em 0; background: rgb(20 18 16 / .8); font-size: calc(16 * var(--u)); }
-.t-inspect:has(.scp-curtained) > .t-inspect-face { width: 100%; }
-.t-inspect:has(.scp-curtained) > .t-close { color: #ffe9e0; }
 .scp-guards .scp-nights { margin-left: calc(4 * var(--u)); color: #fbeee2; }
 .scp-ways { position: absolute; left: 0; right: 0; top: calc(742 * var(--u)); z-index: 8; display: flex; justify-content: center; gap: calc(16 * var(--u)); pointer-events: none; }
 .scp-ways > * { pointer-events: auto; }

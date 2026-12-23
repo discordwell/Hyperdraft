@@ -41,6 +41,12 @@ describe('what is told of a thing on the table', () => {
     const at = { left: 600, top: 400, width: 120, height: 130 };
     expect(besideOf(at, own, [{ left: 730, top: 300, width: 300, height: 300 }], room).side).toBe('left');
   });
+  it('steps along the thing where a question lies at its side', () => {
+    const at = { left: 780, top: 390, width: 160, height: 265 }, asks = { left: 500, top: 390, width: 700, height: 62 };
+    const to = besideOf(at, { width: 340, height: 300 }, [asks], room);
+    expect(covered(to, [asks, at])).toBe(0);
+    expect(['left', 'right']).toContain(to.side);
+  });
   it('is not under the finger that points', () => {
     const phone = { left: 8, top: 50, width: 374, height: 780 }, at = { left: 150, top: 300, width: 90, height: 110 }, finger = { x: 195, y: 355 };
     expect(covered(besideOf(at, { width: 320, height: 200 }, [], phone, finger), [{ left: 175, top: 335, width: 40, height: 70 }])).toBe(0);

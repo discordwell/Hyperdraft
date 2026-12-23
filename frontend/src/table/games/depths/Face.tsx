@@ -23,6 +23,13 @@ export function fetchPaintings(cards: Record<string, Card>): void {
   }
 }
 
+/** The boat itself, as it will swim in the sea, large on its painting: in the hand it is known by its shape. A long slim one reaches out of the picture by the stern. */
+function Swims({ card }: { card: Card }) {
+  const hull = hullOf(card), high = hull.h / hull.w;
+  const wide = high > 0.8 ? 0.8 / high : Math.min(1.26, Math.max(1.02, 0.42 / high));
+  return <span className="dp-face-boat"><img src={hullUrl(hull)} alt="" draggable={false} style={{ width: `${100 * wide}%`, left: `${(1 - wide) * (wide > 1 ? 72 : 50)}%` }} /></span>;
+}
+
 export function Face({ card, size }: FaceProps<Card>) {
   if (typeof card?.art !== 'string') { // a shape in the dark, or a card a preview cannot know yet
     return (
@@ -40,6 +47,7 @@ export function Face({ card, size }: FaceProps<Card>) {
       {/* What stands there until the painting has come: a boat has its hull, which the page fetched at the start. */}
       {size !== 'tiny' && <span className="dp-face-behind">{floats ? <img src={hullUrl(hullOf(card))} alt="" /> : <Chart />}</span>}
       <Painting art={card.art} width={large ? LARGE : size === 'tiny' ? 60 : 170} />
+      {size === 'hand' && floats && <Swims card={card} />}
       {!card.flagship && <span className="dp-face-price"><Price of={price} /></span>}
       {floats && (
         <span className="dp-face-worth">
