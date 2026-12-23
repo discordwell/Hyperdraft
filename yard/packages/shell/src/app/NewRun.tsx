@@ -105,7 +105,7 @@ export function NewRun(props: { /** What Hard does, in the game's words, said by
     </TipButton>
   );
   const how = <HowHard difficulty={difficulty} onPick={setDifficulty} />;
-  const onHard = props.onHard === undefined ? null : <p className="small" data-on-hard="" style={{ margin: 0, flex: laid && phone ? "1 1 0" : undefined }}>{props.onHard}</p>;
+  const onHard = props.onHard === undefined ? null : <p className="small" data-on-hard="" style={{ margin: 0, textAlign: "center" }}>{props.onHard}</p>;
   return (
     <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: !phone ? 18 : high < 360 ? 6 : 12, padding: phone ? PHONE.edge : 24, boxSizing: "border-box" }}>
       {/* A phone has no room for the title over the deals: the way back stands beside how hard. */}
@@ -113,15 +113,14 @@ export function NewRun(props: { /** What Hard does, in the game's words, said by
         <div className="row" style={{ gap: 10, alignSelf: "stretch" }}>
           {back}
           {how}
-          {onHard}
         </div>
       ) : (
         <>
           <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
           {how}
-          {onHard}
         </>
       )}
+      {onHard}
       {!(laid && phone) && <StreakLine difficulty={difficulty} />}
       <Tunings variant={variant} onPick={setVariant} />
       <RecordNotice />
