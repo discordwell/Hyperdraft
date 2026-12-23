@@ -81,6 +81,8 @@ const MS = {
   away: { on: 1900, off: 300 },
   fell: { on: 1500, off: 200 },
   into: { on: 0, off: 0 },
+  wakes: { on: 620, off: 200 },
+  swallow: { on: 1150, off: 260 },
   smells: { on: 420, off: 120 },
   arms: { on: 420, off: 140 },
   unfound: { on: 760, off: 160 },
@@ -351,8 +353,13 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const all = alike(i, (x) => x.e === "status" && x.status === e.status && x.delta > 0);
         return all[0] !== i ? [] : all.map((j) => own(lv, mark === "dazzled" ? "dazzle" : "sting", whoOf((kids[j] as typeof e).unit), { to: by, n: (kids[j] as typeof e).delta }));
       }
-      case "arrived":
-        return [own(lv, "arrive", FIG.foe(e.enemy as number), { to: comes(e.def as string, FIG.hero) })];
+      case "arrived": {
+        // One of hers that comes back on the hunt's side is seen to go there from where it sank.
+        const was = kids.slice(i + 1, i + 4).map(mechOf).find((x) => x?.ev === FALL_EV.arrives && x.about?.foe === e.enemy);
+        const from = was == null ? undefined : ownOf(was).foe;
+        const over = from !== undefined && "f" in from;
+        return [own(lv, "arrive", FIG.foe(e.enemy as number), { to: comes(e.def as string, over ? FIG.follower(from.f) : FIG.hero) }, over ? 3.4 : 1)];
+      }
       case "defeated": {
         const who = FIG.foe(e.enemy as number);
         // The kin that stand as the hunter rises again go into him (types.ts `second`).
@@ -409,6 +416,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         if (fish !== null && was?.card != null && kids.slice(i + 1).some((x) => !isBlock(x) && x.e === "cardMoved" && x.to === "hand" && (x.card as number) === was.card)) return [own(lv, "leave", fish), own(lv, "shed", fish, { n: e.n })];
         return who === null ? [] : [...(foe !== undefined && kids.slice(0, i).some((x) => !isBlock(x) && x.e === "defeated" && (x.enemy as number) === foe) ? [] : [own(lv, "die", who)]), own(lv, "shed", who, { n: e.n })];
       case FALL_EV.swallowed:
+        return fish === null || foe === undefined ? [] : [own(lv, "swallow", fish, { to: FIG.foe(foe), n: e.n })];
       case FALL_EV.mouth:
         return fish === null || foe === undefined ? [] : [own(lv, "into", fish, { to: FIG.foe(foe) }), own(lv, "eat", FIG.foe(foe), {}, bite)];
       // What a body left is told again as food that dropped.
@@ -445,6 +453,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return foe === undefined ? [] : [own(lv, "stage", FIG.foe(foe), { n: e.n })];
       case FALL_EV.fewer:
         return foe === undefined ? [] : [own(lv, "fewer", FIG.foe(foe), { n: e.n })];
+      case FALL_EV.wakes:
+        return foe === undefined ? [] : [own(lv, "wakes", FIG.foe(foe), { n: e.n })];
       case FALL_EV.rests:
         return foe === undefined ? [] : [own(lv, "rests", FIG.foe(foe))];
       case FALL_EV.ring:

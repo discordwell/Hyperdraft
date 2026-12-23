@@ -263,7 +263,7 @@ export function takenWhole(es: EncSim, s: FallState, f: Follower, by: Who, n: nu
   const was = lastOf(es, s, f);
   tell(es, s, FALL_EV.swallowed, n, { who, foe: by, cause, was });
   happen(es, s, { what: "leaves", who, n: f.growth, cause, was }, { body: f });
-  ownHears(es, s, "swallowed", n);
+  ownHears(es, s, "swallowed", n, f);
 }
 
 // ---- held by the hunter, and out of it again: in Auntie Glim's mouth, in the Lancetfish --------------------------------------

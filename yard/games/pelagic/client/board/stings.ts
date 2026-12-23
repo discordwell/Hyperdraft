@@ -5,11 +5,11 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import type { Board, Fish, Kin } from "./board.ts";
 import type { Measure } from "./measure.ts";
-import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
+import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { plateH } from "./pins.ts";
 import type { Rest } from "./stand.ts";
-import { byHunter, hunterTag, statusesOn } from "./stand.ts";
+import { byHunter, hangs, hunterTag, statusesOn } from "./stand.ts";
 
 /** `reach`: how far the mark reaches in over its plate, in its own letters. */
 export type Corner = { readonly up: boolean; readonly right: boolean; readonly reach: number };
@@ -53,18 +53,15 @@ export function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): 
   }));
 }
 
-/** The row of the hunter's three stages: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life. */
-export function stagesAt(m: Measure): Box {
-  const size = letter(m, 16, 11.5);
-  const wide = size * 11.7;
-  const high = size * 1.6 + 3;
-  const y = m.hunterBar.y * m.k;
-  if (!m.phone) return { l: m.hunterBar.x * m.k - wide / 2, r: m.hunterBar.x * m.k + wide / 2, t: y + letter(m, 27, 15) * 0.95, b: y + letter(m, 27, 15) * 0.95 + high };
-  const b = y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
-  return { l: m.W * m.k - 4 - wide, r: m.W * m.k - 4, t: b - high, b };
+/** The rule of the hunter's own under its life on a desk, three rows and what it counts: as low as it is ever written. */
+export function ruleAt(b: Pick<Board, "hunter">, m: Measure): Box | null {
+  if (m.phone || b.hunter === null || b.hunter.own === null) return null;
+  const wide = lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / 2;
+  const t = stagesAt(m).b;
+  return { l: m.hunterBar.x * m.k - wide, r: m.hunterBar.x * m.k + wide, t, b: t + letter(m, 14.5, 11) * 5 };
 }
 
-/** Both lives, the hunter's stages, and the number of each strike of its. */
+/** Both lives, the hunter's stages and its rule, and the number of each strike of its. */
 function others(b: Board, m: Measure, rest: Rest): readonly Box[] {
   const px = letter(m, 20, 13);
   const life = (at: { readonly x: number; readonly y: number }, hers: boolean, moves: boolean, marks: number): Box => {
@@ -74,7 +71,8 @@ function others(b: Board, m: Measure, rest: Rest): readonly Box[] {
   };
   return [
     life(m.marenBar, true, true, 1),
-    ...(b.hunter === null ? [] : [life(m.hunterBar, false, b.hunter.after !== b.hunter.hp, statusesOn(b.hunter.foe)), stagesAt(m)]),
+    ...(b.hunter === null ? [] : [life(m.hunterBar, false, b.hunter.after !== b.hunter.hp, statusesOn(b.hunter.foe)), stagesAt(m, hangs(b.hunter))]),
+    ...[ruleAt(b, m)].filter((x) => x !== null),
     ...[...rest.ways.values()].filter((w) => byHunter(w.lane.ref)).map((w): Box => {
       const p = along(w.way, hunterTag(b, m));
       const wide = (px * (m.phone ? 2.4 : 1.16 * (2 + w.lane.flags.length))) / 2;

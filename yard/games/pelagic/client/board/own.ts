@@ -6,6 +6,7 @@
 import type { EnemyView, IntentView } from "../../../../packages/core/src/index.ts";
 import type { HunterView } from "../../mechanics/fall/observe.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
+import { figureOf } from "../../skin/roster.ts";
 import type { Ahead, Outcome } from "../shape.tsx";
 
 type Said = NonNullable<HunterView["own"]>;
@@ -15,6 +16,13 @@ export type Own = {
   readonly count: Said["count"];
   /** What is so at this moment, in words, where the count does not say it. */
   readonly now: string | null;
+  /** The turn it does by itself what it waits to do; null once it has. */
+  readonly until: number | null;
+  /** The plan wakes it: the turn it strikes from. */
+  readonly wakes: number | null;
+  /** Whom of hers it has swallowed, by their figures, and whom the plan adds. */
+  readonly holds: readonly string[];
+  readonly adds: readonly string[];
   /** What the count comes to with the key in the hand and by the end of the plan, where that is another number. */
   readonly then: number | null;
   /** What its body shows (skin/poses.ts `Motion.n`), now and by the plan. */
@@ -43,6 +51,10 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const full = most !== null && leavesBy(out);
   const frees = most !== null && (out?.told ?? []).some((t) => t.ev === FALL_EV.frees);
   const { n } = own.count ?? { n: 0 };
+  const wakes = out?.told.find((t) => t.ev === FALL_EV.wakes)?.n ?? null;
+  const holds = own.inside.map((key) => figureOf("follower", key));
+  const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
+  const said = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
@@ -50,12 +62,12 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   // What the hungry one finds as its turn begins, and what it has inside it by then.
   if (own.word === "hungry") {
     const found = out === null ? (end?.count?.n ?? n) : (out.told.find((t) => t.ev === FALL_EV.finds)?.n ?? n);
-    return { ...own, then: found === n ? null : found, wears, will: end?.figure ?? wears };
+    return { ...said, then: found === n ? null : found, wears, will: end?.figure ?? wears };
   }
-  if (heeds !== null) return { ...own, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
+  if (heeds !== null) return { ...said, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.
   const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : (end?.count?.n ?? n));
-  return { ...own, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : (end?.figure ?? wears) };
+  return { ...said, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 
 /** The food it will smell as the hunt's turn begins, told by the run of the plan; null on a turn it does not strike. */

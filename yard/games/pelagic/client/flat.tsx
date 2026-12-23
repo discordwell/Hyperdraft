@@ -6,7 +6,6 @@ import { portrait, profile } from "../skin/profile.ts";
 import { figureOf } from "../skin/roster.ts";
 import { coast, floor, sea, slope, svg } from "../skin/sea.ts";
 import { frame as scene } from "../skin/story/frame.ts";
-import { frame as stop } from "../skin/stops/frame.ts";
 import { stopArt } from "../skin/stops/index.ts";
 import { storyArt } from "../skin/story/index.ts";
 import { treasure } from "../skin/treasures.ts";
@@ -30,7 +29,12 @@ export function drawing(key: string): Drawn {
   const met = key.startsWith("met/") ? unknownArt(id) : undefined;
   if (met !== undefined) return size => svg(size, frame.w, frame.h, met, "xMinYMid slice");
   const place = key.startsWith("stop/") ? stopArt(id) : undefined;
-  if (place !== undefined) return size => svg(size, stop.w, stop.h, place, "xMidYMid slice");
+  if (place !== undefined) {
+    return size => {
+      const { w, h, body } = place(size);
+      return svg(size, w, h, body, "xMidYMid slice");
+    };
+  }
   const map = /^map\/act([123])$/.exec(key);
   if (map) {
     const n = Number(map[1]);

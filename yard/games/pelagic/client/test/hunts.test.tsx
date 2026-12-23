@@ -63,12 +63,53 @@ describe("a hunter's own rule on the page", () => {
       if (now === null) continue;
       // One that has no end, or counts the turns or this turn's own strikes, is not the plan's to change.
       const counts = was.hunter?.own?.count;
-      if (was.hunter?.own != null && counts != null && counts.of !== null && ["strikes", "food", "places"].includes(counts.what)) expect([was.turn, was.hunter.own.will]).toEqual([was.turn, now.hunter?.own?.wears]);
+      if (was.hunter?.own != null && counts != null && counts.of !== null && ["strikes", "food", "places", "hits", "toughness"].includes(counts.what)) expect([was.turn, was.hunter.own.will]).toEqual([was.turn, now.hunter?.own?.wears]);
       expect([was.turn, was.floor.next]).toEqual([was.turn, now.floor.now]);
       const left = new Set(now.fish.map((f) => f.id));
       expect(was.fish.filter((f) => f.crowded && left.has(f.id)).map((f) => f.name)).toEqual([]);
       if (was.hunter?.rests === true && was.kin.length === 0) expect([was.lanes.length, now.maren.hp]).toEqual([0, was.maren.hp]);
     }
+  });
+
+  it("the Hooded Seal strikes in the plan that would hurt it, and sleeps on with those orders taken back", () => {
+    const given: Given = { hunt: "a2-seal", floor: FLOOR, health: 60 };
+    const its = (b: Board): readonly number[] => b.lanes.filter((l) => typeof l.ref === "string" && l.comes).map((l) => l.lands);
+    const [hurt, left] = [all, none].map((sends) => turns(given, 1, sends)[0]!) as [Turn, Turn];
+    expect([hurt.was.hunter!.own!.wakes, hurt.was.hunter!.own!.will, its(hurt.was).length > 0]).toEqual([hurt.was.turn, 1, true]);
+    expect(left.was.hunter!.own).toMatchObject({ until: 5, wakes: null, will: 0 });
+    expect([its(left.was), left.now!.maren.hp]).toEqual([[], left.was.maren.after]);
+    // And by itself on the turn it says.
+    expect(turns(given, 4, none).map(({ was }) => [was.turn, its(was).length > 0])).toEqual([[2, false], [3, false], [4, false], [5, true]]);
+  });
+
+  it("whom the Swallower will take goes into it, and is in there the turn after; and when that fills it the hunt is won", () => {
+    const seen = turns({ hunt: "a2-swallower", floor: ["wreckfish", "coelacanth", "wreckfish", "coelacanth"], health: 80 }, 9, none, undefined, 400);
+    let taken = 0;
+    for (const { was, now } of seen) for (const f of was.fish) if (f.goes === "in") {
+      taken++;
+      expect(was.hunter!.own!.adds).toEqual([f.art]);
+      if (now !== null) expect([now.fish.some((x) => x.id === f.id), now.hunter!.own!.holds]).toEqual([false, [...was.hunter!.own!.holds, f.art]]);
+    }
+    expect(taken).toBe(3);
+    expect(seen.at(-1)!.now).toBeNull();
+    expect(seen.at(-1)!.was).toMatchObject({ verdict: "wins", hunter: { leaves: true, dies: false, own: { then: 15 } } });
+  });
+
+  it("a guard the Pram Bug will sink stands opposite the turn after, as the Barrel the page showed", () => {
+    let over = 0;
+    for (const { was, now } of turns({ hunt: "a2-phronima", floor: ["rockfish", "krill", "goatfish"], health: 80 }, 5, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" })) for (const f of was.fish) if (f.goes === "over") {
+      over++;
+      expect(now!.fish.some((x) => x.id === f.id)).toBe(false);
+      expect(now!.kin.filter((k) => k.glass && k.art === f.art && !was.kin.some((x) => x.uid === k.uid)).map((k) => [k.plate.power, k.plate.toughness])).toEqual([[f.stands!.power, f.stands!.toughness]]);
+    }
+    expect(over).toBeGreaterThan(1);
+  });
+
+  it("a big follower's hit at the Oarfish says what it throws and what that comes to, and no small one does", () => {
+    const [, { was }] = turns({ hunt: "a2-oarfish", floor: ["coelacanth", "rockfish"], health: 60 }, 2, all) as [Turn, Turn];
+    const most = was.hunter!.own!.count!.each!;
+    expect(was.fish.map((f) => [f.cut, f.strike!.n])).toEqual(was.fish.map((f) => (f.plate.power > most ? [f.plate.power, most] : [null, f.plate.power])));
+    expect(was.hunter!.hp - was.hunter!.after).toBe(was.fish.reduce((n, f) => n + f.strike!.n, 0));
   });
 
   // It said "34 -> 0" of a shark that swims off with all its health (Pelagic's Act 1 hunts, 2026-12-22).
