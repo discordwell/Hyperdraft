@@ -26,11 +26,11 @@ const won = (effect: Op[], is: Condition | null = null): Trigger => ({ on: "case
 const crackIt = (n: number): Op => ({ op: "applyStatus", status: "exposed", stacks: n, target: { sel: "subject" } });
 const came = just(own("came"));
 
-/** What she walks in with (mechanics/things.ts gives it to every run). */
+/** What she walks in with, a wattle hurdle to get down behind (2026-12-23, the lead; mechanics/things.ts gives it to every run). */
 export const WEDGE = relicId("wedge");
 
 export const relics: readonly RelicDef[] = [
-  relic("wedge", "Iron Wedge", "starter", "The first time each fight you end your turn Soft, foes deal half damage until your next turn.", [rule("wedge")]),
+  relic("wedge", "Wattle Hurdle", "starter", "The first time each fight you end your turn Soft, foes deal half damage until your next turn.", [rule("wedge")]),
 
   // ---- common ----------------------------------------------------------------------------------------------------------
   relic("stone", "Stomach Stone", "common", "When you shed 15 Shell or more, gain 8 straight after.", [on("moulted", [shell(8)], atLeast(own("shedLast"), 15))], { emptiedBy: ["grease"] }),

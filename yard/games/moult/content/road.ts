@@ -33,7 +33,7 @@ export function road(fights: readonly CaseDef[], foes: readonly EnemyDef[]): Map
       event: { does: { does: "event", says: "somebody there, and a choice" }, word: "Event", weight: 22 },
       shop: { does: { does: "fence" }, word: "Shop", weight: 9 },
       rest: { does: { does: "either", of: ["rest", "study"] }, word: "Rest", weight: 9 },
-      chest: { does: { does: "prize", relics: 3 }, word: "Chest", weight: 5 },
+      chest: { does: { does: "prize", relics: 3 }, word: "Oyster", weight: 5 },
     },
     last: { word: "Boss" },
     rows: ROWS,
@@ -57,7 +57,7 @@ export const economy: Economy = {
   removal: { base: 70, step: 25 }, fence: { cards: 5, relics: 3, halfPrice: 1, stays: "open" },
   offerOdds: { normal: { common: 5700, uncommon: 3500, rare: 800 }, elite: { common: 3500, uncommon: 4500, rare: 2000 } },
   rarePity: { start: -400, perCommon: 100 }, upgradedOfferByAct: [0, 2000, 4000], offerSize: 3,
-  // A hard fight gives one relic, whichever the beast had on it. A chest is where she picks.
+  // A hard fight gives one relic, whichever the beast had on it. A chest is an oyster (2026-12-23, the lead): it shuts on her hand, so she has one thing out of three.
   eliteRelicOffer: 1, studyUpgrades: 1,
   daysPerAct: ROWS + 1, offDutyPerAct: 2, offDutyWhen: "afterLead", leadsOnDay2: 3, leadCap: 4,
   hard: { leadLifespan: 0, eliteBossHp: 10000, elites: 1, firstEliteBy: ROWS, largestStepExtra: 0, waveEarlier: 0 },
