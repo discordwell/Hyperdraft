@@ -49,7 +49,7 @@ export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
 /** A foe cut out, by the figure he is. */
 export const cutOut = (foe: string): string => `foe/${finalIdOf(foe) ?? foe}`;
 /** His head alone, for where he stands small beside a number. */
-export const signOf = (foe: string): string => `sign/${finalIdOf(foe) ?? foe}`;
+export const headOf = (foe: string): string => `sign/${finalIdOf(foe) ?? foe}`;
 
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();

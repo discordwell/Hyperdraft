@@ -25,7 +25,7 @@ import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../spot-board.tsx";
-import { linesOf, sentenceIn } from "../spot-sign.tsx";
+import { linesOf, sentenceEnd, sentenceIn } from "../spot-sign.tsx";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
 const boxOf = (w: number, h: number) => {
@@ -124,6 +124,15 @@ describe("a place's rule", () => {
       const [a, b] = linesOf(says, lines).map((x) => x.length) as [number, number];
       expect(Math.abs(a - b), key).toBeLessThanOrEqual(12);
       expect(linesOf(says, 3).join(" ")).toBe(says);
+    }
+  });
+
+  // Velvet stands close to her: two lines of it ended over what she was about to do (2026-12-23).
+  it("ends before the signs of whoever stands first in the Last Park, on a desk", () => {
+    const o = client.engine.observe(spotFight("a4-park") as Shape["state"]), { key, says } = mechOf(o)!.line.spot.trick!;
+    for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720]] as const) {
+      const box = boxOf(w, h), first = Math.min(...layoutFor(box, encounterOf(o)!).foes.map((f) => f.intent.x));
+      expect(sentenceEnd(key, says, box.size.w, false), `${w} wide`).toBeLessThan(first - 60);
     }
   });
 

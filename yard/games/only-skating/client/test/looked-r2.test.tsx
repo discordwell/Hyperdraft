@@ -38,7 +38,7 @@ import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
-import { CUT_OUTS, cutOut, signOf } from "../art.tsx";
+import { CUT_OUTS, cutOut, headOf } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { Fight, lineChips } from "../fight.tsx";
@@ -389,7 +389,7 @@ describe("the replay of their turn", () => {
       if (enc === null || line === undefined || line.next.length === 0) continue;
       const box = boxOf(1728, 934);
       expect([key, lotsIn(line, nextAt(box.size.w, layoutFor(box, enc).foes, line).room, false)]).toEqual([key, line.nextThen.length]);
-      for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toEqual(expect.arrayContaining([cutOut(x.foe), signOf(x.foe)]));
+      for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toEqual(expect.arrayContaining([cutOut(x.foe), headOf(x.foe)]));
     }
   });
 

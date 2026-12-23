@@ -6,7 +6,7 @@ import type { Game } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
-import { cutOut, signOf } from "./art.tsx";
+import { cutOut, headOf } from "./art.tsx";
 
 /** What the stops that are no fight are, by the glyph of their kind (grid.tsx `mapGlyphs`). */
 const PLACES: Readonly<Record<string, string>> = { shop: "person/mentor", rest: "thing/hang_rest", stash: "thing/hide_gold" };
@@ -52,7 +52,7 @@ export function StopFigure(props: { readonly who: Stands; readonly most: { reado
 /** A foe as a sign beside a number: his head in a square of `size` px, light behind him, since most of them wear black. Who he is, the sign he stands in says under the pointer. */
 export function FoeSign(props: { readonly foe: string; readonly size: number }): ReactNode {
   // One whose head nobody has cut out yet: the top of his picture.
-  const { foe, size } = props, art = useStore().game.art, url = art.picture(signOf(foe)) ?? art.picture(cutOut(foe));
+  const { foe, size } = props, art = useStore().game.art, url = art.picture(headOf(foe)) ?? art.picture(cutOut(foe));
   if (url === null) return null;
   return <img src={url} alt="" aria-hidden="true" draggable={false} data-foe-sign={foe} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: Math.round(size / 6), background: "color-mix(in srgb, var(--paper) 62%, var(--game-iron))", verticalAlign: "middle" }} />;
 }
