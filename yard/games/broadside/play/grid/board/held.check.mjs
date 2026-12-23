@@ -36,7 +36,35 @@ const stands = (page) => page.waitForFunction(() => window.table.scene.still && 
 /** drag(from, to): what is there is taken up, carried and let go, and it gives the words that stood on it before it was. */
 const holds = async (page) => ({ drag: async (from, to) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 4 }); await page.mouse.move(...to, { steps: 4 }); await page.waitForTimeout(80); const why = await page.evaluate(() => document.querySelector('.tb-ghost').dataset.why ?? ''); await page.mouse.up(); await page.waitForTimeout(120); return why } })
 
+/** Her hand with so many cards in it, on a page of this size, and what is read of it: rows(n) gives [{ place, wall, name, cost, words, cut }], up: the raised one's wall. */
+const IDS = ['gun', 'torpedo', 'frigate', 'corvette', 'fighters', 'torpedo', 'grapple', 'bombers', 'hold', 'spread', 'destroyer', 'scramble'], SIZES = [[1728, 934], [1440, 900], [844, 390], [667, 375]]
+const handOf = async (w, h) => {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce', ...(h < 500 && { hasTouch: true, isMobile: true }) }), s = duel.start(1, 'match.boarder', 'hard'); page.setDefaultTimeout(150000); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state)
+  const read = async () => { await page.waitForFunction(() => !document.querySelector('.tb-hand').getAnimations({ subtree: true }).length, null, { polling: 50 }); return page.evaluate(() => { const q = (r) => [r.left, r.right], ink = (e) => { const g = document.createRange(); g.selectNodeContents(e); return q(g.getBoundingClientRect()) }; return [...document.querySelectorAll('.tb-hand .card')].map((c) => { const e = c.querySelector('.brief'), dots = [...c.querySelectorAll('.toll i')].map((i) => i.getBoundingClientRect()); return { place: q(c.getBoundingClientRect()), wall: q(c.querySelector('.wall').getBoundingClientRect()), name: ink(document.createTreeWalker(c.querySelector('header'), 4).nextNode()), cost: [Math.min(...dots.map((d) => d.left)), Math.max(...dots.map((d) => d.right))], words: !!e?.offsetHeight, cut: !!e && e.scrollHeight > e.offsetHeight + 1 } }) }) }
+  return { page, read, deal: async (n) => { await page.mouse.move(w / 2, 150); await page.evaluate((s) => window.table.begin(s), { ...s, hand: IDS.slice(0, n).map((id, i) => ({ uid: `3.${i + 1}`, id })) }); await page.waitForFunction((n) => !window.table.busy && document.querySelectorAll('.tb-hand .card').length === n, n); await page.waitForTimeout(300); return read() }, at: (c, f = 0.5) => page.mouse.move(c.place[0] + (c.place[1] - c.place[0]) * f, h - (h < 500 ? 30 : 60)), up: () => page.evaluate(() => { const r = document.querySelector('.tb-lift .wall')?.getBoundingClientRect(); return r && [r.left, r.right] }) }
+}
+const sizes = async (go) => { const bad = await Promise.all(SIZES.map(async ([w, h]) => { const q = await handOf(w, h); try { return (await go(q, w)).map((t) => `${w}: ${t}`) } finally { await q.page.close() } })); return !bad.flat().length || bad.flat().slice(0, 4).join('; ') }
+
 const CASES = {
+  // (The owner, 23 December, of every game: "how cards display in the hand". The lead's letter 43: with ten, Fighters covered two letters of "Torpedo" and half of the Corvette's words.)
+  'a raised card is larger than in the row and covers nobody\'s name or cost': () => sizes(async ({ page, deal, at, up, read }, w) => { const bad = []
+    for (const n of w === 667 ? [12] : [5, 10]) { const flat = await deal(n); await at(flat[4]); await page.waitForSelector('.tb-lift'); const all = await read(), [a, b] = (await up()) ?? [0, 0], wide = flat[4].wall[1] - flat[4].wall[0]; if (b - a < wide * 1.15) bad.push(`with ${n} it is ${Math.round(b - a)} wide, in the row ${Math.round(wide)}`)
+      for (const [i, c] of all.entries()) for (const what of ['name', 'cost']) { const [l, r] = c[what]; if (i !== 4 && ((r > a + 1 && l < b - 1) || (i !== 3 && i < n - 1 && r > all[i + 1].wall[0] + 1))) bad.push(`with ${n} the ${what} of card ${i + 1} is covered`) }
+      // (The lead's letter 43b: "3 orders" lay over the words of a raised card.)
+      await at(flat[0]); await page.waitForFunction(() => document.querySelector('.tb-hand .slot').classList.contains('raised') || document.querySelector('.tb-lift')); await read(); await page.waitForFunction(() => !document.querySelector('.crew').getAnimations().length, null, { polling: 50 })
+      if (await page.evaluate(() => { const o = document.querySelector('.crew').getBoundingClientRect(); return [...document.querySelectorAll('.tb-lift :is(.wall, .pad)')].some((e) => { const r = e.getBoundingClientRect(); return r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1 }) })) bad.push(`with ${n} her orders lie on the first card`) }
+    return bad }),
+  // (The same letter: at eight cards from 148 to 196 wide, at five from 166 to 244. "Never three dots, never half a sentence.")
+  'all cards of the hand are as wide as each other, and their words stand on all of them whole, or on none': () => sizes(async ({ deal }) => { const bad = []
+    for (const n of [5, 8, 12]) { const all = await deal(n), w = all.map((c) => Math.round(c.wall[1] - c.wall[0])), k = all.filter((c) => c.words).length; if (Math.max(...w) - Math.min(...w) > 1) bad.push(`with ${n} from ${Math.min(...w)} to ${Math.max(...w)} wide`); if (k && k < n) bad.push(`with ${n} words on ${k}`); if (all.some((c) => c.cut)) bad.push(`with ${n} words are cut`); if (all.some((c) => c.name[1] > c.wall[1] + 0.5)) bad.push(`with ${n} a name goes over its lift`) }
+    return bad }),
+  // (The same letter: one gap in the way along the row at eight, one on the way back at five.)
+  'along the row the pointer goes from card to card, there and back, and is never on nobody': () => sizes(async ({ page, deal, at }, w) => { const bad = []; if (w < 1000) return bad // there is a finger
+    for (const n of [5, 8]) { const all = await deal(n), on = (x) => page.evaluate((x) => [...document.querySelectorAll('.tb-hand .card')].indexOf(document.elementFromPoint(x, innerHeight - 60)?.closest('.card')), x), way = [...all.keys()], seen = []
+      for (const i of [...way, ...way.toReversed()]) for (const f of [0.04, 0.96]) { await at(all[i], f); const x = all[i].place[0] + (all[i].place[1] - all[i].place[0]) * f, k = await on(x); if (k !== i) seen.push(`${i + 1} is ${k + 1}`) }
+      for (let x = all[0].place[0] + 2; x < all.at(-1).place[1] - 2; x += 3) if ((await on(x)) < 0) { seen.push(`nobody at ${Math.round(x)}`); break }
+      if (seen.length) bad.push(`with ${n}: ${seen.slice(0, 3).join(', ')}`) }
+    return bad }),
   // (The sound hand, 23 December: he answers while the turn still plays, and his answer was thrown away before the picture asked for it. All day his orders were given and never seen: his ships stood where they had not been, his claw hung on her.)
   // (A film of 23 December: with the left button down the page gets no mousedown of the right one.)
   'the right button puts down a card that is carried, and nothing is laid when the left one is let go': async (page) => {
@@ -203,7 +231,7 @@ const CASES = {
     } return true
   },
   'on a phone every order she can have lies on the screen, and a finger gives it': async () => { // (a player on the phone, 2026-12-23: "'Swing to starboard now' is wholly off the screen": four ships were out, and the part had cost 60 steel)
-    const s = { ...structuredClone(all), parts: ['telegraph', 'bowTugs'], helm: null, rung: 0, tugged: 0, dash: 0, stuck: 0, still: 0, fire: 0, aim: 0, orders: all.crew }; s.bays[0] = { what: 'gun', card: 'gun' }; s.guns = [null, 'gun', 'gun', 'gun2', 'gun', 'gun']; for (const b of [1, 2, 3, 4, 5]) { s.bays[b] = null; s.shut[b] = null } s.ships = [0, 1, 2, 3].map((i) => ({ ...s.ships[0], id: 90 + i, x: s.x - 4 + i, y: s.y + 5, bay: null })); s.hand = ['slow2', 'lead2', 'boat2', 'tender2', 'frigate2', 'guard2', 'grapple2', 'torpedo2'].map((id, i) => ({ uid: `w${i}`, id })) // eight cards, those with the most words (the lead, 2026-12-23: with six a finger on Fire took up the Slow Torpedo)
+    const s = { ...structuredClone(all), parts: ['telegraph', 'bowTugs'], helm: null, rung: 0, tugged: 0, dash: 0, stuck: 0, still: 0, fire: 0, aim: 0, orders: all.crew }; s.bays[0] = { what: 'gun', card: 'gun' }; s.guns = [null, 'gun', 'gun', 'gun2', 'gun', 'gun']; [s.him.x, s.him.y] = cell(s, 0, -6) /* in reach of her loaded gun: with nobody there Fire is a No */; for (const b of [1, 2, 3, 4, 5]) { s.bays[b] = null; s.shut[b] = null } s.ships = [0, 1, 2, 3].map((i) => ({ ...s.ships[0], id: 90 + i, x: s.x - 4 + i, y: s.y + 5, bay: null })); s.hand = ['slow2', 'lead2', 'boat2', 'tender2', 'frigate2', 'guard2', 'grapple2', 'torpedo2'].map((id, i) => ({ uid: `w${i}`, id })) // eight cards, those with the most words (the lead, 2026-12-23: with six a finger on Fire took up the Slow Torpedo)
     for (const [width, height] of [[844, 390], [844, 340], [667, 375]]) {
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 })
       const begin = async () => { await page.evaluate((s) => window.table.begin(s), s); await page.waitForTimeout(250); await page.waitForFunction(() => !window.table.busy) }; await begin()
@@ -263,8 +291,22 @@ const CASES = {
     await begins(10); const none = await look(); await page.mouse.click(...await at()); await page.keyboard.press('f'); await page.waitForTimeout(200); const still = await look(); return none.text.includes('nobody in reach') && !still.told && !still.guns || `with nobody in reach: ${JSON.stringify([none, still])}`
   },
   // The numbers begin anew with every fight, and whoever had the number of one before stood there again as it was (23 December: the lead saw a white torpedo on its way to her)
+  // (The captains' hand and the lead, 23 December, letters 43b and 43c: "Railgun in 2" was a small red triangle at the rim and nothing else, and the Chaser's lay on the Chaser.)
+  'who comes from outside the picture has its name and its turn at the rim, and no arrow lies on a ship one sees': async () => {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state); await page.evaluate((s) => window.table.begin(s), duel.start(1, 'road.pursuit', 'hard')); await stands(page); await page.waitForTimeout(300)
+    const [comes, on] = await page.evaluate(() => { const t = window.table, rims = [...document.querySelectorAll('.tag.needs[data-rim]')]; return [rims.filter((e) => e.matches('.comes')).map((e) => e.innerText.trim()), t.seen.foes.filter((q) => { const b = t.scene.framed(q.id); return rims.some((e) => { const r = e.getBoundingClientRect(); return b && r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top }) }).map((q) => q.kind)] })
+    await page.close(); return !comes.length ? 'nobody comes from outside the picture' : !comes.every((c) => /\w+ in \d/.test(c)) ? `at the rim stands "${comes}"` : !on.length || `a sign lies on ${on}`
+  },
   'whoever has the number of one in the fight before is drawn in the colors of its own side': async (page) => {
     for (const mine of [1, 0, 1]) { const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s, 0, 5); Object.assign(s, { rubble: [], ships: [], torps: [{ id: 90, kind: 'torpedo', card: 'torpedo', mine, x, y, face: s.face, n: 4, run: 3, hull: 1 }] }); await page.evaluate((s) => window.table.begin(s), duel.step(s, 'his:').state); await stands(page); const side = await page.evaluate(() => window.table.scene.sideOf('s90')); if (side !== (mine ? 'you' : 'them')) return `${mine ? 'hers' : 'his'} is drawn as ${side}` } return true
+  },
+  // A torpedo boat and a flight stood wholly behind the Torpedo in her hand on a phone, and nobody knew (23 December, The Salvo in turn 6)
+  'on a phone nobody small lies behind the lifts of her hand, and the picture stands while cards are laid': async () => {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state)
+    const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['torpedo', 'gun', 'torpedo', 'corvette', 'torpedo'] })); Object.assign(s, { rubble: [], ships: [], torps: [], still: 1 }); [s.him.x, s.him.y] = cell(s, -4, -10); Object.assign(s.him, { face: s.face, ships: [], hand: [], still: 1 }); shipIn(s, 'corvette', cell(s, 1, 7)); shipIn(s, 'corvette', cell(s, -3, 7))
+    await page.evaluate((s) => window.table.begin(s), duel.step(s, 'his:').state); await stands(page); await page.waitForTimeout(500)
+    const [low, top, moved] = await page.evaluate(async () => { const t = window.table, sc = t.scene, b = t.seen.ships.map((q) => sc.framed(q.id)), top = Math.min(...[...document.querySelectorAll('.tb-hand .thing')].map((e) => e.getBoundingClientRect().top)), at = () => sc.px(sc.flat(t.seen.him.at)).join(), was = at(); t.press(t.keys().find((k) => /^card:/.test(k))); let moved = false; for (let i = 0; i < 25; i++) { await new Promise((go) => setTimeout(go, 20)); moved ||= at() !== was } return [Math.max(...b.map((q) => q.bottom)), top, moved] })
+    await page.close(); return low > top ? `a ship reaches down to ${Math.round(low)}, and the lifts begin at ${Math.round(top)}` : moved ? 'the picture moved when a card was laid' : true
   },
   // Held by a Grapple, a torpedo at her side, his ram next turn and a ship of hers idle: five lines pushed "End turn" out over its edge on the phone (the lead, 2026-12-23)
   'End turn and what it costs stand whole, whatever else there is to say': async (page) => {
@@ -336,6 +378,11 @@ const CASES = {
     await page.evaluate(() => { window.table.road.state = window.table.road.rules.step(window.quay(), 'sail').state }); await page.waitForTimeout(300)
     await page.addInitScript(() => { const look = () => { const all = [...document.querySelectorAll('.tb-hand .card[data-thing]:not(.plate)')]; if (all.length) window.bare = all.filter((e) => !getComputedStyle(e).getPropertyValue('--thing').trim()).map((e) => e.dataset.thing); else requestAnimationFrame(look) }; requestAnimationFrame(look) })
     await page.reload(); await page.waitForFunction(() => window.bare, null, { timeout: 40000 }); const bare = await page.evaluate(() => window.bare); return !bare.length || `without a picture: ${bare.join(', ')}`
+  },
+  // (The lead's pictures, 23 December: the Frigate's and the Bombers' lifts stood empty, in every hand of that game.)
+  'a picture that is wanted at once is one, also while another is on its way': async (page) => {
+    const n = await page.evaluate(async () => { const C = window.table.scene.cards, bare = () => !C.stand('frigate', 120, 60).getContext('2d').getImageData(0, 0, 120, 60).data.some((v) => v); let on = true, tries = 0, empty = 0; const other = C.stand('gun', 120, 60, {}, true).then(() => { on = false }); while (on && tries < 200) { await new Promise((go) => setTimeout(go)); tries++; if (bare()) empty++ } await other; return [tries, empty] })
+    return (n[0] > 0 && !n[1]) || `${n[1]} of ${n[0]} were empty`
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
