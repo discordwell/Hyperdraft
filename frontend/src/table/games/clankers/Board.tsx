@@ -6,7 +6,7 @@ import type { BoardProps } from '../../module';
 import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
 import { Bench } from './Bench';
-import { Clock, Crane, Plate } from './Crane';
+import { Clock, Crane, Plate, useLoad } from './Crane';
 import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, timesOf, type Blow, type Clock as Times } from './beat';
 import { foresee } from './foresee';
@@ -160,7 +160,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
-  const words = asks(board, table.yours);
+  const words = asks(board, table.yours), load = useLoad(board);
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
@@ -177,7 +177,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     </>
   );
   return (
-    <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-phone={hall.phone ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
+    <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-phone={hall.phone ? '' : undefined} data-own-shown={load && table.coming?.source === load.id ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
       data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} data-sets={sets ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
@@ -190,7 +190,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} />
       <Plate hall={hall} words={words} eyes={eyes} shop={shops[board.active]} />
-      <Crane board={board} hall={hall} places={places} aside={!!words} />
+      <Crane board={board} hall={hall} places={places} aside={!!words} load={load} />
       <Bench board={board} hall={hall} />
     </div>
   );

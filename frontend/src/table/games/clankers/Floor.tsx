@@ -160,6 +160,10 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
     if (blow?.thrown === side.core) moves(ai.current, plain(strike('gun', struck!.clock, { way: who === 'you' ? -1 : 1, go: 0, goY: 0, u: u * 1.3 })), { duration: struck!.clock.ends });
     if (!times) return;
     const frames = recoil(times, { way: who === 'you' ? 1 : -1, u, force: blow!.through ?? 0, from: there, gives: late });
+    if (blow!.press) { // under the press it is squeezed, and stands up again
+      const at = there / times.ends;
+      return moves(ai.current, [{ transform: 'none' }, { transform: 'none', offset: at }, { transform: 'scale(1.09, .78)', offset: at + 0.02 }, { transform: 'scale(1.06, .82)', offset: Math.min(0.9, late / times.ends + 0.2) }, { transform: 'none' }], { duration: times.ends + 420 });
+    }
     moves(ai.current, plain(frames), { duration: times.ends + (blow!.kind === 'clash' ? 160 : 0), composite: 'add' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck]);
@@ -235,10 +239,14 @@ export const coreAt = (hall: Hall, who: Who) =>
 
 /** Where the `i`th machine of a side stands: the middle of its foot. */
 export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });
+export function machineSize(card: Card, phone: boolean): { w: number; h: number } {
+  const cut = cutOf(card) ?? { w: 1, h: 1 }, w = Math.min(((phone ? 58 : 176) * cut.w) / cut.h, phone ? 60 : 190);
+  return { w, h: (w * cut.h) / cut.w };
+}
 export function MachineAt({ id, i, who, board, hall }: { id: string; i: number; who: Who; board: Clankers; hall: Hall }) {
   const card = board.cards[id], cut = card && cutOf(card);
   if (!card || !cut) return null;
-  const { s, phone } = hall, h = phone ? 58 : 176, w = Math.min((h * cut.w) / cut.h, phone ? 60 : 190), high = (w * cut.h) / cut.w;
+  const { s, phone } = hall, { w, h: high } = machineSize(card, phone);
   const { x, y } = standsAt(hall, who, i);
   return (
     <Thing id={id} className="clk-machine" style={{ left: (x - w / 2) * s, top: (y - high) * s, width: w * s, height: high * s, '--row': 290 - i } as CSSProperties}>
