@@ -258,10 +258,10 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
   return `End the turn and either hold the door for ${d.hold} health, which Block does not stop, or ${burst}.`;
 }
 
-/** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
 /** How many bars the card held would put up, in its own play. */
-export const barsMore = (cage: Parameters<typeof barsDrawn>[0], pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, barsDrawn(pv) - barsDrawn(cage)));
+export const barsMore = (cage: Pick<CagePlateProps["cage"], "bars">, pv: PlayPreview | null): number => (pv === null ? 0 : Math.max(0, pv.bars - cage.bars));
 
+/** The cage as the door at this turn's end will judge it, where that is not as it stands (`DoorForecast.then`); after the card held, where one is. */
 const thenOf = (cage: CagePlateProps["cage"], pv: CagePlateProps["preview"]): DoorForecast["then"] => (pv?.door ?? cage.door).then;
 
 /**

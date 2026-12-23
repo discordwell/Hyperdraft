@@ -21,7 +21,7 @@ import { FROZEN } from "./end-screen.tsx";
 import { CellOver, DrawnBox, cageNow, cellDrawn } from "./fight.tsx";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { Model } from "./shape.tsx";
-import { barsDrawn, thingFigure } from "./shape.tsx";
+import { rodsOf, thingFigure } from "./shape.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -94,7 +94,7 @@ function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; rea
         const drawn = cell.length > 1 || enemies.some((e) => cellDrawn(look.cagePainted(look.figureArt(e)), theatre));
         return drawn && <CellOver key={cell[0]} stands={cell.map((f) => l.stands.get(f)!)} enemies={enemies} g={g} />;
       })}
-      <DrawnBox svg={shut ? look.cell({ w: l.cage.w, h: l.cage.h }) : look.cage({ w: l.cage.w, h: l.cage.h }, undefined, { up: cage === null ? 0 : barsDrawn(cage) })} w={l.cage.w} h={l.cage.h} attrs={{ "data-cage-behind": shut ? "shut" : "open" }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
+      <DrawnBox svg={shut ? look.cell({ w: l.cage.w, h: l.cage.h }) : look.cage({ w: l.cage.w, h: l.cage.h }, undefined, rodsOf(cage))} w={l.cage.w} h={l.cage.h} attrs={{ "data-cage-behind": shut ? "shut" : "open" }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
     </>
   );
 }

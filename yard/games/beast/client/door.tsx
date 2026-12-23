@@ -212,8 +212,8 @@ export function useStanding(bars: number): number {
   return moves ? stands : bars;
 }
 
-/** The open cage's bars, and what becomes of them. `up`: how many he has put up, and `more` how many the card held would; `onRod`: one of them has come down in its place, the so-manieth of its card. `under`: a cell just shut is in their place, and `onStands` the next ones have come down there; `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
-export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly more: number; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
+/** The open cage's bars, and what becomes of them. `up`: how many he has put up, `old` how many of them count (`rodsOf`), and `more` how many the card held would put up; `onRod`: one of them has come down in its place, the so-manieth of its card. `under`: a cell just shut is in their place, and `onStands` the next ones have come down there; `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
+export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly more: number; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
   const bars = useRef<HTMLSpanElement>(null);
   const gate = useRef<HTMLDivElement>(null);
   const store = useStore();
@@ -232,8 +232,8 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   const rods = useRef<Rods>({ up: props.up });
   const home = useRef(props.up);
   const drawn = useRef<() => void>(() => {});
-  const more = useRef(props.more);
-  more.current = props.more;
+  const held = useRef({ old: props.old, more: props.more });
+  held.current = { old: props.old, more: props.more };
   const heard = useRef(props.onRod);
   heard.current = props.onRod;
   useLayoutEffect(() => {
@@ -242,7 +242,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       was.current = bent;
       drawn.current = () => draw(bent, h, x);
       if (bars.current === null) return;
-      bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent, { ...rods.current, more: more.current });
+      bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent, { ...rods.current, ...held.current });
       bars.current.style.transform = `translate(${x}px, ${now.current.h - h}px)`;
     };
     if (from === null || !moves) {
@@ -314,12 +314,12 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       return !now.over;
     });
   }, [store, moves, props.up, props.under]);
-  useLayoutEffect(() => drawn.current(), [props.more]);
+  useLayoutEffect(() => drawn.current(), [props.more, props.old]);
   return (
     <>
       <span ref={down.el} style={{ display: "inline-block", lineHeight: 0, transformOrigin: "50% 100%" }}>
         <span ref={rings} style={{ display: "inline-block", lineHeight: 0, transformOrigin: "50% 100%" }}>
-          <span ref={bars} {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: size.w, height: size.h, lineHeight: 0, flex: "none", pointerEvents: "none", transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: look.cage(size, to, { up: props.up, more: props.more }) }} />
+          <span ref={bars} {...props.attrs} aria-hidden="true" style={{ display: "inline-block", width: size.w, height: size.h, lineHeight: 0, flex: "none", pointerEvents: "none", transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: look.cage(size, to, { up: props.up, old: props.old, more: props.more }) }} />
         </span>
       </span>
       {burst && moves && <div ref={gate} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, opacity: 0, lineHeight: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: look.gate({ w: size.w * 0.42, h: size.h * 0.8 }) }} />}
