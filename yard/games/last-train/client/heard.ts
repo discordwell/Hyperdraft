@@ -107,11 +107,11 @@ export const FOES: Readonly<Record<string, Foe>> = {
   devil_aboard: { voice: "voice.devil", on: "flesh", falls: "falls.devil", by: "by.whip" },
 };
 
+type GoesBy = { readonly lies: Sound; readonly parts: readonly (readonly [sound: Sound, after: number, how?: Omit<SoundAsk, "sound" | "after">])[] };
 /**
  * How an act's boss goes, part by part (rail/falls.ts), each so many ms of the stage from his fall on; and what is heard
  * where the page stands still and he only lies there. The music stops with the Devil's horse, and comes back with his hat.
  */
-type GoesBy = { readonly lies: Sound; readonly parts: readonly (readonly [sound: Sound, after: number, how?: Omit<SoundAsk, "sound" | "after">])[] };
 const GOES_BY: Readonly<Record<string, GoesBy>> = {
   hangman: { lies: "goes.bursts", parts: [["goes.bell", 0, { dip: 14 }], ["goes.screams", 200], ["goes.ploughs", 467, { dip: 10 }], ["goes.bursts", 890, { dip: 18 }]] },
   hook_car: { lies: "falls.machine", parts: [["train.couple", 180, { rate: 0.8 }], ["falls.machine", 270], ["goes.ploughs", 650, { gain: -6, rate: 1.2 }]] },

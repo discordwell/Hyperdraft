@@ -610,11 +610,12 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it, as the bar counts it.
       return at.before?.inner.screen.view === "encounter" ? [{ beat: "heal", who: whoOf(g.unit), amount: g.delta }] : [there("mark.heals", GOES.comes + GOES.behind, at)];
     case "arrived": {
-      // An act's boss and what is his are brought by the scenery, all at once (rail/arrival.ts).
-      if (at.view.inner.encounter?.turn === 0 && at.obs?.inner.screen.view === "encounter" && BOSSES.has(at.obs.inner.screen.case.id as string)) return [];
-      // Those a fight opens with ride in together, and the hand is dealt as they do; one who comes later comes alone.
+      // Those a fight opens with ride in together, and the hand is dealt as they do; one who comes later comes alone. An act's
+      // boss and what is his are brought by the scenery (rail/arrival.ts).
       const opening = within.at(-1)?.block === "encounterStart" ? comeIn(within.at(-1)!) : [];
-      return opening.length === 0 ? [arrives(g)] : opening[0] === e ? opening.map(arrives) : [];
+      if (opening.length === 0) return [arrives(g)];
+      const boss = at.obs?.inner.screen.view === "encounter" && BOSSES.has(at.obs.inner.screen.case.id as string);
+      return opening[0] === e && !boss ? opening.map(arrives) : [];
     }
     case "defeated": {
       // Left behind: it falls away to the right, and the train never stops.
