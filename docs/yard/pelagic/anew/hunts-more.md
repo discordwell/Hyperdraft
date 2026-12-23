@@ -182,9 +182,9 @@ What a turn asks was seen by hand on Hard: to wake the Seal, or feed the floor o
 A hooded seal can dive deeper than a kilometre, and on some dives it stops swimming and only drifts down, which is thought to be how it rests. A male in a temper blows a red balloon out of one nostril.
 
 - **Kin.** One Little Light (2/3, as today) on each of turns 1, 2 and 3.
-- **Turns.** Asleep: rest. From the turn it wakes, that turn too: heavy(16), light(8) / light(10), light(8), light(5) / heavy(17), light(8) / light(11), light(9), light(5). These numbers are what lands; it never grew. Woken on turn 1 it still does nothing on turn 1, and turn 2 is its first waking turn.
-- **Frenzy.** From turn 8: light(10), heavy(15), light(5); grows 1.
-- **What it asks.** She holds everything back, feeds it, and wakes the seal with one great blow; until then only the Little Lights strike, for 2 each. Turn 4: her six strikers would do 30, and it wakes and 26 comes back (16, 8 and a Light's 2). If four of them eat 8 food instead, all six strike for 38 on turn 5, as it wakes by itself.
+- **Turns.** Asleep: rest. From the turn it wakes, that turn too: heavy(17), light(10) / light(11), light(9), light(6) / heavy(18), light(10) / light(12), light(10), light(6). These numbers are what lands; it never grew. Woken on turn 1 it still does nothing on turn 1, and turn 2 is its first waking turn.
+- **Frenzy.** From turn 8: light(11), heavy(15), light(6); grows 1.
+- **What it asks.** She holds everything back, feeds it, and wakes the seal with one great blow; until then only the Little Lights strike, for 2 each. Turn 4: her six strikers would do 30, and it wakes and 29 comes back (17, 10 and a Light's 2). If four of them eat 8 food instead, all six strike for 38 on turn 5, as it wakes by itself.
 - **Who shines.** Lifts Vent, Gulp and every slow deck, which gets its time. Whoever hits for 1 or 2 may scratch at it all the while it sleeps: fry, thorns, small Sting, the 1 of a Heat ink. A fast deck of big bodies has nothing to hit but the Lights without paying for it.
 - **What is seen.** It hangs nose down, eyes shut, sinking like a leaf, and has no strike on the board. Tell one follower to strike it and the forecast shows its eye open and its strikes with their numbers; take the order back and it sleeps again. Awake, a red balloon stands out of its nose.
 - **Figure.** A long grey seal with black blotches, thick in the middle, small flippers. Two states that must be told apart at a glance: asleep, nose down, eyes shut, turning slowly as it sinks, all grey; awake, upright, mouth open, a red balloon as big as its head out of one nostril. idle and coil in each state; strike: lunges from the chest, balloon swinging. hit, asleep: the eyes snap open.
@@ -198,7 +198,7 @@ A hooded seal can dive deeper than a kilometre, and on some dives it stops swimm
 The oarfish is the longest fish that has bones, a silver ribbon of up to eleven metres with a red crest, and many a sailor's sea serpent may have been one. Nearly every big one ever found had lost the end of its tail, and had lived on without it.
 
 - **Kin.** None.
-- **Turns.** grow(1) / light(7), light(4) / heavy(11), light(5) / light(8), light(6) / heavy(12), light(5) / light(8), light(6)
+- **Turns.** grow(1) / light(7), light(4) / heavy(11), light(6) / light(8), light(6) / heavy(12), light(6) / light(8), light(7)
 - **Frenzy.** From turn 7: light(8), heavy(11); grows 1.
 - **What it asks.** She counts strikers and not their strength: it takes eleven hits, however big. Turn 5, it has 17: Sea Cucumber 6/8, Herring Ball 2/5 and Coelacanth 7/6 strike with 15 and take 10 (4, 2 and 4). So the food goes to the Ball, whose 2 can still become 4, and the Coelacanth, worth no more than a 4/4 on the attack, is the one to stand in front of the 13.
 - **Who shines.** Lifts Shoal, followers that strike two or three times, thorns and tricks: each is a hit of its own. The Big One's strike is worth 4, so it stands guard and shares its food out; a great heap of Sting is one hit a turn.
@@ -226,14 +226,14 @@ A cookiecutter shark is no longer than your forearm; it sucks itself on to somet
 
 ### One Long Run (`a2-blackfish`, plain)
 
-**Blackfish**, health 68, family teeth. **Each turn it tires. On turn 5 it runs again.**
+**Blackfish**, health 70, family teeth. **Each turn it tires. On turn 5 it runs again.**
 
 Blackfish is the sailors' old name for the pilot whale, which sprints down through the dark at up to nine metres a second after something big. The people who measured it called them the cheetahs of the deep sea: one long run, and then there is no breath for another.
 
 - **Kin.** None.
-- **Turns.** rest / light(13), light(5) / light(10), light(4) / light(5), light(3) / light(14), light(8) / light(12), light(6) / light(6), light(4). These numbers are what lands; it does not grow on turn 1.
+- **Turns.** rest / light(13), light(6) / light(10), light(5) / light(5), light(3) / light(15), light(8) / light(12), light(6) / light(6), light(4). These numbers are what lands; it does not grow on turn 1.
 - **Frenzy.** From turn 8, a third run: light(16), light(9); grows 1.
-- **What it asks.** When to strike. She puts bodies down on turns 1 and 2 before anything else and gives them up without regret; turn 4 is the one to strike with all of them, for 5 and 3 come back; and on turn 5, when an ordinary hunt is won by striking once more, 14 and 8 come at whoever has nobody at home. As it was at first, it tired once and for good, and after turn 4 there was nothing left to decide.
+- **What it asks.** When to strike. She puts bodies down on turns 1 and 2 before anything else and gives them up without regret; turn 4 is the one to strike with all of them, for 5 and 3 come back; and on turn 5, when an ordinary hunt is won by striking once more, 15 and 8 come at whoever has nobody at home. As it was at first, it tired once and for good, and after turn 4 there was nothing left to decide.
 - **Who shines.** Lifts Bones and cheap bodies, ghosts, walls, and every slow deck, which has turns 4 and 7 to itself. Hard for whoever has nothing on the floor on turn 2: it strikes for 19 then.
 - **What is seen.** It comes in out of the dark in one long straight line, and the trail of bubbles behind it is shorter each turn, like the numbers of its strikes.
 - **Figure.** A long black body with a round bulging forehead, no beak, a low hooked fin and a pale anchor-shaped mark on the throat. idle on turn 1: small and far off, coming head on. strike: stretched out flat, it crosses the picture from right to left with a white trail behind. Three steps of tiredness: a long trail and a level body; half the trail; no trail, tail hanging, mouth open. hit: the head jerks up.
