@@ -20,7 +20,7 @@ import { CLASS } from "./classes.ts";
 import { VALUE } from "./light.ts";
 import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.ts";
-import { DOORWAY, GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
+import { CLEARS, DOORWAY, GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
 import { ACT_LEAD, KILL_GAP, MOTION, blowPause, heavyBlow, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Carry } from "./scenery.ts";
@@ -697,9 +697,10 @@ export class Director {
    * Places every figure the scene names at time `t`, in the stage's own pixels. A figure that left the scene goes (a
    * fighter at once, anyone else fading), unless it is already on its way out. A figure that moved walks to its new
    * place; while a cut is under way the figures change place in its hold, unseen. `playing`: a replay moves the light
-   * and says who lies over, so the scene's `acting` and `turned` take them only when none plays.
+   * and says who lies over, so the scene's `acting` and `turned` take them only when none plays. `clears`: whoever leaves
+   * runs off (`CLEARS`).
    */
-  place(scene: StageScene, t: number, playing = false): void {
+  place(scene: StageScene, t: number, playing = false, clears = false): void {
     if (this.placedOnce && (scene.rect.w !== this.width || scene.rect.h !== this.height)) this.relayout(scene);
     this.width = scene.rect.w;
     this.height = scene.rect.h;
@@ -724,7 +725,8 @@ export class Director {
     }
     for (const [who, r] of this.rigs) {
       if (live.has(who) || r.leaveAt !== null) continue;
-      this.exit(r, t);
+      if (clears && r.kind !== "down" && !this.reduced && !this.snapped) this.flee(r, t, CLEARS.offMs);
+      else this.exit(r, t);
     }
     const first = !this.placedOnce;
     this.acting = scene.acting;
@@ -1092,6 +1094,18 @@ export class Director {
     r.slot.to(t, beat.exit, r.slot.final() + edge * beat.exitSlide * this.scale(), ease.inOut);
     r.alpha.to(t, beat.exit, 0, ease.in);
     r.leaveAt = t + beat.exit;
+  }
+
+  /** It runs off by the edge it came in from. */
+  private flee(r: Rig, t: number, ms: number): void {
+    const b = CLASS[r.weight].bob;
+    r.pose.cut(t, r.rest);
+    r.lunge.to(t, 80, 0, ease.out);
+    r.tilt.to(t, 80, -3 * DEG, ease.out).to(t + 80, 200, 0, ease.out);
+    r.slot.to(t + 40, ms - 40, r.side === -1 ? this.width + this.bleed.right + r.height * 0.6 : -this.bleed.left - r.height * 0.6, ease.in);
+    r.walk = { t0: t, t1: t + ms, period: Math.min(b.period, 120), amp: b.amp * this.scale() };
+    r.alpha.to(t + 160, ms - 160, 0, ease.in);
+    r.leaveAt = t + ms;
   }
 
   /** When the last fighter now leaving is gone. */
@@ -2297,7 +2311,10 @@ export class Director {
    */
   arrive(who: FigureId, from: "left" | "right" | "floor", t: number, out?: WayOut, by?: OwnMove): void {
     const r = this.rigs.get(who);
-    if (r === undefined) {
+    // One that had gone by then is another's, though no frame came yet to take it off (the lesson's foe, and his first).
+    const gone = r !== undefined && from !== "floor" && r.leaveAt !== null && t >= r.leaveAt;
+    if (gone) this.rigs.delete(who);
+    if (r === undefined || gone) {
       this.arrivals.set(who, { t, from, out, by });
       return;
     }
@@ -2427,15 +2444,7 @@ export class Director {
       return;
     }
     if (how === "flee") {
-      const s = this.scale();
-      const b = CLASS[r.weight].bob;
-      r.pose.cut(t, r.rest);
-      r.lunge.to(t, 80, 0, ease.out);
-      r.tilt.to(t, 80, -3 * DEG, ease.out).to(t + 80, 200, 0, ease.out);
-      r.slot.to(t + 40, beat.walk - 40, r.side === -1 ? this.width + this.bleed.right + r.height * 0.6 : -this.bleed.left - r.height * 0.6, ease.in);
-      r.walk = { t0: t, t1: t + beat.walk, period: Math.min(b.period, 120), amp: b.amp * s };
-      r.alpha.to(t + 160, beat.walk - 160, 0, ease.in);
-      r.leaveAt = t + beat.walk;
+      this.flee(r, t, beat.walk);
       return;
     }
     if (t < r.lowUntil) {

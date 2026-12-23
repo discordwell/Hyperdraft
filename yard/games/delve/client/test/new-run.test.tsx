@@ -71,6 +71,17 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     }
   });
 
+  // 2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge", "START the yellow block NEW RUN was".
+  it("has the title's name where the title has it, and START in the title's yellow", () => {
+    for (const [w, h] of SIZES) {
+      const [title, newRun] = [page("title", w, h), page("newRun", w, h)];
+      const name = (html: string) => /:is\(\.mine-title \[data-region=title\] h1,\.mine-title \[data-region=new-run\]>h2\)\{[^}]*\}/.exec(html)?.[0];
+      expect(name(title), `${w}x${h}`).toContain("image-rendering:pixelated");
+      expect(name(newRun), `${w}x${h}`).toBe(name(title));
+      expect(newRun).toContain("[data-region=new-run]>.row>button[data-control=start]");
+    }
+  });
+
   it("keeps LN9 in the scene it paints at every page size, and in its own fills", () => {
     for (const [w, h] of SIZES) {
       // As skin/theatre.tsx `Scenery` paints it: 168 rows tall, as wide as the page's shape.

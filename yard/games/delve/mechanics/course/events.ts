@@ -134,21 +134,26 @@ const joined = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "n
 export const priceWords = (game: Game, run: RunState, c: EventChoice): string => joined(c.pays.map((x) => priceWord(game, run, x)));
 
 /** One way a gamble falls, as its odds and what it gives: "2 in 3: 35 gold". */
-function outcomeWords(game: Game, run: RunState, o: Outcome, total: number): string {
+function outcomeWords(game: Game, run: RunState, o: Outcome, total: number, stop?: string): string {
   const g = gcd(o.weight, total);
-  return `${o.weight / g} in ${total / g}: ${joined(o.gets.map((x) => getWord(game, run, x)))}`;
+  return `${o.weight / g} in ${total / g}: ${allWords(game, run, o.gets, stop)}`;
+}
+function allWords(game: Game, run: RunState, gets: readonly Change[], stop?: string): string {
+  const k = { n: 0 };
+  return joined(gets.map((x) => getWord(game, run, x, stop === undefined ? undefined : { stop, k })));
 }
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 /**
  * What a choice gives as the page says it: its changes ("a Cairn"), or a gamble's every way of falling with its odds
- * (LN480: a gamble draws from outcomes its words name): "2 in 3: 35 gold; 1 in 3: lose 6 health".
+ * (LN480: a gamble draws from outcomes its words name): "2 in 3: 35 gold; 1 in 3: lose 6 health". `stop`: where the run
+ * stands before it, for the metal of a card it gives.
  */
-export function getsWords(game: Game, run: RunState, c: EventChoice): string {
+export function getsWords(game: Game, run: RunState, c: EventChoice, stop?: string): string {
   const bet = betOf(c);
-  if (bet === null) return joined(givesOf(c).map((x) => getWord(game, run, x)));
+  if (bet === null) return allWords(game, run, givesOf(c), stop);
   const total = bet.reduce((a, o) => a + o.weight, 0);
-  return bet.map((o) => outcomeWords(game, run, o, total)).join("; ");
+  return bet.map((o) => outcomeWords(game, run, o, total, stop)).join("; ");
 }
 
 // ---- the acts --------------------------------------------------------------------------------------------------------
@@ -186,7 +191,7 @@ export function eventMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
     .map(({ c, i }) => ({ c, i, w: walksOn(c) ? 0 : choiceWorth(run, c) }))
     .sort((a, b) => b.w - a.w || a.i - b.i)
     .map(({ c, i }): HubOffer => {
-      const gives = getsWords(game, run, c);
+      const gives = getsWords(game, run, c, here.stop);
       return { payload: choicePayload(here.def, i), name: `${here.def.name}: ${c.label}`, price: priceWords(game, run, c), ...(walksOn(c) ? {} : { gives }), forced: true };
     });
 }

@@ -63,6 +63,7 @@ import type { ActionDef, EnemyDef, EnemyId, EnemySlot, HowDone, NonEmpty, Op, Tr
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
+import { hardNerveOf } from "../hard.ts";
 import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
@@ -441,6 +442,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     acts: [3],
     role: t.role,
     hp: t.nerve,
+    ...hardNerveOf(3, key, t.nerve),
     pattern: { actions, opener, then: { kind: "cycle", order: [cycle[0]!, ...cycle.slice(1)] }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },

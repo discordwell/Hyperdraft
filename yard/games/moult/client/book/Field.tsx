@@ -1,14 +1,13 @@
 // What a miniature is painted on: burnished gold, or a diapered blue, or dark. The gold was laid in sheets, is worn to its
 // red ground at an edge or two, and takes the light where the pointer is or a blow has landed: one patch of its tooling
-// lit, moved by the compositor alone. It rests while something is being read.
+// lit, moved by the compositor alone. It rests while something is being read. And light goes over it by itself (light.ts).
 
 import { useEffect, useRef } from "react";
 import { chips } from "./chips.ts";
+import { READ, useLight } from "./light.ts";
 
 export type FieldOf = "gold" | "blue" | "dark";
 
-/** What is read: over any of it the gold is still. */
-const READ = "[data-card], [data-intent-of], [data-status], .plate, [data-tip], .tip, button, [data-region='run-bar']";
 /** The lit patch, px, and how often it is sent somewhere new, ms: it takes its time to get there (sheet.ts). */
 const PATCH = { w: 760, h: 620 } as const, EVERY_MS = 140, BLOW_MS = 900;
 
@@ -45,12 +44,13 @@ function useGleam(on: boolean) {
   return { field, patch, tooled };
 }
 
-/** `quiet`: one that words stand on, over which no light goes. `small`: one too small to be worn. */
+/** `quiet`: one that words stand on, where the pointer has no light. `small`: one too small to be worn. */
 export function Field(props: { readonly of: FieldOf; readonly quiet?: boolean; readonly small?: boolean }) {
-  const lively = props.of === "gold" && props.quiet !== true, { field, patch, tooled } = useGleam(lively);
+  const lively = props.of === "gold" && props.quiet !== true, { field, patch, tooled } = useGleam(lively), light = useLight(true);
   return (
     <div ref={field} className="b-field" data-field={props.of}>
       {lively && <>{props.small !== true && <><i data-worn="joins" /><i data-worn="corner" /></>}<div ref={patch} className="b-gleam"><div ref={tooled} /></div></>}
+      <div ref={light.window} className="b-light"><div ref={light.lit} /></div>
     </div>
   );
 }

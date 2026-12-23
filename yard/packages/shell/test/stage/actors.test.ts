@@ -1,11 +1,11 @@
 // A figure as Pixi draws it, read without a page: the body's mesh, the sprite at rest, the change back to rest drawn
 // from where the pose it left had its head, and the order figures are drawn in.
 
-import { Texture } from "pixi.js";
+import { Texture, TextureSource } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { StageTokens } from "../../src/stage/light.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
-import { ActorView, MESH, depthOf, meshPositions } from "../../src/stage/actors.ts";
+import { ActorView, MESH, depthOf, meshPositions, withSmallerCopies } from "../../src/stage/actors.ts";
 import type { Rig } from "../../src/stage/director.ts";
 import { CLASS } from "../../src/stage/classes.ts";
 import { BLEND, Director } from "../../src/stage/director.ts";
@@ -63,6 +63,15 @@ describe("the mesh", () => {
     v.draw(r, at(null), fills, null);
     expect(v.body.renderable).toBe(true);
     expect(inner.mesh?.visible).toBe(false);
+  });
+});
+
+describe("a figure drawn far smaller than it is painted", () => {
+  // Regression: a cow painted 454 px tall stood 84 px tall in her cab, and with no smaller copies of her picture her outline broke into dashes.
+  it("is drawn from the nearest smaller copy of its picture, whose pixels are blended", () => {
+    const { source } = withSmallerCopies(new Texture({ source: new TextureSource({ width: 640, height: 454 }) }));
+    expect(source.autoGenerateMipmaps).toBe(true);
+    expect([source.style.minFilter, source.style.mipmapFilter]).toEqual(["linear", "nearest"]);
   });
 });
 
