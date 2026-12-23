@@ -33,11 +33,19 @@ export function manaLine(fall: Pick<FallView, "manaNow" | "mana">): string {
   return `${fall.manaNow} to spend now, from your sources; a source of two colours gives either.${each.length === 0 ? "" : ` In the pool: ${each.join(", ")}.`}`;
 }
 
-/** The mana of one kind in the cup: `each` a bead, its number there for who does not see them; else one bead and the number. */
-function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly each: boolean; readonly title: string; readonly line: string; readonly field?: string; readonly thing?: string; readonly size: number; readonly quiet: boolean }) {
+/** The mana of one kind in the cup: `each` a bead, its number there for who does not see them; else one bead and the number, the bead smaller and closer where four kinds must lie in the cup (`tight`). */
+function Beads(props: { readonly glyph: GlyphName; readonly n: number; readonly each: boolean; readonly tight?: boolean; readonly title: string; readonly line: string; readonly field?: string; readonly thing?: string; readonly size: number; readonly quiet: boolean }) {
   const { glyph, n, each, title, line, size, quiet } = props;
   const style: CSSProperties = { color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 };
   const thing = props.thing === undefined ? {} : { thing: props.thing };
+  if (!each && props.tight === true) {
+    return (
+      <Count n={null} title={title} said={`${title} ${n}`} line={line} {...thing} size={size} quiet={quiet} style={{ ...style, gap: 1 }}>
+        <Glyph name={glyph} size={Math.round(size * 0.75)} />
+        <span data-value-of={props.field}>{n}</span>
+      </Count>
+    );
+  }
   if (!each) return <Count glyph={glyph} n={n} title={title} line={line} {...(props.field === undefined ? {} : { field: props.field })} {...thing} size={size} quiet={quiet} style={style} />;
   return (
     <Count n={null} title={title} said={`${title} ${n}`} line={line} {...thing} size={size} quiet={quiet} style={{ ...style, gap: 3, ...(quiet ? { display: "contents" } : {}) }}>
@@ -67,11 +75,12 @@ function ManaCup(props: { readonly fall: FallView; readonly then: number | null;
   // On a phone all of it stands in one row, as large as the cup is wide: the beads three quarters of the number, a count at each past a few.
   const wide = 0.75 * (beads + (only === null && !few ? 0.7 * kinds : 0)) + 0.64 * String(fall.manaNow).length + (then === null ? 0 : 1 + 0.64 * String(then).length);
   const big = props.quiet ? Math.max(PHONE.text, Math.floor(Math.min(props.h * 0.68, 20, (props.w * 0.84 - 2 * beads) / wide))) : Math.round(Math.min(props.h * (only === null ? 0.36 : 0.44), only === null ? 30 : 36) * (then === null ? 1 : 0.8));
+  const tight = !props.quiet && kinds > 3;
   const bead = props.quiet ? Math.round(big * 0.75) : Math.max(PHONE.text, Math.round(props.h * 0.2));
   const kindsIn = only !== null ? null : (
     <>
-      {pool.map((c) => <Beads key={c} glyph={c} n={fall.mana[c]} each={few} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} />)}
-      {fall.mana.any > 0 && <Beads glyph="generic" n={fall.mana.any} each={few} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} />}
+      {pool.map((c) => <Beads key={c} glyph={c} n={fall.mana[c]} each={few} tight={tight} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} />)}
+      {fall.mana.any > 0 && <Beads glyph="generic" n={fall.mana.any} each={few} tight={tight} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} />}
     </>
   );
   return (
@@ -208,7 +217,7 @@ export function poured(from: FallView, to: FallView, anew: boolean, laid: Laid):
   if (anew) return [...sources.flatMap((s, i) => (s.rested ? [] : [{ i, colours: s.colours }])), ...(to.stones.colours ?? []).map((c, i) => ({ i: sources.length + i, colours: [c] }))].map(({ i, colours }, nth) => falls(i, colours, nth));
   const isNew = sources.flatMap((s, i) => (s.rested || from.sources.some((x) => x.card === s.card) ? [] : [falls(i, s.colours, 0)]));
   if (isNew.length > 0) return isNew;
-  const water = live.letGo ?? { x: laid.tokens[0]?.x ?? 0, y: 0 };
+  const water = live.springs ?? live.letGo ?? { x: laid.tokens[0]?.x ?? 0, y: 0 };
   return TINTS.flatMap((c) => Array.from({ length: Math.max(0, to.mana[c] - from.mana[c]) }, () => c)).slice(0, 6).map((colour, i) => ({ colour, from: water, ms: MS.comes, after: i * MS.apart }));
 }
 

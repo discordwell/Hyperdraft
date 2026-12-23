@@ -8,7 +8,7 @@ import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import { feltMs, holdMs } from "../blow.ts";
 import { FIG } from "../shape.tsx";
 import type { Works } from "../works.ts";
-import { COMES, GATHERS, readDoing } from "../works.ts";
+import { COMES, GATHERS, GIVEN, readDoing } from "../works.ts";
 import type { Strikes } from "./blows.ts";
 import { bodyOf, holdOf, lands } from "./blows.ts";
 import type { Pt } from "./measure.ts";
@@ -48,9 +48,9 @@ export type WorksNow = { readonly all: Work[]; made: number };
 export const newWorks = (): WorksNow => ({ all: [], made: 0 });
 
 /** How long each is still seen once it has landed, in seconds. */
-const AFTER: Readonly<Record<Works, number>> = { bites: 1.05, arm: 0.5, jet: 0.42, boils: 0.6, quake: 0.7, ink: 0.9, hurls: 0.3, knocks: 0.5, holds: 0.62, vents: 0.42, sends: 0.3, stings: 0.45 };
+const AFTER: Readonly<Record<Works, number>> = { bites: 1.05, arm: 0.5, jet: 0.42, boils: 0.6, quake: 0.7, ink: 0.9, hurls: 0.3, knocks: 0.5, holds: 0.62, vents: 0.42, sends: 0.3, stings: 0.45, gives: 0.42 };
 /** What each leaves on a body; hot water and ink leave no teeth. */
-const LEAVES: Readonly<Record<Works, Strikes | null>> = { bites: "darts", arm: "throws", jet: null, boils: null, quake: null, ink: null, hurls: null, knocks: null, holds: null, vents: null, sends: null, stings: null };
+const LEAVES: Readonly<Record<Works, Strikes | null>> = { bites: "darts", arm: "throws", jet: null, boils: null, quake: null, ink: null, hurls: null, knocks: null, holds: null, vents: null, sends: null, stings: null, gives: null };
 
 /** Where a thing of hers comes out of her: an arm from under her head, water and ink from her siphon. */
 export const armRoot = (M: Pick<Actor, "x" | "y" | "w" | "h">): Pt => ({ x: M.x + M.w * 0.1, y: M.y + M.h * 0.06 });
@@ -60,7 +60,7 @@ export const siphon = (M: Actor): Pt => ({ x: M.x + M.w * 0.22, y: M.y + M.h * 0
 const RUN = { x: 300, y: 130 } as const;
 
 /** How far behind the front of a body each goes in. */
-const DEEP: Readonly<Record<Works, number>> = { bites: 0.15, arm: 0.26, jet: 0.26, boils: 0.44, quake: 0.44, ink: 0.26, hurls: 0.22, knocks: 0.84, holds: 0.2, vents: 0.32, sends: 0.26, stings: 0.24 };
+const DEEP: Readonly<Record<Works, number>> = { bites: 0.15, arm: 0.26, jet: 0.26, boils: 0.44, quake: 0.44, ink: 0.26, hurls: 0.22, knocks: 0.84, holds: 0.2, vents: 0.32, sends: 0.26, stings: 0.24, gives: 0.4 };
 /** How far along a body her arm goes round it, and how long it keeps hold of one that nothing strikes; how long after the strike it lets go, in seconds. */
 const ROUND = 0.42;
 const KEEPS = 1.5;
@@ -98,18 +98,19 @@ export function run(s: Scene, p: Pt, from: Pt): Pt {
 /** Her arm has hold of it: it does not come to meet whoever strikes it. */
 export const isHeld = (s: Scene, id: FigureId): boolean => s.works.all.some((w) => w.how === "holds" && w.to === id && (w.landed === null || s.clock < w.landed + w.hold));
 
-function begins(s: Scene, who: FigureId, to: string | undefined): void {
+function begins(s: Scene, who: FigureId, to: string | undefined, n: number): void {
   const { how, to: all, kept } = readDoing(to);
   const M = s.actor(FIG.hero);
   if (M === undefined || s.calm) return;
-  const by = how === "sends" && kept === null ? s.actor(who) : undefined;
+  if (kept !== null) return reaches(s, M, how, all, kept, n);
+  const by = how === "sends" ? s.actor(who) : undefined;
   if (by !== undefined) by.swell = -0.14;
   const comes = COMES[how] / 1000;
   const gathers = comes * GATHERS[how];
   for (const id of all) {
     const a = s.actor(id);
     if (a === undefined) continue;
-    const from = how === "sends" ? sentFrom(s, M, by, kept) : how === "bites" ? (s.enterFrom ?? { x: M.x + M.w * 0.3, y: M.y - M.h * 0.2 }) : ARMS.includes(how) ? armRoot(M) : siphon(M);
+    const from = by !== undefined ? { x: by.x + by.f * by.w * 0.34, y: by.y } : how === "bites" ? (s.enterFrom ?? { x: M.x + M.w * 0.3, y: M.y - M.h * 0.2 }) : ARMS.includes(how) ? armRoot(M) : siphon(M);
     const on = placeOf(s, a, how);
     const thrown = how === "hurls" ? s.actor(who) : undefined;
     const ball = thrown === undefined ? null : { id: who, x: thrown.x - thrown.w * 0.3, y: thrown.y };
@@ -119,9 +120,26 @@ function begins(s: Scene, who: FigureId, to: string | undefined): void {
   if (how !== "sends") throwsIt(s, M, how, comes, gathers);
 }
 
-/** Out of the mouth of the one that does it, or from where the keepsake hangs; one that has no place on the page is in Maren's arms. */
-const sentFrom = (s: Scene, M: Actor, by: Actor | undefined, kept: string | null): Pt =>
-  (by !== undefined ? { x: by.x + by.f * by.w * 0.34, y: by.y } : kept === null ? null : s.keptAt(kept)) ?? armRoot(M);
+/** Out of where the keepsake hangs, or of Maren's arms for one that has no place on the page. It is there `n` ms on, and sets out in time for that. What takes no health does so by the water's own clock. */
+function reaches(s: Scene, M: Actor, how: Works, all: readonly FigureId[], kept: string, n: number): void {
+  const [has, comes] = [n > 0 ? n / 1000 : COMES[how] / 1000, Math.min(n > 0 ? n : COMES[how], COMES[how]) / 1000];
+  const goes = (): void => {
+    const from = s.keptAt(kept) ?? armRoot(M);
+    for (const id of all) {
+      const a = s.actor(id);
+      const on = a === undefined ? s.placeOf(id) : placeOf(s, a, how);
+      if (on === null) continue;
+      const w: Work = { id: s.works.made++, how, to: id, at: s.clock, comes, gathers: comes * GATHERS[how], from, seed: s.dice(), n: null, on, into: into(s, on(), how, from), landed: null, hold: 0, ball: null, food: [], round: null };
+      s.works.all.push(w);
+      if (how !== "sends") s.after(comes, () => {
+        Object.assign(w, { landed: s.clock, n: 0 });
+        if (how === "gives") s.fizz(w.into.x, w.into.y, 5);
+      });
+    }
+  };
+  if (has > comes) s.after(has - comes, goes);
+  else goes();
+}
 
 /** Maren gathers herself, and lets it go. */
 function throwsIt(s: Scene, M: Actor, how: Works, comes: number, gathers: number): void {
@@ -221,7 +239,7 @@ function gets(s: Scene, w: Work, n: number, secs: number): void {
 
 /** The beats of it: `works` or `vent`, as it sets out, and `meets`, as it takes what it takes. */
 export function works(s: Scene, b: Extract<Beat, { readonly beat: "own" }>, secs: number): void {
-  if (b.move === "works") return begins(s, b.who, b.to);
+  if (b.move === "works") return begins(s, b.who, b.to, b.n ?? 0);
   if (b.move === "vent") return vents(s, b.who, b.to, b.n ?? 1, secs);
   if (b.move !== "meets") return;
   const n = b.n ?? 0;
@@ -243,7 +261,7 @@ export function works(s: Scene, b: Extract<Beat, { readonly beat: "own" }>, secs
 export function stepWorks(s: Scene): void {
   const now = s.works;
   if (now.all.length === 0) return;
-  for (const w of now.all) if (w.landed === null || w.how === "bites" || w.how === "holds") {
+  for (const w of now.all) if (w.landed === null || w.how === "bites" || w.how === "holds" || w.how === "gives") {
     const a = s.actor(w.to);
     if (a !== undefined && !a.gone) w.into = into(s, w.on(), w.how, w.ball ?? w.from);
     if (w.how === "holds") {

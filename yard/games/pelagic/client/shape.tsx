@@ -568,6 +568,9 @@ export const THING = {
 
 /** `data-zone`: where a card flies from and to (a `card` beat). The floor and the sources are where a laid card stands. */
 export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted: "exhausted", floor: "floor", sources: "sources", fall: "fall" } as const;
+/** Where a keepsake hangs, as a place cards come out of: what it draws or takes back for her comes from there. */
+export const keptZone = (relic: string): string => `kept:${relic}`;
+export const readKept = (place: string): string | null => (place.startsWith("kept:") ? place.slice(5) : null);
 
 /**
  * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);

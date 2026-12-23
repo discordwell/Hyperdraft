@@ -28,7 +28,7 @@ import { Deeds, KIT_MARK, Kit, MAP_DRAWER, SAY, depthName, kitLine, spentOf } fr
 import { LINE_W } from "./frame.ts";
 import { GANG_DRAWER } from "./gang.tsx";
 import type { Shape } from "./shape.tsx";
-import { ART, THING, VALUE, mechOf } from "./shape.tsx";
+import { ART, THING, VALUE, keptZone, mechOf } from "./shape.tsx";
 
 // ---- how deep she is --------------------------------------------------------------------------------------------------------
 
@@ -123,7 +123,7 @@ function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; 
   const art = ART.relic(held.relic);
   return (
     // What it does in a hunt comes out of here, and it jumps (board/live.ts).
-    <span data-kept={held.relic} {...(spent ? { "data-spent": "" } : {})} style={{ display: "block", ...(spent ? { opacity: 0.4, filter: "grayscale(1)" } : {}) }}>
+    <span data-kept={held.relic} data-zone={keptZone(held.relic)} {...(spent ? { "data-spent": "" } : {})} style={{ display: "block", ...(spent ? { opacity: 0.4, filter: "grayscale(1)" } : {}) }}>
       <Sways i={i + 2} far={5}>
         <span {...tip} role="img" aria-label={held.name} data-held={art} style={{ display: "block", width: AT.picture, height: AT.picture, borderRadius: "50%" }}>
           <Art artKey={art} w={AT.picture} h={AT.picture} fit="contain" />

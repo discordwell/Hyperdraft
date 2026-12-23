@@ -28,7 +28,7 @@ import type { PlateSize } from "./plate.tsx";
 import { HerPlate, healthSaid } from "./plate.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { Stays } from "./stays.tsx";
-import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
+import { ART, THING, VALUE, keptZone, mechOf, pageObs } from "./shape.tsx";
 
 /** The map's drawer, by name (views.tsx `drawers`); the Gang page's is gang.tsx's `GANG_DRAWER`. */
 export const MAP_DRAWER = "map";
@@ -115,9 +115,9 @@ export function depthName(act: number): string {
 
 /** The keepsakes that do nothing more this turn; none between fights. */
 export const spentOf = (o: Observation): ReadonlySet<string> => new Set((o.screen.view === "encounter" ? (mechOf(o)?.fall.keepsakes ?? []) : []).flatMap((k) => (k.spent ? [k.relic] : [])));
-/** A keepsake in the bar or its drawer, faint while it is spent. */
+/** A keepsake in the bar or its drawer, faint while it is spent: what it does in a hunt comes out of here. Those a phone's bar has no room for are the drawer's button. */
 const Held = (props: { readonly kept: string; readonly spent: boolean; readonly children: ReactNode }) => (
-  <span data-kept={props.kept} {...(props.spent ? { "data-spent": "" } : {})} style={{ display: "inline-flex", flex: "none", ...(props.spent ? { opacity: 0.35, filter: "grayscale(1)" } : {}) }}>{props.children}</span>
+  <span data-kept={props.kept} data-zone={keptZone(props.kept)} {...(props.spent ? { "data-spent": "" } : {})} style={{ display: "inline-flex", flex: "none", ...(props.spent ? { opacity: 0.35, filter: "grayscale(1)" } : {}) }}>{props.children}</span>
 );
 
 /**
@@ -285,7 +285,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
           <Catch n={now.run.gold} />
           {deeds.length > 0 && <Deeds deeds={deeds} />}
           <Keepsakes o={now} upTo={all ? now.run.relics.length : fit - 1} />
-          {!all && <BarItem glyph={MARK.keepsake} valueOf={undefined} label={SAY.keepsakes.label} control="keepsakes" onClick={() => props.send({ kind: "drawer", open: KEEPSAKE_DRAWER })} tip={SAY.keepsakes.tip} />}
+          {!all && now.run.relics.slice(fit - 1).reduce<ReactNode>((it, r) => <Held kept={r.relic} spent={false}>{it}</Held>, <BarItem glyph={MARK.keepsake} valueOf={undefined} label={SAY.keepsakes.label} control="keepsakes" onClick={() => props.send({ kind: "drawer", open: KEEPSAKE_DRAWER })} tip={SAY.keepsakes.tip} />)}
           {kit !== null && <Kit line={kit} />}
         </>
       }
