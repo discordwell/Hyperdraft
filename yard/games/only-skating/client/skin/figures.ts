@@ -9,6 +9,8 @@ import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wear
 import { heardNow } from '../touches.ts';
 import { LEAVES } from './below/names.ts';
 import { PAID_GOES, wayOf } from './goes.ts';
+import type { Object3D } from 'three';
+import type { Figure, Follows } from '../../../../packages/shell/src/cinema/figure/index.ts';
 import type { Cast } from '../../../../packages/shell/src/cinema/scene.tsx';
 
 const FILES = import.meta.glob<string>('./figures/*.glb', { query: '?url', import: 'default', eager: true });
@@ -42,33 +44,49 @@ function leaving(cast: Cast): Cast {
 
 /** `key`: whom it is; `drawn`: the figure drawn in code, for a body that is posed by it. */
 type Made = (as: Wears, key: string, drawn: () => Cast) => Cast;
-const here = new Map<BodyId, Made>();
+type Kit = typeof import('../../../../packages/shell/src/cinema/figure/index.ts');
+type Filed = { readonly figure: Figure; readonly kit: Kit };
+const here = new Map<BodyId, Filed>();
+
+/** How one that is posed by the drawn one stands in its file's place. */
+const follows = (body: Body, as: Wears): Follows => ({ tall: as.tall, turn: TURN, tint: body.tint });
+/** Stands one of a kind in the body of that file. */
+const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) => {
+  const body = BODIES[id] as Body;
+  if (body.posed) return kit.follow(drawn(), figure, follows(body, as));
+  // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
+  const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
+  const way = wayOf(key);
+  // The time of his way to her is what it is for the one drawn in code (goes.ts).
+  return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, away: body.away, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) })), trails: false };
+};
 
 /** Fetches a body's file and what reads it. */
-export async function fetchBody(id: BodyId): Promise<Made> {
-  const known = here.get(id);
-  if (known) return known;
+export async function fetchBody(id: BodyId): Promise<void> {
+  if (here.has(id)) return;
   const url = (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
-  const { follow, readFigure, stand } = await import('../../../../packages/shell/src/cinema/figure/index.ts');
-  const figure = await readFigure(url), body = BODIES[id] as Body;
-  const made: Made = (as, key, drawn) => {
-    if (body.posed) return follow(drawn(), figure, { tall: as.tall, turn: TURN, tint: body.tint });
-    // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
-    const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
-    const way = wayOf(key);
-    // The time of his way to her is what it is for the one drawn in code (goes.ts).
-    return { ...leaving(stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, away: body.away, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) })), trails: false };
-  };
-  here.set(id, made);
-  return made;
+  const kit = await import('../../../../packages/shell/src/cinema/figure/index.ts');
+  here.set(id, { figure: await kit.readFigure(url), kit });
 }
 
+const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: () => Cast): Cast | null => {
+  const row = whoseBody(key), filed = row === null ? undefined : all.get(row.body);
+  return row === null || filed === undefined ? null : standing(row.body, filed)(row, key, drawn);
+};
 /** The bodies that are here now, as a way to stand somebody in his: null for one who has none, or whose is not here. */
 export function bodiesHere(): (key: string, drawn: () => Cast) => Cast | null {
   const now = new Map(here);
   standsIn(now.keys());
-  return (key, drawn) => {
-    const row = whoseBody(key);
-    return row === null ? null : now.get(row.body)?.(row, key, drawn) ?? null;
-  };
+  return standsAmong(now);
 }
+
+/** For the pictures, which are drawn with no stage (sitter.ts): every body there is, fetched. */
+export const fetchEveryBody = (): Promise<unknown> => Promise.all((Object.keys(BODIES) as BodyId[]).map(fetchBody));
+/** Has the body of whoever `key` is go where the joints of `drawn` are at each call, by a clock of its own, s; null for one whose body is not posed by the drawn one, or is not here. */
+export function embodied(key: string, drawn: Object3D): ((time: number) => void) | null {
+  const row = whoseBody(key), filed = row === null ? undefined : here.get(row.body), body: Body | null = row && BODIES[row.body];
+  return row === null || filed === undefined || !body?.posed ? null : filed.kit.embody(drawn, filed.figure, follows(body, row));
+}
+/** One that moves by itself, on the stage's ground. He is the first of his kind each time, so that he stands the same in a picture however many were drawn before it. */
+export const stoodAlone = (key: string): Cast | null =>
+  standsAmong(new Map([...here].filter(([id]) => !(BODIES[id] as Body).posed).map(([id, { figure, kit }]) => [id, { figure: { ...figure }, kit }])))(key, () => { throw new Error(`${key} is posed by the figure drawn in code`); });

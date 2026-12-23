@@ -93,8 +93,6 @@ export interface Cinema {
   makeShots?():Shots;
   /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
   clears?:boolean;
-  /** Some of its figures go on legs of their own (`Cast.gait`): one who comes in later is built before he sets out, so that the stage knows it of him. */
-  walks?:boolean;
   /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
   ground?:number;
   makeCast(key:string): Cast;
@@ -476,22 +474,23 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
-  /** The figure standing as `id`, built where nobody stands so yet, or somebody else. */
-  function comes(id:string, key:string): ReturnType<typeof actor> {
-    const stood = cast.get(id);
-    if (stood !== undefined && stood.key !== key && stood.becomes(key)) stood.key = key;
-    if (stood?.key === key) return stood;
-    if (stood) release(stood.group);
-    const figure = actor(key,style,keyed !== undefined);
-    for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
-    actors.add(figure.group);
-    cast.set(id,figure);
+  /** The figure standing as `id`, built where there is none of that `key` yet. */
+  function figureOf(id:string, key:string) {
+    let figure = cast.get(id);
+    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
+    if (figure === undefined || figure.key !== key) {
+      if (figure) release(figure.group);
+      figure = actor(key,style,keyed !== undefined);
+      for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
+      actors.add(figure.group);
+      cast.set(id,figure);
+    }
     return figure;
   }
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
     seen.add(id);
-    const stood = cast.get(id), figure = comes(id,key);
-    if (figure !== stood && act !== null && !figure.plays(act.name)) act = null;
+    const had = cast.get(id), figure = figureOf(id,key);
+    if (figure !== had && act !== null && !figure.plays(act.name)) act = null;
     const group = figure.group;
     group.position.set(left,up,attack * .75);
     figure.alpha = Math.min(1,alpha);
@@ -528,8 +527,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.delete(was);
     cast.set(id,figure);
   }
+  /** How the figure standing as `id` goes, where it has legs of its own, else null. It is built for the asking: one who comes in is asked before he is drawn. */
+  const gait = (id:string, key:string) => (cast.get(id) ?? figureOf(id,key)).gait ?? null;
   /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
-  const reach = (id:string, using:string|null, by:Swing|null) => cast.get(id)?.reach?.(using,by) ?? null;
+  const reach = (id:string, key:string, using:string|null, by:Swing|null) => (cast.get(id) ?? figureOf(id,key)).reach?.(using,by) ?? null;
   /** Whether the figure standing as `id` strikes with its own body. */
   const strikes = (id:string) => cast.get(id)?.strikes ?? false;
   /** Whether it answers a blow with its own body. */
@@ -608,8 +609,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     drawFaint(renderer,actors,camera,faint);
     keyed?.figures(false);
   }
-  /** How the figure standing as `id` goes and falls where that is its own, else null. */
-  const gait = (id:string) => cast.get(id)?.gait ?? null, falls = (id:string) => cast.get(id)?.falls?.knocks ?? null;
+  /** When the figure standing as `id` knocks on the ground as it goes down, where it falls by itself, else null. */
+  const falls = (id:string) => cast.get(id)?.falls?.knocks ?? null;
   /** Has the figure standing as `id` this far off the floor, in the stage's units: its shadows stay on it. */
   function lifted(id:string, up:number) {
     const figure = cast.get(id);
@@ -626,7 +627,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,comes,place,rename,plays,gait,falls,strikes,answers,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,strikes,answers,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

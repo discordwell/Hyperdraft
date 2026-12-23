@@ -20,7 +20,7 @@ import { swinging } from "./cloth.ts";
 import { copyOf } from "./copy.ts";
 import { type Elbows, elbows } from "./elbows.ts";
 import type { Stands } from "./limbs.ts";
-import { part, since, smooth } from "./limbs.ts";
+import { REACH, part, since, smooth } from "./limbs.ts";
 import type { Figure } from "./read.ts";
 import { cornerOf, holderOf, meshesOf, settle } from "./read.ts";
 
@@ -44,10 +44,10 @@ const READ = ["body", "crown", "board", ...LIMBS.flat().flatMap((n) => SIDES.map
 
 /** How far a limb gives in its length for what it holds or stands on, times its own: past that a hand lets go. */
 const GIVES = { arm: 1.15, leg: 1.06 } as const;
-/** How much of a limb's length there is to it at the most. */
-const STRETCHED = 0.998;
 /** How much shorter than its width a hand is drawn as a whole fist, and how far a free one closes at the most. */
 const FIST = 0.45, RELAXED = 0.4;
+/** How far a fist closes, times how far a hand does that holds the board. */
+const FISTED = 1.5;
 /** How many corners of her trunk and her head are kept over the ground, with what she has on her back. */
 const ASKED = 200;
 
@@ -101,7 +101,17 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     const [a, b, c] = names.map((n) => n + side) as [string, string, string];
     return [a, b, c].every((n) => rest.has(n) && theirs.has(n)) ? [limbOf([a, b, c], rest)] : [];
   }));
+  /** Corners of the file's that hang on one of these bones, each from its bone as that rests: put where the bone is now, they are where they are seen. */
+  const cornersOn = (on: readonly string[], most: number): readonly Corner[] => cornersOf(figure, on, most).map(({ bone, at }) => {
+    const r = rest.get(bone)!;
+    return { bone, at: at.applyMatrix4(model.matrix).sub(r.at).applyQuaternion(r.turn.clone().invert()) };
+  });
+  const lowest = (corners: readonly Corner[]): number => {
+    const at = new THREE.Vector3();
+    return corners.reduce((low, { bone, at: from }) => Math.min(low, at.copy(from).applyQuaternion(now.get(bone)!.turn).y + now.get(bone)!.at.y), Number.POSITIVE_INFINITY);
+  };
   const cloth = swinging(figure.hangs, bones, rest, now, { size, turned, tall, ground }), bent: Elbows = elbows(now, tall);
+  const hung = Object.keys(figure.hangs).filter((name) => rest.has(name)).map((name) => ({ name, corners: cornersOn([name], ASKED / 4) }));
 
   /** How far the joint `name` has turned from its rest, and gone. */
   const turnOf = (name: string): THREE.Quaternion => since(theirRest.get(name)!, theirNow.get(name)!);
@@ -131,11 +141,12 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
       it.at.copy(r.at).sub(was.at).applyQuaternion(by).add(body.at);
       if (turns) it.turn.copy(r.turn).premultiply(by);
     };
-    // The seat turns less than the shoulders do.
-    on("hips", part(turn, 0.3));
+    // The seat turns less than the shoulders do, and not at all once she goes over: the coat on it would stand up from her.
+    const over = smooth((2 * Math.acos(Math.min(1, Math.abs(turn.w))) - 0.9) / 0.6);
+    on("hips", part(turn, 0.3 * (1 - over)));
     for (const side of SIDES) {
       on(`sleeve${side}`, turn);
-      on(`leg${side}`, part(turn, 0.35), false);
+      on(`leg${side}`, part(turn, 0.35 + 0.55 * over), false);
     }
     on("crown", turn);
     now.get("crown")!.turn.copy(rest.get("crown")!.turn).premultiply(turnOf("crown"));
@@ -197,17 +208,14 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     // And for a foot that stands on the board where her leg is too short.
     for (const { c, a, long: [upper, lower], arm } of limbs) {
       if (arm) continue;
-      const way = now.get(c)!.at.clone().sub(now.get(a)!.at), far = way.length(), short = far - (upper + lower) * STRETCHED;
+      const way = now.get(c)!.at.clone().sub(now.get(a)!.at), far = way.length(), short = far - (upper + lower) * REACH;
       if (short > 0) lowers(way.multiplyScalar(((1 - looseOf(c)) * short) / far).clampLength(0, 0.2 * tall), 1);
     }
   }
   /** Whatever the pose is, her trunk, her head and what she has on her back lie on the ground and not in it. */
-  const solid = cornersOf(figure, ["body", "crown", "hips"]).map(({ bone, at }) => {
-    const r = rest.get(bone)!;
-    return { bone, at: at.applyMatrix4(model.matrix).sub(r.at).applyQuaternion(r.turn.clone().invert()) };
-  });
+  const solid = cornersOn(["body", "crown", "hips"], ASKED);
   function lies(): void {
-    const at = new THREE.Vector3(), low = solid.reduce((least, { bone, at: from }) => Math.min(least, at.copy(from).applyQuaternion(now.get(bone)!.turn).y + now.get(bone)!.at.y), ground);
+    const low = lowest(solid);
     if (low < ground) lowers(new THREE.Vector3(0, ground - low, 0), 1);
   }
   /** All of her but her feet and hands goes by so much, her seat by a `share` of it. */
@@ -219,7 +227,7 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
   /** Bends a limb so that its ends are met, its middle joint out to where the file has it, or, the further it goes, the pose. `whole`: how all of her is turned. */
   function bend(limb: Limb, whole: THREE.Quaternion, time: number): void {
     const { a, b, c, arm, long: [upper, lower] } = limb, from = now.get(a)!, middle = now.get(b)!, to = now.get(c)!;
-    const way = to.at.clone().sub(from.at), far = Math.max(1e-6, way.length()), along = way.divideScalar(far), most = (upper + lower) * STRETCHED;
+    const way = to.at.clone().sub(from.at), far = Math.max(1e-6, way.length()), along = way.divideScalar(far), most = (upper + lower) * REACH;
     const gives = far > most ? Math.min(arm ? GIVES.arm : GIVES.leg, far / most) : 1, [l1, l2] = [upper * gives, lower * gives], end = Math.min(far, most * gives);
     if (far > end) to.at.copy(from.at).addScaledVector(along, end);
     const up = THREE.MathUtils.clamp((end * end + l1 * l1 - l2 * l2) / (2 * end), -l1, l1), out = Math.sqrt(Math.max(0, l1 * l1 - up * up));
@@ -246,7 +254,7 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
   /** How far a hand is closed: on the board, or as the pose has it (a fist is drawn shorter than it is wide); a free one opens less the further it is flung. */
   function closed(hand: string): number {
     const { x, y } = theirs.get(hand)!.scale;
-    return Math.max(holds(hand), Math.min(1, (1 - y / x) / FIST), RELAXED * smooth(wentOf(hand).length() / (0.4 * tall)));
+    return Math.max(holds(hand), FISTED * Math.min(1, (1 - y / x) / FIST), RELAXED * smooth(wentOf(hand).length() / (0.4 * tall)));
   }
   function closes(): void {
     for (const { name, on, most, about, hand } of fingers) {
@@ -279,6 +287,7 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     for (const limb of limbs) bend(limb, whole, time);
     closes();
     cloth(time);
+    for (const { name, corners } of hung) now.get(name)!.at.y += Math.max(0, ground - lowest(corners));
     for (const [name, bone] of bones) {
       const { at, turn } = now.get(name)!;
       bone.position.copy(at).applyMatrix4(intoModel);
@@ -304,10 +313,11 @@ export function follow(driver: Cast, figure: Figure, as: Follows): Cast {
   };
 }
 
-/** Corners of a figure that hang on these bones most, as they rest in its file. */
-function cornersOf({ scene }: Figure, on: readonly string[]): readonly { readonly bone: string; readonly at: THREE.Vector3 }[] {
+type Corner = { readonly bone: string; readonly at: THREE.Vector3 };
+/** About so many corners of a figure that hang on these bones most, as they rest in its file. */
+function cornersOf({ scene }: Figure, on: readonly string[], most: number): readonly Corner[] {
   scene.updateMatrixWorld(true);
-  const into = scene.matrixWorld.clone().invert(), all = meshesOf(scene).flatMap((mesh) => Array.from({ length: mesh.geometry.getAttribute("position").count }, (_, i) => ({ mesh, i })).filter(({ i }) => on.includes(holderOf(mesh, i)))), every = Math.max(1, Math.floor(all.length / ASKED));
+  const into = scene.matrixWorld.clone().invert(), all = meshesOf(scene).flatMap((mesh) => Array.from({ length: mesh.geometry.getAttribute("position").count }, (_, i) => ({ mesh, i })).filter(({ i }) => on.includes(holderOf(mesh, i)))), every = Math.max(1, Math.floor(all.length / most));
   return all.filter((_, k) => k % every === 0).map(({ mesh, i }) => ({ bone: holderOf(mesh, i), at: cornerOf(mesh, i, new THREE.Vector3()).applyMatrix4(into) }));
 }
 
