@@ -45,7 +45,7 @@ void main() {
   x += swing * bump(up, 0.36, 0.2) * smoothstep(-0.02, 0.28, abs(fx) + 0.12);
   x += shake * sin(time * 0.11 + up * 21.0); y += shake * 0.5 * sin(time * 0.17 + fx * 17.0);
   x *= uMove.z; y *= uMove.w;
-  float py = about * tallest * 0.5; float c = cos(rot), s = sin(rot);
+  float py = about * tallest * 0.5 * uMove.w; float c = cos(rot), s = sin(rot);
   vec2 r = vec2(x, y - py); r = vec2(r.x * c + r.y * s, -r.x * s + r.y * c); x = r.x; y = r.y + py;
   x += uMove.x; y += uMove.y - sink;
   vUp = y;

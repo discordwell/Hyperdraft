@@ -12,7 +12,7 @@ import { lead } from "./blows.ts";
 import { PICTURES } from "./pictures.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
-import { CAST_AT, MOULT, TOPPLES, cardBlow, grown, moveBlow, readMove, wordAt } from "./told.ts";
+import { CAST_AT, LANDS_MS, MOULT, cardBlow, grown, moveBlow, readMove, wordAt } from "./told.ts";
 import type { Moulting } from "./told.ts";
 
 export const HERO: FigureId = "player";
@@ -73,7 +73,7 @@ type Sample = { readonly pose: string; readonly s: Shape; readonly gx: number; r
 type Cast = {
   is: "none" | "lies" | "stands" | "falls" | "breaks";
   t: number; tall: number; knocks: Knock[]; from: number; onto: number;
-  /** When it goes over, behind her. */
+  /** When it lands behind her. */
   over: number;
 };
 const NO_CAST: Cast = { is: "none", t: Number.NEGATIVE_INFINITY, tall: 0, knocks: [], from: 0, onto: 0, over: Number.NEGATIVE_INFINITY };
@@ -82,6 +82,8 @@ const ENTER_MS = 420;
 /** How long the wood goes on by itself after the last of them has gone down. */
 const QUIET_MS = 1200;
 const STRIDE = 0.56;
+/** A dead beast as it lies till the fight is over. */
+const FLAT: Bent = { sx: 0.8, sy: 0.62 };
 
 /** What she does bare with the crouch for a picture until its own comes. */
 const FLINCHES = new Set(["hurt", "guard", "slip"]);
@@ -253,10 +255,11 @@ export class Company {
         a.doing = { is: "moult", t, m, from: this.sample(a, t) };
         a.put = null;
         this.soft = true;
-        const over = t + m.home + (b.move === "moult" ? TOPPLES.again : TOPPLES.first);
+        const over = t + m.home + LANDS_MS;
         this.cast = { is: "lies", t: t + m.splits, tall: a.tall * grown(this.moults), knocks: [], from: 1, onto: 0, over };
-        this.feel(over + TOPPLES.ms, 0.3, -1, a.x - a.tall * 0.4, a.y);
-        this.burst({ kind: "dust", t: over + TOPPLES.ms, x: a.x - a.tall * 0.55, y: a.y - a.tall * CAST_AT.up, dir: 0, force: 0.4, size: a.tall });
+        this.feel(over, 0.45, -1, a.x - a.tall * 0.4, a.y);
+        this.burst({ kind: "crack", t: t + m.splits * 0.5, x: a.x + this.splitAt(a), y: a.y, dir: 1, force: 1, size: a.tall * grown(this.moults), n: m.splits * 0.5 });
+        this.burst({ kind: "dust", t: over, x: a.x - a.tall * 0.55, y: a.y - a.tall * CAST_AT.up, dir: 0, force: 0.4, size: a.tall });
         this.moults += 1;
         const cx = a.x + this.splitAt(a), y = a.y - a.tall * 0.5;
         this.burst({ kind: "chips", t: t + m.splits, x: cx - a.tall * 0.1, y: a.y - a.tall * 0.62, dir: -1, force: 0.45, size: a.tall, of: "cast/stand", floor: a.y, n: 5 });
@@ -415,9 +418,10 @@ export class Company {
   }
   private size(a: Actor, t = Number.POSITIVE_INFINITY): number {
     if (a.kind !== "hero") return a.tall;
-    // She is as large as the shell she is in until she is out of it.
-    const inside = a.doing?.is === "moult" && t < a.doing.t + a.doing.m.out;
-    return a.tall * grown(this.moults - (inside ? 1 : 0));
+    // She is as large as the shell she was in till she is out of it, and fills out as she comes round.
+    if (a.doing?.is !== "moult") return a.tall * grown(this.moults);
+    const { m } = a.doing, k = ease.over(part(t, a.doing.t + m.round, a.doing.t + m.home));
+    return a.tall * (grown(this.moults - 1) * (1 - k) + grown(this.moults) * k);
   }
   /** From its feet to the front of a picture, px. */
   private front(a: Actor, pic: string): number {
@@ -426,8 +430,8 @@ export class Company {
     return (this.size(a) * p.tall * p.w * (a.face === 1 ? 1 - p.foot[0] : p.foot[0])) / p.h;
   }
   /** Where the shell she shed stays: behind her, away from the foes. And where one that is stood up stands: before her. */
-  /** Where she splits it, a step back from her place. */
-  private readonly splitAt = (a: Actor): number => -0.1 * a.tall;
+  /** Where she splits it, half a step before her place: she comes out of it backwards. */
+  private readonly splitAt = (a: Actor): number => 0.12 * a.tall;
   private readonly standsAt = (a: Actor): number => CAST_AT.stands * a.tall;
 
   private resting(a: Actor, t: number): Shape {
@@ -512,12 +516,14 @@ export class Company {
         const k = part(u, 0, f.ms);
         const lying = a.foe !== "" && has(`foe/${a.foe.replaceAll("_", "-")}/${f.pose}`);
         const swap = f.lands * 0.72;
+        // Down, it goes flat among the leaves, a little up the path, out of everybody's way.
+        const away = ease.both(part(t, d.t + f.ms + 260, d.t + f.ms + 700));
         const hang = a.beast!.hangs ?? 0;
         const down = ease.in(clamp(k / f.lands));
         if (lying && k >= swap) {
           // Down in its own picture: it lands with its weight, and lies.
           const q = clamp((k - swap) / (1 - swap));
-          return { pose: f.pose, s: add(shape(), { sy: 0.8, sx: 1.08 }, settle(q, 2)), gx: d.from.gx, gy: hang * a.tall * (1 - down) * (k < f.lands ? 1 : 0), smear: 0 };
+          return { pose: f.pose, s: add(add(shape(), { sy: 0.8, sx: 1.08 }, settle(q, 2)), FLAT, away), gx: d.from.gx, gy: hang * a.tall * (1 - down) * (k < f.lands ? 1 : 0) + 0.16 * a.tall * away, smear: 0 };
         }
         const hop = (f.hop ?? 0) * 4 * clamp(k / f.lands) * (1 - clamp(k / f.lands));
         // With no picture of it down, a beast ends on its back, and one that stands upright flat on hers.
@@ -525,7 +531,7 @@ export class Company {
         const bent = mix(d.from.s, to, lying ? ease.in(k / swap) * 0.55 : ease.both(clamp(k / f.lands)));
         bent.y += Math.max(hop, lying ? 0 : 0.14 * 4 * clamp(k / f.lands) * (1 - clamp(k / f.lands)));
         if (k > f.lands) add(bent, { sy: 0.9, sx: 1.04 }, settle(clamp((k - f.lands) / (1 - f.lands)), 2));
-        return { pose: a.pose, s: bent, gx: d.from.gx, gy: 0, smear: 0 };
+        return { pose: a.pose, s: add(bent, FLAT, away), gx: d.from.gx, gy: 0.16 * a.tall * away, smear: 0 };
       }
       case "moult": return this.moulting(a, d, t, rest);
     }
@@ -578,23 +584,28 @@ export class Company {
   /** She sets her feet and hunches, it splits down the back, she tugs herself out of it backwards, and shoulders past it to her place. */
   private moulting(a: Actor, d: Extract<Doing, { is: "moult" }>, t: number, rest: Shape): Sample {
     const m = d.m, u = t - d.t;
-    const there = this.splitAt(a), out = there - 0.46 * a.tall;
+    const there = this.splitAt(a), out = there - 0.63 * a.tall;
     if (u < m.splits) {
-      const k = u / m.splits;
-      return { pose: "hero/idle", s: add(mix(d.from.s, { sy: 0.88, sx: 1.06, lean: 0.12, bend: 0.16 }, ease.both(k)), { shake: 0.03 * k * k }), gx: d.from.gx * (1 - k) + there * ease.both(k), gy: 0, smear: 0 };
+      // Down into it, and still, while it cracks.
+      const k = u / m.splits, down = ease.both(clamp(k / 0.45));
+      return { pose: "hero/idle", s: add(mix(d.from.s, { sy: 0.88, sx: 1.06, lean: 0.1, bend: 0.16 }, down), { shake: k < 0.5 ? 0 : 0.012 }), gx: d.from.gx * (1 - down) + there * down, gy: 0, smear: 0 };
     }
-    if (u < m.out) {
-      const k = (u - m.splits) / (m.out - m.splits);
-      // Two tugs, the empty shell rocking with each, and then free.
-      const pull = k < 0.4 ? Math.sin((k / 0.4) * Math.PI) : k < 0.8 ? 1.5 * Math.sin(((k - 0.4) / 0.4) * Math.PI) : 0;
-      const free = clamp((k - 0.8) / 0.2);
-      return { pose: "hero/out", s: shape({ lean: -0.06 * pull - 0.04 * free, sx: 1 + 0.035 * pull + 0.05 * free, sy: 1 - 0.03 * pull, shake: 0.004 + 0.006 * pull }), gx: there - a.tall * 0.012 * pull, gy: 0, smear: 0 };
+    if (u < m.out && has("hero/out")) {
+      // One great tug, and it lets go of her.
+      const k = part(u, m.splits, m.out), pull = Math.sin(Math.min(1, k * 1.15) * Math.PI);
+      return { pose: "hero/out", s: shape({ lean: -0.09 * pull, sx: 1 + 0.05 * pull, sy: 1 - 0.04 * pull, shake: 0.004 + 0.006 * pull }), gx: there - a.tall * 0.02 * pull, gy: 0, smear: 0 };
+    }
+    if (u < m.round) {
+      // Out: she and it, and her hand still on it.
+      const k = part(u, m.out, m.round);
+      const s = add(shape({ breath: 0.02 * Math.sin(k * Math.PI) }), { sx: 1.06, sy: 0.94, lean: -0.05, shake: 0.004 }, settle(clamp(k * 1.6), 2));
+      return { pose: "hero/free", s, gx: there, gy: 0, smear: 30 * (1 - clamp(k * 5)) };
     }
     if (u < m.home) {
-      const free = part(u, m.out, m.round), k = part(u, m.round, m.home);
-      const s = mix(mix({ sy: 0.84, sx: 1.12, lean: -0.12, bend: 0.12 }, { sy: 1.05, sx: 0.98, lean: -0.05 }, ease.over(free)), rest, ease.both(k));
+      const k = part(u, m.round, m.home);
+      const s = mix({ sy: 0.95, sx: 1.03, lean: -0.1, bend: 0.05 }, rest, ease.both(k));
       s.rot += 0.03 * Math.sin(k * Math.PI * 2);
-      return { pose: "idle", s, gx: (out + a.tall * 0.12 * (1 - ease.out(free))) * (1 - ease.both(k)), gy: a.tall * 0.022 * Math.abs(Math.sin(k * Math.PI * 2)), smear: 34 * (1 - free) ** 2 };
+      return { pose: "idle", s, gx: out * (1 - ease.both(k)), gy: a.tall * 0.022 * Math.abs(Math.sin(k * Math.PI * 2)), smear: 18 * Math.sin(k * Math.PI) };
     }
     const k = part(u, m.home, m.home + 420);
     return { pose: "idle", s: add(rest, { sy: 0.94, sx: 1.035 }, settle(k, 2)), gx: 0, gy: 0, smear: 0 };
@@ -616,7 +627,7 @@ export class Company {
       const she = this.hers(hero, t);
       // She comes out from behind it, and steps round it.
       const m = hero.doing?.is === "moult" ? hero.doing : null;
-      const inside = m !== null && t - m.t < m.m.round + (m.m.home - m.m.round) * 0.25;
+      const inside = m !== null && t - m.t < m.m.round + (m.m.home - m.m.round) * 0.15;
       const castFirst = this.cast.is === "lies" && !inside;
       const both = behind === null ? she : castFirst ? [behind, ...she] : [...she, behind];
       if (front) for (const a of up) looks.push(this.look(a, t));
@@ -668,24 +679,22 @@ export class Company {
     if (c.is === "none" || t < c.t || !has("cast/stand")) return null;
     const s = shape();
     const m = a.doing?.is === "moult" ? a.doing : null;
-    // Until she is out of it the one picture holds them both.
-    if (m !== null && t < m.t + m.m.out && has("hero/out")) return null;
+    // Until she lets go of it the one picture holds them both.
+    if (m !== null && t < m.t + m.m.round) return null;
     const down = has("cast/fallen"), stands = this.standsAt(a), up = CAST_AT.up * a.tall;
     let x = stands, y = 6, smear = 0, dark = 0;
     if (c.is === "lies") {
-      // It stands where she split it till she shoulders past, for a beat after, and then goes over backwards.
-      const past = m === null ? 1 : ease.out(part(t, m.t + m.m.round + (m.m.home - m.m.round) * 0.3, m.t + m.m.home));
-      const goes = down ? part(t, c.over, c.over + TOPPLES.ms) : 0;
+      // She heaves it past her as she steps round, and it lands on its back behind her.
+      const goes = m === null ? 1 : part(t, m.t + m.m.round, c.over), split = this.splitAt(a), lies = CAST_AT.lies * a.tall;
       dark = 0.12;
-      if (goes >= 1) {
-        const k = part(t, c.over + TOPPLES.ms, c.over + TOPPLES.ms + 260);
-        add(s, { sy: 1.1, sx: 0.96, rot: 0.03 }, settle(k, 2));
-        return { who: CAST, pic: "cast/fallen", x: a.x + CAST_AT.lies * a.tall, y: a.y - up, tall: c.tall, face: 1, s, flash: 0, dark, smear: 0, swing: 0, shade: 1 };
+      if (down && t >= c.over) {
+        add(s, { sy: 1.12, sx: 0.95, rot: 0.04 }, settle(part(t, c.over, c.over + 280), 2));
+        return { who: CAST, pic: "cast/fallen", x: a.x + lies, y: a.y - up, tall: c.tall, face: 1, s, flash: 0, dark, smear: 0, swing: 0, shade: 1 };
       }
-      const split = this.splitAt(a);
-      x = split + (CAST_AT.shed * a.tall - split) * past;
-      y = -10 - (up - 10) * goes;
-      add(s, { rot: -0.09 * Math.sin(Math.PI * past) - 0.75 * ease.in(goes), sy: 1 - 0.12 * ease.in(goes) });
+      x = split + (lies - split) * (down ? ease.both(goes) : 1);
+      y = -up * goes;
+      add(s, { rot: -1.15 * ease.in(goes), y: 0.13 * Math.sin(Math.PI * goes) }, down ? 1 : 0);
+      smear = down ? -26 * Math.sin(Math.PI * goes) : 0;
     }
     if (c.is === "stands" && c.from === 0) {
       const k = part(t, c.t, c.t + 300), from = CAST_AT.lies * a.tall;
@@ -745,8 +754,8 @@ export class Company {
   moving(t: number): boolean {
     for (const a of this.actors.values()) {
       const d = a.doing;
-      if (d !== null && !(d.is === "fall" && t > d.t + a.beast!.falls.ms + 600)) {
-        const over = d.is === "blow" ? Math.max(lead(d.blow), (d.hits.at(-1) ?? 0) - d.t) + d.blow.stop + d.blow.stay + d.blow.back : d.is === "moult" ? d.m.home + 500 : d.is === "fall" ? a.beast!.falls.ms + 600 : d.ms;
+      if (d !== null && !(d.is === "fall" && t > d.t + a.beast!.falls.ms + 800)) {
+        const over = d.is === "blow" ? Math.max(lead(d.blow), (d.hits.at(-1) ?? 0) - d.t) + d.blow.stop + d.blow.stay + d.blow.back : d.is === "moult" ? d.m.home + 500 : d.is === "fall" ? a.beast!.falls.ms + 800 : d.ms;
         if (t < d.t + over) return true;
         // A quiet thing done keeps the shape it was done in until the page says how it stands.
         if (d.is === "blow") {
@@ -765,7 +774,7 @@ export class Company {
     this.table = this.table.filter((f) => t < f.t + 420);
     this.bursts = this.bursts.filter((b) => b.lies === true || t < b.t + 1400);
     const c = this.cast;
-    return this.table.length > 0 || t < this.plated + 400 || this.bursts.some((b) => t < b.t + 1400) || (c.is !== "none" && (t < c.t + 500 || t < c.over + TOPPLES.ms + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
+    return this.table.length > 0 || t < this.plated + 400 || this.bursts.some((b) => t < b.t + 1400) || (c.is !== "none" && (t < c.t + 500 || t < c.over + 300)) || c.knocks.some((k) => t < k.t + k.stop + k.ms);
   }
   /** Who acts now, for the page. */
   acting(): FigureId | null {

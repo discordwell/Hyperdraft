@@ -10,5 +10,7 @@
  "hero/soft-crush": {"by": 1.12},
  "hero/soft-jab": {"by": 1.04, "foot": [0.56, 0.999]},
  "hero/soft-hurt": {"by": 0.95},
- "cast/fallen": {"by": 0.86}
+ "cast/fallen": {"by": 0.86},
+ "hero/soft-out": {"as": "hero/free"},
+ "hero/free": {"by": 1.226, "foot": [0.745, 0.968]}
 }

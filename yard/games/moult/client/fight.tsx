@@ -16,7 +16,6 @@ import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { CardState } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
-import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -40,7 +39,7 @@ import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { EmptyPlaces, JarFace, JarSays, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
+import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -104,6 +103,14 @@ function FigureTip(props: { readonly name: string; readonly line: string; readon
   return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
 }
 
+/** How many bodies it still has on its back, on its back. */
+function OnBack(props: { readonly n: number; readonly f: Placed }) {
+  const { f, n } = props;
+  return (
+    <span aria-hidden="true" className="display plate" style={{ position: "absolute", left: f.feet.x + f.height * 0.36, top: f.feet.y - f.height * 0.72, translate: "-50% -50%", minWidth: 44, height: 44, boxSizing: "border-box", display: "grid", placeItems: "center", fontSize: "var(--fs-2xl, 30px)", lineHeight: 1, zIndex: "var(--z-live)" }}>{n}</span>
+  );
+}
+
 /** What the held card would do to a foe: its health after, or that it falls. */
 function PlaySays(props: { readonly hp: number; readonly after: number; readonly x: number; readonly y: number }) {
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>}</span>;
@@ -156,6 +163,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const inHand = useHandNow((n) => (n === null ? undefined : n.by === "read" ? null : n.uid));
   // The moult's control pointed at: the plates and the intents show the fight as it would stand after it.
   const [peeking, setPeek] = useState(false);
+  // The card the mouse is on.
+  const [read, setRead] = useState<number | null>(null);
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -198,10 +207,27 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const rack = (enc.rack ?? []).filter((r) => m.obs === o || kept.some((k) => k.card.uid === r.card.uid));
   const jars = rackPlaces(l.rack);
   const jarred = new Map(rack.map((r) => [r.card.uid as unknown as number, r.favor as unknown as string]));
-  const spots = layHand(cards.length, l.hand.w, HAND_LAY).map((s) => ({ ...s, narrow: true }));
+  const spots = handSpots(cards.length, l.hand.w, box.form === "phone");
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const tries = (o as Tried).tries;
+  const jarCards = rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : []));
+  // A card pointed at, or gone to by the keys or a finger: the hand's own face again, larger.
+  const large = (card: HandCard, state: CardState) => {
+    // Picked up, it stands in its row, and what stands over the row can be read.
+    const jar = rack.findIndex((r) => (r.card.uid as unknown as number) === card.uid);
+    if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
+    const i = cards.findIndex((c) => c.uid === card.uid), spot = spots[i];
+    if (m.aim === card.uid || spot === undefined) return null;
+    const w = HAND_LAY.w * LARGER, h = HAND_LAY.h * LARGER;
+    const x = Math.max(4, Math.min(box.size.w - w - 4, l.hand.x + spot.x + spot.w / 2 - w / 2));
+    return (
+      <span data-peek="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: x, top: l.hand.y + l.hand.h - h, width: HAND_LAY.w, height: HAND_LAY.h, transform: `scale(${LARGER})`, transformOrigin: "0 0", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 4px 7px var(--ink))" }}>
+        <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={{ ...spot, w: HAND_LAY.w, h: HAND_LAY.h }} state={state} peek={grown.get(card.uid)?.is ?? null} />
+      </span>
+    );
+  };
+  const reading = read === null || inHand != null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <style>{`[data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; }`}</style>
@@ -227,11 +253,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const f = placed(enemyId(e.uid));
         const next = then?.enemies.find((x) => x.uid === e.uid) ?? e;
         const turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
+        const left = (e.traits ?? []).find((t) => t.id === "bodiesLeft")?.n;
         const plate = enemyPlate(turned ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc);
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={foeRect(f)} />
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turned ? { outline: "3px dashed var(--focus)", outlineOffset: 4, borderRadius: 6 } : {}) }} />
+            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", transformOrigin: "50% 100%", ...(turned ? { scale: "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)" } : {}) }} />
+            {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
@@ -280,30 +308,25 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* Every card is told to the hand as a narrow one, so that pointing at it brings it up whole and large (`look`). */}
       <EmptyPlaces rack={l.rack} places={jars} full={rack.length} />
       <Hand
-        cards={[...cards, ...rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : []))]}
+        cards={[...cards, ...jarCards]}
         up={m.aim}
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         row={l.hand}
         spots={[...spots, ...rack.map((_, i) => spotIn(jars[i] ?? jars[jars.length - 1]!, l.hand))]}
-        draw={(card, spot, state) => (jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot} state={state} peek={grown.get(card.uid)?.is ?? null} />)}
+        draw={(card, spot, state) => (
+          <span onPointerEnter={(e) => { if (e.pointerType === "mouse") setRead(card.uid); }} onPointerLeave={() => setRead((r) => (r === card.uid ? null : r))} style={{ position: "absolute", inset: 0 }}>
+            {jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot} state={state} peek={grown.get(card.uid)?.is ?? null} />}
+          </span>
+        )}
         look={(card, state) => {
-          // Picked up, it stands in its row, and what stands over the row can be read.
-          const jar = rack.findIndex((r) => (r.card.uid as unknown as number) === card.uid);
-          if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
-          const i = cards.findIndex((c) => c.uid === card.uid), spot = spots[i];
-          if (m.aim === card.uid || spot === undefined) return null;
-          const w = HAND_LAY.w * LARGER, h = HAND_LAY.h * LARGER;
-          const x = Math.max(4, Math.min(box.size.w - w - 4, l.hand.x + spot.x + spot.w / 2 - w / 2));
-          return (
-            <span data-peek="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: x, top: l.hand.y + l.hand.h - h, width: HAND_LAY.w, height: HAND_LAY.h, transform: `scale(${LARGER})`, transformOrigin: "0 0", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", filter: "drop-shadow(0 4px 7px var(--ink))" }}>
-              <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={{ ...spot, w: HAND_LAY.w, h: HAND_LAY.h }} state={state} peek={grown.get(card.uid)?.is ?? null} />
-            </span>
-          );
+          if (read === null) return large(card, state);
+          return null;
         }}
         table={{ rect: l.ground, says: "the table" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
       />
+      {reading !== null && large(reading, { playable: reading.answer !== undefined ? reading.answer !== null : reading.ways.length > 0, up: false })}
     </div>
   );
 }

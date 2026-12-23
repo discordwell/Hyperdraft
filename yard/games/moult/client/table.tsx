@@ -6,7 +6,8 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
-import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
+import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
@@ -17,6 +18,7 @@ import { glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { CAST_AT } from "./stage/told.ts";
 import { PICTURES } from "./stage/pictures.ts";
+import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -54,6 +56,12 @@ export const END_COLUMN = 256;
 
 /** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
 export const HAND_LAY: HandLay = { h: 232, w: 190, whole: 144 };
+/** The hand's places: every card its full size, side by side while they fit and past that each over the last, as a hand is held. A phone's hand is the shell's. */
+export function handSpots(n: number, room: number, phone: boolean): readonly HandSpot[] {
+  if (phone) return layHand(n, room, HAND_LAY).map((s) => ({ ...s, narrow: true }));
+  const { w, h } = HAND_LAY, step = Math.min(w + 18, n < 2 ? 0 : (room - w) / (n - 1)), x0 = (room - step * (n - 1) - w) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w, h, narrow: true, inSight: Math.round(i < n - 1 ? Math.min(step, w) : w) }));
+}
 /** The hand's band, and what stands at its foot beside the cards (the counters, the jars, END TURN). */
 const BAND_H = HAND_LAY.h + 14;
 const SIDE_H = 190;
@@ -71,7 +79,8 @@ const PLATE_W = 230;
 /** The narrowest a foe's plate reads at, and what is left between two and at the page's edge. */
 const PLATE_LEAST = 132;
 const GAP = 10;
-const EDGE = 16;
+/** What a figure's shadow wants beside it at the page's edge. */
+const SHADOW = 34;
 /** Her height, a share of the page's: the measure every beast is sized against (stage/pictures.ts `TALL`). */
 const HERO_TALL = 0.455;
 
@@ -86,10 +95,12 @@ export function standing(enc: EncounterView, v: View["encounter"] | null): reado
 type Foe = { readonly uid: number; readonly enemy: string };
 /** The foes a fight began with, by its case: each keeps its place when another falls. */
 const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] } | undefined>>)[caseId]?.enemies ?? []).map((e, i) => ({ uid: i + 1, enemy: e.enemy }));
-/** How wide a beast is for its height, by its picture at rest. */
-function girth(enemy: string): number {
+/** How far a beast reaches before its feet and behind them, for its height, by its picture at rest. */
+function girth(enemy: string): readonly [before: number, behind: number] {
   const p = PICTURES[`foe/${enemy.replaceAll("_", "-")}/rest`];
-  return p === undefined ? 1.4 : (p.w / p.h) * p.tall;
+  if (p === undefined) return [0.76, 0.76];
+  const wide = (p.w / p.h) * p.tall;
+  return [wide * p.foot[0], wide * (1 - p.foot[0])];
 }
 
 /**
@@ -113,7 +124,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     intent: { x: Math.round(x), y: Math.max(win.y + 44, ground + deep - height - 12) },
   });
   const at = (x: number): Rect => ({ x: Math.round(x - 46), y: ground + 10, w: 92, h: 40 });
-  const from = win.x + w * 0.43, room = win.x + w - EDGE - from;
+  const from = win.x + w * 0.41, room = win.x + w - SHADOW - from;
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
   const start = began(enc.case.id as string), alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
   const all = [...start, ...alive.filter((e) => !start.some((x) => x.uid === e.uid))];
@@ -121,18 +132,18 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const row = least(all) <= room ? all : alive;
   const top = ground - win.y - 52;
   const sized = row.map((e) => {
-    const height = Math.min(top, she * tallOf(e.enemy));
-    return { ...e, height, wide: Math.max(PLATE_LEAST, height * girth(e.enemy)) };
+    const height = Math.min(top, she * tallOf(e.enemy)), [before, behind] = girth(e.enemy).map((n) => n * height) as [number, number];
+    return { ...e, height, before, wide: before + behind };
   });
-  // Beasts stand a little one behind the other; past that all of them are drawn smaller.
-  const lap = row.length > 1 ? 0.84 : 1;
-  const k = Math.min(1, room / Math.max(1, sized.reduce((n, e) => n + e.wide * lap, 0) + GAP * (row.length - 1)));
-  const used = sized.reduce((n, e) => n + e.wide * lap * k, 0) + GAP * (row.length - 1);
-  let x = from + (room - used) * (row.length === 1 ? 0.55 : 0.6);
+  // All of each is in the page, side by side with a leg's length between: smaller where there are more of them.
+  const lap = row.length > 1 ? 0.95 : 1, between = GAP * (row.length - 1);
+  const k = Math.min(1, (room - between) / Math.max(1, sized.reduce((n, e) => n + e.wide * lap, 0)));
+  const slots = sized.map((e) => Math.max(PLATE_LEAST, e.wide * lap * k));
+  let x = from + Math.max(0, room - slots.reduce((n, s) => n + s, 0) - between) * (row.length === 1 ? 0.55 : 0.6);
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
-    const slot = e.wide * lap * k;
-    placed.set(e.uid, place(enemyId(e.uid), x + slot / 2, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0));
+    const slot = slots[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0));
     x += slot + GAP;
   });
   return {
@@ -303,7 +314,7 @@ type Presented = NonNullable<View["encounter"]>;
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
   const loses = Math.min(hp, enc.incoming.afterBlock);
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc))], intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**
@@ -314,7 +325,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid)], intent: landing(intentOf(e.intent, hidden), e, enc), tip: `Health ${hp} of ${e.maxHp}.${next}` };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...traitChips(e), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden), e, enc), tip: `Health ${hp} of ${e.maxHp}.${next}` };
 }
 
 /**

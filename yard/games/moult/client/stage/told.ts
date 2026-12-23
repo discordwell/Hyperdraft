@@ -46,8 +46,8 @@ export const cardWord = (card: string): string => `blow:${card}`;
 
 /** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing (CUES.md). */
 export const MOULT = {
-  first: { splits: 330, out: 860, round: 1080, home: 1500, holds: 1180 },
-  again: { splits: 110, out: 250, round: 300, home: 500, holds: 330 },
+  first: { splits: 380, out: 560, round: 1180, home: 1540, holds: 1240 },
+  again: { splits: 120, out: 170, round: 380, home: 560, holds: 380 },
 } as const;
 export type Moulting = (typeof MOULT)["first" | "again"];
 /** How much bigger than her first shell she is after so many moults: an eighth at the first, a little more with each. */
@@ -62,10 +62,9 @@ export function numbered(word: string): number {
 export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
 
 /**
- * Her cast, from her own place, shares of her height. Shed, it stands behind her for a beat (`shed`), then goes over and
- * lies there, a little up the path (`lies`, `up`). Stood up by a card it is before her (`stands`), and she is a step
- * back behind it (`back`).
+ * Her cast, from her own place, shares of her height. Shed, she heaves it behind her and it lies there, a little up the
+ * path (`lies`, `up`). Stood up by a card it is before her (`stands`), and she is a step back behind it (`back`).
  */
-export const CAST_AT = { shed: -0.42, lies: -0.42, up: 0.17, stands: 0.3, back: 0.2 } as const;
-/** How long the shed shell stands before it goes over, and how long it takes to. */
-export const TOPPLES = { first: 260, again: 60, ms: 330 } as const;
+export const CAST_AT = { lies: -0.42, up: 0.17, stands: 0.3, back: 0.2 } as const;
+/** After she is home the shed shell lands behind her. */
+export const LANDS_MS = 60;

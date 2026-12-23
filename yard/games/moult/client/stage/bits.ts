@@ -7,7 +7,7 @@ import type { Mark } from "./blows.ts";
 import { clamp, dice, ease, part } from "./shape.ts";
 
 export type Burst = {
-  readonly kind: "mark" | "chips" | "drops" | "dust" | "seat" | "limb" | "claw" | "sand" | "spray" | "dart";
+  readonly kind: "mark" | "chips" | "drops" | "dust" | "seat" | "limb" | "claw" | "sand" | "spray" | "dart" | "crack";
   readonly t: number; readonly x: number; readonly y: number;
   readonly dir: number; readonly force: number; readonly size: number; readonly seed: number;
   readonly mark?: Mark;
@@ -114,12 +114,12 @@ function mark(b: Burst, u: number, out: Sink): void {
     }
     case "bite": {
       // Two jaws shut across it from above and below, and the nip where they meet.
-      const shut = ease.in(clamp(u / 45)), k = clamp((u - 60) / 140);
+      const r = 0.62 * b.size * (0.34 + 0.4 * b.force), shut = ease.in(clamp(u / 45)), k = clamp((u - 60) / 140);
       if (k >= 1) return;
       for (const up of [-1, 1]) {
         const hx = x - d * r * 0.5, hy = y + up * r * (0.95 - 0.25 * shut), tx = x + d * r * 0.3, ty = y + up * r * (0.75 - 0.72 * shut);
-        blade(out, DARK, hx, hy, tx, ty, r * 0.3 * (1 - k), 0.35, up * d * r * 0.34);
-        blade(out, PALE, hx + d * r * 0.1, hy, tx, ty, r * 0.1 * (1 - k), 0.35, up * d * r * 0.34);
+        blade(out, DARK, hx, hy, tx, ty, r * 0.24 * (1 - k), 0.35, up * d * r * 0.34);
+        blade(out, PALE, hx + d * r * 0.1, hy, tx, ty, r * 0.07 * (1 - k), 0.35, up * d * r * 0.34);
       }
       for (let i = 0; shut >= 1 && i < 5; i++) {
         const a = -1.1 + i * 0.55 + 0.2 * rnd(), near = r * (0.2 + 0.5 * ease.out(k));
@@ -224,6 +224,20 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       if (down) blob(out, thin(DARK, 0.35), x + 8, y + h * 0.36, w * 0.5, h * 0.2);
       for (const [px, py] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const) p.push(x + px * w * c - py * h * s, y + (px * w * s + py * h * c) * (down ? 0.75 : 1));
       out.piece(src.of, p, [u0, v0, u1, v0, u1, v1, u0, v1], 1);
+      return true;
+    }
+    case "crack": {
+      // Down her back from the neck, a joint at a time, and dark inside.
+      const ms = b.n ?? 160, k = clamp(u / ms);
+      if (u > ms) return false;
+      const at = [[-0.1, 0.9], [-0.155, 0.8], [-0.115, 0.71], [-0.17, 0.62], [-0.13, 0.52], [-0.175, 0.42], [-0.14, 0.33]] as const;
+      const far = Math.ceil(k * 1.5 * (at.length - 1));
+      for (let i = 0; i < Math.min(far, at.length - 1); i++) {
+        const [ax, ay] = at[i]!, [bx, by] = at[i + 1]!, wa = b.size * 0.016 * k * Math.sin((Math.PI * (i + 0.4)) / at.length), wb = b.size * 0.016 * k * Math.sin((Math.PI * (i + 1.4)) / at.length);
+        const X = (v: number) => b.x + v * b.size, Y = (v: number) => b.y - v * b.size * 0.93;
+        out.poly([X(ax) - wa * 1.4, Y(ay), X(ax) + wa * 1.4, Y(ay), X(bx) + wb * 1.4, Y(by), X(bx) - wb * 1.4, Y(by)], BONE);
+        out.poly([X(ax) - wa, Y(ay), X(ax) + wa, Y(ay), X(bx) + wb, Y(by), X(bx) - wb, Y(by)], DARK);
+      }
       return true;
     }
     case "drops": {
