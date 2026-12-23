@@ -111,7 +111,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const states = table(), G = grains();
   const blank = noTiles();
   const common: Shared = {
-    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 },
+    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, spot: { value: 0 }, alone: { value: new THREE.Vector4() }, aloneOut: { value: new THREE.Vector3(0, 0, 1) },
     sunDir: { value: new THREE.Vector3(0, 1, 0) }, lowDir: { value: new THREE.Vector3(0, -1, 0) }, work: { value: 0 }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
     shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, reads: { value: 14 }, grain: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
@@ -434,19 +434,21 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   // ---- stills
   const kept = new Map<string, Promise<string>>();
   const mem2 = new Map<string, readonly [number, number]>(), cache2: Kept = new Map();
-  async function still(list: Part[], v: View & { bare?: boolean }, w: number, h: number): Promise<string> {
+  async function still(list: Part[], v: View & { bare?: boolean; alone?: boolean }, w: number, h: number): Promise<string> {
     const b = await build(list, cache2, mem2, v.bare ?? false);
     await painted;
     const k = 1, rt = new THREE.WebGLRenderTarget(w * k, h * k, { samples: 4, type: THREE.UnsignedByteType }), t2 = table(), c = new THREE.PerspectiveCamera(FOV, w / h, 1, 200), s = new THREE.Scene();
     const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value };
     common['spot']!.value = v.from === 'close' && v.part ? (b.plan.placed.find((p) => p.part.id === v.part)?.index ?? 0) : 0;
+    const one = v.alone ? b.plan.placed.find((p) => p.part.id === v.part) : undefined;
+    if (one) { (common['alone']!.value as THREE.Vector4).set(...one.frame.o, one.frame.n[1] > 0.7 ? 0.62 : 0.95); (common['aloneOut']!.value as THREE.Vector3).set(...one.frame.n); }
     point(aim(v, b.plan, w / h), w / h, c);
     common['time']!.value = 0; common['breathe']!.value = 0; common['blowT']!.value = 99; common['tone']!.value = b.plan.tone; common['states']!.value = t2; write(b.plan, t2, true);
     shades(b); s.add(b.group);
     const hurt = wounds.map((w2) => w2.w); wounds.forEach((w2) => { w2.w = 0; });
     renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, c);
     const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); renderer.setRenderTarget(null);
-    common['time']!.value = was.time; common['tone']!.value = was.tone; common['breathe']!.value = was.breathe; common['blowT']!.value = was.blowT; common['states']!.value = states; common['spot']!.value = 0; shadowAge = 99; wounds.forEach((w2, i) => { w2.w = hurt[i]!; });
+    common['time']!.value = was.time; common['tone']!.value = was.tone; common['breathe']!.value = was.breathe; common['blowT']!.value = was.blowT; common['states']!.value = states; common['spot']!.value = 0; (common['alone']!.value as THREE.Vector4).set(0, 0, 0, 0); shadowAge = 99; wounds.forEach((w2, i) => { w2.w = hurt[i]!; });
     rt.dispose(); t2.dispose(); b.dispose();
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d')!, im = x.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const a = ((h - 1 - y) * w + i) * 4, o = (y * w + i) * 4, A = px[a + 3]! || 1; im.data[o] = Math.min(255, (px[a]! * 255) / A); im.data[o + 1] = Math.min(255, (px[a + 1]! * 255) / A); im.data[o + 2] = Math.min(255, (px[a + 2]! * 255) / A); im.data[o + 3] = px[a + 3]!; }
