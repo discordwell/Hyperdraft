@@ -76,5 +76,6 @@ describe("the page of a census of pairs", () => {
   it("says of a pair on how many other shuffles it was found", () => {
     const one = found(["card:p_dust", "relic:p_lamp"], 6, false);
     expect(pageOf({ found: [one] }, [{ pairs: 100, alone: [], found: [one], near: [] }, { pairs: 100, alone: [], found: [], near: [] }])).toContain("Found again on 1 of 2 other shuffles");
+    expect(pageOf({ found: [one] }, [{ pairs: 100, alone: [], found: [one, found(["relic:p_bell", "relic:p_well"], 5, false)], near: [] }])).toContain("On other shuffles only: Bell + Well (lock: 5 of 6 fights with the starting deck");
   });
 });

@@ -80,9 +80,9 @@ export function page(o: PageOf): string {
   };
   const where = (f: Found): string =>
     f.foes.length === f.tried.length ? `Half the time or more at all ${f.tried.length} foes tried.` : f.foes.length === 0 ? "At no one foe half the time." : `Half the time or more at ${f.foes.length} of ${f.tried.length} foes: ${f.foes.map((c) => place.get(c)).join(", ")}.`;
+  const key = (p: readonly string[]): string => [...p].sort().join("+");
   const again = (f: Found): string => {
     if (o.beside === undefined || o.beside.length === 0) return "";
-    const key = (p: readonly string[]): string => [...p].sort().join("+");
     const n = o.beside.filter((r) => [...r.found, ...r.alone].some((x) => key(x.pair) === key(f.pair))).length;
     return ` Found again on ${n} of ${o.beside.length} other shuffles.`;
   };
@@ -106,6 +106,8 @@ export function page(o: PageOf): string {
   const { result: r } = o;
   const itself = r.found.filter((f) => f.decides?.itself === true);
   const fun = r.found.filter((f) => f.decides?.itself !== true);
+  const here = new Set(r.found.map((f) => key(f.pair)));
+  const elsewhere = [...new Map((o.beside ?? []).flatMap((b) => b.found).filter((f) => !here.has(key(f.pair))).map((f) => [key(f.pair), f])).values()];
   const cards = o.things.filter((t) => t.kind === "card").length;
   return `${[
     `# ${o.title}: pairs`,
@@ -132,6 +134,7 @@ export function page(o: PageOf): string {
     "",
     ...list(fun, "None found."),
     "",
+    ...(elsewhere.length === 0 ? [] : [`On other shuffles only: ${elsewhere.map((f) => `${nameOf(f.pair)} (${KIND[f.kind]}${f.decides?.itself === true ? ", and it plays itself" : ""}: ${shareText(f.start)} fights with the starting deck, ${f.alone.start.did} with the better one alone; ${shareText(f.usual)} with usual decks, ${f.alone.usual.did})`).join("; ")}.`, ""]),
     ...(r.near.length === 0 ? [] : [`Too seldom for the lists, the nearest first (other shuffles name others): ${r.near.map((x) => `${nameOf(x.pair)} (${x.kind === "once" ? "won at once" : "nothing lost"} in ${shareText(x.share)} fights ${x.start ? "with the starting deck" : "with usual decks"}, ${x.alone.did} with the better one alone)`).join(", ")}.`, ""]),
     "## How to read it, and what it cannot see",
     "",
