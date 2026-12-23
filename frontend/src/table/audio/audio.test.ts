@@ -1,4 +1,4 @@
-/** When something may be heard, what is, and how loud. The drawing itself is measured in a browser (`scripts/hear.mjs`). */
+/** When something may be heard, what is, and how loud. The drawing itself is measured in a browser (`frontend/hear.mjs`). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { loudness } from './loud';
 import type { Palette, Voice } from './types';
