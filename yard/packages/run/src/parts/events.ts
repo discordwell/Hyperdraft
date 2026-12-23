@@ -7,15 +7,20 @@ import { lookOf } from "../reckon.ts";
 import type { Act, Happening, StopKind } from "../types.ts";
 import type { Work } from "../work.ts";
 
-/** An event this run has not shown, or null when none is left for this act. Once an act has made a promise, none that could make another comes in it. */
+/** An event this run has not shown; where none is left for this act, null, or one that was shown if an unknown stop can be nothing else. Once an act has made a promise, none that could make another comes in it. */
 function nextEvent({ s, book }: Work): string | null {
   const promised = s.promises.some((p) => p.act === s.act);
-  const pool = Object.keys(book.events ?? {}).filter((id) => {
+  const all = Object.keys(book.events ?? {}).filter((id) => {
     const e = book.events?.[id] as Happening;
-    return !s.shown.events.includes(id) && e.after === undefined && (e.acts ?? [s.act]).includes(s.act) && !(promised && e.choices.some((c) => c.gain.some((u) => u.v === "promise")));
+    return e.after === undefined && (e.acts ?? [s.act]).includes(s.act) && !(promised && e.choices.some((c) => c.gain.some((u) => u.v === "promise")));
   });
+  const fresh = all.filter((id) => !s.shown.events.includes(id));
+  const pool = fresh.length > 0 || !onlyEvents(book) ? fresh : all;
   return pool.length > 0 ? pick(die(s.dice, "events"), pool) : null;
 }
+
+/** An unknown stop can be nothing but an event. */
+export const onlyEvents = ({ unknown }: Pick<Book, "unknown">): boolean => Object.entries(unknown ?? {}).every(([kind, weight]) => kind === "event" || weight === 0);
 
 /** What an unknown stop turns out to be. An event that was promised in an act before comes first. */
 export function turnOut(w: Work): StopKind | "event" {

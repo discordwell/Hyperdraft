@@ -59,12 +59,18 @@ function most<T>(from: readonly T[], worth: (x: T) => number): T | undefined {
 }
 
 const RARE = ["common", "uncommon", "rare"];
-/** Where to go first with half the health or more, and with less. A stop of the game's own is no fight, and stands with the unknown ones. */
-const WELL = ["find", "hard", "shop", "unknown", "fight", "rest"];
 const HURT = ["rest", "find", "shop", "unknown", "fight", "hard"];
+
+/** Where to go first with half the health or more: to a fight, and to a hard one, for what the Book pays there and never for itself. A stop of the game's own is no fight, and stands with the unknown ones. */
+function well({ gold, offers, prizes, won }: Book): readonly string[] {
+  const pays = !!(gold ?? offers ?? won);
+  const more = !!won || prizes?.hard === true || (!!gold && gold.won.hard[1] > gold.won.fight[1]) || (!!offers && (offers.uncommon.hard > offers.uncommon.fight || offers.rare.hard > 0));
+  return ["find", ...(more ? ["hard"] : []), "shop", "unknown", ...(pays ? ["fight", "rest"] : ["rest", "fight"]), ...(more ? [] : ["hard"])];
+}
 
 function lend(book: Book, run: Pick<Run, "legal">): Pilots {
   const { tongue } = book;
+  const WELL = well(book);
 
   /** By how a thing looks: the rarest card, and else the first of what stands there. */
   const looks = (_s: RunState, acts: readonly Act[]): Act | undefined => {

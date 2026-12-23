@@ -82,12 +82,14 @@ export function ownSaid(runs: readonly OwnWalked[]): string {
     const far = Math.max(0, ...of.map((w) => w.act ?? 0));
     return far === 0 ? "" : `, the furthest in act ${far}`;
   };
-  const won = (player: Head): string | null => {
+  const won = (player: Head): { readonly said: string; readonly share: number } => {
     const of = runs.filter((w) => w.run.startsWith(`${player}:`));
-    return of.length === 0 ? null : `the player that ${player} won ${of.filter((w) => w.end === "won").length} of ${of.length}`;
+    const n = of.filter((w) => w.end === "won").length;
+    return { said: of.length === 0 ? "" : `; the player that ${player} won ${n} of ${of.length}`, share: n / of.length };
   };
   const [looks, knows] = [won("looks"), won("knows")];
-  return `${ended.length} of ${runs.length} runs to an end by its own rules${act(runs)}${[looks, knows].map((x) => (x === null ? "" : `; ${x}`)).join("")}${looks === null || knows === null ? "" : ": a person lies between them"}`;
+  // Nobody lies between two that won as much, or the wrong way round.
+  return `${ended.length} of ${runs.length} runs to an end by its own rules${act(runs)}${looks.said}${knows.said}${knows.share > looks.share ? ": a person lies between them" : ""}`;
 }
 
 /** The game's engine, its pack's door and its test players, as its manifest names them. */

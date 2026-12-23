@@ -16,8 +16,8 @@ export const NUMBERS = {
 /** What a run pays and offers beside its fights. The shop is in shop.ts. */
 export const PAYS = {
   gold: { start: 90, won: { fight: [11, 19], hard: [26, 36], boss: [90, 110] } },
-  offers: { uncommon: { fight: 36, hard: 48 }, rare: { start: 1, climb: 0.8, hard: 5 }, upgraded: [0, 0.25, 0.5], remembers: 12 },
-  prizes: { opening: 3, boss: 3, instead: [{ v: "gold", n: 50 }] },
+  offers: { uncommon: { fight: 36, hard: 48 }, rare: { start: 1, climb: 0.8, hard: 5 }, boss: "rare", upgraded: [0, 0.25, 0.5], remembers: 12 },
+  prizes: { opening: 3, boss: 3, find: 1, hard: true, instead: [{ v: "gold", n: 50 }] },
   rest: [
     { id: "repair", does: [{ v: "mend", share: 0.3 }] },
     { id: "refit", does: [{ v: "upgrade", n: 1 }] },
@@ -35,6 +35,7 @@ export const MAP = {
   whole: { 0: "fight", 5: "find", 10: "rest" },
   across: [{ kind: "rest", from: 3, to: 8 }, { kind: "shop", from: 2, to: 9 }, { kind: "unknown", from: 1, to: 9 }],
   others: { fight: { weight: 50 }, hard: { weight: 40, from: 3 }, shop: { weight: 8, from: 2 }, unknown: { weight: 20 } },
+  mostly: "fight",
   promises: [
     { kinds: ["fight", "hard"], least: 4, most: 6 },
     { kinds: ["hard"], least: 0, most: 3, some: [0, 2] },

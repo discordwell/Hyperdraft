@@ -254,7 +254,7 @@ export type RunState<G extends Game = {}> = Purse<G> & {
   /** From 1. */
   act: number;
   chart: Chart<StopKind<G>>;
-  /** The boss at the end of the chart, a group's id. */
+  /** The boss at the end of the chart, a group's id; empty on a chart that has none. */
   boss: string;
   /** The stops made in this act, in order. */
   path: string[];
@@ -278,7 +278,7 @@ export type RunState<G extends Game = {}> = Purse<G> & {
   chosen: { readonly event: string; readonly choice: string | null }[];
   /** The game's own; null where it keeps nothing. */
   own: Its<G, "own", unknown>;
-  /** What this run has shown already: events and artifacts never repeat, groups not within an act. */
+  /** What this run has shown already, and shows again only when nothing else is left; groups within an act. */
   shown: { events: string[]; artifacts: string[]; groups: string[] };
   /** The number of the next card to join the deck. */
   nextUid: number;

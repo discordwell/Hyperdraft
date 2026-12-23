@@ -2,6 +2,7 @@
 // game's own places work with it alike.
 
 import type { Book } from "./book.ts";
+import { strays } from "./check.ts";
 import { type Die, die, pick, whole } from "./dice.ts";
 import type { FightResult } from "./fight-door.ts";
 import { artifactsOf, cardsAfter, cardsAt, isSold, leftBehind, offerCards } from "./parts/offers.ts";
@@ -24,8 +25,10 @@ export type Doing<G extends Game = {}> = Pick<Work, "say" | "moment" | "die" | "
   ask(a: Ask<G>): void;
 };
 
-/** The least that anything outside a fight can leave of the health: runs are lost in fights. */
+/** The least that anything outside a fight can leave of the health: runs are lost in fights, or where a game's own place ends them. */
 const ALIVE = 1;
+
+const groupsOf = (book: Book, act: number, rank: Rank): string[] => Object.keys(book.groups).filter((id) => book.groups[id]?.act === act && book.groups[id]?.rank === rank);
 
 type Fight = Extract<Place, { at: "fight" }>;
 
@@ -66,7 +69,10 @@ export class Work {
     const d = this.die("map");
     s.act = act;
     s.chart = book.map.draw(d, act);
-    s.boss = s.chart.stops.find((x) => x.kind === "boss")?.group ?? pick(d, Object.keys(book.groups).filter((id) => book.groups[id]?.act === act && book.groups[id]?.rank === "boss"));
+    const [wrong] = strays(book, s.chart, act);
+    if (wrong !== undefined) throw new Error(wrong);
+    const boss = s.chart.stops.find((x) => x.kind === "boss");
+    s.boss = boss === undefined ? "" : (boss.group ?? pick(d, groupsOf(book, act, "boss")));
     s.path = [];
     s.shown.groups = [];
     this.leave();
@@ -116,7 +122,7 @@ export class Work {
   meet(rank: Rank, told?: string): void {
     const { s, book } = this;
     const seen = s.shown.groups;
-    const all = Object.keys(book.groups).filter((id) => book.groups[id]?.act === s.act && book.groups[id]?.rank === rank);
+    const all = groupsOf(book, s.act, rank);
     const soft = s.path.length === 1 && rank === "fight" ? all.filter((id) => book.groups[id]?.soft) : [];
     const fresh = all.filter((id) => !seen.includes(id));
     const other = all.filter((id) => id !== seen.at(-1));
@@ -151,7 +157,7 @@ export class Work {
     s.tally.turns += result.turns;
     s.tally.healthLost += Math.max(0, s.health - result.health);
     s.health = result.health;
-    for (const h of s.artifacts) Object.assign(h.counts, result.counts[h.id]);
+    for (const h of s.artifacts) Object.assign(h.counts, result.counts?.[h.id]);
     if (over === "lost") {
       s.health = 0;
       s.tally.lostTo = group;
@@ -167,16 +173,17 @@ export class Work {
     this.earn(gold);
     const mended = Math.min(rules.mends, s.healthMax - s.health);
     this.hands.health(mended);
-    const [found] = rank === "hard" ? artifactsOf(book, s, "plain", 1) : [];
-    const artifacts = rank === "boss" ? artifactsOf(book, s, "boss", book.prizes?.boss ?? 0) : [];
-    const cards = book.offers ? cardsAfter(book, s, rank, rules.offer) : null;
-    this.offer({ from: rank, gold, mended, gained: found ?? null, cards, artifacts: artifacts.length > 0 ? artifacts : null });
+    const prize = rank === "hard" && book.prizes?.hard === true;
+    const [found] = prize ? artifactsOf(book, s, "plain", 1) : [];
+    const artifacts = rank === "boss" ? artifactsOf(book, s, "boss", book.prizes?.boss ?? 0) : null;
+    const cards = book.offers && (rank !== "boss" || book.offers.boss) ? cardsAfter(book, s, rank, rules.offer) : null;
+    this.offer({ from: rank, gold, mended, gained: found ?? null, cards, artifacts });
     book.won?.(this, { rank, group, result });
-    this.say(result.earned);
+    this.say(result.earned ?? []);
     this.say(then);
     this.moment("fightWon");
-    if (rank !== "hard") return;
-    this.moment("hardWon");
+    if (rank === "hard") this.moment("hardWon");
+    if (!prize) return;
     // Taken up last: what it does after a fight begins with the next one.
     if (found !== undefined) this.gain(found);
     else this.instead();
@@ -245,13 +252,15 @@ export class Work {
     fight: (rank) => this.meet(rank),
   };
 
-  /** Something to choose from, if there is anything. */
+  /** Something to choose from, if there is anything: an empty table asks nothing. */
   offer(what: Omit<OfferAsk, "ask">): void {
-    if (what.cards !== null || what.artifacts !== null) this.ask({ ask: "offer", ...what });
+    const some = <T>(of: readonly T[] | null): readonly T[] | null => (of !== null && of.length > 0 ? of : null);
+    const [cards, artifacts] = [some(what.cards), some(what.artifacts)];
+    if (cards !== null || artifacts !== null) this.ask({ ask: "offer", ...what, cards, artifacts });
   }
 
   offerArtifact(from: "find" | "event"): void {
-    const artifacts = artifactsOf(this.book, this.s, "plain", 1);
+    const artifacts = artifactsOf(this.book, this.s, "plain", from === "find" ? (this.book.prizes?.find ?? 0) : 1);
     if (artifacts.length > 0) this.offer({ from, gold: 0, mended: 0, gained: null, cards: null, artifacts });
     else this.instead();
   }

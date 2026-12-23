@@ -68,7 +68,9 @@ function seenStops(book: Book, s: RunState, rules: Rules, can: ReadonlySet<strin
   for (const id of reach) for (const next of stops.find((x) => x.id === id)?.next ?? []) reach.add(next);
   const pays = (kind: string): Pay | null => {
     const won = kind === "fight" || kind === "hard" || (kind === "boss" && s.act < book.numbers.acts);
-    return won ? { gold: book.gold?.won[kind] ?? null, artifact: book.artifacts !== undefined && kind !== "fight", cards: book.offers ? rules.offer : 0 } : null;
+    if (!won) return null;
+    const { offers, prizes } = book;
+    return { gold: book.gold?.won[kind] ?? null, artifact: kind === "hard" ? prizes?.hard === true : kind === "boss" && (prizes?.boss ?? 0) > 0, cards: offers && (kind !== "boss" || offers.boss) ? rules.offer : 0 };
   };
   return stops.map((x) => ({ ...x, been: s.path.includes(x.id) ? "taken" : reach.has(x.id) ? "ahead" : "passed", open: can.has(`go:${x.id}`), pays: pays(x.kind) }));
 }

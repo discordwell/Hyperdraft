@@ -68,7 +68,7 @@ export const book: Book = {
   door,
   map: rows({ rows: 6, ends: [2], wide: [2, 3], whole: { 0: "fight", 5: "rest" }, others: { fight: { weight: 3 }, hard: { weight: 2, from: 2 }, rest: { weight: 1, from: 2 } }, beside: ["hard"] }),
   numbers: { acts: 2, health: 40, rules: { offer: 3 }, foeHits: { hard: 1, regular: 0.7 }, mend: { hard: 0.5, regular: 1 } },
-  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 1, hard: 6 }, upgraded: [0, 0.3] },
+  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 1, hard: 6 }, boss: "rare", upgraded: [0, 0.3] },
   rest: [{ id: "sleep", does: [{ v: "mend", share: 0.4 }] }, { id: "train", does: [{ v: "upgrade", n: 1 }] }],
 };
 

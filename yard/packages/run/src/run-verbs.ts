@@ -95,8 +95,8 @@ const all = <B extends string>(say: RunWords<B>, of: Worths<B>) => {
   const dear = (at: Look): number => (of.low && at.health < at.healthMax * of.low.under ? of.low.times : 1);
   const upgrade = of.upgrade ?? 0;
   return {
-    gold: verb<N, H>({ run: (c, p) => c.gold(p.n), words: (p) => say.gold(p.n), worth: (p) => p.n * (of.gold ?? 0), makes: ["gold"] }),
-    pay: verb<N, H>({ run: (c, p) => c.gold(-p.n), can: (at, p) => (at.gold ?? 0) >= p.n, words: (p) => say.pay(p.n), worth: (p) => -p.n * (of.gold ?? 0) }),
+    gold: verb<N, H>({ run: (c, p) => c.gold(p.n), words: (p) => say.gold(p.n), worth: (p) => p.n * (of.gold ?? 0), makes: ["gold"], needs: () => [{ part: "gold" }] }),
+    pay: verb<N, H>({ run: (c, p) => c.gold(-p.n), can: (at, p) => (at.gold ?? 0) >= p.n, words: (p) => say.pay(p.n), worth: (p) => -p.n * (of.gold ?? 0), needs: () => [{ part: "gold" }] }),
     heal: verb<N, H>({ run: (c, p) => c.health(p.n), can: (at) => missing(at) > 0, words: (p) => say.heal(p.n), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
     mend: verb<{ readonly share: number }, H>({
       run: (c, p) => c.mend(p.share),
@@ -113,20 +113,21 @@ const all = <B extends string>(say: RunWords<B>, of: Worths<B>) => {
       words: (p, t) => say.card(t.name(p.id), p.n ?? 1, (p.up ?? 0) > 0),
       // A card is drawn many times in a run: a curse costs far more than one bad draw.
       worth: (p, at, t) => (p.n ?? 1) * t.cardWorth(p.id, p.up ?? 0, at) * acts(at),
+      needs: (p) => [{ part: "cards", id: p.id }],
     }),
-    lose: verb<{ readonly id: string }, H>({ run: (c, p) => c.lose(p.id), can: (at, p) => at.deck.some((c) => c.id === p.id), words: (p, t) => say.lose(t.name(p.id)), worth: (p, at, t) => -t.cardWorth(p.id, 0, at) * acts(at) }),
+    lose: verb<{ readonly id: string }, H>({ run: (c, p) => c.lose(p.id), can: (at, p) => at.deck.some((c) => c.id === p.id), words: (p, t) => say.lose(t.name(p.id)), worth: (p, at, t) => -t.cardWorth(p.id, 0, at) * acts(at), needs: (p) => [{ part: "cards", id: p.id }] }),
     /** Says that a card could have gone, and does not. */
-    stays: verb<{ readonly id: string }, H>({ run: () => undefined, words: (p, t) => say.stays(t.name(p.id)), worth: () => 0 }),
-    salvage: verb<None, H>({ run: (c) => c.salvage(), words: () => say.salvage(), worth: () => (of.draft?.uncommon ?? 0) + upgrade / 2 }),
+    stays: verb<{ readonly id: string }, H>({ run: () => undefined, words: (p, t) => say.stays(t.name(p.id)), worth: () => 0, needs: (p) => [{ part: "cards", id: p.id }] }),
+    salvage: verb<None, H>({ run: (c) => c.salvage(), words: () => say.salvage(), worth: () => (of.draft?.uncommon ?? 0) + upgrade / 2, needs: () => [{ part: "offers" }] }),
     next: verb<{ readonly how: B }, H>({ run: (c, p) => c.next(p.how), words: (p) => say.next(p.how), worth: (p, at) => { const n = of.next?.[p.how] ?? 0; return n * (n < 0 ? dear(at) : 1); } }),
-    promise: verb<{ readonly id: string }, H>({ run: (c, p) => c.promise(p.id), words: (p) => say.promise(p.id), worth: () => of.promise ?? 0 }),
-    draft: verb<{ readonly rarity: Sold | null }, H>({ run: (c, p) => c.draft(p.rarity), words: (p) => say.draft(p.rarity), worth: (p) => of.draft?.[p.rarity ?? "common"] ?? 0 }),
+    promise: verb<{ readonly id: string }, H>({ run: (c, p) => c.promise(p.id), words: (p) => say.promise(p.id), worth: () => of.promise ?? 0, needs: (p) => [{ part: "events", id: p.id }] }),
+    draft: verb<{ readonly rarity: Sold | null }, H>({ run: (c, p) => c.draft(p.rarity), words: (p) => say.draft(p.rarity), worth: (p) => of.draft?.[p.rarity ?? "common"] ?? 0, needs: () => [{ part: "offers" }] }),
     remove: verb<N, H>({ run: (c, p) => c.pick("remove", p.n), can: (at, p) => at.deck.length > p.n, words: (p) => say.remove(p.n), worth: (p) => p.n * (of.remove ?? 0), picks: true }),
     upgrade: verb<N, H>({ run: (c, p) => c.pick("upgrade", p.n), can: (at, _p, t) => at.deck.some((c) => t.more(c.id, c.level)), words: (p) => say.upgrade(p.n), worth: (p) => p.n * upgrade, picks: true }),
     copy: verb<N, H>({ run: (c, p) => c.pick("copy", p.n), words: (p) => say.copy(p.n), worth: (p) => p.n * (of.copy ?? 0), picks: true }),
-    artifact: verb<None, H>({ run: (c) => c.artifact(), words: () => say.artifact(), worth: (_p, at) => ((of.artifact ?? 0) * acts(at)) / at.acts }),
-    gain: verb<{ readonly id: string }, H>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.artifacts.includes(p.id), words: (p, t) => say.gain(t.name(p.id)), worth: (p, at, t) => t.artifactWorth(p.id, at) }),
-    fight: verb<{ readonly rank: "fight" | "hard" }, H>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => { const f = of.fight?.[p.rank]; return f ? f.pays - f.costs * dear(at) ** 2 : 0; } }),
+    artifact: verb<None, H>({ run: (c) => c.artifact(), words: () => say.artifact(), worth: (_p, at) => ((of.artifact ?? 0) * acts(at)) / at.acts, needs: () => [{ part: "artifacts" }] }),
+    gain: verb<{ readonly id: string }, H>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.artifacts.includes(p.id), words: (p, t) => say.gain(t.name(p.id)), worth: (p, at, t) => t.artifactWorth(p.id, at), needs: (p) => [{ part: "artifacts", id: p.id }] }),
+    fight: verb<{ readonly rank: "fight" | "hard" }, H>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => { const f = of.fight?.[p.rank]; return f ? f.pays - f.costs * dear(at) ** 2 : 0; }, needs: (p) => [{ rank: p.rank }] }),
 
     // What stands as long as an artifact is held.
     offer: verb<N>({ rule: (r, p) => void (r.offer += p.n), words: (p) => say.offer(p.n), worth: (p) => p.n * (of.offer ?? 0) }),

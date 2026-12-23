@@ -1,7 +1,7 @@
 // The run by itself, with Books of its own: no game stands behind these.
 
 import { describe, expect, test } from "vitest";
-import { type Book, type FightDoor, type FightSetup, type Game, pilotsOf, rows, type Run, runOf, type RunState } from "../src/index.ts";
+import { type Book, die, type FightDoor, type FightSetup, type Game, newDice, pilotsOf, rows, type Run, runOf, type RunState } from "../src/index.ts";
 import * as own from "./own-places.ts";
 import * as least from "./ten-lines.ts";
 import { find, press, wander } from "./wander.ts";
@@ -139,6 +139,99 @@ describe("a Book with every part", () => {
   });
 });
 
+test("a map lays what its weights ask for where no promise speaks, from the row it may, and `mostly` holds it to one kind", () => {
+  const of = { rows: 6, ends: [2], wide: [2, 3], whole: { 0: "fight" }, others: { fight: { weight: 1 }, rest: { weight: 1 }, hard: { weight: 8, from: 2 } } } as const;
+  const laid = (map: Book["map"], kind: string) => seeds(100).flatMap((seed) => map.draw(die(newDice(seed), "map"), 1).stops).filter((x) => x.kind === kind && x.row > 0);
+  const [fights, hard, rests] = ["fight", "hard", "rest"].map((kind) => laid(rows(of), kind));
+  expect(hard!.length).toBeGreaterThan(3 * (fights!.length + rests!.filter((x) => x.row > 1).length) / 2);
+  expect(hard!.every((x) => x.row >= 2)).toBe(true);
+  expect(rests!.length).toBeGreaterThan(0);
+  expect(laid(rows({ ...of, mostly: "fight" }), "hard")).toEqual([]);
+  expect(() => rows({ ...of, others: { hard: { weight: 1, from: 2 } } })).toThrow("the map's row 1");
+});
+
+describe("a Book is told what it speaks of and does not hold before anybody plays", () => {
+  const { events, shop, prizes, artifacts, map } = whole.book;
+  const says = (id: string, v: string) => [{ id: "x", price: [], gain: [{ v, id }] }];
+  const lays = (kind: string): unknown => ({ ...least.book, map: { ...least.book.map, draw: (d: () => number, act: number) => ({ stops: least.book.map.draw(d, act).stops.map((x) => (x.kind === "rest" ? { ...x, kind } : x)) }) } });
+  test.each<[string, unknown, RegExp]>([
+    ["a card an event gives", { ...whole.book, events: { ...events, odd: { choices: says("nope", "card") } } }, /the event "odd" says "card" of "nope", and `cards`/],
+    ["an artifact an event gives", { ...whole.book, events: { ...events, odd: { choices: says("nope", "gain") } } }, /the event "odd" says "gain" of "nope", and `artifacts`/],
+    ["an event that is promised", { ...whole.book, events: { ...events, odd: { choices: says("nope", "promise") } } }, /the event "odd" says "promise" of "nope", and `events`/],
+    ["a hard fight in an act that has none", { ...whole.book, groups: { ...whole.book.groups, giant: { act: 1, rank: "hard", foes: ["wolf"] } } }, /the event "thief" starts a fight of the rank "hard", and act 2 has none/],
+    ["a card an oddity gives", { ...whole.book, shop: { ...shop, odd: { box: { price: 1, does: [{ v: "card", id: "nope" }] } } } }, /the shop's "box" says "card" of "nope"/],
+    ["a card in place of an artifact", { ...whole.book, prizes: { ...prizes, instead: [{ v: "card", id: "nope" }] } }, /`prizes.instead` says "card" of "nope"/],
+    ["a verb without words", { ...least.book, rest: [{ id: "nap", does: [{ v: "gold", n: 5 }] }] }, /the rest "nap": no verb "gold"/],
+    ["a card the tongue was not given", { ...least.book, cards: { ...least.book.cards, twig: least.book.cards["stick"] } }, /the card "twig": no card "twig"/],
+    ["gold where there is none", { ...whole.book, gold: undefined, shop: undefined, map: least.book.map }, /the artifact "coin" says "gold", and the Book has no `gold`/],
+    ["cards to offer", { ...least.book, cards: { stick: least.book.cards["stick"] } }, /none is common, uncommon or rare/],
+    ["artifacts to open with", { ...whole.book, artifacts: Object.fromEntries(Object.entries(artifacts!).filter(([, a]) => a.tier !== "opening")) }, /none is of the tier "opening"/],
+    ["how many lie at a find", { ...whole.book, prizes: { opening: 3 } }, /`prizes.find` does not say/],
+    ["a kind the map does not name", lays("forge"), /lays stops of the kind "forge", and its `kinds`/],
+    ["a boss", { ...least.book, groups: Object.fromEntries(Object.entries(least.book.groups).filter(([, g]) => g.rank !== "boss")) }, /act 1 has a boss's stop and no boss/],
+    ["an event for an act whose unknown stops are nothing else", { ...whole.book, map, unknown: { event: 1 }, events: { child: events!["child"], grown: events!["grown"] } }, /can only be events, and act 2 has none/],
+  ])("%s", (_what, book, told) => expect(() => runOf(book as Book)).toThrow(told));
+
+  test("a place that nobody holds is told by the step that leads to it", () => {
+    const { places: _, ...placeless } = own.book;
+    // @ts-expect-error A Book owes the places its game names.
+    const book: Book<own.Mine> = placeless;
+    expect(() => runOf(book).newRun({ seed: 1, difficulty: "hard" })).toThrow('no place "quay"');
+  });
+
+  test("a map may name the boss's stop among its kinds, and a difficulty nobody gave a number is refused", () => {
+    const run = runOf({ ...least.book, map: { ...least.book.map, kinds: [...least.book.map.kinds, "boss"] } });
+    expect(run.newRun({ seed: 1, difficulty: "hard" }).tally.stops.boss).toBe(0);
+    expect(() => run.newRun({ seed: 1, difficulty: "easy" as "hard" })).toThrow('no difficulty "easy": `numbers.foeHits` has hard and regular');
+  });
+});
+
+test("a game with no boss goes from act to act and ends at a place of its own", () => {
+  type Gate = { readonly stop: "gate"; readonly place: { readonly at: "gate" }; readonly act: { readonly do: "through" } };
+  const { tongue, cards, starter, door, numbers } = least.book;
+  const run = runOf<Gate>({
+    tongue, cards, starter, door, numbers,
+    groups: { rat: { act: 1, rank: "fight", foes: ["rat"] }, bear: { act: 2, rank: "fight", foes: ["rat"] } },
+    map: {
+      kinds: ["fight", "gate"],
+      draw: () => ({ stops: [{ id: "a", row: 0, col: 0, kind: "fight", next: ["b"] }, { id: "b", row: 1, col: 0, kind: "gate", next: [] }] }),
+      ahead: ({ chart, path }) => chart.stops.filter((x) => x.id === (path.length === 0 ? "a" : path.length === 1 ? "b" : "")),
+    },
+    stops: { gate: (w) => void (w.s.place = { at: "gate" }) },
+    places: { gate: { legal: () => [{ key: "through", do: "through" }], act: (w) => (w.s.act === 2 ? w.end(true) : w.goOn()) } },
+  });
+  const knows = pilotsOf(least.book, least.run).knows(1);
+  const end = wander(run, 1, (s, was, events) => {
+    expect(s.boss).toBe("");
+    if (was?.act === 1 && s.act === 2) expect([s.path, s.health, events.map((e) => e.e)]).toEqual([[], was.healthMax, ["health", "act"]]);
+  }, (s) => (s.place.at === "fight" ? knows(s as unknown as RunState) : run.legal(s)[0]!.key));
+  expect([run.ended(end), end.act, end.tally.won.fight]).toEqual(["won", 2, 2]);
+});
+
+test("a fight won pays what the Book says and no more, and the chart says the same", () => {
+  const { boss: _, ...offers } = whole.book.offers!;
+  const run = runOf({ ...whole.book, offers, prizes: { find: 1 } });
+  const seen = { hard: 0, boss: 0 };
+  for (const seed of seeds(40))
+    wander(run, seed, (s, _was, events) => {
+      for (const { rank } of events.flatMap((e) => (e.e === "fightWon" && e.rank !== "fight" ? [e] : []))) {
+        if (run.ended(s) !== null) continue;
+        seen[rank as "hard" | "boss"]++;
+        expect(s.asks.some((a) => a.ask === "offer" && a.from === "boss")).toBe(false);
+        if (rank === "hard" && s.asks[0]?.ask === "offer") expect(s.asks[0].gained).toBeNull();
+      }
+      for (const { kind, pays } of run.observe(s).chart.stops) if (pays && kind !== "fight") expect(pays).toMatchObject(kind === "boss" ? { artifact: false, cards: 0 } : { artifact: false });
+    }, pilotsOf(whole.book, whole.run).knows(seed) as never);
+  expect(Math.min(seen.hard, seen.boss)).toBeGreaterThan(0);
+});
+
+test("an unknown stop that can only be an event is one even when every event has been", () => {
+  const run = runOf({ ...whole.book, unknown: { event: 1 }, events: { well: whole.book.events!["well"]! } });
+  let met = 0;
+  for (const seed of seeds(20)) wander(run, seed, (s, _was, events) => void (events.some((e) => e.e === "stop" && e.kind === "unknown") && (met++, expect(s.place).toEqual({ at: "event", id: "well" }))));
+  expect(met).toBeGreaterThan(20);
+});
+
 test("a map that cannot keep its promises says so, and so does a Book that speaks of what it does not hold", () => {
   const map = rows({ rows: 4, ends: [2], wide: [2], whole: { 0: "fight" }, others: { fight: { weight: 1 } }, promises: [{ kinds: ["hard"], least: 1, most: 1 }] });
   const book: Book = { ...least.book, map };
@@ -157,4 +250,14 @@ test("a Book that brings no players is lent two: they play it to its end, and be
     won(own.book, own.run, who);
     won(whole.book, whole.run, who);
   }
+});
+
+test("the lent player that knows goes to a hard fight for what it pays, and not where it pays nothing", () => {
+  const hard = (book: Book): number => {
+    const run = runOf(book);
+    return seeds(40).reduce((n, seed) => n + wander(run, seed, undefined, pilotsOf(book, run).knows(seed)).tally.stops.hard, 0);
+  };
+  const { offers: _, ...unpaid } = least.book;
+  expect(hard(least.book)).toBeGreaterThan(0);
+  expect(hard(unpaid)).toBe(0);
 });

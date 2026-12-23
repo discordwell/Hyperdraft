@@ -8,7 +8,7 @@ import { book as least } from "./ten-lines.ts";
 
 const { cards: CARDS, starter, groups: GROUPS, door, numbers } = least;
 
-type Mine = {
+export type Mine = {
   readonly stop: "port" | "quiet";
   /** `ordered`: the stop that was settled on before, and nothing else is open. */
   readonly own: { crates: number; days: number; ordered: string | null };

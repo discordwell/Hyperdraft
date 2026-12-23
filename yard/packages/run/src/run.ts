@@ -60,8 +60,7 @@ function rulesFor(book: Book): Run {
     const w = new Work(book, structuredClone(s));
     const { rules, at } = pageOf(book, w.s);
     rules.act(w, act, at);
-    w.settle();
-    return { ok: true, state: w.s, events: w.log, reveals: rolls(w.s.dice) !== rolls(s.dice) };
+    return { ok: true, state: stands(w), events: w.log, reveals: rolls(w.s.dice) !== rolls(s.dice) };
   };
 
   function fightStep(s: RunState, place: Extract<Place, { at: "fight" }>, act: FightAct): Stepped {
@@ -71,12 +70,19 @@ function rulesFor(book: Book): Run {
     if (over === null) return { ok: true, state: { ...s, place: { ...place, fight: r.state } }, events, reveals: r.reveals };
     const w = new Work(book, structuredClone({ ...s, place: { ...place, fight: null } }));
     w.fightOver(over, door.result(r.state));
+    return { ok: true, state: stands(w), events: [...events, ...w.log], reveals: true };
+  }
+
+  /** The state a step leaves. A place or an ask that nobody holds is told by the step that leads to it, and not by a state that can no longer be asked. */
+  function stands(w: Work): RunState {
     w.settle();
-    return { ok: true, state: w.s, events: [...events, ...w.log], reveals: true };
+    pageOf(book, w.s);
+    return w.s;
   }
 
   return {
     newRun({ seed, difficulty }) {
+      if (numbers.foeHits[difficulty] === undefined) throw new Error(`there is no difficulty "${difficulty}": \`numbers.foeHits\` has ${Object.keys(numbers.foeHits).join(" and ")}`);
       const w = new Work(book, {
         difficulty, dice: newDice(seed), act: 1, chart: { stops: [] }, boss: "", path: [], place: { at: "chart" }, asks: [],
         health: numbers.health, healthMax: numbers.health, ...(book.gold ? { gold: book.gold.start } : {}),
@@ -85,10 +91,9 @@ function rulesFor(book: Book): Run {
         shown: { events: [], artifacts: [], groups: [] }, nextUid: book.starter.length + 1, tally: newTally(book),
       });
       w.beginAct(1);
-      if (book.prizes) w.offer({ from: "opening", gold: 0, mended: 0, gained: null, cards: null, artifacts: artifactsOf(book, w.s, "opening", book.prizes.opening) });
+      w.offer({ from: "opening", gold: 0, mended: 0, gained: null, cards: null, artifacts: artifactsOf(book, w.s, "opening", book.prizes?.opening ?? 0) });
       book.begin?.(w);
-      w.settle();
-      return w.s;
+      return stands(w);
     },
     legal,
     step,

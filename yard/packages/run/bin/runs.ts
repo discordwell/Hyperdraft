@@ -48,12 +48,14 @@ const counts = (of: readonly string[]): string => {
 
 const [runs, first] = [Number(flags.runs), Number(flags.seed)];
 console.log(`${m.title}, ${flags.difficulty}, from seed ${first}`);
+const share = { looks: 0, knows: 0 };
 for (const who of ["looks", "knows"] as const) {
   const began = performance.now();
   const seconds = (): number => (performance.now() - began) / 1000;
   const played: ReturnType<typeof play>[] = [];
   for (let seed = first; seed < first + runs && (played.length === 0 || seconds() < Number(flags.seconds)); seed++) played.push(play(run, pilots[who](seed), seed));
   const lost = played.filter((p) => run.ended(p.end) === "lost").map((p) => p.end);
+  share[who] = 1 - lost.length / played.length;
   const stops = (s: RunState): number => Object.values(s.tally.stops).reduce((a, b) => a + b, 0);
   console.log(`
 ${who} (${own?.[who] ? "the game's own" : "lent by packages/run"}): won ${played.length - lost.length} of ${played.length}
@@ -61,4 +63,4 @@ ${who} (${own?.[who] ? "the game's own" : "lent by packages/run"}): won ${played
   lost in: ${counts(lost.map((s) => `act ${s.act}:`)) || "none"}
   lost to: ${counts(lost.map((s) => s.tally.lostTo ?? "what a stop took")) || "nobody"}`);
 }
-console.log("\nA person lies between the two.");
+console.log(share.knows > share.looks ? "\nA person lies between the two." : "\nThe one that knows won no more than the one that looks, so of how hard the game is they say nothing: ask for more runs, or give it `pilots` of its own (players/run.ts).");

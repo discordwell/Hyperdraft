@@ -37,9 +37,9 @@ export type FightResult = {
   readonly health: number;
   readonly turns: number;
   /** Run verbs the fight said, done once it is won. */
-  readonly earned: readonly Use[];
+  readonly earned?: readonly Use[];
   /** What each artifact counts now, by its id. */
-  readonly counts: Readonly<Record<string, Record<string, number>>>;
+  readonly counts?: Readonly<Record<string, Record<string, number>>>;
   /** What else the game's own rules want of it (`Book.won`). */
   readonly own?: unknown;
 };

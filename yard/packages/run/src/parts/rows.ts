@@ -1,12 +1,13 @@
 // A map of rows: so many rows of stops, a few abreast, then the boss. All of it is in sight from the first step, so what
 // it promises holds on every path the player can plot, whichever way they go. Every number is the game's (`Rows`).
 //
-// The paths are drawn first and never cross. Then what every path must meet is laid right across them, and the other
-// stops are changed one at a time until no promise is broken; a chart that will not come right is drawn again.
+// The paths are drawn first and never cross. Then what every path must meet is laid right across them, the other stops are
+// dealt by their weights, and changed one at a time until no promise is broken; a chart that will not come right is drawn
+// again.
 
 import type { MapOf } from "../book.ts";
 import { type Die, pick, weigh } from "../dice.ts";
-import type { Chart, Stop, StopKind } from "../types.ts";
+import type { Chart, Game, Stop, StopKind } from "../types.ts";
 
 export const BOSS = "boss";
 
@@ -22,8 +23,10 @@ export type Rows<K extends string = string> = {
   readonly whole: Readonly<Record<number, K>>;
   /** Kinds laid right across, somewhere in these rows, so that every path meets each once there and the paths differ in when. */
   readonly across?: readonly { readonly kind: K; readonly from: number; readonly to: number }[];
-  /** What the other stops are, how likely against each other and from which row on. The first is what a stop is that nothing speaks against. */
+  /** What the other stops are, how likely against each other and from which row on. */
   readonly others: Readonly<Partial<Record<K, { readonly weight: number; readonly from?: number }>>>;
+  /** What the other stops are wherever no promise and no rule below asks for something else: `others` then only says what is put in its place. */
+  readonly mostly?: K;
   readonly promises?: readonly Promised<K>[];
   /** How many of one kind may follow each other on a path, and the kinds that never follow themselves. */
   readonly running?: number;
@@ -48,15 +51,18 @@ type Node = { readonly row: number; readonly col: number; readonly next: Node[];
 /** Charts drawn before it gives up. Promises that can be kept are kept within a few. */
 const DRAWN = 3000;
 
-export function rows<K extends string>(of: Rows<K>): MapOf<{ readonly stop: K }> {
+export function rows<G extends Game = {}>(of: Rows<Exclude<StopKind<G>, "boss">>): MapOf<G> {
+  type K = Exclude<StopKind<G>, "boss">;
   const last = of.rows - 1;
   const others = Object.entries(of.others) as [K, { readonly weight: number; readonly from?: number }][];
-  const filler = others[0]?.[0] ?? of.whole[0] ?? "fight";
   const whole = (row: number): boolean => of.whole[row] !== undefined;
+  const may = (row: number) => others.filter(([, { weight, from = 0 }]) => weight > 0 && from <= row);
+  const bare = Array.from({ length: of.rows }, (_, row) => row).find((row) => !whole(row) && of.mostly === undefined && may(row).length === 0);
+  if (bare !== undefined) throw new Error(`the map's row ${bare} is not in \`whole\`, and nothing in \`others\` may stand there`);
   const promises = of.promises ?? [];
   const once: readonly string[] = of.once ?? [];
   const beside: readonly string[] = of.beside ?? [];
-  const kinds = [...new Set([...Object.values<K>(of.whole), ...(of.across ?? []).map((a) => a.kind), ...others.map(([k]) => k)])];
+  const kinds = [...new Set([...Object.values<K>(of.whole), ...(of.across ?? []).map((a) => a.kind), ...others.map(([k]) => k), ...(of.mostly === undefined ? [] : [of.mostly])])];
   /** For each kind of stop, 1 beside every promise that counts it. */
   const counted = Object.fromEntries(kinds.map((kind) => [kind, promises.map((p) => (p.kinds.includes(kind) ? 1 : 0))]));
 
@@ -69,7 +75,7 @@ export function rows<K extends string>(of: Rows<K>): MapOf<{ readonly stop: K }>
       const near = wide.filter((w) => before === undefined || Math.abs(w - before) <= 1);
       if (near.length === 0) return null;
       const n = pick(d, near);
-      all.push(Array.from({ length: n }, (_, col) => ({ row, col, next: [], from: [], kind: of.whole[row] ?? filler, fixed: whole(row), least: [], most: [], run: 1 })));
+      all.push(Array.from({ length: n }, (_, col) => ({ row, col, next: [], from: [], kind: of.whole[row] ?? of.mostly ?? "", fixed: whole(row), least: [], most: [], run: 1 })));
     }
     for (let row = 0; row < last; row++) {
       const [here, there] = [all[row] as Node[], all[row + 1] as Node[]];
@@ -116,14 +122,20 @@ export function rows<K extends string>(of: Rows<K>): MapOf<{ readonly stop: K }>
     return false;
   }
 
+  const deal = (d: Die, { row }: Node): string => {
+    const kinds = may(row).map(([kind, { weight }]) => [kind, weight] as const);
+    return kinds.length > 0 ? weigh(d, Object.fromEntries(kinds)) : (of.mostly ?? "");
+  };
+
   /** Lays the other stops until every promise holds; the promises still broken when these paths will not take them. */
   function layOthers(d: Die, nodes: readonly Node[]): number {
     const free = nodes.filter((n) => !n.fixed);
+    if (of.mostly === undefined) for (const n of free) n.kind = deal(d, n);
     let broken = faults(nodes);
     for (let tries = 0; broken > 0 && free.length > 0 && tries < 300; tries++) {
       const n = pick(d, free);
       const was = n.kind;
-      n.kind = weigh(d, Object.fromEntries(others.map(([kind, { weight, from = 0 }]) => [kind, n.row < from ? 0 : weight])));
+      n.kind = deal(d, n);
       const now = n.kind === was ? broken : faults(nodes);
       // A change that breaks one more is kept now and then, to get out of a corner.
       if (now <= broken || (now === broken + 1 && d() < 0.04)) broken = now;
@@ -185,9 +197,9 @@ export function rows<K extends string>(of: Rows<K>): MapOf<{ readonly stop: K }>
     ahead: ({ chart, path }) => ahead(chart, path),
   };
 
-  function finish(nodes: readonly Node[]): Chart<K | "boss"> {
+  function finish(nodes: readonly Node[]): Chart<StopKind<G>> {
     const id = (n: Node): string => `${n.row}-${n.col}`;
-    const stops = nodes.map((n) => ({ id: id(n), row: n.row, col: n.col, kind: n.kind as K, next: n.next.length > 0 ? n.next.map(id) : [BOSS] }));
+    const stops = nodes.map((n) => ({ id: id(n), row: n.row, col: n.col, kind: n.kind as StopKind<G>, next: n.next.length > 0 ? n.next.map(id) : [BOSS] }));
     return { stops: [...stops, { id: BOSS, row: of.rows, col: 0, kind: "boss", next: [] }] };
   }
 }

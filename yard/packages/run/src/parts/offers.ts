@@ -48,11 +48,11 @@ const offersOf = (book: Book): Offers => {
 /**
  * The cards after a fight, all different, and one at least of a build the deck holds least of: an offer always points
  * somewhere the deck has not been. The chance of a rare starts low, climbs with every card shown and starts over when
- * one comes. After a boss they are all rares, and the chance is left alone.
+ * one comes. After a boss they are all of the rarity the Book says, and the chance is left alone.
  */
 export function cardsAfter(book: Book, s: RunState, rank: "fight" | "hard" | "boss", n: number): CardOffer[] {
   const d = die(s.dice, "rewards");
-  const { rare, uncommon } = offersOf(book);
+  const { rare, uncommon, boss = "rare" } = offersOf(book);
   const ids: string[] = [];
   const held = builds(book, s);
   const least = Math.min(...held.values());
@@ -60,9 +60,9 @@ export function cardsAfter(book: Book, s: RunState, rank: "fight" | "hard" | "bo
   for (let i = 0; i < n; i++) {
     const roll = d() * 100;
     const kind = d() * 100;
-    let rarity: Sold = "rare";
+    let rarity: Sold = boss;
     if (rank !== "boss") {
-      if (roll >= s.rare + (rank === "hard" ? rare.hard : 0)) rarity = kind < uncommon[rank] ? "uncommon" : "common";
+      rarity = roll < s.rare + (rank === "hard" ? rare.hard : 0) ? "rare" : kind < uncommon[rank] ? "uncommon" : "common";
       s.rare = rarity === "rare" ? rare.start : s.rare + rare.climb;
     }
     const stale = i === n - 1 && !ids.some((x) => fresh.includes(book.cards[x]?.build ?? ""));

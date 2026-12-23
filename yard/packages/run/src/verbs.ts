@@ -39,9 +39,14 @@ export type Verb<P, C = never> = {
   picks?: true;
   /** What the player must point at to say it. */
   aims?: "foe" | "place";
-  /** The verbs it holds inside, whose things it makes and reads too. */
+  /** The verbs it holds inside, whose things it makes, reads and needs too. */
   inner?(p: P): readonly Use[];
+  /** What the Book has to hold for it to be done: `runOf` looks before anybody plays. */
+  needs?(p: P): readonly Need[];
 };
+
+/** A part of the Book, and which one of its things by id; or a group of this rank, in every act the verb can be said in. */
+export type Need = { readonly part: "cards" | "artifacts" | "events" | "gold" | "offers"; readonly id?: string } | { readonly rank: "fight" | "hard" };
 
 /** Gives a verb its types; use it for every entry of a table. */
 export const verb = <P extends object, C = never>(v: Verb<P, C>): Verb<P, C> => v;
@@ -120,6 +125,7 @@ export type Tongue<C> = {
   aims(uses: readonly Use[]): "foe" | "place" | null;
   /** Whether saying this asks the player to pick cards of the deck. */
   picks(use: Use): boolean;
+  needs(uses: readonly Use[]): readonly Need[];
   /** The base numbers as these artifacts bend them. */
   rules(base: Rules, artifacts: readonly string[]): Rules;
   face(id: string, level: number): Face;
@@ -138,17 +144,17 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
   const by = lex.weigh ?? NO_WEIGHTS;
   const verbOf = (u: Use): Verb<Use, C> => {
     const v = lex.verbs[u.v];
-    if (!v) throw new Error(`no verb "${u.v}"`);
+    if (!v) throw new Error(`no verb "${u.v}": the tongue was given none of that name`);
     return v as Verb<Use, C>;
   };
   const cardOf = (id: string): Card => {
     const c = lex.cards[id];
-    if (!c) throw new Error(`no card "${id}"`);
+    if (!c) throw new Error(`no card "${id}": the tongue was given none of that name`);
     return c;
   };
   const artifactOf = (id: string): Artifact => {
     const a = lex.artifacts?.[id];
-    if (!a) throw new Error(`no artifact "${id}"`);
+    if (!a) throw new Error(`no artifact "${id}": the tongue was given none of that name`);
     return a;
   };
   const phrases = (): Phrases => {
@@ -177,6 +183,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     reads: (uses) => kinds(uses, "reads"),
     aims,
     picks: (u) => verbOf(u).picks === true,
+    needs: (uses) => uses.flatMap((u) => [...(verbOf(u).needs?.(u) ?? []), ...t.needs(verbOf(u).inner?.(u) ?? [])]),
     rules(base, artifacts) {
       const rules = { ...base };
       for (const id of artifacts) for (const u of artifactOf(id).always ?? []) verbOf(u).rule?.(rules, u);
