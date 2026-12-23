@@ -85,9 +85,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // In order: two eels, then a third (the probe pack's fight 8).
   // 2026-12-22 (the first turn): the second opens on Coil and bites on turn 3. Its Bite beside the first one's Shock cost
   // health in 6 first hands of 40 on Hard, whatever was laid.
-  // On Hard the one who joins coils as he comes in and bites on turn three (2026-12-23): he shocked at once, beside the
-  // second one's Shock and the first one's Bite, and turn two alone took most of what the room cost.
-  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, then: ["eel"], hardOpens: { 0: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, sends: "eel" },
+  // On Hard the one who joins coils on turns two and three and bites on turn four (2026-12-23). He shocked as he came in, beside
+  // the second one's Shock and the first one's Bite, and with one Coil he bit beside the second one's Bite.
+  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, then: ["eel"], hardOpens: { 0: { opensWith: [actionId("eel_2"), actionId("eel_2"), actionId("eel_1")] } }, sends: "eel" },
   // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
   // 2026-12-22 (the first turn): the second bites from turn 2. Both at once cost health in 5 first hands of 40 on Hard,
   // whatever was laid.
