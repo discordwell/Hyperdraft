@@ -23,7 +23,7 @@ export interface Hall {
 }
 
 export function hallFor(width: number, height: number): Hall {
-  if (width <= 700) {
+  if (width <= 700 && height > 456) { // a small phone on its side has the hall of the desk (`clankers.css` asks the same: 500 with the strip above)
     const s = width / 390, h = height / s, bench = h - 204;
     return { phone: true, s, w: 390, h, mid: 195, k: 1, wall: (150 / 596) * bench, bench, girder: (29 / 596) * bench };
   }
@@ -48,6 +48,8 @@ export interface Spot {
   spread: number;
   /** Another stands before it: what its parts are worth is told when one points at it. */
   behind?: boolean;
+  /** So far down from its top the numbers of one that stands behind it reach. */
+  under?: number;
 }
 
 /** One place: a robot `h` tall in `cell` of the floor's width, its two numbers as large and as far apart as fit in there. */
@@ -131,7 +133,8 @@ function ground(hall: Hall, who: Who, room: number, yard: boolean): Spot[] {
   if (hall.phone) {
     const lo = yard ? 30 : 12, top = hall.wall + 92, low = hall.bench - 16;
     if (room > 4) return best(ranks(hall, who, room, { lo, hi: 192, low, top, roof: hall.wall + 24, tall: 118 }));
-    const gap = (low - top) / (room - 1), column = Array.from({ length: room }, (_, i) => ({ ...stand(hall, across(hall, who, (lo + 190) / 2 + (i % 2 ? -15 : 13)), top + gap * i, Math.min(132, gap * 1.02), 128), spread: 1.6 }));
+    const FREE = 124; // the uppermost stands beside its own workshop's number, and not before it with its gun's beside it (the critic, 2026-12-23)
+    const gap = (low - top) / (room - 1), column = Array.from({ length: room }, (_, i) => ({ ...stand(hall, across(hall, who, i ? (lo + 190) / 2 + (i % 2 ? -15 : 13) : (lo + FREE) / 2), top + gap * i, Math.min(132, gap * 1.02), i ? 128 : FREE - lo, i ? undefined : FREE - lo), spread: i ? 1.6 : 1.45 }));
     return room === 3 ? [column[1], column[2], column[0]] : column.reverse(); // the first one stands in the middle
   }
   if (FLOOR[room]) return FLOOR[room].map(([d, y, h]) => stand(hall, across(hall, who, d * hall.k), y, h, room === 3 ? h * 1.1 : 180 * hall.k));
@@ -277,20 +280,20 @@ function pack(hall: Hall, attack: Attack, cards: Clankers['cards'], rest: readon
     if (others) return { ...line, spots: new Map([...line.spots, ...waits, ...others]) };
   }
   const spots = new Map(line?.spots), waiting = ranks(hall, by, rest.length, wall);
-  nearest(rest, waiting, stood).forEach((spot, id) => spots.set(id, spot));
+  nearest(rest, waiting, stood, true).forEach((spot, id) => spots.set(id, spot));
   const roof = back + (waiting.length ? (phone ? 14 : 22) : phone ? 16 : -136);
   const lo = line ? line.aside[0].lo - 4 : phone ? 2 : theirs < 3 ? -84 : 8; // with nobody in their way they come over the line, up to whoever stands there
   const hi = Math.min(850 * k, Math.max(lo + 640 * k, ...goes.map((id) => Math.abs((home.get(id)?.x ?? hall.mid) - hall.mid)))); // nobody goes back to attack
   const places = ranks(hall, by, goes.length, phone ? { lo, hi: 192, low: line?.aside[0].low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112, over: line ? 1.9 : undefined } : { lo, hi, low: 698, top: 440, roof, tall: line?.tall ?? 270, short: { y: 486, hi: Math.min(hi, 636 * k), lo: behind } });
-  nearest(goes, places, stood).forEach((spot, id) => spots.set(id, spot));
+  nearest(goes, places, stood, true).forEach((spot, id) => spots.set(id, spot));
   return { spots, tall: line?.tall ?? 999, aside: line?.aside ?? [AT_HOME(hall)] };
 }
 
-/** Who takes which of these places, so that they walk least from where they stand: two never change places, and no ways cross. There may be more places than they need. */
-function nearest(ids: readonly string[], spots: readonly Spot[], from: ReadonlyMap<string, Spot>): Map<string, Spot> {
+/** Who takes which of these places, so that they walk least from where they stand: two never change places, and no ways cross. In a crowd (`many`) a way counts by its square: many go a little, and not one of them right across the hall. There may be more places than they need. */
+function nearest(ids: readonly string[], spots: readonly Spot[], from: ReadonlyMap<string, Spot>, many = false): Map<string, Spot> {
   const to = [...spots], far = (i: number, spot: Spot) => {
     const at = from.get(ids[i]); // whoever is not there any more takes what the others leave
-    return at ? Math.hypot(spot.x - at.x, spot.y - at.y) : 0;
+    return at ? Math.hypot(spot.x - at.x, spot.y - at.y) ** (many ? 2 : 1) : 0;
   };
   for (let again = true; again;) {
     again = false;
@@ -401,7 +404,7 @@ function clear(cards: Clankers['cards'], id: string, spot: Spot, others: Readonl
   });
 }
 
-/** Every figure and every number stands inside the hall; and who has another right before it is marked. */
+/** Every figure and every number stands inside the hall; and who has another right before it, or another's numbers over its head, is marked. */
 function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<string, Spot> {
   const all = [...places].flatMap(([id, spot]) => {
     const card = board.cards[id];
@@ -416,7 +419,8 @@ function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<strin
       const wide = Math.min(spot.x + w * 0.4, s2.x + w2 * 0.4) - Math.max(spot.x - w * 0.4, s2.x - w2 * 0.4), high = spot.y - (s2.y - h2);
       return Math.max(0, wide / (w * 0.8)) * Math.max(0, Math.min(1, high / h));
     };
-    return [id, { ...spot, behind: all.some((o) => covers(o) > 0.3) }];
+    const hangs = ({ id: other_, spot: s2 }: (typeof all)[number]) => (other_ === id || s2.y >= spot.y || Math.abs(s2.x - spot.x) > w * 0.4 + (s2.spread + 1.1) * s2.r ? 0 : s2.y + 1.1 * s2.r - (hall.phone ? 3 : 6) - (spot.y - h));
+    return [id, { ...spot, behind: all.some((o) => covers(o) > 0.3), under: Math.max(0, ...all.map(hangs)) }];
   }));
 }
 
