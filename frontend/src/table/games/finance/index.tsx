@@ -2,7 +2,7 @@
 import { defineGame } from '../../module';
 import { FinanceTable } from './Board';
 import { beat } from './beat';
-import { blowOf } from './blow';
+import { landsIn } from './blow';
 import { blowUp, Ending } from './Ending';
 import { Face } from './Face';
 import TERMS from './terms.json';
@@ -64,7 +64,7 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
-  lands: (of, has) => blowOf(of as Beat, has)?.lands ?? null,
+  lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
     const last = steps[steps.length - 1];
     if (last) blowUp(last.board.you.capital > 0 && (last.board.foe.capital <= 0 || last.by === 'foe'));

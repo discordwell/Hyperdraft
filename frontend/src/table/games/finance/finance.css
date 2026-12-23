@@ -33,6 +33,7 @@
 .fi-bit[data-kind=gold] { background: #f7b52e; clip-path: polygon(0 20%, 90% 0, 100% 60%, 20% 100%); }
 .fi-bit[data-kind=blue] { background: #3459cf; clip-path: polygon(0 20%, 90% 0, 100% 60%, 20% 100%); }
 .fi-bit[data-kind=rubber] { clip-path: polygon(8% 0, 100% 34%, 62% 100%, 0 70%); }
+.fi-throws .fi-bit { opacity: 0; } .fi-bit[data-kind=quill] { border-radius: 40% 100% 100% 40% / 50%; box-shadow: 0 0 0 calc(2 * var(--u)) #fff6e2, 0 4px 10px rgb(20 10 40 / .5); }
 .fi-bit[data-kind=dust] { border-radius: 50%; background: radial-gradient(#fff3df, rgb(255 243 223 / .4) 50%, transparent 70%); }
 .fi-bit[data-kind=paper] { height: 60% ; background: #fff6e2; } .fi-bit[data-kind=paper]:nth-child(3n) { background: #ffd23e; } .fi-bit[data-kind=paper]:nth-child(3n + 1) { background: #ff7a5c; }
 .fi[data-rate='2'] :is(.fi-air, .fi-gear) > img { filter: brightness(.93) saturate(.88); }
@@ -164,9 +165,11 @@
 .fi .fi-trader:is(:hover, [data-aimed], [data-held], [data-acting], [data-struck], :focus-visible) { z-index: 24; }
 .fi-body { position: absolute; z-index: var(--z); left: 0; right: 0; top: 0; height: var(--h); animation: fi-sway 5s steps(20) var(--sway) infinite alternate; transform-origin: 50% 160%; pointer-events: none; }
 .fi-trader[data-rest] .fi-body, .t-play[data-holding] .fi-body { animation-play-state: paused; }
-.fi-air { position: absolute; inset: 0; transition: transform .25s, filter .3s; transform-origin: 50% 100%; }
+.fi-air { position: absolute; inset: 0; transition: transform .25s; transform-origin: 50% 100%; }
 .fi-air img { transition: left .3s cubic-bezier(.3, 1.9, .5, 1), top .3s cubic-bezier(.3, 1.9, .5, 1), width .3s cubic-bezier(.3, 1.9, .5, 1), height .3s cubic-bezier(.3, 1.9, .5, 1); }
 .fi-trader:is(:hover, [data-aimed]) .fi-air { transform: scale(1.035); }
+/* It strains at its rope towards the banner it will strike. */
+.fi-trader[data-lined] .fi-air { transform: rotate(5deg) scale(1.09); } .fi-trader[data-who=foe][data-lined] .fi-air { transform: rotate(-6deg) scale(1.09); }
 .fi-trader[data-can=use] .fi-air { filter: drop-shadow(0 0 1.5px #fff6cf) drop-shadow(0 0 calc(5 * var(--u)) rgb(255 226 120 / .9)); }
 .fi-trader[data-can=spot] .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(6 * var(--u)) #fff); }
 .fi-trader[data-aimed] .fi-air { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 calc(12 * var(--u)) #ffe27a); }
@@ -200,7 +203,7 @@ button.fi-pin { cursor: pointer; }
 .fi-lines { position: absolute; inset: 0; z-index: 11; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .fi-lines path { fill: none; stroke: #fff6e2; stroke-width: calc(5 * var(--u)); stroke-linecap: round; filter: drop-shadow(0 1px 2px rgb(20 10 40 / .6)); }
 .fi-lines path[data-kind=bet] { stroke: #d9b8ff; stroke-width: calc(2.5 * var(--u)); stroke-dasharray: 2 8; }
-.fi-lines path[data-kind=aim] { stroke: var(--ink-dark); stroke-width: calc(3 * var(--u)); stroke-dasharray: 1 9; opacity: .8; }
+.fi-lines[data-under] { z-index: 3; } .fi-lines path[data-kind=aim] { fill: var(--ink-dark); stroke: none; filter: none; opacity: .42; animation: fi-there .22s; }
 .fi-lines path[data-kind=hose] { stroke: #2a3580; stroke-width: calc(9 * var(--u)); }
 .fi-say { position: absolute; left: 50%; bottom: calc(60 * var(--u)); z-index: 25; margin: 0; padding: 7px 20px 8px; border-radius: 99px; background: var(--ink-dark); color: var(--cream); font: 700 calc(18 * var(--u)) / 1.2 var(--t-display); transform: translateX(-50%); white-space: nowrap; }
 .fi[data-phase=block] .fi-hand { opacity: .35; } .fi:has(.fi-say) .fi-waiting-name { visibility: hidden; }
@@ -253,7 +256,7 @@ button.fi-pin { cursor: pointer; }
 .fi-hand .t-thing::after { display: none; }
 .fi-waiting { position: relative; }
 .fi-waiting-air { position: absolute; left: 50%; bottom: calc(86 * var(--u)); display: block; max-width: 94%; height: calc(112 * var(--u)); transform: translateX(-50%); }
-.fi-waiting-air img { object-position: 50% 100%; transition: filter .15s; }
+.fi-waiting-air img { object-position: 50% 100%; }
 .fi-string { position: absolute; left: 50%; bottom: calc(68 * var(--u)); width: 1.5px; height: calc(40 * var(--u)); background: #f3e2bd; }
 .fi-waiting .fi-row { bottom: calc(78 * var(--u)); gap: calc(46 * var(--u)); }
 .fi-waiting :is(.fi-pin, .fi-patch) { width: calc(32 * var(--u)); font-size: calc(18 * var(--u)); border-radius: calc(8 * var(--u)); }
@@ -294,7 +297,8 @@ button.fi-pin { cursor: pointer; }
 .fi-opening > div { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(14 * var(--u)); padding: 0 12px; }
 .fi-dealt { display: block; }
 .fi-opening[data-dealing] .fi-dealt { animation: fi-deal .34s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 85ms + 340ms) backwards; }
-.t-table:has(.t-covered) .fi-dealt { animation-play-state: paused; } /* dealt when the match begins for you */
+.fi-deals .fi-waiting { animation: fi-deal .34s cubic-bezier(.2, .8, .3, 1) calc(var(--nth) * 85ms + 340ms) backwards; }
+.t-table:has(.t-covered) :is(.fi-dealt, .fi-deals .fi-waiting) { animation-play-state: paused; } /* dealt when the match begins for you */
 .fi .fi-first { display: block; width: calc(212 * var(--u)); min-height: 0; padding: 0; background: none; text-align: left; transition: transform .16s, opacity .16s; }
 .fi .fi-swapped { transform: translateY(calc(20 * var(--u))) rotate(-3deg) scale(.94); opacity: .5; }
 .fi[data-phase=deal] .fi-controls { z-index: 41; right: 50%; bottom: calc(60 * var(--u)); width: auto; height: auto; transform: translateX(50%); }
@@ -302,7 +306,6 @@ button.fi-pin { cursor: pointer; }
 .fi-ask { position: relative; z-index: 44; }
 .fi-ask .t-choice-one { width: calc(236 * var(--u)); }
 .fi-ask [data-look] { display: block; width: 100%; }
-.fi-sprung { position: absolute; z-index: 42; left: 50%; top: 44%; width: calc(260 * var(--u)); transform: translate(-50%, -50%); animation: t-announce .22s; filter: drop-shadow(0 20px 40px rgb(0 0 0 / .5)); }
 
 /* ---- a card held up */
 .fi-card { --house: #7a6a8c; --cloth: #fff6e2; container-type: inline-size; width: 100%; aspect-ratio: 5 / 7; }
@@ -368,10 +371,13 @@ button.fi-pin { cursor: pointer; }
 @media (max-width: 700px) { .t-table:has(.fi[data-turn=foe]) .t-announce-card { --out: translate(14vw, -44vh); } }
 .t-table:has(.fi[data-turn=foe]) .t-announce-face { transform-origin: 50% -60%; animation: fi-hangs 2.1s ease-in-out .36s infinite alternate; }
 .t-table:has(.fi[data-turn=foe]) .t-announce-face::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: calc(150 * var(--u)); background: #f3e2bd; opacity: .85; }
+/* One that lay face down comes out of its envelope (`Throws` says where that lay), and hangs on nothing. */
+.t-table:has(.fi[data-beat=spring]) .t-announce-card { animation: fi-out .36s cubic-bezier(.3, .1, .3, 1); }
+.t-table:has(.fi[data-beat=spring]) .t-announce-face { animation: none; } .t-table:has(.fi[data-beat=spring]) .t-announce-face::before { content: none; }
 /* What was painted on it has gone off on its way: the string has let go of the paper. */
 .fi-papers { position: absolute; inset: 0; z-index: 0; pointer-events: none; } .fi-wrapper { position: absolute; } .fi-wrapper .fi-card-sky .fi-fitted { visibility: hidden; }
 /* What you play goes on from where you let it go: you know what is on it. */
-.t-table:has(.fi[data-mine]) .t-announce-card { display: none; }
+.t-table:has(.fi[data-mine]) .t-announce-card, .t-table:has(.fi[data-mine]) .t-announce-card ~ .t-line { display: none; }
 .t-announce-card .fi-card-sky .fi-fitted { animation: fi-sway 1.9s ease-in-out .4s infinite alternate; }
 /* What an order does has been thrown from it at each of them: no line says so again. */
 @media (prefers-reduced-motion: no-preference) { .t-table[data-game=finance] .t-announce-card ~ .t-line, .t-table:has(.fi[data-beat=hurt]) .t-line:not([data-quiet]) { display: none; } }
@@ -468,7 +474,7 @@ button.fi-pin { cursor: pointer; }
   .fi-force { bottom: calc(17 * var(--u)); font-size: calc(18 * var(--u)); }
   .fi-opening { gap: 12px; align-content: start; padding-top: 84px; } .fi-opening h2 { font-size: 19px; } .fi .fi-first { width: calc(31vw - 8px); } .fi-opening > div { gap: 14px 12px; }
   .fi[data-phase=deal] .fi-controls { bottom: 24px; }
-  .fi-sprung { width: 190px; } .fi-ask .t-choice-one { width: 40vw; }
+  .fi-ask .t-choice-one { width: 40vw; }
 }
 
 @keyframes fi-land { 0% { opacity: 1; scale: calc(.7 * var(--size, 1)); } 12%, 30% { opacity: 1; scale: calc(1.05 * var(--size, 1)); } 100% { opacity: 0; scale: calc(1.4 * var(--size, 1)); } }
@@ -490,5 +496,5 @@ button.fi-pin { cursor: pointer; }
 @keyframes fi-land-coin { 40% { scale: 1.07; } }
 @keyframes fi-pump { from { transform: translateY(0); } to { transform: translateY(26%); } }
 @keyframes fi-struck { 0%, 100% { transform: none; } 30% { transform: translate(calc(-7 * var(--u)), 0) rotate(-2deg); } 65% { transform: translate(calc(6 * var(--u)), 0) rotate(1.5deg); } }
-@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } :is(.fi-body, .fi-card-sky .fi-fitted, .fi-crowd, .fi-dealt, .fi-door img, .fi-bell, .fi-pump > .fi-handle) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } :is(.fi-body, .fi-card-sky .fi-fitted, .fi-crowd, .fi-dealt, .fi-waiting, .fi-door img, .fi-bell, .fi-pump > .fi-handle) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
 @media (max-width: 700px) { .fi .t-reminder { display: none; } } /* no room there, and the day's Rate stands large at the top */
