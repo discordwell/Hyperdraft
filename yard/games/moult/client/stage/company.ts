@@ -918,12 +918,14 @@ export class Company {
   }
   /** Off to where the next shell is, and back in it. */
   private putsOn(a: Actor, foe: string, cast: boolean, t: number): void {
-    const hero = this.actors.get(HERO), waits = cast ? undefined : this.waiting(), there = cast && hero !== undefined ? this.castsOf(hero).lies - a.x : waits !== undefined ? AWAY.x * a.y : 900;
+    // The one in front of her, if it still stands, is the one he takes.
+    const hers = stillHers(this.upright) ? this.upright : this.lying;
+    const hero = this.actors.get(HERO), waits = cast ? undefined : this.waiting(), there = cast && hero !== undefined ? this.castsOf(hero)[hers.before ? "stands" : "lies"] - a.x : waits !== undefined ? AWAY.x * a.y : 900;
     // He runs to where it stands, and comes forward in it.
     if (waits !== undefined) this.later.push({ t: t + 380, then: () => { waits.gone = true; } });
     if (!this.still) this.husk(a).doing = { is: "leave", t, ms: cast ? 300 : 340, to: there };
     this.changes(a, foe);
-    if (cast) this.lying.taken = t + 280;
+    if (cast) hers.taken = t + 280;
     if (!this.still) a.doing = { is: "enter", t: t + (cast ? 290 : 380), ms: cast ? 460 : 420, how: "back", far: there };
   }
 
