@@ -31,6 +31,9 @@ export type FightSetup = {
   readonly carry: Readonly<Record<string, Json>>;
 };
 
+/** All she comes to a fight with, but not its dice. */
+export type Meeting = Omit<FightSetup, "seed">;
+
 /** Something the player may do. `moves`: it changes where something of hers will be, or points. */
 export type FightAct = { readonly key: string; readonly kind: string; readonly moves: boolean; readonly text: string };
 
