@@ -1,5 +1,7 @@
 // The last page's two pictures: the same water and the same three beacons, all answered, or only those the run lit.
 
+import { enemies } from "../../../../content/foes.ts";
+import { overPip, wholeOf } from "./cast.ts";
 import { FLAME, H, Paint, W, nights } from "./kit.ts";
 import { beam, lampOf, shore, tower } from "./places.ts";
 
@@ -7,9 +9,16 @@ const SEA = 326;
 /** Each tower: where its foot stands, its height, and the rock under it. */
 const TOWERS = [[250, SEA - 14, 262, 230], [980, SEA - 8, 140, 130], [1330, SEA - 6, 88, 90]] as const;
 
+/** Far enough over that the moon's dark side is off it: a full moon stands over the end of a crossing. */
+const FULL = 2.4;
+/** How high a foe stands over the rock Pip lies on. */
+const TALL = { boss: 300, elite: 262, regular: 220 } as const;
+/** Everyone who can put the light out, as they stand over it. */
+export const beaters = (): readonly string[] => [...new Set(enemies.map(({ id }) => wholeOf(id)))];
+
 export function won(): string {
   const p = new Paint(nights[1], SEA, 21);
-  p.sky({ x: 640, y: 92, r: 34 }, 0.6);
+  p.sky({ x: 640, y: 92, r: 40, dark: FULL }, 0.6);
   const lamps = TOWERS.map(([x, y, h]) => [x, lampOf(y, h)] as const);
   p.add(beam(p, ...lamps[0]!, 4, 1300, 4.5, 0.85), beam(p, ...lamps[1]!, 185, 900, 5, 0.75), beam(p, ...lamps[1]!, 3, 700, 4, 0.5), beam(p, ...lamps[2]!, 188, 1000, 5, 0.65));
   const far = shore(p, 2) + TOWERS.map(([x, y, h, rock]) => tower(p, x, y, h, true, { rock })).join("");
@@ -40,10 +49,10 @@ export function won(): string {
   return p.svg();
 }
 
-/** The beacons of the acts before this one still burn: they are what the run leaves. */
-export function lost(act: number): string {
+/** The beacons of the acts before this one still burn: they are what the run leaves. `by`: the foe that put the light out stands behind the rock. */
+export function lost(act: number, by?: string): string {
   const p = new Paint(nights[1], SEA, 21);
-  p.sky({ x: 640, y: 130, r: 50 }, 0.5);
+  p.sky({ x: 640, y: 130, r: 56, dark: FULL }, 0.5);
   const lamps = TOWERS.slice(0, act - 1).map(([x, y, h]) => [x, lampOf(y, h)] as const);
   lamps.forEach(([x, y], i) => p.add(beam(p, x, y, [4, 185][i]!, [1300, 900][i]!, 4.5, 0.6)));
   const far = shore(p, 2) + TOWERS.map(([x, y, h, rock], i) => tower(p, x, y, h, i < lamps.length, { rock })).join("");
@@ -52,10 +61,12 @@ export function lost(act: number): string {
   p.water(far);
   p.glitter(640, 330, 74, p.night.moon, 0.62);
   lamps.forEach(([x, y], i) => { p.add(p.glow(x, y, [210, 120][i]!, 0.9)); p.glitter(x, [260, 170][i]!, TOWERS[i]![2] * 0.22, FLAME.glow, 0.5, TOWERS[i]![1] + 14); });
+  const beater = by === undefined ? undefined : enemies.find(({ id }) => id === wholeOf(by));
+  if (beater !== undefined) p.add(p.figure({ who: beater.id, stance: "stands", look: [0, 0], x: 1576, y: 454, h: TALL[beater.role as keyof typeof TALL] ?? TALL.regular, as: overPip(beater.id) }));
   p.add(p.rock(1120, 545, 620, 150, {}));
   // One thread of smoke off the lantern.
-  p.add(`<path d="M1482 398q-26 -34 -4 -70t2 -70q-18 -34 6 -70" stroke="${p.night.haze}" stroke-width="7" stroke-opacity=".4" fill="none" stroke-linecap="round" filter="${p.soft(4)}"/><path d="M1482 398q-26 -34 -4 -70t2 -70" stroke="${p.night.rim}" stroke-width="2.500" stroke-opacity=".6" fill="none"/>`);
-  p.add(p.pip(1368, 424, 140, { stance: "fallen", look: [10, 0], as: "lost" }));
+  p.add(`<path d="M1446 410q-26 -34 -4 -70t2 -70q-18 -34 6 -70" stroke="${p.night.haze}" stroke-width="7" stroke-opacity=".4" fill="none" stroke-linecap="round" filter="${p.soft(4)}"/><path d="M1446 410q-26 -34 -4 -70t2 -70" stroke="${p.night.rim}" stroke-width="2.500" stroke-opacity=".6" fill="none"/>`);
+  p.add(p.pip(1332, 436, 140, { stance: "fallen", look: [10, 0], as: "lost" }));
   p.add(`<rect y="580" width="${W}" height="${H - 580}" fill="${p.lin([[0, p.night.deep, 0], [1, p.night.deep, 0.85]])}"/>`);
   return p.svg();
 }

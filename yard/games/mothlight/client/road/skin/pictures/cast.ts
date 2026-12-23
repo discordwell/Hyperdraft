@@ -27,6 +27,15 @@ export type Figure = {
 /** What a picture carries of them: whose night it is, where its moon stands, and its lights. */
 export type Cast = { readonly act: 1 | 2 | 3; readonly moon: readonly [x: number, y: number] | null; readonly lights: readonly Light[]; readonly figures: readonly Figure[] };
 
+/** What is inside the Whale is met inside it, and nowhere else. */
+const WHOLE: Readonly<Record<string, string>> = { moth_3_rib: "moth_3_whale", moth_3_heart: "moth_3_whale" };
+export const wholeOf = (foe: string): string => WHOLE[foe] ?? foe;
+/** The file of a foe that stands over Pip on the last page. */
+export const overPip = (foe: string): string => `foe-${wholeOf(foe)}`;
+
+/** Pip as he goes over the chart, small: his lantern up, and nothing but it to light him. */
+export const MARK: Figure = { who: "pip", stance: "lifts", look: [24, 4], x: 200, y: 200, h: 104, as: "mark" };
+
 /** About where the lantern's flame is, in his heights from his feet: across the way he looks, and up. */
 const FLAMES: Readonly<Record<Stance, readonly [number, number]>> = { stands: [0.38, 0.2], lifts: [0.43, 0.36], reaches: [0.02, 0.2], sits: [0.34, 0.04], turns: [0.24, 0.34], sleeps: [0.3, 0.1], fallen: [0, 0] };
 export const flameOf = (f: Pick<Figure, "stance" | "x" | "y" | "h" | "flip">): { readonly x: number; readonly y: number } => ({ x: f.x + (f.flip === true ? -1 : 1) * FLAMES[f.stance][0] * f.h, y: f.y - FLAMES[f.stance][1] * f.h });

@@ -213,7 +213,7 @@ export class Paint {
   /** Pip, `h` high, his feet at (x, y), and the light his lantern throws around him. */
   pip(x: number, y: number, h: number, o: Partial<Omit<Figure, "who" | "x" | "y" | "h">> = {}): string {
     const who: Figure = { who: "pip", stance: "stands", look: [38, 6], ...o, x, y, h }, flame = flameOf(who);
-    return (who.stance === "fallen" || who.when === "asleep" ? "" : this.shine(flame.x, flame.y, h * 1.6, 0.55)) + this.figure(who);
+    return (who.stance === "fallen" || who.when !== undefined ? "" : this.shine(flame.x, flame.y, h * 1.6, 0.55)) + this.figure(who);
   }
 
   /** The whole picture, or the part of it that `view` names (x, y, wide, high). */

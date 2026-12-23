@@ -24,7 +24,8 @@ import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { burnedWords, endedWords } from "../road/ending.tsx";
+import { burnedWords, endedWords, lostTo } from "../road/ending.tsx";
+import { standsOver } from "../road/figure.ts";
 import { moves, obsOf } from "../road/index.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Mark, Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
@@ -247,19 +248,19 @@ function AnswerRow({ answer, picked, pick }: { readonly answer: AnswerView; read
 
 export function PhoneEnding(props: ViewProps<Shape>) {
   const { send, box } = props;
-  const beaten = useStore().ended()?.by?.foe != null;
+  const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
-  const { run, road } = o, won = o.screen.result === "won";
+  const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe);
   return (
     <Shore
       box={box}
       model={props.model}
       region="ending"
       wide
-      ground={<Ground box={box} of={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
+      ground={<Ground box={box} of={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 20%, ${night(0.72)} 52%, ${night(0.92)})`} />}
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
@@ -276,9 +277,9 @@ export function PhoneEnding(props: ViewProps<Shape>) {
             <RunDeal />
             <EndLine />
           </div>
-          {beaten ? <BeatBy size={84} /> : road.lostTo !== null && (
+          {beaten !== null ? <BeatBy size={stands ? 0 : 84} /> : !won && road.lostTo !== null && (
             <span className="ph-lost-to display">
-              <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>
+              {!stands && <span>{road.lostTo.foes.map((foe) => <FoePicture key={foe} foe={foe} px={72} />)}</span>}
               {road.lostTo.names.join(", ")}
             </span>
           )}

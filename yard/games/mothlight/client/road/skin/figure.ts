@@ -12,6 +12,7 @@ export const figureStyle = `
 .road-figure i{background-repeat:no-repeat}
 .road-picture .road-figure canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 .road-figure u{inset:auto;border-radius:50%}
+.fig-pool{background:radial-gradient(circle closest-side,rgba(${GLOW},.55),rgba(${GLOW},.275) 16%,rgba(${GLOW},.09) 45%,transparent)}
 .fig-far{background:radial-gradient(circle closest-side,rgba(${GLOW},.16),rgba(${GLOW},.07) 42%,transparent)}
 .fig-near{background:radial-gradient(circle closest-side,rgba(${GLOW},.44),rgba(${GLOW},.17) 26%,rgba(${GLOW},.05) 62%,transparent)}
 .fig-low{opacity:.18}

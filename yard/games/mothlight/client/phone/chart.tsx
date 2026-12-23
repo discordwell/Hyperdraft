@@ -8,9 +8,9 @@ import { LAST_STOP, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts"
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { art } from "../art.tsx";
 import type { ChartProps, Spots } from "../road/chart.tsx";
 import { SAIL_MS, SWEEP_MS, beaconOf, course, lightSaid, onFrom, sentence, usePaintedAhead, useSail, useSweep, wordsOf } from "../road/chart.tsx";
+import { PipMark } from "../road/mark.tsx";
 import { Mark, Painted } from "../road/place.tsx";
 import type { Point } from "../road/skin/chart.ts";
 import { chartArt } from "../road/skin/chart.ts";
@@ -135,7 +135,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>
-          <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 46, ...(high ? { left: -56, top: -28 } : { left: -23, top: -50 }), filter: `drop-shadow(0 0 ${road.reach > 0 ? 9 : 3}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
+          <div className="road-bob"><PipMark high={44} {...(high ? { left: -33, top: 16 } : { top: -5 })} /></div>
           {props.note != null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
         </div>
       </div>

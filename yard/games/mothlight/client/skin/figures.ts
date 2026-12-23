@@ -25,7 +25,7 @@ type Pose = {
   /** 1 open, 0 shut. */
   readonly eyes?: number;
   readonly scarf?: number;
-  /** The lantern is not in his hand but on the ground: where, and how it lies. */
+  /** The lantern is not in his hand: where it is, from the ground under him, and how it lies. */
   readonly down?: { readonly at: V3; readonly roll: number };
 };
 const POSES: Readonly<Record<Stance, Pose>> = {
@@ -34,8 +34,8 @@ const POSES: Readonly<Record<Stance, Pose>> = {
   reaches: { arm: [0.96, 0.2, 0.16], hand: [-0.12, -0.3, 0.9], swaps: true, wings: [0.7, 0.5, 0.14], legs: [[0.3, 0.06], [-0.42, 0.1]], lean: [0.2, 0], nod: 0.04, scarf: -0.36 },
   sits: { arm: [0.8, -0.3, 0.6], hand: [-0.3, -0.75, 0.6], wings: [0.8, 0.7, -0.1], legs: [[-1.3, 0.16], [-1.18, 0.2]], tilt: 0.05 },
   turns: { arm: [0.96, 0.42, -0.1], hand: [-0.2, -0.95, 0.2], wings: [1.12, 0.8, 0.1], legs: [[0.12, 0.06], [-0.2, 0.08]], scarf: -0.2 },
-  sleeps: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0 },
-  fallen: { arm: [0.95, -0.1, 0.3], hand: [-0.7, -0.4, 0.6], wings: [1.2, 0.86, -0.5], legs: [[-0.5, 0.1], [0.24, 0.16]], lean: [0.1, 1.5], tilt: -0.1, eyes: 0, scarf: 0.5, down: { at: [0.72, 0, 0.16], roll: -1.36 } },
+  sleeps: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0, down: { at: [-0.76, 0.27, 0.1], roll: 0 } },
+  fallen: { arm: [0.95, -0.1, 0.3], hand: [-0.7, -0.4, 0.6], wings: [1.2, 0.86, -0.5], legs: [[-0.5, 0.1], [0.24, 0.16]], lean: [0.1, 1.6], tilt: -0.1, eyes: 0, scarf: 0.5, down: { at: [0.72, 0.085, 0.16], roll: -1.36 } },
 };
 
 /** What a figure is drawn in, from the back to the front as a rule; a figure that shows its back has its wings last. */
@@ -54,6 +54,8 @@ export type Sprite = {
 
 /** How finely it is drawn: file px for one of the picture's. */
 const FINE = 1.65;
+/** A foe longer than this many times its height is measured by its length. */
+const LONG = 1.2;
 /** Pip's own height, from his soles to his feelers, as he is built. */
 const PIP_TALL = 0.93;
 /** We look down on the ground a little, as the paintings do. */
@@ -151,7 +153,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   if (pip !== null && pose.down !== undefined) {
     const l = pip.joints.lantern;
     root.attach(l);
-    l.position.set(pose.down.at[0], ground + 0.085, pose.down.at[2]);
+    l.position.set(pose.down.at[0], ground + pose.down.at[1], pose.down.at[2]);
     l.quaternion.setFromEuler(new THREE.Euler(0, 0.5, pose.down.roll));
     // It lies on its side about its own middle, not about its ring.
     l.updateMatrixWorld(true);
@@ -160,9 +162,9 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   scene.updateMatrixWorld(true);
 
   // ---- how it is seen: `unit` of its own measures are one of its heights on the page
-  const whole = new THREE.Box3().setFromObject(root, true), unit = isPip ? PIP_TALL : whole.max.y - whole.min.y;
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 60 * unit), eye = new THREE.Vector3(0, ground, 0);
-  camera.position.set(0, ground + Math.sin(DOWN) * 20 * unit, Math.cos(DOWN) * 20 * unit);
+  const whole = new THREE.Box3().setFromObject(root, true), unit = isPip ? PIP_TALL : Math.max(whole.max.y - whole.min.y, (whole.max.x - whole.min.x) / LONG);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 60 * unit), middle = isPip ? 0 : (whole.max.x + whole.min.x) / 2, eye = new THREE.Vector3(middle, ground, 0);
+  camera.position.set(middle, ground + Math.sin(DOWN) * 20 * unit, Math.cos(DOWN) * 20 * unit);
   camera.lookAt(eye);
   camera.updateMatrixWorld(true);
   /** Across and up from the feet, in heights. */
@@ -186,6 +188,12 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   moon.position.set(mx * 5, 5.4, -5);
   const sky = new THREE.HemisphereLight(tone(n.haze, "#9fc4ff", 0.35), tone(n.mid, n.low, 0.4), isPip ? 0.8 : 1.15);
   scene.add(moon, sky);
+  // With his lantern out he has the moon alone.
+  if (isPip && !lit) {
+    const pale = new THREE.DirectionalLight(tone(n.moon, n.rim, 0.4), 1.5);
+    pale.position.set(mx * 4, 3.4, 4);
+    scene.add(pale);
+  }
   const fires = warmth(cast, f);
   for (const { x, y, k } of fires) {
     const fire = new THREE.DirectionalLight(FLAME.edge, 3.4 * k);
@@ -308,11 +316,11 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   const inUse = cells.filter(({ at }) => { const d = at.getContext("2d")!.getImageData(0, 0, w, h).data; for (let i = 3; i < d.length; i += 4) if (d[i]! > 8) return true; return false; });
   const cols = Math.ceil(Math.sqrt(inUse.length)), rows = Math.ceil(inUse.length / cols), [sheet, ink] = flatten(cols * w, rows * h);
   inUse.forEach(({ at }, i) => ink.drawImage(at, (i % cols) * w, Math.floor(i / cols) * h));
-  const middle = (o: THREE.Object3D, dy = 0) => o.localToWorld(new THREE.Vector3(0, dy, 0));
+  const spot = (o: THREE.Object3D, dy = 0) => o.localToWorld(new THREE.Vector3(0, dy, 0));
   const j = pip?.joints, still = [0.5, 0.5] as const;
   const sprite: Sprite = {
     box: [+l.toFixed(3), +(-t).toFixed(3), +(r - l).toFixed(3), +(t - b).toFixed(3)], cells: inUse.map((c) => c.name), across: cols,
-    foot: share(eye), neck: j === undefined ? still : share(middle(j.head, -0.13)), hook: j === undefined ? still : share(middle(j.lantern)), face: j === undefined ? still : share(middle(j.eyes)),
+    foot: share(eye), neck: j === undefined ? still : share(spot(j.head, -0.13)), hook: j === undefined ? still : share(spot(j.lantern)), face: j === undefined ? still : share(spot(j.eyes)),
     flame: j === undefined ? still : share(pip!.lamp.getWorldPosition(new THREE.Vector3())), lit: lit ? 1 : 0,
   };
   scene.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });

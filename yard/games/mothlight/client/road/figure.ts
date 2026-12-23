@@ -8,7 +8,7 @@ import CAST from "../pictures/cast.json";
 import type { Sprite } from "../skin/figures.ts";
 import { figureStyle } from "./skin/figure.ts";
 import type { Figure } from "./skin/pictures/cast.ts";
-import { before, castIn, fileOf } from "./skin/pictures/cast.ts";
+import { MARK, before, castIn, fileOf, overPip } from "./skin/pictures/cast.ts";
 
 const W = 1728, H = 898;
 const FILES = Object.fromEntries(Object.entries(import.meta.glob<string>("../pictures/cast/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -5), url]));
@@ -36,7 +36,7 @@ export async function standingIn(picture: string, svg: string): Promise<readonly
 const share = (n: number): string => `${(100 * n).toFixed(2)}%`;
 const at = ([x, y]: readonly [number, number]): string => `${share(x)} ${share(y)}`;
 
-function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanvasElement, still: boolean): HTMLElement {
+function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanvasElement | null, still: boolean): HTMLElement {
   const el = document.createElement("div");
   el.className = "road-figure";
   Object.assign(el.dataset, { who: figure.who, stance: figure.stance, ...(figure.when === undefined ? {} : { when: figure.when }), ...(still ? { still: "" } : {}) });
@@ -59,7 +59,7 @@ function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanva
   };
   /** The painting's own paint over him, where something solid stands before him. */
   const front = (into: HTMLElement): void => {
-    if (over === null) return;
+    if (over === null || painting === null) return;
     const c = document.createElement("canvas"), k = painting.width / W, [x, y, w, h] = [box[0] * k, box[1] * k, box[2] * k, box[3] * k];
     [c.width, c.height] = [Math.round(w), Math.round(h)];
     const pen = c.getContext("2d", { willReadFrequently: true });
@@ -89,6 +89,8 @@ function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanva
   };
   // Turned from us he stands between us and his lantern.
   const away = Math.abs(figure.look[0]) > 97;
+  // What he throws on the ground goes with him where he can be gone from it.
+  if (figure.when !== undefined) halo("pool", 1.6);
   if (away) halo("near", 0.6);
   cell("shade", el)?.classList.add("fig-shade");
   const rig = group("breath", sprite.foot, el);
@@ -105,6 +107,18 @@ function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanva
   front(el);
   halo("far", 1.5);
   return el;
+}
+
+/** Whether a foe of this id stands on the last page of a run it ended. */
+export const standsOver = (foe: string | null | undefined): foe is string => foe != null && FILES[overPip(foe)] !== undefined;
+
+/** Pip on the chart, `high` px from his soles to his feelers, his feet where `into` begins. */
+export function layMark(into: HTMLElement, high: number, still: boolean): void {
+  const sprite = SPRITES["mark"]!, [l, t, w, h] = sprite.box.map((n) => n * high) as unknown as Box, style = document.createElement("style");
+  const el = drawn({ figure: { ...MARK, h: high }, sprite, url: FILES["mark"]!, box: [l, t, w, h], over: null }, null, still);
+  Object.assign(el.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
+  style.textContent = figureStyle;
+  into.replaceChildren(style, el);
 }
 
 /** The layer over `painting` with everyone in it, or null where nobody stands. */
