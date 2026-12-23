@@ -7,14 +7,14 @@ import time
 from collections import Counter
 from functools import lru_cache
 from itertools import combinations
-from typing import Any, Callable, Optional, Sequence
+from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action, Result
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.judge import GUIDE, judge
 from src.ai.hearthstone.bot import MORE, carried_on, keeps, slain, standing, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
-from src.ai.hearthstone.win import THROWS, Eyes, _unknown, veiled
+from src.ai.hearthstone.win import Eyes, _unknown, veiled
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
                                          STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Side, words)
 from src.table import telling
@@ -481,7 +481,7 @@ def _through(left: tuple[tuple[int, int], ...], walls: tuple[tuple[int, bool], .
 def _fire(g: Game, seat: int) -> tuple[int, Optional[str]]:
     """What the other side can deal to this hero on top of ``_threat``, in the same turn, with the one card it may take back out
     of its hearth and play; and that card. Only what lies open counts, and only what is sure: a stone face up, the mana
-    that turn begins with, and no damage that a die decides."""
+    that turn begins with, and no card that throws a die."""
     foe = 1 - seat
     if g.phase != "main":
         return 0, None
@@ -509,30 +509,22 @@ def _fire(g: Game, seat: int) -> tuple[int, Optional[str]]:
         if taken.play_refusal(foe, card) is not None:
             continue
         for move in taken.plays(foe, card):
-            n = _surely(taken, move, dealt)
+            n = _surely(taken, move)
             while n is not None:
                 best = max(best, (dealt(n), str(card.id)), key=lambda b: b[0])
                 # What it asks then is answered the worst way for the hero, but not with a card nobody has seen.
                 ask = n.ask if n.ask is not None and n.ask.seat == foe else None
                 picks = () if ask is None else ask.at or [c.id for c in ask.cards if not _unknown(c)]
-                after = [x for i in picks if (x := _surely(n, Move("pick", i), dealt)) is not None]
+                after = [x for i in picks if (x := _surely(n, Move("pick", i))) is not None]
                 n = max(after, key=dealt, default=None)
     return best
 
 
-def _surely(g: Game, move: Move, dealt: Callable[[Game], int]) -> Optional[Game]:
-    """``g`` after this move; None if a die decides how much is dealt."""
-    first = None
-    for throw in (g.rng, *THROWS[:7]):
-        n = g.clone()
-        n.rng = throw
-        n.do(move)
-        first = first or n
-        if dealt(n) != dealt(first):
-            return None
-        if n.rng == throw:
-            break
-    return first
+def _surely(g: Game, move: Move) -> Optional[Game]:
+    """``g`` after this move; None if a die was thrown for it."""
+    n = g.clone()
+    n.do(move)
+    return n if n.rng == g.rng else None
 
 
 def _changed(was: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:

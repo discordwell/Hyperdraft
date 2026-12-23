@@ -278,11 +278,11 @@
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
 /* The dead held out to be chosen from; Undo stays free. */
 .t-table[data-game=hearthstone] .t-choice-one .hs-card { width: var(--t-card-w); }
+.hs-lie .t-choice-row:has(> :nth-child(7)) .hs-card { width: calc(var(--t-card-w) * .7); }
 .hs-lie .t-choice { max-width: min(calc(100vw - 16px), max(374px, calc(100vw - 680px))); }
 @media (max-width: 700px) {
   .hs-lie .t-choice { bottom: 68px; padding: 10px 8px; }
   .hs-lie .t-choice-row { gap: 6px; padding: 4px; }
-  .hs-lie .t-choice-row:has(> :nth-child(7)) .hs-card { width: 66px; }
 }
 .hs-ask ~ .hs-unsure { top: calc(100 * var(--u)); }
 .hs-unsure { left: 50%; top: calc(106 * var(--u)); z-index: 12; width: max-content; translate: -50% -50%; padding: 5px 14px; border-radius: 4px; background: #2b2630; color: #fbeecb; }
