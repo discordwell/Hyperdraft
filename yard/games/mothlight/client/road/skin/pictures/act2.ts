@@ -137,6 +137,7 @@ export function moths(): string {
     const x = at.x + 30 + Math.cos(a) * r, y = at.y + 60 + Math.sin(a) * r * 0.56 - t * 60, s = p.between(0.6, 1) * (1.35 - t * 0.75);
     if (x < 20 || x > 1100 || y > 640) continue;
     const open = p.between(0.45, 1), color = t < 0.4 ? "#ffe9b8" : t < 0.7 ? "#cdbfd0" : "#93a3d8";
+    if (i % 9 === 4 && t < 0.7) p.lives.motes.push({ x, y, r: 2, color });
     p.add(`<g transform="translate(${f(x)} ${f(y)}) rotate(${f(p.between(-50, 50))}) scale(${f(s * 1.2)})" fill="${color}" opacity="${f(0.98 - t * 0.35)}"><path d="M0 0C${f(-6 * open)} -13 ${f(-19 * open)} -13 ${f(-17 * open)} -3C${f(-16 * open)} 3 ${f(-6 * open)} 4 0 1C${f(-7 * open)} 5 ${f(-11 * open)} 12 ${f(-5 * open)} 12C-2 12 0 6 0 2ZM0 0C${f(6 * open)} -13 ${f(19 * open)} -13 ${f(17 * open)} -3C${f(16 * open)} 3 ${f(6 * open)} 4 0 1C${f(7 * open)} 5 ${f(11 * open)} 12 ${f(5 * open)} 12C2 12 0 6 0 2Z"/><path d="M0 -4V8" stroke="#3a2f45" stroke-width="2.500"/></g>`);
   }
   p.add(p.foam(-20, 1080, 764, 0.5));

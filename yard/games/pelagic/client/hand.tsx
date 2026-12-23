@@ -66,7 +66,7 @@ export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean)
       if (s === null || live.scene === null || latest.current.waits || (handNow.get()?.by ?? "read") === "read") return;
       const [p, { k }] = [designPoint(e.clientX, e.clientY), measureOf(s, small)];
       live.letGo = p;
-      live.scene.enterFrom = p.y < s.y || p.y > s.y + s.h ? null : { x: (p.x - s.x) / k, y: (p.y - s.y) / k };
+      live.scene.enterFrom = p.y < s.y || p.y > s.y + s.h ? null : { x: (p.x - s.x) / k, y: (p.y - s.y) / k, uid: handNow.get()!.uid };
     };
     window.addEventListener("pointerup", up, true);
     return () => window.removeEventListener("pointerup", up, true);

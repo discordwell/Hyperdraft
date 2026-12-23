@@ -61,6 +61,8 @@ export type Snapshot<G extends GameShape> = {
   /** The newest observation, and the legal actions on it. */
   readonly obs: ObsOf<G> | null;
   readonly legal: readonly Legal<G>[];
+  /** Those the page drawn now offers, and the model has: fewer while a step plays that leaves the page (`Store.leaves`). */
+  readonly offered: readonly Legal<G>[];
   /** The observation the page is drawn from while a step plays (§3.4): the step's first until a cut, then the newest. */
   readonly shown: ObsOf<G> | null;
 };
@@ -159,6 +161,8 @@ export class Store<G extends GameShape> {
   private screen: ShellState["screen"] = "title";
   /** The observation the presented page draws from (§3.4): a step's first until a cut, then the newest. */
   private shownObs: ObsOf<G> | null = null;
+  /** What a page that a step leaves offers while the step plays (`leaves`), and null while the page drawn is the newest one's. */
+  private leftWith: readonly Legal<G>[] | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
   /** The run's introduction drawn over the page (ShellState.intro), and the screen of it drawn (ShellState.introAt). */
@@ -509,15 +513,19 @@ export class Store<G extends GameShape> {
   private build(): Snapshot<G> {
     const shell = this.shellState();
     const obs = this.session?.obs() ?? null;
-    return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], shown: this.shownObs ?? obs };
+    return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], offered: this.offered(), shown: this.shownObs ?? obs };
+  }
+
+  /** The legal actions the page drawn now offers. */
+  private offered(): readonly Legal<G>[] {
+    return this.leftWith ?? this.session?.legal() ?? [];
   }
 
   /** The game's model of this moment. */
   private modelNow(shell: ShellState = this.shellState()): ModelOf<G> {
     const obs = this.session?.obs() ?? null;
-    const legal = this.session?.legal() ?? [];
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell, profile: this.profileNow() });
+    return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal: this.offered(), local: this.local, shell, profile: this.profileNow() });
   }
 
   // -------------------------------------------------------------------------
@@ -639,17 +647,33 @@ export class Store<G extends GameShape> {
       this.fx.flyOn();
       this.replayer.finish();
     }
+    const page = this.pageNow(), could = s.legal();
     const r = s.act(key);
     if (!r.ok) {
       this.status = r.reason;
       this.emit();
       return r.reason;
     }
-    this.afterCommit(r);
+    this.afterCommit(r, this.leaves(r, page, could));
     return null;
   }
 
-  private afterCommit(r: Accepted<G>): void {
+  /**
+   * What the page a step was taken on offers while the step plays, `could` before it: of the next page's actions those
+   * that were on it already and do the same (the other cards of a shop), and no other. In a fight that goes on, null:
+   * the next card is played in the middle of the last one's blow. Regression (three games' leads, 2026-12-23): for 70 to
+   * 480 ms a page that was being left drew the next one's moves as plain buttons, "Go to the Fight" on the find before it;
+   * and a move told by its place (the first of three) was the next page's under the same button.
+   */
+  private leaves(r: Accepted<G>, page: string | null, could: readonly Legal<G>[]): readonly Legal<G>[] | null {
+    const { before, after } = r.committed, { engine, slice, views } = this.game;
+    const legal = engine.legal(after), shell = this.shellState();
+    if (page === "fight" && views.route(slice.model({ obs: after, shown: after, view: r.expected, legal, local: this.local, shell, profile: this.profileNow() }), shell).view === "fight") return null;
+    const had = new Set(could.map((l) => l.key));
+    return legal.filter((l) => had.has(l.key) && engine.name(before, l.key) === engine.name(after, l.key));
+  }
+
+  private afterCommit(r: Accepted<G>, leftWith: readonly Legal<G>[] | null): void {
     const c = r.committed;
     this.lastCommitted = c;
     this.changedAt = this.deps.clock.now();
@@ -662,6 +686,7 @@ export class Store<G extends GameShape> {
     this.status = null;
     this.announce = c.lines;
     this.shownObs = c.before;
+    this.leftWith = leftWith;
     this.lastKind = r.kind;
     this.local = this.game.slice.onStep?.(c, this.local) ?? this.local;
     this.saveKept();
@@ -690,7 +715,7 @@ export class Store<G extends GameShape> {
       return queueMicrotask(() => this.boardsOn());
     }
     // A cut is the picture changing: the page draws the newest observation from here.
-    if (d.beats.some((b) => b.beat === "cut")) this.shownObs = this.session?.obs() ?? null;
+    if (d.beats.some((b) => b.beat === "cut")) this.show(this.session?.obs() ?? null);
     if (!d.snap) this.emit();
   }
 
@@ -701,7 +726,7 @@ export class Store<G extends GameShape> {
     // The player can act again: the record times the next action from here (ux look, 2026-12-06, defect 6).
     session.ready();
     this.changedAt = this.deps.clock.now();
-    this.shownObs = session.obs();
+    this.show(session.obs());
     this.local = this.game.slice.onSettle?.(session.obs(), this.local) ?? this.local;
     if (!s.foldOk) this.errors.push(s.mismatch ?? "a replay did not end on the expected view");
     // §6.10: controls that commit stay inert for 300 ms after a replay the player did not start.
@@ -709,6 +734,12 @@ export class Store<G extends GameShape> {
     this.saveKept();
     this.emit();
     this.noteFight();
+  }
+
+  /** The page is drawn from here on from this observation, the newest. */
+  private show(obs: ObsOf<G> | null): void {
+    this.shownObs = obs;
+    this.leftWith = null;
   }
 
   private holdInert(): void {
@@ -823,7 +854,7 @@ export class Store<G extends GameShape> {
     // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
     if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
     this.replayer.reset(s.view());
-    this.shownObs = s.obs();
+    this.show(s.obs());
     this.status = null;
     // The live region says what was taken back, by the action's name as the game says it (ask T7-undo-said, the second
     // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing).
@@ -1301,7 +1332,7 @@ export class Store<G extends GameShape> {
     this.undoLocals = [];
     this.screen = "game";
     this.clearUi();
-    this.shownObs = session.obs();
+    this.show(session.obs());
     this.replayer.reset(session.view());
     // The player can act on the session's first observation, with what this device keeps read in.
     const fresh = this.withDevice(local);
@@ -1321,7 +1352,7 @@ export class Store<G extends GameShape> {
     this.session = null;
     this.coached = null;
     this.undoLocals = [];
-    this.shownObs = null;
+    this.show(null);
     this.local = this.withDevice(this.game.slice.init());
     this.slot = this.readSave();
     this.pastNow = storedPast(this.deps.storage, this.game.ns) ?? this.pastNow;
