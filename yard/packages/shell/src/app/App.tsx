@@ -8,7 +8,7 @@
 // over the stage, and the run's introduction drawn in the window.
 
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Form } from "../layout/screens.ts";
@@ -264,6 +264,26 @@ const FIGHT_ALONE: readonly PageKind[] = ["fight"];
  */
 export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
 
+/** How long the introduction's first picture stands alone before the stage of the page under it is built, in ms: a picture's own coming in, and a frame. */
+const FIRST_ALONE_MS = 400;
+
+/**
+ * Whether the stage may be built: under an introduction only once its first picture stands and the page has turned to it
+ * (app/turn.ts). Regression (played, 2026-12-23): START built the whole first fight before the first picture could be
+ * drawn, so on a slow machine the press was answered by nothing for as long as that took.
+ */
+function useFirstAlone(store: Store<GameShape>, intro: boolean): boolean {
+  const [stands, setStands] = useState(false);
+  useEffect(() => {
+    if (!intro) return setStands(false);
+    let at: ReturnType<typeof setTimeout>;
+    const look = () => void (store.turning === null ? setStands(true) : (at = setTimeout(look, 50)));
+    at = setTimeout(look, FIRST_ALONE_MS);
+    return () => clearTimeout(at);
+  }, [store, intro]);
+  return !intro || stands || store.clock.frozen();
+}
+
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
 function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
   const { game } = store;
@@ -453,11 +473,14 @@ export function App() {
     };
   }, [store]);
 
+  const first = useFirstAlone(store, intro !== null);
+
   // A first load held upright, or too small, has no box yet: the ask alone.
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
   const staged = store.game.stage.pages ?? FIGHT_ALONE;
   const on = stagePage(kind, intro !== null, staged);
-  const scene = staged.includes(on) ? views.stage(snap.model, f, on) : null;
+  // A stage that stood on the page before stays where it is.
+  const scene = staged.includes(on) && (first || on !== kind) ? views.stage(snap.model, f, on) : null;
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
   const send = sendOf(store);
