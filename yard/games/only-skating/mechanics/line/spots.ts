@@ -20,8 +20,8 @@ import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
-import type { Says, SpotAt, SpotEnd, SpotMoment, SpotRow } from "./spot-verbs.ts";
-import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, holdsMark, isHard, kindOf, moved, payOf, theirs, useMark, waits } from "./spot-verbs.ts";
+import type { Says, SpotAt, SpotBlow, SpotEnd, SpotMoment, SpotRow } from "./spot-verbs.ts";
+import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
 export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? null;
@@ -60,6 +60,30 @@ function openAt(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) 
   const now = s.spot.trick ?? null;
   const row = now === null || now.state !== "open" ? null : rowOf(now.key);
   return row === null ? null : { es, s, now: now!, row };
+}
+
+/** The row and its count whatever has become of the trick: for what the place does to her all fight. */
+function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | null {
+  const now = s.spot.trick ?? null;
+  const row = now === null ? null : rowOf(now.key);
+  return row === null ? null : { es, s, now: now!, row };
+}
+
+/** The health a landing costs her at the place, or null: nothing where it wins the fight. */
+export function landCosts(es: EncSim, s: LineState, landing: Landing): SpotBlow | null {
+  const at = here(es, s);
+  const blow = landing.endsFight ? null : (at?.row.landCosts?.(at, landing) ?? null);
+  return blow === null || blow.n <= 0 ? null : blow;
+}
+/** The place takes it. */
+export const landCost = (es: EncSim, s: LineState, cost: SpotBlow | null): void => {
+  if (cost !== null) placeCostsHer({ es, s }, cost.n);
+};
+
+/** What whoever steps into the cleared room hits her for as he comes, by the place's own rule, or null where it has none. */
+export function swingsHere(es: EncSim, s: LineState, landing: Landing | null): SpotBlow | null {
+  const at = here(es, s);
+  return at?.row.swings?.(at, landing) ?? null;
 }
 
 /** What this end of the turn would do at the spot, or null. Asked with the line still up; it changes nothing. */
@@ -224,6 +248,11 @@ export const spotOut = (es: EncSim, s: LineState, uid: number): boolean => {
 export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
   const at = openAt(es, s);
   at?.row.came?.(at, uid as number);
+  const swing = stepped(es, uid as number) ? swingsHere(es, s, null) : null;
+  if (swing !== null && swing.n > 0) {
+    if (swing.noHit === true) placeCostsHer({ es, s }, swing.n);
+    else heHitsHer(es, uid as number, swing.n);
+  }
   licensed(es, s, [uid as number]);
 }
 

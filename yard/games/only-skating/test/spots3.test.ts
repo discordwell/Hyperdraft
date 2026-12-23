@@ -86,6 +86,22 @@ describe("The Plaza", () => {
   });
 });
 
+describe("what a room asks for a landing", () => {
+  const took = (s: GameState, foe: number, block = 0): number => s.run.hp - endTurn(game, withBlock(s, block), `land:${foe}`).state.run.hp;
+  /** A landing that clears the room, so that what it costs is the place's alone. */
+  const clears = (key: string, tricks: number, each = 600): readonly [GameState, number] => {
+    const s = tricksFor(unhurt(spotFight(key)), Array.from({ length: tricks }, () => [each, "grind"] as const));
+    return [s, uids(s)[0]!];
+  };
+  it("The Plaza: 2 health for each trick over six or short of it, whatever Block she has", () => {
+    for (const [n, cost] of [[4, 4], [6, 0], [7, 2]] as const) {
+      const [s, foe] = clears("a3-ledges", n);
+      expect(took(s, foe, 50), `${n}`).toBe(cost);
+      if (cost > 0) expect(landing(s, foe).words).toContain(`you lose ${cost} health.`);
+    }
+  });
+});
+
 describe("More Attendants", () => {
   const S = unhurt(spotFight("a3-seen"));
   const [a, b] = uids(S) as [number, number];
@@ -315,5 +331,7 @@ describe("The Stairs of Old", () => {
     expect(landing(lineFor(s, 700), foe).landing.trick).toBeUndefined();
     expect(landing(lineFor(s, 701), foe).landing.trick?.pays?.[0]?.pays).toBe("fix");
     expect(uids(S)).toHaveLength(2);
+    const lost = (n: number): number => s.run.hp - endTurn(game, withBlock(lineFor(s, n), 50), `land:${foe}`).state.run.hp;
+    expect([lost(700), lost(701)], "8 health for a landing short of it, whatever Block she has").toEqual([8, 0]);
   });
 });

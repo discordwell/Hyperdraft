@@ -803,6 +803,8 @@ export type LineView = {
   readonly nextHits: number | null;
   /** What they hit her for as they step in, all told, while they sit that turn out; 0 for none. */
   readonly nextSwing: number;
+  /** What the place has them do as they come, in its own words; null where it leaves them to themselves. */
+  readonly nextSays: string | null;
   readonly tricksThisTurn: number;
   /** The Last Park's crowd; null in any other fight. */
   readonly crowd: CrowdView | null;
