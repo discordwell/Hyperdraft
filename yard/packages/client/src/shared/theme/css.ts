@@ -212,12 +212,23 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); --cut: var(--plate); }
 /* Skin B's panels and plates have round corners; skin A's radius is 0. */
 .paper, .ink, .plate { border-radius: var(--radius); }
+/* A sheet laid over the page from its right side, and drawn back to it (ui/Drawer.tsx). */
+.drawer { position: absolute; top: 0; right: 0; bottom: 0; z-index: var(--z-dialog); border-radius: 0; box-shadow: -7px 0 0 color-mix(in srgb, var(--ink) 60%, transparent); display: flex; flex-direction: column; }
+.drawer[data-drawer="open"] { animation: drawer-in calc(200ms * var(--pace)) var(--ease-out); }
+.drawer[data-drawer="going"] { animation: drawer-out calc(130ms * var(--pace)) var(--ease-in) forwards; pointer-events: none; }
+@keyframes drawer-in { from { translate: 103% 0; } }
+@keyframes drawer-out { to { translate: 103% 0; } }
+.drawer-cards { display: grid; grid-template-columns: repeat(auto-fill, var(--card-w)); gap: 12px; justify-content: space-between; }
 /* The dark is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
 .dark { isolation: isolate; }
 .dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
 .lamp-up { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; animation: lamp-up calc(240ms * var(--pace)) linear forwards; }
 @keyframes lamp-up { from { opacity: var(--from, 1); } to { opacity: 0; } }
 .spot { color: var(--spot-on-ink); }
+/* Between the fights nothing on a big screen is read under 15 px: the pages, the drawers and the run bar take the small
+   sizes up to one. The cards on them keep their own, set to their faces. */
+[data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 14.5px; --fs-xs: 14.5px; --fs-sm: 14.5px; --fs-md: 15px; }
+[data-form="desk"] :is(.enc-card, .face[data-card]) { --fs-2xs: ${skin.fontSize["2xs"]}px; --fs-xs: ${skin.fontSize.xs}px; --fs-sm: ${skin.fontSize.sm}px; --fs-md: ${skin.fontSize.md}px; }
 .small { font-size: var(--fs-xs); }
 .region { position: absolute; overflow: hidden; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
