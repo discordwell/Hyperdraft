@@ -80,7 +80,7 @@ export const CAPTAINS = [[
     does: 'A Frigate and a Destroyer go before his bow, and nothing guards his back.',
     asks: 'A Frigate and a Destroyer go before his bow, and nothing guards his back: get behind him.',
     deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead2', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
-  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph', 'deck2'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
+  { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'telegraph'], temper: like('salvo', { salvo: 10, alone: -7 }), far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
     does: 'He sends all of it in one turn from one side, and two Launchers send from the other.',
     asks: 'He sends from one side, all of it in one turn, and two Launchers send from the other. Do not stay between them: your bow can look at one side only.',
     deck: [...n(3, 'torpedo2', 'slow2'), ...n(2, 'rerun', 'bombers2', 'corvette2'), ...n(1, 'guard2', 'destroyer', 'destroyer2', 'decoy2')] },
