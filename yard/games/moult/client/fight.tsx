@@ -17,7 +17,6 @@ import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { CardState } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
-import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -204,9 +203,9 @@ function InHand(props: { readonly peek: "more" | "less" | null; readonly card: H
     <Lifts up={state.up} by={[0, -9]}>
     <span data-then={props.peek ?? undefined} style={{ position: "absolute", inset: 0, display: "block" }}>
       {spot.w < HAND_LAY.whole ? (
-        <NarrowFace face={card.face} w={spot.w} h={spot.h} inSight={spot.inSight} zone="hand" playable={state.playable} selected={state.up} says={card.says} />
+        <Card face={{ ...card.face, text: "" }} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={state.up} kindWord={false} says={card.says} />
       ) : (
-        <Card face={card.face} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={state.up} kindWord={false} says={card.says} textLeast={14} tips />
+        <Card face={card.face} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={state.up} kindWord={false} says={card.says} textLeast={13} tips />
       )}
       {cant && (
         <svg data-cant-play="" aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" style={{ position: "absolute", left: 7, top: 7, pointerEvents: "none", overflow: "visible" }}>
@@ -279,7 +278,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   }));
   const cards = held.hand.map((h): HandCard => {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
-    if (choice === null) return { uid: h.uid, face: grown.get(h.uid)?.face ?? faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : (tooDear(h.cost, v?.energy ?? enc.energy) ?? h.why ?? undefined), says: costSays(h.cost, ways, enc) };
+    if (choice === null) return { uid: h.uid, face: grown.get(h.uid)?.face ?? faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : (tooDear(h.cost, v?.energy ?? enc.energy) ?? (h as { readonly why?: string | null }).why ?? undefined), says: costSays(h.cost, ways, enc) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     return { uid: h.uid, face: faceOf(h), ways, answer, says: choiceSays(h.uid, answer) };
   });

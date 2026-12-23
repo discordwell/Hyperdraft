@@ -50,17 +50,18 @@ export type Layout = {
 /** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
 const RACK_X = 110;
 const RACK_W = 132;
-export const HAND_X = RACK_X + RACK_W + 14;
+export const HAND_X = RACK_X + RACK_W + 10;
 /** The band's right column (UNDO and END TURN, fight.tsx), from the right edge. */
-export const END_COLUMN = 256;
+export const END_COLUMN = 246;
 
 /** A card's size in the hand, and the least width its rules are read at; narrower, it is its name and its marks. */
-export const HAND_LAY: HandLay = { h: 232, w: 190, whole: 144 };
-/** The hand's places: every card its full size, side by side while they fit and past that each over the last, as a hand is held. A phone's hand is the shell's. */
+export const HAND_LAY: HandLay = { h: 232, w: 190, whole: 112 };
+/** All of them side by side, a size down where they must: a hand holds ten, and ten still read (13 px). A phone's hand is the shell's. */
 export function handSpots(n: number, room: number, phone: boolean): readonly HandSpot[] {
   if (phone) return layHand(n, room, HAND_LAY).map((s) => ({ ...s, narrow: true }));
-  const { w, h } = HAND_LAY, step = Math.min(w + 18, n < 2 ? 0 : (room - w) / (n - 1)), x0 = (room - step * (n - 1) - w) / 2;
-  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y: 0, w, h, narrow: true, inSight: Math.round(i < n - 1 ? Math.min(step, w) : w) }));
+  const { h } = HAND_LAY, gap = n <= 5 ? 18 : n <= 8 ? 8 : 4;
+  const w = Math.min(HAND_LAY.w, Math.floor((room - gap * (n - 1)) / Math.max(1, n))), x0 = (room - (w + gap) * n + gap) / 2;
+  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + gap)), y: 0, w, h, narrow: true, inSight: w }));
 }
 /** The hand's band, and what stands at its foot beside the cards (the counters, the jars, END TURN). */
 const BAND_H = HAND_LAY.h + 14;
