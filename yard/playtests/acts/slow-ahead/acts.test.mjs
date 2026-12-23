@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { after, test } from 'node:test'
+import { again, short } from './again.mjs'
 import { open } from './build.mjs'
 import { ledger } from './ledger.mjs'
 import { STOPS } from './others.mjs'
@@ -89,4 +90,9 @@ test('a rule of the players is lifted beside the build and not in it: a whole Co
 })
 test('the positions laid by hand: with no order the turn does not end as the line ends it, for either chair', { skip }, () => {
   for (const p of POSITIONS) for (const chair of [0, 1]) { const [me, other] = idle(B, p, chair); if (p.end === 'won') assert.equal(other, p.hull[1], p.name); else assert.ok(me < p.hull[0], p.name) }
+})
+
+test('a fight with one choice turned round is the same whether what had been thought before is thought again or not', { skip }, async () => {
+  const { stops } = run(B, 'strongest', 3, { acts: 1 }), s = stops[0]; for (const turn of ['she:fire', 'she:hide:gun', 'she:home']) assert.deepEqual(await again(B, { match: s.match, turn, was: s.keys }), await again(B, { match: s.match, turn }), turn)
+  assert.deepEqual(await again(B, { match: s.match }), short(s), 'and with nothing turned round it is the fight as it was')
 })

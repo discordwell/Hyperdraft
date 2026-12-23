@@ -41,8 +41,14 @@ export const TURNS = {
   /** Never plays it. */
   hide: (id) => ({ base }) => (own) => base({ ...own, hand: own.hand.filter((c) => c.id !== id) }),
 }
-/** name: `she:home`, `he:lay:hold`. Gives { she } or { he } for fight(). lifted: the build with the rule lifted, for `home`. */
-export function turn(B, name, who, minds, lifted) {
-  const [chair, what, id] = name.split(':'), { R } = B, him = (X) => (own) => X.R.minds.captain(X.R.veiled(own), own.captain.temper), pick = (X) => (chair === 'he' ? him(X) : minds(X, who)), to = TURNS[what](id)({ R, CARDS: B.CARDS, base: pick(B), lifted: lifted && pick(lifted) })
-  return chair === 'he' ? { he: (s) => to(R.turned(s)) } : { she: to }
+/** name: `she:home`, `he:lay:hold`. Gives { she, he } for fight(). lifted: the build with the rule lifted, for `home`. was: the keys of the fight as it was: as long as nothing has gone another way nobody thinks again about what was thought already. */
+export function turn(B, name, who, minds, lifted, was = []) {
+  const [chair, what, id] = name.split(':'), { R } = B, him = (X) => (own) => X.R.minds.captain(X.R.veiled(own), own.captain.temper), l = was.slice(); let same = l.length > 0, now = null
+  /** What this chair gave in this turn of the fight as it was. */
+  const next = (his) => { if (his) return l.shift().slice(4).split(';').filter(Boolean); const out = []; while (l.length) { const k = l.shift(); if (k === 'end') break; out.push(k) } return out }
+  const seat = (his) => {
+    const think = his ? him(B) : minds(B, who), base = (own) => (own === now?.own && now.keys ? now.keys.slice() : think(own)), mine = his === (chair === 'he'), to = mine ? TURNS[what](id)({ R, CARDS: B.CARDS, base, lifted: lifted && (his ? him(lifted) : minds(lifted, who)) }) : base
+    return (s) => { const own = his ? R.turned(s) : s; now = { own, keys: same ? next(his) : null }; const { keys } = now, out = to(own); if (keys && out.join() !== keys.join()) same = false; return out }
+  }
+  return { she: seat(false), he: seat(true) }
 }
