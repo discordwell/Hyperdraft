@@ -3,7 +3,7 @@ import type { Spot } from '../client/fight/arms-types.ts';
 import type { Hull, Hulls } from '../client/fight/hulls-types.ts';
 import { reaches } from '../client/fight/quill.ts';
 import { clamp, hash, picture, url } from './art.ts';
-import { leftOf, paintShip, paintWreck, type Stands, turnedBy } from './hull.ts';
+import { leftOf, paintShip, paintWreck, QUIET, type Stands, turnedBy } from './hull.ts';
 import { type Parting, parts, SINKS } from './parting.ts';
 import { forPage, isBeaten, isPainted, type P, PICTURES, type Ship, shipOf } from './ships.ts';
 
@@ -25,6 +25,11 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
   const put = (q: Hull, [x, y]: readonly [number, number]): Spot => { const s = ship(q), k = size(q), a = (x - s.mid[0]) * k, b = (y - s.mid[1]) * k, c = Math.cos(turned(q)), z = Math.sin(turned(q)); return { x: q.at.x + a * c - b * z, y: q.at.y + a * z + b * c }; };
   /** A place of the page in the dots of its picture. */
   const own = (q: Hull, p: Spot): P => { const s = ship(q), k = size(q), x = p.x - q.at.x, y = p.y - q.at.y, c = Math.cos(turned(q)), z = Math.sin(turned(q)); return [s.mid[0] + (x * c + y * z) / k, s.mid[1] + (y * c - x * z) / k]; };
+  /** Where a ship is, in its own picture at rest, one dot for `ROUGH` of its. */
+  const ROUGH = 4, cut = new Map<Ship, { readonly w: number; readonly h: number; readonly there: (x: number, y: number) => boolean }>(), outlined = (s: Ship): NonNullable<ReturnType<typeof cut.get>> => {
+    const old = cut.get(s); if (old !== undefined) return old; const c = document.createElement('canvas'), w = (c.width = Math.ceil(s.w / ROUGH)), h = (c.height = Math.ceil((2 * s.mid[1] + 100) / ROUGH)), k = c.getContext('2d', { willReadFrequently: true })!; k.scale(1 / ROUGH, 1 / ROUGH); paintShip(k, art, s, QUIET);
+    const { data } = k.getImageData(0, 0, w, h), it = { w, h, there: (x: number, y: number) => { const i = Math.round(x / ROUGH), j = Math.round(y / ROUGH); return i >= 0 && j >= 0 && i < w && j < h && data[(j * w + i) * 4 + 3]! > 110; } }; cut.set(s, it); return it;
+  };
   /** How long a missile is, in dots of its picture. */
   const FLIES = 1006;
   /** What it sends out, on its way to her or home. */
@@ -117,6 +122,10 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     breaks(id, wreck) { const p = leaves(id, false); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); },
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
+    plates(id, from, way) {
+      const q = seen.get(id); if (q === undefined || q.wreck || !mine(q)) return null; const s = ship(q), k = size(q), it = outlined(s), a = way - turned({ ...q, lean: 0 }), [x, y] = own({ ...q, lean: 0 }, { x: q.at.x + from.x, y: q.at.y + from.y }), c = Math.cos(a), z = Math.sin(a);
+      let far = 0; for (let n = 0; n <= 0.75 * s.thick; n += ROUGH) if (it.there(x + n * c, y + n * z)) far = n; /* caught, its bow and its stern hang down */ return (far + 0.09 * (near.get(id) ?? 0) * Math.abs(x - s.mid[0]) * z) * k;
+    },
     outline: (kind) => { const s = shipOf(kind, 0), name = s === null ? undefined : forPage(s)[0]; return name === undefined ? (all.outline?.(kind) ?? null) : (had.get(name) ?? null); },
     pushed(id) {
       const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q?.blow == null || s?.great === undefined || q.blow.t < -0.03 || q.blow.t > s.way.stays) return [];

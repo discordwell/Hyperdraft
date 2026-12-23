@@ -25,7 +25,7 @@ type Home = (id: string) => Spot;
 
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 const up = (a: number, b: number, t: number): number => { const k = clamp((t - a) / Math.max(1e-6, b - a)); return k * k * (3 - 2 * k); };
-const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = Math.sin(a); return { x: c * p.x - s * p.y, y: s * p.x + c * p.y }; };
+export const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = Math.sin(a); return { x: c * p.x - s * p.y, y: s * p.x + c * p.y }; };
 const blowOf = (a: Aim): Way => a.way ?? (a.self === true ? GOES : BLOWS[a.weapon]);
 /** How far a ship at `home` goes to strike there, and how it leans then. `side`, `down`: which way round its weapon is held: -1 for a bow that points right, and for a ship that is below. */
 export function stand(aim: Omit<Aim, "id">, home: Spot, z: number): Spot & { readonly lean: number; readonly side: 1 | -1; readonly down: 1 | -1 } {

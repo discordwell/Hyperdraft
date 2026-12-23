@@ -5,6 +5,7 @@ import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { SITS } from './flank.ts';
+import { toolOf } from './grips.ts';
 import { isGreat, shipOf, wreckage } from './ships.ts';
 
 export const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('her') !== 'old';
@@ -14,6 +15,7 @@ export const whale: HerBody = {
   high: 0.40,
   grasps: true,
   rests: true,
+  tool: toolOf,
   sits: SITS,
   rise: () => 0,
   async prepare() { /* a few pictures, and nothing to make */ },

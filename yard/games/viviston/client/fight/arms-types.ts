@@ -23,6 +23,8 @@ export type Reach = {
   readonly id: string;
   /** What the hand is: a name in the ship's `KINDS`, or a part's id. An unknown one is drawn as her plain hand. */
   readonly looks: string;
+  /** Which part it is, by its id. */
+  readonly part?: string;
   /** Hers, or taken off a ship: skin, or black metal with flesh climbing over it. Only the plain arms show it: on the painted ones the name and the badge say it. */
   readonly metal: boolean;
   /** The special arm it sits in, a kind of `content/arms.ts` as "davit" or "shyOne"; without it, a plain one. */
