@@ -387,7 +387,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
  * `moveText`) tells this size of it: the first, or so many steps past it, and no further than the last.
  */
 export function growsTo(text: string, said: string): boolean {
-  for (const [grows, by, way, last] of text.matchAll(/(\d+) (more|less) each time it comes, (?:up|down) to (\d+)/g)) {
+  for (const [grows, by, way, last] of text.matchAll(/(\d+) (more|less) each (?:time it comes|round), (?:up|down) to (\d+)/g)) {
     const step = way === "more" ? Number(by) : -Number(by);
     for (const m of said.matchAll(/\d+/g)) {
       const left = (Number(last) - Number(m[0])) / step;

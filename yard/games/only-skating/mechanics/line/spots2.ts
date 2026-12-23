@@ -278,8 +278,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a2-larder": {
-    says: "Land tricks all of one kind and that shelf comes down.",
-    rule: "While both of them stand, once a shelf: land two tricks or more, all of one kind. Plain cards don't count.",
+    says: "Land tricks all of one kind: a shelf falls on him, and he stops to eat.",
+    rule: "While both of them stand, once a shelf: land two tricks or more, all of one kind. Plain cards don't count. The shelf comes down on the one you land on, and he does nothing that turn but eat.",
     name: "Down it comes",
     thing: "shelves",
     pays: SHELVES,
@@ -287,9 +287,11 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     does: ({ s, now }, end) => {
       const k = end.t === "land" ? oneKind(s) : null;
       if (k === null || now.on.includes(KINDS.indexOf(k))) return null;
-      return { n: KINDS.indexOf(k), says: `All ${KIND_WORD[k].many}: that shelf comes down.`, pays: SHELVES.filter((x) => x.for === k) };
+      const eats = end.t === "land" && !end.landing.fells.includes(end.foe);
+      return { n: KINDS.indexOf(k), says: `All ${KIND_WORD[k].many}: that shelf comes down${eats ? ", and he stops to eat" : ""}.`, pays: SHELVES.filter((x) => x.for === k) };
     },
-    did: ({ now }, _, did) => {
+    did: ({ es, now }, end, did) => {
+      if (end.t === "land") waits(es, end.foe);
       now.on = [...now.on, did.n];
       if (now.on.length === SHELVES.length) now.state = "done";
     },

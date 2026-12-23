@@ -641,22 +641,28 @@ in the drain says nothing about them:
 - **Rows:** 4 without, 1 with. It pays its coin in three of twelve, on turn 1, whether he goes for it or not.
 
 ### 11. The Larder (`a2-larder`, ledges)
-> **Land tricks all of one kind and that shelf comes down.**
+> **Land tricks all of one kind: a shelf falls on him, and he stops to eat.**
 - **On the stage:** she rides the second of four `shelves` that go up into the dark. On them, a kind's sign to each: the
   hams, the cash tin, the Cook's knives, the jars; and tinned boots. She takes one from end to end, and it all comes
-  down behind her.
+  down on whom she lands on.
 - **The rule:** while both stand, once a shelf: a landing of two tricks or more, all of that one kind. Plain cards don't
   spoil it. Grind: a ham, 4 more health at the most (it doesn't heal). Spin: the cash tin, 30 coin. Flip: the Cook's
-  knives, a Fix. Hands: the jars, a second card of three.
+  knives, a Fix. Hands: the jars, a second card of three. The one she lands on does nothing that turn but eat, so a
+  shelf is also an answer to a bite.
 - **Why:** the shelves are the Cook's, and each is as long as one good trick.
 - **Pays:** by the shelf.
-- **There:** two Greedyguts (144), then one more, as now.
+- **There:** two Greedyguts (144), then one more, who hits her for 13 as he steps in. They bite in turns: one ties his bib
+  on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0.
 - **The turn:** *a grind deck* has 183, which fells one. Or 86, all grinds, with 29 Block and a ham. *A flip deck* has
   53 all in flips for a Fix, and gives up what more kinds multiply. What she wants decides what she plays, for a turn.
 - **Clears on turn 1:** 288. A deck that does it in one kind takes a shelf as it goes. It was built for that.
 - **Counted:** by itself 13 times in 100, can 87, for a third of the landing. **Played:** 15 health for it, 6 without.
 - **Rows:** 9 without and one of twelve lost, 8 with and two. He never does it: what it gives comes after
   the fight. For a person it is the easiest of the act to do, and the dearest in landing.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 27, 12, 18, 10, 1, 1
+  before; 22, 11, 19, 15, 0, 2 with bites in turns, the blow as he steps in and a shelf that stops one, 8.9 health on
+  average for 7.6. The careful player pays 8 in the middle one of his meetings, where he paid nothing. The dead came with
+  17 and 33 health.
 
 ### 12. The Field Kitchen (`a2-pots`, bowl)
 > **Land on the pots: half on each of them, and nobody else comes.**
@@ -863,8 +869,9 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 484. It has to stand still for a man with a frame, once, for a card worth twice as much.
 - **Changed:** "the card has twice its points for good" would have been a new kind of thing on a card. It is given the
   points it scored in the frame, as the Notched Deck gives them.
-- **Rows:** 4 without, 5 with. Two of twelve have it; three of a player who goes for it whenever he can, for 9 and one of
-  twelve lost.
+- **Rows:** 5 without, 8 with. He looks one turn ahead and this takes two, so he has it in one of twelve, for 25 points on
+  a card. A player who rides whenever Ride on says *Into the frame*, Block or no Block, has it in nine, for 21 health and
+  one of twelve lost: it wants a turn of Block first.
 
 ### 9. Bad News (`a3-blind`, ledges)
 > **Ride on and lose no health in their turn: the Long Mask gives up.**

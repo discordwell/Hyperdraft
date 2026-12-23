@@ -55,6 +55,8 @@ export type SpotRow = {
   readonly before?: (at: SpotAt, did: SpotDid) => void;
   /** What it does, once the blow or the ride is over and before they act; what it pays follows. */
   readonly did?: (at: SpotAt, end: SpotEnd | SpotMoment, did: SpotDid) => void;
+  /** What a foe's own move on a ride brings on here, from an event heard on the copy that prices the ride: said on Ride on, and done by him. */
+  readonly hears?: (at: SpotAt, ev: string, told: string) => SpotDid | null;
   /** Whether her falling off does it, and what comes of it. Asked of a ride she would fall off as well: it changes nothing. */
   readonly falls?: (at: SpotAt) => SpotDid | null;
   /** What the place does at a moment of the fight: before her first turn, as each turn of hers starts, once a landing or a ride that didn't do the trick is over, as her turn ends, and as one of them goes. */

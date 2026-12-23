@@ -165,6 +165,14 @@ export function fallsFor(es: EncSim, s: LineState): SpotDid | null {
   const at = openAt(es, s);
   return at?.row.falls?.(at) ?? null;
 }
+/** What Ride on says of the spot from what the copy of the ride heard: the place's own doing as her next turn starts, or a foe's move that brings the trick on. */
+export function spotHears(es: EncSim, s: LineState, heard: readonly { readonly ev: string; readonly n: number; readonly told: string; readonly at: string }[]): SpotDid | null {
+  const at = openAt(es, s);
+  if (at === null) return null;
+  const then = heard.find((h) => h.ev === LINE_EV.spotDone && h.at === "start");
+  if (then !== undefined) return { n: then.n, later: true, says: then.told };
+  return heard.map((h) => at.row.hears?.(at, h.ev, h.told) ?? null).find((d) => d !== null) ?? null;
+}
 export function spotFell(es: EncSim, s: LineState): void {
   const [at, did] = [openAt(es, s), fallsFor(es, s)];
   if (at !== null && did !== null) finish(at, { t: "fall" }, did);
