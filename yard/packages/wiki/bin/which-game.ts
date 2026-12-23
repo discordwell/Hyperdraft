@@ -91,9 +91,6 @@ function drawOf(manifest: Manifest, what: string, client: DrawingClient, glyphs:
 function withClientGlyphs(own: NonNullable<PackWikiData["glyphs"]>, drawn: Readonly<Record<string, ClientGlyph>>): NonNullable<PackWikiData["glyphs"]> {
   const out: Record<string, NonNullable<PackWikiData["glyphs"]>[string]> = {};
   for (const [name, g] of Object.entries(drawn)) out[name] = { svg: g.svg, title: g.title };
-  for (const [name, g] of Object.entries(own)) {
-    const svg = g.svg ?? drawn[name]?.svg;
-    out[name] = svg === undefined ? g : { ...g, svg };
-  }
+  for (const [name, g] of Object.entries(own)) out[name] = { ...out[name], ...g };
   return out;
 }

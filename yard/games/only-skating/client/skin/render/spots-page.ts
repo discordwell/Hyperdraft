@@ -18,6 +18,16 @@ type Ask = { readonly fight: string; readonly w: number; readonly h: number; rea
 
 let scene: ReturnType<typeof world> | null = null;
 
+/** The stage with nobody on it: without the light that stands behind each man, too, which is a smear where there is none. */
+const EMPTY: typeof vigil = {
+  ...vigil,
+  makeWorld: (key, title) => {
+    const made = vigil.makeWorld(key, title);
+    made.root.traverse((o) => { if (o instanceof T.Mesh && (o.geometry as T.BufferGeometry).hasAttribute('station')) o.visible = false; });
+    return made;
+  },
+};
+
 /** What a world costs: its triangles and its draws, and how many of them are the spot's own. */
 function weigh(key: string) {
   const of = (root: T.Object3D | undefined) => {
@@ -45,7 +55,7 @@ async function draw(a: Ask) {
   page.style.cssText = `position:absolute;left:0;top:0;width:${box.size.w}px;height:${box.size.h}px;transform-origin:0 0;transform:translate(${box.offset.x}px,${box.offset.y}px) scale(${box.scale})`;
   canvas.style.cssText = `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;display:block`;
   page.append(canvas); root.replaceChildren(page);
-  const began = performance.now(), s = scene = world(canvas, vigil, PLATE[place]), built = performance.now()-began;
+  const began = performance.now(), s = scene = world(canvas, a.bare ? EMPTY : vigil, PLATE[place]), built = performance.now()-began;
   for (const [name, at, where] of a.plays) play(name, at, where ?? undefined);
   s.size(box.scale, box.form);
   const unit = 5/r.h, marks: string[] = [];
@@ -64,6 +74,7 @@ async function draw(a: Ask) {
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   const share = (n: number, of: number) => Math.round(1000*n/of)/1000;
   const stand = l.foes.map((f) => ({ feet: share(f.feet.x-r.x, r.w), number: share(f.intent.y-r.y, r.h) }));
-  return { place, stand, built: Math.round(built), set: weigh(PLATE[place]), act: weigh(PLATE[countryOf(place)]) };
+  const at = canvas.getBoundingClientRect(), stage = { x: at.x, y: at.y, w: at.width, h: Math.min(at.height, (l.bandTop-r.y)*box.scale) };
+  return { place, stage, stand, built: Math.round(built), set: weigh(PLATE[place]), act: weigh(PLATE[countryOf(place)]) };
 }
 Object.assign(window, { __spots: { draw } });

@@ -477,6 +477,9 @@ export function sizesOf(game: Game, pattern: PatternDef): readonly (readonly Act
 /** A move's words as the setting has them: Hard's own where it has any. */
 const wordsAt = (game: Game, a: ActionDef, hard: boolean, actor: "enemy" | "scene" = "enemy"): string => actionText(tcOf(game), hard && a.hardEffect !== undefined ? { ...a, effect: a.hardEffect } : a, actor);
 
+/** How much more a growing move's number is each time it comes, or null for one that does not grow by an even step. */
+export const growsBy = (game: Game, sizes: readonly ActionDef[]): number | null => (sizes.length === 1 ? null : (stepOf(sizes.map((a) => wordsAt(game, a, false)))?.by ?? null));
+
 /** A move's words, every size of it told at once: "Great Swing 19 (3 more each time it comes, up to 46)". */
 export function moveText(game: Game, sizes: readonly ActionDef[], actor: "enemy" | "scene" = "enemy", hard = false): string {
   const all = sizes.map((a) => wordsAt(game, a, hard, actor));

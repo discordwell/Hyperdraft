@@ -118,6 +118,12 @@ describe("a fight's foes in a line", () => {
     expect(foesOf(noir, grows)[0]!.foes[0]!.health).toBe(`${on(grows, first)} to ${on(grows, last)}`);
   });
 
+  it("gives the health the game's own module sets a foe to in this fight (2026-12-23, Only Skating's Bailiffs)", () => {
+    const c = { ...plain, enemies: [slot("ragman")] };
+    expect(foesOf(noir, c, (id, at) => (id === "ragman" && at === c.id ? "160" : null))[0]!.foes[0]).toMatchObject({ health: "160" });
+    expect(foesOf(noir, c, () => null)).toEqual(foesOf(noir, c));
+  });
+
   it("says the health alone of one who gives the fight its name, and nothing of a fight with nobody in it", () => {
     const alone = { ...plain, name: enemies[enemyId("victor")]!.name, enemies: [slot("victor")] };
     expect(line(alone)).toBe(`${hp("victor", "regular")} HP, on Hard ${hp("victor", "hard")}.`);
