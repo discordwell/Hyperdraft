@@ -117,8 +117,7 @@ describe("the Works' cards", () => {
       const f = end(ride({ cars: ["headbutt", "double_shift", mootion] }));
       expect(f.cards).toBe(6);
       // Three carriages repeat in the Highball, and the Double Shift works the first once more; then the next pass's one.
-      // The two Cinders thrown take a place of the draw each.
-      expect(end(f, ":hb")).toMatchObject({ cards: 5 + 4 + 1, cinders: 2 });
+      expect(end(f, ":hb").cards).toBe(5 + 4 + 1);
     }
   });
 

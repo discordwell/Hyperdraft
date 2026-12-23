@@ -95,14 +95,14 @@ describe("a highball played from the hand", () => {
     expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on an empty carriage the same way: it couples when you end the turn and activates by itself every turn.");
   });
 
-  // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
+  // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs drops,
   // and the keyword gave the whistle's cost and time alone, which a highball from the hand does not have.
-  it("says the Cinders it throws, none from the better card, and its word's page says what a card's own highball costs and when it runs", () => {
+  it("says the Cinders it drops, none from the better card, and its word's page says what a card's own highball costs and when it runs", () => {
     const line = (coupled: number, tier = 0, fewer = 0) => handLine({ target: null, lays: 0, highball: true, cinders: handCinders("open_her_up", tier, coupled, fewer), coupled, plays: 1, aimed: false });
-    expect(line(3)).toContain("Its Highball activates the 3 carriages coupled now, and throws 2 Cinders into your next hand.");
-    expect(line(1)).toContain("Its Highball activates the carriage coupled now, and throws 1 Cinder into your next hand.");
-    for (const none of [line(3, 1), line(2, 0, 1)]) expect(none).toContain("coupled now, and throws no Cinder into your next hand.");
-    expect(said("highball")).toContain("It throws one Cinder for every two carriages that activated, rounded up");
+    expect(line(3)).toContain("Its Highball activates the 3 carriages coupled now. It drops 3 Cinders into your ash pan.");
+    expect(line(1)).toContain("Its Highball activates the carriage coupled now. It drops 1 Cinder into your ash pan.");
+    for (const none of [line(3, 1), line(1, 0, 1)]) expect(none).toContain("coupled now. It drops no Cinder into your ash pan.");
+    expect(said("highball")).toContain("It drops one Cinder for every carriage that activated");
     expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
     expect(said("highball")).toContain("Playing Open Her Up is a Highball too: at once, for the card's own cost.");
   });

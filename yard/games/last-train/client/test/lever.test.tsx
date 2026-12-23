@@ -418,8 +418,12 @@ describe("the hand as a fight ends in the draw", () => {
     let checked = 0;
     // Foes at a health the pull leaves standing and the next pass does not.
     for (let hp = 10; hp <= 60 && checked === 0; hp += 2) {
-      const s = structuredClone(slag()) as unknown as { inner: { screen: { enc: { enemies: { hp: number }[] } } } };
+      const s = structuredClone(slag()) as unknown as { inner: { screen: { enc: { enemies: { hp: number }[]; piles: Record<"window" | "unseen" | "discard", number[]>; mech: { ash: { pan: number } } } } } };
       s.inner.screen.enc.enemies.forEach((e) => (e.hp = hp));
+      // The draw pile is empty, so the draw shuffles, and a full ash pan comes back with it.
+      const { piles, mech } = s.inner.screen.enc;
+      mech.ash.pan = 30;
+      piles.discard.push(...piles.window.splice(0), ...piles.unseen.splice(0));
       const before = engine.observe(s as unknown as LtState);
       const r = engine.step(s as unknown as LtState, endsOf(legalOf(s as unknown as LtState)).wide!);
       if (!r.ok) throw new Error(r.reason);

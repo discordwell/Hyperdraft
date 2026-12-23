@@ -10,6 +10,7 @@ import type { RiderKey } from "../content/riders.ts";
 import { drawnAt } from "./front.ts";
 import type { Past } from "./covers.ts";
 import { covers } from "./covers.ts";
+import { deckUp } from "./reach.ts";
 import { RIDER_TALL } from "./road.tsx";
 
 /** The box each form's pages were drawn in. */
@@ -19,8 +20,10 @@ const BAR: Readonly<Record<Form, number>> = { desk: 37, phone: 46 };
 
 // ---- won -----------------------------------------------------------------------------------------------------------
 
-/** Someone in the grass: the middle of her feet, and how tall. Figures lie over each other in this order. `from`: the same where she rode the train in, seen as far off as that. */
-export type InGrass = { readonly art: string; readonly x: number; readonly feet: number; readonly h: number; readonly from: { readonly x: number; readonly feet: number; readonly h: number } };
+/** What one stands on as she rides in: the cab's floor, the tender's coal, or a carriage's boards, by its number from 1. */
+export type RidesOn = "cab" | "coal" | number;
+/** Someone in the grass: the middle of her feet, and how tall. Figures lie over each other in this order. `from`: the same where she rode the train in, seen as far off as that, and what she stood on. */
+export type InGrass = { readonly art: string; readonly x: number; readonly feet: number; readonly h: number; readonly from: { readonly x: number; readonly feet: number; readonly h: number; readonly on: RidesOn } };
 
 /** The painting's rails, down its height, and which part of it a page of another shape keeps. */
 const FIELD = { desk: { rail: 0.5565, keeps: [0.5, 0.4] }, phone: { rail: 0.5796, keeps: [0.5, 0.88] } } as const;
@@ -30,10 +33,23 @@ const GRASS = {
   phone: { rail: 206, back: [{ x: 760, feet: 266, h: 74 }], ox: { x: 575, feet: 350, h: 153 }, fore: { x: 400, feet: 356, h: 119 }, daisy: { x: 211, feet: 380, h: 156 }, stoker: { x: 743, feet: 333, h: 82 } },
 } as const;
 
-/** Where each rode in on the train as it stands there, from its front and over its rail, and how tall there; in the drawing's px, the train as large as the desk's. Daisy is in her cab, whoever stood nearest her place on the coal, and the others on the carriages. */
-const RODE = { player: [713, 139, 118], stoker: [955, 226, 92], fore: [1050, 226, 128], ox: [1275, 88, 200], back: [[1430, 88, 128], [1590, 88, 128], [1125, 226, 128]] } as const;
+type Seat = { readonly on: RidesOn; /** How far back from its front end, and how tall she is there. */ readonly at: number; readonly h: number };
+const COW = 128;
+const DAISY: Seat = { on: "cab", at: 713, h: 118 };
+/** Where each rode in, in the px of a train as large as the desk's: about half as tall as in the grass, and over the grass she comes down on, so that nobody leaps across the page. */
+const SEATS = {
+  desk: { back: [{ on: 2, at: 118, h: COW }, { on: 2, at: 331, h: COW }, { on: "coal", at: 1036, h: COW }], ox: { on: 1, at: 338, h: 172 }, fore: { on: 1, at: 112, h: COW }, daisy: DAISY, stoker: { on: "coal", at: 916, h: 88 } },
+  phone: { back: [{ on: 2, at: 331, h: COW }], ox: { on: 1, at: 290, h: 172 }, fore: { on: "coal", at: 1036, h: COW }, daisy: DAISY, stoker: { on: 2, at: 100, h: 88 } },
+} as const satisfies Readonly<Record<Form, { readonly back: readonly Seat[] } & Readonly<Record<"ox" | "fore" | "daisy" | "stoker", Seat>>>>;
+/** How high over the rail she stands in the cab, and in the coal: her hooves are in it. */
+const UP = { cab: 139, coal: 188 } as const;
+/** How far down from the boards' far edge she stands, before what the carriage carries. */
+const NEAR_EDGE = 6;
+/** The first carriage's front from the engine's, how long each is, and the gap between two; the same px. */
+const TRAIN = { first: 1176, each: 473, gap: 30 } as const;
 
-export function wonLayout(box: Size, past: Past, form: Form, riders: readonly RiderKey[]) {
+/** `built`: the art of each of her carriages, front to back; a bare one where none is told. */
+export function wonLayout(box: Size, past: Past, form: Form, riders: readonly RiderKey[], built: readonly string[] = []) {
   const { w: W, h: H } = box;
   const desk = form === "desk";
   const d = drawnAt(form, box);
@@ -45,22 +61,29 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
   const rail = field.y + FIELD[form].rail * field.h;
   const k = (desk ? 1 : 0.37) * d;
   const g = GRASS[form];
+  const seats = SEATS[form];
+  const front = at(6);
+  const rode = ({ on, at: x, h }: Seat, tall: number): InGrass["from"] => {
+    const car = typeof on === "number" ? TRAIN.first + (on - 1) * (TRAIN.each + TRAIN.gap) : 0;
+    const up = typeof on === "number" ? deckUp(built[on - 1] ?? "") * TRAIN.each - NEAR_EDGE : UP[on];
+    return { x: front + (car + x) * k, feet: rail + (typeof on === "number" ? 2 * k : 0) - up * k, h: h * k * tall, on };
+  };
   // Down from the rail as far as the page has ground, across as wide as it is.
-  const stand = (art: string, p: { readonly x: number; readonly feet: number; readonly h: number }, rode: readonly [number, number, number], tall = 1): InGrass => ({
+  const stand = (art: string, p: { readonly x: number; readonly feet: number; readonly h: number }, seat: Seat, tall = 1): InGrass => ({
     art,
     x: (p.x / D.w) * W,
     feet: rail + ((p.feet - g.rail) * (H - rail)) / (D.h - g.rail),
     h: at(p.h) * tall,
-    from: { x: at(6) + rode[0] * k, feet: rail - rode[1] * k, h: rode[2] * k * tall },
+    from: rode(seat, tall),
   });
   // Those who rode with her stand nearest; a cow of the herd stands wherever nobody did.
   const came = [...riders];
-  const herd = (p: { readonly x: number; readonly feet: number; readonly h: number }, rode: readonly [number, number, number]): InGrass => {
+  const herd = (p: { readonly x: number; readonly feet: number; readonly h: number }, seat: Seat): InGrass => {
     const key = came.shift();
-    return key === undefined ? stand("herd", p, rode, 0.86) : stand(key, p, rode, RIDER_TALL[key] / RIDER_TALL.mabel);
+    return key === undefined ? stand("herd", p, seat, 0.86) : stand(key, p, seat, RIDER_TALL[key] / RIDER_TALL.mabel);
   };
-  const fore = herd(g.fore, RODE.fore);
-  const back = g.back.map((p, i) => herd(p, RODE.back[i]!));
+  const fore = herd(g.fore, seats.fore);
+  const back = g.back.map((p, i) => herd(p, seats.back[i]!));
   const title = desk ? { x: at(48), y: at(70), px: at(96) } : { x: W - at(360), y: bar + at(9), px: at(44) };
   // Where a smaller phone has its words at the least size, their plate grows to the left with them: the words keep to one line.
   const word = Math.max(11, at(12.6));
@@ -70,10 +93,10 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
     field,
     rail,
     k,
-    engine: { x: at(6), y: rail - 377.7 * k, w: 1164 * k, h: 380 * k } satisfies Rect,
+    engine: { x: front, y: rail - 377.7 * k, w: 1164 * k, h: 380 * k } satisfies Rect,
     /** The first carriage's left, how long each is, the gap between two, and the caboose's length. */
-    cars: { x: at(6) + 1176 * k, each: 473 * k, gap: 30 * k, caboose: 494 * k },
-    herd: [...back, stand("ox", g.ox, RODE.ox), fore, stand("player", g.daisy, RODE.player), stand("stoker", g.stoker, RODE.stoker)] as readonly InGrass[],
+    cars: { x: front + TRAIN.first * k, each: TRAIN.each * k, gap: TRAIN.gap * k, caboose: 494 * k },
+    herd: [...back, stand("ox", g.ox, seats.ox), fore, stand("player", g.daisy, seats.daisy), stand("stoker", g.stoker, seats.stoker)] as readonly InGrass[],
     title,
     /** What the run was, in words: in the clear sky; on a phone, where the trees stand as high as that, on a plate under the title. */
     said: desk ? { x: W - at(850), y: at(76), w: at(802), px: Math.max(16, at(27)) } : { x: W - at(12) - plate, y: title.y + title.px * 1.02, w: plate, px: word },
