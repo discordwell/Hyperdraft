@@ -28,6 +28,7 @@ import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { scenePictureKey } from "./slice.tsx";
+import { whole } from "./sum.tsx";
 import { keep, mostly, wheelsSays } from "./wheels.ts";
 
 /** The run's biggest landing: what it dealt, and the foe it is told by with that foe's most health: the most of a foe it felled, or the one it was landed on. */
@@ -176,7 +177,6 @@ function EndingTitle(props: { readonly title: string; readonly ending: EndingKey
 const P: CSSProperties = { margin: 0, textWrap: "balance" };
 const BRASS = "var(--game-brass, var(--hot))";
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
-const num = (n: number): string => n.toLocaleString("en-US");
 /** "The Receiver" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
@@ -386,8 +386,8 @@ function Close(props: { readonly left: Left | null; readonly phone: boolean }) {
 }
 
 /** The line she fell with, where it was worth something: one that wins it says so, and a small one is left out. */
-export const heldWords = (l: Left): string | null => (l.held || l.line * 4 < l.hp ? null : l.line >= l.hp ? `You were holding ${num(l.line)}. That wins it.` : `You were holding ${num(l.line)}.`);
-export const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${num(l.hp)} of ${num(l.of)} left.`);
+export const heldWords = (l: Left): string | null => (l.held || l.line * 4 < l.hp ? null : l.line >= l.hp ? `You were holding ${whole(l.line)}. That wins it.` : `You were holding ${whole(l.line)}.`);
+export const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${whole(l.hp)} of ${whole(l.of)} left.`);
 
 /** What the run was: its biggest landing, and what she carried. */
 function RunDid(props: { readonly o: SkateObs; readonly best: Best | null; readonly phone: boolean }) {
@@ -397,7 +397,7 @@ function RunDid(props: { readonly o: SkateObs; readonly best: Best | null; reado
     <div data-region="run-did" className="col" style={{ gap: 2, alignItems: "flex-start" }}>
       {best !== null && best.deals > 0 && (
         <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
-          Your biggest landing: <b className="display" style={{ fontSize: "1.6em", lineHeight: 1, color: BRASS }}>{num(best.deals)}</b>
+          Your biggest landing: <b className="display" style={{ fontSize: "1.6em", lineHeight: 1, color: BRASS }}>{whole(best.deals)}</b>
           {best.on === "" ? "" : ` on ${inside(best.on)}`}
         </p>
       )}
