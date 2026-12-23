@@ -1,7 +1,6 @@
 // What the wiki tells beside its cards, relics and foes (packages/wiki/src/own.ts `runParts`): the road, the jars, the
 // three places and what happens in each, and last, behind a line that says so, how it ends. Every number is the pack's.
 
-import { existsSync } from "node:fs";
 import type { Game, MapStop, RunState } from "../../../packages/core/src/index.ts";
 import { RACK, cardTextAt, newRun, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
@@ -14,12 +13,8 @@ import { CAST, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
 import { tell } from "../mechanics/road.ts";
 import { JARS } from "../mechanics/things.ts";
+import { LEAVES, PLACES } from "./leaves.ts";
 import { marksOf } from "./marks.ts";
-
-// The writer's leaves of the bestiary, a paragraph a string: by a beast's id, and for the places and the moult.
-type Leaves = { readonly LEAVES: Readonly<Record<string, readonly string[]>>; readonly PLACES: Readonly<Record<string, readonly string[]>> };
-const at = new URL("./leaves.ts", import.meta.url);
-export const { LEAVES, PLACES }: Leaves = existsSync(at) ? ((await import(at.href)) as Leaves) : { LEAVES: {}, PLACES: {} };
 
 const { content } = game, { economy: eco } = content;
 const list = (xs: readonly string[], and = "and"): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)!}`);

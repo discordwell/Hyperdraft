@@ -21,9 +21,9 @@ const people = {
   /** Sets plate and takes off limbs. Quotes for both. */
   lugg: { name: "Ivo Lugg", trade: "Plates set, limbs off" },
   /** Has the list. Sorry for whoever is not on it, and would like it if everybody were. Speaks in full, and slowly, as he writes. */
-  clerk: { name: "The Clerk of the Door", trade: "Names" },
+  clerk: { name: "The Clerk of the Door", trade: "Writes down who goes in" },
   /** As big as a cathedral. Has not been able to get a word in for twenty years. */
-  king: { name: "The King", trade: "Due Friday" },
+  king: { name: "The King", trade: "The King" },
 } as const satisfies Record<string, Person>;
 
 export type PersonId = keyof typeof people;
