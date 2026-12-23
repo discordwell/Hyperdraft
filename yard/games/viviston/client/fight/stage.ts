@@ -1810,11 +1810,12 @@ export class Stage {
         if (words?.more === true && words.lines.length === 0) { t.font = font(name.px); write(t, MORE, slot.x + t.measureText(name.lines.at(-1) ?? "").width / 2 + 3 * z, y, 14 * z, C.bone, "left", "sans"); }
         words?.lines.forEach((line, n) => write(t, line, words.x, y + (6.5 + words.px * (0.93 + 1.1 * n)) * z, words.px * z, C.bone, "center", "sans", 400));
         // The picture of its card, round the wrist: the eye goes from the card to the hand.
-        const im = picture(rules.slot(a)), root = this.roots.get(a.id) ?? p.x, r = (this.phone ? 24 : 27) * z;
+        const im = picture(rules.slot(a)), r = (this.phone ? 24 : 27) * z;
         if (im !== null && a.stuck == null) {
           // Where it would lie on a number it is a little further along the arm, or not there at all.
-          const own = this.phone ? 62 : 74, at = [0, 14, -14, 28, -28].map((q) => ({ x: p.x + (root - p.x) * (0.5 + q / 150), y: p.y - (own + q) * z })).find((q) => read.every((n) => Math.hypot(n.x - q.x, n.y - q.y) > r + n.r * 0.8));
-          if (at !== undefined) {
+          // Only the arm itself knows where it goes: with eight of them the picture hung on another one's (asked for so, 2026-12-23).
+          const at = [0, 14, 28, 42].map((q) => this.arms.along?.(a.id, 0.5 * r + q * z) ?? null).find((q) => q !== null && read.every((n) => Math.hypot(n.x - q.x, n.y - q.y) > r + n.r * 0.8));
+          if (at != null) {
             this.discs.push({ x: at.x, y: at.y, r });
             t.save(); t.translate(at.x, at.y); this.disc(t, rules.slot(a), r, rules.grown(a) === null ? "rgba(235,228,216,.75)" : C.lamp); t.restore();
           }
