@@ -21,7 +21,7 @@ import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
-import type { Tip } from "./cast.ts";
+import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
 import { LIES, laidAt } from "./end.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
@@ -248,6 +248,9 @@ export class Scene {
   readonly blows: BlowsNow = newBlows();
   /** What an animal strikes with (cast.ts `fore`). */
   fore: (art: string) => Fore = () => FORE;
+  /** Where on a body a blow is, and the picture the bodies are in (cast.ts `spot`). */
+  spot: Cast["spot"] = () => null;
+  bodies: HTMLCanvasElement | null = null;
   /** What moves of the rules of the Bottom's hunts (bottom.ts). */
   readonly bottom: BottomNow = newBottom();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
