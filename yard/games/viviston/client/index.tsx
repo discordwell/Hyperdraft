@@ -12,6 +12,9 @@ import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage, board } from "./fight.tsx";
 import { Handbook } from "./handbook/over.tsx";
+import { AT_HER } from "./frame.ts";
+import { HandsPage } from "./hold.tsx";
+import { HOLD_CSS } from "./hold-css.ts";
 import { afterHer } from "./her-layer.tsx";
 import { Over } from "./her-page.tsx";
 import { LessonPage, useLesson } from "./lesson/page.tsx";
@@ -54,7 +57,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + BAR_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + HOLD_CSS + BAR_CSS }));
   listen();
   softly();
   answers(sound);
@@ -95,7 +98,7 @@ function route({ obs }: Model): Route {
 const Reward: View<Shape> = (props) => {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;
-  return page.ask === "wrecks" ? <WrecksPage {...props} /> : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
+  return page.ask === "wrecks" ? (AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
 };
 
 const glyphs: GlyphSet = {};

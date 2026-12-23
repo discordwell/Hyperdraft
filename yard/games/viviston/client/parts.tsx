@@ -49,6 +49,8 @@ const STOPS = 9;
 const farOf = (obs: Observation): number => ("at" in obs.page && obs.page.at === "end" && obs.page.won ? 1 : (obs.act - 1 + Math.min(1, obs.chart.stops.filter((s) => s.been).length / STOPS)) / obs.acts);
 export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs.people, arms: obs.arms, containers: obs.containers, racks: obs.racks.all, far: farOf(obs), wounds: "at" in obs.page && obs.page.at === "end" ? obs.page.wounds.map(gape) : [] });
 
+/** Where she stands as she fights, and on the page that is the fight gone quiet. */
+export const fighting = (box: DesignBox): Stand => ({ x: box.size.w * 0.5, y: box.size.h * (isPhone(box) ? 0.54 : 0.57), w: box.size.w * 0.8 });
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
 /** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). `room`: all of her fits there, or her body and not her hands (`reaching`). */

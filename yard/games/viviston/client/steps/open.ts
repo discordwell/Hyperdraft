@@ -64,7 +64,8 @@ class Opens {
   }
 }
 const word = new Opens(), card = new Opens(), both = [word, card] as const;
-const shut = (): void => { for (const x of both) x.shut(); };
+/** Nothing is read while something is pulled: what a resting finger has opened shuts. */
+export const shut = (): void => { for (const x of both) x.shut(); };
 
 const openWord = (el: HTMLElement): void => {
   // One at a time: on a word its meaning, off it again the steps of its card.

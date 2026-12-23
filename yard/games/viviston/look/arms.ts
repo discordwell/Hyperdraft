@@ -7,7 +7,7 @@ const ARM = { w: 780, h: 280, mid: 152, elbow: 492, wrist: 82 };
 /** The hands, their forearm coming from the left: the middle and half the width of the wrist, the middle of the palm, half the palm, and how far the finger tips are from it. */
 const HANDS = { 'hand-grip': { wrist: [140, 350], half: 86, palm: [262, 318], wide: 118, far: 330 }, 'hand-open': { wrist: [78, 256], half: 54, palm: [270, 260], wide: 92, far: 330 }, 'hand-flat': { wrist: [142, 164], half: 56, palm: [240, 170], wide: 84, far: 330 } } as const;
 type Hand = keyof typeof HANDS;
-type Pose = { readonly hand: Hand; readonly flip: number; readonly root: Spot; readonly elbow: Spot; readonly wrist: Spot; readonly aim: number; readonly s: number; readonly arm: number; readonly long: number; readonly side: number; readonly palm: Spot; readonly lit: number; readonly pale: number };
+type Pose = { /** null: another lays its hand over the end of it. */ readonly hand: Hand | null; readonly flip: number; readonly root: Spot; readonly elbow: Spot; readonly wrist: Spot; readonly aim: number; readonly s: number; readonly arm: number; readonly long: number; readonly side: number; readonly palm: Spot; readonly lit: number; readonly pale: number };
 /** How far a wrist bends, in radians. */
 const BENDS = 1.1;
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -16,7 +16,16 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   const arm = await picture('arm'), hands: Readonly<Record<Hand, HTMLImageElement>> = { 'hand-grip': await picture('hand-grip'), 'hand-open': await picture('hand-open'), 'hand-flat': await picture('hand-flat') };
   const back = behind.getContext('2d')!, fore = front.getContext('2d')!, was = new Map<string, { side: number; aim: number; t: number }>(); let w = 0, h = 0, d = 1, drawn = '', held = false;
 
+  /** An arm whose hand is another's: from her back to that wrist, its elbow on the side from which the hand goes on as straight as it can. */
+  function bare(r: Reach, way: number, now: number, calm: boolean): Pose {
+    const deep = (34 / 42) * r.size * 0.6, root = { x: r.root.x - (r.out?.x ?? 0) * deep, y: r.root.y - (r.out?.y ?? -1) * deep }, wrist = r.palm, thin = r.size / 1.7 / ARM.wrist, gap = away(root, wrist), k = Math.max(thin, gap / (ARM.w * 2.2)), /* from behind her it comes up straight, over her it goes in a bow */ long = r.out === undefined ? gap * 1.004 : Math.max(ARM.w * thin * 0.5, gap * 1.24), aim = way - Math.PI / 2;
+    const bent = (side: number): Spot => { const l1 = long * (ARM.elbow / ARM.w), l2 = long - l1, a = clamp((gap * gap + l1 * l1 - l2 * l2) / (2 * Math.max(1, gap)), -l1, l1), b = Math.sqrt(Math.max(0, l1 * l1 - a * a)) * side, ux = (wrist.x - root.x) / Math.max(1, gap), uy = (wrist.y - root.y) / Math.max(1, gap); return { x: root.x + ux * a - uy * b, y: root.y + uy * a + ux * b }; };
+    const off = (side: number): number => { const e = bent(side), fore = Math.atan2(wrist.y - e.y, wrist.x - e.x); return Math.abs(Math.atan2(Math.sin(aim - fore), Math.cos(aim - fore))); }, old = was.get(r.id), want = r.out !== undefined ? (bent(1).y < bent(-1).y ? 1 : -1) : Math.abs(off(1) - off(-1)) < 0.2 && old !== undefined ? Math.sign(old.side) || 1 : off(1) < off(-1) ? 1 : -1, side = old === undefined || calm ? want : old.side + clamp(want - old.side, -(now - old.t) * 7, (now - old.t) * 7);
+    was.set(r.id, { side, aim, t: now });
+    return { hand: null, flip: 1, root, elbow: bent(side), wrist, aim, s: thin, arm: k, long, side, palm: wrist, lit: r.lit, pale: r.tired };
+  }
   function posed(r: Reach, now: number, calm: boolean): Pose {
+    if (r.wrist !== undefined) return bare(r, r.wrist, now, calm);
     const on = r.on, holds = on !== null && on.is !== 'wound', hand: Hand = holds ? 'hand-grip' : on === null && r.lit > 0.5 ? 'hand-open' : 'hand-flat', H = HANDS[hand], shy = r.tremble * (calm ? 0 : 1) * 2.2, s = (r.size * (holds ? 1.12 : 1)) / H.wide;
     const palm = { x: r.palm.x + shy * Math.sin(now * 41), y: r.palm.y + shy * Math.sin(now * 53 + 1) }, dx = palm.x - r.root.x, dy = palm.y - r.root.y, dir = dx < 0 ? -1 : 1;
     // On her back it lies along it, on a wound it lies aslant, and what it holds it takes in the middle.
@@ -59,6 +68,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const n = Math.ceil(2 * r * d); if (foot.width < n) foot.width = foot.height = n; f.setTransform(1, 0, 0, 1, 0, 0); f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, n, n); slices(f, p, all, 0, FOOT, a.x - r, a.y - r);
     f.setTransform(d, 0, 0, d, 0, 0); f.globalCompositeOperation = 'destination-in'; const fade = f.createLinearGradient(r, r, r + (end.x - a.x) * 0.92, r + (end.y - a.y) * 0.92); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.35, 'rgba(0,0,0,.35)'); fade.addColorStop(1, 'rgba(0,0,0,1)'); f.fillStyle = fade; f.fillRect(0, 0, 2 * r, 2 * r);
     g.globalAlpha = 1; g.setTransform(d, 0, 0, d, 0, 0); g.drawImage(foot, 0, 0, n, n, a.x - r, a.y - r, n / d, n / d); slices(g, p, all, FOOT, 2, 0, 0);
+    if (p.hand === null) { g.filter = 'none'; return; }
     const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = HANDS[p.hand]; g.globalAlpha = 1; g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); g.drawImage(hands[p.hand], -H.palm[0], -H.palm[1]); g.filter = 'none';
   }
   const clear = (g: CanvasRenderingContext2D): void => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingQuality = 'high'; };

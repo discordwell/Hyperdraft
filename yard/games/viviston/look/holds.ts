@@ -1,0 +1,6 @@
+// The hand that holds what a fight brought, as it is painted for this look. It is two pictures, all of it (`hold-up`) and its thumb alone (`hold-up-front`), and what it holds is drawn between them. In dots of the picture.
+import { url } from './art.ts';
+
+/** From below, its fingers up: it has a thing by its left edge, or turned over by its right one. */
+export const HOLD = { w: 416, h: 558, wrist: { x: 141, y: 496 }, half: 70, pinch: { x: 313, y: 236 } };
+export const holds = (front: boolean): string => url(front ? 'hold-up-front' : 'hold-up');

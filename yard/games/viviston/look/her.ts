@@ -12,12 +12,18 @@ const HIDDEN = 0.97;
 const LOW = (0.40 - F.h / F.w) / 2 + 0.034;
 /** And a little to the right: what the turn costs is written on the left. */
 const ASIDE = 0.036;
+/** How far her lower jaw goes down for each dot from the corner of her mouth, when it is open. */
+const GAPE = 0.17;
+/** The light in a bay: how far it reaches, in dots, and its colour. */
+const LAMP = { r: 125, css: '255,178,84' };
 type Place = { readonly x: number; readonly y: number; readonly r: number };
 
 export async function makeHer(host: HTMLElement, { still }: { readonly still: boolean }): Promise<Her> {
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
   const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]];
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
+  const rims = edges(whale);
+  let gape = 0, gapes = 0, lamps: readonly { readonly x: number; readonly on: number }[] = [], glows: { x: number; on: number }[] = [], eases = 0;
   let view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   let blow = { t: -9, harm: 0 }, died = -9; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
   F.lanes.forEach(([x, y], i) => places.set(`rib:${i}`, { x, y, r: 30 }));
@@ -56,12 +62,25 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     const mine = parts.filter((q) => q.kind === 'container' && (q.hurt ?? 0) < HIDDEN && q.id.startsWith('box:'));
     for (const q of mine) { const p = places.get(q.id)!, im = boxes[paintNumber(boxPaint(Number(q.id.slice(4)), racks))] ?? boxes[0]!; g.drawImage(im, p.x - W / 2 + 1, p.y - H / 2 + 1, W - 2, H - 2); if (q.lit) { g.fillStyle = `rgba(255,236,190,${0.25 * q.lit})`; g.fillRect(p.x - W / 2, p.y - H / 2, W, H); } }
     const shade = g.createLinearGradient(0, floor - up * H, 0, floor); shade.addColorStop(0, 'rgba(14,4,16,.72)'); shade.addColorStop(0.35, 'rgba(14,4,16,.12)'); shade.addColorStop(0.8, 'rgba(14,4,16,.05)'); shade.addColorStop(1, 'rgba(14,4,16,.45)'); g.fillStyle = shade; g.fillRect(x - 60, floor - up * H - 30, across * W + 120, up * H + 40);
+    // A bay is lit from within, behind her ribs, and its edge takes the light (asked for so, 2026-12-23).
+    for (const l of glows) if (l.on > 0.01) { g.globalCompositeOperation = 'lighter'; const lit = g.createRadialGradient(l.x, floor - up * H * 0.45, 8, l.x, floor - up * H * 0.45, LAMP.r * 1.15); lit.addColorStop(0, `rgba(${LAMP.css},${0.62 * l.on})`); lit.addColorStop(0.5, `rgba(${LAMP.css},${0.30 * l.on})`); lit.addColorStop(1, `rgba(${LAMP.css},0)`); g.fillStyle = lit; g.fillRect(l.x - LAMP.r * 1.2, floor - up * H - 14, LAMP.r * 2.4, up * H + 20); g.globalCompositeOperation = 'source-over'; }
     g.restore();
-    g.drawImage(bright, 0, 0, F.w, F.h);
+    head(g, bright, gape);
+    for (const l of glows) if (l.on > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = l.on; g.beginPath(); g.rect(l.x - LAMP.r, 0, LAMP.r * 2, F.h); g.clip(); g.drawImage(rims(l.x), l.x - LAMP.r, 0); g.restore(); }
     wounds.forEach((o, i) => { if (o > 0.01) gash(g, F.lanes[i]!, o, i); });
-    for (const q of parts) { const s = q.lit && q.kind !== 'container' ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
+    for (const q of parts) { const s = q.lit && q.kind !== 'container' && /* what is only thought of has a lamp */ glows.length === 0 ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
     canvas.dataset['her'] = 'here';
   }
+  /** Her mouth and her lamps go to where they were told to be, a little each picture. */
+  const ease = (): void => {
+    const go = (from: number, to: number): number => (still || Math.abs(to - from) < 0.012 ? to : from + (to - from) * 0.2);
+    gape = go(gape, gapes);
+    for (const l of lamps) { const at = nearestBay((l.x - ox) / k); if (l.on > 0 && !glows.some((q) => q.x === at)) glows.push({ x: at, on: 0 }); }
+    glows = glows.map((q) => ({ x: q.x, on: go(q.on, Math.max(0, ...lamps.filter((l) => nearestBay((l.x - ox) / k) === q.x).map((l) => l.on))) }));
+    const goes = gape !== gapes || glows.some((q) => !lamps.some((l) => l.on === q.on && nearestBay((l.x - ox) / k) === q.x) && q.on > 0);
+    glows = glows.filter((q) => q.on > 0 || lamps.some((l) => l.on > 0 && nearestBay((l.x - ox) / k) === q.x));
+    paint(); eases = goes ? requestAnimationFrame(ease) : 0;
+  };
   /** Told twice in one breath, she is drawn once. */
   const anew = (): Promise<void> => (soon ??= Promise.resolve().then(paint));
   /** Where the page has shifted her just now: a slow heave, and the swing of a blow. */
@@ -78,6 +97,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       if (what.view !== undefined) view = what.view;
       if (what.parts !== undefined) parts = what.parts;
       for (const [rib, open] of Object.entries(what.wounds ?? {})) wounds[Number(rib)] = open;
+      if (what.gapes !== undefined || what.lamps !== undefined) { gapes = what.gapes ?? gapes; lamps = what.lamps ?? lamps; if (view !== null && eases === 0) eases = requestAnimationFrame(ease); if (Object.keys(what).every((q) => q === 'gapes' || q === 'lamps')) return; }
       if (what.dead !== undefined) { if (what.dead === 'goes' && dead !== 'goes') died = performance.now() / 1000; dead = what.dead; canvas.style.transition = 'filter 1.2s'; canvas.style.filter = dead === 'goes' ? 'brightness(.4) saturate(.6)' : dead === 'lies' ? 'brightness(.56) saturate(.8)' : ''; }
       if (what.struck !== undefined) { if (what.struck !== null) blow = { t: performance.now() / 1000, harm: what.struck.harm }; if (Object.keys(what).length === 1) return; }
       await anew();
@@ -93,6 +113,35 @@ function light(g: CanvasRenderingContext2D, her: HTMLImageElement): void {
   over('multiply', g.createLinearGradient(0, F.h * 0.42, 0, F.h), [0, '#ffffff'], [0.45, '#a07f98'], [1, '#2a1230']);
   over('multiply', g.createLinearGradient(F.w * 0.70, 0, F.w, F.h * 0.4), [0, '#ffffff'], [1, '#8a6f8c']);
   g.globalCompositeOperation = 'destination-in'; g.drawImage(her, 0, 0, F.w, F.h);
+}
+
+/** The openings between her ribs, by their middles: the lanes and those between them. */
+const nearestBay = (x: number): number => { const xs = F.lanes.map((l) => l[0]), all = xs.flatMap((a, i) => (i + 1 < xs.length ? [a, (a + xs[i + 1]!) / 2] : [a])); return all.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)); };
+
+/** Her head, and all of her: with her mouth open her lower jaw hangs from its corner, and it is dark in there. */
+function head(g: CanvasRenderingContext2D, her: HTMLCanvasElement, open: number): void {
+  const line = F.mouth; if (line === undefined || open < 0.01) { g.drawImage(her, 0, 0, F.w, F.h); return; }
+  const [hx] = line[0]!, t = GAPE * open, last = line.at(-1)!;
+  const jaw = (): void => { g.beginPath(); for (const [x, y] of line) g.lineTo(x, y); g.lineTo(F.w + 4, last[1]); g.lineTo(F.w + 4, F.h + 4); g.lineTo(hx, F.h + 4); g.closePath(); };
+  // Within: dark, and deep in it the red of her throat.
+  const deep = g.createLinearGradient(hx, 0, last[0], 0); deep.addColorStop(0, '#4a1428'); deep.addColorStop(0.45, '#2b0a1b'); deep.addColorStop(1, '#14040f');
+  g.fillStyle = deep; g.beginPath(); for (const [x, y] of line) g.lineTo(x - 5, y - 3); for (const [x, y] of [...line].reverse()) g.lineTo(x - 7, y + (x - hx) * t + 4); g.closePath(); g.fill();
+  g.save(); g.beginPath(); g.rect(-4, -4, F.w + 8, F.h + 8); g.moveTo(...line[0]!); for (const [x, y] of line) g.lineTo(x, y); g.lineTo(F.w + 4, last[1]); g.lineTo(F.w + 4, F.h + 4); g.lineTo(hx, F.h + 4); g.closePath(); g.clip('evenodd'); g.drawImage(her, 0, 0, F.w, F.h); g.restore();
+  g.save(); g.transform(1, t, 0, 1, 0, -hx * t); jaw(); g.clip(); g.drawImage(her, 0, 0, F.w, F.h); g.restore();
+}
+/** The light on the edge of the opening at `x`, for her own shape: made when first asked for. */
+function edges(her: HTMLImageElement): (x: number) => HTMLCanvasElement {
+  const had = new Map<number, HTMLCanvasElement>(), sheet = (): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = Object.assign(document.createElement('canvas'), { width: LAMP.r * 2, height: F.h }); return [c, c.getContext('2d')!]; };
+  return (x) => {
+    const old = had.get(x); if (old !== undefined) return old;
+    const [hole, a] = sheet(), [rim, b] = sheet(), { floor, up, h } = F.hold, top = floor - up * h, put = (g: CanvasRenderingContext2D): void => g.drawImage(her, LAMP.r - x, 0, F.w, F.h);
+    // What is open round there, then its light spread over what is not.
+    a.fillStyle = '#000'; a.fillRect(0, top - 6, LAMP.r * 2, floor - top + 16); a.globalCompositeOperation = 'destination-out'; put(a);
+    for (const [blur, on] of [[26, 0.55], [9, 0.85]] as const) { b.shadowColor = `rgba(${LAMP.css},${on})`; b.shadowBlur = blur; b.shadowOffsetX = 2000; b.drawImage(hole, -2000, 0); }
+    b.shadowColor = 'transparent'; b.globalCompositeOperation = 'destination-in'; put(b);
+    const near = b.createRadialGradient(LAMP.r, (top + floor) / 2, 30, LAMP.r, (top + floor) / 2, LAMP.r); near.addColorStop(0, '#000'); near.addColorStop(0.55, 'rgba(0,0,0,.8)'); near.addColorStop(1, 'rgba(0,0,0,0)'); b.fillStyle = near; b.fillRect(0, 0, LAMP.r * 2, F.h);
+    had.set(x, rim); return rim;
+  };
 }
 
 /** An open wound: a long torn mouth in her flank, dark within. */

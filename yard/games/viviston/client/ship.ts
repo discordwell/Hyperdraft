@@ -33,6 +33,10 @@ export type Told = {
   readonly struck?: { readonly at: Spot; readonly harm: number; readonly room?: number } | null;
   /** She beats her tail, once. */
   readonly beats?: true;
+  /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
+  readonly gapes?: number;
+  /** Lamps in two of her bays at the most, each in the one nearest to `x`, and how bright. They stay as they were told last. */
+  readonly lamps?: readonly { readonly x: number; readonly on: number }[];
   /** A hand has one of her containers: how far out of its rack, 0 to 1, and rolled how far, in turns. It stays as it was told last. */
   readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
 };
