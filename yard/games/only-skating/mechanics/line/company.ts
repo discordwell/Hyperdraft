@@ -7,15 +7,19 @@
 //   as good as it is, and a poor card costs her a good one;
 // - Finders Keepers (Lost Property) holds the dearest card left in her hand each turn, from one fight into the next too, until
 //   the fight she plays it in. From then on it is back in her hand every turn of that fight, at what it costs, and goes off once
-//   more for every turn it waited. This fight, or a later one with more of it, and what else that turn's energy is for;
+//   more for every turn it waited, five at most. This fight, or the next one with more of it, and what else that turn's energy
+//   is for;
 // - the Stamp of Approval (the Inspector) makes over a landing that beats the one before it, this fight's or the last one's:
-//   its first card is a free copy of its last trick from then on, in her next hand. A deck of the same size, more and more of
-//   it the one trick at no energy, so the card to begin on is the one to be rid of, and the last is the one she wants nine
-//   of. A small landing is a low bar for the next, so a fight of three rooms is a climb.
+//   its first card is a copy of its last trick from then on, in her next hand, and the last five he made are free. A deck of
+//   the same size, more and more of it the one trick, so the card to begin on is the one to be rid of, and the last is the one
+//   she wants nine of. A small landing is a low bar for the next, so a fight of three rooms is a climb.
+//
+// None of the three grows for ever: three meals, five turns, five free copies (`LineTuning.parts`). The owner, 2026-12-23: "keep
+// the fun but give it some challenge".
 //
 // The first card, the one held back, the last trick: three hands on one turn. Their names and words are `parts.ts`'s.
 
-import type { CardUid, Effect, EncSim } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Effect, EncSim, Game } from "../../../../packages/core/src/index.ts";
 import { createCard, defOf, faceOf, gainPlace, loseForRun, removable, toDiscard, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import type { Bar, BarRead, Company, LineState, Meal, Waits } from "../types.ts";
@@ -110,7 +114,7 @@ export function takesLeft(es: EncSim, s: LineState): void {
   const same = had?.uid === uid ? had : null;
   if (!inHand(es, uid) && !s.next.back.includes(uid)) s.next.back.push(uid);
   // The turn she plays it is no turn it waited.
-  const turns = same !== null && same.out === true && !inHand(es, uid) ? same.turns : (same?.turns ?? 0) + 1;
+  const turns = same !== null && same.out === true && !inHand(es, uid) ? same.turns : Math.max(same?.turns ?? 0, Math.min(lineTuning(es.game).parts.keepTurns, (same?.turns ?? 0) + 1));
   s.company = { ...s.company, waits: { uid, turns, ...(same?.out === true ? { out: true as const } : {}) } };
   if (turns !== same?.turns) partDid(es, "finders_keepers", turns);
 }
@@ -139,7 +143,13 @@ export function companyOpens(es: EncSim, s: LineState): void {
   else toHandOrDiscard(es, w.uid as CardUid);
 }
 
-/** Whether somebody has seen to it that this card costs nothing: it is one of the Inspector's copies. */
+/** Whether the card that waits goes off no oftener for waiting longer. */
+export const waitedAll = (es: EncSim, w: Waits): boolean => w.turns >= lineTuning(es.game).parts.keepTurns;
+
+/** His free copies with one more made: the last few, for one he made before those costs what its card costs again. */
+export const freeWith = (game: Game, stamped: readonly number[], made: number): readonly number[] => [...stamped, made].slice(-lineTuning(game).parts.stampFree);
+
+/** Whether somebody has seen to it that this card costs nothing: it is one of the Inspector's free copies. */
 export const costsNothing = (s: LineState, card: CardUid): boolean => s.company.stamped.includes(card as number);
 
 /** A card has been played: one that waited is hers every turn of this fight now, and a new copy comes round with the rest of her deck. */
@@ -164,7 +174,7 @@ export function stampOf(es: EncSim, s: LineState): Stamped | null {
 /** The same for a landing of `deals`, or null for one that does not beat the one before it. */
 export const stampsFor = (es: EncSim, s: LineState, deals: number): Stamped | null => (deals > s.company.before ? stampOf(es, s) : null);
 
-/** A landing of `deals` is behind her, and is the one to beat. One that beat the last (`made`): its first card is a free copy of its last trick from now on, and in her next hand. */
+/** A landing of `deals` is behind her, and is the one to beat. One that beat the last (`made`): its first card is a copy of its last trick from now on, free among the last few he made, and in her next hand. */
 export function stamps(es: EncSim, s: LineState, deals: number, made: Stamped | null): void {
   if (!holds(es, "stamp_of_approval")) return;
   s.company = { ...s.company, before: deals };
@@ -176,7 +186,7 @@ export function stamps(es: EncSim, s: LineState, deals: number, made: Stamped | 
   es.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
   toDiscard(es, uid);
   s.next.back.push(uid);
-  s.company = { ...s.company, stamped: [...s.company.stamped, uid as number], fresh: [...(s.company.fresh ?? []), uid as number] };
+  s.company = { ...s.company, stamped: freeWith(es.game, s.company.stamped, uid as number), fresh: [...(s.company.fresh ?? []), uid as number] };
   partDid(es, "stamp_of_approval", deals);
 }
 
@@ -201,7 +211,7 @@ const IN_HAND = 0.5;
 export function companyWorth(es: EncSim, s: LineState, before: Company, w: UsualFight, ahead: number): number {
   const [now, was] = [lineStarts(s.company), lineStarts(before)];
   const eaten = Math.min(ahead, lineTuning(es.game).parts.wormMeals) * w.landings * KINDS.reduce((n, k) => n + (now[k] - was[k]) * w.symbol(k), 0);
-  const stamped = s.company.stamped.slice(before.stamped.length).reduce((n, u) => n + IN_HAND * playWorth(es, u, w), 0);
+  const stamped = s.company.stamped.filter((u) => !before.stamped.includes(u)).reduce((n, u) => n + IN_HAND * playWorth(es, u, w), 0);
   return eaten + ahead * stamped;
 }
 

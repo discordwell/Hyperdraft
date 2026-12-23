@@ -113,8 +113,9 @@ Weight is from 1 to 5. Only the first is in the game.
 4. **Riding on keeps the energy she has not spent** (4; one line in `mechanics/line/ride.ts` `rideOn`, `s.next.energy`). Tried on 23
    of the same runs: she rides on 19 turns of a hundred in Act 1 for 13 before, 12 for 7 in Act 2, 6 for 5 in Act 3; 18 won for 19. The
    wager is a wager in two acts, and no more runs are won. Not on *Hold It*, where riding is always right already.
-5. **Finders Keepers begins its wait again with each fight** (4; `mechanics/line/company.ts` `companyOpens`). The wait grows from fight
-   to fight without end, and a person who had it called the run decided on day 3 of Act 2.
+5. **Finders Keepers stops winding up** (4; done 2026-12-23: after five turns, `parts.keepTurns`; the Stamp's last five copies are free,
+   the worms' last three meals are on the bar). The wait grew from fight to fight without end, and a person who had it called the run
+   decided on day 3 of Act 2.
 6. **Someone takes a card or an energy from her** (3; a new foe's word beside `rope`, on `s.next.draw` or `s.next.energy`, for a foe of
    Act 2 and one of Act 3). It is the one answer to two more cards a turn and to free tricks, and no foe has it.
 7. **The parts nobody takes** (3; `mechanics/line/parts.ts`, `tuning.ts`). Flat Bar: a card costs 1 *at most*, and a free one stays
@@ -373,9 +374,9 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 
 | | Which | How much | How | It pays | From |
 |---|---|---|---|---|---|
-| Can of Worms | saves | a symbol on every line for each card eaten | It eats the first card you play each fight, for good. Every line starts with all the tricks it has eaten on the bar. | a place | boss; Act 1, the undercity |
-| Finders Keepers | gives, returns | 1 card a turn, and once more for each turn it waited | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | a place | boss; Act 1, the undercity |
-| Stamp of Approval | gives, returns | 1 free trick a landing that beats the last, for good | Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand. | a place | boss; Act 1, the undercity |
+| Can of Worms | saves | the symbols of the last 3 cards eaten, on every line | It eats the first card you play each fight, for good. Every line starts with its last three meals on the bar. | a place | boss; Act 1, the undercity |
+| Finders Keepers | gives, returns | 1 card a turn, and once more for each turn it waited, 5 at most | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. | a place | boss; Act 1, the undercity |
+| Stamp of Approval | gives, returns | 1 of her last trick a landing that beats the last, for good; 5 free | Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last five copies are free. | a place | boss; Act 1, the undercity |
 
 ### Gifts
 

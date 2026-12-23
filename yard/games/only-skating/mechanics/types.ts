@@ -494,8 +494,8 @@ export type ActMark = "tip" | "licence" | "home" | "unseen";
 export type RunTally = { readonly did: Bar; readonly turn: number; readonly first: number };
 /**
  * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the worms' last meals,
- * oldest first (`LineTuning.parts` `wormMeals` of them at most); her last landing since the Inspector came (`before`), the cards he has turned into free copies of a last trick, and
- * those of them she has not played yet (`fresh`); the card Lost Property holds for her, and the turns it has waited.
+ * oldest first (`LineTuning.parts` `wormMeals` of them at most); her last landing since the Inspector came (`before`), the last few cards he has turned into copies of a last trick, which are free (`stampFree`), and
+ * those of them she has not played yet (`fresh`); the card Lost Property holds for her, and the turns it has waited (`keepTurns` at most).
  */
 export type Company = { readonly meals: readonly Meal[]; readonly before: number; readonly stamped: readonly number[]; readonly fresh?: readonly number[]; readonly waits?: Waits | null };
 /** A card the worms have eaten, and the symbols it puts on the bar; `card` is null for what an earlier build kept only the symbols of. */
@@ -827,9 +827,9 @@ export type LineView = {
   readonly notches: Notches;
   /**
    * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`); what
-   * the landing before was worth, the cards the Inspector has turned into her tricks, by uid, free for good, and those not played since; the card Lost Property holds and for how many turns, and the one it takes if her turn ends now.
+   * the landing before was worth, the cards the Inspector has turned into her tricks that are free, by uid, and those not played since; the card Lost Property holds, for how many turns, and whether that is as many as it can wait (`full`), and the one it takes if her turn ends now.
    */
-  readonly company: { readonly meals: readonly { readonly name: string | null; readonly bar: BarRead }[]; readonly feeds: boolean; readonly goes: boolean; readonly before: number; readonly stamped: readonly number[]; readonly fresh: readonly number[]; readonly waits: (Waits & { readonly name: string }) | null; readonly takes: number | null };
+  readonly company: { readonly meals: readonly { readonly name: string | null; readonly bar: BarRead }[]; readonly feeds: boolean; readonly goes: boolean; readonly before: number; readonly stamped: readonly number[]; readonly fresh: readonly number[]; readonly waits: (Waits & { readonly name: string; readonly full: boolean }) | null; readonly takes: number | null };
   /** What a landing that beats the one before it makes of the line: its last trick, and the card, its first, that turns into a free copy of it; null where there is none, or nobody to stamp it. */
   readonly beats: { readonly last: string; readonly first: { readonly uid: number; readonly name: string } } | null;
   /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, and whether that is every turn or each time the move comes round. */
@@ -974,6 +974,10 @@ export type LineTuning = {
     /** Wood Chipper: the copies that come out for the card that goes in. */
     readonly chips: number;
     readonly wormMeals: number;
+    /** Finders Keepers: the turns a card waits at most, each once more it goes off. */
+    readonly keepTurns: number;
+    /** Stamp of Approval: how many of the copies it made last are free. */
+    readonly stampFree: number;
     /** All-Nighter: the cards a Rest fixes. */
     readonly allNighter: number;
   };

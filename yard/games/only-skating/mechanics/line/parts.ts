@@ -569,7 +569,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   finders_keepers: {
     suits: (c) => costOf(c) >= 2,
-    says: () => "It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited.",
+    says: (p) => `It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, ${numberWord(p.keepTurns)} at most.`,
     did: (n) => `${numberWord(n + 1)} times over`,
     // A card more every turn, and as good again for each turn it waited.
     worth: (w) => w.turns * w.card + 3 * w.turns * w.symbol("spin"),
@@ -577,7 +577,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   stamp_of_approval: {
     suits: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: () => "Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand.",
+    says: (p) => `Each landing bigger than the one before turns its first card into a copy of its last trick, for good. It's in your next hand. The last ${numberWord(p.stampFree)} copies are free.`,
     did: (n) => `${n}, stamped`,
     // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
     worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),

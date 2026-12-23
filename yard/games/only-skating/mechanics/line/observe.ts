@@ -23,7 +23,7 @@ import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "
 import { away, awayWords } from "../debt/away.ts";
 import { barLanded, holds, withFirst } from "./bar.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
-import { holdsFor, mealGoes, stampOf, stampsFor, takesNow } from "./company.ts";
+import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./company.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { onceOff, readerNow, staleKind } from "./cardop.ts";
@@ -170,7 +170,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const again = stampsFor(es, s, landing.deals);
   if (again !== null) {
     const [from, to] = [cardName(es, again.first), cardName(es, again.last)];
-    words.push(`Beats the one before: ${from === to ? `${to} is free from now on` : `${from} turns into a free ${to}`}.`);
+    words.push(`Beats the one before: ${from === to ? `${to} is free` : `${from} turns into a free ${to}`}.`);
   }
   const goesOn = landsFree(es, s);
   const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
@@ -440,7 +440,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     counter: counter.words,
     missing: counter.missing,
     notches: s.notches,
-    company: { meals: s.company.meals.map((m) => ({ name: m.card === null ? null : (es.game.content.cards[m.card as CardId]?.name ?? null), bar: m.bar })), feeds, goes: feeds && mealGoes(es, s), before: s.company.before, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid) }, takes: takesNow(es, s) },
+    company: { meals: s.company.meals.map((m) => ({ name: m.card === null ? null : (es.game.content.cards[m.card as CardId]?.name ?? null), bar: m.bar })), feeds, goes: feeds && mealGoes(es, s), before: s.company.before, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid), full: waitedAll(es, waits) }, takes: takesNow(es, s) },
     grows: growing(es, s),
     beats: beats === null ? null : { last: cardName(es, beats.last), first: { uid: beats.first as number, name: cardName(es, beats.first) } },
     owes: holds(es, "crossed_ledger") ? (s.owes ?? []) : [],

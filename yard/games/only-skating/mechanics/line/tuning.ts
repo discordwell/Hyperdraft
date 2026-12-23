@@ -91,6 +91,8 @@ export const LINE_TUNING: LineTuning = {
     hatPer: 10,
     chips: 3,
     wormMeals: 3,
+    keepTurns: 5,
+    stampFree: 5,
     allNighter: 2,
   },
 };
