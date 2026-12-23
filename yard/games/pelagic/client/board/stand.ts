@@ -174,7 +174,7 @@ export function placesOfSix(spots: Spots, fish: readonly Pick<Fish, "id">[]): Re
   return take(whose, fish.map((f) => f.id), shut);
 }
 
-/** How far the columns are pushed in, so that the longest body of the first is off the window's edge. */
+/** How far the columns are pushed in, so that the longest body of the first is off the window's edge, and off the line. */
 const IN = 8;
 /** Where a place is. A seventh, which has none, is at the middle of them. The middle row's sign and the numbers under each have their room. */
 export function berth(i: number | undefined, m: Measure): Pt {
@@ -183,7 +183,7 @@ export function berth(i: number | undefined, m: Measure): Pt {
   const [col, row] = at;
   const { top, high } = rowsOf(m);
   // A body and the numbers under it, in the middle of its share of the column.
-  return { x: IN + m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
+  return { x: IN + m.left + m.col * (col + 0.5), y: top + row * high + (high - 118) / 2 + 46 };
 }
 /** Where the three rows of places begin, and how high each is: with the head of a guest under the water's top; under the MATH button on a desk. */
 function rowsOf(m: Measure): { readonly top: number; readonly high: number } {
@@ -194,7 +194,7 @@ function rowsOf(m: Measure): { readonly top: number; readonly high: number } {
 export function cellOf(i: number, m: Measure): Pt & { readonly rx: number; readonly ry: number } {
   const [col, row] = SIX[i]!;
   const { top, high } = rowsOf(m);
-  return { x: IN + m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
+  return { x: IN + m.left + m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
 }
 
 /** Where one that makes room for a seventh goes down: beside the heap. */

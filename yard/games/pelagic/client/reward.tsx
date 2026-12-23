@@ -181,6 +181,6 @@ export function cardsUnder(box: DesignBox, l: StopLayout, window: Size, n: numbe
   const size = facesFor(box, l, n, { under: Math.max(0, least) });
   const h = Math.min(size.h, foot - (phone ? 8 : under));
   const face = { w: Math.round((h * size.w) / size.h), h: Math.round(h) };
-  if (n * (face.w + l.gap) - l.gap > window.w - 2 * l.pad || foot - face.h < 0) return null;
+  if (n * (face.w + l.gap) - l.gap > window.w - 2 * (l.pad + l.side) || foot - face.h < 0) return null;
   return { top: Math.min(under + Math.round(Math.max(0, foot - under - face.h) * 0.4), foot - face.h - (phone ? 4 : 0)), size: face };
 }

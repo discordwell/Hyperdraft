@@ -20,6 +20,7 @@ import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { useHoming } from "./homing.tsx";
+import { Line } from "./line.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
 
@@ -29,14 +30,14 @@ export const MAP_DRAWER = "map";
 export const KEEPSAKE_DRAWER = "keepsakes";
 
 /**
- * The room the bar keeps for everything but the keepsakes, in px, by form: health and the catch with their numbers, the
- * depth (its mark on a phone, its name on a desk), the Gang page, the map, the settings, a variant's mark, and the
- * bar's gaps and edges; and the kit's mark where the run carries one. An estimate from the parts' least sizes (a tap's
- * side on a phone) and their widest numbers; it is not measured in a browser.
+ * The room a phone's bar keeps for everything but the keepsakes, in px: health and the catch with their numbers, the
+ * depth's mark, the Gang page, the map, the settings, a variant's mark, and the bar's gaps and edges; and the kit's mark
+ * where the run carries one. An estimate from the parts' least sizes (a tap's side) and their widest numbers; it is not
+ * measured in a browser.
  */
-const BAR_REST = { phone: 500, desk: 600, kit: { phone: PHONE.tap + 14, desk: 46 } } as const;
-/** A keepsake's room on the bar: its picture, or a tap's room round it on a phone, and the gap after it. */
-const KEEPSAKE_ROOM = { phone: PHONE.tap + 4, desk: 28 } as const;
+const BAR_REST = { all: 500, kit: PHONE.tap + 14 } as const;
+/** A keepsake's room on it: a tap's room round its picture, and the gap after it. */
+const KEEPSAKE_ROOM = PHONE.tap + 4;
 
 /** How wide MATH is in a phone's bar. */
 export const PHONE_MATH = 56;
@@ -58,21 +59,17 @@ const floorRoom = (o: Observation): number => {
   return fall === undefined ? 0 : fall.kitWaiting.length > 0 ? PHONE.tap + 4 : 0;
 };
 
-/** How many keepsakes the bar draws as themselves on this box beside the rest of it; the rest are in their drawer. */
+/** How many keepsakes a phone's bar draws as themselves beside the rest of it; the rest are in their drawer. The line on a desk has them all (line.tsx). */
 export function keepsakesFit(box: DesignBox, o: Observation | null = null): number {
-  const form = box.form === "phone" ? "phone" : "desk";
-  const piles = form === "phone" && o !== null && o.screen.view === "encounter" ? PILES_ROOM + floorRoom(o) + ((mechOf(o)?.fall.deeds.length ?? 0) > 0 ? DEEDS_ROOM + 4 : 0) : 0;
-  const rest = BAR_REST[form] + piles + (o !== null && kitLine(o) !== null ? BAR_REST.kit[form] : 0);
-  return Math.max(1, Math.floor((box.size.w - rest) / KEEPSAKE_ROOM[form]));
+  const piles = o !== null && o.screen.view === "encounter" ? PILES_ROOM + floorRoom(o) + ((mechOf(o)?.fall.deeds.length ?? 0) > 0 ? DEEDS_ROOM + 4 : 0) : 0;
+  const rest = BAR_REST.all + piles + (o !== null && kitLine(o) !== null ? BAR_REST.kit : 0);
+  return Math.max(1, Math.floor((box.size.w - rest) / KEEPSAKE_ROOM));
 }
 
-/** The bar's height on the desk, in design px: the template's. */
-export const BAR_H = 36;
-
-/** The bar's height on a page of this box, with the dress's progress line under it where the dress has one. */
+/** What the bar takes off the top of a page of this box, with the dress's progress line under it where the dress has one: nothing on a desk, where the water goes to the top edge and the line hangs in it (line.tsx). */
 export function barHeight(box: DesignBox, o: Observation | null, dress: Dress | null = DRESS): number {
-  const progress = dress !== null && o !== null && dress.bar(o).progress !== undefined ? PROGRESS_H : 0;
-  return (box.form === "phone" ? PHONE.bar : BAR_H) + progress;
+  if (box.form !== "phone") return 0;
+  return PHONE.bar + (dress !== null && o !== null && dress.bar(o).progress !== undefined ? PROGRESS_H : 0);
 }
 
 /**
@@ -111,7 +108,7 @@ export function depthName(act: number): string {
 }
 
 /** The keepsakes that do nothing more this turn; none between fights. */
-const spentOf = (o: Observation): ReadonlySet<string> => new Set((o.screen.view === "encounter" ? (mechOf(o)?.fall.keepsakes ?? []) : []).flatMap((k) => (k.spent ? [k.relic] : [])));
+export const spentOf = (o: Observation): ReadonlySet<string> => new Set((o.screen.view === "encounter" ? (mechOf(o)?.fall.keepsakes ?? []) : []).flatMap((k) => (k.spent ? [k.relic] : [])));
 /** A keepsake in the bar or its drawer, faint while it is spent. */
 const Held = (props: { readonly kept: string; readonly spent: boolean; readonly children: ReactNode }) => (
   <span data-kept={props.kept} {...(props.spent ? { "data-spent": "" } : {})} style={{ display: "inline-flex", flex: "none", ...(props.spent ? { opacity: 0.35, filter: "grayscale(1)" } : {}) }}>{props.children}</span>
@@ -148,6 +145,8 @@ export function kitLine(o: Observation): string | null {
   return line === "" ? null : line;
 }
 
+/** Which of the things on the line the kit is. */
+export const KIT_MARK = "kit";
 /**
  * The kit the run carries: its word, whose tooltip names every piece, opening the kit's wiki page. A word and not a
  * mark: GLYPHS has none of its own, and another thing's mark would be one mark for two things (LN2088).
@@ -197,6 +196,15 @@ export function DepthItem(props: { readonly act: number; readonly named?: boolea
   return <BarItem glyph={MARK.depth} n={props.named === false ? undefined : say.label} valueOf={undefined} label={say.label} tip={say.tip} />;
 }
 
+/** The way to the Gang page by its mark: on a phone's bar, and among her piles in a hunt on a desk. */
+export function GangItem(props: { readonly send: Send<Shape> }) {
+  return (
+    <span data-zone="deck" style={{ display: "inline-flex", alignSelf: useForm() === "phone" ? "stretch" : undefined }}>
+      <BarItem glyph={MARK.gang} valueOf={undefined} label={SAY.gang.label} control="gang" onClick={() => props.send({ kind: "drawer", open: GANG_DRAWER })} tip={SAY.gang.tip} />
+    </span>
+  );
+}
+
 /** Every keepsake held, as itself, with its name and what it does: the keepsakes' drawer. */
 export function KeepsakesDrawer(props: ViewProps<Shape>) {
   const o = pageObs(props.model);
@@ -226,7 +234,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * The run bar: health, the catch and the keepsakes at its left; the depth, the Gang page and the map at its right; the
  * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
  */
-export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode }) {
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number }) {
   useHoming();
   const o = pageObs(props.m);
   if (o === null) return null;
@@ -234,6 +242,13 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
   // Between two hunts what she holds is there at once, and is seen to get there (homing.tsx); a hunt's own step is told as it goes.
   const { obs } = props.m;
   const now = obs !== null && o.screen.view !== "encounter" && obs.screen.view !== "encounter" ? obs : o;
+  if (props.box.form !== "phone")
+    return (
+      <>
+        <WentNote m={props.m} box={props.box} />
+        <Line o={o} now={now} box={props.box} send={props.send} foot={props.foot} />
+      </>
+    );
   const hp = now === obs ? now.run.hp : healthOf(props.m, o);
   const fit = keepsakesFit(props.box, now);
   const all = now.run.relics.length <= fit;
@@ -242,7 +257,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
   const h = barHeight(props.box, o, dress);
   return (
     <>
-    <WentNote m={props.m} box={props.box} top={h} />
+    <WentNote m={props.m} box={props.box} />
     <ShellBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: h }}
       {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
@@ -260,9 +275,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
       right={
         <>
           <DepthItem act={o.run.act} named={props.box.form !== "phone"} />
-          <span data-zone="deck" style={{ display: "inline-flex", alignSelf: "stretch" }}>
-            <BarItem glyph={MARK.gang} valueOf={undefined} label={SAY.gang.label} control="gang" onClick={() => props.send({ kind: "drawer", open: GANG_DRAWER })} tip={SAY.gang.tip} />
-          </span>
+          <GangItem send={props.send} />
           {o.run.map !== undefined && <BarItem glyph={MARK.map} valueOf={undefined} label={SAY.map.label} control="map" onClick={() => props.send({ kind: "drawer", open: MAP_DRAWER })} tip={SAY.map.tip} />}
         </>
       }
