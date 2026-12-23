@@ -115,6 +115,9 @@ ${cornerStyle}
 .stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(25, 15)}; }
 .stand-words span { font-size: ${u(18, 12)}; color: var(--line); max-width: ${u(250, 118)}; }
 .stand-words :is(b, span) { text-wrap: balance; }
+/* At Pip's feet the words stand on the lantern's own light in the water: the night behind them keeps them read. */
+[data-region="lantern-after"] .stand-words { position: relative; }
+[data-region="lantern-after"] .stand-words::before { content: ""; position: absolute; z-index: -1; inset: -10px -34px 14px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.6) 55%, transparent); }
 .stand-words .lit { color: rgb(${LAMP}); }
 @keyframes flicker { 0%, 100% { opacity: 0.9; } 38% { opacity: 1; } 52% { opacity: 0.82; } 70% { opacity: 0.97; } }
 .moth { position: absolute; left: 50%; top: 40%; width: 0; height: 0; animation: moth-x var(--t) ease-in-out var(--lag) infinite alternate; }
@@ -186,6 +189,12 @@ ${cornerStyle}
 .setting-out[data-deals] .pip { display: none; }
 .setting-out[data-deals] .setting-how { width: ${u(900, 520)}; padding-bottom: 0; }
 .setting-out[data-deals] .ways { flex-direction: row; }
+/* The deals lie in the dark until Hard is chosen, and the light goes over them one after the other. */
+.setting-deals { align-self: stretch; flex: none; }
+.setting-deals [data-deal] { transition: filter 320ms ease-out, opacity 320ms ease-out !important; }
+.setting-deals [data-deal]:nth-child(2) { transition-delay: 70ms !important; }
+.setting-deals [data-deal]:nth-child(3) { transition-delay: 140ms !important; }
+[data-deals="dark"] .setting-deals [data-deal] { filter: brightness(0.3) saturate(0.6) !important; opacity: 0.6 !important; }
 .setting-out[data-deals] .ways > * { flex: 1 1 0; }
 /* On the sea itself it stands where the title's own words stood, Pip and the harbour staying as they were (skin/harbour.ts). */
 .shore.shore-new-run[data-sea]::before { background: linear-gradient(90deg, #040a1cf2, #071326c4 30%, transparent 58%), linear-gradient(0deg, #04061799, transparent 30%); }
