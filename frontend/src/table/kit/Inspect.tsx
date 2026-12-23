@@ -15,7 +15,7 @@ import { CloseSign } from './icons';
 import { awayBy, still } from './motion';
 import type { Box } from './clear';
 import { amongOf, besideOf, roomsBeside, small, type Way } from './read';
-import { boxOf, nameOf, saidOf, wornBy } from './signs';
+import { boxOf, tellOf, wornBy } from './signs';
 import { Words, termsIn } from './Words';
 
 const PHONE = 700;
@@ -94,12 +94,12 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
 }
 
 export function Inspect() {
-  const { looking, hold, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
+  const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
-  const id = hold ? null : looking?.id ?? null, pinned = !!looking?.pinned;
+  const pinned = !!looking?.pinned, id = hold && !(pinned && by !== 'drag') ? null : looking?.id ?? null; // a finger may ask about something with a card taken up
   const at = id === null ? null : looking?.at?.isConnected ? looking.at : id ? el(thing(id)) : null;
-  const mark = id === '' && at ? { name: nameOf(at), text: saidOf(at) } : null;
+  const mark = id === '' && at ? tellOf(at) : null;
   // One the log names may be gone from the board: as it was last seen.
   const card = mark ?? (id === null ? undefined : find(id) ?? [...table.steps].reverse().find((s) => id in s.board.cards)?.board.cards[id]);
   const way = wayOf(at);
@@ -118,14 +118,14 @@ export function Inspect() {
   }, [at, way, pinned]), up = large && !bare;
   useEffect(() => setAsked([]), [id, at]);
 
-  const about = id === null || !card ? null : mark ? { text: mark.text === mark.name ? '' : mark.text } : aboutOf(game, card, id, board);
+  const about = id === null || !card ? null : mark ? { text: mark.text } : aboutOf(game, card, id, board);
   const own = game.terms ?? {}, spoken = game.spoken ?? own; // what the card has, and what its text speaks of
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
     const said = mark || bare ? [] : (up ? undefined : at?.dataset.says?.split(' ')) ?? saysOf(game, card, up ? 'hand' : way), has = (about.terms ?? []).filter((t) => t in own);
     const words = [mark?.name, about.text, about.now], worn = mark || !at ? [] : wornBy(at, [card.name, about.line, ...words, ...[...has, ...termsIn(words.join('\n'), spoken)].flatMap((t) => [t, own[t] ?? spoken[t]])]);
     const text = [said.includes('text') ? null : about.text, about.now, ...worn].filter(Boolean).join('\n') || undefined, used = termsIn([...words, ...worn].join('\n'), spoken);
-    const first = [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t)) || (mark && !about.text)); // one that stands in the text can be touched there
+    const first = [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t)) || (mark && !about.text)).filter((t) => !mark || !mark.text.includes(own[t] ?? spoken[t])); // one that stands in the text can be touched there
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
     const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {

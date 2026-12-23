@@ -187,6 +187,7 @@
 .ty[data-mode=full] .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -12%) scale(1.28); }
 .ty-stack { left: 0; top: 0; width: 0; height: 0; z-index: 14; }
 .ty-item { position: absolute; left: 0; top: 0; width: calc(var(--u) * 160); height: calc(var(--u) * 218); transition: transform .35s cubic-bezier(.2, .8, .25, 1); }
+.ty-item[data-acting] { scale: none; } /* it would stand elsewhere: it hangs by its transform */
 .ty-item[data-next] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold), 0 9cqw 19cqw #0d061399; }
 .ty-item[data-by=foe] .ty-face-in { --rim: #d9a392; }
 .ty-item .mx-cost { left: auto; right: -2cqw; }
@@ -206,7 +207,6 @@
 .t-table .ty .t-controls > .t-end { flex: 1.5 1 auto; background: var(--gold); font-size: calc(var(--u) * 31); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 4.4) #8a5f2a, 0 calc(var(--u) * 6) calc(var(--u) * 14) #0d061373; }
 .t-table .ty .t-end[data-quiet] { background: #cbbfa6; }
 .t-table .ty .t-button[aria-disabled] { filter: saturate(.4) brightness(.8); }
-.ty .t-undo small { display: none; }
 .t-table .ty .ty-small { flex: 1; min-height: calc(var(--u) * 38); padding: 0 calc(var(--u) * 4); font-size: calc(var(--u) * 20); }
 .t-table .ty .ty-beside:has(> :nth-child(4)) .ty-small { padding: 0; font-size: calc(var(--u) * 17.5); }
 .t-table .ty .ty-hold { flex: none; width: calc(var(--u) * 42); background: #b8ab96; } .ty-hold svg { display: block; width: 55%; margin: auto; } .t-table .ty .ty-hold.ty-kept { background: #ffe9a9; }

@@ -201,6 +201,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const noted = useRef(0);
   const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++noted.current }), []);
   useLayoutEffect(() => setNotes((was) => (was?.words === NOT_YET ? was : null)), [n]); // it was about the board before
+  useLayoutEffect(() => {
+    if (!hold) setNotes((was) => (was?.words === BESIDE ? null : was)); // there is nothing any more to choose for
+  }, [hold]);
   useEffect(() => {
     if (!notes) return;
     const timer = setTimeout(() => setNotes(null), 1600 + notes.words.length * 25);
@@ -743,7 +746,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
           if (id === null || !isCard(id) || pressed.current !== press || press.pulled) return;
           pressed.current = null;
           opened = { press, before: live.current };
-          drop();
+          if (live.current.hold?.source === id || !live.current.hold) drop(); // what is taken up waits while something else is read
           look(id, true);
         }), PRESS_MS);
       }

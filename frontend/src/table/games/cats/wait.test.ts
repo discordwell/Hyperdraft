@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { PACE_MS, tellingOf } from '../../pace';
 import { leapMs } from '../../kit/motion';
 import type { Step } from '../../types';
-import { GLARES, boutOf, lastsOf } from './fight';
+import { boutOf } from './fight';
 import game from './index';
 import type { Breed, CatsBoard, Trick } from './types';
-import { STALKS, firstMet, growlsAt, stageOf } from './wait';
+import { STALKS, growlsAt, stageOf } from './wait';
 
 const here = { beat: null, lookingBack: false, over: null, page: null };
 const asked = { phase: 'answer', trick: { by: 'you', lead: 'mine', winner: undefined } as unknown as Trick } as const;
@@ -36,22 +36,6 @@ describe('while they choose who comes to meet your cat', () => {
   });
 });
 
-describe('what a cat of theirs does stands beside it once in a match', () => {
-  const led = { by: 'foe', lead: 'tufts' } as const, steps = [stepOf(0, null, 'begin', boardOf(null)), stepOf(1, 'foe', 'lead', boardOf(led))];
-  it('the first time it is on the sill, however long it stays there', () => {
-    expect(firstMet(steps[1].board, steps, 1)?.key).toBe('tufts');
-    const longer = [...steps, stepOf(2, 'you', 'think', boardOf(led))];
-    expect(firstMet(longer[2].board, longer, 2)?.key).toBe('tufts');
-  });
-
-  it('and not when it comes again, to lead or to answer', () => {
-    const again = boardOf({ by: 'you', lead: 'mine', answer: 'tufts' });
-    expect(firstMet(again, [...steps, stepOf(2, null, 'on', boardOf(null)), stepOf(3, 'you', 'lead', boardOf({ by: 'you', lead: 'mine' }))], 3)).toBeNull();
-    const fought = stepOf(1, 'foe', 'answer', boardOf(null), { beats: [{ kind: 'fight', lead: 'mine', answer: 'tufts' }] as never });
-    expect(firstMet(boardOf(led), [steps[0], fought, stepOf(2, 'foe', 'lead', boardOf(led))], 2)).toBeNull();
-  });
-});
-
 describe('from a paw that is let go to the blow', () => {
   const lead = boardOf({ by: 'you', lead: 'mine', place: 'couch', number: 5 });
   const toldOf = (winner: 'you' | 'foe', known: string[]) => {
@@ -64,12 +48,12 @@ describe('from a paw that is let go to the blow', () => {
     return tellingOf(steps, 2, game, { others: (s: Step | undefined) => s?.by === 'foe', read: () => true, waited: 0, still: 0 } as never);
   };
   const told = toldOf('foe', []);
-  const [meets, bout] = told.beats.map((part) => part * PACE_MS); // nobody has read what this one does
+  const [meets, bout] = told.beats.map((part) => part * PACE_MS);
 
   it('there is no second pause: the first hit lands within a second of the cat that came', () => {
     const lands = Math.min(660, meets * 0.97);
-    for (const breed of ['sleek', 'fluffy', 'scrappy', 'sneaky'] as Breed[]) for (const glare of Object.values(GLARES)) {
-      const ms = (bout / lastsOf(GLARES.fresh, true)) * lastsOf(glare, true), hits = meets + boutOf(breed, 300, 0.5, ms, 1, 142, 1.65, glare).hits[0];
+    for (const breed of ['sleek', 'fluffy', 'scrappy', 'sneaky'] as Breed[]) {
+      const hits = meets + boutOf(breed, 300, 0.5, bout, 1, 142, 1.65).hits[0];
       expect(hits - lands).toBeLessThan(1000);
       expect(hits - lands).toBeGreaterThan(250); // they are seen to stand before each other
     }

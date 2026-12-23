@@ -1,0 +1,63 @@
+import { render } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { beatenBy } from './bets';
+import game from './index';
+import { comesTrue, marksIn, rowOf, rowsUnder, withSigns, type Fared } from './Marks';
+
+const met: Fared = { won: true, leads: true, place: 'couch', counts: false, by: false, hushed: false };
+
+it('a sentence keeps its words when its signs stand in it, and its signs alone are the row under the cat', () => {
+  const says = 'When she wins, you may send one of your cats away for 4 points.', marked = '{rosette}When she wins, {off}you may send one of your cats away {plate:+4}for 4 points.';
+  expect(marksIn(marked)).toEqual(['rosette', 'off', 'plate:+4']);
+  const { container } = render(<p>{withSigns(marked)}</p>);
+  expect(container.textContent).toBe(says);
+  expect([...container.querySelectorAll('[data-mark]')].map((e) => e.getAttribute('data-mark'))).toEqual(['rosette', 'off', 'plate:+4']);
+});
+
+it('a row is never wider than its place, and no sign smaller than 24 pixels', () => {
+  const marks = ['nap', 'dish', 'sun:to'];
+  expect(rowOf(marks, 38, 200)).toMatchObject({ size: 38 });
+  for (const wide of [100, 74, 58]) {
+    const { size, over } = rowOf(marks, 38, wide);
+    expect(size).toBeGreaterThanOrEqual(24);
+    expect(size * 3 - over * 2).toBeLessThanOrEqual(wide + 0.01);
+  }
+});
+
+it('the rows of a full hand stand under their own cats, inside a phone and apart from each other', () => {
+  const [one, two, three] = ['{hushed}', '{rosette}{steal}', '{rosette}{off}{plate:+4}'];
+  for (const wide of [360, 390, 844]) for (const hand of [[three], [one, two, three, one, two, two], [three, two, two, two, two, three], [two, two, two, two, two, two, two], [three, three, three, three, three, three, three]]) {
+    const step = Math.min(78, wide / hand.length), middles = hand.map((_, i) => wide / 2 + (i - (hand.length - 1) / 2) * step), rows = rowsUnder(hand, middles, step, 30, [5, wide - 5]);
+    rows.forEach(({ x, w, size }, i) => {
+      expect(size).toBeGreaterThanOrEqual(24);
+      expect(x - w / 2).toBeGreaterThanOrEqual(i ? rows[i - 1].x + rows[i - 1].w / 2 + 6.9 : 4.9);
+      expect(x + w / 2).toBeLessThanOrEqual(wide - 4.9);
+      expect(Math.abs(x - middles[i]) + w / 2 - size / 2).toBeLessThan(step / 2); // a finger on its last sign is still on this cat
+    });
+  }
+});
+
+it('the signs beside a fight are lit by what comes true in it, and tell nothing before it is known', () => {
+  const wins = '{rosette}When he wins, {arrow}you lead.', loses = '{torn}When he loses, {plate:+4}4 points.', couch = '{sofa}On the couch {brass:+3}3 better.', near = '{brass:±3}When it is close, {rosette}he wins.';
+  expect([wins, loses].map((s) => comesTrue(s, met))).toEqual([true, false]);
+  expect([wins, loses].map((s) => comesTrue(s, { ...met, won: false }))).toEqual([false, true]);
+  expect([wins, loses, near].map((s) => comesTrue(s, { ...met, won: null }))).toEqual([null, null, null]);
+  expect([comesTrue(couch, met), comesTrue(couch, { ...met, place: 'bowl' })]).toEqual([true, false]);
+  expect([comesTrue(near, met), comesTrue(near, { ...met, by: true })]).toEqual([false, true]); // he won by his number, or by being close
+  expect(comesTrue(wins, { ...met, hushed: true })).toBe(false); // the Brigadier stops it
+  expect(comesTrue('{torn}When she loses, {off:theirs}the cat that beat her runs off.', { ...met, won: false, hushed: true })).toBe(false);
+});
+
+it('what makes a cat stronger is said of the couch it comes from, theirs or yours', () => {
+  const card = { name: 'Pomf', kind: 'cat', key: 'pomf', breed: 'fluffy', says: '' }, parts = [['number', 8], ['couch', 22]];
+  const now = (trick: object, id: string) => game.about!(card as never, id, { trick, marks: { mine: { number: 30, parts } } } as never)?.now;
+  for (const [by, answers, leads] of [['foe', 'your', 'their'], ['you', 'their', 'your']]) {
+    const trick = { by, lead: 'lead', number: 30, parts, answer: 'answer', answer_number: 30, answer_parts: parts };
+    expect([now(trick, 'lead'), now(trick, 'answer'), now(trick, 'mine')]).toEqual([`Now 30: 8, +22 ${leads} couch.`, `Now 30: 8, +22 ${answers} couch.`, 'Now 30: 8, +22 your couch.']);
+  }
+});
+
+it('by how many of those it may meet a cat is beaten', () => {
+  expect(beatenBy([['a', 3, true], ['b', 9, false], ['c', 1, false]])).toBe('1/3');
+  expect(beatenBy([['a', 3, true], ['b', null, null], ['c', 1, false]])).toBe('1-2/3');
+});

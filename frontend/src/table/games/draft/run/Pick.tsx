@@ -8,7 +8,7 @@ import { Wrap } from '../wrap';
 import { PASSES } from '../intro';
 import { introSeen } from '../../../memory';
 import { draft, type Picking } from './api';
-import { atHand, foil, goesTo, pan, still, useCovered } from './feel';
+import { atHand, foil, goesTo, pan, still, useCovered, useStands } from './feel';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { Cards, fit, useCarried, useGlide, usePhone, useRoom, type Coming } from './touch';
@@ -33,6 +33,7 @@ export function Pick({ run, does, show, coming }: PartProps<Picking>) {
   const toward = run.passing === 'left' ? 1 : 3;
   const whom = run.around[toward - 1].name;
 
+  const lies = `${run.picks.made} ${sealed}`, stands = useStands(lies);
   const take = useCallback((name: string) => {
     if (leaving) return;
     setTaken((was) => (was.includes(name) ? was.filter((n) => n !== name) : [...was, name].slice(-run.take)));
@@ -108,8 +109,8 @@ export function Pick({ run, does, show, coming }: PartProps<Picking>) {
   useGlide(root, `${run.picks.made} ${sealed} ${taken.join()}`, arrives, run.cards);
 
   return (
-    <Cards className="dr-pick" cards={run.cards}
-      onTap={(name) => (!watch && run.pack.includes(name) ? take(name) : 'read')}
+    <Cards className="dr-pick" cards={run.cards} came={lies}
+      does={(name) => (watch || !run.pack.includes(name) ? null : taken.includes(name) ? '−' : '+')} onTap={take}
       onDrop={(name, place) => {
         if (!watch && run.pack.includes(name) && (place === 'mine') !== taken.includes(name)) take(name);
       }}>
@@ -118,7 +119,7 @@ export function Pick({ run, does, show, coming }: PartProps<Picking>) {
         <Table run={run} taken={taken} lit={!leaving} phone={phone} sealed={sealed} />
         {sealed ? <Packet run={run} onOpen={open} /> : <Pack run={run} taken={taken} phone={phone} />}
         <Mine run={run} taken={taken} phone={phone} sealed={sealed}>
-          {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" disabled={!ready && !sealed} onClick={() => (sealed ? open() : void pass())}>
+          {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" disabled={!ready && !sealed} onClick={() => { if (stands()) return sealed ? open() : void pass(); }}>
             <Disc green={ready || sealed} />
             <span>{sealed ? 'Open it' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? `Pass to ${whom}` : taken.length ? 'One more' : `Take ${run.take === 1 ? 'one' : 'two'}`}</span>
           </button>}

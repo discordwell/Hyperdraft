@@ -79,7 +79,7 @@
 [data-dress=car] .t-controls .t-end > * { word-spacing: inherit; }
 [data-dress=car] .mx-buttons { width: 232px; right: 14px; bottom: 12px; } [data-dress=car] .t-controls { flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: 10px; }
 [data-dress=car] .t-controls .t-button { flex: none; border-radius: 50%; padding: 0 12px; box-shadow: 0 8px 10px rgb(4 16 30 / .5); color: var(--mx-ink); background: radial-gradient(circle at 34% 28%, #fff, #fffaf0 60%, #e6dccb); font: 600 16px/1.05 var(--t-font); text-align: center; white-space: normal; }
-[data-dress=car] .t-controls .t-undo { width: 84px; min-height: 84px; } [data-dress=car] .t-controls .t-undo small { display: none; }
+[data-dress=car] .t-controls .t-undo { width: 84px; min-height: 84px; }
 [data-dress=car] .t-controls .t-end { width: 128px; min-height: 128px; font-size: 22px; line-height: 1; word-spacing: 100vw; overflow: hidden; } [data-dress=car] .t-controls .t-end:not(:disabled, [data-quiet]) { color: #fffaf0; background: radial-gradient(circle at 36% 26%, #4fc78a, #0f8a55 45%, #06553e) content-box, #fffaf0; background-clip: content-box, border-box; padding: 11px; }
 [data-dress=car] .mx-small.t-button { background: rgb(255 249 236 / .92); }
 @media (max-width: 700px) {

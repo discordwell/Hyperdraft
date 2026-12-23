@@ -789,7 +789,7 @@ describe('a match in the page', () => {
   // Most of a full table said nothing under a held finger (2026-12-23).
   describe('a sign that is no card', () => {
     const rung = vi.fn(), sheet = () => document.querySelector<HTMLElement>('.t-read');
-    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
+    const box = (el: Element) => (el.matches('.lamp, .lamp *') ? new DOMRect(300, 100, 40, 40) : el.matches('.bell') ? new DOMRect(300, 200, 40, 40) : el.matches('.door, .door *') ? new DOMRect(300, 300, 90, 40) : el.matches('[data-thing]') ? new DOMRect(500, 100, 120, 160) : new DOMRect(0, 0, 0, 0));
     const hold = async (el: Element, x: number, y: number, pointerType = 'touch') => {
       under(el);
       point('pointerdown', el, x, y, pointerType);
@@ -801,6 +801,7 @@ describe('a match in the page', () => {
       vi.mocked(loadGame).mockResolvedValue({ ...small, terms: { oil: 'What a lamp burns.' }, Board: () => <>
         <span className="lamp" data-say="It goes out without oil." aria-label="Lamp 3"><b>3</b></span>
         <button type="button" className="bell" title="Ends your turn" onClick={rung}><svg /></button>
+        <span className="door" data-say="Costs 5, and you have 2."><button type="button" onClick={rung}>Break in</button></span>
         <Small />
       </> });
     });
@@ -826,6 +827,32 @@ describe('a match in the page', () => {
       point('pointerup', bell, 320, 220, 'touch');
       fireEvent.click(bell);
       expect(rung).toHaveBeenCalledOnce(); // a tap still rings it
+    });
+
+    it('what is said round a button with a word on it is said of the button', async () => {
+      await sit();
+      await hold(screen.getByRole('button', { name: 'Break in' }), 320, 320);
+      expect(sheet()).toHaveTextContent('Costs 5, and you have 2.');
+    });
+
+    // With a cat taken up, a finger resting on a sign of the table played it (2026-12-23).
+    it('asked about with a card taken up, it leaves that taken up and plays nothing, and so does what the card may go for', async () => {
+      await sit();
+      const bolt = screen.getByLabelText('Bolt');
+      under(bolt);
+      point('pointerdown', bolt, 510, 120, 'touch');
+      point('pointerup', bolt, 510, 120, 'touch');
+      expect(bolt.dataset.held).toBe('tap');
+      const lamp = screen.getByText('3');
+      await hold(lamp, 320, 120);
+      expect(sheet()).toHaveTextContent('It goes out without oil.');
+      point('pointerup', lamp, 320, 120, 'touch');
+      const imp = screen.getByLabelText('Imp');
+      await hold(imp, 510, 120);
+      expect(sheet()).toHaveAttribute('aria-label', 'Imp');
+      point('pointerup', imp, 510, 120, 'touch');
+      expect(bolt.dataset.held).toBe('tap');
+      expect(moves()).toEqual([]);
     });
 
     it('says the same under a mouse that rests on it, in place of the slip of the browser, and is gone with it', async () => {
@@ -990,6 +1017,21 @@ describe('a match in the page', () => {
     point('pointerup', window, 400, 400);
     expect(screen.getByLabelText('Bolt').dataset.held).toBeUndefined();
     expect(moves()).toEqual([]);
+  });
+
+  // It stood on for a second over a creature's number, when the card was long back in the hand (critic-6b, Magic, 2026-12-23).
+  it('that a card asks for its target is said only while it is held', async () => {
+    await sit();
+    const said = () => document.querySelector('.t-note')?.textContent, field = screen.getByLabelText('Your field');
+    screen.getByLabelText('Your hand').getBoundingClientRect = () => new DOMRect(0, 400, 600, 100);
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 450);
+    under(field);
+    point('pointermove', window, 300, 200);
+    point('pointerup', window, 300, 200);
+    await waitFor(() => expect(said()).toBe('Choose what it goes for, or put it back'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.held).toBeUndefined());
+    expect(said()).toBeUndefined();
   });
 
   // The owner: "If I pick a card I should be able to drop it back in my hand unless I've moved it into the play area".

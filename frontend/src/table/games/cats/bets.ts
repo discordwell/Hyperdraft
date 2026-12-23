@@ -74,15 +74,8 @@ export function covered(board: CatsBoard): Rival[] | null {
   return any ? [...any.rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, null, null]) : null;
 }
 
-/** Said over the faces, in the fewest words that are true. */
-export function rivalsSay(rivals: Rival[], blanket: boolean, held: boolean, name: (key: string) => string): string {
-  const n = rivals.length, beats = rivals.filter(([, , b]) => b).length, open = rivals.filter(([, , b]) => b === null).length;
-  if (blanket) {
-    if (n === 1 && !held) return `It can only be ${name(rivals[0][0])}`;
-    if (!held) return `One of these ${n}`;
-    if (beats + open === 0) return n === 1 ? 'You beat it' : `You beat all ${n}`;
-    if (beats === n) return n === 1 ? 'It beats you' : `All ${n} beat you`;
-    return `${beats}${open ? ` to ${beats + open}` : ''} of ${n} beat you`;
-  }
-  return beats === 0 ? 'Nobody can beat this' : beats === n ? 'Everybody beats this' : `${beats} of ${n} can beat this`;
+/** By how many of those it may meet a cat is beaten: "3/10"; "3-5/10" where some of them may or may not. */
+export function beatenBy(rivals: readonly Rival[]): string {
+  const sure = rivals.filter(([, , b]) => b).length, may = rivals.filter(([, , b]) => b === null).length;
+  return `${sure}${may ? `-${sure + may}` : ''}/${rivals.length}`;
 }
