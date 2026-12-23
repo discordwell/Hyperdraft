@@ -2269,7 +2269,7 @@ export class Stage {
   /** What each open wound was said to come to before the turn began to play: that stays its number until the turn is over. */
   private readonly promised = new Map<number, number>();
   /**
-   * At a rib stands one number, behind a drop: how large the wound is once this turn has ended, for so much it bleeds in every turn after it; "shut" where it closes.
+   * At a rib stands one number, behind a drop: how large the wound is once this turn has ended, for so much it bleeds in every turn after it; a green nought where it closes.
    * What goes this turn is the arrow at her blood. What it has now, a plus for what comes on top and a minus for what goes stood here, and this turn could not be told from the next (asked for so, 2026-12-23).
    */
   private wound(t: CanvasRenderingContext2D, v: Fight, r: number, end: Tried | null, alpha: number): void {
@@ -2292,7 +2292,7 @@ export class Stage {
       if (this.o.her.rests === true) { /* on trial the rib itself reddens, less wide than its crack, which is what one sees (asked for so, 2026-12-23) */ const far = 30 * z, wide = Math.min(far, (p.wide ?? 2 * far) / 2), glow = t.createRadialGradient(0, 0, 4 * z, 0, 0, far), css = struck > 0 ? "226,40,48" : "120,220,150"; glow.addColorStop(0, `rgba(${css},.42)`); glow.addColorStop(0.55, `rgba(${css},.22)`); glow.addColorStop(1, `rgba(${css},0)`); /* and never over the pieces beside it (asked for so, 2026-12-23) */ t.save(); t.translate(p.x, p.y); t.scale(wide / far, 1); t.fillStyle = glow; t.beginPath(); t.ellipse(0, 0, far, far, 0, 0, 7); t.fill(); t.restore(); }
       else { t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]); }
     }
-    if (w.n > 0) this.drips(t, size, before, p, "shut");
+    if (w.n > 0) this.drips(t, size, before, p, /* the word was too long for the foot of a rib (asked for so, 2026-12-23) */ p.wide === undefined ? "shut" : "0");
     else if (struck > 0 || was > 0) {
       const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...v.wounds.flatMap((q, i) => (i !== r && q.n > 0 ? [this.woundAt(i)] : []))];
       const at = { ...this.put(`grown${r}`, () => clearest((p.wide !== undefined ? /* up and down her rib, for pieces stand to both sides */ [[0, 0], [0, 66]] : [[0, 0], [-44, 0], [44, 0], [-62, 40], [-62, -38], [-14, -46], [38, -44], [-92, 14], [66, -30], [0, 62]]).map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), near, 44 * z)), r: 27 * z, ...(p.wide === undefined ? {} : { wide: p.wide }) };
@@ -2304,7 +2304,7 @@ export class Stage {
   private grave = false;
   /** So much bleeds in each turn, from the next one on: a drop and a number, both in the middle of `at`. `wide`: no more room than this is free there, and the number stands alone in it, the drop small over it (asked for so, 2026-12-23). `none`: what stands there for nought. */
   private drips(t: CanvasRenderingContext2D, n: number, was: number, at: Spot & { readonly wide?: number }, none: string): void {
-    const z = this.z, text = n > 0 ? `${n}` : none, most = n > 0 ? 38 * z : 26 * z; t.font = font(most); const long = t.measureText(text).width, px = at.wide === undefined ? most : Math.min(most, (most * (at.wide - 6 * z)) / long), alone = at.wide !== undefined;
+    const z = this.z, text = n > 0 ? `${n}` : none, most = n > 0 || at.wide !== undefined ? 38 * z : 26 * z; t.font = font(most); const long = t.measureText(text).width, px = at.wide === undefined ? most : Math.min(most, (most * (at.wide - 6 * z)) / long), alone = at.wide !== undefined;
     if (n <= 0) { this.then(t, text, was, n, false, at.x, at.y, px, C.good); return; }
     const r = (alone ? 5 : 7.5) * z, left = at.x - (long - 3 * r) / 2, x = alone ? at.x : left - 2 * r, y = alone ? at.y - 0.5 * px - 1.1 * r : at.y;
     drop(t, x, y, 1.4 * r, "rgba(9,16,18,.82)"); drop(t, x, y, r, C.hurt); const color = this.grave ? C.hurt : C.chalk;
