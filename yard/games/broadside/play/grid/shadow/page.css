@@ -54,3 +54,4 @@
 .tag.fly.shed{margin-top:0}.tag.fly.shed i{font:600 20px/1 Barlow}.phone .tag.fly.shed i{font-size:14px}
 .tag.work.none{background:#33435f;color:#fff}
 .phone .tag.runs s{display:block;min-width:13px;line-height:14px;padding-bottom:2px}
+.tag.chip.empty{background:#0b1424a6}.tag.chip.empty i{color:#b9c6dc}.tag.chip.empty em{color:#b9c6dc}.tag.chip.loads{padding:0;border:0;background:none}.tag.chip.empty button{pointer-events:auto;position:relative;display:grid;justify-items:center;gap:1px;font:700 19px/1 "Barlow Condensed";padding:4px 9px 5px;border-radius:5px;border:1.5px solid #dfe9f7;background:#1a2a44f0;color:#fff;cursor:pointer}.tag.chip.empty button small{font:500 12px/1 Barlow;color:#cfe0ff}.tag.chip.empty button::after{content:"";position:absolute;inset:-5px -3px}.phone .tag.chip.empty button{font-size:14px;padding:3px 5px 4px}.phone .tag.chip.empty button small{font-size:9.5px}.phone .tag.chip.empty button::after{inset:-7px -3px}

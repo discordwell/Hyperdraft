@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on, ways } from './chart.mjs'
-import { fresh, road } from './road.mjs'
+import { fresh, road, VERSION } from './road.mjs'
 import { dull } from '../grid/shadow/captain.mjs'
 import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
 
@@ -148,6 +148,12 @@ test('at the last of her hull there is a way back that costs something: a ship b
   const y = { ...to(R, 'yard', 2), hull: 2, steel: 2 * YARD.plates.price }, twice = press(R, y, 'plates:more', 'plates:more'), t = R.see(twice).then; assert.deepEqual([t.hull, t.steel], [2 + 2 * YARD.plates.hull, 0]); assert.deepEqual(has(R, twice, 'plates:'), ['plates:less'])
   for (let seed = 1; seed < 60; seed++) { const q = to(R, 'quiet', seed), other = has(R, q, 'next:')[0]; if (!other || q.hull < q.of) continue; assert.deepEqual(has(R, press(R, q, other), 'mend'), []); return }
 })
+test('what lies in a wreck stands on the map, it costs hull to take it and nothing to leave it, and a part she has by then is steel', () => {
+  for (let seed = 1; seed < 30; seed++) for (const q of R.start(seed, 'hard').chart.rows.flat()) if (q.kind === 'wreck') assert.ok(R.isCard(q.card) || R.PARTS[q.part])
+  const s = { ...to(R, 'wreck'), hull: 5 }, [price] = WRECK.looks, on = R.stopAt(s), [found] = s.here.finds; assert.deepEqual([found.part, found.card], [on.part, on.card])
+  const keep = R.see(press(R, s, 'keep:0')).then, leave = R.see(press(R, s, 'leave:0')).then; assert.deepEqual([keep.hull, leave.hull], [5 - price, 5]); assert.deepEqual(has(R, { ...s, hull: price }, 'keep:0'), []); assert.deepEqual(has(R, { ...s, hull: price }, 'leave:0'), ['leave:0'])
+  const [part] = Object.keys(R.PARTS); assert.deepEqual([R.lies({ ...s, parts: [] }, { part }), R.lies({ ...s, parts: [part] }, { part })], [{ part }, { steel: WRECK.steel }])
+})
 test('a wreck: a look further in is paid with hull at once, and never with the last of it', () => {
   const s = { ...to(R, 'wreck'), hull: WRECK.looks[1] + 1 }, t = press(R, s, 'further'); assert.equal(t.hull, s.hull); const u = press(R, t, 'look'); assert.equal(u.hull, 1); assert.equal(u.here.shown, 2); assert.deepEqual(has(R, { ...s, hull: WRECK.looks[1] }, 'further'), [])
 })
@@ -183,6 +189,7 @@ test('a run of an older build comes back the same where everything in it is stil
   const s = to(R, 'fight'), old = (more) => R.migrate({ ...s, ...more }); assert.equal(R.migrate(s), s)
   for (const gone of [{ v: 0 }, { deck: ['nobody'] }, { parts: ['nothing'] }, { chart: { ...s.chart, end: 'gone' } }, { fight: {} }, { chart: undefined }]) assert.equal(old(gone), null, JSON.stringify(gone))
   assert.equal(R.migrate({}), null); assert.equal(R.migrate(null), null)
+  const bare = { ...s, v: 6, chart: { ...s.chart, rows: s.chart.rows.map((row) => row.map(({ part, card, ...q }) => q)) } }, on = (q) => q.chart.rows.flat().filter((q) => q.kind === 'wreck'), now = R.migrate(bare); assert.equal(now.v, VERSION); assert.ok(on(now).every((q) => q.part || q.card)); assert.deepEqual(R.migrate(bare), now) // until 6 nobody knew what lay in a wreck
 })
 test('of a refitted card the page knows what is new and what is gone', () => {
   const only = (was, is, how) => fresh(was, is).filter(([, h]) => h === how).map(([w]) => w).join(' ')

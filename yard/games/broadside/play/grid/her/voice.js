@@ -12,27 +12,27 @@ const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.
 const LOUD = 0.9 // the master level
 /** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
 const LEVEL = {
-  bed: -2.9, loads: -2.6, groan: -4.7,
-  laid: 2.2, taken: 1.9, dead: 1.7, turn: -3.7, pressed: 3.1, lifted: 2.3, drawn: -1.8, spent: -3.7,
-  'far goes': -2.3, 'far turns': 1.3, 'far shot': 0.4, 'far gun': -3.7, 'far hit': 0.2, 'far stopped': 4, 'far held': 5.7, 'far in': 2, 'far lost': 2.7, 'far breaks': 2.1,
-  'lies gun': -1.6, 'lies torpedo': -4, 'lies ship': -4, lid: -4.7, 'leaves flight': -0.2, 'leaves ship': -2, 'leaves torpedo': -4.8, home: -1.2, mends: -6.2,
-  aims: -5.2, 'gun 1': -2.5, 'gun 2': -5.3, 'gun 3': -7.5,
-  'knock shots': 0.8, 'knock gun': 6.3, 'knock torpedo': -1.3, 'knock ice': -6.8, held: -1.6, 'out shots': -8.6, 'out gun': -7.7, 'out torpedo': -4.9, 'out ice': -6.8, 'out ram': -7,
-  ice: -4.2, crush: -4.1, board: -0.2, ram: -7, won: 0.3, lost: -0.1,
+  bed: -2.9, loads: 1.4, groan: -4.8,
+  laid: 2.5, taken: 2.5, dead: 2.5, turn: -5.7, pressed: 1.2, lifted: 1.4, drawn: -3.1, spent: -2.8,
+  'far goes': -3.3, 'far turns': 1.5, 'far shot': 2.2, 'far gun': -2.6, 'far hit': 0.9, 'far stopped': 3.6, 'far held': 4.5, 'far in': 2.4, 'far lost': 1.6, 'far breaks': 4.1,
+  'lies gun': -3, 'lies torpedo': 1.2, 'lies ship': 2.4, lid: -3.8, 'leaves flight': -0.4, 'leaves ship': -2.4, 'leaves torpedo': -6, home: -0.2, mends: -5.9,
+  aims: -2.9, 'gun 1': -2.6, 'gun 2': -5.9, 'gun 3': -8.2,
+  'knock shots': 0.8, 'knock gun': 3.5, 'knock torpedo': -0.9, 'knock ice': -7.3, held: -0.7, 'out shots': -6.2, 'out gun': -8, 'out torpedo': -6.8, 'out ice': -7.3, 'out ram': -6.7,
+  'strip hers': -1.9, 'strip his': 2.2, ice: -2.6, crush: -3.7, board: 0.1, ram: -6.7, won: -1.1, lost: 0.4,
 }
 /** what else decides which row it is */
-const ROW = { lies: (what) => (what === 'gun' ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), knock: (p, by = 'gun') => by, out: (p, n, first, step, by = 'gun') => by }
+const ROW = { lies: (what) => (what === 'gun' ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by, out: (p, n, first, step, by = 'gun') => by }
 const times = (dB) => 10 ** (dB / 20)
 let level = 1 // of what is being said
 /** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
 export function build(ctx, { at = null, work = slowly } = {}) {
-  A = ctx; told = at; made = {}; last = {}; act = 0; far = {}; broke = lately = -9
+  A = ctx; told = at; made = {}; last = {}; act = 0; far = {}; tore = {}; broke = lately = -9
   // One limiter for everything, and behind it a wall: whatever still comes over 0.8 is bent, and nothing leaves above 0.95
   const press = A.createDynamicsCompressor(), wall = A.createWaveShaper(), N = 2049; press.threshold.value = -5; press.knee.value = 3; press.ratio.value = 20; press.attack.value = 0.002; press.release.value = 0.16
   wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.8 ? a : 0.8 + 0.15 * Math.tanh((a - 0.8) / 0.15)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
   acts = [0, 1].map(() => { const out = gain(1, master), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); return { out, into: gain(1, out), steel, room, live: new Set() } })
   bed = gain(1, master); page = { into: gain(1, master), live: new Set(), get steel() { return acts[act].steel } }; if (told !== null) { on = true; master.gain.value = LOUD }
-  const t = tail(), jobs = BANK.map(({ name, make }) => () => { const x = make(), b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) })
+  const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (!done) return void jobs.unshift(step); const b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) }; return step })
   jobs.splice(20, 0, ...t.jobs, () => { const b = A.createBuffer(2, Math.round(TAIL * A.sampleRate), A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), x = t.out[c], k = RATE / A.sampleRate; for (let i = 0; i < d.length; i++) { const u = i * k, j = Math.floor(u); d[i] = ((x[j] ?? 0) * (1 - u + j) + (x[j + 1] ?? 0) * (u - j)) * Math.sqrt(k) } } for (const a of acts) a.room.buffer = b })
   work(jobs); return master
 }
@@ -121,6 +121,12 @@ export const voice = {
   knock(p, by = 'gun') { blow(p, by, false) },
   /** A bay goes up, or what lies in it takes the blow. by: null when the blow has been heard already; lost: what lay there is gone, and comes out in pieces */
   held(p, by = 'gun', lost = false) { if (by) blow(p, by, false); play('inside', { at: 0.05, k: lost ? 0.46 : 0.22, p, rate: 1.1, wet: 0.5 }); if (lost) { play('torn', { at: 0.10, k: 0.26, p, wet: 0.5 }); play('loose', { at: 0.4, k: 0.14, p, low: 1800 }) } },
+  /** The armor has stopped it, and that has cost a plate of the bow: it tears off right after the blow, and nothing sounds on behind it. left: how many are left; the fewer, the thinner the bow sounds, and behind the last one it is open: one hears into her. his: it is his, and over there. A turn takes one plate of a bow, so whoever says it twice is heard once */
+  strip(left, his = false, p = his ? 0.3 : 0) {
+    const t = A && now() + shift, who = his ? 'his' : 'hers', thin = 4 - clamp(left, 0, 4); if (!A || t - (tore[who] ?? -9) < 1) return; tore[who] = t
+    if (his) return void play('strip', { at: 0.16, k: 0.12, rate: 1 + 0.06 * thin, p, wet: 0, low: 1900, high: 130 + 40 * thin })
+    play('strip', { at: 0.16, k: 0.6, rate: 0.90 + 0.06 * thin, p, wet: 0.06, high: 40 + 35 * thin }); if (!left) play('inside', { at: 0.80, k: 0.16, rate: 0.7, p, wet: 1.6, high: 90 })
+  },
   /** It goes through, and goes on inside: n parts of her burst, one every `step` seconds, each deeper in. under: she has less than a quarter left, and one hears it */
   out(p, n = 1, first = 0.1, step = 0.21, by = 'gun', under = false) {
     blow(p, by, true); later(n, (i) => play('inside', { at: first + step * i + 0.05 * r(), k: 0.50 - 0.04 * i, rate: 1.04 - 0.07 * i, p: p * (1 - 0.3 * i), wet: 0.6 + 0.08 * i, low: Math.max(420, 1300 - 220 * i) }))
@@ -128,7 +134,7 @@ export const voice = {
   },
   /** A bow goes into a side, or into a bow. mine: hers is the one that goes in; p: where it meets her */
   ram(mine, p) {
-    play('slam', { k: 0.75, p: p * 0.4, wet: 0.7 }); play('crushed', { at: 0.02, k: 1, high: 80, rate: mine ? 0.86 : 0.76, p, wet: 0.6 }); play('torn', { at: 0.10, k: 0.75, rate: 0.9, p, wet: 0.6 }); play('torn', { at: 0.46, k: 0.22, rate: 0.66, p: -p, wet: 0.7 })
+    play('slam', { k: 0.75, p: p * 0.4, wet: 0.7 }); play('crushed', { at: 0.02, k: 1.05, high: 110, rate: mine ? 0.86 : 0.76, p, wet: 0.6 }); play('torn', { at: 0.10, k: 0.75, rate: 0.95, p, wet: 0.6 }); play('torn', { at: 0.46, k: 0.22, rate: 0.66, p: -p, wet: 0.7 })
     play('slam', { at: 0.42, k: 0.34, rate: 1.2, p, wet: 0.7 }); play('groan', { at: 0.5, k: 0.36, rate: 0.74, wet: 0.9 }); play('loose', { at: 0.8, k: 0.14, p, wet: 0.6 })
   },
   /** She goes over it. k: how large it is, 0 to 1 */
@@ -141,7 +147,7 @@ export const voice = {
   board(p) { play('shut', { k: 0.34, p, rate: 0.9, wet: 0.5 }); play('bolt', { at: 0.12, k: 0.18, p }); play('torn', { at: 0.26, k: 0.26, rate: 1.1, p, wet: 0.4 }); play('inside', { at: 0.86, k: 0.30, p, wet: 0.5 }) },
   /** His end. First it is only light: his bays go out one after another, one every `step` seconds, and one hears that as far as one hears anything of him. In so many seconds he breaks; then what is left of him is there: it leans on all of her at once, and pieces of him are on her plates for a while */
   won(p = 0, step = 0.1, breaks = 1.35) {
-    later(Math.floor(breaks / step) - 2, (i) => { if (r() < 0.75) play('inside', { at: step * i + 0.04 * r(), k: 0.022 + 0.004 * i, rate: 1.15 - 0.03 * i, low: 1100, high: 150, p: p + 0.3 * (r() - 0.5), wet: 0 }) }); const was = shift; shift += breaks - 0.30; play('shove', { at: 0.30, k: 0.5, rate: 0.9, wet: 0.6, high: 45 }); play('slam', { at: 0.42, k: 1.2, rate: 0.82, wet: 0.8 }); play('crushed', { at: 0.44, k: 1, rate: 0.9, wet: 0.7, high: 120 }); play('torn', { at: 0.5, k: 0.5, rate: 0.75, wet: 0.7 }); play('groan', { at: 0.8, k: 0.15, rate: 0.9, wet: 0.7 }); later(26, (i) => { const u = i / 26; play(r() < 0.2 ? 'stopped' : 'rap', { at: 0.62 + 1.5 * u ** 1.4 + 0.1 * r(), k: 0.24 * (1 - u) ** 1.2 * (0.3 + r()) + 0.02, p: r() * 2 - 1, wet: 0.4 }) }); shift = was
+    later(Math.floor(breaks / step) - 2, (i) => { if (r() < 0.75) play('inside', { at: step * i + 0.04 * r(), k: 0.022 + 0.004 * i, rate: 1.15 - 0.03 * i, low: 1100, high: 150, p: p + 0.3 * (r() - 0.5), wet: 0 }) }); const was = shift; shift += breaks - 0.30; play('shove', { at: 0.30, k: 0.5, rate: 0.9, wet: 0.6, high: 45 }); play('slam', { at: 0.42, k: 1.2, rate: 0.82, wet: 0.8 }); play('crushed', { at: 0.44, k: 1.25, rate: 0.95, wet: 0.7, high: 160 }); play('torn', { at: 0.5, k: 0.5, rate: 0.75, wet: 0.7 }); play('groan', { at: 0.8, k: 0.15, rate: 0.9, wet: 0.7 }); later(26, (i) => { const u = i / 26; play(r() < 0.2 ? 'stopped' : 'rap', { at: 0.62 + 1.5 * u ** 1.4 + 0.1 * r(), k: 0.24 * (1 - u) ** 1.2 * (0.3 + r()) + 0.02, p: r() * 2 - 1, wet: 0.4 }) }); shift = was
   },
   /** Hers: it runs through her from where she was struck, faster and faster, she gives, and the engines go out. After that there is nothing */
   lost(p, step = 0.1, breaks = 1.35) { const n = Math.floor(breaks / step) - 2, at = breaks; later(n, (i) => play('inside', { at: step * i + 0.05 * r(), k: (0.06 + 0.018 * i) * (0.6 + 0.8 * r()), rate: 1.05 - 0.035 * i, p: p + (-2 * p * i) / n, wet: 0.6 })); play('slam', { at, k: 1.25, rate: 0.85, wet: 1 }); play('torn', { at: at + 0.05, k: 0.6, rate: 0.8, wet: 0.6 }); play('crushed', { at: at + 0.03, k: 0.9, rate: 0.85, wet: 0.7, high: 90 }); play('shove', { at: at + 0.1, k: 0.3, rate: 0.9, wet: 0.5, high: 45 }); play('moan', { at: at + 0.4, k: 0.12, rate: 0.95, wet: 0.7 }); play('loose', { at: at + 0.5, k: 0.2, wet: 0.6, rate: 1 }) },
@@ -164,7 +170,8 @@ export const voice = {
   cut() { if (!on) return; const t = now(), a = acts[act], b = acts[act = 1 - act]; a.out.gain.setTargetAtTime(0, t, 0.015); for (const s of a.live) s.stop(t + 0.1); a.live.clear(); b.out.gain.cancelScheduledValues(t); b.out.gain.setValueAtTime(1, t); if (layers.loads && !loads) { layers.loads.g.gain.cancelScheduledValues(t); layers.loads.g.gain.setTargetAtTime(0, t, 0.05) } },
 }
 for (const [name, say] of Object.entries(voice)) voice[name] = (...what) => { const was = level, row = ROW[name] ? `${name} ${ROW[name](...what)}` : name; level = times(LEVEL[row] ?? 0); say(...what); level = was }
-let far = {}, broke = -9, lately = -9, crowd = 0, said = 0 // when the last of these was heard: many at once are one. said: when the page last answered a press
+Object.defineProperty(voice, 'later', { get: () => shift }) // in how many seconds what is said now is heard: for whoever writes it down
+let far = {}, tore = {}, broke = -9, lately = -9, crowd = 0, said = 0 // when the last of these was heard: many at once are one. said: when the page last answered a press
 /** What is seen somewhere else, by kind: what of it is played, dry. A swarm that sets off asks for each of its ships: one hears a few of them */
 const FAR = {
   goes: [['pushed', { k: 0.05, rate: 1.7, low: 900, high: 220 }]], turns: [['bolt', { k: 0.03, rate: 1.3, high: 400 }]], shot: [['grain', { k: 0.08 }]], gun: [['rap', { k: 0.10, rate: 0.55, low: 1200, high: 160 }]], hit: [['rap', { k: 0.08, rate: 1.35, high: 400 }]],
@@ -174,7 +181,7 @@ const FAR = {
 /** something lands on her. through: it is not stopped */
 function blow(p, by, through) {
   if (by === 'shots') later(5, (i) => play('rap', { at: 0.055 * i + 0.03 * r(), k: (through ? 0.34 : 0.28) * (1 - 0.1 * i), rate: through ? 0.8 : 1, p, wet: 0.25 }))
-  else if (by === 'torpedo') { if (through) { play('torpedo', { k: 0.92, p, wet: 0.65 }); play('crushed', { at: 0.02, k: 0.9, rate: 0.95, p, high: 200, wet: 0.7 }) } else { play('stopped', { k: 0.62, rate: 0.62, p, wet: 0.4 }); play('torpedo', { at: 0.03, k: 0.36, p, low: 500, wet: 0.4 }) } }
+  else if (by === 'torpedo') { if (through) { play('torpedo', { k: 0.92, p, wet: 0.65 }); play('crushed', { at: 0.02, k: 0.7, rate: 0.95, p, high: 200, wet: 0.7 }) } else { play('stopped', { k: 0.62, rate: 0.62, p, wet: 0.4 }); play('torpedo', { at: 0.03, k: 0.36, p, low: 500, wet: 0.4 }) } }
   else if (by === 'ice') { play('ice', { k: 0.42, rate: 0.7, p, wet: 0.5 }); play('torn', { at: 0.05, k: 0.26, rate: 0.62, p, low: 1300, wet: 0.6 }) }
   else if (by === 'gun') { play('stopped', { k: through ? 0.40 : 0.50, rate: through ? 0.7 : 0.84, p, wet: through ? 0.4 : 0.2 }); if (through) play('inside', { k: 0.62, rate: 0.95, p, wet: 0.6 }) }
 }
