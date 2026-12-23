@@ -214,6 +214,7 @@ export class Stage {
   /** In the lesson, and in the fight after it, one board makes room for the next as one movement (asked for so by the lead, 2026-12-23): the ships fly in and off over the top, and her hands go in and grow out. */
   private readonly arrives: boolean;
   private cameAt: number | null = null;
+  private get young(): boolean { return this.arrives && this.now - (this.cameAt ??= this.now) < 1.4; }
   private cleared: Promise<unknown> | null = null;
   putAway(): Promise<unknown> { return (this.cleared ??= this.o.calm || this.cameAt === null ? Promise.resolve() : this.host.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 480, fill: "forwards" }).finished); }
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? { x: p.x, y: this.rib(2).y + 80 * this.k } : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
@@ -792,7 +793,7 @@ export class Stage {
     this.playOn();
     this.moor(this.view);
     // It hits a little inside the edge of the hull: that gives.
-    const v = this.view, young = this.now - (this.cameAt ??= this.now) < 1.4 && this.arrives, { hit, off } = this.flights.go(this.now, dt, (id) => this.p(id), (id, to) => 0.62 * this.radius(to) + 0.4 * this.radius(id), Math.min(120 * this.z, 0.13 * this.h), this.o.calm);
+    const v = this.view, { young } = this, { hit, off } = this.flights.go(this.now, dt, (id) => this.p(id), (id, to) => 0.62 * this.radius(to) + 0.4 * this.radius(id), Math.min(120 * this.z, 0.13 * this.h), this.o.calm);
     hit.forEach((h) => { this.lands(h); });
     for (const { id, way } of off) { const q = this.pos.get(id); if (q !== undefined) { q.vx = -way.x * 520 * this.z; q.vy = -way.y * 520 * this.z; } }
     const at = (this.home = this.layout(v));
@@ -1794,7 +1795,8 @@ export class Stage {
   }
   private teach(t: CanvasRenderingContext2D, v: Fight): void {
     const s = this.shown as Shown;
-    if (this.busy || s.see.over !== null) { this.o.note(null); return; }
+    // No word stands on a board whose ships are still coming, or going.
+    if (this.busy || this.young || this.cleared !== null || s.see.over !== null) { this.o.note(null); return; }
     if (this.refusal !== null) { this.speak(v, this.refusal); return; }
     // The line about what is new. It goes for good when it is pressed away, or when what it is about has passed.
     const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))));
