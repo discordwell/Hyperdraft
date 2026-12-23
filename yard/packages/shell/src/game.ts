@@ -336,8 +336,8 @@ export type Slice<G extends GameShape> = {
   /**
    * The turn that may be taken back whole once it has ended (a lesson's: `Input` "turnBack"), by a name of the game's own,
    * or null. Asked before every step: the steps taken under one name are held from the first of them, over a reload too,
-   * and let go by the first step under another. UNDO goes no further back for it. A turn taken back was never played, for
-   * the run, its save and its record.
+   * and let go by the first step under another. It is named from its start on, where there is nothing to undo. UNDO goes no
+   * further back for it. A turn taken back was never played, for the run, its save and its record.
    */
   holds?(model: ModelOf<G>): string | null;
   /** The part of the local state a reload keeps, written into the save. */
