@@ -250,6 +250,12 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller-room { position: absolute; inset: 0; }
 .caller-room img { display: block; width: 100%; height: 100%; filter: brightness(0.42); }
 .caller { position: absolute; inset: 36px 0 0; display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
+.caller-room[data-there] img { filter: brightness(0.85); }
+.caller-room[data-there]::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, var(--ink) 85%); }
+.caller[data-there] { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 14px; padding: 24px 48px 36px; }
+.caller[data-there] .caller-who, .caller[data-there] .caller-ways { flex: 0 0 auto; }
+.caller[data-there] .caller-ways { flex-direction: row; }
+.caller[data-there] .caller-way { flex: 1 1 0; }
 .caller-who { flex: 0 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .caller-face { display: block; width: 260px; height: 260px; border: var(--stroke) solid var(--paper); background: var(--paper); overflow: hidden; }
 .caller-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
@@ -298,6 +304,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .caller-who p { font-size: var(--fs-md); }
 [data-form="phone"] .caller-ways { gap: 8px; flex: 1 1 auto; }
 [data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
+[data-form="phone"] .caller[data-there] { padding: 8px 12px 10px; gap: 6px; align-items: stretch; }
+[data-form="phone"] .caller[data-there] .caller-who, [data-form="phone"] .caller[data-there] .caller-ways { flex: 0 0 auto; }
 
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }

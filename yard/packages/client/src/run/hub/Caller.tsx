@@ -11,17 +11,21 @@ import { Face } from "./parts.tsx";
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** The places whose painting has him in it already: no portrait of him stands before it, and nothing hides him. */
+const PAINTED_THERE: ReadonlySet<string> = new Set(["bg/case/sorkin_writes_everything_down", "bg/case/a_clean_pair_of_hands"]);
+
 export function Caller(props: { readonly caller: NonNullable<BoardView["caller"]>; readonly act: number }) {
   const { name, by, at, says, ways } = props.caller;
+  const there = at !== undefined && PAINTED_THERE.has(at) ? "" : undefined;
   return (
     <div className="hub" data-region="caller">
-      <div className="caller-room" aria-hidden="true">
+      <div className="caller-room" data-there={there} aria-hidden="true">
         <Art assetKey={at ?? noirCity.office.picture} act={props.act} fit="cover" />
       </div>
       <RunBar style={{ position: "absolute", left: 0, right: 0, top: 0, height: 36, zIndex: 5 }} />
-      <div className="caller">
+      <div className="caller" data-there={there}>
         <div className="caller-who">
-          <Face art={by} act={props.act} className="caller-face" />
+          {there === undefined && <Face art={by} act={props.act} className="caller-face" />}
           <h1>{name}</h1>
           {says !== undefined && <p data-words="story">{says}</p>}
         </div>
