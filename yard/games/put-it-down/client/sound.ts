@@ -209,6 +209,8 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
       const up = Math.min(12, 2.5 * ev.chain), gain = Math.min(2, -7 + ev.far);
       const run = Array.from({ length: Math.max(0, ev.far - 1) }, (_, i): SoundAsk => ({ sound: "run", after: Math.round(wind + (at - wind) * passes(i + 1, ev.far)), rate: semis(up + degree(ev.far - 1 - i)), gain: -6 + i * 0.6 }));
       const slips: SoundAsk = { sound: "slips", rate: semis(up / 2) };
+      // Pushed along, and nothing in his way: he skids to a stand.
+      if (Object.keys(ev.lost).length === 0 && ev.off === undefined) return [slips, ...run, { ...slips, after: at, rate: 0.7 }];
       if (ev.off === undefined) return [slips, ...run, { sound: "hit", after: at, rate: semis(4 - 0.8 * ev.far + up * 0.7), gain }, ...(ev.far >= 5 ? [{ sound: "hit.far", after: at, rate: semis(up * 0.4), gain: ev.far - 9 }] : [])];
       const thing = shown.fight.who.every((w) => w.uid !== ev.uid);
       const onSomebody = Object.keys(ev.lost).some((uid) => uid !== ev.uid);
@@ -240,7 +242,7 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
       }
       break;
     case "go": return ev.last === true ? [{ sound: "goes.last", after: 260 }, ...steps(9, 900, 115, 0, 1.6)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
-    case "tell": return ev.music === true ? [0, 2, 4].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(degree(n) - 5), gain: -3 })) : [{ sound: "word", after: at - 40 }];
+    case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : [{ sound: "word", after: at - 40 }];
     // Only a crate put on says how it came to this (beam.ts `put`); a card that changes nothing one can see is heard by its note.
     case "stay": return shown.nth === undefined ? [] : [{ sound: "crate.on", after: at }];
   }

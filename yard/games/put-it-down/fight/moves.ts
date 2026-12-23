@@ -107,7 +107,9 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
   const one = actor === null ? undefined : (now.who.find((x) => x.uid === actor) ?? old(actor));
   const before = actor === null ? undefined : old(actor);
   /** How hard it hits, 0 to 1. */
-  const force = ev?.t === "slide" ? 0.25 + 0.75 * Math.min(1, ev.far / 8) : 0.5;
+  const force = ev?.t === "slide" ? (0.25 + 0.75 * Math.min(1, ev.far / 8)) * (ev.off === undefined && Object.keys(ev.lost).length === 0 ? 0.35 : 1) : 0.5;
+  /** Whoever pushed him: a slide that begins a step comes from a hand of ours. */
+  const pushes: End | null = ev?.t === "slide" && (m.nth ?? 0) === 0 ? (ev.dir > 0 ? 0 : 1) : null;
   /** Whom he falls on: the first of them takes it. */
   const under = ev?.t === "slide" && ev.off !== undefined ? was.who.filter((x) => x.uid !== ev.uid && x.place < 0 && x.side === ev.off) : [];
   if (ev !== null && "lost" in ev) for (const uid of Object.keys(ev.lost)) count.set(uid, land);
@@ -159,7 +161,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
     return flex[e] === true ? Math.max(k, 0.8 * arc(part(t, 0, 260))) : k;
   };
   // Whoever let it touch the floor sits down behind it.
-  const back = (e: End, t: number): number => (down.includes(e) ? 16 * soft(part(t, at, at + 180)) + 5 * ring(t, at, 300) : ev?.t === "tip" && ev.to[e] > ev.from[e] ? 7 * arc(part(t, 0, at)) : flex[e] === true ? 6 * arc(part(t, 0, 300)) : 0);
+  const back = (e: End, t: number): number => (down.includes(e) ? 16 * soft(part(t, at, at + 180)) + 5 * ring(t, at, 300) : ev?.t === "tip" && ev.to[e] > ev.from[e] ? 7 * arc(part(t, 0, at)) : flex[e] === true ? 6 * arc(part(t, 0, 300)) : pushes === e ? 11 * arc(part(t, 0, wind)) - 15 * arc(part(t, wind, wind + 240)) : 0);
 
   const slides = (b: Body, t: number, H: Two): Pose => {
     if (ev?.t !== "slide" || before === undefined) return stand(onLid(l, H, b.place));
