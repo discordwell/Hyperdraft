@@ -1,7 +1,7 @@
 // reach.js: where a hand goes next for an order, told to whoever plays this page from outside with a real mouse (../../../client/window.ts `handAt`; the shell calls it `HandHook`).
 // It says places and gives no order, and it says them by the page's own word: a button where it can be hit, a card where it lies now, and of the board only a point of which `under` says that this order is there. What it cannot find by that a player cannot find either.
 
-const wait = (ms) => new Promise((go) => setTimeout(go, ms)), PATIENCE = 20000
+const wait = (ms) => new Promise((go) => setTimeout(go, ms)), PATIENCE = 20000 /* milliseconds */, COMES = 15 /* looks, a tenth of a second between them */
 
 /** A point of it that a press meets, its middle first, or null. */
 function met(e) {
@@ -30,16 +30,19 @@ export function reach(t) {
     // while something else is in the hand, a press on her ship may send that there: then it is put down first
     const q = t.ship(id); return q ? up(point([sc.px(sc.flat(q.cell))], (x, y) => t.takes(x, y) === id && !(t.held && t.under(x, y)?.key))) ?? (t.held ? press(empty()) : null) : null
   }
-  /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. */
-  async function page(key) {
-    const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`; for (let i = 0; i < 40 && root.querySelector(at(key)) && !button(at(key)); i++) await wait(50) // it is still coming up
-    return press(button(at(key), at(/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:')))
+  /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. late: what is there and not yet seen is no longer waited for. */
+  function page(key, late) {
+    const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`, own = button(at(key)); if (!own && !late && root.querySelector(at(key))) return null
+    return press(own ?? button(at(/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:')))
+  }
+  function next(key, late) {
+    if (t.asks) return press(button('.tb-panel [data-do=on]', '.tb-panel [data-do=close]'))
+    if (t.road?.on && t.road.state.place !== 'fight') return page(key, late)
+    if (t.guided) return press(button('.tb-guide .skip')) // the lessons lie before the first fight, and are no part of the run; the table is guided until the next fight begins on it
+    return key === 'his' ? press(empty()) /* he gives them himself */ : board(key)
   }
   return async (key) => {
     for (const from = performance.now(); t.moves; await wait(50)) if (performance.now() - from > PATIENCE) return null
-    if (t.asks) return press(button('.tb-panel [data-do=on]', '.tb-panel [data-do=close]'))
-    if (t.road?.on && t.road.state.place !== 'fight') return page(key)
-    if (t.guided) return press(button('.tb-guide .skip')) // the lessons lie before the first fight, and are no part of the run; the table is guided until the next fight begins on it
-    return key === 'his' ? press(empty()) /* he gives them himself */ : board(key)
+    for (let i = 0; ; i++) { const does = next(key, i === COMES); if (does || i === COMES) return does; await wait(100) } // a page or a card may still be coming up
   }
 }
