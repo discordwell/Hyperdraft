@@ -18,6 +18,8 @@ import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
 import { takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
+import { walksOn } from "./turns.ts";
+import { onSounds } from "./walk.tsx";
 import { dugOnSounds, nextDealtSounds, wonSounds } from "./won.tsx";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
@@ -71,7 +73,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: eventSound,
     beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
-    page: (from, to, _, model) => (from === "fight" && to === "reward" && model !== null ? wonSounds(model) : asked(pageSound(from, to))),
+    page: (from, to, _, model) => (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to))),
     model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
     touch: (what, on) => asked(touchSound(what, on)),
     at: (o) => at(o.inner),
