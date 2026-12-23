@@ -21,6 +21,7 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { foeOf } from "../../mechanics/fall/data.ts";
 import { has, theHunter } from "../../mechanics/fall/floor.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -33,7 +34,7 @@ import { live } from "../board/live.ts";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import { fallOf } from "../../mechanics/state.ts";
-import type { FallEv, Keyword, Told, ToldOf } from "../../mechanics/types.ts";
+import type { FallEv, Keyword, OwnWord, Told, ToldOf } from "../../mechanics/types.ts";
 import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { After, FallPayload, Outcome, PgState, Shape } from "../shape.tsx";
@@ -129,6 +130,10 @@ function draftsAt(s: PgState, seed: number): FallPayload[] {
   return [s.draft!, ...Array.from({ length: 4 }, () => looseOrders(r, s).draft!)].filter((d) => problemIn(quiet(s.inner), d) === null);
 }
 
+/** The rules by which a hunter takes less of a hit than is thrown at it. */
+const TAKES_LESS: ReadonlySet<string | undefined> = new Set<OwnWord>(["cap", "jets", "wards", "curls"]);
+const ownWordOf = (es: ReturnType<typeof quiet>): string | undefined => es.enc.enemies.map((e) => foeOf(es.game, e.enemy)?.own?.word).find((w) => w !== undefined);
+
 describe("the numbers on the board before END TURN", () => {
   it("are what the engine's turn does, over the sim's positions, every keyword and keepsake met", () => {
     let held = 0;
@@ -184,7 +189,12 @@ describe("the numbers on the board before END TURN", () => {
           const by = o!.strikers[Number(id)];
           // One that a card has strike as others set out (a practised Moray) was told no strike of its own: its number stands alone, with no working beside it.
           if (by === undefined) expect(f.strike === null || orderOf(d, Number(id)).kind !== "s", `${at}: follower ${id}`).toBe(true);
-          else if (f.strike !== null && f.dies !== "end" && truth.after.foes[theHunter(es) as number]?.dies === null) expect(by.parts.reduce((n, x) => n + x.n, 0), `${at}: follower ${id}`).toBe(f.strike.n);
+          else if (f.strike !== null && f.dies !== "end" && truth.after.foes[theHunter(es) as number]?.dies === null) {
+            const thrown = by.parts.reduce((n, x) => n + x.n, 0);
+            // A hunter whose rule takes less of a hit than is thrown at it (the Oarfish): the page crosses out what was thrown.
+            if (f.strike.at === "h" && TAKES_LESS.has(ownWordOf(es))) expect(thrown, `${at}: follower ${id}`).toBeGreaterThanOrEqual(f.strike.n);
+            else expect(thrown, `${at}: follower ${id}`).toBe(f.strike.n);
+          }
         }
         // Each strike's lane: it comes where the foe that shows it strikes in the turn, and lands what the turn lands.
         for (const x of o!.strikes) {
