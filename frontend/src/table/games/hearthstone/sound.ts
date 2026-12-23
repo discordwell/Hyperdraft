@@ -456,6 +456,7 @@ export function cuesOf(d: Doing): Cue[] {
     if (board[by].face_down.includes(d.born)) put('trap', (by === 'you' ? BORN : THEIRS_BORN) * slow - 120);
     else put('stone', (by === 'you' ? BORN : THEIRS_BORN) * slow, 0, -0.2);
   }
+  for (const [id, lies] of d.ashes) { put('burnCold', lies - THEIRS_BORN * slow, 0, side(d, id)); put('stone', lies, 0, -0.2); }
   if (d.set) {
     const c = cardIn(d, d.set), weight = ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35;
     put(SETS.find(([least]) => weight >= least)![1], setsIn(by) * slow, 0, side(d, d.set));
@@ -595,7 +596,7 @@ export default {
   hears(m) {
     if (m.is === 'move') return begins(m);
     const { step, beat } = m, nth = beat ? step.beats.indexOf(beat) : step.beats.length, slow = still() ? 0 : slowness(m.theirs);
-    const what = beat ? { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: step.by } : step;
+    const what = beat ? { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: step.by, board: step.board } : step;
     return cuesOf(doingOf(m.before, m.after, what, beat, !beat && nth > 0, step.beats[nth - 1]?.kind === 'stone', slow));
   },
 } satisfies Palette<Hearthstone>;

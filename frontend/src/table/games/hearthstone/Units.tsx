@@ -60,7 +60,7 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
         </span>
       )}
       <Gem kind="attack" of={`${id}.attack`} className="hs-attack" label="Attack" printed={card.printed_attack} floats={false} falls={fate === 'dies'} />
-      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} falls={fate === 'dies'} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
+      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} floats={false} falls={fate === 'dies'} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
     </Thing>
   );
 }
