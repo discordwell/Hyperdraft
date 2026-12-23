@@ -101,12 +101,12 @@ export function NewRun() {
             ))}
           </div>
         )}
-        <button type="button" data-control="regular" className={lit("regular").className} style={{ ...option, ...lit("regular").style }} onClick={() => store.newRun("regular")}>
+        <button type="button" data-control="regular" className={lit("regular").className} style={{ ...option, ...lit("regular").style }} onClick={() => store.startRun("regular")}>
           REGULAR
           <Tally n={snap.past.streaks.regular.now} />
         </button>
         <div className="row" style={{ gap: 10, alignItems: "stretch", flexWrap: "nowrap" }}>
-          <button type="button" {...hard} data-control="hard" className={lit("hard").className} style={{ ...option, flex: 1, ...lit("hard").style }} onClick={() => store.newRun("hard")}>
+          <button type="button" {...hard} data-control="hard" className={lit("hard").className} style={{ ...option, flex: 1, ...lit("hard").style }} onClick={() => store.startRun("hard")}>
             HARD
             <Tally n={snap.past.streaks.hard.now} />
           </button>

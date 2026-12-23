@@ -198,7 +198,8 @@ export function browserNewest(w: Pick<NewestWorld, "ns" | "tab" | "there" | "isO
     ...w,
     bring: async () => {
       const page = await (await get(location.href, { cache: "no-cache" })).text();
-      const scripts = [...page.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="([^"]+\.js)"/g)].map((m) => new URL(m[1]!, document.baseURI));
+      // A page may name in its head what its first script asks for later (Harrow's client: the game, and its first scene).
+      const scripts = [...page.matchAll(/<(?:script|link|meta)\b[^>]*?\s(?:src|href|content)="([^"]+\.js)"/g)].map((m) => new URL(m[1]!, document.baseURI));
       await Promise.all(scripts.map(async (s) => (await get(s)).arrayBuffer()));
     },
     reload: () => location.reload(),

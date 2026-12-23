@@ -1,5 +1,5 @@
 // The build's commit, where a person reads it: the run log's header (BRIEF 5.13), the page's title and a variant's mark.
-// The build writes it beside the page as `build.json` (vite.config.ts `buildFile`) and the page reads it as it starts,
+// The build writes it beside the page as `build.json` (node/build-file.ts) and the page reads it as it starts,
 // so it is never in the bundle: the bundle's hashes, and so the build's id (loops/facts.ts `buildId`), are of the source
 // alone, and two builds of one source have one id whatever the commit.
 //
