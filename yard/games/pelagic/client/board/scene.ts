@@ -13,13 +13,10 @@ import { OUT_OF, readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG, readKept } from "../shape.tsx";
 import { GIVEN } from "../works.ts";
-import { FIGHTS } from "../../content/keys.ts";
 import type { Goes } from "../../skin/goes.ts";
-import { beatenAt } from "../beaten-at.ts";
-import { HERS, OWN_END, TOUCHES, goesOf, hard, huntOf, partsOf } from "../ends.ts";
+import { HERS, OWN_END, TOUCHES, goesOf, hard, partsOf } from "../ends.ts";
 import { weightOf } from "../foes.ts";
 import { SINKS, comingOf } from "../looms.ts";
-import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import { sameHunt } from "./board.ts";
 import type { BossNow } from "./boss.ts";
@@ -35,7 +32,7 @@ import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, sli
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
-import { LIES, laidAt, lampOf } from "./end.ts";
+import { bedded, laidAt, lampOf } from "./end.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
@@ -54,7 +51,6 @@ import type { Over } from "./numbers.ts";
 import { STANDS, makeRoom, writtenNow } from "./numbers.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
-import { lainOn } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
 import { MAREN, atItsSide, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
@@ -2284,10 +2280,8 @@ export class Scene {
     // A card's bite can fell it before it has struck: then no strike comes any more, its kin's neither.
     for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
-    const lies = LIES[goes];
     const its = OWN_END[this.board.hunter?.foe.enemy as string];
-    // One felled close to her stays where it is: it does not plough on into her.
-    const to = { x: Math.max(a.x + lies.on, Math.min(a.x - 40, 0.64 * this.m.W)), y: goes === "up" ? 26 : this.m.food.y - a.h * (its?.each === undefined ? lies.high : 0.1), rot: lies.rot + (its?.lean ?? 0) };
+    const to = bedded(goes, its, a, this.m);
     const part = partsOf(weightOf(this.board.hunter?.foe.enemy as string));
     const [hold, lands] = this.calm ? [0, 0] : [secs * part.holds, secs * part.lands];
     a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}) };
@@ -2299,15 +2293,6 @@ export class Scene {
       if (Math.hypot(last.x - a.x, last.y - a.y) > a.w) Object.assign(last, { x: a.x, y: a.y - a.h * 0.5 });
       this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
     }
-    const { m } = this, hunt = huntOf(this.board.hunter!.foe.enemy as string), one = FIGHTS.find((f) => f.key === hunt)?.tier === "normal";
-    const lain = lainOn(a.art, hunt);
-    goesDown({
-      now: () => {
-        const q = lain === null ? null : this.box(a.id);
-        return q === null ? { x: a.x / m.W, y: a.y / m.H, long: a.w / m.W } : { x: (q.l + q.r) / 2 / m.W, y: (q.t + q.b) / 2 / m.H, long: (q.r - q.l) / m.W };
-      },
-      then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one, lain),
-    });
     if (this.board.hunter?.fate?.word === "clasp") {
       letGo(this, a);
       this.parts();

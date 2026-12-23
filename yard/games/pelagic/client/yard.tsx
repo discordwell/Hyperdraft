@@ -15,7 +15,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
-import { DEEP } from "./later.tsx";
+import { DRAWINGS } from "./later.tsx";
 import { paceOf } from "./pace.ts";
 import type { Model, PgFace, Shape } from "./shape.tsx";
 import { THING, pageObs } from "./shape.tsx";
@@ -111,7 +111,7 @@ function Face(props: { readonly face: PgFace; readonly high: number; readonly zo
 /** What it is, the hoop, and what it becomes. */
 function Two(props: { readonly of: Learner; readonly high: number; readonly zone: string; readonly act: number; readonly phone: boolean }) {
   const { of, high, zone, phone } = props;
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const drawn = phone ? 1 : DRAWN, room = Math.round(high * (phone ? PHONE_HOOP : PAIR.hoop)), ry = Math.round(high * 0.27), rx = Math.round(ry * 0.3);
   return (
     <>
@@ -189,7 +189,7 @@ function Stones({ all, zone, act, room, settings }: Lies & { readonly settings: 
   const dy = lay.high / 2 + PAIR.under + (row + 0.3) * lay.row;
   // A finger points as it presses: its first touch on one shows it, and the next practises it.
   const finger = useRef(false);
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const lies = useMemo(() => it === null ? [] : Array.from({ length: Math.ceil(all.length / lay.across) }, (_, i) => it.stonesArt(act, Math.min(lay.across, all.length - i * lay.across), lay.every, i)), [it, act, all.length, lay.across, lay.every]);
   return (
     <div data-yard={pace === 0 ? "still" : "alive"} className="col" style={{ width: "100%", alignItems: "center", gap: PAIR.under, ...vars({ "--ms": `${Math.round(COMES * pace)}ms` }) }}>

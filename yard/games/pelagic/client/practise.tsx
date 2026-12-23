@@ -10,7 +10,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
-import { FALL } from "../mechanics/types.ts";
+import { PRACTISE } from "./hub.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
@@ -26,9 +26,6 @@ export const PRACTISE_WORDS = {
   back: "BACK",
   backTip: { title: "Back", line: "Back to the stock. Nothing is paid." },
 } as const;
-
-/** The keys of the cleaners' practice (mechanics/fall/gang.ts). */
-export const PRACTISE = `mech:${FALL}:practice:`;
 
 /** The cards the cleaners practise now, each with the key that pays for it: those that go down first, as the offers have them. */
 export function practices(o: PgObs): readonly StepCard[] {

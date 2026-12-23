@@ -8,7 +8,7 @@ import type { Model, PgObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { orderOf, verdictOf } from "./turn.tsx";
 
-/** Which stop of the way it is, and how a run ended, where the page's kind does not say (views.tsx `route`); null elsewhere. */
+/** Which stop of the way it is, and how a run ended, where the page's kind does not say (route.ts); null elsewhere. */
 function stopOf({ screen }: Observation): Place | null {
   switch (screen.view) {
     case "fence":

@@ -4,7 +4,7 @@
 
 import type { Goes } from "../../skin/goes.ts";
 import { CATCHES, OUT, TOUCHES } from "../ends.ts";
-import type { Pt } from "./measure.ts";
+import type { Measure, Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import { late } from "./skin-paint.ts";
 
@@ -131,8 +131,14 @@ export function partAt(i: number, n: number, k: number, long: number, up: boolea
   };
 }
 
+/** Where one that goes this way comes to lie, from where it is: `own`, what its own body does in its end (ends.ts `OWN_END`). One felled close to her stays there: it does not plough on into her. */
+export function bedded(goes: Goes, own: { readonly lean?: number; readonly each?: number } | undefined, a: { readonly x: number; readonly h: number }, m: Measure): Stand {
+  const lies = LIES[goes];
+  return { x: Math.max(a.x + lies.on, Math.min(a.x - 40, 0.64 * m.W)), y: goes === "up" ? 26 : m.food.y - a.h * (own?.each === undefined ? lies.high : 0.1), rot: lies.rot + (own?.lean ?? 0) };
+}
+
 /** How many times its own height over the bed the middle of one lies, by how it goes. */
-export const LIES: Readonly<Record<Goes, { readonly high: number; readonly rot: number; readonly on: number }>> = {
+const LIES: Readonly<Record<Goes, { readonly high: number; readonly rot: number; readonly on: number }>> = {
   over: { high: 0.36, rot: 0.1, on: -64 },
   slack: { high: 0.3, rot: 0.06, on: -40 },
   apart: { high: 0.3, rot: 0.02, on: -30 },

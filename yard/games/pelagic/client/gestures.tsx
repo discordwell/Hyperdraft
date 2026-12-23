@@ -35,7 +35,7 @@ import type { FallAct } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { actKey } from "./board/act.ts";
 import { namesOf, placesTo as pressedFor } from "./play.ts";
-import { PRACTISE } from "./practise.tsx";
+import { PRACTISE } from "./hub.ts";
 import type { OrderChoice, PgObs, Shape } from "./shape.tsx";
 import { CONTROL, DROP, mechOf, readKey } from "./shape.tsx";
 import { ahead, orderOf } from "./turn.tsx";
