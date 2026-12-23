@@ -268,5 +268,53 @@
    "../in/whole/wiebke.png"
   ],
   "prompt": "A photograph taken from a few metres away in hard vacuum: one small place on the flank of the living ship in the first reference picture. Her skin fills the lower half or one side of the picture: smooth, mauve-grey and rose, like a whale's, faintly wrinkled, pale bone ribs showing under it, enormous depth of fine detail. In the middle, large, something has grown into her that was not there before. It comes from the body of the person in the second reference picture, who has gone into hers: the same material, the same colours, the same anatomy, but the person is no longer there, so no human face, no head and no whole figure anywhere. It is healed, clean, warm, alive, strange and beautiful, at home; the skin of the ship runs up over its root without a scar. Hard white sunlight from the upper left, the other side falls to black, a little cold blue-grey light from below. Behind it nothing but black sky. Photographed, not illustrated. Not comic, not horror, no gore, no slime, no insects, no crabs, no shells, no claws, no ropes or chains of metal, no wooden or iron ship's gear, no text. What has grown there: one slim, curved, translucent ivory blade as long as an oar, half folded out of its own smooth, exactly fitting groove in her side, its edge a line of white sunlight."
+ },
+ {
+  "out": "../in/arm/davit.png",
+  "size": "1280x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp"
+  ],
+  "prompt": "A photograph taken from a few metres away in hard vacuum: under the flank of the living ship in the reference picture, her mauve-grey and rose whale-like skin and pale ribs filling the upper third, one single arm of hers has just grown and hangs down into the black, large, from the shoulder to the hand. Hard white sunlight from the upper left, the other side black, a little cold blue-grey light from below, behind it only black sky. Real skin, enormous depth of detail, believable anatomy, strange and beautiful, not comic, no metal, no machine parts, no crabs, no insects, no text. This arm: bent once at the elbow and locked: the joint is one thick, smooth, ivory-white knot of bone grown shut, white tendons drawn over it like cables; the hand is closed."
+ },
+ {
+  "out": "../in/arm/shyOne.png",
+  "size": "1280x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp"
+  ],
+  "prompt": "A photograph taken from a few metres away in hard vacuum: under the flank of the living ship in the reference picture, her mauve-grey and rose whale-like skin and pale ribs filling the upper third, one single arm of hers has just grown and hangs down into the black, large, from the shoulder to the hand. Hard white sunlight from the upper left, the other side black, a little cold blue-grey light from below, behind it only black sky. Real skin, enormous depth of detail, believable anatomy, strange and beautiful, not comic, no metal, no machine parts, no crabs, no insects, no text. This arm: long and slim, tucked up into a deep soft fold of her side, only the forearm and a quiet, half-closed hand showing."
+ },
+ {
+  "out": "../in/arm/nightWatch.png",
+  "size": "1280x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp"
+  ],
+  "prompt": "A photograph taken from a few metres away in hard vacuum: under the flank of the living ship in the reference picture, her mauve-grey and rose whale-like skin and pale ribs filling the upper third, one single arm of hers has just grown and hangs down into the black, large, from the shoulder to the hand. Hard white sunlight from the upper left, the other side black, a little cold blue-grey light from below, behind it only black sky. Real skin, enormous depth of detail, believable anatomy, strange and beautiful, not comic, no metal, no machine parts, no crabs, no insects, no text. This arm: slender, sinewy, hanging still, but along its whole length runs one fine line of cold blue-white light under the skin, half-way down, on its way to the hand, which has not moved yet."
+ },
+ {
+  "out": "../in/arm/backDoor.png",
+  "size": "1280x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp"
+  ],
+  "prompt": "A photograph taken from a few metres away in hard vacuum: under the flank of the living ship in the reference picture, her mauve-grey and rose whale-like skin and pale ribs filling the upper third, one single arm of hers has just grown and hangs down into the black, large, from the shoulder to the hand. Hard white sunlight from the upper left, the other side black, a little cold blue-grey light from below, behind it only black sky. Real skin, enormous depth of detail, believable anatomy, strange and beautiful, not comic, no metal, no machine parts, no crabs, no insects, no text. This arm: short and thick, growing out of a round, smooth-lipped, open passage in her side, a second broad vein beside it as thick as the arm itself, running back in."
+ },
+ {
+  "out": "../in/arm/redArm.png",
+  "size": "1280x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp"
+  ],
+  "prompt": "A photograph taken from a few metres away in hard vacuum: under the flank of the living ship in the reference picture, her mauve-grey and rose whale-like skin and pale ribs filling the upper third, one single arm of hers has just grown and hangs down into the black, large, from the shoulder to the hand. Hard white sunlight from the upper left, the other side black, a little cold blue-grey light from below, behind it only black sky. Real skin, enormous depth of detail, believable anatomy, strange and beautiful, not comic, no metal, no machine parts, no crabs, no insects, no text. This arm: swollen with heat, deep red and rose, veins standing out, frost turning to thin vapour round it, the fingers spread, everything about it too warm."
+ },
+ {
+  "out": "../in/arm/crane.png",
+  "size": "1280x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp"
+  ],
+  "prompt": "A photograph taken from a few metres away in hard vacuum: under the flank of the living ship in the reference picture, her mauve-grey and rose whale-like skin and pale ribs filling the upper third, one single arm of hers has just grown and hangs down into the black, large, from the shoulder to the hand. Hard white sunlight from the upper left, the other side black, a little cold blue-grey light from below, behind it only black sky. Real skin, enormous depth of detail, believable anatomy, strange and beautiful, not comic, no metal, no machine parts, no crabs, no insects, no text. This arm: enormous, from a huge rounded shoulder of muscle as broad as three ribs, scarred, heavy, with a hand that could close round a ship."
  }
 ]
