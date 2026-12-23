@@ -49,6 +49,7 @@ import { SEEN_LINE } from "./line.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
+import { flightOf, hurts, joltOf } from "./blows.ts";
 import { DIE, RISE, endsItself, isBelow } from "./skin/below/names.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
@@ -529,7 +530,8 @@ function actBeats(act: Block<GameEvent>, within: readonly Block<GameEvent>[], at
   const acts = evs.some((e) => !(e.e === "block" && e.delta <= 0) && !(e.e === "hp" && e.cause === "bleeding"));
   const turn: Beat = { beat: "turn", who };
   if (hits === 0 && !acts) return [turn];
-  return [turn, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing: swingOf(uid, at), weight: weightOf(who, at) }];
+  const swing = swingOf(uid, at), hardest = Math.max(0, ...evs.filter(isHeroHit).map((e) => e.amount));
+  return [turn, { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing, weight: weightOf(who, at), ...(swing === "shot" ? { flies: flightOf(foesIn(at.before ?? at.obs).find((x) => x.uid === uid)?.enemy) } : {}) }];
 }
 
 /** The foe whose act a cue is in, or null outside one. */
@@ -601,7 +603,8 @@ function landingReaches(e: Of<"hit">, cue: EventCue, at: At): number | null {
 function hitBeat(e: Of<"hit">, force?: number, reaches: number | null = null): Beat {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
   const shown = through > 0 ? Math.max(through, (reaches ?? 0) - e.absorbed) : e.amount;
-  return { ...(force === undefined ? {} : { force }), beat: "hit", who: whoOf(e.target), amount: shown, blocked: e.amount > 0 && through <= 0, by: null };
+  const weighs = e.target.unit === "player" ? hurts(through) : force === undefined ? {} : { force, jolt: joltOf(force) };
+  return { ...weighs, beat: "hit", who: whoOf(e.target), amount: shown, blocked: e.amount > 0 && through <= 0, by: null };
 }
 
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
