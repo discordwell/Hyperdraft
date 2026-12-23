@@ -19,9 +19,9 @@ export const START = 5;
 export const OWN = 2;
 export const TIRE = 4;
 
-/** What somebody means to do when the turn ends. `on`: gets on at that end, or hangs from it where it slopes too steeply by then (`hangs`). `tug`: goes to that end, stays on the floor and pulls. */
+/** What somebody means to do when the turn ends. `on`: gets on at that end, or hangs from it where it slopes too steeply by then (`hangs`). `tug`: goes to that end, stays on the floor and pulls. `tie`: when all else is over he ties that end as it hangs then, and goes to the other. */
 export type Plan =
-  | { readonly do: "on" | "put" | "walk" | "run" | "tug"; readonly end: End }
+  | { readonly do: "on" | "put" | "walk" | "run" | "tug" | "tie"; readonly end: End }
   | { readonly do: "settle" | "jump" };
 export type Body = {
   readonly uid: string;
@@ -82,6 +82,8 @@ export type Fight = {
   lift: Lift | null;
   next: number;
   draw: string[]; hand: string[]; gone: string[];
+  /** The end the sailor has tied to the rail: until this turn is over it moves neither up nor down, whatever stands on it. */
+  tied: End | null;
   down: End | null;
   /** A board of the lesson: nothing that happens on it ends the fight, so what came of it can be looked at. */
   readonly lesson?: true;
@@ -266,6 +268,7 @@ export function tip(f: Fight, to: readonly [number, number], log: Log): { readon
   const before = Math.sign(slope(f));
   const from: [number, number] = [...f.h];
   for (const e of ENDS) {
+    if (f.tied === e) continue;
     const lies = f.laid[e] && to[e] <= f.floor[e];
     f.h[e] = lies ? f.floor[e] : Math.max(f.floor[e] + 1, Math.min(f.reach[e], to[e]));
     f.laid[e] = lies;
@@ -357,9 +360,10 @@ export function plan(f: Fight): void {
     w.n++;
     if (way === "put") w.plan = { do: "put", end: w.side };
     else if (way === "tug" && w.place < 0 && people(f).length > 1) w.plan = { do: "tug", end: low ?? w.side };
+    else if (way === "tie" && w.place < 0 && people(f).length > 1) w.plan = { do: "tie", end: w.side };
     else if (w.place < 0) w.plan = { do: "on", end: w.side };
     else if (way === "settle") w.plan = { do: "settle" };
-    else if (way === "climb" || way === "tug") w.plan = { do: "walk", end: low === null ? (w.place > MID ? 0 : 1) : other(low) };
+    else if (way === "climb" || way === "tug" || way === "tie") w.plan = { do: "walk", end: low === null ? (w.place > MID ? 0 : 1) : other(low) };
     else w.plan = w.n % 2 === 0 ? { do: "jump" } : { do: "run", end: w.place > MID ? 0 : 1 };
   }
 }
@@ -383,6 +387,10 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
       w.side = p.end;
       load[p.end] += w.weight;
       break;
+    case "tie":
+      f.tied = p.end;
+      w.side = other(p.end);
+      break;
     case "put":
       put(f, p.end, null);
       w.side = other(p.end);
@@ -404,7 +412,7 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
       if (e !== null) load[e] += 2;
     }
   }
-  say(f, log, { t: "act", uid: w.uid, does: p.do, far: p.do === "tug" ? Number(w.side !== side) : stood < 0 || w.place < 0 ? 0 : Math.abs(w.place - stood) });
+  say(f, log, { t: "act", uid: w.uid, does: p.do, far: p.do === "tug" || p.do === "tie" ? Number(w.side !== side) : stood < 0 || w.place < 0 ? 0 : Math.abs(w.place - stood) });
 }
 
 /** The lift's own part of a turn's end: it is back with its next people, its floor comes up under her end, and where somebody has gone home and is missing in it another gets out. */
@@ -441,11 +449,18 @@ const heldAt = (f: Fight, e: End): number => f.arms[e] + f.hold[e] + f.stay.stra
 /** What there is to hold an end. */
 export const heldBy = (f: Fight, e: End): number => heldAt(f, e) + (e === 1 && f.just.one > 0 ? heldAt(f, 0) : 0);
 
-/** The end of a turn: they do what they showed; whatever nobody holds sinks its end, and that far it is not lifted again; then what cannot hold on slides. */
+/** The end of a turn: all that comes of it (`ending`), and then the sailor's old knot is off and his new one on, so that an end hangs for the whole of the next turn as it hangs now. */
 export function turnOver(f: Fight, log: Log): void {
+  ending(f, log);
+  if (over(f) !== null) return;
+  f.tied = null;
+  for (const w of f.who) if (w.plan?.do === "tie") act(f, w, [0, 0], log);
+}
+/** They do what they showed; whatever nobody holds sinks its end, and that far it is not lifted again; then what cannot hold on slides. */
+function ending(f: Fight, log: Log): void {
   const load: [number, number] = [0, 0];
   if (f.just.quiet > 0 && isLevel(f)) for (const w of people(f)) if (w.place >= 0 || f.just.quiet > 1) w.plan = null;
-  for (const w of [...f.who]) if (f.who.includes(w)) act(f, w, load, log);
+  for (const w of [...f.who]) if (f.who.includes(w) && w.plan?.do !== "tie") act(f, w, load, log);
   // Whoever has come round to her end stands in the lift now.
   ride(f, log);
   if (over(f) !== null) return;
@@ -457,7 +472,7 @@ export function turnOver(f: Fight, log: Log): void {
   const short: [number, number] = [0, 0];
   const from: [number, number] = [...f.h];
   for (const e of ENDS) {
-    short[e] = Math.max(0, heavy[e] - held[e]);
+    short[e] = f.tied === e ? 0 : Math.max(0, heavy[e] - held[e]);
     if (f.just.soft === 0) f.reach[e] = Math.max(0, f.reach[e] - short[e]);
     f.h[e] = Math.max(f.floor[e], Math.min(f.h[e] - short[e], f.reach[e]));
     if (f.h[e] !== from[e]) f.prop[e] = 0;

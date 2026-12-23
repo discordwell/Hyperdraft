@@ -139,6 +139,7 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
     if (ev.does === "jump") dipAt(one.place, at, 0.75, 400);
     if (ev.does === "run" || ev.does === "walk") dipAt(one.place, at, 0.1, 200);
     if (ev.does === "tug") dips.push({ e: one.side, at, by: 0.42, ms: 220 }, { e: one.side, at: at + 170, by: 0.42, ms: 240 });
+    if (ev.does === "tie" && before !== undefined) dips.push({ e: before.side, at, by: 0.24, ms: 240 });
     if (ev.does === "hang") dips.push({ e: one.side, at, by: 0.5, ms: 300 });
   }
   for (const x of now.who) if (x.place >= 0 && old(x.uid) === undefined) dipAt(x.place, at, 0.34);
@@ -251,6 +252,12 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown): Moves {
         const pull = arc(part(t, at - 90, at + 90)) + arc(part(t, at + 90, at + 270));
         const near = s1.x - away * 34 * part(t, wind, at - 60) * (1 - part(t, w8.ms - 120, w8.ms));
         return stand({ x: far > 0 && t < wind ? mix(s0.x, s1.x, u) : near + away * 20 * pull, y: s1.y, turn: t < wind ? k.rock - away * -9 * arc(u) : away * 21 * pull }, { up: t < wind ? k.up : 0, ...squash(0.1 * pull) });
+      }
+      case "tie": {
+        // Up to the end with his rope, a pull to make it tight, and round to the other one.
+        const u = smooth(part(t, at + 60, w8.ms)), k = steps(u, Math.abs(s1.x - s0.x)), to = before?.side === 0 ? 1 : -1;
+        const near = s0.x + to * 46 * smooth(part(t, 0, wind)), pull = arc(part(t, at - 90, at + 90));
+        return stand({ x: mix(near, s1.x, u), y: mix(s0.y, s1.y, u), turn: t < at + 60 ? to * (9 * part(t, 40, wind) - 24 * pull) : k.rock }, { up: k.up, ...squash(0.1 * pull) });
       }
       case "put": {
         const u = smooth(part(t, at + 40, w8.ms)), k = steps(u, Math.abs(s1.x - s0.x)), to = before?.side === 0 ? 1 : -1;

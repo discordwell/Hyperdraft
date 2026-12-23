@@ -70,6 +70,7 @@ export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand
 export function idle(f: Fight, uid: string, chosen: End | null = null): string | null {
   const end = (e: unknown): End => (e === "chosen" ? chosen! : (e as End));
   const lowest = (e: End): boolean => f.h[e] <= f.floor[e] + 1;
+  const tied = (e: End): string | null => (f.tied === e ? "That end is tied." : null), either = f.tied === null ? null : "An end is tied.";
   for (const u of faceOf(f, uid).does as readonly { readonly v: string; readonly e?: unknown }[]) {
     const e = end(u.e);
     const whys: Readonly<Record<string, () => string | null>> = {
@@ -80,11 +81,14 @@ export function idle(f: Fight, uid: string, chosen: End | null = null): string |
       middle: () => (f.who.some((w) => w.place === MID) ? "The middle is taken." : null),
       mount: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
       still: () => (people(f).some((w) => w.place < 0) ? null : "Nobody stands on the floor."),
-      drop: () => (lowest(e) ? "That end is as low as it goes." : null),
-      trade: () => (lowest(e) ? "That end is as low as it goes." : null),
+      up: () => tied(e),
+      swap: () => either,
+      counter: () => tied(e),
+      drop: () => tied(e) ?? (lowest(e) ? "That end is as low as it goes." : null),
+      trade: () => either ?? (lowest(e) ? "That end is as low as it goes." : null),
       prop: () => (crateAt(f, e) === undefined ? "There is no crate on it." : f.prop[e] > 0 ? "A crate is under that end already." : null),
-      crack: () => (f.reach[e] <= f.floor[e] + 1 ? "It is the last rung." : null),
-      lay: () => (f.arms[e] < 1 ? "No strength is left to lift it again." : null),
+      crack: () => (f.h[e] >= f.reach[e] ? tied(e) : null) ?? (f.reach[e] <= f.floor[e] + 1 ? "It is the last rung." : null),
+      lay: () => tied(e) ?? (f.arms[e] < 1 ? "No strength is left to lift it again." : null),
     };
     const why = whys[u.v]?.() ?? null;
     if (why !== null) return why;
@@ -207,7 +211,7 @@ const EACH: Readonly<Record<Stay, number>> = { far: 2, rock: 4, straps: 4, round
 /** What next turn could take off them all by hand: one end let right down, the other two rungs up, and whoever is on it or about to get on rides that way. */
 function ride(f: Fight): number {
   const by = (e: End): number => {
-    const steep = Math.min(f.reach[other(e)], f.h[other(e)] + 2) - f.floor[e] - 1;
+    const o = other(e), steep = (f.tied === o ? f.h[o] : Math.min(f.reach[o], f.h[o] + 2)) - (f.tied === e ? f.h[e] : f.floor[e] + 1);
     return people(f).reduce((n, w) => ((at) => n + Math.max(0, Math.min(w.want, steep * (e === 0 ? at + 1 : PLACES - at))))(w.place >= 0 ? w.place : w.side === 0 ? 0 : PLACES - 1), 0);
   };
   return Math.max(by(0), by(1));
@@ -232,7 +236,7 @@ export const door: FightDoor<Fight> = {
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
     const f: Fight = {
       dice, rules, cards: deck, healthMax, turn: 0, h: [Math.min(START, reach[0]), Math.min(START, reach[1])], reach, floor: [0, 0], arms: [0, 0], hold: [0, 0], shut: [false, false],
-      lean: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, began: [0, 0], owe: [0, 0], prop: [0, 0], laid: [false, false], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, next: 1, down: null,
+      lean: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, began: [0, 0], owe: [0, 0], prop: [0, 0], laid: [false, false], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, next: 1, tied: null, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
     const first = die(dice, "sides")() < 0.5 ? 1 : 0;
@@ -240,7 +244,7 @@ export const door: FightDoor<Fight> = {
     // After noon everybody is home: one more of them on every floor.
     if ((own as { readonly late?: boolean } | undefined)?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(40 * rules.foeHits));
     // They come round the turn, and one of them sits on it already: there is something to do in the first turn.
-    const sits = people(f).find((w) => !["put", "tug"].includes(KINDS[w.id]!.way));
+    const sits = people(f).find((w) => !["put", "tug", "tie"].includes(KINDS[w.id]!.way));
     if (sits !== undefined) sits.place = sits.side === 0 ? 2 : 6;
     begin(f);
     return f;
@@ -248,6 +252,7 @@ export const door: FightDoor<Fight> = {
   legal(f) {
     const lifts = ENDS.flatMap((e) => {
       const acts: FightAct[] = [];
+      if (f.tied === e) return acts;
       for (let to = f.floor[e] + 1; to <= Math.min(f.reach[e], f.h[e] + f.arms[e]); to++)
         if (to !== f.h[e]) acts.push({ key: `lift:${e}=${to}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${to}` });
       return acts;

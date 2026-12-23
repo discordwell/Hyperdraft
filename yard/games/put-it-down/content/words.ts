@@ -45,7 +45,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch",
   door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two",
 };
-export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", school: "No School Today", recital: "She Used to Play", rules: "House Rules", moving: "Also Moving", party: "It Would Look So Nice Here", meeting: "The House Meeting", lift: "The Lift" };
+export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", school: "No School Today", recital: "She Used to Play", rules: "House Rules", moving: "Also Moving", shore: "Shore Leave", party: "It Would Look So Nice Here", meeting: "The House Meeting", lift: "The Lift" };
 /** The kinds of stop on the map, and what each holds. */
 export const STOPS = {
   fight: { name: "Somebody", says: "Wants it put down." }, hard: { name: "The whole floor", says: "All of one mind. One of them has something for you to take up afterwards." }, shop: { name: "An open door", says: "Somebody who wants company. What is on the table takes as long as you sit there." },

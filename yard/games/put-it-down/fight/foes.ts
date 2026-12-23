@@ -6,9 +6,9 @@ import type { Group } from "../../../packages/run/src/index.ts";
  * What one does at the end of a turn. `settle`: gets on, sits, and is heavier each turn. `put`: stays on the floor, puts a crate on at one
  * end, then at the other. `climb`: gets on and goes to the higher end. `jump`: runs to the other end, jumps there. `tug`: stays on the
  * floor, goes to the end that hung lower when the turn began, and pulls at it; left alone,
- * he gets on. `lift`: it is no body on the board, it stands at her end (beam.ts `Lift`).
+ * he gets on. `tie`: stays on the floor, ties the end he stands at when the turn is over, and goes to the other one; left alone, he gets on. `lift`: it is no body on the board, it stands at her end (beam.ts `Lift`).
  */
-export type Way = "settle" | "put" | "climb" | "jump" | "tug" | "lift" | "none";
+export type Way = "settle" | "put" | "climb" | "jump" | "tug" | "tie" | "lift" | "none";
 export type Kind = {
   readonly name: string;
   readonly want: number;
@@ -25,6 +25,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   boy: { name: "The boy", want: 80, weight: 2, grip: 1, way: "jump" },
   widow: { name: "The widow who played", want: 128, weight: 2, grip: 3, way: "climb" },
   keeper: { name: "The caretaker", want: 72, weight: 2, grip: 3, way: "tug" },
+  sailor: { name: "The sailor", want: 90, weight: 2, grip: 3, way: "tie" },
   lift: { name: "The lift", want: 0, weight: 0, grip: 9, way: "lift" },
   crate: { name: "A crate", want: 0, weight: 1, grip: 1, way: "none", thing: true },
 };
@@ -36,6 +37,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   recital: { act: 1, rank: "fight", foes: ["widow", "boy"] },
   rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] },
   moving: { act: 1, rank: "fight", soft: true, foes: ["aunt", "boy"] },
+  // Never the sailor with the caretaker: both stay on the floor, and nobody is there to be thrown.
+  shore: { act: 1, rank: "fight", foes: ["sailor", "boy"] },
   party: { act: 1, rank: "hard", foes: ["sitter", "widow", "aunt"] },
   meeting: { act: 1, rank: "hard", foes: ["boy", "keeper", "sitter"] },
   lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] },

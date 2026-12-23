@@ -34,6 +34,7 @@ const SHAPES: Readonly<Record<string, string>> = {
   "foe/boy": fill("M34 96L36 72h28l4 24h-10l-4-14-6 14Z", INK.shade) + fill("M36 48h28v28H36Z", INK.linen) + dot(50, 34, 13, INK.skin) + fill("M36 32q14-24 28 0l-6-4-8 3-8-3Z", INK.lacquer) + line("M38 52L18 30M62 52L82 30", INK.skin, 7),
   "foe/widow": fill("M26 98L42 40h16l16 58Z", INK.leaf) + dot(50, 26, 12, INK.skin) + fill("M36 26q2-20 14-20t14 20q-14-12-28 0Z", INK.bone) + line("M58 48L70 24", INK.skin, 7) + line("M66 20q14-6 10 10", INK.leaf, 4),
   "foe/keeper": fill("M28 96L30 46h40l2 50H56l-6-30-6 30Z", INK.slate) + dot(50, 30, 14, INK.skin) + fill("M32 26h38v-6l-6-8H38l-6 8Z", INK.lacquer) + line("M36 54L20 78M64 54L78 78", INK.slate, 9) + dot(22, 82, 6, INK.brass),
+  "foe/sailor": fill("M32 96L34 52h32l2 44H54l-4-28-4 28Z", INK.lacquer) + fill("M30 44h40v28H30Z", INK.tile) + line("M32 52h36M32 60h36", INK.linen, 3) + dot(50, 30, 13, INK.skin) + fill("M35 24q15-16 30 0l3 4H32Z", INK.linen) + line("M34 46Q24 66 38 76M62 46q14 16 2 32", INK.bone, 8) + line("M36 50L22 74M64 50L80 70", INK.skin, 7),
   "foe/lift": fill("M8 4h84v94H8Z", INK.seam) + fill("M16 12h68v80H16Z", INK.lamp) + fill("M16 12h20v80H16ZM64 12h20v80H64Z", INK.dust) + line("M50 12v80", INK.dark, 2) + dot(90, 52, 3, INK.red),
   "foe/crate": fill("M16 44h68v54H16Z", INK.ochre) + line("M16 62h68M16 80h68M36 44v54M64 44v54", INK.brass, 4),
   "relic/oil": fill("M30 40h40v54H30Z", INK.leaf) + line("M56 40L78 12", INK.dust, 6) + fill("M38 56h24v18H38Z", INK.linen),
