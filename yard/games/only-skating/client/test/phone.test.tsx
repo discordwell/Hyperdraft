@@ -216,8 +216,8 @@ describe("the fight's layout on a phone", () => {
 
   it("gives the line its row of counts whole inside the narrowest phone box", () => {
     const l = phoneLayoutOf(phoneBox(FORMS.phone.narrow.w, FORMS.phone.narrow.h), fights[0]!.foes, "holy-ground");
-    // The spot, the four kinds, Grip and the closing-in hit, and the points.
-    expect(l.line.w).toBeGreaterThanOrEqual(LINE_CELL.spot + 6 * LINE_CELL.count + LINE_CELL.points);
+    // The four kinds, Grip and the closing-in hit, and the points.
+    expect(l.line.w).toBeGreaterThanOrEqual(6 * LINE_CELL.count + LINE_CELL.points);
     expect(l.line.x + l.line.w).toBeLessThanOrEqual(FORMS.phone.narrow.w);
   });
 

@@ -584,6 +584,8 @@ export const GLYPHS = [
   "scout",
   // a hit by the party's want, each titled "Hit": the Levy's blade, with a coin under it where it takes coin; a polish the broom, the penance the bell
   "bayonet", "bayonet_coin", "broom_hit", "bell_hit",
+  // what a place's rule does, on its sign (spot-sign.tsx): he doesn't hit her, it hits them, the fight is over, nobody else comes, no trick goes here
+  "spares", "strikes", "over", "nobody", "no-trick",
   // the map: each kind of stop, and each spot's shape
   "fight", "hard", "stash", "shop", "boss", "stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor",
 ] as const;
@@ -591,6 +593,9 @@ export type GlyphName = (typeof GLYPHS)[number];
 
 /** A spot's shape as its glyph (every `SpotShape` is a glyph name). */
 export const spotGlyph = (s: SpotShape): GlyphName => s;
+
+/** The thing of a place as its glyph (client/skin/spot-things.ts), beside `GLYPHS` as the parties' faces are. */
+export const thingGlyph = (thing: string): string => `at-${thing}`;
 
 /** A kind as its glyph (every `Kind` is a glyph name). */
 export const kindGlyph = (k: Kind | null): GlyphName => (k === null ? "plain" : k);

@@ -18,10 +18,11 @@ import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { gods, parties } from "../bible/story.ts";
 import { KINDS, SHAPE_KIND } from "../mechanics/types.ts";
 import type { GlyphName, Kind, PartyId, SpotShape } from "./shape.tsx";
-import { partyGlyph } from "./shape.tsx";
+import { partyGlyph, thingGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { godMark, icons } from "./skin/flat.ts";
 import { SIGN_RED } from "./skin/palette.ts";
+import { MARKS, THINGS, struck } from "./skin/spot-things.ts";
 
 type G = { readonly svg: string; readonly title: string };
 
@@ -64,6 +65,9 @@ const godTitle = (k: keyof typeof gods): string => `${gods[k].name.charAt(0).toU
 /** A skateboard deck seen side-on, its two wheels under it. */
 const board = (y = 14, x0 = 4, x1 = 20): string => pen(`M${x0} ${y - 1.5}q1 1.5 3 1.5h10q2 0 3 -1.5`) + dot(x0 + 4, y + 2.6, 1.8) + dot(x1 - 4, y + 2.6, 1.8);
 
+/** The three a sign strikes out as well as shows. */
+const HIT = look("sword"), ARRIVE = pen("M3 12h12M10 6.5l5.5 5.5-5.5 5.5M20.5 4v16"), TRICK = board(13);
+
 const SHAPE: { readonly [K in GlyphName]: G } = {
   // ---- the run bar, the piles and the shell's parts ----
   health: { svg: look("heart", PALETTE.verdigris), title: "Health" },
@@ -75,8 +79,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   discard: { svg: pen("M9.5 4H19v13H9.5z") + pen("M5 8v11M2.5 10.5L5 8l2.5 2.5"), title: "Discard pile" },
   relic: { svg: look("parts"), title: "Board part" },
   guard: { svg: look("shield"), title: "Block" },
-  hit: { svg: look("sword"), title: "Hit" },
-  arrive: { svg: pen("M3 12h12M10 6.5l5.5 5.5-5.5 5.5M20.5 4v16"), title: "Comes in" },
+  hit: { svg: HIT, title: "Hit" },
+  arrive: { svg: ARRIVE, title: "Comes in" },
   flee: { svg: pen("M21 12H9M14 6.5L8.5 12l5.5 5.5M3.5 4v16"), title: "Leaves" },
   junk: { svg: inked("M5 16.5c-1.5-4 1-9 6-10.5c4.5-1.3 8.5 1.5 8.5 6c0 4.5-3.5 7.5-8 7.5c-3 0-5.5-1-6.5-3Z", "none", 2.2) + pen("M9 11.5l3 1.5M13.5 9l1 3", 1.4), title: "Junk" },
   act: { svg: dot(12, 12, 3.2) + pen("M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21"), title: "Acts" },
@@ -93,7 +97,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   hands: { svg: kind("hands"), title: "Hands" },
   flip: { svg: kind("flip"), title: "Flip" },
   // Any kind but the one named beside it: a wheel of the four inks.
-  trick: { svg: board(13), title: "Trick" },
+  trick: { svg: TRICK, title: "Trick" },
   otherkind: { svg: KINDS.map((k, i) => `<path d="M12 4.5A7.5 7.5 0 0 1 19.5 12" fill="none" stroke="${KIND_INK[k]}" stroke-width="4.5" transform="rotate(${i * 90} 12 12)"/>`).join(""), title: "Any other kind" },
   plain: { svg: board(17) + pen("M12 3v7M9 7l3 3 3-3", 2), title: "Plain card" },
   // LN600: Grip is a count of its own beside the bar, a closed fist; no gods' light (it is no blessing).
@@ -156,6 +160,12 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   worms: { svg: pen("M3 8c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M3 14c2.5-4 4.5 4 7 0s4.5 4 7 0 3-1 4-2M5 20c2.5-4 4.5 4 7 0s4.5 3 6 0", 2.2), title: "Worms" },
   hush: { svg: pen("M3.5 13.5c2.5-3 6-4 8.5-2.5 2.5-1.5 6-.5 8.5 2.5-2.500 3.500-6 5-8.500 5s-6-1.500-8.500-5Z", 2) + pen("M12 22V6.500a1.800 1.800 0 0 1 3.600 0V22", 2.2), title: "Shh" },
   ...NO,
+  // ---- what a place's rule does ----
+  spares: { svg: struck(HIT), title: "Doesn't hit you" },
+  strikes: { svg: MARKS.strikes, title: "Hits them" },
+  over: { svg: MARKS.over, title: "The fight is over" },
+  nobody: { svg: struck(ARRIVE), title: "Nobody else comes in" },
+  "no-trick": { svg: struck(TRICK), title: "Not here" },
   eaten: { svg: pen("M20 10.5V20H5V4h7.500a3 3 0 0 0 1.500 4 3 3 0 0 0 4 1.500 2.500 2.500 0 0 0 2 1Z", 2.2) + dot(17.5, 4.5, 1.3) + dot(20.5, 6.800, 1), title: "Eaten next" },
   worm: { svg: pen("M3 19c2.500-4 4.500-4 6 0s4 3.500 5-1-2-6-1-9.500 5-4.500 7-2", 3.4) + dot(20.2, 5.4, 1.2), title: "Eaten for good if you play it first" },
   put_by: { svg: pen("M4 11h16v9H4z") + pen("M4 11l2.500-6h11l2.500 6") + pen("M12 13v5M9.500 15.600L12 18l2.500-2.400", 2.2), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
@@ -262,4 +272,7 @@ const titled = (name: string): string => name.charAt(0).toUpperCase() + name.sli
 
 const FACES: Readonly<Record<string, G>> = Object.fromEntries((Object.keys(FACE) as PartyId[]).map((p) => [partyGlyph(p), { svg: FACE[p], title: titled(parties[p].name) }]));
 
-export const glyphs: GlyphSet = { ...SHAPE, ...MORE, ...FACES };
+/** The things of the places, each by the name its place gives it. */
+const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).map(([k, svg]) => [thingGlyph(k), { svg, title: titled(k.replaceAll("-", " ")) }]));
+
+export const glyphs: GlyphSet = { ...SHAPE, ...MORE, ...FACES, ...AT };

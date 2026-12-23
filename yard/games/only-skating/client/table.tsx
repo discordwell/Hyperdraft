@@ -471,17 +471,19 @@ export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox)
 }
 
 /**
- * Where the Styles in play stand (the shell's ui/InPlay.tsx): on a desk where a line is said over the stage. `high`: on a
- * phone the room over them is free, and something of the place's own stands where they would (Suet's pot).
+ * Where the Styles in play stand (the shell's ui/InPlay.tsx): on a desk where a line is said over the stage, under the foot
+ * of the place's sign (`under`, spot-sign.tsx). `high`: on a phone the room over them is free, and something of the place's
+ * own stands where they would (Suet's pot).
  */
-export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox, high = false): Rect {
+export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox, high = false, under = 0): Rect {
   // On a phone between what else comes there: what is said, the next one in and Skate with her over them, the crowd's sign and her board's under them.
   if (box.form === "phone") { const r = besideHer(l, box); return { ...r, y: high ? TOP.foot : r.y + PHONE.tap + 2, h: IN_PLAY_H }; }
-  return { ...saidRect(l, box), h: IN_PLAY_H };
+  const said = saidRect(l, box);
+  return { ...said, y: Math.max(said.y, under + GAP), h: IN_PLAY_H };
 }
 const IN_PLAY_H = 30;
-/** Where a line is said with `n` Styles in play: under their row. */
-export const saidUnder = (r: Rect, n: number): Rect => (n === 0 ? r : { ...r, y: r.y + IN_PLAY_H + GAP });
+/** Where a line is said with `n` Styles in play: in their row's place (`r`), or under it. */
+export const saidUnder = (r: Rect, n: number, h: number): Rect => ({ ...r, y: n === 0 ? r.y : r.y + IN_PLAY_H + GAP, h });
 
 /** How the desk's hand lies in the layout's `hand` (hand-row.ts): laid for SLOTS at least, so it stands the same each turn; one looked at grows as high as the landing signs hang (line.tsx `landRect`). */
 export const HAND_ROW: HandRules = { most: SLOT_MOST.w, whole: 106, gap: SLOT.gap, lap: 24, grows: 1.1, large: 172, least: SLOTS };
