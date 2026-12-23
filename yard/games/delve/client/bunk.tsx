@@ -200,7 +200,7 @@ function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights:
         <HealthAfter hp={run.hp} max={run.maxHp} heals={nights.heals} height={rooms.words > 100 ? 14 : 10} font={props.px.title} />
       ) : (
         <span data-words="rules" style={{ fontSize: props.px.line, lineHeight: 1.32, textWrap: "balance" }}>
-          {cards === 0 ? workLine(on, o, 0) : words.line}
+          <Words text={cards === 0 ? workLine(on, o, 0) : words.line} />
         </span>
       )}
     </span>
