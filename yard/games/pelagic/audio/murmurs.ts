@@ -6,7 +6,7 @@ import type { Murmur } from "./cues.ts";
 /** Each kind of place, and what is heard there, as often as it stands here. */
 export const HEARD_AT = {
   shop: ["place.picks", "place.nips", "place.picks", "place.jaw", "place.bubbles", "place.whale"],
-  rest: ["place.sleeps", "place.bubbles", "place.sleeps", "place.hoop", "place.whale"],
+  rest: ["place.bubbles", "place.hoop", "place.whale"],
   treasure: ["place.settles", "place.old", "place.bubbles", "place.settles", "place.whale"],
   unknown: ["place.bubbles", "place.whale", "place.bubbles"],
 } as const satisfies Readonly<Record<string, readonly Murmur[]>>;

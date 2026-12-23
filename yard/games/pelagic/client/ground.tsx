@@ -12,6 +12,7 @@ import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { depthOf } from "../skin/places.ts";
 import { LIP, bedIn, shore } from "../skin/shore.ts";
 import { waterOf } from "../skin/waters.ts";
+import { live } from "./board/live.ts";
 import { DARK_WATER } from "./ends.ts";
 
 /** `backdrop`: the water's key (table.tsx `backdropOf`). */
@@ -20,7 +21,7 @@ export function Ground(props: { readonly backdrop: string; readonly top: number;
   const art = useMemo(() => shore(depthOf(backdrop), w, h, waterOf(backdrop), phone ? 0.5 : 1), [backdrop, w, h, phone]);
   return (
     <div data-region="band" style={{ position: "absolute", left: 0, width: w, top: props.top, height: h, background: DARK_WATER, pointerEvents: "none" }}>
-      <div data-shore="" style={{ position: "absolute", left: 0, top: -LIP, width: w, height: h + LIP, willChange: "transform" }} dangerouslySetInnerHTML={{ __html: art }} />
+      <div ref={(el) => void (live.floor = el)} data-shore="" style={{ position: "absolute", left: 0, top: -LIP, width: w, height: h + LIP, willChange: "transform" }} dangerouslySetInnerHTML={{ __html: art }} />
     </div>
   );
 }
@@ -46,6 +47,8 @@ export const riseOf = (uid: number, phone: boolean): number => (phone ? 0 : Math
 /** Whether the row's cards stand askew: not where it is so full that it scrolls. */
 export const stands = (spots: readonly HandSpot[], row: Rect): boolean => (spots.at(-1)?.x ?? 0) + (spots.at(-1)?.w ?? 0) <= row.w + 1;
 
+/** A card pointed at, taken up or reached by the keys: straight, and whole over those beside it. */
+const STRAIGHT = ":is([data-hand-card]:hover, [data-hand-card][data-up], [data-hand-card]:has(:focus-visible))";
 /** The lean goes and comes in this long, in ms. */
 const LEAN_MS = 140;
 /**
@@ -61,7 +64,8 @@ export function Askew(props: { readonly uids: readonly number[] }) {
   return (
     <style>{`${each}
 [data-hand-card] > button { rotate: var(--lean, 0deg); transition: translate 120ms ease-out, rotate ${LEAN_MS}ms ease-out; }
-:is([data-hand-card]:hover, [data-hand-card][data-up], [data-hand-card]:has(:focus-visible)) > button { rotate: 0deg; }`}</style>
+${STRAIGHT} { z-index: 60 !important; }
+${STRAIGHT} > button { rotate: 0deg; }`}</style>
   );
 }
 

@@ -12,7 +12,7 @@ import { testDir } from "../../../packages/tmp/src/test.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { COLOURS, FALL, FALL_EV } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
-import { buildBed } from "./build.ts";
+import { buildBed, play } from "./build.ts";
 import { SMALL_MOST, conductor } from "./chain.ts";
 import { heardComing, heardGoing, heardLanding } from "../client/blow.ts";
 import { WORKS, heardOf } from "../client/works.ts";
@@ -21,6 +21,7 @@ import { CUES, FALL_CUES, HOMES, LADDERS, ONES, RUNGS, SOUNDS, bedFor, busOf, cu
 import { PATCHES } from "./patches.ts";
 import type { Read } from "./play.ts";
 import { MIX, SOUND_TABLE, bedsOf, pelagicAudio } from "./play.ts";
+import { TAPE_RATE } from "./tape.ts";
 
 const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
 const was = (power: number, toughness: number) => ({ key: "x", side: "mine", power, toughness, growth: 0, card: null });
@@ -139,11 +140,12 @@ describe("a chain", () => {
 });
 
 describe("the beds", () => {
-  test("every depth has its calm, its fight and its boss, and each bed is some place's", () => {
-    const places = [1, 2, 3].flatMap((act) => [bedFor("run", { act, boss: false }), bedFor("fight", { act, boss: false }), bedFor("fight", { act, boss: true })]);
+  test("every depth has its calm, its fight, its boss and its loss, every stop its own, and each bed is some place's", () => {
+    const places = [1, 2, 3].flatMap((act) => [bedFor("run", { act, boss: false }), bedFor("fight", { act, boss: false }), bedFor("fight", { act, boss: true }), bedFor("ending", { act, boss: false, place: "lost" })]);
     places.push(bedFor("fight", { act: 1, boss: true, who: "hunter_boss_1b" }), bedFor("fight", { act: 2, boss: true, who: "hunter_boss_2b" }));
+    places.push(bedFor("title", { act: null, boss: false }), bedFor("rest", { act: 2, boss: false }), bedFor("ending", { act: 3, boss: false, place: "won" }));
+    for (const place of ["shop", "unknown"] as const) places.push(bedFor("service", { act: 3, boss: false, place }));
     expect([...places].sort()).toEqual(BEDS.map((b) => b.id).sort());
-    expect(bedFor("title", { act: null, boss: false })).toBe("blue");
   });
 
   test("a checkout that has not built them plays none, and one that has names the smaller file first", () => {
@@ -174,5 +176,12 @@ describe("the beds", () => {
     expect(buildBed(b, to)).toContain(`${b.lufs} LUFS`);
     expect(existsSync(join(to, `${b.id}.m4a`))).toBe(true);
     expect(seconds(join(to, `${b.id}.webm`))).toBeCloseTo(b.seconds, 0);
+  });
+
+  // Regression (2026-12-23): each bed took 5 s and more to be heard, and every page turn had a hole of 5 to 10 dB in it.
+  test("is under way as its page is there: its first three seconds are within 4 dB of the whole", () => {
+    const x = play(BEDS.find((b) => b.id === "blue-fight")!);
+    const power = (y: Float32Array): number => 10 * Math.log10(y.reduce((sum, v) => sum + v * v, 0) / y.length);
+    expect(power(x.subarray(0, 3 * 2 * TAPE_RATE))).toBeGreaterThan(power(x) - 4);
   });
 });
