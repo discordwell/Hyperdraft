@@ -78,6 +78,11 @@ The chart's key says Fight, Hard fight, Pick-up, Unknown, Find, Water, Shop and 
 Alongside or Aboard; the turn's control says End turn. Names keep this world's words: the Hangman Express, the Ramrod,
 Heelers, Pasture Due. A name need not explain itself; the picture or the card beside it shows what it is.
 
+A card's words stand at 16 px on its ticket, Play and Couple together in six lines on a hand's widest and in seven on a
+narrow one (`client/test/faces.test.tsx`). A card that needs more says too much, or does too much: say it in fewer words,
+then take out what nobody would miss. The same thing is said the same way on every card: "plus 4 for each", "last pass",
+"a Cinder you hold", "this turn", "this fight".
+
 The list below holds the cattle trade's and the railroad's talk that a newcomer may not know. It leaves off every plain
 word a control carries or may carry: fight, pick-up, find, water, shop, boss, ahead, alongside, aboard, turn, hand,
 card, car, carriage, train, engine, heat, install. T3 and T7 take off the list any word they put on a control.

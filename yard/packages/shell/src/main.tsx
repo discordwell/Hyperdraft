@@ -34,7 +34,7 @@ import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { designPoint, drags } from "./ui/drag.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
-import { sendHome, undoneMs } from "./ui/hand/undone.ts";
+import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
 import { watchPressed } from "./ui/pressed.ts";
@@ -148,9 +148,10 @@ const store: Store<GameShape> = new Store<GameShape>({
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
   letGo: drags.letGo,
-  undone: (draw) => {
-    const ms = clock.frozen() ? null : undoneMs(game.handMoves, store.getSnapshot().shell.settings);
+  undone: (draw, turn) => {
+    const ms = clock.frozen() ? null : (turn ? turnBackMs : undoneMs)(game.handMoves, store.getSnapshot().shell.settings);
     if (ms === null) draw();
+    else if (turn) store.fx.handTurns(() => flushSync(draw), ms);
     else sendHome(() => flushSync(draw), ms);
   },
   ...(newest === null ? {} : { newest: newest.begin }),

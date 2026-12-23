@@ -16,7 +16,7 @@
 import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
 import { at } from "../types.ts";
 import { couple, settleIn, stand } from "./couple.ts";
-import { hearFirstHand, nobodyKnows } from "./family/hand.ts";
+import { hearFirstHand, inPile, nobodyKnows } from "./family/hand.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
@@ -125,7 +125,7 @@ export function turnStarts(ctx: TrainCtx): void {
   s.lasting = s.lasting.filter((l) => l.till === "fight");
   const back = holding(ctx, "handBack", 0);
   const promised = [...(back > 0 ? played.slice(-back) : []), ...s.next.hand];
-  for (const uid of promised) if (port.discarded().includes(uid)) {
+  for (const uid of promised) if (inPile(ctx, uid)) {
     port.toHand(uid);
     port.emit("returned", 0, { card: uid });
   }

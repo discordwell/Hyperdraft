@@ -47,6 +47,9 @@ const slides = (of: string, how: string): string => ["-webkit-slider-", "-moz-ra
 /** One under another they are not cut alike. Where there is no room for all of its holes beside one another it is two straps. */
 const straps = (of: string, long: number, odd: number, even: number): string => [["odd", odd], ["even", even]].map(([nth, seed]) => `${of.replace(`${S} `, `${S} fieldset:nth-of-type(${nth}) `)} { background: ${strap(long, Number(seed))} 0 0 / 100% ${HIGH}px repeat-y; }`).join("\n");
 
+/** How high a row is on a phone, px, and one with a line of words under its strap; and each line more. From the title the last row is what is recorded, which has two. */
+const ROW = 58, SAID = 71, LINE = 18, LAST = 'fieldset:last-child [data-setting^="record"]';
+
 export const BOARD_CSS = `
 ${S}[role="dialog"] { --round: 44px; width: min(796px, 82%) !important; padding: calc(var(--round) + 14px) calc(var(--round) + 26px) calc(var(--round) + 6px) !important; border: none !important; background: none !important; border-image: ${board()} ${CORNER} fill / ${CORNER}px / 0 stretch !important; box-shadow: -7px 0 0 rgb(60 38 16 / .2) !important; }
 ${S}::before { content: ""; position: absolute; z-index: -1; inset: var(--round); background: ${INK.flake} url("${vellum.url}") 0 0 / ${vellum.px}px; box-shadow: 0 0 0 1.5px ${INK.iron}, 1px 3px 0 1px rgb(42 26 13 / .4), inset 0 0 26px rgb(150 108 58 / .34); }
@@ -59,7 +62,7 @@ ${S} fieldset { display: grid !important; grid-template-columns: 138px minmax(0,
 ${S} legend { float: left; grid-area: 1 / 1; font-size: 20px !important; font-weight: 600; white-space: nowrap; }
 ${S} fieldset > .small { grid-area: 2 / 2; font-size: 17px !important; line-height: 1.22; padding-left: 10px; }
 ${S} fieldset > .row, ${S} fieldset > button { grid-column: 2; grid-row: 1; justify-self: start; }
-${PHONE} fieldset { grid-template-columns: 110px minmax(0, 1fr); gap: 0 8px !important; padding: 5px 0 !important; } ${PHONE} legend { font-size: 17px !important; } ${PHONE} fieldset > .small { font-size: 15px !important; }
+${PHONE} fieldset { grid-template-columns: 110px minmax(0, 1fr); gap: 0 8px !important; } ${PHONE} legend { font-size: 17px !important; } ${PHONE} fieldset > .small { font-size: 15px !important; }
 @media (max-height: 820px) { ${S}:not([data-sheet]) fieldset { padding: 5px 0 !important; } }
 
 ${SET}, ${SLIDES} { gap: 0 !important; margin-left: -9px; padding: 0 16px 0 21px; transition: translate .12s ease-out; }
@@ -86,8 +89,11 @@ ${slides("thumb", `appearance: none; -webkit-appearance: none; box-sizing: borde
 ${S} input[type="range"]::-webkit-slider-thumb { margin-top: -6px; }
 ${S} input[type="range"]:focus-visible { outline: 2.5px solid ${INK.iron}; outline-offset: -7px; }
 
-/* The foot of the list stands on the same leaf. */
-${S} > [data-scroll-more] { background: none !important; }
+/* On a phone the list comes to rest with a whole row under the heading, at its end too, where the last three have all of the room there is, or the last two, where the longest strap is in two. */
+${PHONE} > div:has(> .col > fieldset) { container-type: size; scroll-snap-type: y mandatory; }
+${PHONE} fieldset { scroll-snap-align: start; box-sizing: border-box; min-height: ${ROW}px; padding: 4px 0 3.5px !important; } ${PHONE} fieldset > .small { line-height: ${LINE}px; }
+${PHONE} .col:has(> fieldset) { margin-top: 0 !important; padding-bottom: calc(100cqh - ${2 * SAID + LINE + ROW}px) !important; } ${PHONE} .col:has(> ${LAST}) { padding-bottom: calc(100cqh - ${3 * SAID + LINE}px) !important; }
+@container (max-width: 610px) { ${PHONE} .col:has(> ${LAST}) { padding-bottom: calc(100cqh - ${2 * SAID + LINE}px) !important; } }
 /* What leads somewhere is a word with its line, as on every page. */
 ${S} fieldset > button[data-control], ${S} fieldset > button[data-control]:is(:hover, :active) { min-height: ${HIGH}px; padding: 0 10px 5px; background: none; border: none; box-shadow: none; color: ${INK.iron}; font-size: 20px; text-decoration: underline ${INK.horn} 2px; text-underline-offset: 6px; } ${S} fieldset > button[data-control]:hover { text-decoration-thickness: 4px; }
 /* Where the link says all that the row's name does, it stands alone, at the left; the name is there for whoever has the page read out. */

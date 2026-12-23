@@ -127,9 +127,17 @@ export function wordsHigh(m: FaceMetrics, { text, marks }: Pick<FaceWords, "text
     }
     at += p.text.length - p.text.trimEnd().length - 1;
   }
-  const round = sides === null ? TICKET.stub : TICKET.play + (sides.length > 1 ? TICKET.stub : 0);
-  return (lines * TICKET.line + round) * px + TICKET.rule;
+  return (lines * TICKET.line + roundOf(text)) * px + TICKET.rule;
 }
+
+/** The room round a card's parts, a share of its words' size. */
+function roundOf(text: string): number {
+  const sides = cardSides(text);
+  return sides === null ? TICKET.stub : TICKET.play + (sides.length > 1 ? TICKET.stub : 0);
+}
+
+/** The lines a card's words take, both parts together, that stand `high` at `px`. */
+export const linesOf = (text: string, high: number, px: number): number => Math.round(((high - TICKET.rule) / px - roundOf(text)) / TICKET.line);
 
 /** A title's width on one line, a share of its size. */
 export function titleWide(m: FaceMetrics, title: string): number {

@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
+import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Intro, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -33,7 +33,7 @@ import type { Said } from "../lesson/lead.ts";
 export const INTRO_OPEN = "the introduction is drawn over the page";
 export const COACHED_OVER = "the lesson is over";
 
-/** SPEC §6.10: how long controls that commit ignore presses after a replay the player did not start. */
+/** SPEC §6.10: how long controls that commit ignore presses once a replay the player did not start is over, or once the page it led to stands or the player last hurried it. */
 export const INERT_MS = 300;
 
 /** How long a replay waits at most for its scene (`Views.waits`), in ms: a stage that never draws never stops a fight. */
@@ -106,8 +106,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly uncounted?: boolean;
   /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
   readonly letGo?: EffectsOptions["letGo"];
-  /** Draws the page an undo leaves by `draw`, with what a card it gives back does (ui/hand/undone.ts). None: it is drawn, and no more. */
-  readonly undone?: (draw: () => void) => void;
+  /** Draws the page an undo leaves by `draw`, with what a card it gives back does (ui/hand/undone.ts), or, a whole `turn` taken back, the hands of both. None: it is drawn, and no more. */
+  readonly undone?: (draw: () => void, turn: boolean) => void;
   /** Begins a new run on the newest build (app/newest.ts `Newest.begin`): by `here`, or on the page that comes. None, and a run begins at once. */
   readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
@@ -180,8 +180,8 @@ export class Store<G extends GameShape> {
   private leftWith: readonly Legal<G>[] | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
-  /** The run's introduction drawn over the page (ShellState.intro), and the screen of it drawn (ShellState.introAt). */
-  private introOpen = false;
+  /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
+  intro: Intro | null = null;
   private introAt = 0;
   /** The lesson on the page (GameClient.boards), what its last try came to, and whether it goes back to a run; or null. */
   private board: OnBoards | null = null;
@@ -190,6 +190,10 @@ export class Store<G extends GameShape> {
   private status: string | null = null;
   private announce: readonly string[] = [];
   private inertUntil = 0;
+  /** When the page last turned in the replay that plays, by the page's clock; null while it has not. */
+  private turnedAt: number | null = null;
+  /** When the player last hurried a replay, by the page's clock. */
+  private pushedAt = 0;
   /** When a step of the game, or its replay as it ended, last changed what the page shows (the page's clock). */
   changedAt = -Infinity;
   private lastKind: "own" | "other" = "other";
@@ -556,8 +560,8 @@ export class Store<G extends GameShape> {
       mode: s?.mode ?? null,
       revision: s?.revision ?? 0,
       session: this.sessions,
-      intro: this.introOpen,
-      introAt: this.introOpen ? this.introAt : 0,
+      intro: this.intro !== null,
+      introAt: this.intro === null ? 0 : this.introAt,
       boards: this.board?.now ?? null,
       coached: this.coached === null ? null : { at: this.coached.at, wrong: this.coached.wrong },
       told: s?.mode === "run" ? this.pictures : NOTHING_TOLD,
@@ -617,7 +621,8 @@ export class Store<G extends GameShape> {
     return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel";
   }
 
-  private isInert(): boolean {
+  /** Whether the controls that commit are held still, for a moment after a replay the player did not start (§6.10). */
+  isInert(): boolean {
     return this.deps.clock.now() < this.inertUntil;
   }
 
@@ -711,7 +716,7 @@ export class Store<G extends GameShape> {
     }
     if (this.isInert()) return "inert";
     // No action is taken behind the run's introduction: the player acts on the page once they can see it.
-    if (this.introOpen) return INTRO_OPEN;
+    if (this.intro !== null) return INTRO_OPEN;
     if (this.coachedOver()) return COACHED_OVER;
     // A press on what the page that is going had: a second one on the same thing is that step's, and one on anything else
     // hurries the page on, but for what the next page has too, which is taken now (another card of the shop).
@@ -769,6 +774,7 @@ export class Store<G extends GameShape> {
     this.saveKept();
     this.hurried = false;
     this.waited = false;
+    this.turnedAt = null;
     if (this.board !== null) this.board = { ...this.board, came: this.boards()[this.board.now.at]!.came(c) };
     const s = this.session;
     // Once a run: the end is kept with the run's save (Envelope.run), which its ending reads after a reload too.
@@ -793,7 +799,10 @@ export class Store<G extends GameShape> {
     }
     this.clearing = false;
     // A cut is the picture changing: the page draws the newest observation from here.
-    if (d.beats.some((b) => b.beat === "cut")) this.show(this.session?.obs() ?? null);
+    if (d.beats.some((b) => b.beat === "cut")) {
+      this.turnedAt = this.deps.clock.now();
+      this.show(this.session?.obs() ?? null);
+    }
     if (!d.snap) this.emit();
   }
 
@@ -807,8 +816,9 @@ export class Store<G extends GameShape> {
     this.show(session.obs());
     this.local = this.game.slice.onSettle?.(session.obs(), this.local) ?? this.local;
     if (!s.foldOk) this.errors.push(s.mismatch ?? "a replay did not end on the expected view");
-    // §6.10: controls that commit stay inert for 300 ms after a replay the player did not start.
-    if (this.lastKind === "other") this.holdInert();
+    // §6.10: controls that commit stay inert for 300 ms after a replay the player did not start. One that led to another
+    // page has shown it for as long already. Regression (2026-12-23): a press 0.3 to 0.6 s after a page came did nothing.
+    if (this.lastKind === "other") this.holdInert(this.turnedAt === null ? undefined : Math.max(this.turnedAt, this.pushedAt));
     this.saveKept();
     this.emit();
     this.noteFight();
@@ -820,8 +830,8 @@ export class Store<G extends GameShape> {
     this.leftWith = null;
   }
 
-  private holdInert(): void {
-    this.inertUntil = this.deps.clock.now() + INERT_MS;
+  private holdInert(since = this.deps.clock.now()): void {
+    this.inertUntil = since + INERT_MS;
     if (this.inertTimer !== null) clearTimeout(this.inertTimer);
     const lapses = (ms: number): void => {
       this.inertTimer = setTimeout(() => {
@@ -832,7 +842,7 @@ export class Store<G extends GameShape> {
         this.emit();
       }, ms + 10);
     };
-    lapses(INERT_MS);
+    lapses(Math.max(0, this.inertUntil - this.deps.clock.now()));
   }
 
   /**
@@ -857,6 +867,7 @@ export class Store<G extends GameShape> {
    * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
    */
   skipToEnd(): void {
+    this.pushedAt = this.deps.clock.now();
     if (this.wait?.for === "scene") this.hurried = true;
     else if (this.replayer.busy()) this.replayer.finish("waits");
     this.emit();
@@ -870,6 +881,7 @@ export class Store<G extends GameShape> {
 
   /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void {
+    this.pushedAt = this.deps.clock.now();
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
     if (this.wait?.for === "scene") this.hurried = true;
     else {
@@ -882,8 +894,9 @@ export class Store<G extends GameShape> {
   /** Esc: close a drawer first, then let go of what a view holds, then end a replay. Never skips a choice. */
   cancel(): void {
     // Escape over the run's introduction skips the rest of it, as SKIP does.
-    if (this.introOpen) return this.closeIntro();
+    if (this.intro !== null) return this.closeIntro();
     if (this.coachedOver()) return this.endCoached();
+    this.pushedAt = this.deps.clock.now();
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
@@ -916,7 +929,7 @@ export class Store<G extends GameShape> {
 
   undo(): boolean {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
-    if (this.introOpen || this.coachedOver()) return false;
+    if (this.intro !== null || this.coachedOver()) return false;
     const held = this.game.slice.undo?.(this.local) ?? null;
     if (held !== null) {
       this.local = held;
@@ -944,12 +957,12 @@ export class Store<G extends GameShape> {
     this.undoLocals = [];
     this.keptOn = from.keptOn;
     this.local = this.withDevice(this.game.slice.cancel?.(from.local) ?? from.local);
-    this.wentBack(s, "the whole turn");
+    this.wentBack(s, "the whole turn", true);
     return true;
   }
 
-  /** The page stands where the session went back to; `what` was taken back. */
-  private wentBack(s: Session<G>, what: string): void {
+  /** The page stands where the session went back to; `what` was taken back, a whole `turn` or one step. */
+  private wentBack(s: Session<G>, what: string, turn = false): void {
     this.replayer.reset(s.view());
     this.show(s.obs());
     this.status = null;
@@ -960,7 +973,7 @@ export class Store<G extends GameShape> {
     this.saveKept();
     const draw = () => this.emit();
     if (this.deps.undone === undefined) draw();
-    else this.deps.undone(draw);
+    else this.deps.undone(draw, turn);
   }
 
   openDrawer(name: string | null): void {
@@ -1234,21 +1247,23 @@ export class Store<G extends GameShape> {
 
   /**
    * Draws the run's introduction over the page (a new run, a press on the new-run page, or a frame tagged `intro`), at its
-   * screen `at` (from 0, held to the screens it has); nothing for a game with none.
+   * screen `at` (from 0, held to the screens it has); nothing for a game with none. Read on the new-run page, what the
+   * story has shown since follows it (GameClient.storySince).
    */
   openIntro(at = 0): void {
-    const intro = this.game.words.intro;
-    if (intro === undefined || this.screen === "title") return;
-    this.introOpen = true;
+    const first = this.game.words.intro;
+    if (first === undefined || this.screen === "title") return;
+    const since = this.screen === "newRun" ? (this.game.storySince?.(this.modelNow()) ?? []) : [];
+    const intro: Intro = first.screens === undefined || since.length === 0 ? first : { ...first, screens: [...first.screens, ...since] };
+    this.intro = intro;
     this.introAt = Math.max(0, Math.min(introScreens(intro).length - 1, Math.floor(at)));
     this.emit();
   }
 
   /** The press that goes on: the next screen of the introduction, or past its last into the run. */
   introOn(): void {
-    const intro = this.game.words.intro;
-    if (!this.introOpen || intro === undefined) return;
-    if (this.introAt < introScreens(intro).length - 1) {
+    if (this.intro === null) return;
+    if (this.introAt < introScreens(this.intro).length - 1) {
       this.introAt++;
       this.emit();
     } else this.closeIntro();
@@ -1256,8 +1271,8 @@ export class Store<G extends GameShape> {
 
   /** Closes the run's introduction, whatever screen is drawn: the press that skips the rest, and Escape. */
   closeIntro(): void {
-    if (!this.introOpen) return;
-    this.introOpen = false;
+    if (this.intro === null) return;
+    this.intro = null;
     this.introAt = 0;
     // Read on the new-run page, it leads back there.
     if (this.screen !== "game") return this.emit();
@@ -1550,7 +1565,7 @@ export class Store<G extends GameShape> {
   private clearUi(): void {
     this.boardsNext = false;
     this.drawer = null;
-    this.introOpen = false;
+    this.intro = null;
     this.introAt = 0;
     this.status = null;
     this.announce = [];
