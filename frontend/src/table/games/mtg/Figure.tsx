@@ -88,7 +88,7 @@ function Badge({ id }: { id: string }) {
 }
 
 const SNAIL = (
-  <svg className="ty-snail" viewBox="0 0 44 30" aria-label="It came this turn: it cannot attack yet"><title>It came this turn: it cannot attack yet</title>
+  <svg className="ty-snail" viewBox="0 0 44 30" aria-label="It came this turn" data-say="It cannot attack yet.">
     {[[INK, 5.5, 6], ['#c9b98f', 2.6, 3.2]].map(([c, a, b]) => <g key={c} fill="none" stroke={c as string} strokeLinecap="round"><path d="M3 27c8-1 9-6 15-6h14c3 0 4-8 4-12l3-6m-3 7l6-5" strokeWidth={a} /><path d="M3 27h28c4 0 6-4 6-9" strokeWidth={b} /></g>)}
     <circle cx="19" cy="13.500" r="11" fill="#d98a72" stroke={INK} strokeWidth="1.800" /><path d="M19 13.500a2.500 2.500 0 0 1 3 3 5 5 0 0 1-8.500-1 7 7 0 0 1 12-6" fill="none" stroke={INK} strokeWidth="1.900" />
   </svg>
@@ -104,10 +104,11 @@ export function tagOf(card: Card | undefined, phone: boolean, mine: boolean): nu
 
 /** A creature's name under its numbers: whole, or without what follows a comma or "of the", a little smaller where it is
  *  crowded, and none where they stand too close to read it. */
-export function Called({ card, room = 0, phone }: { card: Card | undefined; room?: number; phone: boolean }) {
+export function Called({ id, card, room = 0, phone }: { id: string; card: Card | undefined; room?: number; phone: boolean }) {
+  const { hold } = usePlay(); // what is held goes to the place under the name
   const whole = card?.name?.split(/,| \/\/ /)[0] ?? '', fits = (name: string) => room / (name.length * (phone ? 5.4 : 8.2) + 6);
   const name = [whole, whole.split(/ (?:of|the|from) /)[0]].find((n) => n && fits(n) >= 0.8);
-  return name ? <span className="ty-called" style={{ '--s': Math.min(1, fits(name)) } as CSSProperties}>{name}</span> : null;
+  return name ? <span className="ty-called" data-look={hold ? undefined : id} style={{ '--s': Math.min(1, fits(name)) } as CSSProperties}>{name}</span> : null;
 }
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
