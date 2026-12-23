@@ -121,7 +121,6 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 26px; }
 `;
 
->>>>>>> skate/kerb-wall
 /**
  * What is not to be had does what a board does with its wheels locked (ui/refused.ts of the shell says when): it rolls
  * off, the wheels lock and its nose goes down as they drag, the tail drops, and it rolls back. `ui.no` is its sound.
@@ -138,8 +137,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-<<<<<<< HEAD
-export const SHEET = [letters, STICKERS, refused, buttons, title, newRun, picture, story, TURNS].join("\n");
-=======
-export const SHEET = [letters, refused, STICKERS, buttons, kerb, title, newRun, picture, story, TURNS].join("\n");
->>>>>>> skate/kerb-wall
+export const SHEET = [letters, STICKERS, refused, buttons, kerb, title, newRun, picture, story, TURNS].join("\n");
