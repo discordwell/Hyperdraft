@@ -48,7 +48,7 @@ import { foldsFrom } from "../ask.ts";
 import type { WikiGame } from "../build.ts";
 import { foesOf, healthSaid } from "../cases.ts";
 import type { Source } from "../game.ts";
-import { healGroups, lostShare, onHard, startsWith } from "../hard.ts";
+import { firstOnHard, healGroups, lostShare, onHard, startsWith } from "../hard.ts";
 import { fightHealSaid, fightsHeal, healOnHard, healsBetween } from "../heals.ts";
 import type { WikiOwn } from "../own.ts";
 import { ART_DIR, finalName } from "../pictures.ts";
@@ -856,7 +856,7 @@ function whoOf(r: Reader, met: ReadonlyMap<CaseId, number>, extra: (c: CaseId) =
       page: had?.page ?? `k:${id}`,
       offers: had?.offers ?? extra(id),
       foes: foes.length === 0 || known.some((f) => JSON.stringify(f) === JSON.stringify(foes)) ? known : [...known, foes],
-      says: [...new Set([...(had?.says ?? []), ...(r.own.fights?.[id] ?? [])])],
+      says: [...new Set([...(had?.says ?? []), ...(r.own.fights?.[id] ?? []), ...[firstOnHard(r.game, id)].filter((x) => x !== undefined)])],
     });
   }
   const either = (each: readonly (readonly Foes[])[]): readonly Foes[] => each.flatMap((foes, i) => (i === 0 ? foes : [{ ...foes[0]!, when: "Or" }, ...foes.slice(1)]));

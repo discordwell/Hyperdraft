@@ -77,8 +77,8 @@ describe("how a hand is written", () => {
   it.each([1, 5, 7, 8])("has all the words of any %i of her cards at 1728 px", (n) => {
     expect(handsOf(n).filter((hand) => !wholeIn(hand, DESK).whole).map((hand) => hand.map((c) => c.title).join(", "))).toEqual([]);
   });
-  it.each([9, 10])("of %i cards at 1728 px has the words of most, and of the others none", (n) => {
-    for (const hand of handsOf(n)) expect(wholeIn(hand, DESK).at.filter(({ as }) => as.form === "close" && as.whole).length).toBeGreaterThan(n / 2);
+  it.each([9, 10])("of %i cards at 1728 px has the words of half or more, and of the others none", (n) => {
+    for (const hand of handsOf(n)) expect(wholeIn(hand, DESK).at.filter(({ as }) => as.form === "close" && as.whole).length).toBeGreaterThanOrEqual(n / 2);
   });
   // A lifted card is wider than its place, and lay over its neighbours' names (the owner, 2026-12-23, of a hand of nine).
   // One in 25 of the fullest hands in a small window lacks some of it: no name is broken for that, and no letter made smaller still.

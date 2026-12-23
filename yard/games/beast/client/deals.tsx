@@ -80,7 +80,7 @@ const TO = say("→");
  */
 export const TERMS: Readonly<Record<string, { readonly gives: Term; readonly takes: Term }>> = {
   "a-cell-for-two": {
-    gives: { signs: ["paired", TO, "push", say("="), "panic"], line: "A pair pushes only its panic." },
+    gives: { signs: ["paired", TO, "push", say("0")], line: "A pair pushes only extra push." },
     takes: { signs: ["leftOver", TO, "push", say("×2")], line: "One left over pushes double." },
   },
   "back-to-front-earmuffs": {

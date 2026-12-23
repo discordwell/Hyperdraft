@@ -110,6 +110,8 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
     if (again) place.current?.querySelector<HTMLElement>("[data-action-key]")?.click();
   };
   const picked = (c: One): "all" | "one" | undefined => (deed?.how !== "strikes" || c.uid !== held || c.stays === true || done !== null ? undefined : c.n > 1 ? "one" : "all");
+  /** The one that stands large is pressed as in the list: a stranger pressed it there first (2026-12-23). */
+  const takes = !phone && deed !== undefined && free && done === null && one !== undefined && one.stays !== true;
   const left = (c: One): number => (deed?.how === "strikes" && c.uid === done ? c.n - 1 : c.n);
   return (
     <section
@@ -145,7 +147,7 @@ export function Whole(props: { readonly box: Props["box"]; readonly cards: reado
             {laid.runs && <div data-scroll-more={zone} style={{ height: FOOT }}>{below > 0 && <button type="button" data-control="scroll-more" tabIndex={-1} aria-label={`${below} more below`} onClick={on}><b>{below} more</b></button>}</div>}
           </div>
           {one !== undefined && (
-            <div ref={place} className="m-place-at" inert={done !== null} style={{ top: head - lead }}>
+            <div ref={place} className="m-place-at" data-takes={takes ? "" : undefined} inert={done !== null} style={{ top: head - lead }} onClick={(e) => { if (takes && (e.target as Element).closest(".m-ask") === null) hold(one.uid); }}>
               <Place
                 face={one.now ?? one.face} n={left(one)} note={one.note ?? null} relics={props.relics} next={props.next} mends={deed?.how === "mends"} making={deed?.how === "mends" && one.uid === done} picked={picked(one)}
                 size={phone ? { w: leaf, h: h - head } : { w: PLACE.w * u, h: h - head + lead }} form={phone ? "leaf" : "beside"} u={u} zone={zone} {...(deed === undefined ? {} : { ask: deed.ask(one.stays === true || held === null ? null : one.uid) })}
@@ -254,6 +256,7 @@ ${DRAWER} > .row:first-child { position: absolute; z-index: 1; right: 10px; top:
 .m-each .m-entry { display: flow-root; height: auto !important; min-height: calc(${INITIAL + 1.6} * var(--e)); box-sizing: border-box; padding-left: calc(${INITIAL + BESIDE} * var(--e)); } .m-each .m-entry > .m-initial { position: absolute; left: 0; top: 0; }
 .m-each .m-entry-name { justify-content: space-between; white-space: nowrap; } .m-each .m-entry-name > i { font-style: normal; font-weight: 600; } .m-each .m-entry-name s { text-decoration: none; } .m-each .m-entry-says > .m-not { display: block; font-size: var(--e); }
 .m-each .m-entry-mini { float: right; width: var(--mini); height: calc(var(--mini) / 1.5); margin: 2px 0 calc(.2 * var(--e)) calc(${BESIDE} * var(--e)); } .m-each .m-entry-says { display: block; }
+.m-place-at[data-takes] > .m-place > .m-place-all { cursor: pointer; }
 /* The one that stands large is cut out of the list too; held there, by a heavier edge. */
 .m-whole[data-form="desk"] .m-card[data-on] .m-slip, .m-whole[data-form="desk"] .m-of:hover .m-slip, .m-of > .m-card:is(:focus-visible, :active) .m-slip { opacity: 1; } .m-of > .m-card:is([data-held], :focus-visible, :active) .m-slip path { stroke-width: 3; }
 ${P} .m-all > header { gap: 18px; padding-bottom: 6px; } ${P} .m-rubric { font-size: 24px; } ${P} .m-kinds { font-size: var(--small); gap: 14px; }
