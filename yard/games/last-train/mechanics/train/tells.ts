@@ -53,8 +53,10 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   gather: () => "",
   fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "The train makes its pass, and no carriage activates." : `The train makes its pass: ${ev.n === 1 ? "1 carriage activates" : `${ev.n} carriages activate`}.`),
-  // Ask T7-early-highball-words: a highball played before any carriage coupled said "the whole train again, 0 carriages".
-  highball: (ev) => `Highball: ${ev.n === 0 ? "no carriage is coupled to make the pass" : `one more pass, ${carriages(ev.n)}`}, and the Drag is gone.`,
+  // It is told of every pass past the turn's own, Wide open's too, and with no Drag to clear. Regressions: a highball played
+  // before any carriage coupled said "the whole train again, 0 carriages" (ask T7-early-highball-words); a Wide open read
+  // "Highball: one more pass, 3 carriages, and the Drag is gone" (a player's run on Hard, 2026-12-23).
+  highball: (ev) => (ev.n === 0 ? "No carriage is coupled to make another pass." : `Another pass: ${carriages(ev.n)}.`),
   wide: (ev) => (ev.n === 0 ? "Wide open." : `Wide open: the whole train is set alight, ${carriages(ev.n)}.`),
   light: (ev, _w, card) => `${cardOn(ev, card)} is set alight.`,
   burnUp: (ev, _w, card) => `${cardOn(ev, card)} burns up.`,

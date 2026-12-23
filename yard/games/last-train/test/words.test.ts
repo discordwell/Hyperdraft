@@ -375,9 +375,9 @@ describe("the narration's lines", () => {
   it("the lines: a carriage activates, a Highball, Wide open, Cinders, cows, a carriage destroyed, what comes next turn", () => {
     expect(trainTell(ev("fire", 12, 3), CHASSIS_WORDS)).toBe("Carriage 3 activates: 12 damage.");
     expect(trainTell(ev("fire", 0, 1), CHASSIS_WORDS)).toBe("Carriage 1 activates.");
-    expect(trainTell(ev("highball", 3), CHASSIS_WORDS)).toBe("Highball: one more pass, 3 carriages, and the Drag is gone.");
+    expect(trainTell(ev("highball", 3), CHASSIS_WORDS)).toBe("Another pass: 3 carriages.");
     // Regression (ask T7-early-highball-words): a highball with no carriage coupled said "the whole train runs again, 0 carriages".
-    expect(trainTell(ev("highball", 0), CHASSIS_WORDS)).toBe("Highball: no carriage is coupled to make the pass, and the Drag is gone.");
+    expect(trainTell(ev("highball", 0), CHASSIS_WORDS)).toBe("No carriage is coupled to make another pass.");
     expect(trainTell(ev("throw", 1), CHASSIS_WORDS)).toBe("1 Cinder thrown onto your next draw.");
     expect(trainTell(ev("loose", 0, 2), CHASSIS_WORDS)).toBe("Carriage 2 is destroyed.");
     expect(trainTell(ev("wide", 3), CHASSIS_WORDS)).toBe("Wide open: the whole train is set alight, 3 carriages.");
