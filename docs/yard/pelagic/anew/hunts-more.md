@@ -198,7 +198,7 @@ A hooded seal can dive deeper than a kilometre, and on some dives it stops swimm
 The oarfish is the longest fish that has bones, a silver ribbon of up to eleven metres with a red crest, and many a sailor's sea serpent may have been one. Nearly every big one ever found had lost the end of its tail, and had lived on without it.
 
 - **Kin.** None.
-- **Turns.** grow(1) / light(7), light(4) / heavy(11), light(5) / light(8), light(5) / heavy(12), light(5) / light(8), light(6)
+- **Turns.** grow(1) / light(7), light(4) / heavy(11), light(6) / light(8), light(6) / heavy(12), light(6) / light(8), light(7)
 - **Frenzy.** From turn 7: light(8), heavy(11); grows 1.
 - **What it asks.** She counts strikers and not their strength: it takes eleven hits, however big. Turn 5, it has 17: Sea Cucumber 6/8, Herring Ball 2/5 and Coelacanth 7/6 strike with 15 and take 10 (4, 2 and 4). So the food goes to the Ball, whose 2 can still become 4, and the Coelacanth, worth no more than a 4/4 on the attack, is the one to stand in front of the 13.
 - **Who shines.** Lifts Shoal, followers that strike two or three times, thorns and tricks: each is a hit of its own. The Big One's strike is worth 4, so it stands guard and shares its food out; a great heap of Sting is one hit a turn.
@@ -264,7 +264,7 @@ The pram bug is a clear shrimp-like thing no bigger than the end of your thumb, 
 
 - **Kin.** None at first; one of hers comes over to it for each turn in which it reached her. New kind, Pram: 3/3, family slime, its round is strike, wait.
 - **The rule.** The first strike of its own in a turn that takes health off Maren takes her smallest follower too, at once: that one sinks, leaves its food, and stands across the water as a Pram. What reaches her after that in the same turn takes nobody, and neither does a kin's strike. If the one it takes was to guard a later strike, nobody guards that.
-- **Turns.** grow(1) / light(7), light(5) / light(9), light(6) / light(8), light(6), light(4) / light(9), light(7) / light(8), light(6), light(4)
+- **Turns.** grow(1) / light(7), light(5) / light(9), light(7) / light(8), light(7), light(4) / light(10), light(8) / light(8), light(7), light(5)
 - **Frenzy.** From turn 7: light(9), heavy(8), light(3); grows 1.
 - **What it asks.** Let nothing through, or let everything through. In an ordinary hunt a ghost in front of the 9 and 4 health lost is a good trade for one striker more; here those 4 cost her smallest as well, and it strikes back for 3 every other turn. So two stand in front of one strike until it is spent; or, on a turn when something must reach her all the same, everybody strikes, since the price is paid once. Nearly all its strikes are light, so a small body stops little of them.
 - **Who shines.** Lifts thick guards, walls, Dazzle, Heat ink, 3 to every kin, which clears the Prams, and whoever has a fry to spare, which is then the smallest. Whoever has only big bodies pays with one of those.
@@ -309,11 +309,11 @@ For its size no fish in the sea has longer teeth; two of them slide up into sock
 
 Red light does not get far in the sea, and most of what lives down there cannot see it at all. The stoplight loosejaw makes its own and sees by it, so it looks at you for a long while before you know that anything is there.
 
-- **Kin.** Two Lightfish (2/2) on turn 1 and one on every turn from 2 to 7. A Lightfish strikes every turn, so it blocks only on the turn it comes.
+- **Kin.** Two Lightfish (2/2) on turn 1 and one on each of turns 2 to 5. A Lightfish strikes every turn, so it blocks only on the turn it comes.
 - **The rule.** While two or more of them stand there that are not Dazzled, a strike of hers at the hunter finds nothing. Tricks, Vents and Sting find it as ever. It is no longer a dark hunter: its strikes show their numbers.
 - **Turns.** grow(1) / light(10), light(7) / light(10), light(7) / heavy(13), light(8), light(4) / light(10), light(8) / heavy(13, through), light(8)
 - **Frenzy.** From turn 7: light(9), heavy(12), light(4); grows 1.
-- **What it asks.** The lights first. In an ordinary hunt nobody guards against a kin that strikes for 2; here somebody with 2 power has to, for a guard bites back, and that is how a light goes out. One comes every turn, so of the lights that shine as her turn ends all have to be bitten, or next turn her strikers stay home.
+- **What it asks.** The lights first. In an ordinary hunt nobody guards against a kin that strikes for 2; here somebody with 2 power has to, for a guard bites back, and that is how a light goes out. One more comes on each turn until the fifth, so all that shine as her turn ends have to be bitten, or next turn her strikers stay home.
 - **Who shines.** Lifts guards that bite, Heat ink, tricks and Vent, and Dazzle, which puts a light out for the turn. A floor that only strikes stands there and is hit.
 - **What is seen.** The lights hang in front of it and it is a shape behind them, with one red spot; with one light or none it is plain to see. A strike that will not find it ends at the lights.
 - **Engine.** Word M, `lights`: no strike finds it while so many of its kin stand.

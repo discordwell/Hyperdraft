@@ -91,7 +91,7 @@ describe("a hunter's own rule on the page", () => {
       expect(was.hunter!.own!.adds).toEqual([f.art]);
       if (now !== null) expect([now.fish.some((x) => x.id === f.id), now.hunter!.own!.holds]).toEqual([false, [...was.hunter!.own!.holds, f.art]]);
     }
-    expect(taken).toBe(3);
+    expect(taken).toBe(4);
     expect(seen.at(-1)!.now).toBeNull();
     expect(seen.at(-1)!.was).toMatchObject({ verdict: "wins", hunter: { leaves: true, dies: false, own: { then: 18 } } });
   });
