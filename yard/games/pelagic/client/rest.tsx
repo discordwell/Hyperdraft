@@ -208,7 +208,9 @@ function Practise(props: Props) {
     if (key !== null) drawn.add(key);
     return [{ was, up, key }];
   });
-  const pairs = kindsOf(each, (p) => p.was);
+  // Of its kind the one that goes down: what is practised at home goes down with nobody.
+  const home = new Set((o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : [])));
+  const pairs = kindsOf([...each].sort((a, b) => Number(home.has(a.was.uid)) - Number(home.has(b.was.uid))), (p) => p.was);
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, true);
   const size = props.box.form === "phone" ? CARD : facesFor(props.box, l, pairs.length, { under: 24, pair: true });
