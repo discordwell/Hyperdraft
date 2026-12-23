@@ -360,15 +360,15 @@ Twelve with the two ways to move of the Works (Anchor, Second Engine). A small o
 | Part | | Row | What it gives and takes |
 |---|---|---|---|
 | End Guns | small | 1 | At the bow. Port gun 1 and starboard gun 1 fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more. |
-| Iron Bow | small | 1 | At the end of a turn it wrecks the nearest foe ahead of her, up to size 3, and any Freighter that meets it. A shot from ahead costs 1 district more. |
-| Signal Mast | small | 2 | Each side counts 2 more while a small ship is out. A hit on port gun 2 and starboard gun 2 costs 1 district more. |
+| Iron Bow | small | 1 | At the end of a turn it wrecks the nearest foe ahead of her, up to size 4, and any Freighter that meets it. A shot from ahead costs 1 district more. |
+| Signal Mast | small | 2 | Each side counts 3 more while a small ship is out, and 1 less while none is. |
 | Cross Passage | small | 3 | Joins port gun 3 and starboard gun 3. When one side fires, the gun across fires with it, if it is ready, and stands open too. |
-| Workshop | small | 3 | The first card knocked out each turn is back in your hand next turn. Every fight begins with two orders. |
-| Flight Deck | small | 5 | Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand. |
-| Blast Doors | great | 1 | Whoever knocks out a card is hit for 5. Loaded guns stop nothing of a hit. |
-| Bellows | great | 2 | Between port gun 2 and starboard gun 2. Cards there are ready at once, and stop nothing of a hit. |
-| Long Gallery | great | 3 | Four guns or more that fire together count 4 more. A side with fewer than three ready guns does not fire. |
-| Boat Yard | great | 5 | Small ships cost no order, and the first one each turn draws a card. You draw four cards, not five. |
+| Workshop | small | 3 | A card that is knocked out is back in your hand next turn. You draw four cards on the first turn. |
+| Flight Deck | small | 5 | Every fifth turn from the first, Fighters stand on it in the place of a card. Small ships come home to your hand. |
+| Blast Doors | great | 1 | Whoever hits a loaded gun is hit for 5. A hit on an open gun costs 1 district more. |
+| Bellows | great | 2 | Between port gun 2 and starboard gun 2. Cards there are ready at once and count 1 more, and stop nothing of a hit. |
+| Long Gallery | great | 3 | A side of three ready guns or more counts 4 more. A side of fewer does not fire. |
+| Boat Yard | great | 5 | Small ships cost no order, and one that is wrecked goes to your pile and is not lost. The wheel costs two. |
 | Anchor | a way to move | 4 | The wheel costs no order, and she swings at the end of this turn, not of the next. Then the anchor is hauled in: the wheel does not answer for two turns. |
 | Second Engine | a way to move | 4 | Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot. |
 
