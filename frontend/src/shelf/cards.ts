@@ -29,7 +29,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'What you touch stays where it is', at: '2026-12-23T20:48:55Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Tap your power, see it, tap again: done', at: '2026-12-23T21:03:33Z' } },
+    news: { said: 'A flame over the fire says you can burn', at: '2026-12-23T21:13:18Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'A fighting land now falls where your shot hits', at: '2026-12-23T19:25:11Z' } },
@@ -46,11 +46,11 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Strength and hull show on every card you hold', at: '2026-12-23T20:54:53Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Tapping your money no longer draws a card', at: '2026-12-23T20:54:01Z' } },
+    news: { said: 'Cards speak in signs; point at one for words', at: '2026-12-23T21:23:23Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Every part carries a sign for what it does', at: '2026-12-23T21:12:07Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Each pull on the pump is one Debt', at: '2026-12-23T20:53:39Z' } },
+    news: { said: 'A full street hides no number', at: '2026-12-23T21:16:12Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
