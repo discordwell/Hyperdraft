@@ -5,7 +5,8 @@
 import { THROUGH } from "../../types.ts";
 import type { FoeTrait, FoeTraitRow } from "./rows.ts";
 
-export const HURT_TRAITS: Readonly<Record<Extract<FoeTrait, "air" | "pricks" | "clings">, FoeTraitRow>> = {
+export const HURT_TRAITS: Readonly<Record<Extract<FoeTrait, "air" | "pricks" | "clings" | "pace">, FoeTraitRow>> = {
+  pace: { says: () => "It keeps pace: each time you Highball or go Wide open, it moves once more that turn." },
   air: { says: () => "It is in the air: a card you play deals it half its damage, rounded down. Your carriages hit it in full." },
   pricks: { says: (d) => `It pricks: each time you hit it, with a card or a carriage, you lose ${d.pricks} health. Your Block doesn't stop it.` },
   clings: { says: () => "While it stands on a carriage, a card you play can't take its last health. Your carriages can." },

@@ -297,8 +297,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let beforeDraw: Moment | null = null;
   /** The carriages its Drag held as the next turn's pass began: a fight won in that pass leaves no train to read them from. */
   let heldThen: readonly number[] = [];
-  /** The foes still to act, in board order. */
+  /** The foes still to act, in board order, and the one that acted last: shown another move before the next acts, it acts again. */
   let row: number[] = [];
+  let acted: number | null = null;
 
   const coupledNow = (): number[] => Object.keys(s.cars).map(Number).filter((f) => s.cars[at(f)] !== undefined).sort((a, b) => a - b);
   const heldNow = (): number[] => (s.drag <= 0 ? [] : coupledNow().slice(-s.drag));
@@ -474,6 +475,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "shuffled":
         mixed ||= hidesCinder(es.state, e);
         break;
+      case "intent":
+        if (when === "foes" && act === null && e.actor !== null && (e.actor as number) === acted) row.unshift(acted);
+        break;
       case "arrived":
         hp.set(e.enemy as number, e.hp);
         arrives.push({ foe: e.enemy as number, key: String(e.def), came: e.hp });
@@ -507,6 +511,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       left = null;
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
+      acted = uid ?? null;
       if (uid !== undefined) acts.push((act = { foe: uid, hits: [], drag: 0, boards: null, takes: null, lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
     }
   };

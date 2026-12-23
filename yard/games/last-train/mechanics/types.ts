@@ -163,7 +163,7 @@ export type FoeData = {
   readonly smoke?: true;
   readonly inWay?: true;
   readonly role?: FoeRole;
-  readonly town?: { readonly model: string; readonly hp: number; readonly step: number; readonly shell: number; readonly harder?: number; readonly hard?: { readonly hp: number; readonly step: number; readonly shell: number } };
+  readonly town?: { readonly model: string; readonly hp: number; readonly step: number; readonly shell: number; readonly harder?: number; readonly most?: number; readonly mends?: true; readonly shells?: true; readonly hard?: { readonly hp: number; readonly step: number; readonly shell: number } };
   readonly air?: true;
   readonly pricks?: number;
   readonly mad?: number;
@@ -172,6 +172,7 @@ export type FoeData = {
   readonly then?: { readonly foe: string; readonly hp: number; readonly hard?: number; readonly strength?: number };
   readonly keeps?: string;
   readonly clings?: true;
+  readonly pace?: "each" | "slow";
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
@@ -713,6 +714,8 @@ export type TrainPort = {
   readonly pay: (foe: number, n: number) => void;
   /** Brings in a foe at this health (core `addEnemy`): the Company Town's next model, a foe called. */
   readonly addFoe: (key: string, hp: number) => number;
+  /** A foe is back at the health it came with; what it gained. */
+  readonly mend: (foe: number) => number;
   /** Sends foes off as fled (core `defeatEnemies`): the Town's models when it falls (LN284). */
   readonly sendOff: (foes: readonly number[]) => void;
   /** A public event of the train's, with what it is about (core `emitMech`). */

@@ -94,6 +94,7 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
   air: { glyph: "air", title: "In the air" },
   pricks: { glyph: "pricks", title: "Pricks" },
   clings: { glyph: "clings", title: "Clings on" },
+  pace: { glyph: "clings", title: "Keeps pace" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },

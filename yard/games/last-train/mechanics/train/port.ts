@@ -36,6 +36,7 @@ import {
   enemyId,
   faceOf,
   gainPlace,
+  healEnemy,
   healPlayer,
   intentHidden,
   loseBlock,
@@ -307,6 +308,7 @@ export function portOf(es: EncSim): TrainPort {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });
     },
+    mend: (foe) => healEnemy(es, foe as EnemyUid, enemyByUid(es, foe as EnemyUid)?.maxHp ?? 0),
     sendOff: (foes) => void defeatEnemies(es, foes as readonly EnemyUid[], "fled"),
     emit: (ev, n, about) => {
       const a = aboutOf(about);

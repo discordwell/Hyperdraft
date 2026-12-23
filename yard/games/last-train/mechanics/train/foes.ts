@@ -78,6 +78,17 @@ function sendOff(ctx: TrainCtx, helpers: readonly FoeView[]): void {
   ctx.port.sendOff(helpers.map((f) => f.uid));
 }
 
+/** Whether a foe that keeps `pace` moves again now: once more for each Highball of the turn, whoever threw it. Asked once after each of its moves. */
+export function movesAgain(ctx: TrainCtx, foe: number): boolean {
+  const pace = foeOwn(ctx, foe)?.pace;
+  if (pace === undefined) return false;
+  const { used, highballed } = ctx.s.turn;
+  const key = `pace:${foe}`;
+  if ((used[key] ?? 0) >= (pace === "each" ? highballed : highballed > 0 ? 0 : 1)) return false;
+  used[key] = (used[key] ?? 0) + 1;
+  return true;
+}
+
 /** What `fight.notes` calls a foe whose kind's falls set something off, while it stands: "stood:coyote:101". */
 const STOOD = "stood:";
 
@@ -130,12 +141,15 @@ export function endsTheFight(ctx: TrainCtx): FoeView[] {
   });
 }
 
-/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength. `fallen`: the foes felled so far, by kind. */
+/** No foe stands: a herd felled with the last of them stampedes, and if Daisy is still up the foe that one of the fallen becomes comes in, at its health and Strength, and one that fights aboard on her back carriage. `fallen`: the foes felled so far, by kind. */
 export function roomEmpties(ctx: TrainCtx, fallen: readonly string[]): void {
   kinFell(ctx);
   if (ctx.port.health() <= 0) return;
   const then = fallen.flatMap((key) => ctx.foe(key)?.then ?? [])[0];
-  if (then !== undefined) ctx.port.strength(ctx.port.addFoe(then.foe, then.hp), then.strength ?? 0);
+  if (then === undefined) return;
+  const came = ctx.port.addFoe(then.foe, then.hp);
+  ctx.port.strength(came, then.strength ?? 0);
+  if (ctx.foe(then.foe)?.at === "aboard") foeWordRow("board").does(ctx, { n: 0, by: came, car: "rear" });
 }
 
 /** The hook car is down: what it held drops into the discard pile, the engine's Strength for it goes, and under `flatcar` the flatcars come back. */

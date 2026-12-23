@@ -53,23 +53,24 @@ const idle = (ctx: TrainCtx): boolean => ctx.port.turn() <= (ctx.s.fight.notes["
 function buildsNow(ctx: TrainCtx, by: number | null, foes: readonly FoeView[]): number | null | undefined {
   const own = by === null ? undefined : foeOwn(ctx, by)?.town;
   if (own !== undefined && idle(ctx)) return null;
-  return own === undefined ? undefined : townBuilds(own, ctx.s.built, byRole(foes, "model").length, foes.find((f) => f.uid === by)?.hp ?? 0, ctx.t.townModels);
+  return own === undefined ? undefined : townBuilds(own, ctx.s.built, byRole(foes, "model").length, foes.find((f) => f.uid === by)?.hp ?? 0, own.most ?? ctx.t.townModels);
 }
 
 function town(ctx: TrainCtx, { n, by }: Said): void {
   const next = buildsNow(ctx, by, ctx.port.foes());
   if (by === null || next === undefined) throw new Error(`the Company Town's word from foe ${by}, which has no town data`);
+  const { model, harder = 0, mends, shells } = foeOwn(ctx, by)!.town!;
+  if (mends === true) for (const f of byRole(ctx.port.foes(), "model")) ctx.port.mend(f.uid);
   if (next !== null) {
-    const { model, harder = 0 } = foeOwn(ctx, by)!.town!;
     ctx.port.pay(by, next);
     // The night shift, aboard with her, leaves each of them the weaker for it (`notes.lighter`).
     const came = ctx.port.addFoe(model, Math.max(1, next - (ctx.s.fight.notes["lighter"] ?? 0)));
     if (harder * ctx.s.built > 0) ctx.port.strength(came, harder * ctx.s.built);
     ctx.s.built += 1;
     ctx.port.emit("build", ctx.s.built);
-    return;
+    if (shells !== true) return;
   }
-  if (idle(ctx)) ctx.port.emit("noOne", 0);
+  if (next === null && idle(ctx)) ctx.port.emit("noOne", 0);
   ctx.port.foeHit(by, n, []);
   // An answer to the first shell can fell it.
   if (standing(ctx, by)) ctx.port.foeHit(by, n, ["car:rear"]);
