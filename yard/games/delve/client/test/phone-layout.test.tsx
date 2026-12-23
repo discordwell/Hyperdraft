@@ -318,15 +318,15 @@ describe("the pages on a phone", () => {
     for (const s of SIZES)
       for (const kind of ["fight", "opening"] as const)
         for (const next of [false, true])
-          for (const leftover of [0, 1]) {
+          for (const [leftover, waits] of [[0, false], [1, false], [0, true], [1, true]] as const) {
             for (let cards = 1; cards <= 4; cards++) {
-              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 5 : 0, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 5 : 0, digOn: kind === "fight" && !waits, waits: kind === "fight" && waits, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${kind}, ${cards} cards, next ${next}`);
               expect(r.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
               if (cards <= 3) expect(r.cardsScroll, `${at(s)} ${cards} cards`).toBe(false);
             }
             for (let relics = 1; relics <= 3; relics++) {
-              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 5, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 5, digOn: kind === "fight" && !waits, waits: kind === "fight" && waits, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${relics} keepsakes`);
               // A boss's three keepsakes stand whole, words and all, on every phone: the longest's words broken at spaces.
               expect(r.relicsScroll, `${at(s)} ${relics} keepsakes, next ${next}`).toBe(false);

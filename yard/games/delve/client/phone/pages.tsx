@@ -312,6 +312,8 @@ export type RewardNeeds = {
   readonly relics: number;
   /** The marks of what the fight gave (health, gold, each metal dug, a harder fight's pay). */
   readonly gains: number;
+  /** Whether one waits with the act's boss, where no dig on shows him. */
+  readonly waits?: boolean;
   readonly next: boolean;
   readonly skip: boolean;
   readonly tiles: number;
@@ -464,6 +466,11 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
     const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, most));
     parts.push(part("dig on", "control", { x: col.x, y: foot - h, w: col.w, h }, { px: 14 }));
     foot -= h + GAP;
+  }
+  // Who waits with the act's boss stands where the hole would: he is wider than what the fight gave.
+  if (need.waits === true) {
+    parts.push(part("waits", "explain", { x: col.x, y: foot - TAP, w: col.w, h: TAP }, { px: 12 }));
+    foot -= TAP + GAP;
   }
   for (let i = need.leftover; i > 0; i--) {
     parts.push(part(`leftover ${i}`, "control", { x: col.x, y: foot - TAP, w: col.w, h: TAP }, { px: 14 }));
