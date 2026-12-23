@@ -8,6 +8,7 @@
  * each part is seen stands in `doing.ts`.
  */
 import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
@@ -110,6 +111,7 @@ export function Blows({ l }: { l: Layout }) {
   }, []);
   useEffect(() => {
     if (!shows) return;
+    say('held', { theirs: true, pan: -0.4 });
     const look = () => { const e = document.querySelector<HTMLElement>('.t-announce-face'), rect = e?.getBoundingClientRect(); if (rect?.width) heldUp.current = { id: shows.id, rect }; };
     const timers = [60, 260, 420].map((ms) => setTimeout(look, ms));
     return () => timers.forEach(clearTimeout);
@@ -268,6 +270,13 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (now.armor > was.armor) says(hero, '.hs-armor', now.armor - was.armor, 0);
   }
 
+  // ---- the day goes over to the other side
+  if (before.active !== board.active || (before.phase === 'mulligan' && board.phase === 'main')) {
+    const day = board.active, warm = day === 'you';
+    sheet.add(acts.sweeps(box(l.half[day]), leads, warm ? '#ffe9a6' : '#a9cdff', warm ? 1 : -1, t0 + 60, 640));
+    if (warm) sheet.add(acts.glow(mouth, l.kiln.w * 0.6 * u, '#ff8a2a', t0 + 260, 620, 0.6), acts.embers(mouth, l.phone ? 9 : 16, l.phone ? u * 0.55 : u, t0 + 260, { up: 420, wide: 0.6, from: 40, ms: 900 }));
+  }
+
   // ---- a stone thrown at a hero leaves its bed, and lands as the next one leaves: with this beat's end
   if (throws) {
     const { beat } = d, id = beat!.source!, who = before.you.hearth.includes(id) ? 'you' : 'foe', stone = cardIn(d, id), hero = String(beat!.into), to = spot(hero);
@@ -290,10 +299,10 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- a card goes into the fire, and its stone into the bed
   if (d.born) {
-    const id = d.born, e = el(`thing:${id}`), from = came(e), stone = cardIn(d, id), i = board[by].hearth.indexOf(id), bed = bedOf(by, i), [w, h] = [l.trough[by].bed[0] * u, l.trough[by].bed[1] * u];
+    const id = d.born, e = el(`thing:${id}`), stone = cardIn(d, id), i = board[by].hearth.indexOf(id), bed = bedOf(by, i), [w, h] = [l.trough[by].bed[0] * u, l.trough[by].bed[1] * u];
     const picture = (stone && stoneOf(stone.art, by)?.on) || null, lies = (by === 'you' ? BORN : THEIRS_BORN) * slow, into = SWALLOWED * slow;
     if (e && i >= 0) {
-      const start = by === 'you' ? (letGo ? centre(letGo) : from ? { x: bed.x + from.x, y: bed.y + from.y } : mouth) : heldUp?.id === id ? centre(heldUp.rect) : from ? { x: bed.x + from.x, y: bed.y + from.y } : spot(board.foe.hero)!;
+      const start = by === 'you' ? (letGo ? centre(letGo) : mouth) : heldUp?.id === id ? centre(heldUp.rect) : spot(board.foe.hero)!;
       go(e, [{ opacity: 0 }, { opacity: 0, offset: 0.99 }, { opacity: 1 }], { duration: lies });
       go(e.querySelector('.hs-gem'), [{ scale: '0' }, { scale: '0', offset: 0.3 }, { scale: '1.25', offset: 0.7 }, { scale: '1' }], { duration: 420, delay: lies, fill: 'backwards' });
       if (by === 'you') {
@@ -310,9 +319,9 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
 
   // ---- a minion is set into the window
   if (d.set) {
-    const id = d.set, e = el(`thing:${id}`), from = came(e), to = stands.get(id), c = cardIn(d, id);
+    const id = d.set, e = el(`thing:${id}`), out = letGo ?? (heldUp?.id === id ? heldUp.rect : null), to = stands.get(id), c = cardIn(d, id);
     if (e && to) {
-      const weight = Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35), lies = SET * slow, far = from ?? { x: 0, y: -50 * pane, grown: 1.15 };
+      const weight = Math.min(12, ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35), lies = SET * slow, far = out ? { x: centre(out).x - to.x, y: centre(out).y - to.y, grown: Math.min(1.6, out.width / e.offsetWidth) } : { x: 0, y: -50 * pane, grown: 1.15 };
       const wide = e.offsetWidth, high = e.offsetHeight, up = (18 + weight * 2.5) * pane;
       go(e, [
         { transform: `translate(${far.x}px, ${far.y}px) scale(${Math.max(0.6, far.grown)})`, zIndex: 40, easing: 'cubic-bezier(.3,.6,.5,1)' },
@@ -336,7 +345,6 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (!e || !to || !c) return;
     const lay = (['you', 'foe'] as const).find((w) => before[w].hearth.includes(id)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(id)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
     const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), ms = 460 * slow, wait = (source?.kind === 'spell' ? CAST : 40) * slow + i * 90, w = e.offsetWidth, h = e.offsetHeight;
-    came(e);
     const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 2000 });
     const put = (picture: ImageBitmap | undefined, late: number) => {
       const starts = Math.max(performance.now(), t0 + wait), lies = starts - performance.now() + (picture ? ms : 0);
@@ -373,8 +381,6 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const id = d.source, on = d.targets[0], a = body(id), b = body(on), look = lookOf(source), hero = source.kind === 'hero', thrown = hero || THROWS.has(look), much = d.hits.get(on)?.much ?? 0, back = d.hits.get(id)?.much ?? 0;
     const C = (BLOW.back + BLOW.drive) * slow, held = (BLOW.held + Math.min(10, much) * 4) * slow, whole = C + held + BLOW.home * slow;
     if (a && b) {
-      came(a.e);
-      came(b.e);
       const dx = b.at.x - a.at.x, dy = b.at.y - a.at.y, far = Math.hypot(dx, dy) || 1, way = { x: dx / far, y: dy / far }, side = dx < 0 ? -1 : 1;
       const runs = Math.max(24 * pane, far - (reaches(a, way.x, way.y) + reaches(b, way.x, way.y)) * 0.82), edge = { x: b.at.x - way.x * reaches(b, way.x, way.y) * 0.72, y: b.at.y - way.y * reaches(b, way.x, way.y) * 0.72 };
       const to = (s: number, more = '') => `translate(${way.x * runs * s}px, ${way.y * runs * s}px) ${more}`, off = (n: number, more = '') => `translate(${-way.x * n * pane}px, ${-way.y * n * pane - 6 * pane}px) ${more}`;

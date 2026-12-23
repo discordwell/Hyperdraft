@@ -19,7 +19,7 @@ it('lays a card down once: out of the card held up when it comes, and not again 
   document.querySelector('.t-announce-face')!.getBoundingClientRect = () => at(600);
   const page = (s: Step, now: Board, beat: Beat | null) => {
     const has = now !== none;
-    const play = { game: {}, table: { step: s, beat }, board: now, landed: { current: null }, keys: () => (has ? ['thing:a'] : []), el: (key: string) => (has && key === 'thing:a' ? thing : null) } as unknown as Play;
+    const play = { game: { Face: () => null }, table: { step: s, beat }, board: now, landed: { current: null }, keys: () => (has ? ['thing:a'] : []), el: (key: string) => (has && key === 'thing:a' ? thing : null) } as unknown as Play;
     return <Here.Provider value={play}><Motion /></Here.Provider>;
   };
   const first = step(1, none), view = render(page(first, none, null));

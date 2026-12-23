@@ -1,7 +1,8 @@
 /** The bold thing of this game: the kiln that takes a card, and the row of stones the cards become. */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
+import { Now } from './doing';
 import { Gem } from './Gem';
 import { beds, type Box, type Layout } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
@@ -22,7 +23,7 @@ export function shining(side: Side, now: boolean): number {
 export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; layout: Layout }) {
   const trough = layout.trough[who];
   const { zone, card: find, preview, board, hold, note } = usePlay<Hearthstone>();
-  const k = useScale(), now = board.active === who, stones = zone(`${who}.hearth`);
+  const k = useScale(), born = useContext(Now)?.born, now = board.active === who, stones = zone(`${who}.hearth`);
   const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
   const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
   const middles = useMemo(() => beds(trough, side.stones_max), [trough, side.stones_max]);
@@ -45,7 +46,7 @@ export function Stones({ who, side, layout }: { who: 'you' | 'foe'; side: Side; 
         return (
           <Thing
             key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" style={{ ...at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }), '--waits': `${waits(i)}ms` } as CSSProperties}
-            data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
+            data-own-way={born === s.id ? '' : undefined} data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
             data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
             data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'}
             {...(card ? {} : { onClick: () => maybe(s.id), onPointerEnter: (e) => e.pointerType === 'mouse' && maybe(s.id), onPointerLeave: (e) => e.pointerType === 'mouse' && !hold && note(null) })}

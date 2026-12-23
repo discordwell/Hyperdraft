@@ -1,9 +1,9 @@
 /** Pictures outside a match: the door, a deck's head, and the two of the introduction. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Deck } from '../../types';
-import { FIRST } from './bake';
+import { FIRST, LATER, bake } from './bake';
 import { catsAhead, makeAhead, windowBox } from './Board';
-import { Cat, Drawing, Num, Painted, dense, pxFor } from './Drawn';
+import { Cat, Drawing, Num, Painted, catJob, dense, pxFor } from './Drawn';
 import { useStirring } from './idle';
 import { layoutOf } from './layout';
 import type { Mood } from './paint/cat';
@@ -54,6 +54,12 @@ const Plate = ({ n, x, y, h, sick, className = '' }: { n: number; x: number; y: 
 
 // On a phone the picture is nearly square: a higher room, and everything in it larger.
 const SMALL = typeof window !== 'undefined' && window.innerWidth < 700, HIGH = SMALL ? 1400 : 894, ROOM = layoutOf(1728, HIGH), BIG = SMALL ? 1.5 : 1;
+
+/** The first page of the introduction, painted while the person is still at the door. */
+function introAhead() {
+  for (const what of ['room', 'hedge'] as const) void bake({ what, at: ROOM, px: 0.75 }, LATER);
+  for (const k of ['delilah', 'brigadier']) void bake(catJob(k, 'sit', 2.5 * BIG), LATER);
+}
 
 /** The odd thing first, in the room itself: two cats meet on the sill, and both lie down where the one who led said, in the house of the winner. */
 export function TrickPicture() {
@@ -148,7 +154,10 @@ const decks = () => (told ??= fetch('/api/wiki/cats').then((r) => r.json() as Pr
 /** The door opens on the room itself, at dusk; it is painted here, and so are the cats of the two decks, and all is there when the match begins. */
 export function DoorPicture({ you, foe }: { you: string; foe: string }) {
   const [at] = useState(() => { const { w, h } = windowBox(); return layoutOf(w, h); });
-  useEffect(makeAhead, []);
+  useEffect(() => {
+    makeAhead();
+    introAhead();
+  }, []);
   useEffect(() => {
     let live = true;
     void decks().then((of) => live && catsAhead(of.get(you) ?? [], of.get(foe) ?? []));
