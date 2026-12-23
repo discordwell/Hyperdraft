@@ -35,6 +35,8 @@ const EVERY = { sea: 90, breath: 30 } as const;
 /** In seconds: when she and her own set out, as the hunt's page has gone; how long each of her own is on its way out of the water. */
 const SETS_OUT = 0.14;
 const GOES = 0.7;
+/** How much of its light the one that was beaten loses, and in how many seconds: it is none of those who can be taken. */
+const SHADE = { by: 0.26, secs: 0.7 } as const;
 
 const fill = { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" } as const;
 
@@ -159,7 +161,7 @@ export function Stilled(props: StilledProps) {
       animals.draw([
         ...(calm ? [] : own.flatMap((f) => homeward(f, t / pace) ?? [])),
         { id: FIG.hero, art: "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up) } },
-        ...(lain === null ? [] : [lain.figure]),
+        ...(lain === null ? [] : [{ ...lain.figure, light: lain.figure.light * (1 - SHADE.by * (calm ? 1 : clamp(t / pace / SHADE.secs))) }]),
       ], p.u);
       // Her plate goes with her.
       const plate = document.querySelector<HTMLElement>("[data-her-plate]"), off = (her.x - p.her.x) * p.u.k;
