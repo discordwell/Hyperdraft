@@ -18,7 +18,9 @@ import { enemyParts, foe, huntOfFoe, kinRound, ruleSaid } from "../../wiki/foes.
 import { PLATE } from "../board/skin-paint.ts";
 import type { GlyphName } from "../shape.tsx";
 import { ART, THING } from "../shape.tsx";
+import { SignRow } from "../board/sign.tsx";
 import { COLOUR, Mark } from "./mark.tsx";
+import { ruleSign, turnMarks } from "./rule.ts";
 import { SIGNS_OF } from "./signs.ts";
 import { WATER } from "./style.ts";
 
@@ -55,8 +57,8 @@ function Comes(props: { readonly ids: readonly string[] }) {
   });
 }
 
-function Turn(props: { readonly part: HuntPart; readonly turn: HuntTurn; readonly head: ReactNode; readonly title: string }) {
-  const { part, turn: t } = props;
+function Turn(props: { readonly part: HuntPart; readonly turn: HuntTurn; readonly head: ReactNode; readonly title: string; /** What its rule marks this turn with. */ readonly mark?: GlyphName | undefined }) {
+  const { part, turn: t, mark } = props;
   const tip = useTip({ title: props.title, line: part.said.replace(/^Turn \d+\. /, "") }, { page: THING.term(TERM.stages), acts: false });
   return (
     <div {...tip} data-lore-turn={part.kind}>
@@ -64,7 +66,8 @@ function Turn(props: { readonly part: HuntPart; readonly turn: HuntTurn; readonl
       <Comes ids={t.comes} />
       {t.swallows && <Does glyph="swallow" />}
       {t.eats > 0 && <Does glyph="eat" n={t.eats} />}
-      {t.quiet && t.comes.length === 0 && <Does glyph="wait" />}
+      {mark !== undefined && mark !== "eat" && mark !== "swallow" && <Does glyph={mark} />}
+      {t.quiet && mark === undefined && t.comes.length === 0 && <Does glyph="wait" />}
       {t.rakes > 0 && <Strike n={`${t.rakes} ×`} />}
       {t.blows.map((b, i) => <Strike key={i} n={t.times > 1 ? `${b.n} ×${t.times}` : String(b.n)} marks={b.marks} />)}
       {t.tail && <Does glyph="tail" />}
@@ -88,11 +91,13 @@ function Hunt(props: { readonly id: string; readonly parts: readonly HuntPart[] 
   const other = props.parts.filter((p) => p.kind !== "turn" && p.kind !== "frenzy");
   const own = (defOf(props.id).mech?.["fall"] as { readonly own?: { readonly word: string } } | undefined)?.own?.word ?? "";
   const brings = BRINGS[own];
+  const marks = turnMarks(props.id, props.parts);
+  const dives = [...marks.values()].includes("dive");
   const more = (p: HuntPart): ReactNode => p.grows > 0 && <div data-lore-more="" aria-label={`Each strike is ${p.grows} stronger every turn`}><Strike n={`+${p.grows}`} /><span aria-hidden="true">each turn</span></div>;
   return (
     <>
       <div data-lore-hunt="">
-        {counted.map((p) => p.turns.map((t) => <Turn key={t.on} part={p} turn={t} title={p.kind === "frenzy" ? "Its frenzy" : `Turn ${t.on}`} head={p.kind === "frenzy" ? <><Glyph name="frenzies" size={20} />{t.on}</> : t.on} />))}
+        {counted.map((p) => p.turns.map((t) => <Turn key={t.on} part={p} turn={t} title={p.kind === "frenzy" ? "Its frenzy" : `Turn ${t.on}`} head={p.kind === "frenzy" ? <><Glyph name="frenzies" size={20} />{t.on}</> : t.on} mark={marks.get(t.on) ?? (t.quiet && dives ? "dive" : undefined)} />))}
         {counted.filter((p) => p.kind === "frenzy").map((p) => <div key="more" style={{ display: "contents" }}>{more(p)}</div>)}
       </div>
       {other.length > 0 && brings !== undefined && (
@@ -130,6 +135,7 @@ export function FoePage(props: { readonly id: string; readonly hard: boolean }) 
   const hunt = huntOfFoe(id, hard);
   const kin = kinRound(id);
   const says = ruleSaid(id);
+  const sign = hunt === null ? null : ruleSign(id, hunt, hard);
   const parts = enemyParts(id)
     // Its turns stand there as signs; who it is and its rule's first line are beside its picture.
     .filter((p) => hunt === null || p.place !== "moves")
@@ -141,7 +147,7 @@ export function FoePage(props: { readonly id: string; readonly hard: boolean }) 
         <span data-lore-does="" className="display">{kin === null ? <><Glyph name="life" size={20} style={{ color: COLOUR.hunt }} />{hard ? (def.hardBaseHp ?? def.hp) : def.hp}</> : `${kin.power}/${kin.toughness}`}</span>
         <span>{foe(id)?.role}</span>
       </p>
-      {says !== null && <p data-lore-rule=""><Words text={says} way="link" /></p>}
+      {says !== null && <p data-lore-rule="">{sign !== null && <SignRow sign={sign} size={20} />}<Words text={says} way="link" /></p>}
       <p>{foe(id)?.line}</p>
       <div data-lore-under="">
         {hunt !== null && <Hunt id={id} parts={hunt} />}

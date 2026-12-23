@@ -30,7 +30,7 @@ export const RULES_SHEET = `
 ${PAGE} { background: ${p.paper}; color: ${p.ink}; border: 4px solid ${p.ink} !important; border-radius: 22px; box-shadow: none !important; outline: none; font-family: var(--font-card); padding: 16px 6px 0 24px !important; gap: 12px !important; }
 [data-form="desk"] ${PAGE} { top: 14px !important; right: 14px !important; bottom: 14px !important; width: min(540px, calc(100% - 28px)) !important; }
 [data-form="desk"] ${PAGE}[aria-label="Plan a run"] { width: min(1240px, calc(100% - 28px)) !important; padding-right: 20px !important; }
-[data-form="desk"] ${PAGE}[data-wiki-from="index"] { width: min(1100px, calc(100% - 28px)) !important; }
+[data-form="desk"] ${PAGE}[data-wiki-from="index"] { width: min(1120px, calc(100% - 28px)) !important; }
 [data-form="desk"] ${PAGE}[data-wiki-from="index"] [data-wiki-ask] { position: absolute; top: 18px; left: 210px; width: 400px; }
 [data-form="phone"] ${PAGE} { padding: 8px 4px 0 14px !important; gap: 6px !important; border-radius: 16px; border-width: 3px !important; }
 ${PAGE} > .row, [data-form="desk"] ${PAGE} [data-wiki-ask] { padding-right: 14px; }

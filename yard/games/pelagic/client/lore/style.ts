@@ -14,18 +14,20 @@ const CSS = `
 [data-lore-tabs] { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 12px; background: ${p.paper}; }
 [data-lore-tabs] > button { padding: 4px 18px; font-size: 18px; }
 [data-lore-tabs] > button[aria-selected="true"] { background: ${p.ink} !important; color: ${p.paper} !important; }
-[data-lore-group] { margin: 0 0 18px; }
+[data-lore-group] { margin: 0 0 16px; }
+[data-lore="signs"] > [role="tabpanel"] { display: flex; flex-wrap: wrap; column-gap: 36px; }
 [data-lore-group] > h3, [data-lore-brings] { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
 [data-lore-grid] { display: flex; flex-wrap: wrap; gap: 4px; }
 [data-lore-break] { flex-basis: 100%; height: 0; }
 [data-lore-cell] { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-width: 0; min-height: 44px; margin: 0; padding: 6px 4px; border: none; border-radius: 14px; background: none; color: ${p.ink}; font-family: var(--font-card); font-weight: 650; font-size: 16px; line-height: 1.12; letter-spacing: normal; text-transform: none; text-align: center; box-shadow: none; }
 [data-lore-cell] [data-lore-name] { max-width: 100%; overflow-wrap: break-word; text-wrap: balance; }
-[data-lore-cell="sign"] { width: 100px; }
+[data-lore-cell="sign"] { width: 91px; }
 [data-lore-cell="foe"] { width: 204px; }
 [data-lore-cell="kin"] { width: 122px; }
 [data-lore-cell="card"] { width: 126px; }
 [data-lore-cell="keepsake"] { width: 126px; }
 [data-lore-mark] { display: inline-grid; place-items: center; box-sizing: border-box; padding: 0 10px; border-radius: 14px; background: ${p.ink}; color: ${p.paper}; }
+[data-lore-mark]:has(img) { padding: 0 2px; }
 [data-lore-shade] { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: ${p.ink}; }
 [data-lore-water] { display: block; box-sizing: border-box; width: 100%; padding: 4px; border: 3px solid ${p.ink}; border-radius: 14px; overflow: hidden; }
 [data-lore-cell="foe"] [data-lore-water] { height: 128px; }
@@ -48,6 +50,7 @@ const CSS = `
 [data-wiki-body] { container-type: inline-size; }
 [data-lore-facts] { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-weight: 650; }
 [data-lore-rule] { margin: 0 0 10px; font-size: 20px; line-height: 1.3; text-wrap: balance; }
+[data-lore-rule] > [data-sign] { display: flex !important; width: max-content; margin: 0 0 8px; }
 [data-lore-under] { clear: both; padding-top: 6px; }
 [data-lore-under] section { max-width: 720px; }
 [data-lore-under] section > h3 { margin: 14px 0 3px; }

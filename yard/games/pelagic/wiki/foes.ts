@@ -129,6 +129,8 @@ function turnSaid(turn: Turn, grown: number, o: { readonly each: number | null; 
   if (o.each !== null) return `${strikes.map(one).join(" and ")} for every ${o.each} health it has left`;
   return and([...others, ...(alike ? [`${numberWord(strikes.length)} ${first.kind}s for ${first.n} each`] : strikes.map(one))]);
 }
+/** What a hunter Grows on turn 1, which every strike of its counts. */
+const grownFirst = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
 const swallows = (turn: Turn): boolean => turn.some((m) => m.does === "swallow");
 const stirred = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "stir" ? m.n : 0), 0);
 const eaten = (turn: Turn): number => turn.reduce((n, m) => n + (m.does === "eat" ? m.n : 0), 0);
@@ -159,7 +161,7 @@ export type HuntPart = { readonly kind: "turn" | "awake" | "frenzy" | "answers" 
 /** What lands on each turn, with what its strikes have grown by then counted: a turn each, then its frenzy, then what may turn it. */
 function huntParts(key: FightKey, hard: boolean): readonly HuntPart[] {
   const h = huntOf(key);
-  const start = h.turns[0].reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
+  const start = grownFirst(h.turns[0]);
   const grows = h.grows ?? 1;
   const from = h.turns.length + 1;
   const each = h.own?.word === "fewer" ? h.own.each : null;
@@ -221,7 +223,7 @@ function turnedParts(key: FightKey, hard: boolean, drawn: (t: Turn, on: number, 
   const h = huntOf(key);
   if (h.turned === undefined) return [];
   const { turns, frenzy, answers } = h.turned;
-  const start = h.turns[0].reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
+  const start = grownFirst(h.turns[0]);
   const grows = h.grows ?? 1;
   // Which turn of the hunt they are is the player's doing, so none is counted and no kin is told with one.
   const alone = (t: HuntTurn): HuntTurn => ({ ...t, comes: [] });
@@ -282,9 +284,11 @@ function mealLines(key: FightKey): string[] {
   return [kinOf(key).length === 0 ? "It never eats." : "It never eats, and neither do its kin."];
 }
 
+/** How hard a strike is that a rule adds, with what the hunter Grew on turn 1. */
+const owed = (each: number, start: number, hard: boolean): number => (hard ? each : onRegular(each)) + start;
 /** What more there is to say of a hunter's own rule than its plate has room for. */
 function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
-  const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
+  const start = grownFirst(first);
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
   if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];
   if (own.word === "breath")
@@ -299,15 +303,15 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "hooks") return ["One that sinks on guard is not held, and neither is one that guards against its kin."];
   if (own.word === "slimes") return ["The strike itself is made with all its power, and so is the bite of a guard. It eats by your order or with Gulp, and one bite is enough.", "What strikes or guards against its kin alone is not slimed."];
   if (own.word === "carries") return ["That is the biggest by power and toughness of those that strike together, whether or not it sinks the Sponge, and also where nothing can block them. A strike made in the middle of your turn meets it too, and it meets one a turn. What has Through goes on past it.", "If it loses its Sponge it picks up another. You have one whole turn with nothing in the way, and the new one is there as the turn after that starts."];
-  if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
+  if (own.word === "arms") return [`Each of those is a light strike for ${owed(own.each, start, false)}, or for ${owed(own.each, start, true)} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
   if (tails) return ["One that its tail stuns stays tired through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];
   if (own.word === "keeps") return ["One it has swallowed has not sunk, so it leaves no food. Only what hurts the hunter while it holds one counts, and the biggest it holds comes out first: it joins again, unhurt, with all it had grown.", `It has room for ${numberWord(own.most)}. While it is full, whoever it would swallow sinks as in any hunt. The cards of those inside are yours again when the fight is over.`];
   if (own.word === "bites") return ["A guard stops one as it stops any strike, and hits it back: only the bite in it stays. With nobody on your floor they bite you.", "What is bitten out of a follower is power and toughness that it does not have again in this fight, whatever becomes of the shark. One with no toughness left sinks."];
   if (own.word === "cuts") return ["All of them strike with all they have, and are cut as each is done. One that a kin blocks, or whose strike takes nothing off it, is not cut but is counted. It is a hit and no strike: no guard stops it, and Shell makes it smaller."];
   if (own.word === "jets") return [jetMore("it")];
   if (own.word === "smallest") return [`${jetMore("he")} He is back for his own turn.`];
-  if (own.word === "lamps") return [`Every card you ink with is a cloud, and an ink that happens twice makes two of each. Each lamp is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, in its next turn and in no other.`, `It has no more than ${numberWord(own.most)} of them lit. What you ink with on the turn that wins costs nothing.`];
-  if (own.word === "cannibal") return ["A Squid that sinks leaves no food, whoever sank it.", `Each it has eaten is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, every turn from then on.`];
+  if (own.word === "lamps") return [`Every card you ink with is a cloud, and an ink that happens twice makes two of each. Each lamp is a light strike for ${owed(own.each, start, false)}, or for ${owed(own.each, start, true)} on Hard, in its next turn and in no other.`, `It has no more than ${numberWord(own.most)} of them lit. What you ink with on the turn that wins costs nothing.`];
+  if (own.word === "cannibal") return ["A Squid that sinks leaves no food, whoever sank it.", `Each it has eaten is a light strike for ${owed(own.each, start, false)}, or for ${owed(own.each, start, true)} on Hard, every turn from then on.`];
   if (own.word === "sleeps") return [`One hit that takes ${own.from} health off it wakes it, and it strikes in that same turn. Smaller hits do not, and it is awake on turn ${own.until} whatever you do.`, "The health it puts on is on top of all it came with."];
   if (own.word === "crowds") return ["They are counted once, as its turn begins: one that sank on a strike or left is not there, and one that sinks on guard was. A strike is that much stronger on a guard too."];
   if (own.word === "lights") return ["That is your strikes, Vents and tricks. Sting is on it already and goes on, and a kin that blocks is struck as ever.", "A Lightfish strikes every turn, so your guards can bite it, and it blocks only on the turn it comes. One that is Dazzled does not shine."];
@@ -410,6 +414,14 @@ export const ruleSaid = (id: string): string | null => {
   const f = FIGHTS.find((x) => idOf(hunterOf(x.key)) === id);
   return f === undefined ? null : (huntOf(f.key).own?.says ?? null);
 };
+
+/** How hard each strike is that a hunter's own rule adds to its turns; null for a rule that adds none. */
+export function owedBy(id: string, hard: boolean): number | null {
+  const f = FIGHTS.find((x) => idOf(hunterOf(x.key)) === id);
+  if (f === undefined) return null;
+  const { own, turns } = huntOf(f.key);
+  return own?.word === "arms" || own?.word === "lamps" || own?.word === "cannibal" ? owed(own.each, grownFirst(turns[0]), hard) : null;
+}
 
 /** What a kin does in one turn. `strikes`: how hard, before what it has grown. */
 export type KinTurn = { readonly strikes: number | null; readonly eats: number; readonly grows: number };

@@ -58,7 +58,7 @@ const OWN = new Map((given.pages ?? []).map((p) => [THING.rule(p.id), { name: p.
 /** What a page of the words is called, and its first line. A term that takes a number is named without it. */
 function useSaid(page: string): { readonly name: string; readonly says: string } {
   const term = useTerms()?.byId.get(page.slice(2));
-  return OWN.get(page) ?? { name: term?.name.replace(/ N$/, "") ?? "", says: term?.short ?? "" };
+  return OWN.get(page) ?? { name: term?.name.replace(/ N\b/, "") ?? "", says: term?.short ?? "" };
 }
 
 function SignCell(props: { readonly sign: Sign; readonly size: number }) {
@@ -75,7 +75,7 @@ function WordCell(props: { readonly page: string }) {
   return <button type="button" {...tip} data-lore-word="" onClick={() => openWiki(props.page)}>{name}</button>;
 }
 
-function Signs(props: WikiIndex) {
+export function Signs(props: WikiIndex) {
   const phone = useForm() === "phone";
   // What only one hunter draws has its place here from the day that hunter is met.
   const seen = (s: Sign): boolean => props.pages.has(s.page) && (!s.page.startsWith("e:") || props.stood.has(s.page));
@@ -109,7 +109,7 @@ function FoeCell(props: { readonly id: string; readonly act: Act; readonly kind:
   return met ? <Cell kind={kind} name={name} page={page} tip={tip}>{picture}</Cell> : <span {...tip} role="img" aria-label="Not met yet" data-lore-cell={kind} data-lore-dark="">{picture}</span>;
 }
 
-const Hunters = (props: WikiIndex) => (
+export const Hunters = (props: WikiIndex) => (
   <>
     {HUNTS.map(({ act, hunters, kin }) => (
       <Group key={act} name={depthName(act)}>
@@ -148,7 +148,7 @@ function CardCell(props: { readonly face: PgFace }) {
   );
 }
 
-const Cards = (props: WikiIndex) => (
+export const Cards = (props: WikiIndex) => (
   <>
     {CARDS.map(({ shade, cards }) => (
       <Group key={shade} name={SHADES[shade]} mark={shade === "two" ? null : <span data-lore-shade=""><Glyph name={shade === "none" ? "generic" : shade} size={24} style={{ color: shade === "none" ? COLOUR.plain : COLOUR[shade] }} /></span>}>
@@ -169,7 +169,7 @@ function KeepsakeCell(props: { readonly relic: RelicDef }) {
   return <Cell kind="keepsake" name={relic.name} page={page} tip={tip}><span aria-hidden="true" data-lore-figure=""><Art artKey={ART.relic(relic.id)} w={84} h={84} fit="contain" /></span></Cell>;
 }
 
-const Keepsakes = (props: WikiIndex) => (
+export const Keepsakes = (props: WikiIndex) => (
   <>
     {(Object.keys(RARITIES) as (keyof typeof RARITIES)[]).map((rarity) => (
       <Group key={rarity} name={RARITIES[rarity]}>
