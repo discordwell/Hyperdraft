@@ -475,7 +475,7 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
   const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0], she = enc === null ? null : viewOf(enc);
   if (i === null || hit === undefined || hit.n === null || enc === null) return i;
   // It goes to another than her, by a rule of hers or since the way is shut.
-  const elsewhere = she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid)), halved = "the Wattle Hurdle halves it, as long as you stay Soft";
+  const elsewhere = she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid)), halved = "the Wattle Hurdle halves it this once, as long as you stay Soft";
   // The Headsman's cut has its own number, beside the blow's, and the hurdle halves that too: 14 stood there for 7.
   const cut = beastsIn(enc)?.cuts?.on === "her" ? i.chips.find((c) => c.glyph === "cutsOther") : undefined, deep = cut?.n ?? 0, cutsHer = !elsewhere && she.halved ? Math.floor(deep / 2) : deep;
   const { n, times } = hit, swings = blowOf(n, times), name = hit.tip.slice(0, hit.tip.indexOf(": ") + 2), rest = hit.tip.slice(name.length + swings.length + 1).trim();
@@ -529,6 +529,8 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...worstHurt(cutsIn(enc), "her"), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: after } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
+/** A foe as the page shows it: while the moult is pointed at (`then`), all of it is as it will be after that, its next turn's blow as well as this one's. */
+export const foeShown = (e: EnemyView, then: EncounterView | null): EnemyView => then?.enemies.find((x) => x.uid === e.uid) ?? e;
 /**
  * A foe's plate: its numbers, and its tooltip's line in the game's words, what it does next. Its health stands at its feet
  * and is not said again (the lead, 2026-12-23).

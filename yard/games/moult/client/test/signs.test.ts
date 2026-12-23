@@ -3,14 +3,18 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
-import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
+import type { CaseId, EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
+import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
 import type { Tried } from "../engine.tsx";
-import { deedGlyph, encounterOf, enemyPlate, heroPlate, intentOf, landing, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
+import { deedGlyph, encounterOf, enemyPlate, foeShown, heroPlate, intentOf, landing, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
 import { beastsIn } from "../../mechanics/beasts.ts";
 import { glyphs } from "../glyphs.tsx";
 import { signs } from "../signs/key.ts";
 import { SIGNS, paintOf } from "../signs/signs.ts";
 import { did } from "../stage/castnow.ts";
+import client from "../index.tsx";
+import { MOULT_KEY } from "../stage/keys.ts";
 import { DEED_SIGNS, forgets, meets } from "../stage/deeds.ts";
 import { MARKED } from "../stage/marks.ts";
 import { fights } from "./fights.ts";
@@ -73,7 +77,7 @@ describe("the note of a blow", () => {
     expect(blows.filter((b) => b.n! < 0)).toEqual([]);
     const halved = blows.filter((b) => b.says.includes("Hurdle"));
     expect(halved.length).toBeGreaterThan(50);
-    for (const b of halved) expect(b.says).toMatch(/It would be \d+: the Wattle Hurdle halves it, as long as you stay Soft\./);
+    for (const b of halved) expect(b.says).toMatch(/It would be \d+: the Wattle Hurdle halves it this once, as long as you stay Soft\./);
   });
   // 14 stood over his head and at her feet, and 7 came.
   it("has the Headsman's cut as it lands, over his head and at her feet", () => {
@@ -142,4 +146,21 @@ describe("what a rule has just done", () => {
     did.tell("e2", "trims", 1, "Takes a limb.", 1, 0);
     expect(did.get()).toEqual([expect.objectContaining({ who: "e1", words: null }), expect.objectContaining({ who: "e2", sign: "barbers", n: null, words: "Takes a limb." })]);
   });
+});
+
+// Over a Courser that looks stood 27 while the moult was pointed at, and without her Shell it is 54 (2026-12-23): only the blow of this turn changed.
+it("while the moult is pointed at, over every foe stands what stands there after it", () => {
+  let looked = 0;
+  for (const [act, room] of [[1, "a1_wallfish"], [2, "a2_men"], [3, "a3_coursers"], [3, "a3_chair"], [3, "a3_dowager"]] as const) for (const n of [1, 2, 3, 4]) {
+    const state = newRun(game, { seed: seed(n), difficulty: "hard" } as never);
+    Object.assign(state.run, { act, hp: 200, maxHp: 200 });
+    startEncounter({ game, state, log: createLog(false) }, { caseId: room as CaseId, soured: false, street: null });
+    const o = client.engine.observe(state) as Tried, enc = encounterOf(o)!, then = o.climb!, went = client.engine.step(state, MOULT_KEY as never);
+    if (!went.ok) throw new Error("no moult");
+    const after = encounterOf(client.engine.observe(went.state))!;
+    const over = (e: EnemyView, at: EncounterView) => { const p = enemyPlate(e, null, false, [], at); return [p.intent?.chips.map((c) => [c.glyph, c.n, c.times]), p.statuses.map((c) => [c.glyph, c.n])]; };
+    for (const e of enc.enemies) expect([room, n, over(foeShown(e, then), then)]).toEqual([room, n, over(after.enemies.find((x) => x.uid === e.uid)!, after)]);
+    if (enc.enemies.some((e) => JSON.stringify(over(e, enc)) !== JSON.stringify(over(foeShown(e, then), then)))) looked += 1;
+  }
+  expect(looked).toBeGreaterThan(5);
 });
