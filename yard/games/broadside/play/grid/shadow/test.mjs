@@ -118,6 +118,12 @@ test('a match: what the page says End turn will do is what it does, to both grea
   assert.ok(turns > 150 && crushed > 3 && told > 100 && swept > 200 && taken > 5, `${taken} taken by cards, ${swept} swept, ${turns} turns, ${rams} rams, ${crushed} crushed, ${told} cones`)
 })
 
+test('whoever is held stays where it is, and nobody who goes along with her is carried onto it', () => { // 23 December: a Pusher ended on a Corvette that a Grapple held
+  const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'] })), at = (k) => cell(s, k, 5), ship = (kind, k, held) => { const [x, y] = at(k); return { id: s.next++, kind, card: kind, x, y, face: s.face, hull: 2, of: 2, go: 2, fuel: null, load: 0, guard: 0, sent: 0, on: null, keep: [k, 5], bay: null, prey: null, boarded: 0, age: 1, struck: 0, held } }
+  Object.assign(s, { waits: 0, hand: [], rubble: [], ships: [ship('tug', 0, 0), ship('corvette', 2, 2)] }); Object.assign(s.him, { hand: [], ships: [], fire: 0 }); [s.him.x, s.him.y] = cell(s, 0, -10)
+  const held = at(2), t = rules.step(s, 'end').state, [tug, corvette] = t.ships; assert.deepEqual([corvette.x, corvette.y], held); assert.notDeepEqual([tug.x, tug.y], held)
+})
+
 test('a Decoy draws the guns of a captain, all that bear on its side, and none when it lies behind her', () => { // 23 December: in a match nobody aimed at it
   const lost = (off) => {
     const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'] })), h = s.him, [x, y] = cell(s, 0, off), gun = () => ({ card: 'gun', what: 'gun', hull: 1 })
@@ -312,6 +318,12 @@ test('whoever lies in wait comes, from the turn he has or as soon as she is near
   let s = far; while (s.turn < then.from) s = on(s); assert.deepEqual(rules.see(s).him.temper, then.temper)
 })
 
+test('a captain who comes for her makes one space more than she does from the turn he has, and she sees it the turn before', () => { // the lead, 2026-12-23: a third of the matches of act 1 were ended by the clock, for of two that are as fast the one who runs is never met
+  const { chase } = rules.CAPTAIN_OF['match.fullside'], on = (s) => rules.step(press(s, 'his'), 'end').state; let s = rules.start(3, 'match.fullside'); const run = (s) => { s.him.hand = []; s.him.deck = []; s.him.pile = []; s.him.helm = null; s.rubble = []; return s } // he has nothing to do but go
+  while (s.turn < chase - 1) s = on(run(s))
+  s = press(run(s), 'his'); assert.equal(s.him.speed, s.speed); const told = rules.see(s).him.cone.find((c) => !c.by).cells.map(String).sort(), next = rules.step(s, 'end').state
+  assert.equal(next.him.speed, next.speed + 1); assert.deepEqual(rules.see(press(run(next), 'his')).him.then.cells.map(String).sort(), told)
+})
 test('what a side hits is told when the guns of that bay have fired, one bay after the other', () => { // 2026-12-23: how strong a shot was stood in the place of when it lands, and three bays of his were hit in one moment
   const s = rules.start(5, 'match.headlong'), h = s.him, gun = { card: 'gun', what: 'gun', hull: 1 }; Object.assign(s, { helm: null, rubble: [], face: 0, bays: [null, null, null, { ...gun }, { ...gun }, { ...gun }] }); Object.assign(h, { helm: null, face: 2, x: s.x, y: s.y + 5, bays: [null, null, null, { card: 'torpedo', what: 'torpedo', hull: 1 }, { card: 'corvette', what: 'out', hull: 2 }, { ...gun }], hand: [], deck: [], dash: 0 })
   const before = press(press(s, 'his'), 'fire'), side = acts(rules.step(before, 'end').events, bodies(rules.see(before))).find((a) => a.do === 'side' && a.id === 'me'), hits = side.does.filter((d) => d.t === 'hit')

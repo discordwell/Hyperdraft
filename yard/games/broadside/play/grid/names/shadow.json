@@ -44,6 +44,7 @@
   "ground": ["Rubble lies here and there.", "The rubble moves, a space every turn.", "A dark mass pulls at whatever comes near."],
   "notes": {
     "thrown": "What you do not play is spent at End turn.",
+    "flown": "Fighters sent at a torpedo take it out.",
     "rubble": "Rubble lies here. No shot goes through it, and a torpedo breaks one block of it. She breaks it, but do not swing into it: that costs 2.",
   "mass": "Nothing goes through the dark mass. Inside the line a torpedo turns toward it when the turn ends, once, and a great ship that swings toward it swings at once.",
   "drift": "This rubble moves a space at the end of every turn. A ship that hides in it goes along. A torpedo it comes over is lost.",
