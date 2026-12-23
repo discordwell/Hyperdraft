@@ -38,7 +38,7 @@ const pale: Hand = {
 [data-flow="open"] .v-body { fill: #84557c; stroke: #84557c; } [data-flow="gone"] .v-body { fill: #a88f9a; stroke: #a88f9a; }
 [data-flow="lit"] .v-body { fill: #5c1230; stroke: #330819; } [data-flow="lit"] .v-shade { fill: #3d0a20; } [data-flow="lit"] .v-light { stroke: #c4566a; }
 [data-flow="later"] .v-body { fill: #f9e4d6; stroke: #5c1230; }
-.v-twig { stroke: rgb(142 52 60 / .4); } .v-ring { stroke: var(--space); } .v-day { stroke: #2b1626; }
+.v-ring { stroke: var(--space); } .v-day { stroke: #2b1626; }
 .pl-craft { filter: none; }
 .hf[data-page="chart"] .hf-bar { background: #2b1626; } .hf[data-page="chart"] .hf-undo.hf-undo { color: #2b1626; }`,
 };
@@ -55,7 +55,7 @@ const dark: Hand = {
 [data-flow="open"] .v-body { fill: #a26f7d; stroke: #a26f7d; } [data-flow="gone"] .v-body { fill: #644457; stroke: #644457; }
 [data-flow="lit"] .v-body { fill: #fbe6d2; stroke: #a9686a; } [data-flow="lit"] .v-shade { fill: #dba79b; } [data-flow="lit"] .v-light { stroke: #ffffff; }
 [data-flow="later"] .v-body { fill: #1a0c19; stroke: #fbe6d2; }
-.v-twig { stroke: rgb(192 74 64 / .5); } .v-ring { stroke: #1a0c19; } .v-day { stroke: #fff3e4; }
+.v-ring { stroke: #1a0c19; } .v-day { stroke: #fff3e4; }
 .pl-craft { filter: drop-shadow(0 0 .8px #f3cfc0) drop-shadow(0 0 .8px #f3cfc0) brightness(1.18); }
 .hf[data-page="chart"] .hf-bar { background: #0f060e; } .hf[data-page="chart"] .hf-undo.hf-undo { color: #f7e8d8; }`,
 };
@@ -64,7 +64,7 @@ export const HAND: Hand = { pale, dark }[GROUND];
 /** Cards and lines: flat planes with a sure edge, whatever the ground. */
 export const SPINE_CSS = `${CHART_CSS}${HAND.css}
 .hf[data-page="chart"] .hf-undo.hf-undo { text-shadow: none; }
-.pl-ways .v-case { fill: none; stroke-linecap: round; } .pl-ways .v-body { stroke-width: 1; stroke-linejoin: round; } .pl-ways .v-light { fill: none; stroke-linecap: round; } .pl-ways .v-twig { stroke-width: 1; stroke-linecap: round; } .pl-ways [data-flow="later"] .v-body { stroke-width: 1.8; }
+.pl-ways .v-case { fill: none; stroke-linecap: round; } .pl-ways .v-body { stroke-width: 1; stroke-linejoin: round; } .pl-ways .v-light { fill: none; stroke-linecap: round; } .pl-ways [data-flow="later"] .v-body { stroke-width: 1.8; }
 .pl-ways [data-flow="been"] .v-body, .pl-ways [data-flow="next"] .v-body, .pl-ways [data-flow="lit"] .v-body, .pl-ways [data-flow="later"] .v-body { stroke-width: 1.2; }
 .pl-ways[data-pointed="true"] g { opacity: .34; } .pl-ways[data-pointed="true"] g:is([data-flow="lit"], [data-flow="later"]) { opacity: 1; }
 .pl-ways .far { stroke: var(--edge); } .pl-ways .there { fill: var(--wine); } .pl-ways .lies { stroke: var(--red); stroke-width: 4; stroke-linecap: round; }

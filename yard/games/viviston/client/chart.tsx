@@ -33,7 +33,7 @@ import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
-import { grow, twigs, vessel } from "./vessels.ts";
+import { grow, vessel } from "./vessels.ts";
 import { CHART, SAID, STOPS, days } from "./words.ts";
 
 /** How long she falls for each day, in ms. */
@@ -298,7 +298,6 @@ export function ChartPage(props: Props) {
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
-          {twigs(seed, flows.map((x) => ({ points: x.fall.points, been: x.flow === "been" })), [...spots.values(), here]).map((d) => <path key={d} className="v-twig" d={d} />)}
           {flows.map((x) => {
             const v = vessel(x.fall.points, x.flow, thick);
             const long = Math.max(v.half + 3.4 * thick, 6 * thick);

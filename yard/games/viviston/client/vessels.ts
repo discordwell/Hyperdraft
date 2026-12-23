@@ -2,7 +2,6 @@
 // the next. How thick one is says what it is to her now.
 
 import type { At, Between, Laid, Room } from "./orbit.ts";
-import { dealt } from "./shapes.ts";
 
 /**
  * What a way is to her: she came along it; one press takes her along it; not yet; or nothing is left at either end of it.
@@ -106,26 +105,4 @@ export function vessel(points: readonly At[], flow: Flow, scale = 1): Vessel {
   });
   const away = points.map((_, i) => { const [a, b] = [left[i] as At, right[i] as At]; return (a.x - b.x) * SUN.x + (a.y - b.y) * SUN.y > 0 ? b : a; });
   return { half, body: `M${line([...left, ...right.reverse()])}Z`, shade: `M${line([...dark, ...away.reverse()])}Z`, light: `M${line(lit.slice(2, -2))}` };
-}
-
-/** Fine vessels that lead nowhere. They stand only on a way she has come along, where nobody looks for one, and never reach near another way or a stop. */
-export function twigs(key: string, ways: readonly { readonly points: readonly At[]; readonly been: boolean }[], stops: readonly At[]): string[] {
-  const r = dealt(`${key}/twigs`);
-  return ways.flatMap(({ points, been }, w) => {
-    if (!been) return [];
-    return [0.24, 0.6].flatMap((t, k) => {
-      const i = Math.round((t + (r() - 0.5) * 0.1) * (points.length - 1));
-      const [p, q] = [points[i] as At, points[i + 1] as At];
-      const [side, long, lean] = [(k + w) % 2 === 0 ? 1 : -1, 44 + r() * 30, 0.8 + r() * 0.4];
-      const l = dist(p, q) || 1;
-      const [tx, ty] = [(q.x - p.x) / l, (q.y - p.y) / l];
-      const [nx, ny] = [-ty * side, tx * side];
-      const to = (a: number, b: number): At => ({ x: p.x + tx * a * long + nx * b * long, y: p.y + ty * a * long + ny * b * long });
-      const end = to(lean + 0.1, 0.62);
-      const near = [to(0.4, 0.4), end].some((e) => stops.some((s) => dist(s, e) < 46) || ways.some((v, j) => j !== w && v.points.some((x) => dist(x, e) < 20)));
-      if (near) return [];
-      const [c1, c2] = [to(0.4, 0.02), to(lean * 0.72, 0.16)];
-      return [`M${f(p.x)} ${f(p.y)}C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(end.x)} ${f(end.y)}`];
-    });
-  });
 }
