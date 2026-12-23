@@ -12,6 +12,7 @@ import { BELT, LIP, NARROW, PAST, PILES_ON_BELT, STONE, phoneRoom } from "../fra
 import { FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
+import { STRIP } from "../listed.tsx";
 import { EAVES } from "../skin/bunkhouse.ts";
 import { ROWS } from "../skin/digs.ts";
 import { CRUSHER, HONESTY, type CartAt } from "../skin/stall.ts";
@@ -110,8 +111,11 @@ export function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number):
 
 /** The right column's width: a forge tile and the slab's room round it. */
 export const COL_W = 156;
-/** A forge tile on a phone (views.tsx `PHONE_TILE`): the card's picture, its name, the tier it rises to, the ore it costs. */
+/** A card of the forge in a phone's column (forge.tsx), the least of it that shows; and in the row at a won fight's foot, its name over two lines of its words. */
 export const TILE = { w: 140, h: 52 } as const;
+export const ROW_TILE = 60;
+/** The most room the forge's cards take in the column of a phone too short for that row: one of them whole. */
+const BESIDE = 124;
 /** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
 /** The least room the forge stands in: its head and the room round it. */
@@ -223,7 +227,7 @@ export function phoneNightRooms(size: Size): NightRooms {
 }
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */
-const PICKED_ARROW = 28;
+const PICKED_ARROW = 56;
 
 /** How far the tag that counts a listed card hangs under its frame, in px (bunk.tsx `NightPick`; the desk's list keeps the same). */
 export const ALIKE_H = 24;
@@ -423,7 +427,7 @@ function relicParts(room: Rect, n: number, chars: number, inset = 0): { readonly
 }
 
 /** How far down a won fight's page she stands, a little over the row her tiles lie in, and how far up from there the rock's foot is (../slabs.tsx). */
-export const wonGround = (size: Size): number => size.h - FOOT - TILE.h - 4 - 14;
+export const wonGround = (size: Size): number => size.h - FOOT - ROW_TILE - 4 - 14;
 export const WON_SILL = 18;
 
 /**
@@ -432,7 +436,7 @@ export const WON_SILL = 18;
  * Wren, and her pack's tiles in a row at the foot; a phone too short for that has them between the way out and the hole.
  */
 function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRewardLayout> {
-  const col = column(size), c = content(size, true), parts: Part[] = [], row = TILE.h + 4;
+  const col = column(size), c = content(size, true), parts: Part[] = [], row = ROW_TILE + 4;
   // A boss's three keepsakes, their words beside her plate, may need more than a card does.
   const kept = need.relics * (relicRow(c.w - NARROW - GAP, need.relicChars, SLAB_EDGE).h + GAP) - GAP;
   const ledge = need.tiles > 0 && c.h - Math.max(Math.ceil(READ_FACE_LEAST * 1.4), kept) - GAP >= row;
@@ -462,15 +466,16 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   }
   let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
-    forge = { x: col.x, y: foot - row, w: col.w, h: row };
-    foot -= row + GAP;
+    const h = Math.max(row, Math.min(BESIDE, foot - col.y - TAP - GAP));
+    forge = { x: col.x, y: foot - h, w: col.w, h };
+    foot -= h + GAP;
   }
   const extra = inColumn ? { x: col.x, y: foot - TAP } : { x: plate.x + NARROW + 3, y: plate.y };
   if (inColumn) foot -= TAP + GAP;
   if (forge !== null) {
     parts.push(part("forge", "area", forge));
     const fit = ledge ? Math.floor((forge.w - 4 + TILE_GAP) / (TILE.w + TILE_GAP)) : 1;
-    for (let i = 0; i < Math.min(fit, need.tiles); i++) parts.push(part(`tile ${i + 1}`, "control", { x: forge.x + 2 + i * (TILE.w + TILE_GAP), y: forge.y + 2, w: TILE.w, h: TILE.h }, { in: "forge", px: 12 }));
+    for (let i = 0; i < Math.min(fit, need.tiles); i++) parts.push(part(`tile ${i + 1}`, "control", { x: forge.x + 2 + i * (TILE.w + TILE_GAP), y: forge.y + 2, w: TILE.w, h: forge.h - 4 }, { in: "forge", px: 12 }));
   }
   // The fight that comes next stands over the way to it, or on a short phone under what this one gave.
   const over = need.next && foot - col.y >= 2 * TAP + GAP;
@@ -759,50 +764,40 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, packScrolls: need.pack > fit, cart };
 }
 
+/** The gap between a phone's strips (listed.tsx `Strip`), in px. */
+export const STRIP_GAP = 8;
+
 /**
- * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, and under
- * them the cards to raise in one row, each at the read face or as tall as the room lets it be over the tag that counts it
- * (`ALIKE_H`), scrolling where they are wider. A card picked takes the row's place: as it is, its raise with `picked`'s room
- * round it as a button, and what it will read beside them.
+ * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, and under them the
+ * cards to raise, each a strip with all it says (2026-12-23, as asked: every card read without pointing at it), in as many
+ * columns as leave a strip room for its words, scrolling where they are longer. A card picked stands over them as it is,
+ * and beside it its raise with `picked`'s room round it as a button: as tall as the page lets them be, and wider where it
+ * is low.
  */
-export function phoneNightLayout(size: Size, need: { readonly cards: number; readonly picked?: { readonly pad: number; readonly label: number } }): Page & { readonly face: Size; readonly scrolls: boolean } {
+export function phoneNightLayout(size: Size, need: { readonly cards: number; readonly picked?: { readonly pad: number; readonly label: number } }): Page & { readonly face: Size; readonly cols: number; readonly strip: Size } {
   const room: Rect = { x: 0, y: 0, ...size };
   const head = TAP + 8;
-  const row: Rect = { x: SIDE, y: room.y + head + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head + 4) };
-  const headParts: Part[] = [
-    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - NIGHT_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
-    part("back", "control", { x: room.w - SIDE - NIGHT_BACK_W, y: room.y + 4, w: NIGHT_BACK_W, h: TAP }, { in: "night list", px: 14 }),
-  ];
-  if (need.picked !== undefined) {
-    const { pad, label } = need.picked;
-    const h = Math.min(READ_FACE_MOST.h, row.h - 2 * pad - label);
-    const face: Size = { w: Math.floor(h / 1.4), h };
-    const raise: Size = { w: face.w + 2 * pad, h: h + 2 * pad + label };
-    const words = Math.min(280, row.w - face.w - PICKED_ARROW - raise.w - 12);
-    const x = Math.round(row.x + (row.w - face.w - PICKED_ARROW - raise.w - 12 - words) / 2);
-    return {
-      size,
-      parts: [
-        part("night list", "area", room),
-        ...headParts,
-        part("now", "explain", { x, y: row.y + pad, ...face }, { in: "night list", px: 13 }),
-        part("raise", "control", { x: x + face.w + PICKED_ARROW, y: row.y, ...raise }, { in: "night list", px: 14 }),
-        part("will read", "words", { x: x + face.w + PICKED_ARROW + raise.w + 12, y: row.y, w: words, h: raise.h }, { in: "night list", px: 14 }),
-      ],
-      face,
-      scrolls: false,
-    };
-  }
-  const h = Math.min(READ_FACE_MOST.h, row.h - 6 - ALIKE_H - 2);
-  const face: Size = { w: Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)), h };
+  const under: Rect = { x: SIDE, y: room.y + head + 4, w: room.w - 2 * SIDE, h: room.y + room.h - FOOT - (room.y + head + 4) };
+  const cols = under.w >= 780 ? 3 : 2;
+  const strip: Size = { w: Math.floor((under.w - (cols - 1) * STRIP_GAP) / cols), h: STRIP.least };
+  const { pad, label } = need.picked ?? { pad: 0, label: 0 };
+  const h = Math.min(READ_FACE_MOST.h, under.h - 2 * pad - label);
+  const face: Size = { w: h < 180 ? 220 : 200, h };
   const parts: Part[] = [
     part("night list", "area", room),
-    ...headParts,
-    part("row", "area", row, { in: "night list" }),
+    part("heading", "words", { x: SIDE, y: room.y + 4, w: room.w - 2 * SIDE - NIGHT_BACK_W - GAP, h: TAP }, { in: "night list", px: 14 }),
+    part("back", "control", { x: room.w - SIDE - NIGHT_BACK_W, y: room.y + 4, w: NIGHT_BACK_W, h: TAP }, { in: "night list", px: 14 }),
+    part("cards", "area", under, { in: "night list" }),
   ];
-  const fit = Math.floor((row.w + 12) / (face.w + 12));
-  for (let i = 0; i < Math.min(need.cards, fit); i++) parts.push(part(`card ${i + 1}`, "control", { x: row.x + i * (face.w + 12), y: row.y + 6, w: face.w, h: face.h }, { in: "row", px: 13 }));
-  return { size, parts, face, scrolls: need.cards > fit };
+  if (need.picked !== undefined) {
+    const raise: Size = { w: face.w + 2 * pad, h: h + 2 * pad + label };
+    const x = Math.round(under.x + (under.w - face.w - PICKED_ARROW - raise.w) / 2);
+    parts.push(part("now", "explain", { x, y: under.y + pad, ...face }, { in: "cards", px: STRIP.words }), part("raise", "control", { x: x + face.w + PICKED_ARROW, y: under.y, ...raise }, { in: "cards", px: STRIP.words }));
+  } else {
+    const rows = Math.floor((under.h + STRIP_GAP) / (strip.h + STRIP_GAP));
+    for (let i = 0; i < Math.min(need.cards, rows * cols); i++) parts.push(part(`card ${i + 1}`, "control", { x: under.x + (i % cols) * (strip.w + STRIP_GAP), y: under.y + Math.floor(i / cols) * (strip.h + STRIP_GAP), ...strip }, { in: "cards", px: STRIP.words }));
+  }
+  return { size, parts, face, cols, strip };
 }
 
 /** Its Back's width. */
