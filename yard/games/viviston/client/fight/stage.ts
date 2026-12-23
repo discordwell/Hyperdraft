@@ -30,7 +30,7 @@ import { KNOCKS, Quills } from "./quill.ts";
 import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Leaves } from "./ends.ts";
-import { DARK, golden, letsGo, noted, sinks, wide } from "./ends.ts";
+import { DARK, GOLD, STOWS, golden, letsGo, noted, sinks, wide } from "./ends.ts";
 import { gold } from "./gold.ts";
 import { Past } from "./past.ts";
 import { Seats } from "./seats.ts";
@@ -1211,7 +1211,7 @@ export class Stage {
   }
   private readonly paints = new Map<string, string>();
   /** How far home a thing is, 0 to 1. */
-  private homing(id: string): number { return this.going === null || !this.going.ids.has(id) ? 0 : Math.max(0, Math.min(1, (this.now - this.going.from - (this.going.gold.get(id) ?? 0)) / 0.95)); }
+  private homing(id: string): number { return this.going === null || !this.going.ids.has(id) ? 0 : Math.max(0, Math.min(1, (this.now - this.going.from - (this.going.gold.get(id) ?? 0)) / STOWS)); }
   /** The small window on Viviston. */
   /** Whom something thrown high comes down on: the ship it was thrown at, or when that is gone the weakest, as the rules have it. */
   private below(v: Fight, q: Thing): Foe | undefined { return foeOf(v, typeof q.land === "string" ? q.land : null) ?? [...v.foes].sort((a, b) => a.hull - b.hull)[0]; }
@@ -1611,7 +1611,7 @@ export class Stage {
     const above = v.things.slice(0, v.things.indexOf(q)).filter((x) => x.left !== null && x.home === null && handsOn(v, x.id).length === 0 && Math.abs(this.p(x.id).x - p.x) < 150 * z && Math.abs(this.p(x.id).y - p.y) < 20 * z).length;
     // A container on her back turns gold where it lies, for it is she who is drawn there.
     const berth = stowed && home > 0 ? this.berths.get(q.id) : undefined, spot = berth === undefined ? null : this.o.her.place(berth);
-    if (spot !== null) gold(g, spot, (this.now - (this.going?.from ?? 0) - (this.going?.gold.get(q.id) ?? 0)) / 0.24, this.o.calm);
+    if (spot !== null) gold(g, spot, (this.now - (this.going?.from ?? 0) - (this.going?.gold.get(q.id) ?? 0)) / GOLD, this.o.calm);
     g.save(); g.globalAlpha = alpha * (1 - home ** 4) * (drifts ? [0.55, 0.75, 0.95][Math.min(2, q.left ?? 2)]! : 1); g.translate(p.x + j.x, p.y + j.y);
     if (drifts && !this.o.calm) g.rotate(0.12 * Math.sin(this.now * 0.6 + p.x));
     if (flies) g.rotate(this.astray.get(q.id)?.lean ?? 0);

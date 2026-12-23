@@ -29,3 +29,7 @@ export const wide = (n: number, t: number): number => {
 export const noted = (n: number, t: number): number => 1 - smooth(-0.16, -0.02, t) * (1 - smooth(1.35, 1.7, t - FIRST - n * EACH));
 /** Seconds until the nth of so many containers on her back turns gold, from the stern to the bow: the last at half a second, however many. */
 export const golden = (n: number, all: number): number => n * Math.min(0.075, 0.5 / Math.max(1, all - 1));
+/** Seconds the light needs to go over one of them, and a wreck from her hand to her ribs. */
+export const GOLD = 0.24, STOWS = 0.55;
+/** Milliseconds until all that she takes along is hers, so many containers on her back: then the page turns. */
+export const homes = (all: number): number => 1000 * Math.max(STOWS, golden(all - 1, all) + GOLD) + 120;

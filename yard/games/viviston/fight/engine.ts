@@ -1473,7 +1473,7 @@ export class Fight implements C {
     if (this.s.over !== null) return;
     this.all("fightEnd");
     this.s.over = "won";
-    this.ev.push({ t: "won" });
+    this.ev.push({ t: "won", n: this.s.things.filter((x) => x.home !== null).length });
   }
 
   // -------------------------------------------------------------------------
