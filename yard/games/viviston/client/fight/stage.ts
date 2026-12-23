@@ -144,6 +144,10 @@ const LONGEST = 2.5;
 const HEAVY: ReadonlySet<string> = new Set(["station", "everythingInItsPlace", "properDistance"]);
 /** So much further out stand the words at a wreck that has a ring round it. */
 const RING = 14;
+/** How far her back is over the middle of a rib, for `k`. */
+const BACK = 165;
+/** From so many hands on, their places are too narrow for words anybody can read: a name stands there, and the words are on the card of the hand pointed at (asked for by the lead, 2026-12-23). */
+const CROWD = 7;
 const around = (i: number, n: number): number => Math.PI / 2 + (i - (n - 1) / 2) * -Math.min(0.95, 2.7 / n);
 
 export class Stage {
@@ -384,9 +388,9 @@ export class Stage {
       for (const q of v.things) if (q.home === null) { const p = this.p(q.id), r = this.rib([1, 2, 0, 3, 4][i % 5]!); at.set(q.id, this.going.ids.has(q.id) ? { x: r.x + 40 * this.k, y: r.y - 66 * this.k } : { x: this.w + 200 * this.z, y: p.y - 30 * this.k }); if (this.going.ids.has(q.id)) i++; }
     }
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
-    // Her hands: the empty ones hang under her, the others are at what they hold.
+    // Her hands: the empty ones hang under her, the others are at what they hold. The last name ends before the button that ends the turn, which does not shrink with the window.
     const across = (seat: number, among: number): number => this.w * (this.phone ? 0.47 : 0.48) + (seat - (among - 1) / 2) * pitch(this.w, this.z, among, this.phone).step, low = this.h - (this.phone ? 74 : 210 * this.k);
-    const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, (seat, among) => across(seat, among) + pitch(this.w, this.z, among, this.phone).name / 2 < this.pile(true).x - 40 * this.z);
+    const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, (seat, among) => across(seat, among) + pitch(this.w, this.z, among, this.phone).name / 2 < (this.phone ? this.pile(true).x - 40 * this.z : this.w - Math.max(232 * this.z, 202)));
     for (const a of v.arms) at.set(`slot${a.id}`, { x: across(row.seat(a.id), row.among), y: low });
     // A ship that clings to a hand is where that hand hangs.
     const cling = (f: Foe, p: Spot): void => void at.set(f.id, { x: p.x + 30 * this.z, y: p.y - 92 * this.z });
@@ -1577,7 +1581,7 @@ export class Stage {
       const its = a.on === null && this.grab?.id !== a.id ? null : rules.arm(v, a);
       if (its !== null) write(t, its.name, slot.x, slot.y + (this.phone ? 46 : 112 * this.k), this.fits(its.name, this.phone ? 10 : 15 * z, pitch(this.w, z, this.seats.among, this.phone).name), C.lagoon, "center", "sans");
       if (a.on === null && this.grab?.id !== a.id) {
-        const { name, more, y, sits: where } = this.label(a, slot), words = this.phone ? null : this.worded(v, a, slot);
+        const { name, more, y, sits: where } = this.label(a, slot), words = this.phone || this.seats.among >= CROWD ? null : this.worded(v, a, slot);
         if (where !== null) write(t, where.name, slot.x, where.y, where.px, C.lagoon, "center", "sans");
         name.lines.forEach((q, n) => write(t, q, slot.x, y - more + n * name.px, name.px, rules.grown(a) === null ? C.chalk : C.lamp));
         if (words?.more === true && words.lines.length === 0) { t.font = font(name.px); write(t, MORE, slot.x + t.measureText(name.lines.at(-1) ?? "").width / 2 + 3 * z, y, 14 * z, C.bone, "left", "sans"); }
@@ -1714,8 +1718,9 @@ export class Stage {
   private button(): Mark { return this.phone ? { x: (this.pile(true).x + this.pile(false).x) / 2, y: this.pile(true).y - 6, r: 24 } : { x: this.w - 132 * this.z, y: this.h - 52 * this.z, r: 106 * this.z }; }
   /** `shy`: it is only shown where it covers no number. Whether it is shown. */
   private speak(v: Fight, { at: id, text, spot }: Line & { readonly spot?: Spot }, shy = false): boolean {
-    const p = spot ?? (id === END ? this.button() : this.p(id));
-    return this.o.note({ text, shy, at: { x: p.x, y: p.y, r: id === END ? this.button().r : isWound(id) ? 58 * this.z : handOf(v, id) !== undefined ? 40 * this.z : this.radius(id) + 20 * this.z } }) !== false;
+    // About a rib it stands above her back: her side is where she is looked at (asked for by the lead, 2026-12-23).
+    const rib = isWound(id) && spot === undefined, at = spot ?? (id === END ? this.button() : this.p(id)), p = rib ? { x: at.x, y: at.y - BACK * this.k } : at;
+    return this.o.note({ text, shy, at: { x: p.x, y: p.y, r: id === END ? this.button().r : rib ? 6 * this.z : isWound(id) ? 58 * this.z : handOf(v, id) !== undefined ? 40 * this.z : this.radius(id) + 20 * this.z } }) !== false;
   }
   private teach(t: CanvasRenderingContext2D, v: Fight): void {
     const s = this.shown as Shown;
