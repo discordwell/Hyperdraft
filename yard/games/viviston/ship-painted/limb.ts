@@ -118,9 +118,6 @@ void main(){vec2 l=vec2(at.x*1.5-.75,at.y*1.25-.12);loc=l;float f=clamp((l.y-pal
 const HAND_F = `${NOISE}${LIGHT}${GROWN}
 in vec2 a,b;in float reach;in vec2 loc;out vec4 o;uniform sampler2D skinA,reliefA,skinB,reliefB;uniform vec4 seat;uniform sampler2D armSkin;uniform vec4 wrists;uniform float palmY;uniform float shut,flip,tired,lit1,shadow,seed,now;uniform vec3 tint;uniform vec3 signs;/* chalk on it, a light in it, its palm towards us */
 vec4 of(sampler2D t,vec2 p){vec2 i=step(vec2(0),p)*step(p,vec2(1));return texture(t,p)*i.x*i.y;}
-/* a small picture of it without the lines between its few pixels, which lay on an open palm as a white grid (asked for so, 2026-12-23) */
-vec4 soft(sampler2D t,vec2 p){vec2 n=vec2(textureSize(t,4)),x=p*n-.5,f=fract(x);x-=f;vec2 g=1.-f,w0=g*g*g,w1=4.-3.*f*f*(2.-f),w2=4.-3.*g*g*(2.-g),w3=f*f*f,lo=w0+w1,hi=w2+w3,a0=(x-.5+w1/lo)/n,b0=(x+1.5+w3/hi)/n;lo/=6.;hi/=6.;
- return textureLod(t,a0,4.)*lo.x*lo.y+textureLod(t,vec2(b0.x,a0.y),4.)*hi.x*lo.y+textureLod(t,vec2(a0.x,b0.y),4.)*lo.x*hi.y+textureLod(t,b0,4.)*hi.x*hi.y;}
 void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.10);m=shut<=.01?0.:shut>=.99?1.:m;
  if(shadow>0.){vec2 ea=min(a,1.-a),eb=min(b,1.-b);float s=mix(textureLod(skinA,a,4.).a*smoothstep(0.,.07,min(ea.x,a.y)),textureLod(skinB,b,4.).a*smoothstep(0.,.07,min(eb.x,b.y)),m);s=smoothstep(.02,.75,s)*.6*smoothstep(.0,.14,loc.y);o=vec4(vec3(.004,.008,.012)*s,s);return;}
  vec4 ca=of(skinA,a),cb=of(skinB,b),c=mix(ca,cb,m);c.rgb=mix(ca.rgb*ca.a,cb.rgb*cb.a,m)/max(.001,mix(ca.a,cb.a,m));vec4 r=mix(texture(reliefA,a),texture(reliefB,b),m*cb.a/max(.001,c.a));
@@ -128,9 +125,9 @@ void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.
  vec4 wa=textureLod(skinA,vec2(wrists.x,wrists.y-.06),4.5);vec3 like=clamp(textureLod(armSkin,vec2(.5),6.).rgb/max(vec3(.02),wa.rgb),.3,1.8);
  float t=tone*.66*flesh(c.rgb);vec3 k=grown(c.rgb*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),t,loc*4.);
  /* near its outline, 0 to 1: what is on the other side of the hand comes round there */
- float brim=signs.x+signs.y+signs.z>0.?1.-smoothstep(.42,.97,mix(soft(skinA,a).a,soft(skinB,b).a,m)):0.,chalk=0.;
+ float brim=signs.x+signs.y>0.?1.-smoothstep(.42,.97,mix(textureLod(skinA,a,4.).a,textureLod(skinB,b,4.).a,m)):0.,chalk=0.;
  if(signs.z>0.){/* its palm: the same outline without the sinews and nails, the pads and creases of a palm on it, and all of it white where there is chalk */
-  vec2 q=vec2(loc.x*flip,loc.y-palmY)/.125;float in1=1.-smoothstep(1.25,1.75,length(q*vec2(1.,.92)));vec4 so=mix(soft(skinA,a),soft(skinB,b),m);vec3 flat_=grown(so.rgb/max(.3,so.a)*tint*vec3(1.08,.98,.94),t,loc*4.);
+  vec2 q=vec2(loc.x*flip,loc.y-palmY)/.125;float in1=1.-smoothstep(1.25,1.75,length(q*vec2(1.,.92)));vec4 sa=textureLod(skinA,a,4.2),sb=textureLod(skinB,b,4.2),so=mix(sa,sb,m);vec3 flat_=grown(so.rgb/max(.3,so.a)*tint*vec3(1.08,.98,.94),t,loc*4.);
   float life=abs(length(q-vec2(-1.25,-.75))-1.35),head=abs(q.y-.12+.22*q.x),heart=abs(q.y-.62-.16*q.x*q.x),line=max(max(smoothstep(.13,.02,life)*step(q.y,.62)*step(-1.1,q.x),smoothstep(.11,.02,head)*smoothstep(-1.,-.7,q.x)*smoothstep(.9,.5,q.x)),smoothstep(.11,.02,heart)*smoothstep(-.55,-.2,q.x))*in1;
   float joint=smoothstep(.030,.006,abs(fract(reach*3.1+.12)-.5)*.32)*smoothstep(.30,.42,reach)*(1.-smoothstep(.93,1.,reach));line=max(line,joint*.75);
   float pads=exp(-dot(q-vec2(-.78,-.42),q-vec2(-.78,-.42))*2.2)+.8*exp(-dot(q-vec2(.72,-.38),q-vec2(.72,-.38))*2.4)+.55*exp(-pow((q.y-.98)*2.6,2.))*(.6+.4*cos(q.x*7.));
