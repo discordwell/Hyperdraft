@@ -153,10 +153,12 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
       expect(asShown(hall([null, thick, thin])).lost, "a thin wall right of it takes what comes from the front of his pick, and nothing of the bite").toBe(9 + 16);
     });
 
-    it("on the turn after it runs on from there, and digs under nothing more", () => {
-      const f = hall([null, null, null, thick]);
-      const next = press({ ...f, payload: "" }).next;
-      expect(its({ ...f, s: next })).toEqual([2, undefined]);
+    it("on the turn after it runs on from there, with him felled or standing", () => {
+      const f = hall([null, null, null, thick, "pick"], [{ ...MINER, hp: 1 }, { key: HOUND }]);
+      expect(its(f)).toEqual([3, f.uids[3]]);
+      expect(its({ ...f, s: press(f).next })).toEqual([2, undefined]);
+      const both = hall([null, null, null, thick]);
+      expect(its({ ...both, s: press({ ...both, payload: "" }).next }), "and with him standing: he digs so once a fight").toEqual([2, undefined]);
     });
 
     it("with him felled, with no wall standing, or on any other turn it keeps to its own block, and one the noise brings always does", () => {
