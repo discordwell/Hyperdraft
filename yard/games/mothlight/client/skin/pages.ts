@@ -115,6 +115,9 @@ ${cornerStyle}
 .stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(25, 15)}; }
 .stand-words span { font-size: ${u(18, 12)}; color: var(--line); max-width: ${u(250, 118)}; }
 .stand-words :is(b, span) { text-wrap: balance; }
+/* At Pip's feet the words stand on the lantern's own light in the water: the night behind them keeps them read. */
+[data-region="lantern-after"] .stand-words { position: relative; }
+[data-region="lantern-after"] .stand-words::before { content: ""; position: absolute; z-index: -1; inset: -10px -34px 14px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.6) 55%, transparent); }
 .stand-words .lit { color: rgb(${LAMP}); }
 @keyframes flicker { 0%, 100% { opacity: 0.9; } 38% { opacity: 1; } 52% { opacity: 0.82; } 70% { opacity: 0.97; } }
 .moth { position: absolute; left: 50%; top: 40%; width: 0; height: 0; animation: moth-x var(--t) ease-in-out var(--lag) infinite alternate; }
