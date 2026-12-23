@@ -32,7 +32,7 @@ export function Begin() {
       </div>
       <StreakLine difficulty={difficulty} />
       <Tunings variant={variant} onPick={setVariant} />
-      <RecordNotice />
+      <RecordNotice style={phone ? undefined : { fontSize: 16, maxWidth: 480 }} />
       <GivesUp />
       <div data-tip-clear="" className="row" style={{ gap: 10 }}>
         <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
