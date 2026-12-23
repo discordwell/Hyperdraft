@@ -31,7 +31,7 @@ it('a cat that sat under a blanket is uncovered where it sits; only one that was
   const spot = renderHook(() => useSpots(at, null, false)).result.current.find((s) => s.where === 'sill')!;
   const comes = async (veiled: boolean) => {
     vi.mocked(overHedge).mockClear();
-    render(<Stander spot={spot} at={at} bout={null} struck={false} order={0} waits={false} stands veiled={veiled} />);
+    render(<Stander spot={spot} at={at} bout={null} order={0} waits={false} stands veiled={veiled} />);
     await act(async () => {});
     return vi.mocked(overHedge).mock.calls.length;
   };
