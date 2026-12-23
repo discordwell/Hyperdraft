@@ -1,8 +1,8 @@
-// sky.js: where she is: open space, and nothing under her. Black, a few stars, a planet at one side, and far below the board single rocks, wide apart.
+// sky.js: where she is: open space, and nothing under her. Black, a few stars, a planet at one side, single rocks far below the board, wide apart, and two far above it.
 // The planet is as far away as things are: it does not go by when she goes. When she swings it comes round, and by that one sees that it is she who swings. The rocks do go by, slowly.
 // On the board itself there is a rock only where the rules say so (../pieces/ridges.js). So these are smaller, deep down and dark: nobody takes one for the other.
 import * as T from 'three'
-import { FLAT, INK, vec } from '../pieces/palette.js'
+import { INK, vec } from '../pieces/palette.js'
 import { rock } from '../pieces/rock.js'
 import { rng, U } from './look.js'
 
@@ -17,13 +17,24 @@ const far = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.Shader
       vec3 land = mix(${vec(INK.night)}, ${vec(INK.dusk)}, max(step(abs(lat + 0.30), 0.13), max(step(abs(lat - 0.16), 0.045), step(abs(lat - 0.42), 0.09)))); land = mix(${vec(INK.day)}, land, smoothstep(px, -px, day)); col = mix(col, land, smoothstep(px, -px, ball));
       gl_FragColor = vec4(col, 1.0); }` })); m.renderOrder = -90; m.frustumCulled = false; return m }
 
-const BOX = [2600, 900, 2600], DEEP = 260, COUNT = 58 // units: they stand in a box that is always under the eye; how far below the board it begins; how many
+const BOX = [4600, 2300, 4600], DEEP = 240, COUNT = 84 // units: they stand in a box that is always under the eye; how far below the board it begins; how many
+/** They are blocks with height and lie at any depth: what is deep is small and dark and goes by slowly. The sun comes to them from the side, as to the planet, so that each has a lit half and a dark one. */
+const TURN = `vec3 turned(vec3 p, vec3 k, float a){ float c = cos(a), s = sin(a); return p*c + cross(k, p)*s + k*dot(k, p)*(1.0 - c); }`
+const FACE = `vec3 N = normalize(cross(dFdx(vP), dFdy(vP))); if(dot(N, cameraPosition - vP) < 0.0) N = -N; float l = dot(N, normalize(uSun*vec3(1.0, 0.16, 1.0)));`
+const block = (seed) => rock(seed, { cuts: 26, long: 1.12, high: 1, wide: 0.92 })
+const many = (o, n, at, how, stuff, order) => { const b = new T.InstancedBufferGeometry(); b.setAttribute('position', o.attributes.position); b.setAttribute('at', new T.InstancedBufferAttribute(new Float32Array(at), 4)); b.setAttribute('how', new T.InstancedBufferAttribute(new Float32Array(how), 4)); b.instanceCount = n; const m = new T.Mesh(b, stuff); m.frustumCulled = false; m.renderOrder = order; return m }
 const rocks = () => { const g = new T.Group(), r = rng(29), stuff = new T.ShaderMaterial({ toneMapped: false, uniforms: U,
-  vertexShader: /* glsl */`attribute vec4 at, how; uniform vec4 uEye; uniform float uT; varying vec3 vP; varying vec4 vI;
-    vec3 turned(vec3 p, vec3 k, float a){ float c = cos(a), s = sin(a); return p*c + cross(k, p)*s + k*dot(k, p)*(1.0 - c); }
+  vertexShader: /* glsl */`attribute vec4 at, how; uniform vec4 uEye; uniform float uT; varying vec3 vP; varying vec4 vI; ${TURN}
     void main(){ vec3 box = vec3(${BOX.map((v) => v.toFixed(1)).join(', ')}), mid = vec3(uEye.x, 0.0, uEye.y), o = mod(at.xyz*box - mid, box) - box*0.5; o.y = -${DEEP.toFixed(1)} - at.y*box.y; vI = vec4(how.w, at.y, 0.0, 0.0);
       vec4 w = vec4(vec3(mid.x, 0.0, mid.z) + o + turned(position*at.w, normalize(how.xyz - 0.5), how.w*40.0 + uT*0.035*(how.x - 0.5)), 1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: /* glsl */`varying vec3 vP; varying vec4 vI; uniform vec3 uSun; ${FLAT}
-    void main(){ vec3 N = normalize(cross(dFdx(vP), dFdy(vP))); if(dot(N, cameraPosition - vP) < 0.0) N = -N; float l = dot(N, uSun); vec3 c = vI.x > 0.45 ? ${vec(INK.rock)} : ${vec(INK.ice)}; c *= l > 0.72 ? 1.0 : l > 0.15 ? 0.62 : 0.26; gl_FragColor = vec4(mix(c, ${vec(INK.space)}, mix(0.36, 0.78, vI.y)), 1.0); }` })
-  for (const [k, seed] of [3, 8, 21].entries()) { const o = rock(seed), n = Math.ceil((COUNT - k) / 3), b = new T.InstancedBufferGeometry(); b.setAttribute('position', o.attributes.position); b.setAttribute('at', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, () => [r(), r(), r(), 7 + 46 * r() ** 3.2]).flat()), 4)); b.setAttribute('how', new T.InstancedBufferAttribute(new Float32Array(Array.from({ length: n * 4 }, () => r())), 4)); b.instanceCount = n; const m = new T.Mesh(b, stuff); m.frustumCulled = false; m.renderOrder = -80; g.add(m) } return g }
-export const makeSky = () => { const g = new T.Group(); g.name = 'sky'; g.add(far(), rocks()); return g }
+  fragmentShader: /* glsl */`varying vec3 vP; varying vec4 vI; uniform vec3 uSun;
+    void main(){ ${FACE} vec3 c = vI.x > 0.45 ? ${vec(INK.rock)} : ${vec(INK.ice)}; c *= l > 0.62 ? 1.0 : l > 0.18 ? 0.66 : l > -0.25 ? 0.24 : 0.10; gl_FragColor = vec4(mix(c, ${vec(INK.space)}, mix(0.30, 0.86, sqrt(vI.y))), 1.0); }` })
+  for (const [k, seed] of [3, 8, 21].entries()) { const n = Math.ceil((COUNT - k) / 3); g.add(many(block(seed), n, Array.from({ length: n }, () => { const deep = r(); return [r(), deep, r(), 9 + 62 * r() ** 2.6] }).flat(), Array.from({ length: n * 4 }, () => r()), stuff, -80)) } return g }
+/** Two that lie high over the board, between it and whoever looks: large and dark, at the lower rim of the picture, under the hand, where nothing is played and nothing can be hidden. They go by faster than anything else. at: where along the rim, how low, how near (1: on the board), how large */
+const close = () => many(block(14), 2, [2.10, -1.02, 0.58, 40, 0.90, -1.02, 0.46, 70], [0.2, 0.8, 0.4, 0.31, 0.7, 0.3, 0.9, 0.12], new T.ShaderMaterial({ toneMapped: false, depthTest: false, depthWrite: true, uniforms: U,
+  vertexShader: /* glsl */`attribute vec4 at, how; uniform vec4 uEye; uniform float uT; varying vec3 vP; ${TURN}
+    void main(){ float c = cos(uEye.z), s = sin(uEye.z), D = length(cameraPosition - vec3(uEye.x, 0.0, uEye.y))*at.z, go = dot(uEye.xy, vec2(c, s))*projectionMatrix[0][0]/D, x = mod(at.x - go + 1.4, 2.8) - 1.4;
+      vec4 v = vec4(D*(x + projectionMatrix[2][0])/projectionMatrix[0][0], D*(at.y + projectionMatrix[2][1])/projectionMatrix[1][1], -D, 1.0); vec3 p = turned(position*at.w, normalize(how.xyz - 0.5), how.w*40.0 + uT*0.02);
+      v.xyz += (viewMatrix*vec4(p, 0.0)).xyz; vP = (inverse(viewMatrix)*v).xyz; gl_Position = projectionMatrix*v; }`,
+  fragmentShader: /* glsl */`varying vec3 vP; uniform vec3 uSun; void main(){ ${FACE} gl_FragColor = vec4(mix(${vec(INK.space)}, ${vec(INK.rock)}, l > 0.55 ? 0.20 : l > 0.1 ? 0.11 : 0.045), 1.0); }` }), 30)
+export const makeSky = () => { const g = new T.Group(); g.name = 'sky'; g.add(far(), rocks(), close()); return g }
