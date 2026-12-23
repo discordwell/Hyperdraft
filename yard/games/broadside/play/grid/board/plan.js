@@ -1,0 +1,74 @@
+// What End turn will do, drawn on the ice before it is pressed: where every ship will lie, what each does to whom and for how much, what is shot at and what stands in its way, where torpedoes arrive.
+// Everything is read from `see` and from END played on a copy (future.js). Numbers and names, no sentences: ../shadow/README.md has the door. Her black is drawn by the page, after this, and stays the loudest.
+import { bodies } from './future.js'
+
+export const HERS = '#8ff0c8', THEIRS = '#7fb0ff', HARM = '#ff4d6d', GOLD = '#ffe39a', PALE = '#ffffff'
+const same = (a, b) => String(a) === String(b), TAU = Math.PI * 2
+
+/** How a ship looks as a mark, in cells, its bow to the right. Three darts are a flight; the others are as long and broad as they are heavy. */
+const dart = (x, z, s) => [[x + 0.16 * s, z], [x - 0.12 * s, z + 0.12 * s], [x - 0.05 * s, z], [x - 0.12 * s, z - 0.12 * s]], hull = (l, w) => [[l / 2, 0], [l * 0.22, w / 2], [-l / 2, w * 0.42], [-l / 2, -w * 0.42], [l * 0.22, -w / 2]]
+const FLIGHT = [dart(0.16, 0, 1.2), dart(-0.14, 0.2, 1.2), dart(-0.14, -0.2, 1.2)], LONG = { corvette: [0.6, 0.26], tug: [0.42, 0.3], boardingBoat: [0.46, 0.2], frigate: [0.8, 0.34], destroyer: [0.8, 0.24], tender: [0.66, 0.36], decoy: [0.44, 0.26], minelayer: [0.6, 0.3], torpedo: [0.44, 0.1], slowTorpedo: [0.5, 0.16], smallTorpedo: [0.3, 0.08] }
+const FLIES = new Set(['fighters', 'bombers', 'drones', 'leadFlight', 'guardFlight', 'flight'])
+export const mark = (kind, big = 1) => (FLIES.has(kind) ? FLIGHT : [hull(...(LONG[kind] ?? [0.7, 0.24]).map((n) => n * big))])
+
+export function plan(t, f) {
+  const sc = t.scene, { low, high } = sc, v = f.seen, turn = f.turns[0]; if (!turn) return
+  const at = (c) => sc.flat(c), ships = v.ships ?? [], body = new Map(bodies(v).map((q) => [q.id, q])), after = new Map(bodies(turn.after).map((q) => [q.id, q]))
+  const ghost = (kind, c, face, color, k, big) => { const [x, z] = at(c), a = sc.face(face), [n, m] = [Math.cos(a) * sc.S, Math.sin(a) * sc.S]; for (const p of mark(kind, big)) low.poly(p.map(([u, w]) => [x + u * n - w * m, z + u * m + w * n]), color, k, 0.95) }
+  const short = (a, b, cut) => { const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1, k = Math.min(cut, d * 0.35); return [[a[0] + dx / d * k, a[1] + dz / d * k], [b[0] - dx / d * k, b[1] - dz / d * k]] }
+  const arrow = (a, b, w, color, k, o = {}) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]), s = 8 + w * 2.6, e = [b[0] - Math.cos(d) * s * 0.4, b[1] - Math.sin(d) * s * 0.4]; low.line([a, e], w, color, k, o); low.tip(b, d, s, color, Math.min(1, k * 1.15), (o.y ?? 0.6) + 0.1) }
+
+  // where the foes go
+  for (const q of v.foes) { const to = after.get(q.id); if (!to || same(q.at, to.at)) continue; low.line([at(q.at), at(to.at)], 1.8, THEIRS, 0.55, { dash: 8 }); ghost(q.kind, to.at, to.face, THEIRS, 0.42, q.cells.length > 1 ? 1.7 : 1); t.outline(low, to.cells, THEIRS, 0.4, { w: 1.4 }) }
+
+  // where hers will lie, and what goes out
+  for (const [id, to] of after) if (to.mine && id !== 'me' && !/orpedo|mine/i.test(to.kind)) {
+    const q = body.get(id), from = q?.at ?? v.me.bays?.find((b) => b.holds === 'out' && b.card && to.kind === String(b.card).replace(/2$/, '') && !taken.has(b.bay) && taken.add(b.bay))?.at
+    if (from && same(from, to.at)) continue
+    ghost(to.kind, to.at, to.face, HERS, 0.6); if (from) low.line(short(at(from), at(to.at), 14), 1.8, HERS, 0.5, { dash: 7 })
+  }
+  taken.clear()
+
+  // what each does to its foe
+  for (const q of ships) {
+    const foe = q.work && body.get(q.work.to); if (!foe || !q.cell) continue
+    const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
+    arrow(a, b, 4.5, HERS, 0.95, { y: 1.1 }); if (q.work.n) t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, q.work.n, 'work')
+  }
+  for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
+
+  // what they shoot, at whom, and what stands in the way
+  const lands = new Map(), add = (c, e) => { const k = String(c); if (!lands.has(k)) lands.set(k, { c, all: [] }); lands.get(k).all.push(e) }
+  for (const s of turn.shots) {
+    if (s.guns) { for (const l of s.lines) if (l.cells.length) { const [a, b] = [at(l.from), at(l.cells.at(-1))]; low.line([a, b], 5, GOLD, 0.8, { y: 0.9 }) } for (const h of s.hits) if (h.cell && h.n) t.tag(at(h.cell), 6, h.n, 'work gun'); continue }
+    if (s.mine) continue // the line of a ship of hers is there already
+    const l = s.lines[0], from = body.get(s.by), hits = s.hits.filter((h) => h.to === 'me' || String(h.to)[0] === 's'), end = l.at ?? l.cells.at(-1); if (!from || !end) continue
+    const met = hits[0] ? hits[0].to : turn.gone.find((g) => ships.some((q) => q.id === g.id) && same(body.get(g.id).at, end))?.id, on = met === 'me' ? high : low, k = met ? 0.95 : 0.35
+    const a = at(from.at), b = at(end); arrow(short(a, b, 16)[0], b, met ? 5 : 2.5, HARM, k, { y: 1.2, dash: met ? 0 : 9 })
+    if (met === 'me') { on.poly(sc.poly(end, 0.94), HARM, 0.25, sc.UP); on.hatch(sc.poly(end, 0.94), HARM, 0.9, sc.UP + 0.2) }
+    else if (met) { const d = Math.atan2(b[1] - a[1], b[0] - a[0]), r = sc.S * 0.42, c = [b[0] - Math.cos(d) * r, b[1] - Math.sin(d) * r]; low.line([[c[0] - Math.sin(d) * r, c[1] + Math.cos(d) * r], [c[0] + Math.sin(d) * r, c[1] - Math.cos(d) * r]], 6, PALE, 1, { y: 1.3 }) } // it stands in the way
+    for (const h of hits) if (h.to === 'me') add(h.cell ?? end, h)
+  }
+  for (const h of turn.bumps) if (h.to === 'me' && h.cell) add(h.cell, h)
+  for (const { c, all } of lands.values()) { const n = all.reduce((k, h) => k + (h.dmg || h.stopped || 0), 0), card = all.find((h) => h.card)?.card; t.tag(at(c), sc.UP, `−${n}${card ? `<i>${t.nameOf(card)}</i>` : ''}`, 'hit') }
+
+  // hers: what hits it, whether it is gone, the fuel that is left
+  for (const q of ships) if (q.cell) {
+    const pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of ? `<b>${q.hull} of ${q.of}</b>` : '', gone = q.ends === 'lost' || q.ends === 'fuel'
+    const html = `${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? '<em>no fuel</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${hurt}${gone && q.ends === 'fuel' ? '' : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}`)
+  }
+
+  // where each torpedo runs, and where it arrives
+  for (const q of v.small ?? []) if (q.run?.length) {
+    const color = q.mine ? HERS : HARM; let from = q.at, met = null
+    for (const leg of q.run) {
+      const end = leg.cells.at(-1); if (!end) break
+      low.line([at(from), at(end)], leg.in === 1 ? 4 : 2.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
+      if (leg.meets) { met = leg; break }
+      const a = sc.face(q.face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
+    }
+    const last = met ?? q.run.at(-1), n = last.in; low.tip(at(from), sc.face(q.face), 17, color, 1, 1)
+    if (met) t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.meets === 'me' ? '−' : ''}${met.n}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`)
+  }
+}
+const taken = new Set()
