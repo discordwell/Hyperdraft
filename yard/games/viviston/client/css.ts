@@ -151,7 +151,9 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-kin { display: flex; align-items: center; gap: .5em; font-size: max(12px, .84em); line-height: 1.2; color: var(--game-faded); white-space: nowrap; }
 .hf-grain { display: flex; gap: 4px; height: 4px; } .hf-grain > i { width: 12px; height: 3px; border-radius: 3px; background: ${T("ink", 34)}; }
 .hf-kin > .hf-grain { gap: .25em; } .hf-kin > .hf-grain > i { width: min(12px, .74em); } .hf-grain[data-rarity="uncommon"] > i { background: var(--game-teal); } .hf-grain[data-rarity="rare"] > i { background: var(--game-wine); }
-.hf-wide > .hf-kin { position: absolute; left: 1.4em; bottom: .8em; }
+.hf-wide > .hf-kin { position: absolute; left: 1.4em; bottom: .7em; flex-direction: column; align-items: flex-start; gap: .3em; line-height: 1; }
+/* On a picture that is dark to its edge the words are light, and so are the grains (2026-12-23). */
+.hf-wide[data-ground="true"] > .hf-kin { color: var(--game-chalk); text-shadow: 0 1px 2px #0b151a, 0 0 6px #0b151a; } .hf-wide[data-ground="true"] > .hf-kin > .hf-grain > i { background: var(--game-chalk); }
 /* A part's picture where no card is round it. */
 .hf-organ { display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); box-sizing: border-box; pointer-events: none; } .hf-organ > img { width: 100%; height: 100%; object-fit: contain; } .hf-organ[data-ground="true"] > img { object-fit: cover; }
 /* The same picture shows both ways: in our own flesh it is warmer, in metal it has gone cold. */
@@ -288,7 +290,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf[data-form="phone"] .hf-askers { margin-top: 0; column-gap: 18px; } .hf[data-form="phone"] .hf-asker { font-size: 12px; line-height: 1.2; } .hf[data-form="phone"] .hf-asker > b { font-size: 16px; } .hf[data-form="phone"] .hf-asker > small { font-size: 12px; margin: 0; } .hf[data-form="phone"] :is(.hf-does, .hf-costs) { grid-template-columns: 36px 1fr; } .hf[data-form="phone"] .hf-does { margin-top: 3px; } .hf[data-form="phone"] .hf-costs { margin-top: 1px; } .hf[data-form="phone"] .hf-whole { margin-bottom: 3px; }
 .hf[data-form="phone"][data-page="aboard"] .hf-says { display: none; }
 .hf[data-form="phone"] .hf-story { bottom: 6px; } .hf[data-form="phone"] .hf-story ~ .hf-foot, .hf[data-form="phone"]:has(.hf-story) .hf-foot { right: 51%; }
-.hf[data-form="phone"] [data-slim="true"] > .hf-deed-pic { width: 20%; } .hf[data-form="phone"] [data-slim="true"] > .hf-words { left: 24%; right: 6px; }
+.hf[data-form="phone"] .hf-slip-head > .hf-price { flex: none; margin-left: auto; align-self: flex-start; } .hf[data-form="phone"] .hf-slip-head > .hf-price > span { flex-direction: row; }
 .hf[data-form="phone"] .hf-kin { font-size: 11px; }  .hf[data-form="phone"] .hf-still .hf-why { font-size: 12px; margin-top: 4px; } .hf[data-form="phone"] .hf-mends { font-size: 14px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .hf *, .hf, .hf-place, .hf-place * { animation: none !important; transition: none !important; } }
 `;
