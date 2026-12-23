@@ -36,7 +36,9 @@ const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
 const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";
-const STOOD = ["opacity", "translate", "transform", "filter"], INKS = ["color", "background-color", "border-color", "box-shadow"];
+const STOOD = ["opacity", "translate", "transform", "filter"], SET = ["display", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-transform", "color"], INKS = ["color", "background-color", "border-color", "box-shadow"];
+/** Words the shell's own sheet dresses by a name that a copy does not have: on the title, the line under Continue ran on beside it as it went. */
+const NAMED = "small[data-region]";
 /** The pages with no string of lights over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
 /** What begins a run: the page answers it at once, though a newer build may have to be asked for first (the shell's app/newest.ts). */
@@ -77,7 +79,7 @@ function rollsTo(copy: HTMLElement): void {
 /** A copy of a page about to go, each part as it stands now: what the pointer dims and lights, it does on the page alone. */
 function copyAsItStands(el: HTMLElement): HTMLElement {
   const looks: (readonly (readonly [name: string, value: string])[])[] = [];
-  for (const [what, names] of [[STANDS, STOOD], [LIT, [...STOOD, ...INKS]]] as const)
+  for (const [what, names] of [[STANDS, STOOD], [LIT, [...STOOD, ...INKS]], [NAMED, [...STOOD, ...SET]]] as const)
     for (const x of el.querySelectorAll(what)) {
       const now = getComputedStyle(x);
       x.setAttribute("data-stood", `${looks.length}`);
@@ -239,7 +241,12 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
   cornerStood = null;
   left = { copy, dark, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics") } };
   // Every part of the next page is in place by then, in the same drawing.
-  queueMicrotask(() => { if (left?.copy === copy) go(null); });
+  queueMicrotask(() => {
+    if (left?.copy !== copy) return;
+    go(null);
+    // Gone on with from the title, a fight laid its hand and its buttons down in one frame (filmed 2026-12-23).
+    if (copy.matches(".harbour")) for (const x of home.children) if (moves(x) && x.dataset["leaving"] === undefined) x.animate([{ opacity: 0 }, {}], { duration: TURNS.comes * pace, easing: "ease-out" });
+  });
 }
 
 /** The lantern is in Pip's hand: its own fire flares up there once. */

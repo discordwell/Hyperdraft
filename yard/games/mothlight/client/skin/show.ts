@@ -8,7 +8,7 @@ import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { answerToLight } from "./dusk.ts";
-import { burnOf, givenAt, reachOf } from "./light.ts";
+import { burnOf, givenAt, lingers, reachOf } from "./light.ts";
 import type { Frame, Glow, Render, Ring } from "./night.ts";
 import { HORIZON, makeNight } from "./night.ts";
 import type { Pen } from "./pen.ts";
@@ -43,6 +43,8 @@ export type Stand = {
 /** What the lantern and the sky say this frame. */
 export type Lights = {
   readonly time: number;
+  /** The stage's own clock, in ms, by which what a card did to the sky goes out of it; absent: at once. */
+  readonly at?: number;
   /** Eased, so a Flame gained is seen to be gained. */
   readonly flame: number;
   /** 0 to 1: one energy left, and the wick has caught. */
@@ -162,6 +164,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   const ready = new Map<Place, "built" | "sent" | "whole">();
   const at = new THREE.Vector3(), edge = { value: 1 };
   let half = 4, width = 0, height = 0;
+  /** The sky as the last frame had it, and whether something of a card is still going out of it. */
+  let last: { readonly at: number; readonly of: Record<"calm" | "blood" | "dawn" | "dark", number> } | null = null, fading = false;
 
   /** Another act's night over the same stage: whoever stands on it goes on standing there. */
   function sail(to: number, burning: number) {
@@ -449,6 +453,13 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const within = l.within ?? null, inside = within !== null && within.way >= 1;
     const sky: Weather = { calm: 0, blood: 0, dawn: act === 3 && !inside ? 0.6 * l.beacon.beam : 0, dark: l.dark, glows: [], rings: [], knock: 0 };
     strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, beacon: night.lampAt(half), ground, half, time }, sky);
+    fading = false;
+    for (const k of ["calm", "blood", "dawn", "dark"] as const) {
+      const now = sky[k];
+      if (l.at !== undefined && last !== null) sky[k] = lingers(last.of[k], now, l.at - last.at);
+      if (sky[k] > now) fading = true;
+    }
+    last = l.at === undefined ? null : { at: l.at, of: { calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark } };
     const blows = sky.glows.sort((a, b) => b.power * b.reach - a.power * a.reach);
     air.end();
     float.end();
@@ -512,6 +523,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     /** Whether what is asked of it now is drawn. */
     awake: (): boolean => { if (asleep && asked && compiled()) asleep = false; return !asleep; },
     wake() { asleep = false; },
+    /** Whether something of a card is still going out of the sky. */
+    fading: () => fading,
     /** As the shell's own scene answers (cinema/scene.tsx): a figure's moves, how far it was drawn from its place, its height. */
     plays: (id: string, name: string) => cast.get(id)?.moves.plays(name) ?? false,
     stands: (id: string) => cast.get(id)?.stands ?? ([0, 0] as const),
