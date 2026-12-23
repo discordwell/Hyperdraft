@@ -156,7 +156,7 @@ async function draw(set: Studio, card: string, shot: Shot, idle: () => Promise<v
   const pixels = (await coming) as Uint8Array<ArrayBuffer>;
   if (set.renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
   // Decoded before a card has it, so its window is never empty for a frame.
-  const url = URL.createObjectURL(await composed({ card, shot, face, pixels }, idle)), image = new Image();
+  const url = URL.createObjectURL(await composed({ name: card, shot, face, pixels }, idle)), image = new Image();
   image.src = url;
   await image.decode();
   return url;

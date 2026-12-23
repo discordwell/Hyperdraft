@@ -8,10 +8,11 @@ import type { Take } from "../skin/compose.ts";
 const made = vi.hoisted(() => ({ at: [] as string[] }));
 vi.mock("../skin/compose.ts", async (real) => ({
   ...(await real<typeof import("../skin/compose.ts")>()),
-  sheets: (canvas: () => { readonly where: string }) => ({ pen: { canvas: canvas() } }),
-  compose: (on: { readonly pen: { readonly canvas: { readonly where: string } } }, { card }: Take) => {
-    if (card === "torn") throw new Error("no such ground");
-    made.at.push(`${card} ${on.pen.canvas.where}`);
+  sheets: (canvas: () => { readonly where: string }) => canvas(),
+  drawn: (canvas: { readonly where: string }, { name }: Take) => {
+    if (name === "torn") throw new Error("no such ground");
+    made.at.push(`${name} ${canvas.where}`);
+    return canvas;
   },
 }));
 
@@ -44,7 +45,7 @@ function hired() {
     for (const data of sent.splice(0)) it.onmessage?.({ data });
   };
 }
-const composed = async (card: string) => (await import("../skin/compose-away.ts")).composed({ card } as Take, async () => {}).then((blob) => blob.text());
+const composed = async (name: string) => (await import("../skin/compose-away.ts")).composed({ name } as Take, async () => {}).then((blob) => blob.text());
 
 it("has the worker do it, also what was asked for before it was up", async () => {
   const up = hired(), first = composed("first");
