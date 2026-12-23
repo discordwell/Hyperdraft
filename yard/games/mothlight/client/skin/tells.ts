@@ -14,6 +14,7 @@ export function tellsOf(o: Observation, v: View["encounter"], e: EnemyView): Tel
     ...marks,
     light: v === null || v.turn === 0 ? 0 : v.energy,
     health: Math.max(0, seen?.hp ?? e.hp) / Math.max(1, e.maxHp),
+    block: seen?.block ?? e.block,
     flame: (seen?.statuses ?? e.statuses).grit,
     company: standing.length - 1,
     nth: standing.filter((x) => x.enemy === e.enemy).findIndex((x) => x.uid === e.uid),

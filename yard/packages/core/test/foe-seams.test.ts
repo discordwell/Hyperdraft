@@ -45,6 +45,18 @@ describe("a module's say about a foe", () => {
     expect(text).toContain(String(whole - 2));
   });
 
+  it("tells the foe's own rule which card a hit comes from, as its number is shown and as it lands", () => {
+    // Half from the card in hand that is asked about, and from no other.
+    const attack = fight(plain, opened(plain)).hand.find((c) => c.type === "attack")!.uid;
+    const halved = (card: number) => withRisk({ foes: { takes: (_es, _s, _foe, amount, source) => (source?.src === "card" && source.card === card ? Math.ceil(amount / 2) : amount) } });
+    for (const [card, lands] of [[attack, Math.ceil(whole / 2)], [attack + 1, whole]] as const) {
+      const game = halved(card), s = opened(game);
+      while (s.screen.screen === "encounter" && s.screen.enc.enemies.length > 1) s.screen.enc.enemies.pop();
+      expect(fight(game, s).hand.find((c) => c.uid === attack)!.text).toContain(String(lands));
+      expect(hp(game, s)[0]! - hp(game, strike(game, s, first!))[0]!).toBe(lands);
+    }
+  });
+
   it("tells afterFoeHit what the hit took, and cardDone the foe the card went to", () => {
     const seen: unknown[] = [];
     const game = withRisk({ afterFoeHit: (_es, _s, hit) => void seen.push(hit.lost), hooks: { cardDone: (_es, _s, _card, target) => void seen.push(target) } });

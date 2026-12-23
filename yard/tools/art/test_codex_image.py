@@ -24,6 +24,7 @@ import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import codex_image  # noqa: E402
@@ -216,6 +217,16 @@ class StandIn(unittest.TestCase):
         # Codex's own record held the picture a second time; it goes once the provenance stands.
         self.assertEqual(list(self.codex.glob("sessions/*/*/*/rollout-*.jsonl")), [])
         self.assertTrue(meta["raw_saved_path"].startswith("~/.codex/generated_images/"), meta["raw_saved_path"])
+
+    # Regression, 2026-12-23: a picture was lost because the record of the one made beside it went while the records were being read.
+    def test_a_record_that_goes_while_the_records_are_read_loses_no_picture(self):
+        day = self.codex / "sessions/2026/12/23"
+        day.mkdir(parents=True)
+        mine = day / "rollout-b.jsonl"
+        mine.write_text(json.dumps({"payload": {"cwd": str(self.repo)}}) + "\n")
+        gone = str(day / "rollout-a.jsonl")
+        with mock.patch.object(codex_image.glob, "glob", return_value=[gone, str(mine)]):
+            self.assertEqual(codex_image.find_rollout(str(self.repo), 0), mine)
 
     def test_fix_mends_a_folder_written_before_and_changes_nothing_twice(self):
         raw = self.repo / "art-runs/yard-lamp/raw"

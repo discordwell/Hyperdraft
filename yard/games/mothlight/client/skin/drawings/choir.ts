@@ -113,6 +113,22 @@ const organist: Drawing = (strike, hurt) => {
     + (strike ? arm("M112 116Q66 104 62 150", 62, 160) + arm("M150 116Q194 104 194 150", 194, 160) : hurt ? arm("M112 116Q84 140 58 128", 50, 128) + arm("M150 116Q176 140 202 128", 210, 128) : arm("M112 116Q82 120 86 152", 86, 162) + arm("M150 116Q170 124 162 152", 160, 162));
 };
 
+const verger: Drawing = (strike, hurt) => {
+  const skin = "#9fdcc6", dark = "#2f8f97", arch = (w: number, top: number, spring: number) => `M${184 - w} 244V${spring}Q${184 - w} ${top + 34} 184 ${top}Q${184 + w} ${top + 34} ${184 + w} ${spring}V244Z`;
+  const padlock = (y: number) => line(`M174 ${y}V${y - 10}Q184 ${y - 26} 194 ${y - 10}V${y}`, ink, 9) + line(`M174 ${y}V${y - 10}Q184 ${y - 26} 194 ${y - 10}V${y}`, "#cfe0f6", 5) + path(`M166 ${y - 2}H202V${y + 24}H166Z`, brass, 3) + oval(184, y + 8, 5, lamp, 5) + path(`M182 ${y + 9}h4l3 11h-10z`, lamp, 0);
+  const candle = path("M232 116H242V140H232Z", ivory, 2) + path("M226 140H248L242 148H232Z", brass, 2) + (strike ? "" : path("M237 96Q229 109 237 115Q245 109 237 96Z", lamp, 1));
+  const keys = turned(strike ? 22 : hurt ? -24 : 0, 44, 132, oval(38, 154, 22, "none", 22, 11) + `<ellipse cx="38" cy="154" rx="22" ry="22" fill="none" stroke="#ffbd60" stroke-width="6"/>` + repeat(3, i => turned((i - 1) * 22, 38, 154, limb("M38 178V212", ["#cfe0f6", gold, "#c0703f"][i]!, 4) + limb("M38 200h10M38 210h10", ["#cfe0f6", gold, "#c0703f"][i]!, 3))));
+  return path(arch(52, 14, 104), "#7d8fb4", 4) + path(arch(41, 32, 108), strike ? "#c9f0ff" : "#7a4434", 4) + line(arch(46, 23, 106), gold, 3)
+    + (strike ? path("M143 244V110Q146 82 160 66V244ZM225 244V110Q222 82 208 66V244Z", "#7a4434", 3) : line("M184 36V244M164 58V244M204 58V244", "#33191f", 3) + limb("M150 126H220M150 184H220", "#c0703f", 6) + padlock(136) + padlock(194)) + candle
+    + path("M66 240Q36 246 26 226Q22 204 42 204Q58 208 52 222Q46 228 42 220", "none", 15) + line("M66 240Q36 246 26 226Q22 204 42 204Q58 208 52 222Q46 228 42 220", skin, 10)
+    + path("M76 128Q66 190 50 242H160Q150 184 124 128Z", blue, 4) + path("M84 132Q78 190 70 242H104Q104 190 102 132Z", skin, 3) + repeat(6, i => line(`M${82 - i * 2} ${148 + i * 16}Q${92 - i} ${156 + i * 16} ${103} ${148 + i * 16}`, dark, 3))
+    + limb("M118 144Q138 154 148 148", "#3b5cc0", 14) + oval(152, 147, 8, skin, 7, 3)
+    + turned(strike ? 16 : hurt ? -20 : 0, 100, 128, path("M118 118Q152 84 128 46L150 58L146 74L160 84L148 94L154 110L138 112Z", "#9fd4f2", 3) + limb("M100 126Q136 92 116 58Q104 40 82 50", skin, 25) + repeat(6, i => line(["M90 116Q106 128 118 122", "M102 100Q116 112 130 104", "M106 86Q120 94 134 84", "M104 72Q116 74 130 64", "M100 60Q108 56 118 44", "M90 56Q92 44 98 38"][i]!, dark, 3))
+      + turned(strike ? 32 : hurt ? -10 : 0, 80, 56, path("M94 44Q80 30 64 44Q54 56 40 88L28 110Q32 120 44 116L62 88Q84 84 96 66Z", skin, 4) + path("M22 106L48 118L44 126L18 114Z", brass, 3) + line("M46 78L58 86M38 92L52 100", gold, 4) + path("M66 36L58 14L74 24L80 4L88 22L104 12L98 36Q82 28 66 36Z", bone, 3) + oval(72, 54, 14, gold, 14, 3) + eye(71, 55, 9, light, hurt, 10) + (hurt ? "" : path("M58 52Q70 38 86 50L84 56Q72 48 60 58Z", dark, 2))))
+    + path("M70 126Q98 112 132 126L126 136L116 130L108 139L98 131L88 139L80 130L72 136Z", ivory, 3) + path("M88 136L82 164H92L95 138ZM98 138L100 166H110L104 137Z", ivory, 2)
+    + limb(strike ? "M82 146Q62 136 48 120" : hurt ? "M82 146Q62 142 50 124" : "M82 146Q62 146 48 136", "#3b5cc0", 15) + (strike ? group("translate(0 -18)", keys) + oval(44, 115, 9, skin, 8, 3) : keys + oval(44, 133, 9, skin, 8, 3));
+};
+
 export const choir: Readonly<Record<string, Drawing>> = {
-  wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist,
+  wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger,
 };
