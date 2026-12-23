@@ -263,10 +263,10 @@ export function PhoneChoice(props: { readonly r: Rect; readonly choice: { readon
   );
 }
 
-/** A count on the open ground (a pile's, the Cinders'), on a plate so it reads over the backdrop, a tap's size. */
+/** A count on the open ground (a pile's, the Cinders'), on a plate so it reads over the backdrop, a tap's size; a ticket raised in the hand under it stands over its foot. */
 export function GroundCount(props: { readonly r: Rect; readonly children: ReactNode }) {
   return (
-    <div className="plate" style={{ ...at(props.r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, zIndex: "var(--z-live)" }}>
+    <div className="plate" style={{ ...at(props.r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8 }}>
       {props.children}
     </div>
   );
