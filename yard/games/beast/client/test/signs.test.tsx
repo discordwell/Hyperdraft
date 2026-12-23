@@ -1062,7 +1062,7 @@ describe("the Extra Dog on the stage", () => {
     expect([company, alone].map((f) => press(f).signs.some((s) => s.kind === "sits"))).toEqual([true, false]);
     expect([company, alone].map((f) => art(f).endsWith("_up"))).toEqual([false, true]);
     // So it is while the card held sends its company in, and not while one is held that does no such thing (2026-12-23).
-    const near = foeFight(["extra_dog", { key: "crawler", fright: 15 }], ["surprise", "duck"], { bars: 14 });
+    const near = foeFight(["extra_dog", { key: "monitor", fright: 28 }], ["surprise", "duck"], { bars: 14 });
     expect([`play:${near.hand[0]}:e${near.things[1]}`, `play:${near.hand[0]}:e${near.things[0]}`, `play:${near.hand[1]}`].map((k) => art(near, k).endsWith("_up"))).toEqual([true, false, false]);
     // The body says it, and its line wears no mark for it.
     expect(signMarks(turnOf(company.game, company.s), null, company.things[0]!, () => "", OVER_IT)).toEqual([]);
