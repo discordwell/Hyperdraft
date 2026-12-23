@@ -1,14 +1,14 @@
 {
- "commit": "1ea76ecf8ee2aef80dcdb6d78f1f659d7a32e540",
+ "commit": "d4a89a5ecf11bb0daf9b67491581be2895e09c2f",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T08:53:39Z",
+ "moved": "2026-12-23T09:53:50Z",
  "news": {
-  "said": "New runs use the newest build",
-  "at": "2026-12-23T08:53:39Z"
+  "said": "polish: health and Block count",
+  "at": "2026-12-23T09:53:50Z"
  }
 }

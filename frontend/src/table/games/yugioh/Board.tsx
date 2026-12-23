@@ -9,12 +9,12 @@ import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
 import { Fight } from './Fight';
+import { Guessed } from './Guessed';
 import { fetchPaintings } from './paintings';
 import { courtOf, type Court } from './layout';
 import { Ruin } from './Ruin';
 import { Shards } from './Shards';
 import { Felt, Life, Piles, Theirs } from './Sides';
-import { MOMENTS, Sign } from './signs';
 import { Place3 } from './Slab';
 import { Turns, Water } from './Turns';
 import noon from './court.webp';
@@ -24,17 +24,6 @@ import type { Table as Shown } from '../../useTable';
 import type { DuelBoard } from './types';
 
 const FLOORS = { court: noon, 'court-phone': low };
-
-/** Tells what a guess came to, on the card it was made at. */
-function Guessed() {
-  const { table, el } = usePlay<DuelBoard>(), beat = table.beat as { what?: string; card?: string; said?: string; right?: boolean } | null;
-  const own = useRef<HTMLDivElement>(null), on = beat?.what === 'guess' ? beat : null;
-  useLayoutEffect(() => {
-    const box = own.current, at = on && el(`thing:${on.card}`)?.getBoundingClientRect(), base = box?.offsetParent?.getBoundingClientRect();
-    if (box && at && base) Object.assign(box.style, { left: `${at.left + at.width / 2 - base.left}px`, top: `${at.top + at.height / 2 - base.top}px` });
-  }, [on, el]);
-  return on && <div ref={own} className="yg-guessed" data-right={on.right ? '' : undefined}><Sign name={on.said === 'neither' ? 'asks' : MOMENTS[on.said ?? '']?.sign ?? 'asks'} /><Sign name={on.right ? 'yes' : 'no'} /></div>;
-}
 
 function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const { table, hold, sent, looking, zone } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
@@ -121,7 +110,8 @@ function Thrown() {
   const id = table.coming?.by !== 'you' ? undefined : table.shows?.id ?? board.chain.filter((l) => l.by === 'you').pop()?.card;
   useLayoutEffect(() => {
     if (!sent) return;
-    from.current = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect() ?? null;
+    const held = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect();
+    from.current = held?.width ? held : hold?.source ? el(`ghost:${hold.source}`)?.querySelector('.yg-top')?.getBoundingClientRect() ?? null : null; // over its place it is drawn there, and not at the pointer
     const lies = hold?.source && board.you.backs.includes(hold.source) ? el(`thing:${hold.source}`) : null;
     if (lies) landed.current = { id: hold!.source!, rect: lies.getBoundingClientRect() };
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps

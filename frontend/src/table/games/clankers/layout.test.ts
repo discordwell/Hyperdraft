@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hallFor, placesOf, sizeOf } from './layout';
+import { hallFor, placesOf, sending, settingOut, sizeOf } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
 const BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
@@ -44,4 +44,16 @@ describe('the two numbers of every robot', () => {
     }
     expect(wrong).toEqual([]);
   });
+});
+
+// Each one of ten that was sent had the whole hall laid out anew, nine times in two seconds (the critic, 2026-12-23).
+it('while a crowd sets out, only those who are sent move, each of them once', () => {
+  const at = hallFor(1728, 894), zone = (board: Clankers) => (who: 'you' | 'foe') => board[who].robots, all = hall(9, 3, 'foe', 7, 0);
+  const steps = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ kind: n ? 'send' : 'end', by: 'foe', board: { ...all, phase: 'attacking', attack: n ? { by: 'foe', lanes: all.attack!.lanes.slice(0, n) } : null } as unknown as Clankers }));
+  const home = placesOf(at, steps[0].board, zone(all)), goes = placesOf(at, all, zone(all));
+  for (let n = 1; n < 7; n++) {
+    const { board } = steps[n], now = settingOut(at, board, sending(steps, n)!, zone(all)), sent = board.attack!.lanes.map((l) => l.attacker);
+    for (const [id, spot] of now) expect(spot).toEqual((sent.includes(id) ? goes : home).get(id));
+  }
+  expect(sending([...steps, { kind: 'fight', by: 'foe', board: all }], 7)).toBeNull(); // and with the last of them the hall is laid out
 });
