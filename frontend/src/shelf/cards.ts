@@ -37,7 +37,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'A sign tells what you point at', at: '2026-12-23T14:51:00Z' } },
+    news: { said: 'The ground breaks open and the Warden climbs out', at: '2026-12-23T15:08:13Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
     news: { said: 'What a cat can do is sewn on felt', at: '2026-12-23T14:58:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
@@ -49,7 +49,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'Their sign says in large letters what they build', at: '2026-12-23T14:47:02Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Their Trader lands and fills, and only then acts', at: '2026-12-23T13:36:00Z' } },
+    news: { said: 'What a balloon can do hangs beside it on canvas', at: '2026-12-23T15:09:00Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
