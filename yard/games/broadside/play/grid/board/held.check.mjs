@@ -22,11 +22,15 @@ const helpers = () => {
 const lies = (page) => page.evaluate(() => ({ menu: !document.querySelector('.tb-panel').hidden, text: document.querySelector('.tb-panel').innerText.slice(0, 60), road: !!document.querySelector('.road') && !document.querySelector('.road').hidden }))
 
 /** A match in which the next End turn takes four off him: his bare stern has Bombers behind it. */
-const [{ lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), struck = duel.step({ ...structuredClone(lessons[5].state) }, 'send:s1:him:stern').state, all = lessons.map((l) => l.state).find((s) => s.him && s.ships.length)
+const [{ board, lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), struck = duel.step({ ...structuredClone(lessons[5].state) }, 'send:s1:him:stern').state, all = lessons.map((l) => l.state).find((s) => s.him && s.ships.length)
 
 /** Four fights a few turns old, with as many of hers out as there can be: a full board, and "×2" beside some of them. */
 const full = [['road.vanguard', 2, 5], ['road.launchers', 2, 5], ['match.boarder', 1, 5], ['match.ambush', 2, 4]].map(([id, seed, turns]) => { let s = duel.start(seed, id, 'hard', { deck: ['corvette', 'fighters', 'corvette', 'bombers', 'tug', 'frigate', 'fighters', 'corvette', 'drones'], parts: [] })
   for (let turn = 1; turn <= turns; turn++) { if (duel.see(s).waits) s = duel.step(s, 'his:').state; for (let i = 0; i < 3; i++) { const k = duel.legal(s).find((q) => /^card:.*:\d$/.test(q.key)); if (k) s = duel.step(s, k.key).state } for (const q of duel.see(s).ships) { const k = `send:${q.id}:${q.foes[0]}`; if (turn < turns && duel.legal(s).some((o) => o.key === k)) s = duel.step(s, k).state } if (turn < turns) s = duel.step(s, 'end').state } return s })
+
+const stands = (page) => page.waitForFunction(() => window.table.scene.still && !window.table.busy && !document.querySelector('.tb.enters') && ![...document.querySelectorAll('.tb-hand .card')].some((c) => c.style.visibility || c.getAnimations().length), null, { polling: 100 })
+/** drag(from, to): what is there is taken up, carried and let go, and it gives the words that stood on it before it was. */
+const holds = async (page) => ({ drag: async (from, to) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { steps: 4 }); await page.mouse.move(...to, { steps: 4 }); await page.waitForTimeout(80); const why = await page.evaluate(() => document.querySelector('.tb-ghost').dataset.why ?? ''); await page.mouse.up(); await page.waitForTimeout(120); return why } })
 
 const CASES = {
   // (The sound hand, 23 December: he answers while the turn still plays, and his answer was thrown away before the picture asked for it. All day his orders were given and never seen: his ships stood where they had not been, his claw hung on her.)
@@ -45,6 +49,50 @@ const CASES = {
       try { for (let i = 0; i < 2; i++) { plays = []; document.querySelector('[data-do=end], .tb-end').click(); await w(150); await free(); all.push(plays) } } finally { sc.run = run }
       return all }, s)
     return all.every((p) => p.length === 2 && p[1] > 0) || `after End turn the picture played ${JSON.stringify(all)}: first the turn, then what he orders`
+  },
+  // (A stranger on the desk, 23 December, letter 41 of the lead: Bombers let go right on his engines went to his starboard side, a Spread let go near her nose to the port bow bay, and Fighters let go on a Gunship farther off than they go said nothing.) Points of a great ship: so many spaces ahead of its middle, so many to starboard, at the height of its deck
+  'what is let go on his last third goes to his stern, and what cannot get there says why and stays': async (page) => {
+    await page.setViewportSize({ width: 1280, height: 720 }); const at = await holds(page); for (const [to, want] of [[[-3.4, 0], 'stern'], [[-2.4, -1], 'stern'], [[-2.4, 1], 'stern'], [[0, 1], 4], [[0, -1], null], [[2.5, 0], null]]) {
+      await page.evaluate((s) => window.table.begin(s), lessons[5].state); await stands(page); const [from, end] = await page.evaluate(([to]) => { const { scene: sc, seen: V } = window.table, [a, b] = V.him.facing; return [sc.px(sc.flat(V.ships[0].cell)), sc.px(sc.flat([V.him.at[0] + a * to[0] - b * to[1], V.him.at[1] + b * to[0] + a * to[1]]), sc.UP)] }, [to])
+      const why = await at.drag(from, end), went = await page.evaluate(() => window.table.state.ships[0]), said = await page.evaluate(() => document.querySelector('.tag.whynot')?.innerText ?? ''); if ((went.on === 'him' ? went.at : null) !== want) return `let go at ${to}: ${went.on} ${went.at}, and not ${want}`
+      if (want === null && (went.sent || !/^Out of reach: goes 4$|^way blocked$/.test(why) || said !== why)) return `let go at ${to}: it said "${why}" and then "${said}"${went.sent ? ', and it went' : ''}`; if (want !== null && why) return `let go at ${to}: "${why}"`
+    } return true
+  },
+  'a torpedo let go at her nose goes into the tube in it, and on a bow bay into that bay': async (page) => {
+    await page.setViewportSize({ width: 1280, height: 720 }); const at = await holds(page), s = { ...duel.step(duel.start(1, 'match.first', 'hard'), 'his:').state, orders: 3, bays: Array(6).fill(null), hand: [{ uid: '1.1', id: 'spread' }] }
+    for (const [to, want] of [[[3.2, 0], 'bow'], [[4, -1.2], 'bow'], [[4, 1.2], 'bow'], [[2, -1], '0'], [[2, 1], '3']]) {
+      await page.evaluate((s) => window.table.begin(s), s); await stands(page); const [from, end] = await page.evaluate(([to]) => { const { scene: sc, seen: V } = window.table, [a, b] = V.me.facing, r = document.querySelector('.tb-hand .card').getBoundingClientRect(); return [[r.x + r.width / 2, r.y + r.height / 2], sc.px(sc.flat([V.me.at[0] + a * to[0] - b * to[1], V.me.at[1] + b * to[0] + a * to[1]]), sc.UP)] }, [to])
+      await at.drag(from, end); const lies = await page.evaluate(() => { const { bays, tube } = window.table.state; return tube ? 'bow' : String(bays.findIndex(Boolean)) }); if (lies !== want) return `let go at ${to}: in ${lies}, and not in ${want}`
+    } return true
+  },
+  // (The same stranger: in the lesson the torpedo was laid by the mark of where the Chaser goes, and she had gone two on. Its way ran through the Chaser and looked like any other.)
+  'a torpedo that is carried over a bay marks whom it will hit, and the way of one that hits nobody has no point at its end': async (page) => {
+    await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate((s) => window.table.begin(s), lessons[2].state); await stands(page)
+    const over = async (bay) => { const [from, to] = await page.evaluate((bay) => { const { scene: sc, seen: V } = window.table, r = document.querySelector('.tb-hand .card').getBoundingClientRect(), c = V.me.bays[bay].cells, at = c.map((q) => sc.px(sc.flat(q), sc.UP)); return [[r.x + r.width / 2, r.y + r.height / 2], [0, 1].map((i) => at.reduce((n, p) => n + p[i], 0) / at.length)] }, bay)
+      await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(from[0], from[1] - 80, { steps: 3 }); await page.mouse.move(...to, { steps: 4 }); await page.waitForTimeout(400)
+      const told = await page.evaluate(() => { const t = window.table, { low, flat, S } = t.scene, line = low.line, tip = low.tip, f = t.seen.foes[0], [x, z] = flat(f.at), near = ([a, b], far) => Math.hypot(a - x, b - z) < S * far; let ring = 0, points = 0
+        low.line = function (pts, w, ...a) { if (w >= 3 && pts.every((p) => near(p, 0.9)) && pts.length > 1) ring++; return line.call(this, pts, w, ...a) }; low.tip = function (at, ...a) { if (Math.abs(flat(t.seen.me.at)[1] - at[1]) > 2 * S && a[1] === 17 && a[2] !== undefined && !near(at, 0.9)) points++; return tip.call(this, at, ...a) }
+        try { t.draw() } finally { low.line = line; low.tip = tip } return { ring, points, says: document.querySelector('.tag.runs')?.textContent ?? '' } }); await page.mouse.move(...from); await page.keyboard.press('Escape'); await page.mouse.up(); await page.waitForTimeout(300); return told }
+    const misses = await over(4), hits = await over(5); return misses.ring || misses.says || misses.points ? `out of the middle bay it hits nobody, and the page shows ${JSON.stringify(misses)}` : (hits.ring > 0 && hits.points > 0 && /4/.test(hits.says)) || `out of the stern bay it hits the Chaser, and the page shows ${JSON.stringify(hits)}`
+  },
+  // (The same stranger: a gun lay in a bay that is shot at, the list said "Gun hit", End turn stopped warning, and the tag at her hull still said "next −2".)
+  'what comes at her is one forecast: the numbers at her hull add up to what the list and End turn say, and a gun that takes it for her has its name there': async (page) => {
+    let s = null; for (let seed = 1; seed < 9 && !s; seed++) { const at = duel.start(seed, 'road.picket', 'hard'); for (const k of duel.legal(at)) if (/^card:.*:\d$/.test(k.key)) { const t = duel.step(at, k.key).state, [now, next] = duel.losses(t, 2); if (!s && !now.n && next?.n && next.sides.some((q) => q.out.length && !q.n)) s = t } }
+    await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate((s) => window.table.begin(s), s); await stands(page); await page.waitForTimeout(200); const { n } = duel.losses(s, 2)[1]
+    const { tags, end, list } = await page.evaluate(() => ({ tags: [...document.querySelectorAll('.tag.soon')].map((e) => e.textContent), end: document.querySelector('.tb-end').innerText, list: document.querySelector('.tb-left').innerText })), sum = (l) => l.reduce((k, t) => k + Number(t.match(/−(\d+)/)?.[1] ?? 0), 0)
+    return sum(tags) !== n || !tags.some((t) => /lost/.test(t)) ? `the hull loses ${n}, and at her hull stands ${tags.join(' and ')}` : !end.includes(`next turn −${n}`) || !/lost/.test(list) ? `End turn says "${end}", the list "${list}"` : true
+  },
+  // (The same stranger wanted either of two flights whose pictures lay over each other, and every grab took the same one.)
+  'of two flights whose pictures touch a second grab at the same spot takes the other one, and a grab on one of them always that one': async (page) => {
+    await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate((s) => window.table.begin(s), board([['gunboat', 13, 3, 2]], { ships: [['fighters', 11, 10], ['bombers', 12, 10]] })); await stands(page)
+    const [a, b, free] = await page.evaluate(() => { const { scene: sc, seen: V } = window.table; return [...V.ships.map((q) => q.cell), [8, 12]].map((c) => sc.px(sc.flat(c))) }), grab = async (at) => { await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(...free, { steps: 3 }); const held = await page.evaluate(() => window.table.held); await page.keyboard.press('Escape'); await page.mouse.up(); await page.waitForTimeout(80); return held }
+    const mid = [0, 1].map((i) => a[i] * 0.6 + b[i] * 0.4), [one, two] = await page.evaluate(() => window.table.seen.ships.map((q) => q.id)), took = []; for (const at of [mid, mid, mid, a, a, b, b]) took.push(await grab(at)); const [x, y, z, ...own] = took
+    return x && y && x !== y && z === x && String(own) === `${[one, one, two, two]}` || `it took ${took}`
+  },
+  'a flight carried over a foe it cannot reach says so and how far it goes, and let go there it stays with a No': async (page) => {
+    await page.setViewportSize({ width: 1280, height: 720 }); const at = await holds(page); await page.evaluate((s) => { window.table.begin(s); const v = window.table.scene, was = v.sound; window.nos = 0; v.sound = (...a) => { if (a[0] === 'dead') window.nos++; return was.apply(v, a) } }, board([['gunboat', 13, 3, 2]], { ships: [['fighters', 3, 10]] })); await stands(page)
+    const [from, ...ends] = await page.evaluate(() => { const { scene: sc, seen: V } = window.table, f = V.foes[0]; return [V.ships[0].cell, f.at, ...f.cells].map((c) => sc.px(sc.flat(c))) }), was = await page.evaluate(() => window.table.state.ships[0])
+    for (const end of ends) { const why = await at.drag(from, end), [now, said, nos] = await page.evaluate(() => [window.table.state.ships[0], document.querySelector('.tag.whynot')?.innerText ?? '', window.nos]); if (why !== 'Out of reach: goes 6' || said !== why) return `it said "${why}" and then "${said}"`; if (now.x !== was.x || now.y !== was.y || now.sent) return 'it went'; if (!nos) return 'no No was heard'; await page.evaluate(() => { window.nos = 0 }) } return true
   },
   // (The sound hand, 23 December: 3.8 s after he began to break five lifts were called up, for a turn that never comes.)
   'when a match is over no lift is called up any more': async (page) => {

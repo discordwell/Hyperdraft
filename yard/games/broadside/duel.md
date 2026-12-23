@@ -128,7 +128,7 @@ More hull gave Long Fuse, Ambush and Held Fire nothing (12 to 14, 13 to 15, 13 t
 **It matters whom she meets first.** The captains of act 1 come in any order. Long Fuse cost 7.4 as the first, with half of those runs lost, and 2.6 as the third: with two strong torpedoes of each kind he has five on the board by turn three, and the first deck has two Fighters. He has one of each kind now: 3.6 where he cost 4.4, on the decks of the first and second captain; Held Fire costs 2.4 there. Since a Magazine lets torpedoes turn he cost 4.9 there; with 10 hull for 12 it is 3.6, 6 of 100 lost. Count a captain of act 1 on early decks, not on all of act 1: there the same Long Fuse cost 2.1.
 
 **What they cost her** stands in `play/grid/shadow/tuning.mjs` beside each hull, and is counted again with whole runs whenever something in him changes.
-**The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name.
+**The ends have company** (23 December). The Carrier has two Shield Ships that stand between him and her: what she fires ends there, so she goes through with her bow or comes round. The Salvo has two Launchers on her other side: she begins between them and him, and a bow can look at one side only. Both are said on the map under his name. The Salvo comes for whoever waits, from the seventh turn, and has Bow Thrusters for his Throttle: with the Throttle he slowed down again and stayed away, and a careful player waited with him (letter 24; the same cost, a turn less).
 On the map one sees who he is before choosing him: name, hull, parts, what his deck holds. **What one takes after a won match comes out of his deck, and a part off his ship.**
 
 ## The run around it
@@ -187,7 +187,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
 | Repair Crew | returns a bay, and gives the order that sends a ship out again | 0.3 for the bay alone |
-| Mine Rack | gives a mine every third turn | 0.3 |
+| Mine Rack | gives a Mine in the hand every second turn | 0.0 (120 pairs in four decks, 0.7 either way), and no more with one every turn; left behind her every second turn 0.0 to 0.2 |
 | Side Plates, Deck Guard | deny: small hits, a boarded bay | 0.3, -0.1 |
 | Bulkheads | denies: whatever a turn brings past 4 hull | 0 at 5 hull (88 pairs, 0.5 either way); at 3, 1.5 in a mixed deck and 2.5 with guns (the players hand, 23 December); 4 since |
 | Long Tanks | saves the way there and the way home: two spaces a turn | 0.2 with one space |
