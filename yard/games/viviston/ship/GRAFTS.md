@@ -93,7 +93,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Flaying Edge (`goodSilver`), off a Flayer
 - **Was:** the blade beside a Flayer's saws, which takes off the plate that they have cut round.
 - **Joined:** cartilage has closed over both ends of the slide. One flat muscle pulls the blade through.
-- **Moves:** whenever the ship it is on is hurt, the blade runs once along the slide and lifts one long strip of plate, which curls and drifts off.
+- **Moves:** whenever the ship it is on is hurt, the blade runs once along the slide and lifts one long strip of plate, which curls and drifts off. The more hands hold that hull still, the deeper it goes.
 - **Outline:** a long, shallow, curved blade on a straight slide, one curl of plate at its end.
 - **Own, Opens Further:** in one turn each stroke begins where the last one ended, and the strip is thicker.
 - **Metal, Engine Cut:** the slide reaches to the ship's stern, each strip takes a piece of an engine with it, and the flame gets shorter.

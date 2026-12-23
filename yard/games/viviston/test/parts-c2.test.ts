@@ -230,19 +230,25 @@ describe("Sunday Best", () => {
   });
 });
 
-describe("The Good Silver", () => {
-  const cut = (way: string): State => press(board({ hand: ["politeCough", `goodSilver${way}`], foes: [{ pull: 30 }] }), "grab:a0:f1", "grab:a1:f1", "end");
-  it("every hurt is three more: three coughs and the common squeeze", () => {
-    expect(hull(cut(""), "f1")).toBe(100 - 3 * (2 + 3) - (2 + 3));
+describe("Flaying Edge", () => {
+  const { x, more, pull } = PARTS["goodSilver"]!.n as { readonly x: number; readonly more: number; readonly pull: number };
+  /** Three hands on one ship; what they squeeze is one hurt. */
+  const cut = (way: string): State => press(board({ hand: [`goodSilver${way}:2`, "palm", "palm"], foes: [{ pull: 30 }], crates: 1 }), "grab:a0:f1", "grab:a1:f1", "grab:a2:f1", "end");
+  it("each hurt takes more for each hand on that ship, and all hands together are one hurt", () => {
+    expect(hull(press(board({ hand: ["goodSilver:2"], foes: [{}] }), "grab:a0:f1", "end"), "f1")).toBe(100 - 2 - x);
+    expect(hull(cut(""), "f1")).toBe(100 - (2 + 3 + 3) - 3 * x);
   });
-  it("Forty Knives: and more for each before it", () => {
-    expect(hull(cut("+own:2"), "f1")).toBe(100 - 5 - 7 - 9 - 11);
+  it("so does a throw at it, for the hands that are on it", () => {
+    expect(hull(press(board({ hand: ["goodSilver:2", "sling"], foes: [{}], crates: 1 }), "grab:a0:f1", "grab:a1:c0", "throw:c0:f1"), "f1")).toBe(100 - 7 - x);
   });
-  it("Carving: each hurt takes one off its pull", () => {
-    expect(cut("+metal").foes[0]?.pull).toBe(26);
+  it("Opens Further: and more for each before it in the same turn", () => {
+    const s = press(board({ hand: ["goodSilver+own:2", "palm", "palm"], foes: [{ pull: 30 }], crates: 2, on: { a0: "f1", a1: "c0", a2: "c1" } }), "throw:c0:f1", "throw:c1:f1");
+    expect(hull(s, "f1")).toBe(100 - (7 + x) - (7 + x + more));
+  });
+  it("Engine Cut: each hurt takes pull off it", () => {
+    expect(cut("+metal").foes[0]?.pull).toBe(30 - pull);
   });
 });
-
 describe("Fish Slice", () => {
   const won = (hand: readonly string[], rank: Rank = "fight", act = 1): State => press(board({ hand, foes: [{ hull: 4 }, { hull: 3 }], rank, act }), "grab:a0:f1", "grab:a1:f2", "end");
   it("the wreck in it pays twice, for a day", () => {

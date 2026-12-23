@@ -254,7 +254,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "For containers, wrecks, missiles and caught ships in any of her hands, one blow each, for as long as this hand has grip left.",
   },
   goodSilver: {
-    as: "However many hands are on the ship, their squeezes as the turn ends are one hurt, and what the Flaying Edge adds is added once, not for each hand. A throw, a hit, the city's light and what the ship bleeds are a hurt each.",
+    as: "This hand is one of them. The squeezes of all hands as the turn ends are one hurt together. A throw, a hit, the city's light and what the ship bleeds are a hurt each.",
     own: "It starts again each turn.",
     metal: "For the rest of the fight. A pull never falls under 1.",
   },
