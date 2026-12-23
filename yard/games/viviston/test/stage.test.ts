@@ -179,7 +179,8 @@ test("a turn that brings fewer hands than she has places says who took them, for
   const at = (s: typeof before): Fight => s as unknown as Fight, page = (s: typeof before, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)), ...more });
   const ends = (s: typeof before, n: number): typeof before => { const it = step(K, s, "end"), played = { n, key: "end", events: it.events as readonly Ev[] }; stage.show(page(s, { next: at(it.state), played, clock: () => 0, legal: new Set() })); stage.show(page(it.state, { played })); for (let i = 0; i < 9; i++) frame?.((clock += 60)); return it.state; };
   let clock = 0;
-  const held = step(K, before, "grab:a0:f1").state;
+  // Nobody aboard takes a hand of hers today (2026-12-23), so the state says that somebody does.
+  const held = { ...step(K, before, "grab:a0:f1").state, more: -1, moreBy: "qbernadette" };
   stage.show(page(held, {}));
   await opens(stage);
   frame?.(16);

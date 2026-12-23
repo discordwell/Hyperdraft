@@ -293,8 +293,8 @@ describe("what a fight pays", () => {
 
   test("a boss frees somebody, and brings another hand", () => {
     const freed = press(find((x, p) => isAt("fight")(x, p) && x.place.at === "fight" && x.place.rank === "boss" && x.act === 1), "f:slip");
-    expect(pageOf(freed)).toMatchObject({ ask: "aboard", who: ["bernadette"] });
-    const boss = press(freed, "yes:bernadette");
+    expect(pageOf(freed)).toMatchObject({ ask: "aboard", who: ["esperanza"] });
+    const boss = press(freed, "yes:esperanza");
     const arms = quick.legal(boss).filter((a) => a.do === "arm");
     expect(arms.map((a) => (a.do === "arm" ? book.arms[a.kind]?.boss : 0))).toEqual([1, 1, 1]);
     const after = press(boss, arms[1]?.key as string);

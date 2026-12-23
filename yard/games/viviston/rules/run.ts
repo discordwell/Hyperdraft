@@ -10,7 +10,7 @@ import { drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import type { FightAct, FightResult } from "./fight-door.ts";
 import { dealNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, relitAt, rulesOf, untold } from "./reckon.ts";
+import { asked, choiceNo, daysCost, daysMore, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, meetingOf, relitAt, rulesOf, untold } from "./reckon.ts";
 import type { Hands } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayRefuse, show, shownAt, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Group, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
@@ -292,14 +292,9 @@ class Work {
     }
     if (s.place.at !== "fight" || s.place.fight !== null || s.asks.length > 0) return;
     const { group, rank } = s.place;
-    const last = rank === "boss" && s.act === book.numbers.acts;
-    const begins = s.begins.filter((b) => b !== "weak" || rank === "boss");
-    s.place.fight = book.door.start({
-      seed: whole(die(s.dice, "fight"), 1, 2 ** 31), act: s.act, rank, group, foes: (book.groups[group] as Group).foes,
-      deck: s.deck, people: s.people, arms: s.arms, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, lights: s.lights, city: last ? s.lights : 0,
-      rules: rulesOf(book, s), begins, carry: s.carry,
-    });
-    s.begins = s.begins.filter((b) => !begins.includes(b));
+    const meeting = meetingOf(book, s, rank, group);
+    s.place.fight = book.door.start({ seed: whole(die(s.dice, "fight"), 1, 2 ** 31), ...meeting });
+    s.begins = s.begins.filter((b) => !meeting.begins.includes(b));
     this.log.push({ e: "fightBegun", group, rank });
   }
 

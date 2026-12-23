@@ -404,4 +404,45 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "They ask for nothing", acts: [], arrow: null },
     ] },
   },
+  // Somebody aboard, by the name she has in a fight. `me` is a hand like any other.
+  qagnieszka: { as: { cast: { me: "palm", p: "agnieszka", w: 9, blood: 40 }, steps: [
+    { says: "A wound", acts: [], arrow: null },
+    { says: "A hand on it", acts: ["grab:me:w"], arrow: ["me", "w"] },
+    { says: "It does not bleed", acts: ["end"], during: true, arrow: ["me", "w"], hits: ["w"] },
+  ] } },
+  qifeoma: { as: { cast: { me: "palm", p: "ifeoma", f: [40, 9], blow: { by: "f", ns: [8] } }, steps: [
+    { says: "Hold a ship", acts: ["grab:me:f"] },
+    { says: "Next turn, do nothing", acts: ["end"], arrow: null },
+    { says: "Nor does any ship", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] },
+  ] } },
+  qsixtieth: { as: { cast: { me: "palm", p: "sixtieth", f: [40, 9], blow: { by: "f", ns: [8] }, deck: true }, steps: [
+    { says: "It will strike", acts: ["grab:me:f"] },
+    { says: "Let go: no blow", acts: ["drop:me"], arrow: null },
+    { says: "Next turn it strikes", acts: ["end"], arrow: null, now: { me: "gone" } },
+  ] } },
+  qlunt: { as: { cast: { me: "palm", b: "palm", p: "lunt", f: [40, 14] }, steps: [
+    { says: "First hand: twice", acts: ["grab:me:f"] },
+    { says: "The next: as usual", acts: ["grab:b:f"] },
+    { says: "Both squeeze", acts: ["end"], during: true, arrow: null, hits: ["f"] },
+  ] } },
+  qbernadette: { as: { cast: { me: "palm", p: "bernadette", f: [24, 14], g: [40, 14] }, steps: [
+    { says: "One hand catches it", acts: ["grab:me:f"], caught: ["f"] },
+    { says: "And throws it", acts: ["throw:f:g"], during: true, hits: ["g"], now: { f: "wreck" } },
+    { says: "Its wreck drifts", acts: [], arrow: null },
+  ] } },
+  qnorm: { as: { cast: { me: "palm", b: "palm", c: "palm", p: "norm", f: [40, 14], box: 7 }, steps: [
+    { says: "Hold a ship", acts: ["grab:b:f", "grab:c:f", "grab:me:box"], arrow: null },
+    { says: "Throw: all squeeze", acts: ["end", "throw:box:f"], during: true, hits: ["f"] },
+    { says: "And again", acts: ["end"], during: true, arrow: null, hits: ["f"] },
+  ] } },
+  qlucian: { as: { cast: { me: "palm", p: "lucian", f: [40, 9], g: [40, 9], blow: { by: "g", ns: [8] } }, steps: [
+    { says: "Grab a ship", acts: ["grab:me:f"] },
+    { says: "The other strikes it", acts: ["end"], during: true, arrow: ["g", "f"], hits: ["f"], by: "g" },
+    { says: "Then us again", acts: [], arrow: null },
+  ] } },
+  qmaud: { as: { cast: { me: "palm", b: "palm", p: "maud", f: [40, 9], deck: true }, steps: [
+    { says: "Two empty hands", acts: [] },
+    { says: "Both hit, unasked", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] , now: { me: "gone", b: "gone" } },
+    { says: "New hands come", acts: [], arrow: null, hands: true },
+  ] } },
 };
