@@ -35,7 +35,7 @@ export function playOf(key: string): { readonly uid: string; readonly at: string
  * The fight with the held act done (its key, or null for none), and what the turn's end would then do. `still`: no act is held, or it moves
  * nobody by itself, so that what it does is seen at the turn's end. `left`: what each will want after the act, or then after the turn's end.
  */
-export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each: so many places, times what one takes at that slope. */ readonly how: Readonly<Record<string, string>> };
+export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each: so many places, times what one takes at that slope. Where something else takes a part of it, nothing: a row of bare numbers said nothing to anybody. */ readonly how: Readonly<Record<string, string>> };
 export function tried(f: Fight, key: string | null): Then {
   const act = key === null ? null : door.read(f, key);
   const done = act === null ? null : door.step(f, act);
@@ -49,7 +49,8 @@ export function tried(f: Fight, key: string | null): Then {
   const still = fight === f || lies(fight) === lies(f);
   const how: Record<string, string> = {};
   for (const { ev } of still ? log : (done?.events ?? []) as readonly Shown[]) if (ev !== null && "lost" in ev)
-    for (const [uid, n] of Object.entries(ev.lost)) how[uid] = [how[uid], ev.t === "slide" && ev.each > 1 && n === ev.far * ev.each ? `${ev.far} × ${ev.each}` : String(n)].filter((x) => x !== undefined).join(" + ");
+    for (const [uid, n] of Object.entries(ev.lost)) how[uid] = [how[uid], ev.t === "slide" && n === ev.far * ev.each ? `${ev.far} × ${ev.each}` : "?"].filter((x) => x !== undefined).join(" + ");
+  for (const [uid, sum] of Object.entries(how)) if (sum.includes("?")) delete how[uid];
   for (const w of f.who) if (!isThing(w)) left[w.uid] = (still ? end : fight).who.find((x) => x.uid === w.uid)?.want ?? 0;
   return { fight, end, still, weigh, left, how };
 }
@@ -210,7 +211,8 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
   const now = stand(spot), glide = `transform ${props.glide}`;
   return (
     <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2 }}>
-      {props.then !== null && Math.abs(props.then.x - spot.x) + Math.abs(props.then.y - spot.y) > 6 && <Pale w={w} spot={props.then} />}
+      {/* Who only goes down with the piano is not shown twice: the dashed piano says it. */}
+      {props.then !== null && Math.abs(props.then.x - spot.x) + Math.abs(props.then.y - spot.y) > BODY / 2 && <Pale w={w} spot={props.then} />}
       <div aria-hidden="true" data-shade={w.uid} style={{ ...SHADE, transform: shadeAt(now), transition: glide }} />
       <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} ev={props.ev} /></div>
       <div {...tip} data-chip={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transform: chipAt(now), transition: glide, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
