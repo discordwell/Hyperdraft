@@ -1,9 +1,11 @@
-// How many of several things a run meets by the end of each act of a way, and how often at least one of them: what stands
-// over a list for all he has found in it. The page writes it for the whole list along the usual way, and its script
-// (browser.ts) again as he searches and as he sets the way, so this file too takes in nothing but types.
+// What a way brings, summed: how many of several things a run meets by the end of each act and how often at least one of
+// them, which stands over a list for all he has found in it, and what its stops pay in all. The page writes the first for
+// the whole list along the usual way, and its script (browser.ts) both as he searches and as he sets the way, so this
+// file too takes in nothing but types, and the odds.
 
+import { standsAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
-import type { Route } from "./plan.ts";
+import type { Pay, Route, RunPlan } from "./plan.ts";
 
 /** The point each act of a way ends on, among those of `Odds.along`, whose first is what the run opens with. */
 export const endsOf = (route: Route): readonly number[] => route.reduce<number[]>((ends, way) => [...ends, (ends.at(-1) ?? 0) + way.length], []);
@@ -25,3 +27,28 @@ export const said = (p: number): string => {
   const n = 100 * p;
   return n <= 0 ? "0%" : n < 0.05 ? "<0.1%" : n < 10 ? `${n.toFixed(1).replace(/\.0$/, "")}%` : n > 99.4 && n < 100 ? ">99%" : `${Math.round(n)}%`;
 };
+
+/** What the stops of a way pay in all, each thing on its own in the order he first meets it; `beside`: the stops on it, by name, that may pay what the plan cannot say (`Stop.mayPay`). */
+export type Paid = { readonly pays: readonly Pay[]; readonly beside: readonly string[] };
+export function paidAlong(plan: Pick<RunPlan, "acts" | "stops">, route: Route): Paid {
+  const sums = new Map<string, Pay>();
+  const beside = new Set<string>();
+  route.forEach((way, act) => {
+    for (const { kind } of way.map(standsAt)) {
+      const stop = plan.stops.find((s) => s.id === kind);
+      if (stop?.mayPay === true) beside.add(stop.name);
+      for (const p of plan.acts[act]?.pays?.[kind] ?? []) {
+        const had = sums.get(p.what) ?? { what: p.what, least: 0, most: 0 };
+        sums.set(p.what, { ...had, ...(p.but === undefined ? {} : { but: p.but }), least: had.least + p.least, most: had.most + p.most });
+      }
+    }
+  });
+  return { pays: [...sums.values()].filter((p) => p.most > 0), beside: [...beside] };
+}
+/** That sum in a line or three: "Pays 245 to 355 gold and 3 to 21 bluesilver ore in all." */
+export function paidSays({ pays, beside }: Paid): string {
+  if (pays.length === 0) return "";
+  const all = pays.map((p) => `${p.least === p.most ? p.most : p.least === 0 ? `up to ${p.most}` : `${p.least} to ${p.most}`} ${p.what}`);
+  const sum = all.length === 1 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)!}`;
+  return [`Pays ${sum} in all.`, ...(pays.some((p) => p.but === true) ? ["Some fights pay otherwise, each named under What each stop gives."] : []), ...(beside.length === 0 ? [] : [`What you do there can pay more: ${beside.join(", ")}.`])].join(" ");
+}

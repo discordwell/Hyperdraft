@@ -48,6 +48,8 @@ What a game adds, each only where its data cannot say it:
 | `plan.ts`, `own.hard` | A line for each thing the game's own rules change on Hard |
 | `plan.ts`, `own.acts` | Lines said openly of an act, by its number: what its dark does. A line every act has is said once over them all |
 | `plan.ts`, `own.fights` | What one fight gives that no other does, by the fight's id: a line after its foes, shut where they are |
+| `plan.ts`, `own.pays` | What a stop of a kind pays in an act beside the money core counts, as numbers from least to most: Delve!'s ore, by its metal. The page sums it beside the way he sets (`met.ts` `paidAlong`) |
+| `plan.ts`, `mayPay` of a stop | It may pay more than the numbers say, by what he does there: the sum of a way names it. An event has it by itself, and so has a prize with money among its things |
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
 | `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |
