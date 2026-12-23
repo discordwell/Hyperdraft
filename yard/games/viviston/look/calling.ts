@@ -46,7 +46,7 @@ export class Calling {
   private readonly near = new Map<string, number>();
   /** Which arm does what the call tells of. */ private works: number[] = [];
   private frame = 0; private last = 0; private from = -1; private many = 5; private mid = 0; private long = 0; private dots = 1;
-  private room: Pick<Room, 'mid' | 'side' | 'unit' | 'foot' | 'box'> | null = null;
+  private room: Pick<Room, 'mid' | 'side' | 'unit' | 'box'> | null = null;
   private pointed: string | null = null; private carried: Carried | null = null; /** Where each palm was last, and since when an arm has been doing what it does, and from where it came to that. */ private readonly palms = new Map<number, Spot>(); private readonly turns = new Map<number, { readonly does: 'works' | 'has' | 'lies'; readonly since: number; readonly from: Spot }>();
   private moment: Moment | null = null;
   private readonly host: HTMLElement; private readonly call: Call; private readonly how: How;
@@ -56,10 +56,11 @@ export class Calling {
     if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } });
     this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
-  lies(arms: number, { scale: k, offset, size }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: Room['box']): void {
+  /** `box`: the page the scene is laid for, as it lies in the window, and where she lies on that. */
+  lies(arms: number, { scale: k, offset }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: Room['box']): void {
     const on = ([x, y]: readonly [number, number]): Spot => ({ x: x * k + offset.x, y: y * k + offset.y });
     this.many = Math.min(7, Math.max(1, arms)); this.long = stand.w * k; this.mid = stand.x * k + offset.x; this.works = [];
-    this.room = { mid: on(mid), side: on(side), unit: unit * k, foot: size.h * k + offset.y, box: about };
+    this.room = { mid: on(mid), side: on(side), unit: unit * k, box: about };
     this.dots = Math.min(2, devicePixelRatio); for (const c of [this.canvas, this.back]) { c.width = Math.round(innerWidth * this.dots); c.height = Math.round(innerHeight * this.dots); } this.arms.size(innerWidth, innerHeight, devicePixelRatio);
   }
   dispose(): void {

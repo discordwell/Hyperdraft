@@ -17,7 +17,6 @@ export type Room = {
   /** The middle of what has come, and how many pixels one of the page is there: in the widest window 1. */
   readonly mid: Spot; readonly unit: number;
   /** The middle of another thing that is there, where there is one. */ readonly side: Spot;
-  /** The lower edge of the page. */ readonly foot: number;
   /** Seconds, for what sways or glows on afterwards; nought where nothing is to move. */
   readonly now: number;
   /** A place of hers, as she moves: `rib:0` by her bow. */
@@ -45,7 +44,7 @@ export type Moment = {
   /** By the answer they are. An answer without one is only pressed. */ readonly deeds: Readonly<Record<string, Deed>>;
   /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw?: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number) => void;
 };
-/** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the page's pixels. */
+/** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the pixels of the page the scene is laid for (`LAID`). */
 type Stands = { readonly at: readonly [number, number, number]; readonly thing?: readonly [number, number, number, number, number]; /** Its lines end at the right. */ readonly right?: true };
 /** `mid`: the middle of what has come; `side`: of another thing; `unit`: pixels of the page for one of it; `her`: where she lies, if not as at a dock; `words`: how wide the words at the upper left are. */
 export type Lay = { readonly mid: readonly [number, number]; readonly side?: readonly [number, number]; readonly unit: number; readonly her?: (box: DesignBox) => Stand; readonly words?: number; readonly answers: Readonly<Record<string, Stands>> };
@@ -54,12 +53,23 @@ export type Call = {
   /** What is heard besides what is told of it. */ readonly hears?: readonly Cue[];
   /** A wound of hers: which rib, and how wide it is open. */ readonly wound?: readonly [rib: number, open: number];
   /** A container of hers is out of its rack for it. */ readonly box?: true;
-  /** On a desk, whose page is 1664 by 899, and on a phone, 844 by 390. */ readonly desk: Lay; readonly phone: Lay;
+  /** On a desk and on a phone, each laid for one page (`LAID`). */ readonly desk: Lay; readonly phone: Lay;
   readonly at: (room: Room, t: number, moved: Moved | null) => Moment;
 };
 
 /** She lies as at a dock: a little lower than in a fight. */
 export const standing = (box: DesignBox): Stand => { const at = lies(box); return box.form === 'phone' ? { x: box.size.w * 0.5, y: box.size.h * 0.76, w: box.size.w * 0.56 } : { ...at, y: at.y + 42 }; };
+
+/** The page a scene is laid for. */
+export const LAID: Readonly<Record<'desk' | 'phone', DesignBox['size']>> = { desk: { w: 1664, h: 899 }, phone: { w: 844, h: 390 } };
+/** Where the scene lies on the page there is, all of it as one picture and whole, whatever the shape of the window: `k` times as large as it is laid, its upper left corner at `x`, `y`; `box`: the page it is laid for, as it lies in the window; `stand`: where she lies on the page. (Laid in a page's own pixels, answers stood beyond the edge of every window but one shape, 2026-12-23.) */
+export type Fitted = { readonly k: number; readonly x: number; readonly y: number; readonly box: DesignBox; readonly inside: Stand; readonly stand: Stand };
+export function fitted(box: DesignBox, { her = standing }: Pick<Lay, 'her'>): Fitted {
+  const size = LAID[box.form ?? 'desk'], k = Math.min(box.size.w / size.w, box.size.h / size.h), inside = her({ ...box, size }), x = (box.size.w - k * size.w) / 2;
+  // She lies as high as anywhere else on such a page, if there is room for that.
+  const y = Math.min(box.size.h - k * size.h, Math.max(0, her(box).y - k * inside.y));
+  return { k, x, y, inside, stand: { ...inside, x: x + k * inside.x, y: y + k * inside.y, w: k * inside.w }, box: { ...box, size, scale: box.scale * k, offset: { x: box.offset.x + x * box.scale, y: box.offset.y + y * box.scale } } };
+}
 
 /** From one place to another in a bow that rises over the straight line. */
 export const bowed = (a: Spot, b: Spot, t: number, high: number): Spot => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) - Math.sin(Math.PI * t) * high });

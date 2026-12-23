@@ -218,7 +218,7 @@ export function ChartPage(props: Props) {
   const open = live && sails === null ? (looked?.id ?? null) : null;
   useEffect(() => {
     if (open === null) return;
-    const shuts = (): void => { passing.current = null; point.leave(); send({ kind: "local", msg: { m: "stop", stop: null } }); }, gone = astray(shuts);
+    const shuts = (): void => { passing.current = null; send({ kind: "local", msg: { m: "stop", stop: null } }); }, gone = astray(shuts);
     const on = (e: globalThis.PointerEvent, what: string): boolean => e.target instanceof Element && e.target.closest(what) !== null;
     const move = (e: globalThis.PointerEvent): void => {
       if (e.pointerType === "touch") return; const r = document.querySelector(".pl-told")?.getBoundingClientRect();
@@ -228,6 +228,8 @@ export function ChartPage(props: Props) {
     addEventListener("pointermove", move); addEventListener("pointerdown", down);
     return () => { gone(null); removeEventListener("pointermove", move); removeEventListener("pointerdown", down); };
   }, [open]);
+  // The bar says no more what going there would cost, whoever closed it.
+  useEffect(() => { if (local.stop === null) point.leave(); }, [local.stop]);
   if (obs === null) return null;
   // While she sails, the stop she goes to is still what the page tells of.
   const to = sails !== null ? (stops.find((s) => s.id === sails.way.at(-1)) ?? null) : looked;
