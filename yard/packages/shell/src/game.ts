@@ -1893,13 +1893,14 @@ export type BoardSeen<G extends GameShape = GameShape> = {
 
 /**
  * One step of the lesson (`GameClient.boards`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
- * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use. `at`: what is ringed now, each a
+ * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use and, where the thing takes two moves,
+ * by how far he is (`seen`); what it said stands while a try plays. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
  * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
  */
 export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
-  says(input: BoardSeen<G>["input"]): string;
+  says(input: BoardSeen<G>["input"], seen: BoardSeen<G>): string;
   at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
 };
