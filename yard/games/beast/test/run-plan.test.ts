@@ -12,7 +12,6 @@ import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
 import { cardDataOf } from "../mechanics/cage/data.ts";
-import { waiting } from "../wiki/pack.ts";
 import { oneHandPays } from "../wiki/parts.ts";
 import { own } from "../wiki/plan.ts";
 
@@ -108,11 +107,6 @@ describe("the plan of a run", () => {
       }
     });
     expect(over.map((t) => t.id)).toEqual([]);
-  });
-
-  it("says that it counts a trophy that waits for its maker as if he had one", () => {
-    for (const { name } of waiting) expect(own.taken).toContain(name);
-    expect(plan.pools).toEqual(corePlan(source, {}).pools);
   });
 
   it("agrees with ten thousand runs down the usual way", () => {

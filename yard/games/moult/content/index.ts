@@ -51,7 +51,7 @@ const ACTS = [
 
 // All but `draw` are the first game's, at their off values.
 const none = Array.from({ length: 11 }, () => 0);
-const tuning: Tuning = { draw: 5, spendLimit: 0, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10, missByDrunk: none, deadByDrunk: none, margin: null, substitution: null, pairs: false, waveOffset: 0, repeatHitsRetarget: true };
+const tuning: Tuning = { draw: 5, spendLimit: 0, hunch: { threshold: 99, wilds: 0, allFive: 0 }, floor: null, drunkCap: 10, missByDrunk: none, deadByDrunk: none, margin: null, substitution: null, pairs: false, waveOffset: 0, repeatHitsRetarget: false };
 
 // `note` is what RULES and the mark under a figure say of it.
 const statuses: StatusTable = [

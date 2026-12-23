@@ -91,11 +91,13 @@ describe("the player's hand", () => {
     const wrong: string[] = [];
     for (const c of all) {
       const page = await pageOn(c.frame);
-      const heard = await page.hears(() => {
+      const sounds = await page.hears(() => {
         // A card of the hand is lifted and let go, and not pressed.
         if (c.on.zone !== ZONE.hand) page.touch("press", c.on);
         page.store.press(c.key as ActionKey);
       });
+      // The chart that opens after some of them is heard for itself, as it is seen.
+      const heard = sounds.filter((sound) => sound !== "chart.open");
       if (heard.length !== 1) wrong.push(`${c.frame} ${c.key} (${c.on.kind} ${c.on.zone ?? ""}): ${heard.join(", ") || "nothing"}`);
     }
     expect(wrong).toEqual([]);

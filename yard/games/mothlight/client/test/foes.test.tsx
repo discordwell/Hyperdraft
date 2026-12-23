@@ -9,7 +9,7 @@ import { comingAfter } from "../skin/heirs.ts";
 import { tellsOf } from "../skin/tells.ts";
 import { makeFoe, placeOf } from "../skin/foes.ts";
 import type { Tells } from "../skin/foes/kit.ts";
-import { SAG, join } from "../skin/foes/kit.ts";
+import { FLARE_MS, SAG, flareAt, join } from "../skin/foes/kit.ts";
 import { PASSAGE } from "../skin/places.ts";
 import { makePassage } from "../skin/theatre.tsx";
 import { poses, sheet } from "../sprites.ts";
@@ -175,4 +175,17 @@ it("goes inside the Whale with those who stand there, by way of the dark and bac
   expect(passage.at(9000 + over)).toBeNull();
   passage.settle("belly", true);
   expect([passage.at(9000), passage.moving(9000)]).toEqual([{ place: "belly", way: 2 }, false]);
+});
+
+// 2026-12-23: every light of a foe burned all the way out and home, and a white glare hid its face while it struck.
+it("flares a foe's lights for a moment as its blow lands, and lets its face be seen on the way there and back", () => {
+  for (const ms of [-200, -1, FLARE_MS, 200]) expect(flareAt(ms), `${ms}`).toBe(0);
+  expect(flareAt(30)).toBeGreaterThan(0.9);
+  for (const key of keys) {
+    // In the middle of a move of its own, all the way out.
+    const lamps = (attack: number, flares: number) => { const foe = makeFoe(key); foe.animate(4, attack, 0, { name: `${key}_9`, began: 0, at: 0.5, to: null, blows: { landed: 1, of: 1, next: 0 } }, { health: 1, light: 3, flares }); return [...foe.lamps]; };
+    const [still, out, lands] = [lamps(0, 0), lamps(1, 0), lamps(1, 1)];
+    out.forEach((l, i) => expect(l, `${key} lamp ${i}`).toBeLessThanOrEqual(still[i]! + 0.2));
+    expect(Math.max(...lands.map((l, i) => l - out[i]!)), key).toBeGreaterThan(0.5);
+  }
 });
