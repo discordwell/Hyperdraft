@@ -33,14 +33,14 @@ void [sameRoles, samePerson, fallenIn satisfies FallenIn];
 /**
  * How the fallen lie, at the far end of the things' row, on a desk and on a phone alike: a body's length as a share of his
  * height, at the most and at the least; how far up the floor the front one lies, as a share of his height, the farthest any
- * lies (the 3D Site's floor meets its back wall about half his height up, at 1440 by 900), and each behind another.
+ * lies (the floor meets its back wall about 0.4 up: seen at 0.38, a body was a doll at the foot of the wall), and each behind another.
  *
  * 2026-12-22, the owner, of the first fight: the fallen man "seems to float" behind a thing, its intent over his face. He
  * lies on the floor, his face clear of every thing and its chips. 2026-12-23, asked for so: beside the last figure and never
  * across one, on a phone too, where he lay over a moth's head as if it wore him; with less room further back and smaller,
  * and with none he is not drawn there.
  */
-const LIES = { long: 0.55, least: 0.3, near: 0.02, far: 0.4, apart: 0.14 } as const;
+const LIES = { long: 0.55, least: 0.3, near: 0.02, far: 0.3, apart: 0.14 } as const;
 /** Further up the floor, smaller: the share of its size a body loses for each share of his height it lies further back. */
 const SHRINK = 1.1;
 const sizeAt = (up: number): number => 1 - SHRINK * (up - LIES.near);
