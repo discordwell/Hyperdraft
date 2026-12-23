@@ -11,10 +11,13 @@ import { STOP } from "../content/keys.ts";
 import { PAIRS } from "../content/pairs.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { askedFor } from "../mechanics/fall/pairs.ts";
+import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { id, taking, tuned } from "./helpers/run.ts";
 
 const APART = tuned({ pairs: [] });
 const RUNS = 600;
+/** A thing that weighs three times is shown a little less than three times as often, for more than one is drawn. */
+const MORE = (2 / 3) * fallTuning(game).offers.other;
 
 type Has = { readonly cards?: readonly string[]; readonly keepsakes?: readonly string[] };
 /** A run that has these as Act 2 begins, on a stop of this kind there. */
@@ -68,10 +71,10 @@ describe("the other half of a pair", () => {
     const card = seeds.map((n) => begun(game, n, { cards: ["nine-brains"] }));
     const none = seeds.map((n) => begun(game, n, {}));
     const [seldom, often] = [none, half].map((all) => share((n) => page(game, all[n - 1]!.run).includes(id("nine-brains"))));
-    expect(often!).toBeGreaterThan(2 * seldom!);
+    expect(often!).toBeGreaterThan(MORE * seldom!);
     for (const shown of [(s: GameState) => choice(game, s, "a2-seal"), (s: GameState) => shelf(game, s.run).keepsakes]) {
       const [before, after] = [none, card].map((all) => share((n) => shown(all[n - 1]!).includes("ambergris")));
-      expect(after!).toBeGreaterThan(3 * before!);
+      expect(after!).toBeGreaterThan(MORE * before!);
       expect(after!).toBeLessThan(0.6);
     }
     for (const n of seeds.slice(0, 100)) {
