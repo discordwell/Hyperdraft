@@ -725,7 +725,7 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
  * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
 export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
-  { name: "Cornered", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
+  { name: "harder hits", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
   { name: "Spooked", on: (s, th) => s.spooked.includes(th.uid) },
   { name: "Starstruck", on: (_s, th) => th.stars > 0 },
   { name: "a prize", on: (s, th) => s.prized.includes(th.uid) },

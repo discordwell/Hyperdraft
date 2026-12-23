@@ -481,8 +481,8 @@ export type ScalesCount =
   | "your Hype" | "the big noise this turn" | "loud cards of 3 or more" | "your bars" | "the push in the cage"
   | "things in the cage" | "things in the cage with no panic" | "classes in the cage" | "panic in the cage" | "kinds of mark on it" | "its Fright" | "cards drawn this turn"
   // A3 r1 synthesis 12.2: the pool's new counts, each a family's (its words for `plan.scalesSaid` are the integrator's).
-  // "heads in the cage" takes over from "things in the cage" once Head Count reads heads (synthesis 9.2: P-rules moves it).
-  | "its Creeped Out" | "Creeped Out on what is loose" | "Fright on what is loose" | "heads in the cage" | "the push of each runner"
+  // 2026-12-23: "things in the cage" is what the cards say of heads, and a thing that counts as 2 is counted twice in it.
+  | "its Chills" | "Chills on what is loose" | "Fright on what is loose" | "the push of each runner"
   | "On Camera things" | "Starstruck on it" | "Hype a card gives" | "your Block" | "cards that put up bars"
   | "cards used up this fight"
   // The cards round, 2026-12-22: Hype Man and Free Samples, The Front Row, Encore; the turn family's; the aims family's;
@@ -490,16 +490,16 @@ export type ScalesCount =
   | "loose things" | "Hype you gain" | "the loudest card this turn"
   | "turns before this one" | "cards played this turn" | "cards left in your hand" | "quiet cards this turn"
   | "aims at it this turn" | "points its hits lose" | "Starstruck on what is loose" | "what its move would have hit for"
-  | "Special Guests" | "cells shut this fight" | "things shut in this run";
+  | "things that count as 2" | "cells shut this fight" | "things shut in this run";
 export const SCALES_COUNTS: readonly ScalesCount[] = [
   "your Hype", "the big noise this turn", "loud cards of 3 or more", "your bars", "the push in the cage",
   "things in the cage", "things in the cage with no panic", "classes in the cage", "panic in the cage", "kinds of mark on it", "its Fright", "cards drawn this turn",
-  "its Creeped Out", "Creeped Out on what is loose", "Fright on what is loose", "heads in the cage", "the push of each runner",
+  "its Chills", "Chills on what is loose", "Fright on what is loose", "the push of each runner",
   "On Camera things", "Starstruck on it", "Hype a card gives", "your Block", "cards that put up bars",
   "cards used up this fight", "loose things", "Hype you gain", "the loudest card this turn",
   "turns before this one", "cards played this turn", "cards left in your hand", "quiet cards this turn",
   "aims at it this turn", "points its hits lose", "Starstruck on what is loose", "what its move would have hit for",
-  "Special Guests", "cells shut this fight", "things shut in this run",
+  "things that count as 2", "cells shut this fight", "things shut in this run",
 ];
 
 // ---- the cage's fight state and run state (2.4 to 2.9, 7, 12.2) ----------------------------------------------------

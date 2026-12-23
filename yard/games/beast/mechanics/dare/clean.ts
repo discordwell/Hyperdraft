@@ -18,4 +18,4 @@ export const SHUTS_CLEAN = "shuts with no extra push";
 export const CLEAN_DOOR = `the next door ${SHUTS_CLEAN}`;
 
 /** Its pay as the card and the narration say it: "10 prize money, and 5 more for each head past the first". */
-export const cleanPaySaid = (pays: number, perHead: number, money: string): string => `${pays} ${money}${perHead > 0 ? `, ${perHead} more a head past the first` : ""}`;
+export const cleanPaySaid = (pays: number, perHead: number, money: string): string => `${pays} ${money}${perHead > 0 ? `, ${perHead} more for each thing past the first` : ""}`;

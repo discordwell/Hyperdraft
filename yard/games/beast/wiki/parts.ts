@@ -133,7 +133,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   const data = caseDataOf(game, caseId);
   if (data.oneHand !== undefined) out.push(oneHandPart(game, c, data.oneHand, data.plain ?? []));
   else if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
-    out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of its head count."] });
+    out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of how many are in it."] });
   }
   const room: string[] = [];
   const hiders = [...hidersIn(game, caseId)];
