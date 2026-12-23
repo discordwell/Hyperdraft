@@ -287,7 +287,7 @@ export default {
   rooms: {
     /** The room you live in: its air, somebody asleep, and what one hears of a house if one listens: a clock on another floor for a while, the pipes, a spoon in a cup. */
     house: {
-      seconds: 41, tail: 3, level: -20,
+      seconds: 41, tail: 3, level: -22, // two of these are heard at a time
       draw(s) {
         s.air({ type: 'lowpass', freq: 420, peak: 0.05, sways: { times: 3, by: 0.3, moves: 0.2 } });
         s.air({ type: 'bandpass', freq: 700, q: 0.7, peak: 0.02, sways: { times: 5, by: 0.4, moves: 0.2 } });
@@ -304,7 +304,7 @@ export default {
     },
     /** Through the open window, while it is light: leaves, small birds, a bee now and then. */
     garden: {
-      seconds: 37, tail: 3, level: -20,
+      seconds: 37, tail: 3, level: -21,
       draw(s) {
         s.from(-0.3, () => s.air({ type: 'bandpass', freq: 900, q: 0.5, peak: 0.03, sways: { times: 4, by: 0.45, moves: 0.3 } }));
         s.strew(8, (at) => s.from(s.between(-0.8, 0.3), () => {
@@ -317,7 +317,7 @@ export default {
     },
     /** The same garden when the lamps are lit: crickets on both sides, and one cat far away. */
     evening: {
-      seconds: 39, tail: 3, level: -20,
+      seconds: 39, tail: 3, level: -21,
       draw(s) {
         s.air({ type: 'lowpass', freq: 340, peak: 0.055, sways: { times: 2, by: 0.35, moves: 0.25 } });
         for (const [pan, f] of [[-0.7, 3700], [0.6, 4150]] as const) s.from(pan, () => s.strew(16, (at) => {

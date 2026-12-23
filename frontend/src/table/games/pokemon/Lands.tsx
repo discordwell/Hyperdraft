@@ -7,7 +7,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { BEAD_MS, DOWN_MS, THEN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
+import { ENDS_MS, BEAD_MS, DOWN_MS, THEN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { PokemonBoard, Type } from './types';
@@ -142,8 +142,35 @@ function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: k
   });
 }
 
-/** A Prize card has been flown to the middle of the hand and goes to its place there; a card taken back comes out of the discard pile. */
-function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'prizes', nth: number) {
+const WAY_MS = 300;
+/** Where the card they played out of their hand lies now: on their pile, or a Tool on the Pokémon that carries it. Anything else is on the table, and the frame has brought it there. */
+function theirsGoes({ el, board, table: { step } }: Play<PokemonBoard>, id: string): DOMRect | null {
+  if (step?.by !== 'foe' || step.source !== id) return null;
+  if (board.foe.discard.includes(id)) {
+    const pile = el('zone:foe.discard');
+    if (board.foe.discard.length === 1) pile?.firstElementChild?.animate?.([{ opacity: 0 }, { opacity: 0 }], { duration: WAY_MS }); // it is not there before it comes
+    return pile?.getBoundingClientRect() ?? null;
+  }
+  const on = step.targets[0] && board.cards[step.targets[0]]?.tool?.id === id ? el(`thing:${step.targets[0]}`) : null;
+  return (on?.querySelector('.pk-tool') ?? on)?.getBoundingClientRect() ?? null;
+}
+
+/** What the frame held up goes on to there. */
+function goesOn(layer: HTMLElement, face: Element, from: DOMRect, to: DOMRect) {
+  if (typeof layer.animate !== 'function') return;
+  const card = document.createElement('div'), a = mid(from), b = mid(to);
+  card.className = 'pk-used';
+  card.style.width = `${from.width}px`;
+  card.append(face.cloneNode(true));
+  card.querySelector('.t-announce-back')?.remove();
+  layer.append(card);
+  const at = (p: { x: number; y: number }, scale: number) => `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${scale})`;
+  const goes = card.animate([{ transform: at(a, 1), easing: 'cubic-bezier(.5, 0, .8, .5)' }, { transform: at(b, Math.min(1, to.width / from.width)) }], { duration: WAY_MS });
+  goes.onfinish = goes.oncancel = () => card.remove();
+}
+
+/** A Prize card has been flown to the middle of the hand and goes to its place there, the one that won after its `wait` in the light; a card taken back comes out of the discard pile. */
+function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'prizes', nth: number, wait: number) {
   const card = play.el(`thing:${id}`), source = play.el(from === 'discard' ? 'zone:you.discard' : 'pk:hand:you')?.getBoundingClientRect();
   const face = card?.firstElementChild, to = card?.getBoundingClientRect();
   if (!source || !to?.width || !(face instanceof HTMLElement) || typeof face.animate !== 'function') return;
@@ -153,7 +180,7 @@ function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'priz
     { opacity: 1, offset: 0.3 },
     { transform: 'translate(0, -9px) scale(1.03)', offset: 0.75 },
     { transform: 'none' },
-  ], { duration: 340, delay: nth * 85, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
+  ], { duration: 340, delay: wait + nth * 85, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
 }
 
 /** The cards that were laid out leave as they lay there, all in one; the one you chose is on its way already. */
@@ -177,20 +204,23 @@ export function Lands() {
   const layer = useRef<HTMLDivElement>(null);
   const was = useRef<{ board: PokemonBoard; step: Step | null; back: boolean } | null>(null);
   const spread = useRef<HTMLElement | null>(null);
-  const up = useRef<{ id?: string; rect?: DOMRect } | null>(null); // the card the frame holds up, as long as it does
+  const up = useRef<{ id?: string; rect?: DOMRect; face: Element | null } | null>(null); // the card the frame holds up, as long as it does
   useLayoutEffect(() => {
     const court = layer.current?.parentElement, laid = spread.current;
     spread.current = court?.querySelector<HTMLElement>('.pk-spread:not([data-goes])') ?? null;
     if (court && laid && !laid.isConnected && !still()) closes(laid, court, play);
     const shown = up.current, card = document.querySelector<HTMLElement>('.t-announce-card');
-    up.current = card && { id: card.dataset.card, rect: card.querySelector('.t-announce-face')?.getBoundingClientRect() };
+    const face = card?.querySelector('.t-announce-face') ?? null;
+    up.current = card && { id: card.dataset.card, rect: face?.getBoundingClientRect(), face };
     const prev = was.current;
     was.current = { board, step, back: lookingBack };
     if (!prev || prev.board === board || !prev.step || !step || lookingBack || prev.back || step.undoes !== null || !layer.current) return;
     if (step !== prev.step && step.n !== prev.step.n + 1) return;
-    const moves = !still(), held = play.landed.current;
+    const moves = !still(), goesTo = moves && shown?.id && !card ? theirsGoes(play, shown.id) : null;
+    if (goesTo && shown?.face && shown.rect?.width) goesOn(layer.current, shown.face, shown.rect, goesTo);
+    const held = play.landed.current;
     if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && step.source === held.id && held.rect.width ? held.rect : undefined));
-    if (moves) handCame(prev.board, board, step).forEach((c, i) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i); });
+    if (moves) handCame(prev.board, board, step).forEach((c, i, all) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i, c.from === 'prizes' && !board.you.prizes_left && i === all.length - 1 ? ENDS_MS + 350 : 0); });
     const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
     if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
     const used = usedUp(prev.board, board, step);

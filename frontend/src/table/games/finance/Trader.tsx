@@ -7,7 +7,7 @@ import { standing } from '../../Log';
 import { isUnsure, type Move } from '../../types';
 import { sprite } from './art';
 import { spray } from './bits';
-import { cheer, shakes } from './Blows';
+import { cheer, outOfCard, shakes } from './Blows';
 import type { Layout, Spot } from './layout';
 import { slipWidth } from './layout';
 import { Drawn, Fitted, Sign, Slip, Star } from './signs';
@@ -104,14 +104,14 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
   return own;
 }
 
-/** What it wears. Put on, it comes from the hand that let it go, or down on it from a little above. */
+/** What it wears. Put on, it comes out of the card that is held up, or down on it from a little above. */
 function Worn({ name, draw, style, fresh }: { name: string; draw: string; style: CSSProperties; fresh: boolean }) {
-  const { landed, table } = usePlay<FinanceBoard>(), own = useRef<HTMLSpanElement>(null);
+  const { table } = usePlay<FinanceBoard>(), own = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const it = own.current, r = it?.getBoundingClientRect();
     if (!fresh || !it || !r?.width || still() || table.lookingBack || typeof it.animate !== 'function') return;
-    const from = landed.current?.rect, x = from ? from.left + from.width / 2 - r.left - r.width / 2 : 0, y = from ? from.top + from.height * 0.3 - r.top - r.height / 2 : -r.height * 0.9;
-    const large = from ? Math.min(2.6, from.width * 0.7 / r.width) : 1.7, ms = from ? 300 : 240, set = 0.62;
+    const from = outOfCard(draw), x = from ? from.left + from.width / 2 - r.left - r.width / 2 : 0, y = from ? from.top + from.height / 2 - r.top - r.height / 2 : -r.height * 0.9;
+    const large = from ? Math.min(from.width / r.width, from.height / r.height) : 1.7, ms = from ? 420 : 240, set = 0.74;
     it.animate([
       { translate: `${x}px ${y}px`, scale: String(large), easing: 'cubic-bezier(.4,0,.8,.6)' }, { translate: '0 0', scale: '1.12 .84', offset: set, easing: 'ease-out' }, { translate: '0 0', scale: '.95 1.08', offset: 0.8 }, { translate: '0 0', scale: '1' },
     ], { duration: ms });

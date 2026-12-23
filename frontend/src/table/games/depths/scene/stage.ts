@@ -609,7 +609,7 @@ export class Stage {
     }
     const pan = this.pan(at.x);
     this.say(n <= 1 ? 'graze' : n >= 5 || last ? 'slam' : 'hit', { pan, gain: last ? 3 : clamp((n - 3) * 0.6, -1.5, 2) });
-    if (own && n > 1) this.say('hurt', { pan, gain: b.card.flagship ? 0 : -4, after: 0.05 });
+    if (own && n > 1) this.say('hurt', { pan, gain: b.card.flagship && !last ? 0 : -4, after: 0.05 });
   }
 
   /** The number falls. What hit it is there by now, or it is something nobody has seen coming. */
@@ -1136,9 +1136,12 @@ export class Stage {
       } else this.boat(g, b, lightOf(b), view);
     }
     if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale))))) {
-      this.afloat = true;
-      delete this.live.dataset.arriving;
-      if (!this.still) for (const b of order) b.born = 0; // all of them at once, out of the dark
+      delete this.live.dataset.arriving; // the page may be turned to it
+      if (this.still || !document.querySelector('.t-covered')) {
+        this.afloat = true;
+        delete this.live.dataset.empty;
+        if (!this.still) for (const b of order) b.born = 0; // all of them at once, out of the dark, and before your eyes
+      }
     }
     this.waves(g, m);
     for (const p of this.leaks) {
