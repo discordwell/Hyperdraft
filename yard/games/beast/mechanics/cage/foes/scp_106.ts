@@ -2,8 +2,9 @@
 // and playing moves him on, so the order of the cards brings him to the one that is worth most against him.
 // He stands alone for his whole room, and before this little he chose in it mattered. Counted on 24 doors of real Hard runs,
 // each hand played at him in ten random orders and the best one found: 35 orders of a hundred were worse than the best, by
-// 2 Fright of 33. Now 85 are, by 11 of 46. He took the card that caught him for the fight as well, on trial: it changed
-// neither what he costs nor what minding him saves, so he takes none.
+// 2 Fright of 33. With his card twice over 85 were, by 11 of 46, and still one who never looked where he stands lost only
+// 1.7 more health to the room than one who minded him: his place was a gift and no question. So it is three times over and
+// he hits harder, and the one loses 15 and the other 22.
 //
 // Its own state (`me.own`), never shown as it stands: `behind`, the card he is behind, by uid; `just`, the last card
 // played; and each card's place in the row, by its uid.
@@ -13,7 +14,7 @@ import { nextIn, slotsOf } from "../row.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 /** How many times over the card he is behind frightens him. */
-export const TIMES = 2;
+export const TIMES = 3;
 
 const rowOf = (me: FoeState): ReadonlyMap<number, number> => new Map(Object.entries(me.own ?? {}).flatMap(([k, slot]) => (/^\d+$/.test(k) ? [[Number(k), slot] as const] : [])));
 
@@ -32,10 +33,10 @@ export function behindOf(s: CageState, uid: number, hand: readonly number[]): { 
 }
 
 export const scp106: Foe = {
-  says: () => "He hides behind a card. Play another and he moves to the next; play his, and it frightens him twice.",
+  says: () => "He hides behind a card. Play another and he moves on; play his, and it frightens him three times over.",
   more: [
     "As your turn starts he is behind the first card of your hand. The card he goes to next has a stain on it, and after the last he goes round to the first.",
-    "Twice is all the Fright his card gave him, its Loud too, once more. What comes again never takes him past his nerve, so it brings no panic.",
+    "Three times over is all the Fright his card gave him, its Loud too, twice more. What comes again never takes him past his nerve, so it brings no panic.",
     "Once you have played his card he is gone into the wall, and he is behind no card until your next turn.",
   ],
   starts: (x) => {

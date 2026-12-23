@@ -1,5 +1,5 @@
 // SCP-106 (mechanics/cage/foes/scp_106.ts): he is behind one card of the hand, playing moves him on along the row, and the
-// card he is behind frightens him twice.
+// card he is behind frightens him three times over.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "../../../../packages/core/src/index.ts";
@@ -29,15 +29,15 @@ describe("SCP-106", () => {
     expect(behind(playIn(playIn(third, 3, 0), 1, 0))).toEqual(uids(f, 0, 4));
   });
 
-  it("takes the card he is behind twice, and is behind none until the next turn", () => {
+  it("takes the card he is behind three times over, and is behind none until the next turn", () => {
     const f = foeFight(["scp_106"], [...FIVE]);
     const once = lineOf(playIn(f, 1, 0), 0).fright;
     const caught = playIn(playIn(f, 0 + 2, null), 1, 0);
-    expect(lineOf(caught, 0).fright).toBe(2 * once);
-    expect(caught.signs).toEqual([{ foe: f.things[0], kind: "caught", on: { thing: f.things[0] }, n: once }]);
-    expect(caught.said).toContain(`Your card catches SCP-106 behind it: he takes ${once} more Fright.`);
+    expect(lineOf(caught, 0).fright).toBe(3 * once);
+    expect(caught.signs).toEqual([{ foe: f.things[0], kind: "caught", on: { thing: f.things[0] }, n: 2 * once }]);
+    expect(caught.said).toContain(`Your card catches SCP-106 behind it: he takes ${2 * once} more Fright.`);
     expect(behind(caught)).toEqual([undefined, undefined]);
-    expect(lineOf(playIn(caught, 3, 0), 0).fright).toBe(3 * once);
+    expect(lineOf(playIn(caught, 3, 0), 0).fright).toBe(4 * once);
     const next = asShown(caught).after;
     expect(lineOf(next, 0).foe?.behind).toBeDefined();
   });
