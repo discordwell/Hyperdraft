@@ -373,8 +373,8 @@ export type SceneState = {
 };
 
 /** One step of the case as it now stands. A Rewrite (rule 44) replaces `def` and keeps `key`. */
-/** What gave a step symbols as the encounter started (rules 141, 193): a set flag, or a piece the kit held. */
-export type StartSource = { readonly flag: FlagId } | { readonly piece: PieceKind };
+/** What gave a step symbols as the encounter started (rules 141, 193): a set flag, a piece the kit held, or a relic of yours (the Press Card). */
+export type StartSource = { readonly flag: FlagId } | { readonly piece: PieceKind } | { readonly relic: RelicId };
 
 export type StepState = {
   readonly key: StepKey;
@@ -390,7 +390,7 @@ export type StepState = {
   /** Somebody's life (StepDef `life`) that his health fell past before their step was filled; absent otherwise. */
   lost?: true;
   /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
-  readonly startedBy?: readonly StartSource[];
+  startedBy?: readonly StartSource[];
 };
 
 export type OptionalState = {

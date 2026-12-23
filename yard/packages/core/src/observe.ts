@@ -336,9 +336,11 @@ export type StepView = {
   readonly piece?: KitPieceView;
   /**
    * What gave the step its start this encounter, in order: each set flag's FlagDef.name, else its meaning, and each held
-   * piece's name (rules 105, 141; BUILD-WORDS C8: the exhibits under the pointer on Serve the papers); absent when none.
+   * piece's and relic's name (rules 105, 141; BUILD-WORDS C8: the exhibits under the pointer on Serve the papers); absent when none.
    */
   readonly startedBy?: readonly string[];
+  /** The first relic among those, for its picture on the step; absent when none is. */
+  readonly startRelic?: RelicId;
 };
 
 /** Somebody who owes you one: his name, what he does in this act, and the card he is thrown as. */
@@ -991,6 +993,7 @@ function leadFind(game: Game, run: RunState, def: LeadDef): { readonly find?: Le
 
 /** What gave a step its start, as the step names it (rules 105, 141): a flag's name, else its meaning; a held piece's name. */
 function startName(game: Game, run: RunState, src: StartSource): string {
+  if ("relic" in src) return relicDef(game.content, src.relic).name;
   if ("piece" in src) return (run.kit ?? []).find((p) => p.kind === src.piece)?.name ?? src.piece;
   const def = game.content.flags[src.flag];
   return def?.name ?? def?.meaning ?? src.flag;
@@ -1570,7 +1573,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         onFill: s.filled ? onFill(s.key, s.def.onFill) : closing?.fall.key === s.key ? closing.fall.says : closing?.rest?.key === s.key ? [onFill(s.key, s.def.onFill), closing.rest.says].filter((x) => x !== null).join(" ") : [risesSays(es, s.def), onFill(s.key, s.def.onFill)].filter((x) => x !== null).join(" ") || null,
         onFillParts: onFillParts(s.key, s.def.onFill),
         ...(piece === undefined ? {} : { piece: kitPieceView(piece) }),
-        ...(s.startedBy === undefined ? {} : { startedBy: s.startedBy.map((src) => startName(game, es.run, src)) }),
+        ...(s.startedBy === undefined ? {} : { startedBy: s.startedBy.map((src) => startName(game, es.run, src)), ...((r) => (r === undefined ? {} : { startRelic: r.relic }))(s.startedBy.find((src) => "relic" in src)) }),
       };
     }),
   }));
