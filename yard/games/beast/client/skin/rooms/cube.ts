@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { dusk } from "./strokes.ts";
+import { dusk, placed } from "./strokes.ts";
 
 // SCP-096's cell (2026-12-23): a cube of plain steel, welded shut, alone in a dark hall, seen on its corner. Nothing in it
 // may see what it holds, so it has no window and no camera, only beams across it that know where it is. It went out through
@@ -18,6 +18,11 @@ const on = (u: number, v: number): readonly [number, number] => { const k = u / 
 /** The tear, round it from its top: tall and thin, wider where its arms went. */
 const TEAR: readonly (readonly [number, number])[] = [[0.6, 0.1], [0.66, 0.16], [0.645, 0.25], [0.72, 0.3], [0.79, 0.4], [0.765, 0.47], [0.7, 0.46], [0.72, 0.6], [0.7, 0.74], [0.735, 0.88], [0.64, 0.865], [0.6, 0.76], [0.565, 0.87], [0.47, 0.885], [0.5, 0.74], [0.485, 0.6], [0.5, 0.47], [0.44, 0.49], [0.4, 0.41], [0.47, 0.3], [0.54, 0.25], [0.53, 0.16]];
 const MID = [0.6, 0.48] as const;
+/**
+ * All of it is drawn with the torn side at the left, and stood in the hall turned round and smaller, so the light is at the
+ * right, between the two guards (2026-12-23): at the left it was the open chamber of room 173 over again.
+ */
+const SIZE = 0.8, LIT = { x: 890, y: FLOOR + (on(...MID)[1] - FLOOR) * SIZE } as const;
 
 function steel(b: Brush): void {
   const side = (from: readonly [number, number, number], to: readonly [number, number, number], fill: CanvasGradient): void => b.shape(fill, [from[0], from[1]], [to[0], to[1]], [to[0], to[2]], [from[0], from[2]]);
@@ -32,7 +37,7 @@ function steel(b: Brush): void {
 }
 
 /** What one sees through the tear: the far corner of the cube, bright, and the beams across it. */
-function inside(b: Brush, pen: Pen): void {
+function inside(b: Brush): void {
   const path = new Path2D(`M${TEAR.map((p) => on(...p).map((n) => n.toFixed(1)).join(" ")).join("L")}Z`);
   b.within(path, () => {
     const [x0] = on(0.38, 0), [x1] = on(0.82, 0), corner = on(0.63, 0)[0];
@@ -46,7 +51,6 @@ function inside(b: Brush, pen: Pen): void {
       for (const [s, e] of ends) { b.stroke(`${signal}70`, 11, [x(s!), y(s!)], [x(e!), y(e!)]); b.stroke("#ff4238", 4, [x(s!), y(s!)], [x(e!), y(e!)]); }
     }
   });
-  void pen;
 }
 
 /** The steel it pushed before it, turned outward and curled over, a broad tongue to every two corners of the tear. */
@@ -91,15 +95,14 @@ function bagged(b: Brush, x: number, y: number): void {
 export const cube: Room = {
   wall(pen) {
     const b = brush(pen, ROOM_INKS.cube), random = randomSource(96);
+    const stood = (draw: () => void) => placed(pen, LIT.x, FLOOR, 0, SIZE, () => { pen.scale(-1, 1); pen.translate(-on(...MID)[0], -FLOOR); draw(); });
     hall(b);
-    bagged(b, 570, 236);
-    steel(b);
-    dusk(pen, "10 14 21", { x: on(0.6, 0)[0], y: 330, w: 430, h: 430 }, { top: 0.42, low: 0.4, side: 0.24, most: 0.86 });
-    const [x, y] = on(0.6, 0.48);
-    b.glow(x, y, 520, 440, `${light}34`);
-    inside(b, pen);
-    petals(b, random);
-    b.glow(x, y, 300, 320, `${light}1a`);
+    bagged(b, -400, 236);
+    stood(() => steel(b));
+    dusk(pen, "10 14 21", { x: LIT.x, y: LIT.y, w: 400, h: 370 }, { top: 0.42, low: 0.4, side: 0.2, most: 0.86 });
+    b.glow(LIT.x, LIT.y, 440, 360, `${light}34`);
+    stood(() => { inside(b); petals(b, random); });
+    b.glow(LIT.x, LIT.y, 250, 270, `${light}1a`);
     b.rect(-1920, 620, 3840, 100, b.shade(620, FLOOR, `${deep}00`, `${deep}90`));
   },
   tints: { plate: "#5f6f82", gap: "#080c12", lamp: light, beam: signal },
@@ -108,14 +111,13 @@ export const cube: Room = {
     vec2 at = pos / vec2(2.4,1.5), f = fwidth(at) + .001;
     vec2 edge = min(fract(at), 1.-fract(at)) / (f + .008);
     vec3 color = mix(gap, plate, smoothstep(.2,1.2,min(edge.x,edge.y))) * (.09 + .15*near);
-    float from = pos.x + 5.6, spill = exp(-pow(abs(from) / (1.2 + .8*(pos.y+6.)), 4.)) * exp(-(pos.y+6.)*.5);
+    float from = pos.x - ${(LIT.x / 100).toFixed(2)}, spill = exp(-pow(abs(from) / (1.2 + .8*(pos.y+6.)), 4.)) * exp(-(pos.y+6.)*.5);
     color += lamp * .3 * spill;
     color += shine(pos, vec2(.006,.03)) * (.12 + .3*near);
     return color * (.92+.16*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   lives({ patch, soft }) {
-    const [x, y] = on(0.6, 0.48);
-    const glow = patch({ x: x - 380, y: y - 400, w: 760, h: 800 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const glow = patch({ x: LIT.x - 310, y: LIT.y - 320, w: 620, h: 640 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     // The beams still look for it: their red comes and goes, slowly.
     return (time) => { glow.material.opacity = 0.13 + 0.05 * Math.cos(time * 1.3); };
   },
