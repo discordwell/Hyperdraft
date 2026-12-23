@@ -11,15 +11,17 @@ export const USED_MS = 170;
 export const DEALT = 3;
 export const DEAL_EVERY_MS = 85;
 
-export interface Came { id: string; type: Type; on: string; from: 'hand' | 'discard' | 'deck' }
+/** `off`: the Pokémon it lay on before. */
+export interface Came { id: string; type: Type; on: string; from: 'hand' | 'discard' | 'deck' | 'mon'; off?: string }
 
 const standing = (b: PokemonBoard) => [b.you, b.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id);
 
-/** Energy that lies on a Pokémon now and lay on none before. What a Pokémon brings along when it comes is not told by itself. */
+/** Energy that lies on a Pokémon now and lay elsewhere before. What a Pokémon brings along when it comes is not told by itself. */
 export function energyCame(was: PokemonBoard, now: PokemonBoard): Came[] {
-  const stood = standing(was), had = new Set(stood.flatMap((id) => was.cards[id]?.energy?.map((e) => e.id) ?? []));
-  return standing(now).filter((on) => stood.includes(on)).flatMap((on) => (now.cards[on]?.energy ?? []).filter((e) => !had.has(e.id)).map((e): Came => {
-    const side = now.cards[on].side ?? 'you';
+  const stood = standing(was), lay = new Map(stood.flatMap((id) => (was.cards[id]?.energy ?? []).map((e) => [e.id, id] as const)));
+  return standing(now).filter((on) => stood.includes(on)).flatMap((on) => (now.cards[on]?.energy ?? []).filter((e) => lay.get(e.id) !== on).map((e): Came => {
+    const side = now.cards[on].side ?? 'you', off = lay.get(e.id);
+    if (off) return { id: e.id, type: e.type, on, from: 'mon', off };
     const from = was[side].hand.includes(e.id) || now[side].hand_size < was[side].hand_size ? 'hand' : was[side].discard.includes(e.id) ? 'discard' : 'deck';
     return { id: e.id, type: e.type, on, from };
   }));
@@ -47,8 +49,11 @@ export function handCame(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 
 export const usesPower = (was: PokemonBoard, step: Pick<Step, 'beats' | 'kind' | 'by'>): string | null =>
   (step.kind === 'attack' && !step.beats.length && (step.by === 'you' || step.by === 'foe') ? was[step.by].active : null);
 
-/** The Item or Supporter you have just played: used up, it lies on your discard pile now. */
-export function usedUp(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'source' | 'by'>): 'Item' | 'Supporter' | null {
-  const id = step.by === 'you' ? step.source : null, kind = id ? was.cards[id]?.kind : undefined;
-  return id && (kind === 'Item' || kind === 'Supporter') && was.you.hand.includes(id) && now.you.discard.includes(id) ? kind : null;
+type Used = 'Item' | 'Supporter' | null;
+/** What you play is an Item or a Supporter: it does its work and is used up. */
+export function uses(was: PokemonBoard, step: Pick<Step, 'source' | 'by'>): Used {
+  const kind = step.by === 'you' && step.source && was.you.hand.includes(step.source) ? was.cards[step.source]?.kind : undefined;
+  return kind === 'Item' || kind === 'Supporter' ? kind : null;
 }
+/** ... and lies on your discard pile now. */
+export const usedUp = (was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'source' | 'by'>): Used => (step.source && now.you.discard.includes(step.source) ? uses(was, step) : null);

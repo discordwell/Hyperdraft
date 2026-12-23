@@ -19,7 +19,7 @@ function flyBead(layer: HTMLElement, play: Play<PokemonBoard>, came: Came, nth: 
   const bead = mon?.querySelector<HTMLElement>(`.pk-beads [data-energy="${CSS.escape(came.id)}"]`);
   const to = bead?.getBoundingClientRect();
   const side = play.board.cards[came.on]?.side ?? 'you';
-  const source = letGo ?? play.el(came.from === 'hand' ? `pk:hand:${side}` : `zone:${side}.${came.from}`)?.getBoundingClientRect();
+  const source = letGo ?? play.el(came.off ? `thing:${came.off}` : came.from === 'hand' ? `pk:hand:${side}` : `zone:${side}.${came.from}`)?.getBoundingClientRect();
   if (!mon || !bead || !to?.width || !source || typeof bead.animate !== 'function') return;
   const a = mid(source), b = mid(to), delay = nth * 70;
   const flying = document.createElement('i');
@@ -104,12 +104,12 @@ function gathers(layer: HTMLElement, mon: HTMLElement, type: Type) {
 
 const USED = { Item: '#3f8fe0', Supporter: '#f08a35' };
 /** An Item or a Supporter goes up over the court, shines there, and goes to the discard pile; what it opens comes up behind it. */
-function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: keyof typeof USED, letGo: DOMRect | undefined) {
+function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: keyof typeof USED, letGo: DOMRect | undefined, heldUp: DOMRect | undefined) {
   const spread = document.querySelector<HTMLElement>('.pk-spread');
-  for (const a of spread?.getAnimations?.() ?? []) a.effect?.updateTiming({ delay: USED_MS });
+  if (!heldUp) for (const a of spread?.getAnimations?.() ?? []) a.effect?.updateTiming({ delay: USED_MS });
   queueMicrotask(() => { // the frame has laid it to rest by then
     const gone = document.querySelector<HTMLElement>(`.t-moving > [data-id="${CSS.escape(id)}"]`), face = gone?.firstElementChild;
-    const from = letGo ?? gone?.getBoundingClientRect(), pile = play.el('zone:you.discard')?.getBoundingClientRect(), court = play.el('zone:board')?.getBoundingClientRect();
+    const from = heldUp ?? letGo ?? gone?.getBoundingClientRect(), pile = play.el('zone:you.discard')?.getBoundingClientRect(), court = play.el('zone:board')?.getBoundingClientRect();
     if (!gone || !face || !from?.width || !pile || !court) return;
     gone.style.visibility = 'hidden';
     const card = document.createElement('div'), a = mid(from), c = mid(pile), b = { x: court.left + court.width / 2, y: court.top + court.height * 0.44 };
@@ -119,13 +119,19 @@ function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: k
     card.append(face.cloneNode(true));
     layer.append(card);
     const at = (p: { x: number; y: number }, scale: number, more: Keyframe): Keyframe => ({ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${scale})`, ...more });
+    const off = () => card.remove();
+    if (heldUp) { // the frame held it up while it did its work
+      const goes = card.animate([at(a, 1, { easing: 'cubic-bezier(.6,0,.8,.4)' }), at(c, small, {})], { duration: 260 });
+      goes.onfinish = goes.oncancel = off;
+      return;
+    }
     const all = USED_MS + 400, goes = card.animate([
       at(a, 1, { filter: 'none', easing: 'cubic-bezier(.2,.8,.3,1)' }),
       at(b, large, { filter: 'brightness(1.7)', offset: USED_MS / all, easing: 'ease-out' }),
       at(b, large * 1.03, { filter: 'none', offset: (USED_MS + 150) / all, easing: 'cubic-bezier(.6,0,.8,.4)' }),
       at(c, small, { filter: 'none' }),
     ], { duration: all });
-    goes.onfinish = goes.oncancel = () => card.remove();
+    goes.onfinish = goes.oncancel = off;
     for (const [i, wide] of [1.5, 2.2].entries()) ring(layer, b, from.width * large * wide, USED[kind], USED_MS + i * 70);
   });
 }
@@ -165,10 +171,13 @@ export function Lands() {
   const layer = useRef<HTMLDivElement>(null);
   const was = useRef<{ board: PokemonBoard; step: Step | null; back: boolean } | null>(null);
   const spread = useRef<HTMLElement | null>(null);
+  const up = useRef<{ id?: string; rect?: DOMRect } | null>(null); // the card the frame holds up, as long as it does
   useLayoutEffect(() => {
     const court = layer.current?.parentElement, laid = spread.current;
     spread.current = court?.querySelector<HTMLElement>('.pk-spread:not([data-goes])') ?? null;
     if (court && laid && !laid.isConnected && !still()) closes(laid, court, play);
+    const shown = up.current, card = document.querySelector<HTMLElement>('.t-announce-card');
+    up.current = card && { id: card.dataset.card, rect: card.querySelector('.t-announce-face')?.getBoundingClientRect() };
     const prev = was.current;
     was.current = { board, step, back: lookingBack };
     if (!prev || prev.board === board || !prev.step || !step || lookingBack || prev.back || step.undoes !== null || !layer.current) return;
@@ -179,7 +188,7 @@ export function Lands() {
     const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
     if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
     const used = usedUp(prev.board, board, step);
-    if (moves && used) spend(layer.current, play, step.source!, used, held?.id === step.source && held.rect.width ? held.rect : undefined);
+    if (moves && used) spend(layer.current, play, step.source!, used, held?.id === step.source && held.rect.width ? held.rect : undefined, shown?.id === step.source ? shown.rect : undefined);
     comesDown(prev.board, board).forEach((id, i) => {
       const mon = play.el(`thing:${id}`), card = board.cards[id];
       if (!mon) return;

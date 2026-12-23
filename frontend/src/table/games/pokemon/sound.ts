@@ -5,7 +5,7 @@
  */
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DEALT, DEAL_EVERY_MS, USED_MS, energyCame, handCame, usedUp, usesPower } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, USED_MS, energyCame, handCame, usedUp, uses, usesPower } from './arrive';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -109,6 +109,7 @@ const PLACE: Record<string, string> = { 'Beach Court': 'shore', 'Festival Ground
 const DEEP = 170, LIGHT = 50; // a blow of so much is a great one; of so little, a graze
 const side = (id: string | undefined, b: PokemonBoard): number => (!id ? 0 : id === b.you.active || b.you.bench.includes(id) ? -0.35 : 0.35);
 
+const shines = (used: 'Item' | 'Supporter'): Cue => ({ voice: used === 'Item' ? 'item' : 'supporter', after: USED_MS / 1000 });
 /** Cards that leave the deck one after another. */
 const draws = (n: number): Cue[] => Array.from({ length: Math.min(n, 7) }, (_, i) => ({ voice: n >= DEALT ? 'deal' : 'draw', after: (i * DEAL_EVERY_MS) / 1000, gain: -i * 0.7 }));
 
@@ -142,9 +143,9 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
 /** What lies on the court now and did not before, at the moment `Lands.tsx` sets it down; that lets a Pokémon be heard itself, when it is down. */
 function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
   const became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
-  const power = usesPower(before, step), used = usedUp(before, after, step);
+  const power = usesPower(before, step), used = step.beats.length ? null : usedUp(before, after, step); // with beats it was heard before them
   return [
-    ...(used ? [{ voice: used === 'Item' ? 'item' : 'supporter', after: USED_MS / 1000 }] : []),
+    ...(used ? [shines(used)] : []),
     ...(power ? [{ voice: `cast${before.cards[power]?.type ?? 'Colorless'}`, pan: side(power, before) }] : []),
     ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length),
     ...energyCame(before, after).slice(0, 5).map((e, i): Cue => ({ voice: 'energy', after: (BEAD_MS + i * 70) / 1000, gain: -i, pan: side(e.on, after) })),
@@ -291,7 +292,10 @@ export default {
       case 'stadium': case 'ability': return [{ voice: 'ability' }];
       case 'retreat': case 'promote': return [{ voice: 'retreat' }];
       case 'attack': return [];
-      default: return undefined;
+      default: {
+        const used = m.step.beats.length ? uses(m.before, m.step) : null;
+        return used ? [...m.usual, shines(used)] : undefined;
+      }
     }
   },
 } satisfies Palette<PokemonBoard>;
