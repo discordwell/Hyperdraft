@@ -425,6 +425,19 @@ const CASES = {
     }
     return n > 0 || 'no board has one'
   },
+  // (A stranger on Hard, 23 December: the ×2 "slid from under my pointer, the press did nothing, I ended the turn: no win". What it showed took its place: 6 of 90 badges went up to 78 px off.)
+  'the ×2 that is pointed at stays under the pointer': async (page) => {
+    const boards = []; let s = duel.start(2, 'road.launchers', 'hard', { deck: ['corvette', 'fighters', 'corvette', 'bombers', 'tug', 'frigate', 'fighters', 'lead', 'drones'], parts: [] }), n = 0
+    for (let turn = 1; turn <= 6 && !duel.over(s); turn++) {
+      for (let i = 0; i < 2; i++) { const k = duel.legal(s).find((q) => /^card:.*:\d$/.test(q.key)); if (k) s = duel.step(s, k.key).state }
+      for (const q of duel.see(s).ships) { const k = q.foes.slice(0, 2).map((f) => `send:${q.id}:${f}`).find((k) => duel.legal(s).some((o) => o.key === k)); if (!k) continue; s = duel.step(s, k).state; if (duel.see(s).ships.some((p) => p.canTwice)) boards.push(s) }
+      s = duel.step(s, 'end').state
+    }
+    for (const [width, height] of [[1728, 934], [1366, 768]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(200)
+      for (const b of boards) for (const [key, off] of await page.evaluate((b) => { const t = window.table, spot = (k) => { const r = document.querySelector(`[data-key="${k}"]`)?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2] }; t.begin(b)
+        return [...document.querySelectorAll('.tag [data-key^="twice:"]')].map((e) => e.dataset.key).map((k) => { t.begin(b); const a = spot(k); document.elementFromPoint(...a)?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: a[0], clientY: a[1], pointerType: 'mouse' })); const z = spot(k); return [k, t.over !== k ? 'not pointed at' : z ? Math.round(Math.hypot(z[0] - a[0], z[1] - a[1])) : 'gone'] }) }, b)) { n++; if (off) return `${key} at ${width}: ${off}${off > 0 ? ' px off' : ''}` } }
+    return n > 9 || `only ${n} badges`
+  },
   'an order of each kind is given by a hand that goes where the page says': async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 }); const wrong = []
     /** The hand until something is given: what then stands there, or null. */
