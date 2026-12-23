@@ -235,11 +235,11 @@ const wayLetters = (face: PartFace, w: number): number => lettersOf(face, w - be
 function Ways({ box, foot, low }: { readonly box: DesignBox; readonly foot: boolean; /** All of it is under her belly, where there is little room: broad and in few lines (asked for so, 2026-12-23). */ readonly low: boolean }) {
   const { card, el } = usePoint();
   if (card === null || card.level > 0) return null;
-  const ways = waysOf(card.id), room = Math.floor((box.size.w - 226 - (foot ? 254 : 34) - WAY.gap) / 2);
+  const ways = waysOf(card.id), from = low ? 176 : 226, room = Math.floor((box.size.w - from - (foot ? 254 : 34) - WAY.gap) / 2);
   const w = low ? Math.min(room, 640) : Math.min(room, WAY.w.find((w) => ways.every((c) => wayLetters(faceOf(c), w) >= LEAST)) ?? 580), both = 2 * w + WAY.gap;
   const most = box.size.w - both - (foot ? 254 : 34);
   const r = el?.getBoundingClientRect();
-  const at = r === undefined ? most : Math.max(226, Math.min(most, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
+  const at = r === undefined ? most : Math.max(from, Math.min(most, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
   return <>{ways.map((c, i) => <Further key={c.way} card={c} w={w} left={at + i * (w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} low={low} />)}</>;
 }
 function Further({ card, w, left: at, says, low }: { readonly card: CardOffer; readonly w: number; readonly left: number; readonly says: string; readonly low: boolean }) {
@@ -247,10 +247,10 @@ function Further({ card, w, left: at, says, low }: { readonly card: CardOffer; r
   const { h } = WAY, left = beginsAt(face.places);
   const size = wayLetters(face, w) || 13, family = card.way === "metal" ? "taken" : "grown";
   return (
-    <span className="hf-card hf-further" {...(low ? { "data-low": "" } : {})} data-family={family} style={{ left: at, width: w, ...(low ? { fontSize: 16 } : { height: h, fontSize: size }) }}>
+    <span className="hf-card hf-further" {...(low ? { "data-low": "" } : {})} data-family={family} style={{ left: at, width: w, ...(low ? { fontSize: /* no more than three lines have room there */ says.length + (face.way ?? "").length + face.text.length > 180 ? 15 : 16 } : { height: h, fontSize: size }) }}>
       <Hide family={family} id={`${card.id}${says}`} w={w} h={h} />
       <Grip face={face} size={34} />
-      <span className="hf-words" style={{ left }}><b><small>{says}</small> {face.way}</b><span><Does face={face} /></span></span>
+      <span className="hf-words" style={low ? { marginLeft: left } : { left }}><b><small>{says}</small> {face.way}</b><span><Does face={face} /></span></span>
     </span>
   );
 }
