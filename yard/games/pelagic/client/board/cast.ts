@@ -12,7 +12,7 @@ import { eyeOf, portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
 import type { Glass } from "./glass.ts";
-import { discard, glass, isWhole, putBy } from "./glass.ts";
+import { discard, glass, isWhole, learn, putBy } from "./glass.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
 import { FORE, SHUT, lerp } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
@@ -184,9 +184,12 @@ function leave(on: Glass): void {
 }
 /** Makes, before the first hunt, what its animals are drawn on and with. */
 export const readyCast = (act: Act): void => leave(castGlass(act));
+/** And once the chip has had the time for it, the last of it. */
+export const learnCast = (): void => void (left !== null && learn(left));
 
 export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLCanvasElement } {
   const on = castGlass(act);
+  learn(on);
   const { canvas, renderer } = on;
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
