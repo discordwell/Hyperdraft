@@ -94,12 +94,12 @@ const samePips = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic 
  * What it counts is in its words where that decides a play (words.ts `COUNTED`). Regression (the player of
  * 2026-12-22): a Lanternfish back in the hand a second time was 3/3 by the engine and 1/1 on its card.
  */
-export const faceInHand = (c: CardFaceView, uid: number, view: Pick<HandView, "body" | "cost"> | null): PgFace => asInHand(faceOf(c, uid), view);
+export const faceInHand = (c: CardFaceView, uid: number, view: Pick<HandView, "body" | "cost" | "young"> | null): PgFace => asInHand(faceOf(c, uid), view);
 /** Any face of a card, as it is, or would be, in her hand. */
-export function asInHand(f: PgFace, view: Pick<HandView, "body" | "cost"> | null): PgFace {
+export function asInHand(f: PgFace, view: Pick<HandView, "body" | "cost" | "young"> | null): PgFace {
   if (view === null || f.head === null) return f;
-  const { body, cost } = view;
-  const head: CardHead = { ...f.head, body: body === null ? null : plateOf(body.printed, body.now, 0), cost: cost === null ? null : cost.now, ...(cost !== null && !samePips(cost.now, cost.printed) ? { free: wholeCost(cost.now) === 0, less: wholeCost(cost.now) < wholeCost(cost.printed) } : {}) };
+  const { body, cost, young } = view;
+  const head: CardHead = { ...f.head, body: body === null ? null : plateOf(body.printed, body.now, 0), cost: cost === null ? null : cost.now, ...(cost !== null && !samePips(cost.now, cost.printed) ? { free: wholeCost(cost.now) === 0, less: wholeCost(cost.now) < wholeCost(cost.printed) } : {}), ...(young === null ? {} : { young: young.cost }) };
   return { ...f, head, marks: marksOf(f.card, head.body) };
 }
 

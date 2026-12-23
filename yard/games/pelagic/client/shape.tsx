@@ -460,6 +460,8 @@ export type CardHead = {
   readonly free?: boolean;
   /** It costs less now than its card says: the cost stands in a bright ring. */
   readonly less?: boolean;
+  /** What else it may be cast for from her hand: a 1/1 for this much mana, that must eat first (Young). */
+  readonly young?: number;
 };
 
 /**
