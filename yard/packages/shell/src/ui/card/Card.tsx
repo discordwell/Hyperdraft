@@ -981,7 +981,7 @@ export function Card(props: CardProps) {
   const start: Fit = { name: 0, text: Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = title.trim().includes(" ");
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
-  const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name) : nameSteps(narrow, words);
+  const names = nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);

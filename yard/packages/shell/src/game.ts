@@ -1207,9 +1207,10 @@ export type CardSlots = {
    * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
    * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes. `text`: its words as they
    * break there, where that is not as they are, or without what the mark over its picture says (`over`): a face whose
-   * picture has no room for the mark says all its words.
+   * picture has no room for the mark says all its words. `whole`: its name's letters get smaller than that
+   * before a word of it is broken.
    */
-  readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; readonly text?: string; /** Its name as it is written there, where that is not whole: its peek and its tooltip say it whole. */ readonly title?: string } | null;
+  readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; readonly text?: string; readonly whole?: true; /** Its name as it is written there, where that is not whole: its peek and its tooltip say it whole. */ readonly title?: string } | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
