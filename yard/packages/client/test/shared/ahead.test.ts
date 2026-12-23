@@ -3,9 +3,9 @@
 // three pieces of music and forty paintings nobody was looking at, all ahead of the place itself.
 
 import { noir, noirStory } from "@yard/content-noir";
-import { callerNow, callerTomorrow, newRun, observe, seed } from "@yard/core";
+import { SCHEMA, callerNow, callerTomorrow, contentHash, initialRun, newRun, observe, seed } from "@yard/core";
 import { describe, expect, it, vi } from "vitest";
-import { hereOf } from "../../src/shared/app/fetch-ahead.ts";
+import { hereOf, stockNext } from "../../src/shared/app/fetch-ahead.ts";
 import { Ahead, ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
 import type { Errand } from "../../src/shared/assets/ahead.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
@@ -100,6 +100,25 @@ describe("what comes next", () => {
     const next = nextFrom(noir, { ...title, screen: "board", leads: [lead.id] });
     expect(next.near).toContain(place);
     expect(next.soon).toContain(place);
+  });
+
+  // Regression (a stranger on the web, 2026-12-23): the first shop stood for some seconds with six white cards and four
+  // white treasures. What it has out is known from the morning.
+  it("on the board, and the fight before it: what the shop has out, small, before the fights' paintings", async () => {
+    await painted();
+    const { store } = testStore();
+    const run = { ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: noir.content.economy.maxHp, gold: 0, relics: [], flags: [] }), day: 3 };
+    store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } }));
+    const stock = stockNext(store.currentSession());
+    const s = store.currentSession()!;
+    const fence = (s.lookDayOff("fence") ?? s.lookClosedDayOff("fence"))?.screen;
+    if (fence?.view !== "fence") throw new Error("no shop");
+    expect(stock).toEqual([...fence.cards.map((c) => `card/${c.card.card}`), ...fence.relics.map((r) => `relic/${r.relic}`)]);
+    const lead = Object.values(noir.content.leads).find((l) => l.act === 1 && l.target.kind === "case")!;
+    const next = nextFrom(noir, { ...hereOf(store.getSnapshot()), leads: [lead.id], stock });
+    expect(next.soon.slice(0, stock.length)).toEqual(stock.map((k) => (k.startsWith("card/") ? `small/${k}` : k)));
+    expect(next.far).toEqual(expect.arrayContaining(stock));
+    expect(nextFrom(noir, { ...title, screen: "encounter", encounter: fight(noir.content.acts[0].coldOpens[0]), stock }).far).toContain(stock.at(-1));
   });
 
   /** The first turn of a case's fight. */
@@ -206,14 +225,17 @@ describe("someone with no painting", () => {
     await initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.filter((r) => !r.file.startsWith("char.mr_pope.")).map((r) => [r.file, `${r.file}.webp`])), standins: {} }), async () => null);
     const asked: string[] = [];
     vi.stubGlobal("Image", class { onerror = () => {}; set src(url: string) { asked.push(url); queueMicrotask(() => this.onerror()); } });
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
     try {
       expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
-      await loadPose("mugger", "idle", 3);
-      expect(asked).toEqual(["art/B/char.mugger.idle.webp"]);
+      void loadPose("mugger", "idle", 3);
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(new Set(asked)).toEqual(new Set(["art/B/char.mugger.idle.webp"]));
       expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
       await loadPose("mr_pope", "idle", 3);
-      expect(asked[1]).toMatch(/^data:image\/svg/);
+      expect(asked.at(-1)).toMatch(/^data:image\/svg/);
     } finally {
+      vi.useRealTimers();
       vi.unstubAllGlobals();
     }
   });
@@ -238,10 +260,13 @@ describe("a fighter in the 3D fight", () => {
       await turn();
       expect(asked).toContain("bodies/char.augie.idle.bin");
       expect(asked.filter((f) => f.includes("boot"))).toEqual([]);
+      vi.useFakeTimers({ toFake: ["setTimeout"] });
       hand();
+      await vi.advanceTimersByTimeAsync(40_000);
       await blow;
       expect(asked).toContain("bodies/char.augie.boot.bin");
     } finally {
+      vi.useRealTimers();
       said.mockRestore();
       vi.unstubAllGlobals();
     }
