@@ -32,7 +32,7 @@ const all: readonly Potion[] = [
   jar("lime", "Quicklime", "uncommon", [does("pierceAll", 18)], "Deal 18 damage to every foe, past Shell."),
   jar("meat", "Drugged Meat", "rare", [stun()], "A foe eats it and does nothing this turn."),
   jar("honey", "Mad Honey", "rare", [{ op: "turnAround", target: { sel: "chosen" } }], "A foe makes its attack now, on the others and not on you."),
-  jar("pepper", "Pepper Paste", "rare", [{ op: "twice" }], "The next card you play happens twice."),
+  jar("pepper", "Pepper Paste", "rare", [does("anyAgain")], "The next card you play happens twice."),
 ];
 
 export const favors: readonly FavorDef[] = all.map((p) => p.def);

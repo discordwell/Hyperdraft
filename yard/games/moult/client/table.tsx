@@ -15,6 +15,7 @@ import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { viewOf } from "../mechanics/moult.ts";
+import { BLOW, blowSaid } from "../mechanics/words.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { CAST_AT, grown } from "./stage/told.ts";
@@ -71,7 +72,7 @@ const BAND_H = HAND_LAY.h + 14;
 
 /** What a card gives, as its words say it, for a hand too large for the words. Each status is found by the game's name for it. */
 const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => (m[2] === undefined ? m[1]! : `${m[1]}×${m[2]}`) },
+  { find: BLOW, glyph: "hit", text: (m) => { const { n, times } = blowSaid(m.input!)!; return times > 1 ? `${n}×${times}` : String(n); } },
   { find: /gain (\d+) Block/i, glyph: "guard" },
   { find: /draw (\d+) card/i, glyph: "draw" },
   { find: /gain (\d+) energy/i, glyph: "energy" },

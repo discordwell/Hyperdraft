@@ -10,7 +10,7 @@ import {
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { TUNING, mightOf, moultCost } from "./moult.ts";
+import { TUNING, mightOf, moultCost, twiceOver } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -523,8 +523,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (cost === 0 && !at.things.free.includes(card) && byLimb(es, s, card, faceOf(es.game, es.run, card)!)) does(es, at, "limb", 1);
       if (defOf(es.game, es.run, card).type === "attack") at.things.led = true;
       let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
-      if (heavy(es, card) !== null) played = [...played, ...played];
-      return has(es, "trap") && defOf(es.game, es.run, card).type === "attack" ? [...played, ...played] : played;
+      if (heavy(es, card) !== null) played = twiceOver(es, played);
+      return has(es, "trap") && defOf(es.game, es.run, card).type === "attack" ? twiceOver(es, played) : played;
     },
     hitBonus(es, s, foe, source) {
       let n = inner.hitBonus?.(es, s, foe, source) ?? 0;

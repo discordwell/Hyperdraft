@@ -25,6 +25,7 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Layout, Placed } from "../table.tsx";
 import { INK } from "../skin.tsx";
+import { BLOW, blowSaid } from "../../mechanics/words.ts";
 import { reachOf, tallOf } from "./outline.ts";
 import { fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
@@ -171,7 +172,7 @@ export function phoneSpots(n: number, { w: room, h }: Rect): readonly HandSpot[]
 const NAMED = 56;
 /** What a card gives, for a face too small for its words: its blow, its Shell, its Might, its cards. */
 const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+)(?: damage)?(?:[^.]*?(\d+) times| twice)?/i, glyph: "hit", text: (m) => (m[2] !== undefined ? `${m[2]}×${m[1]}` : / twice/i.test(m[0]) ? `2×${m[1]}` : m[1]!) },
+  { find: BLOW, glyph: "hit", text: (m) => { const { n, times } = blowSaid(m.input!)!; return times > 1 ? `${times}×${n}` : String(n); } },
   { find: /(?:gain|get) (\d+) Shell/i, glyph: "guard" },
   { find: /(?:gain|get) (\d+) Might/i, glyph: "grit" },
   { find: /draw (\d+)/i, glyph: "draw" },

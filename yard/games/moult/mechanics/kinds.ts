@@ -53,8 +53,8 @@ export type Does =
   | "hitBack" | "jab" | "jabAll"
   /** Every foe does its lunge this turn in place of what it was going to do. */
   | "smell"
-  /** Her next attack this turn happens n times more. Her next attack this turn hits once more. */
-  | "again" | "twice"
+  /** Her next attack this turn happens n times more. Her next attack this turn hits once more. Her next card, attack or not, happens twice. */
+  | "again" | "twice" | "anyAgain"
   /** Her Might is gone; half of it. */
   | "mightGone" | "mightHalf"
   /** This card is back in her hand, wherever it lies. */
@@ -105,8 +105,8 @@ export type Does =
   | "shutIn"
   /** Her turn ends once this card is done; her hand and her energy stay. */
   | "endTurn"
-  /** The rules' own step, which no card says. */
-  | "react";
+  /** The rules' own steps, which no card says: she answers what has happened; what a blow comes to that lands more than once. */
+  | "react" | "size";
 
 export type CountOf =
   /** Might she has; what her shell holds; what it could still take. */
@@ -141,8 +141,8 @@ export type CountOf =
   | "stuffed" | "space" | "wornFives" | "wornThrees" | "health"
   /** The Might a moult gives now, half of her Shell shed for it, at 1 for every 5 or for every 3. */
   | "mightAtThree" | "halfAtFive" | "halfAtThree"
-  /** The number that came with what just happened: Shell shed, Shell gained, health lost. */
-  | "came";
+  /** The number that came with what just happened: Shell shed, Shell gained, health lost. What the blow that is landing again came to the first time. */
+  | "came" | "size";
 
 /** What a card in play or a relic can answer. */
 export type Happened =
