@@ -6,6 +6,8 @@ import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
 export const sid = (p) => `s${p.id}`
+/** Whoever she has taken is hers when the fight is won (../../run/table.mjs, TAKEN): their kinds, in the order they were taken. What blows up in the taking is nobody's, and he keeps no such list. */
+const prize = (s, kind, blows) => { if (!s.chair && !blows && kind !== 'claw') s.prizes = [...(s.prizes ?? []), kind] }
 const has = (s, part) => s.parts.includes(part)
 const away = (f, x, y) => { let d = 99; for (const [a, b] of cellsOf(f)) d = Math.min(d, Math.abs(a - x) + Math.abs(b - y)); return d }
 export const touches = (f, x, y) => away(f, x, y) === 1
@@ -281,7 +283,7 @@ export function fights(s, i) {
       if (m.f ? !s.foes.includes(m.f) : m.q && !s.him.ships.includes(m.q)) return
       say({ t: 'work', id: sid(p), to: m.id, n: p.boarded, how: 'board' }); if (p.boarded < K.boards) return
       p.boarded = 0; if (m.f) gone(s, m.f, 'taken'); else if (m.q) them(s, () => lose(s, m.q, 'taken')); else them(s, () => takes(s, m.at))
-      if (!m.f) say({ t: 'taken', id: sid(p), bay: m.q ? null : m.at }); if (K.bursts) bursts(s, p, m.id === 'him' ? null : m.f ? midOf(m.f) : [m.q.x, m.q.y], K.bursts)
+      if (m.f || m.q) prize(s, m.f?.kind ?? m.q.card, K.bursts); if (!m.f) say({ t: 'taken', id: sid(p), bay: m.q ? null : m.at }); if (K.bursts) bursts(s, p, m.id === 'him' ? null : m.f ? midOf(m.f) : [m.q.x, m.q.y], K.bursts)
     }]
   })))
   // pushing: whoever was sent to the great ship pushes that one, a space
@@ -321,7 +323,7 @@ export function work(s, i = 0) {
   for (const p of mine()) {
     const K = CARDS[p.card], f = K.boards && target(s, p); if (!f) { p.boarded = 0; continue } if (sizeOf(f) > K.upto) continue
     if (p.boards !== f.id) { p.boards = f.id; p.boarded = 0 } p.boarded++; on(p, f); say({ t: 'work', id: sid(p), to: fid(f), n: p.boarded, how: 'board' })
-    if (p.boarded >= K.boards) { p.boarded = 0; gone(s, f, 'taken'); if (K.bursts) bursts(s, p, midOf(f), K.bursts) }
+    if (p.boarded >= K.boards) { p.boarded = 0; gone(s, f, 'taken'); prize(s, f.kind, K.bursts); if (K.bursts) bursts(s, p, midOf(f), K.bursts) }
   }
   for (const p of mine()) { const K = CARDS[p.card], f = K.shoves && target(s, p); if (f && !FOES[f.kind].fixed) { on(p, f); drives(s, p, f, K.shoves) } }
   leavesBehind(s, i)
