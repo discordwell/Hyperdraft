@@ -15,7 +15,7 @@ export async function forge(kinds: readonly string[], until = 0): Promise<void> 
     const weapon = weaponOf(id), tool = takesOf(id); if (weapon === null && tool === null) continue; await comes(slotOf(id));
     const held = new Strikes(), falls = new Strikes(), hauls = new Hauls(), one = { id, bow, size: 1 };
     if (weapon !== null) { const aim = { ...one, weapon, to, fixed: false }; held.ready([aim], Infinity); falls.add(aim, 0, 0, true); falls.ready([aim], Infinity); }
-    if (tool !== null) hauls.ready([{ ...one, tool, what: null, belly: false, load: null, keeps: false, gripped: false }], Infinity);
+    if (tool !== null) hauls.ready([{ ...one, tool, what: null, belly: false, load: null, keeps: false, gripped: false, painted: false }], Infinity);
     // As it is held and as it lands; and what turns, all the way round.
     await whole(() => { const m = metalOf(id); for (let i = 0; i < 12; i++) { for (const s of [held, falls]) s.draw(g, 0.01, i / 60, () => at, NOWHERE, z, () => 1, () => m); hauls.draw(g, g, 0.01, i / 60, () => at, NOWHERE, z, () => 1, () => m); } }, until);
   }

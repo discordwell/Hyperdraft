@@ -3,6 +3,9 @@
 
 import type { Blow, Shield, Whose } from "../../ship-painted/shield.ts";
 import type { Spot } from "./arms-types.ts";
+import type { Way } from "./blows.ts";
+import type { Doing } from "./strikes.ts";
+import type { Taking } from "./takes.ts";
 
 /** One ship, or the piece of one that is left. */
 export type Hull = {
@@ -40,6 +43,12 @@ export type Hull = {
   readonly how?: number;
   /** The places on its picture that show a state (`marks` in `art/index.json`), each from 0 dark or empty to 1. */
   readonly marks?: readonly number[];
+  /** The blow it strikes just now. */
+  readonly blow?: Doing | null;
+  /** What it takes something with, on its way there and back. */
+  readonly takes?: Taking | null;
+  /** It has something of ours, or a hand of hers. */
+  readonly has?: boolean;
   /** Only its outline: where it will stand as it strikes. */
   readonly ghost?: boolean;
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
@@ -51,12 +60,16 @@ export type Hulls = {
   falls?(id: string, after: number): void;
   /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. */
   breaks(id: string, wreck: string | null): void;
+  /** It goes off, where it is in the last picture, and nothing of it is left. Whether that is seen: the board has a light of its own for it otherwise. */
+  goesOff?(id: string): boolean;
   /** Something comes to its shield from there in `after` seconds, or rubs along it: hard, 0 to 1, and whose it is. Whether it has a shield that can show it. */
   struck?(id: string, from: Spot, what: Blow["what"], by: Whose, hard: number, after: number): boolean;
   /** The shields they have in the last picture. They are drawn over her arms, so that a hand in one is seen through it. */
   shields?(): readonly Shield[];
   /** Its bow, or where else its weapon is made fast, in the last picture; null: it has not been drawn. */
   gun(id: string): Spot | null;
+  /** How a kind moves that is painted striking; null: its weapon is drawn by the board. */
+  way?(kind: string): Way | null;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
   size(w: number, h: number, dpr: number): void;
