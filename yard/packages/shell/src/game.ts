@@ -1182,7 +1182,7 @@ export type CardSlots = {
    * break there, where that is not as they are, or without what the mark over its picture says (`over`): a face whose
    * picture has no room for the mark says all its words.
    */
-  readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; readonly text?: string } | null;
+  readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; readonly text?: string; /** Its name as it is written there, where that is not whole: its peek and its tooltip say it whole. */ readonly title?: string } | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
@@ -1301,7 +1301,7 @@ export type ShellTokens = {
   readonly button: Fill & { readonly frame: string };
   readonly tip: Fill;
   readonly chip: Fill & { readonly frame: string };
-  readonly plate: Fill & { readonly frame: string; readonly trough: string; readonly back: string; readonly health: Readonly<Record<string, string>>; /** The least size, in design px, of a number on a desk's plate, chip or shield; absent, the shell's (theme/css.ts `deskSize`). */ readonly least?: number };
+  readonly plate: Fill & { readonly frame: string; readonly trough: string; readonly back: string; readonly health: Readonly<Record<string, string>>; /** The least size, in design px, of a number on a desk's plate, chip or shield; absent, the shell's (theme/css.ts `deskSize`). */ readonly least?: number; /** The least size, in design px, a desk prints a sign's name at with Names on, a chip's or a card's. Absent: 11. */ readonly named?: number };
   readonly card: Fill & { readonly frame: string; readonly back: Fill; readonly rarity: Readonly<Record<Rarity, string>> };
   readonly stage: {
     /** The line round every figure, or null for none. */
