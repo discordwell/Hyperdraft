@@ -4,6 +4,8 @@
 
 import type { Amount, Condition } from "../../../packages/core/src/index.ts";
 
+/** So many pearls, in words: what she pays with (`gold` to the core). */
+export const pearls = (n: number): string => (n === 1 ? "1 pearl" : `${n} pearls`);
 export const MOULT = "moult";
 
 export type Does =

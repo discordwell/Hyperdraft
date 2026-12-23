@@ -5,7 +5,6 @@
 // it stays where it landed for `stay`, and goes home in `back`. All in ms at normal speed. The page's numbers, the
 // victim's recoil and what flies off come at contact.
 
-import { BOOK } from "./bestiary.ts";
 import type { Turned } from "./limbs.ts";
 import type { Bent } from "./shape.ts";
 
@@ -63,9 +62,9 @@ const LEAST = { wind: 100, go: 65, stop: 60, back: 180 } as const;
 
 // ---- the parts of her -----------------------------------------------------------------------------------------------
 
-/** The great claw: slow, a real wait at the top, and then all at once. In the bestiary it goes on up through what it meets, and out over the border. */
+/** The great claw: slow, a real wait at the top, and then all at once. It goes on up through what it meets, and out over the border. */
 export const claw = make({
-  wind: 250, wait: 210, go: 80, stop: 130, stay: BOOK ? 330 : 130, arm: [-1.5, 0.95, 2.35], back: 380, step: 1, leap: 0,
+  wind: 250, wait: 210, go: 80, stop: 130, stay: 330, arm: [-1.5, 0.95, 2.35], back: 380, step: 1, leap: 0,
   draw: { x: -0.1, lean: -0.24, bend: -0.12, sy: 0.95, sx: 1.04, rear: 0.08 }, hit: { lean: 0.3, reach: 0.1, sy: 0.95, sx: 1.06, rear: -0.04 },
   poses: ["windup", "crush"], mark: "crush", at: 0.5, force: 0.85,
 });

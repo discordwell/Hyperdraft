@@ -22,7 +22,8 @@ export const DRAWN: GlyphSet = {
   // What she has and spends.
   health: { svg: cut("M12 21.8L3.4 12.5C1.2 9.9 1.7 5.9 4.6 4.1C7.2 2.5 10.3 3.4 12 6.3C13.7 3.4 16.8 2.5 19.4 4.1C22.3 5.9 22.8 9.9 20.6 12.5Z"), title: "Health" },
   energy: { svg: cut("M12 1.2L21.4 6.6V17.4L12 22.8L2.6 17.4V6.6ZM12 3.4L4.5 7.7V16.3L12 20.6L19.5 16.3V7.7Z", "M12 5.4L17.8 8.7V15.3L12 18.6L6.2 15.3V8.7Z"), title: "Energy" },
-  gold: { svg: cut("M12 1.8A10.2 10.2 0 1 0 12.01 1.8ZM12 4A8 8 0 1 1 11.99 4Z", "M12 5.6A6.4 6.4 0 1 0 12.01 5.6ZM12 8.2L15.2 12L12 15.8L8.8 12Z"), title: "Gold" },
+  // A pearl in the lower half of its oyster: `gold` is what the core calls what she pays with.
+  gold: { svg: cut("M12 1.4A7.4 7.4 0 0 0 5.4 12.2L7.4 12.6A5.4 5.4 0 1 1 16.6 12.6L18.6 12.2A7.4 7.4 0 0 0 12 1.4Z", "M.6 11.2C3.4 14 7.4 14 9 15.2L12 14.6L15 15.2C16.6 14 20.6 14 23.4 11.2C23.4 18 18.6 22.6 12 22.6C5.4 22.6 .6 18 .6 11.2Z"), title: "Pearls" },
   guard: { svg: cut(SHELL), title: "Shell" },
   grit: { svg: cut("M1.4 8.4H4.8V17.6H1.4Z", "M6.2 7C8 3.9 11.4 2.4 15 2.8C19.6 3.2 22.8 6 22.8 9.8L20.6 11.6L18.6 10.2L16.6 12L14.6 10.8L12 12.8L22 13.6C21.8 17.4 18.8 20.4 14.6 21C11 21.4 8 20.2 6.2 18Z"), title: "Might" },
   moult: { svg: `${both("M8.9 3.6C4.7 4.8 2 8.2 1.6 12.4C1.4 16.6 3.7 20.2 8.4 22.4L7 12.6Z")}${cut("M12 1.2L15.2 8.2L14.1 19.2L12 22.6L9.9 19.2L8.8 8.2Z")}`, title: "Moult" },
@@ -97,7 +98,7 @@ const MOVES: GlyphSet = {
 };
 /** The moves that do what a mark or a move above says already, by its name: the same glyph, each with its own words in the tooltip. */
 const DOING: Readonly<Record<string, string>> = {
-  looks: "sees", behind: "shutDoor", ropes: "levers", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches", snatches: "robs", eats: "busy",
+  looks: "sees", next: "winds", behind: "shutDoor", ropes: "levers", cleans: "still", lies_up: "still", sits: "still", steps: "winds", sharpens: "edge", trims: "barbers", stands: "doors", pours: "sours", coming: "scratches", scrapes: "scratches", snatches: "robs", eats: "busy",
 };
 /** Names the shell and the core ask for, and moves and states that are what she has too, each drawn by one of the above. */
 const ALSO: Readonly<Record<string, string>> = { elite: "hard", prize: "chest", potion: "unknown", eyes: "guard", split: "moult", holds: "guard", block: "guard", decoy: "cast", decoys: "cast", pinch: "hit", barely: "limb", misses: "slip", empty: "stand", mends: "health", waves: "health", fans: "guard", visor: "guard", sheds: "moult" };
