@@ -16,7 +16,7 @@ import { GROUNDS } from "../book/pictures.ts";
 import { ahead, stays } from "./ahead.ts";
 import { imageOf } from "./fetched.ts";
 import { JARS } from "./bestiary.ts";
-import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, would } from "./castnow.ts";
+import { ALL, aimed, alone, castNow, climbs, did, dry, laid, lying, meant, named, spoken, wakes, would } from "./castnow.ts";
 import { STAND, meantAfter } from "./meant.ts";
 import { CAST, Company, dirOf, emptyOf } from "./company.ts";
 import { flatPainter } from "./flat.ts";
@@ -99,6 +99,7 @@ function Stage(props: StageProps) {
       if (!laid.get() && ((company.painted(paint.has) && (ground === undefined || stillOf(ground, 0) !== null || imageOf(ground).complete)) || clock.now() - came > LAID_MS)) laid.set(true);
       const moving = company.moving(now);
       company.would = would.get() ?? 0;
+      company.wakes = wakes.get();
       const on = groundAt(p.scene.backdrop, w, feet);
       company.top = on.top;
       const seen = company.at(p.frozen && p.holding?.() !== true && !moving && replay.progress() === null ? 0 : now);
@@ -171,7 +172,7 @@ function Stage(props: StageProps) {
       }
       end.ask();
     });
-    const unaimed = aimed.subscribe(() => end.ask()), unshown = would.subscribe(() => end.ask());
+    const unaimed = aimed.subscribe(() => end.ask()), unshown = would.subscribe(() => end.ask()), slept = wakes.subscribe(() => end.ask());
     update.current = () => {
       const p = (placed.current = latest.current);
       company.still = levelOf(p.motion()) === "off";
@@ -234,6 +235,7 @@ function Stage(props: StageProps) {
       unsubscribe();
       unaimed();
       unshown();
+      slept();
       dry.set(false);
       meant.set(STAND);
       replay.setReach(null);
