@@ -166,15 +166,16 @@ const Paw = () => (
 export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
   const { board } = usePlay<CatsBoard>(), told = beatenBy(all);
   const rivals = blanket ? all : all.filter(([, , beats]) => beats !== false);
-  const line = Math.max(24, Math.min(34, box.h * 0.27)), room = box.h - line - 4;
+  const line = Math.max(24, Math.min(34, box.h * 0.27)), counts = held || !blanket, flat = counts && box.h < line * 1.9; // too low for the number over the faces: beside them
+  const room = flat ? box.h : box.h - line - 4, wide = flat ? box.w - line * (1.5 + told.length * 0.45) : box.w;
   let r = 0, rows = 1; // the largest faces that fit
   for (let n = 1; n <= 4; n++) {
-    const each = Math.min(room / n, box.w / Math.ceil(rivals.length / n), 52);
+    const each = Math.min(room / n, wide / Math.ceil(rivals.length / n), 52);
     if (each > r) [r, rows] = [each, n];
   }
   return (
-    <span className="cats-rivals" style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
-      {(held || !blanket) && ( // it is beaten by so many of them; by none: it wins
+    <span className="cats-rivals" data-flat={flat ? '' : undefined} style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
+      {counts && ( // it is beaten by so many of them; by none: it wins
         <b role="img" aria-label={`beaten by ${told}`} data-say={rivalsSay(all, blanket)}><Mark of={told.startsWith('0/') ? 'rosette' : 'torn'} size={line} /><Num size={line * 0.72}>{told}</Num></b>
       )}
       <span>

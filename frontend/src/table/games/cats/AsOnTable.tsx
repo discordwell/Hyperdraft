@@ -11,12 +11,12 @@ const mid: CSSProperties = { left: '50%', top: '50%' };
 const patch = (of: 'sleek' | 'fluffy' | 'scrappy' | 'sneaky') => () => <Patch of={of} size={HIGH} style={{ rotate: 'none' }} />;
 const spanOf = (n: string): Span => { const by = Number(n.replace('~', '')); return n.startsWith('~') ? [0, by, by + 3] : [by, by, by]; };
 
-/** By name: with what stands after the colon. */
+/** By name: with what stands after the colon. None is called like a word of the rules, which the wiki marks before it draws. */
 export const ON_TABLE: Record<string, (n: string) => ReactNode> = {
   tag: (n) => <span style={{ position: 'relative', display: 'block', width: HIGH, height: HIGH }}><Tag r={HIGH * 0.44} style={mid}>{n}</Tag></span>,
-  sleek: patch('sleek'), fluffy: patch('fluffy'), scrappy: patch('scrappy'), sneaky: patch('sneaky'),
+  swift: patch('sleek'), heavy: patch('fluffy'), alley: patch('scrappy'), masked: patch('sneaky'),
   points: (n) => <span className="cats-plate"><Num size="calc(var(--h) * .66)">{n}</Num></span>,
-  better: (n) => <span className="cats-brass"><Num size="calc(var(--h) * .6)">{n}</Num></span>,
+  helps: (n) => <span className="cats-brass"><Num size="calc(var(--h) * .6)">{n}</Num></span>,
   deeds: (n) => <span className="cats-more"><Deeds n={Number(n)} /></span>,
   mouths: () => <Mouths eat={3} then={null} holds={4} />,
   ring: () => <i className="cats-place cats-ring" data-over="" />,

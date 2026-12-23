@@ -143,7 +143,7 @@
 .cats-rule { position: absolute; display: grid; place-items: center; pointer-events: none; }
 .cats-frame { display: grid; place-items: center; padding: calc(7px * var(--k)) calc(12px * var(--k)); border-radius: calc(9px * var(--k)); background: radial-gradient(120% 140% at 30% 0, #46406f, #2c2751 75%); box-shadow: 0 0 0 calc(5px * var(--k)) #c79a5c, 0 0 0 calc(7px * var(--k)) #7a5630, inset 0 2px 8px rgb(12 6 34 / .6), 2px 7px 12px rgb(15 25 45 / .5); pointer-events: auto; }
 .cats-frame[data-who=foe] { padding: calc(4px * var(--k)) calc(9px * var(--k)); box-shadow: 0 0 0 calc(3.5px * var(--k)) #c79a5c, 0 0 0 calc(5px * var(--k)) #7a5630, inset 0 1px 5px rgb(12 6 34 / .6), 1px 4px 6px rgb(80 30 40 / .4); }
-.cats-next { position: absolute; animation: t-pop .22s; }
+.cats-next { position: absolute; translate: -50% -50%; animation: t-pop .22s; }
 
 /* ---- the signs of the rules, as they lie on the blanket, stand under the sill, hang on a wall and stand in a sentence */
 .cats-marks { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
@@ -160,8 +160,8 @@
 .cats-as { display: inline-flex; align-items: center; vertical-align: -.42em; margin: 1px .3em 1px .1em; }
 .cats-as > :is(.cats-more, .cats-mouths) { position: static; --h: 60px; }
 .cats-as > .cats-mouths { --h: 44px; }
-.cats-as > .cats-ticket { --h: 36px; animation: none; }
-.cats-as > .cats-ring { position: relative; display: block; width: 34px; height: 24px; }
+.cats-as > .cats-ticket { --h: 30px; animation: none; }
+.cats-as > .cats-ring { position: relative; display: block; width: 34px; height: 24px; border-radius: 5px; background: #6b4a35; } /* a piece of the floor: the ring is white */
 .cats-as > .cats-ring::before { inset: 0; }
 .cats-does { position: absolute; translate: -50% -50%; animation: t-in .2s .35s backwards; transition: opacity .1s; }
 .cats-does[data-quiet] { opacity: 0; }
@@ -177,6 +177,7 @@
 .cats-token { position: relative; flex: none; display: grid; place-items: center; filter: drop-shadow(0 4px 4px rgb(40 50 20 / .35)); animation: t-pop .2s; }
 .cats-rivals { position: absolute; translate: 0 -100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; animation: t-in .16s; }
 .cats[data-phone] .cats-rivals { min-height: var(--high); } /* over the line that says which number wins, not on it */
+.cats-rivals[data-flat] { flex-direction: row; align-items: center; }
 .cats-rivals > b, .cats-beaten { display: flex; align-items: center; gap: 3px; padding: 1px 10px 1px 4px; border-radius: 99px; background: rgb(28 18 52 / .78); color: #fff6e0; }
 .cats-rivals > span { display: grid; grid-template-columns: repeat(var(--per), var(--r)); }
 .cats-rival { position: relative; width: var(--r); height: var(--r); pointer-events: auto; }

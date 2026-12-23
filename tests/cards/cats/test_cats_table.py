@@ -54,7 +54,7 @@ def test_what_a_place_says_adds_up_to_its_number():
                     assert each * (many if gives else h.totals[side][E.ON_COUCH]) == number(at[2] or "0") == board[who]["points"][name], (heading, text)
                     continue
                 points = number(re.search(r"(−?\d+) points?$", heading)[1])
-                sick = re.match(r"(\d+) eat here, and it holds (\d+)", text)
+                sick = re.match(r"(\d+) eat at \w+ bowl, and it holds (\d+)", text)
                 each = -int(re.search(r"each costs (\d+)", text)[1]) if sick else int(re.match(r"\d+", text)[0])
                 assert not sick or (int(sick[1]), int(sick[2])) == (many, E.holds(h, side))
                 assert place != E.BOWL or f"holds {E.holds(h, side)}" in text
@@ -74,7 +74,7 @@ def test_the_basket_counts_the_cats_that_come_and_no_other():
                 said = comes
             drew += sum(e["cats"] for e in h.events if e["kind"] == "draws" and e["side"] == 0)
             h.events = []
-        assert drew == said == E.MORE and comes == 0 and "stay in the basket" in basket["text"]
+        assert drew == said == E.MORE and comes == 0 and re.fullmatch(r"These (three|two) stay in the basket\.|This one stays in the basket\.", basket["text"])
 
 
 def test_the_clock_and_the_last_round():
@@ -82,7 +82,7 @@ def test_the_clock_and_the_last_round():
         clock = GAME.board(h, "p2")["cards"]["clock"]
         if h.phase != E.OVER:
             left = E.ROUNDS - h.round
-            assert clock["name"] == f"Round {h.round} of {E.ROUNDS}" and ("last round" in clock["text"]) == (left == 0)
+            assert clock["name"] == f"Round {h.round} of {E.ROUNDS}" and ("last one" in clock["text"]) == (left == 0)
 
 
 @pytest.mark.parametrize("says, theirs", [pytest.param(p.says, p.theirs, id=key) for key, p in

@@ -314,8 +314,8 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
         worth, each = f"{E.couch(h, side):+}".replace("+0", "0"), h.totals[side][E.COUCH_EACH]
         jealous = next((h.cats[c].name for c, _ in E.cats_at(h, 1 - side) if h.cats[c].power.adds.hush), None)
         soft = [f", {h.cats[c].name} {head.couch_gives + more}" for c in h.lie[side][E.COUCH] if (more := h.cats[c].power.adds.couch_better)]
-        says = [f"It helps nobody while {jealous} lies in {across} house." if jealous
-                else f"Each cat on it makes {whose} cats {head.couch_gives} better in a trick{''.join(soft)}."]
+        says = [f"{whose.capitalize()} couch helps nobody while {jealous} lies in {across} house." if jealous
+                else f"Each cat on {whose} couch makes {whose} cats {head.couch_gives} better in a trick{''.join(soft)}."]
         if each:
             worth, says = f"{worth}, {_points(p['couch'])}", [*says, f"Each is worth {_points(each)} as well."]
         return worth, " ".join(says + (odd(E.COUCH) if each or not jealous else []))
@@ -323,10 +323,10 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
     def bowl() -> str:
         eat = h.totals[side][E.AT_BOWL]
         own = [f"{h.cats[c].name} is worth {n}, sick or not." for c in h.lie[side][E.BOWL] if (n := h.cats[c].power.adds.own_points) is not None]
-        return " ".join([f"{eat} eat here, and it holds {holds}: all are sick, and each costs {_points(-E.SICK_POINTS)}." if E.sick(h, side)
-                         else f"{_points(E.BOWL_POINTS)} for each cat. It holds {holds}: with more, all are sick, and each costs {_points(-E.SICK_POINTS)}.", *own, *odd(E.BOWL)])
+        return " ".join([f"{eat} eat at {whose} bowl, and it holds {holds}: all are sick, and each costs {_points(-E.SICK_POINTS)}." if E.sick(h, side)
+                         else f"{_points(E.BOWL_POINTS)} for each cat at {whose} bowl. It holds {holds}: with more, all are sick, and each costs {_points(-E.SICK_POINTS)}.", *own, *odd(E.BOWL)])
 
-    return [couch(), (_points(p["sunbeam"]), " ".join([f"{_points(sun)} for each cat in it.", *odd(E.SUNBEAM)])), (_points(p["bowl"]), bowl())]
+    return [couch(), (_points(p["sunbeam"]), " ".join([f"{_points(sun)} for each cat in {whose} sunbeam.", *odd(E.SUNBEAM)])), (_points(p["bowl"]), bowl())]
 
 
 def _comes(h: E.House, side: int) -> int:
@@ -337,16 +337,15 @@ def _comes(h: E.House, side: int) -> int:
 def _basket(h: E.House, me: int) -> tuple[str, str]:
     comes, stay = _comes(h, me), len(h.library[me]) - _comes(h, me)
     if comes:
-        return f"Cats still to come: {comes}", f"They come to your hand after round {E.HALF}." + (f" {_many(stay)} stay{'s' * (stay == 1)} in the basket." if stay else "")
-    brings = next((h.cats[c].name for c in h.hand[me] if h.cats[c].power.brings), None)
+        return f"Your basket: {comes} to come", f"{_many(comes)} cat{'s come' if comes > 1 else ' comes'} to your hand after round {E.HALF}." + (f" {_many(stay)} stay{'s' * (stay == 1)} in the basket." if stay else "")
+    brings = next((h.cats[c].name for c in h.hand[me] if h.phase != E.OVER and h.cats[c].power.brings), None)
     unless = f", unless {brings} brings one" if brings else ""
-    return "Your basket", f"{'This one stays' if stay == 1 else f'These {_many(stay).lower()} stay'} in the basket{unless}." if stay else "It is empty."
+    return "Your basket", f"{'This one stays' if stay == 1 else f'These {_many(stay).lower()} stay'} in the basket{unless}." if stay else "Your basket is empty."
 
 
 def _clock(h: E.House) -> tuple[str, str]:
-    left = E.ROUNDS - h.round
-    return (f"Round {min(h.round, E.ROUNDS)} of {E.ROUNDS}", "The match is over." if left < 0 else "This is the last round." if not left
-            else f"{_many(left)} more round{'s' * (left != 1)} after this one.")
+    left, name = E.ROUNDS - h.round, f"Round {min(h.round, E.ROUNDS)} of {E.ROUNDS}"
+    return name, f"{name}. " + ("The match is over." if left < 0 else "It is the last one." if not left else f"{_many(left)} more after it.")
 
 
 def _many(n: int) -> str:
@@ -372,7 +371,7 @@ def _sum(h: E.House, side: int) -> str:
 def _still(h: E.House, unknown: list[int], held: int) -> str:
     """Which cats of theirs are still to come, and how many of them are in the hand behind the hedge."""
     names = ", ".join(h.cats[c].name for c in sorted(unknown, key=lambda c: (-h.cats[c].number, h.cats[c].name)))
-    return f"{held} of these are in their hand: {names}." if held else f"Still in their deck: {names}." if names else "You have seen every cat of theirs."
+    return f"{held} of these {'is' if held == 1 else 'are'} in their hand: {names}." if held else f"Still in their deck: {names}." if names else "You have seen every cat of theirs."
 
 
 def _bets(h: E.House, me: int) -> dict[str, Any]:

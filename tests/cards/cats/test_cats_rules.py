@@ -109,11 +109,13 @@ def test_the_signs_as_the_wiki_tells_it():
     """Every sign the page can draw, on a card or on the table, is told in the wiki, and it tells of no other."""
     names = lambda says: set(re.findall(r"\{(\w+)", says))
     used = set().union(*(names(says) for of in (*(c.power for c in CATS.values()), *HEADS.values()) for says in (of.says, of.theirs)))
-    told = set().union(*map(names, next(s for s in wiki.build().manual if s.id == "signs").paragraphs))
+    book = wiki.build()
+    told = set().union(*map(names, next(s for s in book.manual if s.id == "signs").paragraphs))
     drawn = lambda file, sign: set(re.findall(sign, (SCREEN / file).read_text(encoding="utf-8"), re.M))
     painted, on_table = drawn("paint/marks.ts", r"^  (\w+): \(g"), drawn("AsOnTable.tsx", r"\b(\w+): (?:\(n?\) =>|patch\()")
     assert used <= painted and len(on_table) > 10
     assert told == painted | on_table
+    assert not told & {entry.term.lower() for entry in book.glossary}, "the wiki marks a word of the rules before it draws the sign"
     assert all(c.power.says.startswith("{") and "{" not in c.power.text for c in CATS.values())
 
 

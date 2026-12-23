@@ -95,15 +95,15 @@ MANUAL = (
         "A row of signs under a cat says what it does, from left to right: first when or where, then what. Point at them, or rest a finger on them, to read it in words.",
         "When: {{rosette}}it wins, {{torn}}it loses, {{arrow}}it leads, {{nap}}it lies down, {{behind}}your house has fewer points than theirs.",
         "Where: {{sofa}}the couch, {{sun}}the sunbeam, {{dish}}the bowl, {{quilt}}the hand. Behind a hedge it is their house: {{sofa:theirs}}their couch, {{head:theirs}}a cat of theirs. "
-        "With an arrow somebody goes there: {{quilt:to}}back to the hand. With a plus it counts there as well, {{sofa:also}}, and with a cross it helps nobody, {{sofa:theirs none}}.",
+        "With an arrow somebody goes there: {{quilt:to}}back to the hand. With a plus {{sofa:also}}it counts there as well, and with a cross {{sofa:theirs none}}it helps nobody.",
         "How much: {{plate:+{SUN}}}on blue it is points, {{brass:+{SLEEK}}}on brass it is how much better in a trick, {{gift:+{SLEEK}}}with a bow it is for the next cat, "
         "{{room:{ROOM}}}on the bowl it is how many can eat there. {{plate:{SUN} each}}A small cat at the number means for each cat.",
         "Who: {{head}}one of your cats, {{friend}}one out of the basket, {{steal}}one of theirs comes over, {{off}}one runs off, {{on}}they run on to the next place, "
         "{{swap}}all at that place change houses, {{both}}it eats in both houses, {{home}}it stays with its owner.",
         "And: {{signpost}}you say where, {{peek}}you see their hand, {{peek:quilt}}they see yours, {{secret}}nobody is told the place, {{hushed}}the other cat's power does nothing.",
-        "In a trick: {{tag:{ROOM}}}how good a cat is now. {{sleek}}Sleek, {{fluffy}}Fluffy, {{scrappy}}Scrappy and {{sneaky}}Sneaky are the four breeds. {{high}}The bigger number wins, "
+        "In a trick: {{tag:{ROOM}}}how good a cat is now. {{swift}}Sleek, {{heavy}}Fluffy, {{alley}}Scrappy and {{masked}}Sneaky are the four breeds. {{high}}The bigger number wins, "
         "or {{low}}the smaller, when a Scrappy cat leads. {{brass:=}}The numbers are the same: the cat that led wins. {{beaten:{BOWL}/{FULL}}}{BOWL} of the {FULL} cats they may answer with beat yours.",
-        "At a place: {{points:{BOWL}}}the points it gives now, {{better:+{COUCH}}}how much better the couch makes the cats of its house, {{mouths}}how many eat at the bowl and how many it holds, "
+        "At a place: {{points:{BOWL}}}the points it gives now, {{helps:+{COUCH}}}how much better the couch makes the cats of its house, {{mouths}}how many eat at the bowl and how many it holds, "
         "{{ring}}the place this trick is for.",
         "Beside a house: {{points:{FULL}}}all its points, {{deeds:+{SUN}}}those of them that come from what cats do. By your hand: {{basket:{ROOM}}}how many cats still come to it, {{clock}}how far the match is.",
         "While you hold a cat over a place: {{ticket:+{SUN}}}what it brings, green when that is good for you and {{ticket:{ILL}}}red when it is not. {{ticket:~+{BOWL}}}That is what it mostly brings: it hangs on a cat you cannot see. "
