@@ -15,7 +15,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { over, people } from "../fight/beam.ts";
+import { over } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { cardOf, costNow, whyNot } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
@@ -153,7 +153,7 @@ export function FightPage(props: Props) {
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
           <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: "var(--fs-lg)" }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--hot)" : undefined }}><Glyph name="health" size={18} />{lost ? "THE RUN IS LOST" : then !== null && people(then.end).length === 0 && !f.lesson ? "ALL GO HOME" : left < has ? `${has} to ${left}` : has}</span>}
+            {asks ? <span style={{ fontSize: "var(--fs-lg)" }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--hot)" : undefined }}><Glyph name="health" size={18} />{lost ? "THE RUN IS LOST" : then !== null && over(then.end) === "won" ? "ALL GO HOME" : then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") ? "THE CAKE GOES" : left < has ? `${has} to ${left}` : has}</span>}
           </ActionButton>
         </span>
       </div>

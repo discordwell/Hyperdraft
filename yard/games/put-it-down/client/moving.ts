@@ -50,15 +50,30 @@ export function moverAt(l: Lay, e: End, h: number, floor: number, knee = 0, back
 /** The four ways each of the two was painted holding it, the lowest first; none where one is missing. */
 const HOLDS = ["low", "hip", "shoulder", "high"] as const;
 export const holdsOf = (e: End): readonly Painted[] => ((all) => (all.every((x): x is Painted => x?.hand !== undefined) ? all : []))(HOLDS.map((way) => painted(`mover.${e}.${way}`)));
+/**
+ * What each hold is good for: from which height of the end to which (in px over the floor, for one painted as large as they are), and how much
+ * he is stretched there. Never by more than an eighth, so that nobody grows or shrinks: the hands take the end where they come to it, under it or
+ * by its face. And his head never comes up while the end goes down.
+ */
+const REACH: readonly { readonly to: number; readonly at: readonly [number, number]; readonly by: readonly [number, number] }[] = [
+  { to: 88, at: [42, 72], by: [0.92, 1.12] },
+  { to: 118, at: [88, 118], by: [0.93, 1.12] },
+  { to: 205, at: [118, 205], by: [0.9, 1.1] },
+  { to: Infinity, at: [205, 278], by: [0.9, 1.075] },
+];
 /** The painted one: which of the four, at this height, and how he is stretched so that his hands are at the piano's end. */
 export function holdAt(l: Lay, e: End, h: number, floor: number, knee = 0, back = 0): { readonly way: number; readonly box: readonly string[] } {
   const s = e === 0 ? 1 : -1, ground = l.floor - floor * l.u, up = Math.max(18, ground - yOf(l, h) + 4);
   const all = holdsOf(e);
-  const off = (x: Painted): number => Math.abs(Math.log(up / x.hand![1]));
-  const way = all.reduce((best, x, i) => (off(x) < off(all[best]!) ? i : best), 0);
-  // The hands lie under the very end of it.
+  const way = REACH.findIndex((r) => up < r.to);
   const x = l.x[e] + s * 14;
-  return { way, box: all.map((p) => ((sy) => `translate(${x - p.hand![0]}px, ${ground - p.h}px) rotate(${-s * back * 0.6}deg) scale(${1 + (1 - sy) * 0.22}, ${sy})`)((up / p.hand![1]) * (1 - 0.12 * knee))) };
+  return { way, box: all.map((p, i) => {
+    const r = REACH[i]!, u = Math.max(0, Math.min(1, (up - r.at[0]) / (r.at[1] - r.at[0])));
+    // Higher than anybody was painted holding it, he is stretched as far as it takes; and what is under his hands never hangs in the air for more than a palm.
+    const most = Math.max(r.by[0] + (r.by[1] - r.by[0]) * u, i === 3 ? up / p.hand![1] : 0);
+    const sy = most * (1 - 0.12 * knee);
+    return `translate(${x - p.hand![0]}px, ${ground - p.h}px) rotate(${-s * back * 0.6}deg) scale(${1 + (1 - sy) * 0.22}, ${sy})`;
+  }) };
 }
 
 const FRAME = 1000 / 60;
@@ -68,7 +83,19 @@ const onFrame = (t: number): number => Math.ceil(t / FRAME) * FRAME;
 const READ = 900;
 
 let running: Animation[] = [];
-let last = { began: 0, ms: 0 };
+/** All that is under way, what flies on by itself too, for a press that plays the rest of it faster. */
+let under = new Set<Animation>();
+/** What only begins later, and then takes its own time to be read. */
+let waits: { readonly a: Animation; readonly delay: number }[] = [];
+
+/** A press during a replay: what moves goes on `by` times as fast from here, as the replay's clock and its sounds do. */
+export function hasten(by: number): void {
+  for (const a of under) if (a.playState === "running") a.updatePlaybackRate(a.playbackRate * by);
+  for (const { a, delay } of waits) {
+    const now = Number(a.currentTime ?? 0);
+    if (a.playState === "running" && now < delay) a.currentTime = delay - (delay - now) / by;
+  }
+}
 
 /** The moments are over: what still holds its last place lets go of it. */
 export function settle(): void {
@@ -79,15 +106,14 @@ export function settle(): void {
   }
 }
 
-export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; readonly glides: boolean };
+export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; /** How many times as fast a press has made the replay. */ readonly quick: number; readonly glides: boolean };
 
-export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing): void {
+export function play({ root, air, l, was, drawn, shown, pace, quick, glides }: Playing): void {
   const { fight: now, ev } = shown;
   if (ev === null) return;
-  // A press during a replay plays the rest of it faster: the moment before was cut short, so this one will be.
-  const began = performance.now(), hurried = last.ms > 0 && began - last.began < last.ms * 0.45;
-  last = { began, ms: shown.ms * pace };
-  const rate = (hurried ? 4 : 1) / pace;
+  const rate = quick / pace;
+  under = new Set([...under].filter((a) => a.playState === "running"));
+  waits = waits.filter(({ a }) => a.playState === "running");
   for (const a of running) a.cancel();
   running = [];
   const w = when(ev), moves = movesOf(l, was, drawn, shown);
@@ -97,6 +123,7 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
     const n = Math.max(1, Math.ceil(ms / FRAME));
     const a = el.animate(Array.from({ length: n + 1 }, (_, i) => at(Math.min(ms, i * FRAME))), { duration: ms, fill: "both" });
     a.playbackRate = rate;
+    under.add(a);
     if (own) return a;
     running.push(a);
     // Then it is where the page has it, but for the end that is still coming down (`settle`) and the one that lies on the floor.
@@ -120,24 +147,36 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
   };
 
   const lost = "lost" in ev ? ev.lost : {};
+  /** Where the numbers of this moment stand, so that two who stand close do not lose theirs in one place. */
+  const stood: { readonly x: number; readonly y: number }[] = [];
   for (const [uid, n] of Object.entries(lost)) {
     const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
     if (b === undefined || n <= 0) continue;
     const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0;
-    const p = moves.body(b, glides ? from : shown.ms);
-    const size = Math.min(76, 38 + 1.1 * n);
-    // What fell off him just before goes up, clear of this one and the sum under it.
-    for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - size - 26}px`;
+    // One number over each head: this one stands where he will stand when the moment is over, in the place of what he says, which comes back
+    // after it. It is never over his face, nor over whoever is under him as it falls.
+    const p = moves.body(b, Math.max(shown.ms, when(ev).ms));
+    const size = Math.min(66, 36 + n), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each;
+    const says = root.querySelector<HTMLElement>(`[data-chip="${uid}"] > [data-tip-clear]`);
+    const foot = p.y - p.up - BODY - 26 + (says === null ? 4 : says.offsetTop + says.offsetHeight);
+    const high = size + (sum ? 26 : 0);
+    // What fell off him just before goes up, clear of this one.
+    for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - high - 8}px`;
     const el = document.createElement("span");
+    const top = Math.max(62, foot - high), by = stood.find((o) => Math.abs(o.x - p.x) < 112 && Math.abs(o.y - top) < high);
+    const x = by === undefined ? p.x : by.x + (p.x < by.x ? -112 : 112);
+    stood.push({ x, y: top });
     el.className = "display";
     el.dataset["fell"] = uid;
     el.textContent = `-${n}`;
     // Where it comes from: so many places, and what each took off at this slope.
-    if (ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each) el.append(Object.assign(document.createElement("div"), { textContent: `${ev.counts} × ${ev.each}`, style: `font-size: 24px; -webkit-text-stroke-width: 6px; color: ${INK.lacquer}` }));
-    Object.assign(el.style, { position: "absolute", left: `${p.x - 80}px`, top: `${p.y - p.up - BODY - 34 - size}px`, width: "160px", textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `7px ${INK.ivory}`, paintOrder: "stroke fill" });
+    if (sum) el.append(Object.assign(document.createElement("div"), { textContent: `${ev.counts} × ${ev.each}`, style: `font-size: 24px; -webkit-text-stroke-width: 6px; color: ${INK.lacquer}` }));
+    Object.assign(el.style, { position: "absolute", left: `${x - 80}px`, top: `${top}px`, width: "160px", textAlign: "center", fontSize: `${size}px`, lineHeight: "1", color: "var(--hot)", webkitTextStroke: `7px ${INK.ivory}`, paintOrder: "stroke fill" });
     air.append(el);
-    const a = el.animate(glides ? [{ opacity: 1, transform: "translateY(26px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay: from / rate, fill: "forwards" });
-    if (from > 0) el.animate([{ visibility: "hidden" }, { visibility: "hidden" }], { duration: from / rate });
+    const delay = from / rate, soon = (a: Animation): Animation => (delay > 0 && waits.push({ a, delay }), a);
+    const a = soon(el.animate(glides ? [{ opacity: 1, transform: "translateY(26px) scale(.5)" }, { opacity: 1, transform: "translateY(-6px) scale(1.18)", offset: 0.08 }, { opacity: 1, transform: "none", offset: 0.17 }, { opacity: 1, transform: "none", offset: 0.82 }, { opacity: 0, transform: "translateY(-14px)" }] : [{ opacity: 1 }, { opacity: 1 }], { duration: READ, delay, fill: "forwards" }));
+    if (delay > 0) soon(el.animate([{ visibility: "hidden" }, { visibility: "visible" }], { duration: delay + 1, easing: "steps(1, end)" }));
+    if (says !== null && glides) soon(says.animate([{ opacity: 0 }, { opacity: 0, offset: 0.86 }, { opacity: 1 }], { duration: READ, delay }));
     a.onfinish = () => el.remove();
     const number = find(`data-number="${uid}"`), old = find(`data-was="${uid}"`), had = was.who.find((x) => x.uid === uid)?.want;
     if (!glides || number === null || old === null || had === undefined || had === now.who.find((x) => x.uid === uid)?.want) continue;

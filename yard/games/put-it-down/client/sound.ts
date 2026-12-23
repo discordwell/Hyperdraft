@@ -86,7 +86,7 @@ const PATCHES: Readonly<Record<string, Patch>> = {
 
   // Somebody slides: he slips, he runs down the keys, he hits.
   slips: fx(150, -13, (s) => creak(s, 0, 0.11, s.vary(720, 0.08), 980, 6)),
-  run: fx(520, -8, (s) => struck(s, 0, s.vary(329.63, 0.005), { dur: s.vary(0.42, 0.1), dark: 0.7, hammer: 0.6 }), 3),
+  run: fx(520, -8, (s) => struck(s, 0, s.vary(261.63, 0.005), { dur: s.vary(0.42, 0.1), dark: 0.7, hammer: 0.6 }), 3),
   hit: fx(760, 0, (s) => {
     cluster(s, 0, s.vary(196, 0.012), [0, 1, 3, 4, 6], { dur: 0.62, peak: 0.55, dark: 0.75, hammer: 0.5 });
     wood(s, 0, s.vary(170, 0.05), 0.7, 0.09);
@@ -212,10 +212,10 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
       const slips: SoundAsk = ev.rides === true ? { sound: "lift.rises", after: wind, rate: 2, gain: -3 } : { sound: "slips", rate: semis(up / 2) };
       // Pushed along, and nothing in his way: he skids to a stand.
       if (Object.keys(ev.lost).length === 0 && ev.off === undefined) return [slips, ...run, { ...slips, after: at, rate: 0.7 }];
-      if (ev.off === undefined) return [slips, ...run, { sound: "hit", after: at, rate: semis(4 - 0.8 * ev.far + up * 0.7), gain }, ...(ev.far >= 5 ? [{ sound: "hit.far", after: at, rate: semis(up * 0.4), gain: ev.far - 9 }] : [])];
+      if (ev.off === undefined) return [slips, ...run, { sound: "hit", after: at, rate: semis(4 - 0.8 * ev.far + up * 0.7), gain }, ...(ev.far >= 5 ? [{ sound: "hit.far", after: at, rate: semis(up * 0.4), gain: ev.far - 9, dip: 6 }] : [])];
       const thing = shown.fight.who.every((w) => w.uid !== ev.uid);
       const onSomebody = Object.keys(ev.lost).some((uid) => uid !== ev.uid);
-      return [slips, ...run, { sound: "over", after: at }, { sound: "fall", after: land, rate: semis(3 - 0.6 * ev.far + up * 0.4), gain: Math.min(2, gain + 1) }, ...(onSomebody ? [{ sound: "fall.on", after: land, rate: semis(up * 0.6) }] : []), ...(thing ? [{ sound: "crate.breaks", after: land }] : [])];
+      return [slips, ...run, { sound: "over", after: at }, { sound: "fall", after: land, rate: semis(3 - 0.6 * ev.far + up * 0.4), gain: Math.min(2, gain + 1), dip: 6 }, ...(onSomebody ? [{ sound: "fall.on", after: land, rate: semis(up * 0.6) }] : []), ...(thing ? [{ sound: "crate.breaks", after: land }] : [])];
     }
     case "tip": {
       if (ev.sink === true) return [{ sound: "slips.away" }, { sound: "all.strings", after: at }];
@@ -226,7 +226,7 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
       const most = Math.min(PRESS.most, Math.max(...ev.short));
       if (most === 0) return [{ sound: "held" }];
       const her = ev.short[1] > ev.short[0] ? 1.12 : 1;
-      return [{ sound: "groans", after: Math.max(0, wind - 280), rate: her }, ...Array.from({ length: most }, (_, k): SoundAsk => ({ sound: "snaps", after: PRESS.first + PRESS.each * k, rate: her * semis(-1.5 * k) }))];
+      return [{ sound: "groans", after: Math.max(0, wind - 280), rate: her }, ...Array.from({ length: most }, (_, k): SoundAsk => ({ sound: "snaps", after: PRESS.first + PRESS.each * k, rate: her * semis(-1.5 * k), dip: 6 }))];
     }
     case "act":
       switch (ev.does) {

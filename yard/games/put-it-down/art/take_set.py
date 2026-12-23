@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""The pictures that stand in a frame (on a key, behind a page, of a stop), from the folders they were painted into, all that have come and are
+newer than what is here: python3 games/put-it-down/art/take_set.py ../art-runs/yard-put-it-down/world
+
+What is cut out and stands on the board goes through take_in.py instead. A key's window is 186 px wide in the hand, so a picture that was
+painted from far away is taken closer: the box is x, y, width of 16 by 9 in the painted 1672 by 941."""
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+KEYS = {
+    "heave": ("heave", (-250, 0, 1560)), "brace": "brace", "new-grip": "grip", "shove": "shove", "hoist": ("hoist", (370, 130, 1180)), "boo": "startle", "foot-against-it": "foot", "and-up": ("andup", (60, 0, 1612)),
+    "over-to-you": ("overto", (400, 90, 960)), "shoulder-in": "shoulder", "get-on-then": "geton", "toolbox": "toolbox", "that-goes-up-too": "upstairs", "stand-back": "aside", "in-the-middle": "middle",
+    "play-something": "play", "quiet-now": "quiet", "on-three": "three", "let-it-drop": "drop", "ease-it-down": "ease", "give-me-a-hand": "lend",
+}
+PAGES = {"places/shop": "bg.shop", "places/rest": "bg.rest", "places/won": "bg.won", "places/lost": "bg.lost"}
+STOPS = {"places/narrow-door": "stop.door", "places/blind-tuner": "stop.tuner", "places/soup": "stop.soup", "stops/wedding": "stop.wedding", "stops/dentist": "stop.dentist", "stops/exam": "stop.exam", "stops/card-players": "stop.cards", "stops/echo": "stop.echo", "stops/basket": "stop.basket"}
+
+
+def main():
+    sets = Path(sys.argv[1]) / "sets"
+    jobs = [(f"keys/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for k, v in KEYS.items()]
+    jobs += [(k, v, None, 1920) for k, v in PAGES.items()] + [(k, v, None, 1280) for k, v in STOPS.items()]
+    for stem, name, box, wide in jobs:
+        come = sorted(sets.glob(f"{stem}-????????.png"), key=lambda p: p.stat().st_mtime)
+        out = HERE / f"{name}.webp"
+        if not come or (out.exists() and "--again" not in sys.argv and out.stat().st_mtime > come[-1].stat().st_mtime):
+            continue
+        im = Image.open(come[-1]).convert("RGB")
+        if box is not None:
+            x, y, w = box
+            if x < 0:
+                # More of what is at its left edge, turned round: the black keys of a cost lie over it.
+                more = Image.new("RGB", (im.width - x, im.height))
+                more.paste(im.crop((0, 0, -x, im.height)).transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
+                more.paste(im, (-x, 0))
+                im, x = more, 0
+            im = im.crop((x, y, x + w, min(im.height, y + round(w * 9 / 16))))
+        im.resize((wide, round(im.height * wide / im.width)), Image.LANCZOS).save(out, quality=86, method=6)
+        print(name)
+
+
+if __name__ == "__main__":
+    main()
