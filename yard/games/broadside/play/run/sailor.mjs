@@ -35,10 +35,10 @@ export function sailor(R, toy, plan) {
   }
   /** At a stop: whatever he can point at there is tried, a few things together, and the best of it is kept. */
   const keys = (s) => {
-    let front = [s], best = null, high = -Infinity; const seen = new Set(), by = new Map([[s, []]]), on = (q, key) => { const to = R.step(q, key).state; by.set(to, [...by.get(q), key]); return to } // by: the keys that lead there
+    let front = [s], best = null, high = -Infinity; const seen = new Set(), by = new Map([[s, []]]), on = (q, key) => { let to = R.step(q, key).state, did = [...by.get(q), key]; while (R.see(to).asks === 'place') { const bays = R.legal(to).filter((k) => k.key.startsWith('place:') && !R.see(to).seats.places.includes(+k.key.slice(6))).map((k) => ({ key: k.key, to: R.step(to, k.key).state })), of = bays.map((b) => worth(R.see(b.to).then)), b = bays[of.indexOf(Math.max(...of))]; to = b.to; did = [...did, b.key] } by.set(to, did); return to } // by: the keys that lead there. A part comes to a free bay, or takes the place of the poorest
     for (let deep = 0; deep < 5 && front.length; deep++) {
       const ranked = front.map((q) => { const v = R.see(q); return { q, v: worth(v.then), asks: v.asks } }); for (const { q, v, asks } of ranked) if ((!asks || asks === 'course') && v > high) { high = v; best = q }
-      front = ranked.sort((a, b) => b.v - a.v).slice(0, 8).flatMap(({ q }) => R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further)/.test(k.key)).map((k) => on(q, k.key))).filter((q) => { const k = JSON.stringify(q.want); return !seen.has(k) && seen.add(k) })
+      front = ranked.sort((a, b) => b.v - a.v).slice(0, 8).flatMap(({ q }) => R.legal(q).filter((k) => k.kind === 'want' && !/^(next|after|further|place)/.test(k.key)).map((k) => on(q, k.key))).filter((q) => { const k = JSON.stringify(q.want); return !seen.has(k) && seen.add(k) })
     }
     let q = best; const w = s.at < ACTS[s.act].rows ? way(s, R.see(q).then) : [] // behind the last row only the end is ahead
     for (const key of [s.ordered === null ? `next:${w[s.at]}` : null, `after:${w[s.at + 1]}`]) if (key && R.legal(q).some((k) => k.key === key)) q = on(q, key)
