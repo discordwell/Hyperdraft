@@ -273,7 +273,7 @@ export type CaseLine = {
  * One thing a spot's trick pays. The board, the map and the wiki draw it from here and the fight gives it from here
  * (`line/spots.ts` `PAYS`): coin at once; one more card of three after the fight, or a rare one; a card of hers Fixed, Thrown
  * or Doubled, any or one of `of`; one of the cards offered already Fixed; a part; health at her most; the tip about the
- * act's next hard fight. `here` is what it does in the fight itself, in two or three words. `for`: only where the trick was
+ * act's next hard fight; so many more points on the trick `of`, for the rest of the run. `here` is what it does in the fight itself, in two or three words. `for`: only where the trick was
  * done with that kind (a shelf of the Larder's). `each`: what so much is paid for each of ("a star").
  */
 export type SpotPay = { readonly for?: Kind } & (
@@ -281,6 +281,7 @@ export type SpotPay = { readonly for?: Kind } & (
   | { readonly pays: "card" | "rare" | "fixed" | "tip" }
   | { readonly pays: "fix" | "throw" | "double"; readonly of?: readonly number[] }
   | { readonly pays: "part"; readonly part?: PartKey }
+  | { readonly pays: "better"; readonly n: number; readonly of: number }
   | { readonly pays: "here"; readonly says: string }
 );
 

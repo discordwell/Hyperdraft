@@ -168,9 +168,10 @@ describe("One for the Wall", () => {
     expect(landing(hung, him).landing.trickPoints).toBe(70);
     expect(landing(hung, other).landing.trickPoints).toBe(10);
     const card = lineIn(game, hung).cards[0]!.uid;
-    const after = endTurn(game, hung, `land:${him}`).state;
-    expect(lineIn(game, after).notches[card]).toBe(30);
-    expect(trickNow(after)!.state).toBe("done");
+    const after = endTurn(game, hung, `land:${him}`);
+    expect(lineIn(game, after.state).notches[card]).toBe(30);
+    expect(trickNow(after.state)!.state).toBe("done");
+    expect(JSON.stringify(after.events), "and it is seen to go to the deck").toContain(`"pays":[{"pays":"better","n":30,"of":${card},"for":"spin"}]`);
   });
   it("is his own doing: he frames the best trick of a line she rides", () => {
     const rode = endTurn(game, tricksFor(S, [[90, "spin"], [10, "grind"], [9, "grind"], [8, "grind"]]), "ride").state;

@@ -648,7 +648,7 @@ function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; r
 }
 
 /** What a mark at a fight's foot pays, by its word in the key. */
-const PAY_WORD: Readonly<Record<Exclude<SpotPay["pays"], "here">, string>> = { coin: "Coin", card: "Card", rare: "Rare card", fixed: "Fixed card", fix: "Fix", throw: "Throw", double: "Double", part: "Part", most: "Health", tip: "Part to pick" };
+const PAY_WORD: Readonly<Record<Exclude<SpotPay["pays"], "here">, string>> = { better: "Points on a trick", coin: "Coin", card: "Card", rare: "Rare card", fixed: "Fixed card", fix: "Fix", throw: "Throw", double: "Double", part: "Part", most: "Health", tip: "Part to pick" };
 
 /** The pays the page's fights wear on their tags, one of each, for the key. */
 export function paysOn(map: MapFacts, g: Game = game): readonly SpotPay[] {

@@ -235,11 +235,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     counts: (_, foe, card) => (card.framed !== undefined && card.framed === foe ? 2 : 1),
     does: ({ s }, end) => {
       const hung = end.t === "land" ? framedBy(s, end.foe) : undefined;
-      return hung === undefined ? null : { n: hung.points, says: "Through the frame: twice its points, now and for good." };
-    },
-    did: ({ es, s }, end) => {
-      const hung = end.t === "land" ? framedBy(s, end.foe) : undefined;
-      if (hung !== undefined && es.run.deck[hung.uid as keyof typeof es.run.deck]?.lifetime === "run") s.notches = { ...s.notches, [hung.uid]: (s.notches[hung.uid] ?? 0) + hung.points };
+      if (hung === undefined) return null;
+      const kind = KINDS.find((k) => hung.put[k] > 0);
+      return { n: hung.points, says: "Through the frame: twice its points, now and for good.", pays: [{ pays: "better", n: hung.points, of: hung.uid, ...(kind === undefined ? {} : { for: kind }) }] };
     },
     note: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? "he has one up" : null),
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),

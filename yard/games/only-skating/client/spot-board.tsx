@@ -52,6 +52,9 @@ export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; re
       return { glyphs: ["health"], n: `+${p.n}` };
     case "tip":
       return { glyphs: ["elite"], n: "+1" };
+    // Behind its kind's sign, as the line has it (`PayMark`).
+    case "better":
+      return { glyphs: [], n: `+${p.n}` };
     case "here":
       return { glyphs: [], n: "" };
   }
