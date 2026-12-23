@@ -8,6 +8,7 @@ import { HUB_CSS } from "./hub/style.ts";
 import { HIS_CSS } from "../shared/ui/his/style.ts";
 import { FIRST, frontCss } from "./front.ts";
 import { PAD_CSS } from "./pocket/style.ts";
+import { LOSS_CSS } from "./loss/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -93,6 +94,10 @@ export const RUN_CSS = `
 /* Who brought the lead, in its picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it. */
 .lead-corner-at { position: absolute; left: -4px; top: -4px; width: 34%; max-width: 76px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; z-index: 1; pointer-events: none; }
 .lead-corner-at[data-thing="true"] { width: 46%; max-width: 110px; }
+/* A face is no taller than the picture it stands on, however low a card of many words makes that, and its name stands beside
+   it. Regression (a new player, 2026-12-23): THE LANDLADY lay under the face, over the title. */
+.lead-corner-at:not([data-thing="true"]) { width: auto; max-width: none; height: calc(100% + 4px); max-height: 80px; flex-direction: row; }
+.lead-corner-at:not([data-thing="true"]) .lead-corner { width: auto; height: 100%; }
 .lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
 .lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
 /* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
@@ -279,8 +284,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .day-hp { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: var(--fs-md); }
 .day-hp .fact, .day-off .fact { --cut: var(--ground); }
 .day-off { align-items: center; justify-content: center; min-height: 64px; border-style: dashed; }
-.day-tile[data-fatal="true"] { border: var(--stroke) solid var(--mark); }
-.day-tile[data-fatal="true"] .day-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 2px), var(--mark) calc(50% - 2px), var(--mark) calc(50% + 2px), transparent calc(50% + 2px)); }
 .over-deck { display: flex; gap: 14px; align-items: flex-start; min-height: 0; overflow-y: auto; }
 .over-deck .fact, .over-relics .fact { --cut: var(--ink); }
 .deck-list { flex: 1; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.2; }
@@ -440,12 +443,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
 .won-foot { display: flex; gap: 10px; }
 .over-head { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
-/* After a loss they stand in the column under AGAIN, FROM THE TOP, a row each and smaller than it. */
-.over-grid .bench { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.over-grid .called { grid-template-rows: auto auto; gap: 2px 12px; padding: 8px 10px; }
-.over-grid .called-face { grid-row: 1 / 3; width: 60px; }
-.over-grid .called-name { font-size: 22px; }
-.over-grid .called-rule { grid-column: 2; font-size: 14px; line-height: 1.3; }
 /* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
 .folder { display: flex; flex-wrap: wrap; gap: 8px; }
 button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
@@ -470,15 +467,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .called-who { display: contents; }
 [data-form="phone"] .called-name { font-size: 21px; }
 [data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
-/* On a phone whoever beat him goes beside the word, so that the column under it holds more of them. */
 [data-form="phone"] .over-head { flex: none; }
-[data-form="phone"] .over-head[data-beside] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-[data-form="phone"] .over-head[data-beside] h1 { font-size: 36px !important; }
-[data-form="phone"] .over-head[data-beside] .end-people { flex: 1; min-width: 0; order: 1; }
-[data-form="phone"] .over-head[data-beside] [data-region="run-count"] { order: 2; }
-[data-form="phone"] .over-grid .called { padding: 5px 8px; }
-[data-form="phone"] .over-grid .called-face { width: 44px; }
-[data-form="phone"] .over-grid .called-name { font-size: 18px; }
 [data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
 [data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
 /* Room 9 out of the dark: the bulb catches, goes, and holds. A press goes on through it. */
@@ -491,11 +480,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 .paper-drops { animation: paper-drops calc(320ms * var(--pace)) cubic-bezier(0.5, 0, 0.8, 0.6) backwards; }
 @keyframes paper-drops { from { translate: 0 -110vh; rotate: -16deg; } }
 /* Room 9's two ways on: the next run, large and lit, and the statement of the last. Room 9 shows no act's colour. */
-.room9-next { flex: none; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 16px; margin-top: 10px; }
 .room9-proved { display: block; margin-top: 4px; }
-.room9-again { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-[data-form="phone"] .room9-next { margin: 0; gap: 8px; }
-[data-form="phone"] .room9-again > .small { font-size: 12.5px; line-height: 1.1; }
 /* The draft a run opens with (Draft.tsx): a page of cards or relics all in sight, a tick on each picked up. */
 .draft { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
 .draft-head { flex: none; height: 76px; display: flex; gap: 16px; align-items: center; justify-content: center; }
@@ -635,7 +620,7 @@ export function installRunCss(doc: Document | undefined = globalThis.document): 
   installed = true;
   const el = doc.createElement("style");
   el.id = "yard-run";
-  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS;
+  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + LOSS_CSS;
   doc.head.appendChild(el);
 }
 

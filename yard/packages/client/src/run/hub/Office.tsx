@@ -39,6 +39,7 @@ import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
 import { SET_WORDS, dayWords, leadWords, wordsOf } from "../set-words.ts";
 import { MAP_GOES } from "./Carry.tsx";
+import { DAWN, Dawn, FirstLight, useDawn } from "./Dawn.tsx";
 import { LampBreath, ShakingPhone, Shifting, WindowView } from "./Alive.tsx";
 import { useDayOff } from "./dayoff.tsx";
 import { AtTheDoor, DoorTag, doorKey } from "./AtTheDoor.tsx";
@@ -290,17 +291,17 @@ function OnTheWall(props: { readonly pic: Rect; readonly run: RunView; readonly 
 const lastSeen = new WeakMap<object, { readonly session: number; readonly act: number; readonly day: number }>();
 
 /**
- * A morning the office has not been seen on: the day whose leaf still hangs, and how long the map takes to go up on the
- * wall first; null on any other visit, on a run opened again, and while pictures lie over the office.
+ * A morning the office has not been seen on: the day whose leaf still hangs, and how long (`after`) the map takes to go up
+ * on the wall first, or the light to come; null on any other visit, on a run opened again, and while pictures lie over the office.
  */
-function useMorning(session: number, act: number, day: number, under: boolean, behind: boolean): { readonly was: number; readonly from: number } | null {
+function useMorning(session: number, act: number, day: number, after: number, behind: boolean): { readonly was: number; readonly from: number } | null {
   const store = useStore();
   const look = () => {
     if (behind) return { act, day, behind, morning: null };
     const last = lastSeen.get(store);
     const was = last?.session === session ? last : null;
-    const fresh = was === null ? under : was.act !== act || was.day !== day;
-    return { act, day, behind, morning: fresh ? { was: was?.day ?? (day > 1 ? day - 1 : DAYS_PER_ACT), from: under ? MAP_GOES : 0 } : null };
+    const fresh = was === null ? after > 0 : was.act !== act || was.day !== day;
+    return { act, day, behind, morning: fresh ? { was: was?.day ?? (day > 1 ? day - 1 : DAYS_PER_ACT), from: after } : null };
   };
   const [now, setNow] = useState(look);
   const seen = now.act === act && now.day === day && now.behind === behind ? now : look();
@@ -510,13 +511,15 @@ function arrivalRect(layout: OfficeLayout, pic: Rect, show: ArrivalShow): Rect |
   return show.prop === undefined ? null : propRect(layout, pic, show.prop);
 }
 
-/** `under`: the map is on its way up to the wall as the office comes. */
-export function Office(props: { readonly frame: Frame; readonly file: boolean; readonly under?: boolean }) {
+/** `under`: the map is on its way up to the wall as the office comes. `dawn`: he comes to it out of a night. */
+export function Office(props: { readonly frame: Frame; readonly file: boolean; readonly under?: boolean; readonly dawn?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const pace = usePace();
   const run = snap.shown?.run;
-  const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, props.under === true, behindPictures(snap));
+  const [fromNight] = useState(props.dawn === true);
+  const dawn = useDawn(fromNight);
+  const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, fromNight ? DAWN.leaf : props.under === true ? MAP_GOES : 0, behindPictures(snap));
   const [calendar, setCalendar] = useState(false);
   // How often the telephone has rung.
   const [rings, setRings] = useState(0);
@@ -555,7 +558,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         grade={OFFICE_GRADE[act]}
         // Under the case file or the calendar opened large (Her Mark 4b) the room is behind a screen: no press, no Tab.
         inert={props.file || calendar || atDoor}
-        behind={<WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />}
+        behind={
+          <>
+            <WindowView view={today.window} act={act} rect={inPic(pic, layout.window)} />
+            {dawn && <FirstLight window={inPic(pic, layout.window)} />}
+          </>
+        }
       >
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <ShakingPhone ring={telephone ? rings : 0} act={act} />
@@ -629,6 +637,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
             return [{ r, lead: a.lead, title: lead.title }];
           }),
         )}
+        {dawn && <Dawn pic={pic} window={inPic(pic, layout.window)} />}
       </Picture>
       {today.says !== null && !props.file && <AtTheGlass says={today.says} pic={pic} act={act} />}
       {calendar && !props.file && (

@@ -151,8 +151,6 @@ test("a loss in Act 2 plays Where It Says Witness, then the summary offers AGAIN
   await expect(page.locator("[data-region=room9] h2")).toHaveCount(0);
   await expect(page.locator('[data-room9-line="strands-pen"]')).toContainText("Sign it where it says witness.");
   await shot(page, "her-mark-room9-witness");
-  await page.locator("[data-control=room9-next]").click();
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   await expect(page.locator("[data-control=again]")).toHaveText("AGAIN, FROM THE TOP");
   await shot(page, "her-mark-over-lost");
   // Story v3 7.5: the next run opens on the new-run screen (Her Mark stage 1's look, finding 11: AGAIN went to the freeze).

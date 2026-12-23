@@ -15,7 +15,6 @@ import type { CSSProperties } from "react";
 import type { Action, CardFaceView, CardSymbol, Content, Observation, PartView, ThingView } from "@yard/core";
 import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
-import { noirStory } from "@yard/content-noir";
 import { sound } from "../audio/door.ts";
 import { paced } from "../shared/app/pace.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -25,7 +24,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ClosedStamp } from "../shared/ui/ClosedStamp.tsx";
 import { closedAt } from "../shared/layout/closed.ts";
-import { catalogRow } from "../shared/assets/resolve.ts";
+import { receiptHead } from "../shared/assets/next.ts";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
@@ -53,8 +52,7 @@ import { KEEPSAKES_APART, TurnUp } from "./TurnUp.tsx";
 function useReceiptHead(caseName: string): string | null {
   const store = useStore();
   const id = caseNamed(store.game.content, caseName);
-  const head = noirStory.cases.find((c) => c.case === id)?.head ?? null;
-  return head !== null && catalogRow(head) !== null ? head : null;
+  return id === null ? null : receiptHead(id);
 }
 
 /** The exhibits among the flags a fight wrote: each flag the content gives a name (the words table's), with its meaning. */

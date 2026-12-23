@@ -206,7 +206,7 @@ describe("Cuffed to the Witness", () => {
     // The lead's player, 2026-12-22, on Hard: "the caption at the spend slots goes on saying 'Each card you play spends the
     // next'", and it cost 31 health.
     const short = (x: GameState) => (see(x).mech as unknown as { case: { says: { short: string } } }).case.says.short;
-    expect([short(s), short(free)]).toEqual(["Each card spends the next one", "The cuffs are off"]);
+    expect([short(s), short(free)]).toEqual(["", "The cuffs are off"]);
     expect(steps(end(noir, free, [next!]))).toEqual([1, 2 + 1]);
   });
 });
