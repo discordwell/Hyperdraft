@@ -269,7 +269,7 @@ describe("P-neutral: the neutral cards", () => {
       `After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Guard ${M() + 1}. Width 1.`,
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
       `Hit every foe for ${M()}, twice. Width 1.`,
-      `Guard ${M()}. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe. Width 1.`,
+      `Guard ${M()}. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls or comes from behind you. The Guard you have left then hits the front foe. Width 1.`,
       "Once it fires, it is gone for the rest of the fight. Guard 5. The first raise at the forge after this fight costs no ore. Width 1.",
     ]);
   });
