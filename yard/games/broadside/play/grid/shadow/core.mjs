@@ -337,7 +337,7 @@ function torpedoes(s) {
     const v = grid(s)[y * W + x]; if (!v) { p.x = x; p.y = y; say({ t: 'go', id: `s${p.id}`, at: [x, y] }); continue }
     if (v === 2) { sunk(s, p, 'spent'); break } // it breaks up on a ridge
     say({ t: 'held', id: `s${p.id}`, by: v === 1 ? 'me' : v < 40 ? fid(s.foes[v - 10]) : `s${(v < 70 ? s.boats[v - 40] : s.torps[v - 70]).id}` })
-    if (v === 1) hitHer(s, x, y, p.face, 3, p.mine ? 'torpedo' : `s${p.id}`)
+    if (v === 1) hitHer(s, x, y, p.face, p.n ?? 3, p.mine ? 'torpedo' : `s${p.id}`)
     else if (v < 40) reach(s, s.foes[v - 10], 4, 'torpedo', [x, y])
     else sunk(s, v < 70 ? s.boats[v - 40] : s.torps[v - 70])
     sunk(s, p, 'spent')
@@ -399,7 +399,7 @@ function aside(s, f, on) {
 function under(s, nums, swings = false) {
   const on = (x, y) => nums.includes(y * W + x), sings = swings && s.bays.find((c) => c && CARDS[c.card].swings)
   if (sings) { const all = s.foes.filter((q) => FOES[q.kind].go && !cellsOf(q).some(([x, y]) => on(x, y))); if (all.length) drilled(sings.card); for (const q of all) { q.held = Math.max(q.held, CARDS.deep.holds); say({ t: 'state', id: fid(q), is: 'held' }) } }
-  for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.kind === 'mine') { sunk(s, p, 'left'); continue } say({ t: 'hit', by: `s${p.id}`, to: 'me', dmg: 3, stopped: 0, cell: [p.x, p.y] }); sunk(s, p, 'spent'); s.lights -= 3; if (s.lights <= 0) s.over = 'lost' }
+  for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.kind === 'mine' && p.mine) { sunk(s, p, 'left'); continue } const n = p.n ?? 3; say({ t: 'hit', by: `s${p.id}`, to: 'me', dmg: n, stopped: 0, cell: [p.x, p.y] }); sunk(s, p, 'spent'); s.lights -= n; if (s.lights <= 0) s.over = 'lost' }
   const low = s.bays.some((c) => c && plain(c.card) === 'deep') && CARDS.deep
   for (const f of s.foes.slice()) if (cellsOf(f).some(([x, y]) => on(x, y))) {
     if (FOES[f.kind].tough) { aside(s, f, on); continue }

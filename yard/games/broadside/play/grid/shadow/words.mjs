@@ -28,10 +28,11 @@ export const WORDS = {
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
   kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
+    ...Object.fromEntries(['flight', 'torpedoBoat', 'gunboat', 'monitor', 'minelayer', 'screen', 'carrier'].map((id) => [id, foe(id)])),
     toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, chaser: foe('chaser'), freighter: foe('freighter'), laden: foe('laden'), icebreaker: foe('icebreaker'), ferry: foe('chainFerry', { piece: 'corvette' }), depot: foe('depotShip'),
     torpedo: { name: given.cards.torpedo.name, who: given.things.theirTorpedo.who, text: given.things.theirTorpedo.text, piece: 'torpedo' },
     ice: given.things.looseIce,
-    mine: { name: given.cards.mine.name, text: given.cards.mine.text, piece: 'mines' },
+    mine: { name: given.cards.mine.name, text: given.things.theirMine.text, piece: 'mines' },
     tug: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' }, bombers: { name: given.cards.bombers.name, text: given.cards.bombers.text, piece: 'bomber' },
   },
 }
