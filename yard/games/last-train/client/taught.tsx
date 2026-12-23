@@ -11,9 +11,12 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 
-/** `lever` is told no more: a device that has it fought before the lesson was there. */
-export type Taught = "lever" | "sight" | "hurry" | "mark";
-const TAUGHT: readonly Taught[] = ["lever", "sight", "hurry", "mark"];
+/** `lever` is told no more: a device that has it fought before the lesson was there. `plays`: a fight has been fought here, and how a card is played and laid is known. */
+export type Taught = "lever" | "sight" | "hurry" | "mark" | "plays";
+const TAUGHT: readonly Taught[] = ["lever", "sight", "hurry", "mark", "plays"];
+
+/** The turn of a fight by which its player has played cards enough to be told no more how. */
+export const PLAYS_BY = 3;
 
 const keyOf = (ns: string): string => `${ns}.taught`;
 

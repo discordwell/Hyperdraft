@@ -3,7 +3,7 @@
 // let through. The browser's order is gfx/input/replay-tap.touch.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { mouseGoesOn, pressInStill } from "../src/app/App.tsx";
+import { mouseGoesOn, pressInStill, pressedTwice } from "../src/app/App.tsx";
 import { testStore } from "./helpers.ts";
 
 describe("a tap that ends a replay the player did not start", () => {
@@ -29,6 +29,20 @@ describe("a mouse's press during a replay the player did not start", () => {
     expect(mouseGoesOn("key:leave", "buy:3", true), "LEAVE straight after a buy").toBe(true);
     expect(mouseGoesOn("key:end", "go:4", false), "what the new page put under a mouse that has not moved").toBe(false);
     expect(mouseGoesOn("key:end", "end", true), "END TURN ends no turn that has not begun").toBe(false);
+  });
+});
+
+describe("two quick presses of what ends the turn", () => {
+  const took = { x: 1500, y: 870, at: 1000 };
+
+  it("hurry nothing on by the second", () => {
+    for (const ms of [70, 250, 450]) expect(pressedTwice(took, { x: 1503, y: 868, at: 1000 + ms }), `${ms} ms`).toBe(true);
+  });
+
+  it("hurry it on once the turn is seen to play, and by a press anywhere else at once", () => {
+    expect(pressedTwice(took, { ...took, at: 1600 })).toBe(false);
+    expect(pressedTwice(took, { x: 900, y: 400, at: 1100 })).toBe(false);
+    expect(pressedTwice(null, took)).toBe(false);
   });
 });
 
