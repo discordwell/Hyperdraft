@@ -767,7 +767,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
     if (named) props.onPoint?.(on);
   };
   const aboard = f.riders.filter((g) => !g.pale).map((g) => (g.view.young === null ? g.name : `a young ${g.name} that needs ${g.view.young} more food`));
-  const line = [bodyLine(f.view), saysNow(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
+  const line = [bodyLine(f.view), f.view.holes === 0 ? "" : `${f.view.holes} toughness is bitten out of it, for this fight.`, saysNow(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
   const words = useTip({ title: f.name, line }, { page: followerPage(f.view.kind) });
   // A guest picked up is seen on its back before it is let go there, where its words would stand.
   const boards = named && props.names!.full !== null;
@@ -973,7 +973,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
           </Tag>
         </span>
       )}
-      {props.math && !lane.hidden && !b.playing && lane.comes && (
+      {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
         <span style={{ ...stop, pointerEvents: "none", transform: placed(end, k) }}>
           <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>
         </span>
