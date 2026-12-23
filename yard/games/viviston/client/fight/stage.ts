@@ -1451,12 +1451,16 @@ export class Stage {
     if (this.legible < 1) for (const c of [g, t]) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
     this.entry?.shadow(t, this.w, this.h, this.now);
     this.ships(v, standing, lands, about);
-    if (this.missing) { this.arms.draw([], this.now, this.o.calm); this.o.note(null); this.o.tell(null); g.restore(); t.restore(); return; }
+    const weapons = (): void => {
+      this.strikes.draw(g, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
+      this.hauls.draw(g, t, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
+    };
+    // What the ships carry is theirs, and is there with them.
+    if (this.missing) { weapons(); this.arms.draw([], this.now, this.o.calm); this.o.note(null); this.o.tell(null); g.restore(); t.restore(); return; }
     this.drifting.length = 0;
     for (const q of v.things) this.thing(g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end?.events ?? null, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
-    this.strikes.draw(g, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
-    this.hauls.draw(g, t, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
+    weapons();
     this.quills.draw(g, this.now, z, (id) => { const f = foeOf(v, id), p = this.p(id); if (f === undefined) return null; const b = this.bow(f); return { x: p.x + b.x * 0.35, y: p.y + b.y * 0.35 }; }, (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
     this.hauls.loose(new Set(v.arms.flatMap((a) => (a.stuck == null ? [] : [a.id])))); for (const a of v.arms) { const f = foeOf(v, a.stuck); if (f !== undefined) this.hauls.tie(g, t, a.id, this.wrist(a.id), this.p(f.id), this.now, z, metalOf(f.kind)); }
     this.prey(t, v);
