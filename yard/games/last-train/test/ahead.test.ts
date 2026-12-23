@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
 import { CARD_KEYS, CINDER, FIGHT_KEYS, FITTING_KEYS, STARTER, card, fight, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { startState } from "../content/starts.ts";
@@ -15,7 +15,7 @@ import { aimAhead, playAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
-import { block, hit, move } from "../content/foes/rows.ts";
+import { block, drag, hit, move } from "../content/foes/rows.ts";
 import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow, keeps, playsAsSaid } from "./helpers/ahead.ts";
 import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
 import { gameOfFoes } from "./helpers/own-foes.ts";
@@ -138,7 +138,7 @@ describe("what the page says an end of the turn will do", () => {
     expect(plays).toBeGreaterThan(500);
     expect(felled).toBeGreaterThan(50);
     expect(sure / turns).toBeGreaterThan(0.9);
-  }, 120_000);
+  });
 });
 
 // ---- each promise by itself, stated and played ---------------------------------------------------------------------
@@ -241,6 +241,40 @@ describe("what the page promises, played", () => {
     expect(moved.foes[String(first)]!.n).toBe(healthOf(s, first));
     expect(healthOf(s, second) - moved.foes[String(second)]!.n).toBe(healthOf(s, first) - as.foes[String(first)]!.n);
     keeps(game, moved, takes(s, `mech:train:aim:${second}`), "");
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): the first Brand Hand's hit blew up the Powder Car he stood on, and the
+  // second, felled by it before his own move, was said to act first.
+  it("a foe felled in the foes' turn before its own move is said to fall before it can act", () => {
+    let s = fightStart(game, { caseId: fight("a1_irons"), difficulty: "hard", deck: Array.from({ length: 10 }, () => ({ card: card("powder_car"), tier: 0 })), hp: 80, maxHp: 80, flatcars: 3, seed: 5 });
+    const [first, second] = handOf(s);
+    const lay = `${first}@1,${second}@2`;
+    s = cloneState(keeps(game, turnAhead(game, s, lay)!, s, lay));
+    const [front, rear] = uids(s) as [number, number];
+    encOf(s)!.enemies[1]!.hp = 10;
+    const said = turnAhead(game, s, "")!;
+    expect([said.foes[String(front)]!.falls, said.foes[String(rear)]!.falls]).toEqual([null, "before"]);
+    keeps(game, said, s, "");
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): the Union was about to fall in the pass its own Drag thinned, and its
+  // sign said that the Drag had no carriage to hold, with three of them coupled.
+  it("the carriage a foe's Drag holds, in the pass that fells that foe too", () => {
+    const own = gameOfFoes({ picket: { name: "Picket", role: "regular", hp: 4, data: { at: "ahead" }, cycle: [move("Line", null, [drag(1)])] } });
+    const { said } = endsAsSaid(own, fightWith(own, { foes: "second", hand: [], cars: ["headbutt", "headbutt", "headbutt"] }).s);
+    expect([said.won, said.cars.map((c) => c.flatcar), said.sitsOut]).toEqual([true, [1, 2], [3]]);
+  });
+
+  // Regression (a player's run, 2026-12-23): the Town's move said "a model with 11 health", what the next pass would leave of the 35 it came with.
+  it("a Model the Town builds: the health it comes with, and what the next pass leaves of it", () => {
+    const s = fightStart(game, { caseId: fight("a2_town"), deck: Array(8).fill({ card: card("headbutt"), tier: 0 }), hp: 80, maxHp: 80, flatcars: 3, seed: 5 });
+    const butt = handOf(s)[0]!;
+    const [model] = turnAhead(game, s, `${butt}@1:hb`)!.arrives;
+    const after = uids(takes(s, `endTurn:${butt}@1:hb`));
+    const came = (takes(s, `endTurn:${butt}@1:hb`).screen as { enc: { enemies: readonly { uid: number; hp: number; maxHp: number }[] } }).enc.enemies.find((e) => e.uid === model!.foe)!;
+    expect(after).toContain(model!.foe);
+    expect([came.maxHp, came.hp]).toEqual([model!.came, model!.hp]);
+    expect(model!.hp).toBeLessThan(model!.came);
   });
 
   it("a Model in the way: the train's hits land on it and the sight can't reach past it, but a card can", () => {
@@ -373,6 +407,22 @@ describe("what the page promises, played", () => {
     expect(said.fire!.foes![String(uids(state)[0])]!.n).toBe(healthOf(done(own, state, "").state, uids(state)[0]!));
   });
 
+  // Regression (random trains, 2026-12-23): what couples the hand as the next turn ends couples cards nobody knows yet, and one
+  // that puts every fire out left the carriages the page had called sure to burn up.
+  it("a card nobody knows, coupled as the next turn ends, leaves no fire of that end sure", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "putOut" }] } }, { cab_lantern: [{ do: "on", hears: "turnEnd", then: [{ do: "couple", from: "hand", n: "all" }] }] });
+    const { s, cars } = fightWith(own, { hand: [], cars: ["brace"], draw: ["bellows"], fittings: ["cab_lantern"] });
+    const lit = edit(s, (_es, t) => void (t.alight = { [String(cars[0])]: 2 }), own);
+    const foe = String(uids(lit)[0]);
+    const said = turnAhead(own, lit, "")!;
+    expect(said.fire!.gone.map((g) => [g.at, g.card, g.sure])).toEqual([["next", cars[0], false]]);
+    expect(said.fire!.foes![foe]).toMatchObject({ sure: false, falls: false });
+    const next = keeps(own, said, lit, "");
+    const after = done(own, next, "").state;
+    expect(carsOf(after)).toContain(cars[0]);
+    expect(healthOf(after, Number(foe))).toBeLessThanOrEqual(said.fire!.foes![foe]!.n);
+  });
+
   // Regression (random trains, 2026-12-22): a copy of the fight read ahead kept Daisy standing at a million health and more,
   // and a carriage that hits for a share of her health felled every foe on it: in the fires' reading, and over the foes' heads.
   it("a carriage that hits for half her health hits for half of what she has, on every copy read ahead", () => {
@@ -418,5 +468,22 @@ describe("what the page promises, played", () => {
       playsAsSaid(own, s, key);
     }
     expect([...said]).toEqual(["false false"]);
+  });
+
+  // Regression (random trains, 2026-12-23): Cinders were looked for where they lay before the pass, and one thrown to a full
+  // hand goes to the discard pile, which a long draw then shuffled in: the Heat it made was not in the number said as sure.
+  it("a pass that may draw a Cinder thrown past a full hand is not said as sure", () => {
+    const own = gameWith({ bellows: { coupled: [{ do: "drawTo", n: 9 }, { do: "throw", n: 2, to: "hand" }] }, headbutt: { coupled: [{ do: "on", hears: "cinderDrawn", then: [{ do: "heat", n: 3 }] }] } });
+    const heat = new Set<number | null>();
+    for (let n = 1; n <= 20; n++) {
+      const { s: dealt } = fightWith(own, { hand: Array.from({ length: 9 }, () => "brace" as const), cars: ["bellows", "headbutt"], seed: n });
+      const s = edit(dealt, (es) => void es.enc.piles.exhausted.push(...es.enc.piles.window.splice(5)), own);
+      const said = turnAhead(own, s, ":hb")!;
+      expect(said.heat.sure).toBe(false);
+      const d = done(own, s, ":hb");
+      hold(`seed ${n}`, said, d);
+      heat.add(d.heat);
+    }
+    expect(heat.size).toBeGreaterThan(1);
   });
 });

@@ -452,10 +452,10 @@ export class Store<G extends GameShape> {
     return d === undefined || this.device.raw === null ? local : d.read(this.device.raw, local);
   }
 
-  /** Writes what this device keeps once it changes in a run or in the lesson (never from a frame or a test's fixture). */
-  private writeDevice(): void {
+  /** Writes what this device keeps once it changes in a run or in the lesson, or `asked` for on the title (never from a frame or a test's fixture). */
+  private writeDevice(asked = false): void {
     const d = this.game.slice.device;
-    if (d === undefined || this.deps.storage === null || (this.session?.mode !== "run" && this.board === null)) return;
+    if (d === undefined || this.deps.storage === null || (!asked && this.session?.mode !== "run" && this.board === null)) return;
     const raw = d.write(this.local);
     const text = JSON.stringify(raw);
     if (text === this.device.text) return;
@@ -597,6 +597,8 @@ export class Store<G extends GameShape> {
       case "local":
         this.local = this.game.slice.update(this.local, input.msg, this.obs());
         this.saveKept();
+        // On the title no run keeps it: what the player asks for there is the device's, for the next run to read.
+        if (this.session === null) this.writeDevice(true);
         this.emit();
         return null;
       case "drawer":

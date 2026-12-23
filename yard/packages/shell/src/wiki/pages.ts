@@ -20,9 +20,18 @@ export type Pages = { readonly ids: ReadonlySet<string>; readonly cards: Readonl
 
 const NONE: Pages = { ids: new Set(), cards: new Map() };
 
+/**
+ * A line of a foe's page as a player on Hard needs it: Hard's own numbers and no others, where the file gives both
+ * ("Health 179, 210 on Hard.", "Swing: 16 damage. On Hard: 18 damage."; packages/wiki/src/ask.ts `foeText`).
+ * Regression (a player's run on Hard, 2026-12-23): the page led with Regular's, and its sign said 16 beside a foe about to
+ * hit for 18.
+ */
+export const onHard = (line: string): string => line.replace(/^(Health) .+?, (.+?) on Hard\b/, "$1 $2").replace(/^([^:]+: ).*? On Hard: /, "$1");
+
 /** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term, and the game's own. */
 export function termPages(terms: GameTerms): AskPage[] {
-  const own = (terms.pages ?? []).map((p): AskPage => ({ id: `u:${p.id}`, kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
+  // One that tells of a later act waits for the file, which knows how far a run has come.
+  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: `u:${p.id}`, kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
   return [...terms.terms.map((t) => ({
     id: `t:${t.id}`,
     kind: "term" as const,

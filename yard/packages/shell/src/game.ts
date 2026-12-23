@@ -345,8 +345,8 @@ export type Slice<G extends GameShape> = {
   readonly kept?: { write(local: LocalOf<G>): unknown; read(raw: unknown): LocalOf<G> | null };
   /**
    * The part of the local state this device keeps across runs (a hint once done), under `yard.<ns>.device`: read into the
-   * local state as each run and the title begin, and written as it changes during a run; nothing but the browser clears
-   * it (ask G2-device-flags: a slice's `kept` rides the save, which a new run replaces, so hints done came back).
+   * local state as each run and the title begin, and written as it changes during a run or by a message sent on the title;
+   * nothing but the browser clears it (ask G2-device-flags: a slice's `kept` rides the save, which a new run replaces, so hints done came back).
    */
   readonly device?: { write(local: LocalOf<G>): unknown; read(raw: unknown, local: LocalOf<G>): LocalOf<G>; readonly titles?: readonly DeviceTitle[] };
 };
@@ -1303,6 +1303,11 @@ export type ArtTable = {
   painted?(art: string): Painted | null;
   /** Which way a figure's pictures are painted facing: the stage draws them left for right where the scene has it face the other way (`StageFigure.faces`). Absent, or null: as painted, whichever way it faces. */
   drawnFacing?(art: string): "left" | "right" | null;
+  /**
+   * Where a picture has what it is of, in shares of its width and height, [x, y]: a frame of another shape than the
+   * picture's cuts it so that this point stays in it, at the same share of the frame. Absent, or null: at its middle.
+   */
+  middle?(key: string): readonly [number, number] | null;
 };
 
 export type Painted = { readonly w: number; readonly h: number; readonly box: readonly [number, number, number, number] };
@@ -1990,6 +1995,17 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * `pageOfOpen`), so a tooltip the shell draws from the game's words (a bar item, a stop, an intent) needs no page of its own.
    */
   thingPage?(title: string): string | null;
+  /**
+   * The signs of each move of a foe by its id, as the game's fight draws them: a glyph of the game's set and the number
+   * beside it ("" for none), by the move's name. The foe's page draws them before the line that opens with that name
+   * ("Swing: 6 damage."). Absent, or none for a move, the line is words alone. `hard`: the numbers are Hard's.
+   */
+  foeSigns?(id: string, hard?: boolean): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[];
+  /**
+   * A line at the head of the panel's own page that asks something of the game, on the title too: a press sends `msg` to its
+   * slice and shuts the panel (a lesson shown again).
+   */
+  readonly front?: { readonly title: string; readonly says: string; readonly msg: MsgOf<G> };
   /**
    * The foes' pictures for their pages where the game's stage builds its figures (cinema/still.ts): the figure the player
    * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.

@@ -26,8 +26,8 @@ import { CARRIAGE, FIGHT_COSTS, FITTING, JUNK, bestWork, billWorth, fightsLeft, 
 export type At = { readonly game: Game; readonly run: RunState; readonly r: TrainRun; readonly stop: string | null; readonly choice: string };
 
 type StepRow<K extends StepKind> = {
-  /** Whether it can be done now. Absent: always. */
-  readonly can?: (at: At, s: StepOf<K>) => boolean;
+  /** Why it can't be done now, in a short sentence; null where it can. Absent: it always can. */
+  readonly short?: (at: At, s: StepOf<K>) => string | null;
   /** What it asks, short: "5 health". Absent, or null: nothing. */
   readonly asks?: (at: At, s: StepOf<K>) => string | null;
   /** What it gives or does beside that, in whole sentences. Absent: nothing more to say. */
@@ -79,12 +79,12 @@ const inside = (s: string): string => s.slice(0, 1).toLowerCase() + s.slice(1);
 const cards = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
 
 export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
-  lose: { can: (at, s) => at.run.hp > s.n, asks: (_at, s) => `${s.n} health`, does: (sim, r, s) => (loseHealth(sim, s.n), r), worth: (at, s) => -once(at.run, s.n) },
+  lose: { short: (at, s) => (at.run.hp > s.n ? null : `You have ${at.run.hp}.`), asks: (_at, s) => `${s.n} health`, does: (sim, r, s) => (loseHealth(sim, s.n), r), worth: (at, s) => -once(at.run, s.n) },
   // Less health for good is felt once now, and again at each rest.
-  shrink: { can: (at, s) => at.run.maxHp > s.n + 1, asks: (_at, s) => `${s.n} health for good`, does: (sim, r, s) => (changeMost(sim, -s.n), r), worth: (at, s) => -once(at.run, s.n * 1.3) },
+  shrink: { short: (at, s) => (at.run.maxHp > s.n + 1 ? null : `You have ${at.run.maxHp}.`), asks: (_at, s) => `${s.n} health for good`, does: (sim, r, s) => (changeMost(sim, -s.n), r), worth: (at, s) => -once(at.run, s.n * 1.3) },
   pay: {
-    can: (at, s) => at.run.gold >= s.n,
-    asks: (at, s) => (s.all === true ? (at.stop === null ? `all your money, ${s.n} at the least` : `all your money, ${at.run.gold}`) : `${s.n} ${money(at.game)}`),
+    short: (at, s) => (at.run.gold >= s.n ? null : `You have ${at.run.gold}.`),
+    asks: (at, s) => (s.all === true ? (at.stop === null || at.run.gold < s.n ? `all your money, ${s.n} at the least` : `all your money, ${at.run.gold}`) : `${s.n} ${money(at.game)}`),
     does: (sim, r, s) => earn(sim, r, -(s.all === true ? sim.state.run.gold : s.n)),
     worth: (at, s) => moneyWorth(at.run, -(s.all === true ? at.run.gold : s.n)),
   },
@@ -115,13 +115,13 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     worth: (_at, s) => RIDERS[s.who].worth,
   },
   cards: {
-    can: (at, s) => cardsOf(at, s).length > 0,
+    short: (at, s) => (cardsOf(at, s).length > 0 ? null : `There is no ${RARITY[s.of]} card left to find.`),
     gives: (_at, s) => `Choose 1 of ${s.n} ${s.of === "common" ? "commons" : `${RARITY[s.of]} cards`}${s.upgraded === true ? ", upgraded" : ""}.`,
     does: (sim, r, s, at) => (openChoice(sim, { choice: "card", options: cardsOf(at, s).map((c) => ({ card: c.card.id, tier: c.tier })) } as RewardChoice), r),
     worth: (at, s) => Math.max(0, ...cardsOf(at, s).map((c) => joins(at.game, at.run, c.card.id, c.tier))),
   },
   fitting: {
-    can: (at, s) => fittingsOf(at, s).length > 0,
+    short: (at, s) => (fittingsOf(at, s).length > 0 ? null : `There is no ${orList(s.of)} fitting left to find.`),
     gives: (at, s) => {
       if (at.stop === null) return s.n === "any" ? `Choose any ${orList(s.of)} fitting.` : s.n === 1 ? `A ${orList(s.of)} fitting.` : `Choose 1 of ${s.n} ${orList(s.of)} fittings.`;
       const one = s.n === 1 ? fittingsOf(at, s)[0] : undefined;
@@ -138,9 +138,9 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     },
     worth: (at, s) => Math.max(0, ...fittingsOf(at, s).map((id) => fits(at.game, at.run, id))),
   },
-  junk: { gives: () => "An Ear Tag goes into your deck.", does: (sim, r) => (gainCard(sim, EAR_TAG.id, 0), r), worth: () => JUNK },
+  junk: { gives: () => "An Ear Tag joins your deck for good: a card that can't be played.", does: (sim, r) => (gainCard(sim, EAR_TAG.id, 0), r), worth: () => JUNK },
   work: {
-    can: (at, s) => workable(at.game, at.run, s.work).length > 0,
+    short: (at, s) => (workable(at.game, at.run, s.work).length > 0 ? null : `You have no card to ${s.work === "upgrade" ? "upgrade" : "take out"}.`),
     gives: (_at, s) => (s.work === "upgrade" ? `Upgrade ${cards(s.n)}.` : `Take ${s.n === 1 ? "a card" : `up to ${s.n} cards`} out of your deck.`),
     does: (sim, r, s) => {
       // An upgrade is the shed's own page; its end ends the day, as this one's does.
@@ -155,7 +155,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     worth: (at, s) => OWED[s.what].worth * (s.what === "downed_tools" ? 1 / fightsLeft(at.run) : shareOf(at, termOf(at, s))),
   },
   tab: {
-    gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn pays it first. If you still owe any at the end of the act, its last Water is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
+    gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn from now on pays it first. If you still owe any at the end of the act, its last Water is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
     does: (_sim, r, s) => onRoad(r, { tab: (roadOf(r).tab ?? 0) + s.n }),
     worth: (at, s) => moneyWorth(at.run, -s.n),
   },
@@ -165,22 +165,22 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     worth: (at, s) => s.won.reduce((n, w) => n + worthOf(at, w), 0) - once(at.run, FIGHT_COSTS.plain),
   },
   ahead: {
-    can: (at) => roomAhead(at.run),
+    short: (at) => (roomAhead(at.run) ? null : "There is no plain fight left ahead."),
     gives: (at, s) => `${fightName(at.game, CAST_FIGHTS[s.who])}, a hard fight, is put on the line ahead on every track. It pays you both its fittings, not one of two.`,
     does: (sim, r, s) => putAhead(sim.state.run, r, s.who),
     worth: (at) => FITTING.uncommon * 1.5 - once(at.run, FIGHT_COSTS.hard - FIGHT_COSTS.plain),
   },
-  late: { gives: () => "You are late: the next plain fight you come to is a hard one.", does: (_sim, r) => onRoad(r, { late: true }), worth: (at) => -once(at.run, FIGHT_COSTS.hard - FIGHT_COSTS.plain) / 2 },
+  late: { gives: () => "The next plain fight you come to is a hard one.", does: (_sim, r) => onRoad(r, { late: true }), worth: (at) => -once(at.run, FIGHT_COSTS.hard - FIGHT_COSTS.plain) / 2 },
   jump: { gives: () => "Skip a row of the line.", does: (sim, r) => (jumpRow(sim.state.run), r), worth: () => 0 },
   ask: {
-    can: (at, s) => ASK_ROWS[s.of].choices(at).length > 0,
+    short: (at, s) => (ASK_ROWS[s.of].choices(at).length > 0 ? null : ASK_ROWS[s.of].none),
     asks: (at, s) => ASK_ROWS[s.of].asks?.(at) ?? null,
     gives: (at, s) => ASK_ROWS[s.of].says(at, s.n),
     does: (_sim, r, s) => onRoad(r, { ask: { of: s.of, ...(s.n === undefined ? {} : { left: s.n }) } }),
     worth: (at, s) => Math.max(...ASK_ROWS[s.of].choices(at).map((c) => c.worth)) * (s.of === "repent" ? 1.5 : 1),
   },
   bill: {
-    can: (at, s) => nextBilled(at.game, at.run, at.r, s.n).length === s.n,
+    short: (at, s) => (nextBilled(at.game, at.run, at.r, s.n).length === s.n ? null : "You have no card left for his bill."),
     asks: (at, s) => {
       if (at.stop === null) return s.n === 1 ? "a bill of sale" : `${s.n} bills of sale`;
       const on = nextBilled(at.game, at.run, at.r, s.n);
@@ -202,13 +202,21 @@ const hands = (s: Step): boolean =>
   s.do === "cards" || s.do === "fitting" || s.do === "bill" || s.do === "ahead" || (s.do === "ask" && s.of === "siding") || (s.do === "owe" && OWED[s.what].pays !== undefined) || (s.do === "fight" && s.won.some(hands));
 
 /** Whether a choice of these steps can be taken now. */
-export const canTake = (at: At, steps: readonly Step[]): boolean => steps.every((s) => rowOf(s).can?.(at, s as never) !== false && (trainTuning(at.game).gives || !hands(s)));
+export const canTake = (at: At, steps: readonly Step[]): boolean => shortWords(at, steps) === null && (trainTuning(at.game).gives || !steps.some(hands));
+/** Why it can't, by the first of them that can't be done; null for none. */
+export const shortWords = (at: At, steps: readonly Step[]): string | null => steps.reduce<string | null>((why, s) => why ?? rowOf(s).short?.(at, s as never) ?? null, null);
 /** What it asks, short; "" for nothing. */
 export const asksWords = (at: At, steps: readonly Step[]): string => steps.flatMap((s) => asksOf(at, s) ?? []).join(" and ");
-/** What it gives and what follows, in whole sentences. What comes to her is said before what a bill will take. */
+/** Whether a step only costs her. */
+const costs = (s: Step): boolean => s.do === "junk" || s.do === "tab" || s.do === "late" || (s.do === "owe" && OWED[s.what].worth < 0);
+/**
+ * What it gives and what follows, in whole sentences: what comes to her, then what it costs, then what a bill will take.
+ * Regression (a player's run, 2026-12-23): "You are late: ... Asbestos Gloves: ..." and the tab's three sentences before
+ * its fitting were read twice, the price taken for the prize.
+ */
 export function givesWords(at: At, steps: readonly Step[]): string {
-  const bills = steps.filter((s) => s.do === "bill");
-  return [...steps.filter((s) => s.do !== "bill"), ...bills].map((s) => givesOf(at, s)).filter((x) => x !== "").join(" ");
+  const last = (s: Step): number => (s.do === "bill" ? 2 : costs(s) ? 1 : 0);
+  return [...steps].sort((a, b) => last(a) - last(b)).map((s) => givesOf(at, s)).filter((x) => x !== "").join(" ");
 }
 /** The bill of sale it brings, on the cards it would go on now; null for none. The siding's goes on one she keeps. */
 export function billOf(at: At, steps: readonly Step[]): Bill | null {

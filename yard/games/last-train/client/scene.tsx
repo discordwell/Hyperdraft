@@ -4,7 +4,7 @@
 // (LN330): `engine`, `car:<n>` (its art the coupled card's car, `car_<kind>`, or a bare flatcar, `car_empty`),
 // `caboose`, `hero`, `e<uid>`. A figure's `faces` sets the way it steps, lunges and walks in.
 // Every figure faces left, so each walks in from the right, but a foe ahead, at the ground's left, which faces Daisy
-// from the side of her it stands on, and is drawn so (art.tsx `PAINTED`). The stage moves by beats alone (beats.tsx); this says only where each
+// from the side of her it stands on, and is drawn so (art.tsx `drawnFacing`). The stage moves by beats alone (beats.tsx); this says only where each
 // stands at rest.
 //
 // The stage stands on the title, the map and the fight, one stage across the three (StageTable.pages), so the train
@@ -16,7 +16,7 @@ import type { DesignBox, FigureId, PageKind, StageFigure, StageScene, Weight } f
 import { aspectOf } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
-import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow } from "./road.tsx";
+import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow, trainWon } from "./road.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
 import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
@@ -25,7 +25,8 @@ import { stripOf } from "./chart.tsx";
 import { aboardOf } from "./rail/parts.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
 import { titleLayout } from "./title.tsx";
-import { rewardStrip } from "./pages.tsx";
+import { landLay, landModel } from "./land.tsx";
+import { offerUnder } from "./pages.tsx";
 import { phoneTrainLayout } from "./phone/fight.tsx";
 
 /** Each act's place: the backdrop the stage draws behind the line (art keys of the finals `bg.<place>.<view>`). */
@@ -150,7 +151,7 @@ function onBoard(run: Pick<DrawnTrain, "bills" | "seated">, l: { readonly engine
 }
 
 /**
- * The run's own train in the strip over the map or the reward (strip.tsx), on the act's land, each carriage's car coupled
+ * The run's own train in the strip over the map (strip.tsx), on the act's land, each carriage's car coupled
  * (the owner's pitch: "don't stop for anything"). `high` 0: the page has no room for it, and the stage stands as it is
  * under the page until one has.
  */
@@ -171,6 +172,29 @@ export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
   return high === 0 ? { ...whole, hidden: true } : whole;
 }
 
+/**
+ * The land what a fight paid is taken on (land.tsx): the fight's own, with its train and what rode on it where its last blow left
+ * them, and nobody else. Where no fight was seen to end here the run's own train stands on it as a fight would have it.
+ */
+export function landScene(m: Model, box: DesignBox, under: number): StageScene | null {
+  const o = pageObs(m);
+  if (o === null) return null;
+  const { l, input, up, rail } = landLay(m, box, under);
+  const fought = landModel(m);
+  const stood = fought === null ? null : sceneOf(fought, box, aspectOf);
+  const { aboard, bills } = onBoard(trainWon(o, m.won), l);
+  const running: Running = { page: "run", act: actOf(o), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
+  const { marked: _aimed, ...land }: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
+  const raised = (land.raised ?? 0) + (box.form === "phone" ? 0 : up);
+  return {
+    ...land,
+    bandTop: null,
+    ...(raised > 0 ? { raised } : {}),
+    figures: land.figures.map(({ value: _dim, ...f }) => ({ ...f, feet: { x: f.feet.x, y: f.feet.y - up } })),
+    scenery: { ...land.scenery, rail },
+  };
+}
+
 /** A start's own pages (start.tsx): its train on its act's line, all of it in the window. */
 function startScene(o: LtObs, m: Model, box: DesignBox): StageScene {
   const { w, h } = box.size;
@@ -188,5 +212,13 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   if (page === "fight") return sceneOf(m, box, aspectOf);
   const o = pageObs(m);
   if (o !== null && startPage(m) !== null) return startScene(o, m, box);
-  return o === null ? null : stripScene(o, box, box.form === "phone" ? 0 : page === "run" || page === "rest" ? stripOf(m, box) : page === "reward" ? rewardStrip(m) : 0);
+  if (page === "reward") return landScene(m, box, offerUnder(m, box));
+  // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
+  if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder({ ...m, obs: m.before }, box));
+  // A run lost ends where it was lost: her train still on its line, and those who beat it gone on.
+  if (page === "ending" && m.land !== undefined) {
+    const land = landScene(m, box, 0);
+    return land === null ? null : { ...land, figures: land.figures.filter((f) => !m.land!.view.inner.encounter?.enemies.some((e) => FIG.foe(e.uid as number) === f.id)) };
+  }
+  return o === null ? null : stripScene(o, box, box.form !== "phone" && (page === "run" || page === "rest") ? stripOf(m, box) : 0);
 }

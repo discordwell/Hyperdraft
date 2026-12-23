@@ -20,13 +20,13 @@ describe("the Herd's cards", () => {
     buckshot: { says: "Play: Deal # damage five times. Couple: Deal # damage three times.", plus: "Play: Deal # damage seven times. Couple: Deal # damage four times." },
     cattle_car: { says: "Play: Put # cows aboard your front carriage. Couple: Put a cow aboard the carriage ahead.", plus: "Play: Put # cows aboard your front carriage. Couple: Put # cows aboard the carriage ahead.", grows: COWS },
     stock_pen: {
-      says: "Play: Gain # Block. Put a cow aboard your back carriage. Couple: Gain Block equal to three times the number of carriages with a cow aboard.",
-      plus: "Play: Gain # Block. Put # cows aboard your back carriage. Couple: Gain Block equal to four times the number of carriages with a cow aboard.",
+      says: "Play: Gain # Block. Put a cow aboard your back carriage. Couple: Gain # Block for each carriage with a cow aboard.",
+      plus: "Play: Gain # Block. Put # cows aboard your back carriage. Couple: Gain # Block for each carriage with a cow aboard.",
       grows: COWS,
     },
     hay_wagon: {
-      says: "Play: Put a cow aboard each of your front two carriages. Draw a card. Couple: Whenever a cow climbs aboard another carriage, gain # Block.",
-      plus: "Play: Put a cow aboard each of your front three carriages. Draw a card. Couple: Whenever a cow climbs aboard another carriage, gain # Block.",
+      says: "Play: Put a cow aboard each of your two front carriages. Draw a card. Couple: Whenever a cow climbs aboard another carriage, gain # Block.",
+      plus: "Play: Put a cow aboard each of your three front carriages. Draw a card. Couple: Whenever a cow climbs aboard another carriage, gain # Block.",
       grows: COWS,
     },
     round_up: {
@@ -40,10 +40,10 @@ describe("the Herd's cards", () => {
       plus: "Play: Every carriage with a cow aboard activates twice. Couple: Whenever a carriage repeats, # cows climb aboard it.",
       grows: COWS,
     },
-    sacred_cow: { says: "Play: Gain # Block. Until your next turn, no carriage can be boarded or destroyed. Couple: Gain # Block. The carriage ahead can't be boarded or destroyed." },
+    sacred_cow: { says: "Play: Gain # Block. No carriage can be destroyed or climbed aboard until your next turn. Couple: Gain # Block. The carriage ahead can't be destroyed or climbed aboard." },
     nobody_left_behind: {
-      says: "Play: Put a cow aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard.",
-      plus: "Play: Put # cows aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard.",
+      says: "Play: Put a cow aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
+      plus: "Play: Put # cows aboard every carriage. Couple: Deal # damage. Whenever another carriage is destroyed, # cows climb aboard this carriage.",
       grows: [...COWS, SCALE_COUNTS.lost],
     },
     herd_instinct: { says: "Play: Put # cows aboard your front carriage. This turn, every cow counts for every carriage. Couple: Every cow counts for every carriage.", grows: COWS },
@@ -53,7 +53,7 @@ describe("the Herd's cards", () => {
       grows: COWS,
     },
     mad_cow: {
-      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, deal # damage back, and a cow climbs aboard.",
+      says: "Play: Deal # damage for each time a foe has hit this fight, blocked or not. Couple: Whenever a foe hits, blocked or not, deal # damage back, and a cow climbs aboard this carriage.",
       grows: [SCALE_COUNTS.cows, SCALE_COUNTS.hurt],
     },
   });
