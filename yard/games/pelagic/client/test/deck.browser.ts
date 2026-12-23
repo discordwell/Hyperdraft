@@ -199,6 +199,8 @@ for (let n = 0; n < 3000 && faults < 5; n++) {
     await see(`taken-${rewards}`);
     const [asked] = obs().deck!.asks;
     if (asked !== undefined) {
+      // It takes a press once it is there to be seen (stays.tsx `stays-ready`).
+      await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-one] button")!).pointerEvents !== "none");
       await press("[data-one] button");
       await page.waitForFunction(() => document.querySelector('[data-control="put-back"]') !== null);
       const sent = Number((await page.locator('[data-control="put-back"]').first().getAttribute("data-action-key"))!.split(":").at(-1));
