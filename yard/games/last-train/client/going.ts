@@ -749,31 +749,27 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   let under: Element = bar;
   while (under.parentElement !== null && under.parentElement !== app) under = under.parentElement;
   app.insertBefore(copy, under.parentElement === app ? under : null);
-  const over = { duration: (how === "passes" ? GOES.runs : GOES.opens) * pace, delay: stays, fill: "both" } as const;
   // While it stands still it is over the chart, which opens as it goes.
   if (stays > 0) {
     copy.style.zIndex = "calc(var(--z-flight) - 1)";
     const under = (): void => void (copy.style.zIndex = "");
     copy.animate([], { duration: stays }).finished.then(under, under);
   }
-  // She pulls out: what stood on rails stays behind at the pace it had, the shed she leaves goes by the other way, the page's own words are gone at once.
-  const each = (of: string): readonly HTMLElement[] => [...copy.querySelectorAll<HTMLElement>(of)];
+  // She pulls out: what stood on rails stays behind at the pace it had, the shed she leaves goes by the other way, the page's own words are gone at once. The chart opens over it (`useOpens`), and waits for it as well.
+  const ms = (how === "passes" ? GOES.runs : GOES.opens) * pace;
+  const rolls = { duration: ms, delay: stays, easing: "cubic-bezier(.6, 0, .8, .5)", fill: "both" } as const;
+  const goes = [...copy.querySelectorAll<HTMLElement>("[data-rolls], [data-lies]")].filter((x) => x.parentElement?.closest("[data-rolls]") === null).map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], rolls));
+  for (const x of copy.querySelectorAll<HTMLElement>("[data-wall]")) goes.push(x.animate([{ translate: "0 0" }, { translate: "104vw 0" }], { ...rolls, easing: "cubic-bezier(.7, 0, .8, .5)" }));
+  for (const x of copy.querySelectorAll<HTMLElement>("[data-page-head]")) goes.push(x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, delay: stays, fill: "both" }));
   // The lever that was pulled goes over with the page it was pulled on, from where the hand let go of it.
   for (const x of pulled ? copy.querySelectorAll<SVGElement>("[data-arm]") : []) {
     const from = Number(/rotate\(([\d.]+)/.exec(x.getAttribute("transform") ?? "")?.[1] ?? 0);
     x.animate(ARM_GOES.map(([offset, by]) => ({ offset, transform: `rotate(${offset < ARM_LANDS ? Math.max(from, by) : by}deg)` })), { duration: GOES.pulls * pace, easing: "ease-out", fill: "both" });
     x.animate([], GOES.pulls * ARM_LANDS * pace).onfinish = () => sayTouch("back", { kind: "control", id: PULLED_HEARD });
   }
-  const goes = copy.animate([{ opacity: 1 }, { opacity: 1 }], over);
-  gone(copy, goes);
-  return [
-    ...each("[data-rolls], [data-lies]")
-      .filter((x) => x.parentElement?.closest("[data-rolls]") === null)
-      .map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], { ...over, easing: "cubic-bezier(.6, 0, .8, .5)" })),
-    ...each("[data-wall]").map((x) => x.animate([{ translate: "0 0" }, { translate: "104vw 0" }], { ...over, easing: "cubic-bezier(.7, 0, .8, .5)" })),
-    ...each("[data-page-head]").map((x) => x.animate([{ opacity: 1 }, { opacity: 0 }], { ...over, duration: 120 * pace })),
-    goes,
-  ];
+  const stands = copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms, delay: stays });
+  gone(copy, stands);
+  return [stands, ...goes];
 }
 /** The arm pulled over all its notches, in degrees, as the lever's own moves have it (lever.tsx `PULL`). */
 const ARM_LANDS = 0.64;

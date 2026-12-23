@@ -543,7 +543,7 @@ export type LeverProps = {
 };
 
 /** How far over the arm of the last lever drawn stands, and how many levers are on the page: the page that comes has the same one. */
-let armAt = 0, drawn = 0;
+let stood = 0, drawn = 0;
 
 export function Lever(props: LeverProps) {
   const { at: place, phone, pulled } = props;
@@ -557,24 +557,24 @@ export function Lever(props: LeverProps) {
   const still = levelOf(snap.shell.settings.motion) === "off" || store.clock.frozen();
   const root = useRef<HTMLDivElement>(null);
   const arm = useRef<SVGGElement>(null);
-  const [left] = useState(() => (pulled === null && !still && drawn > 0 ? armAt : 0));
+  const [left] = useState(() => (pulled === null && !still && drawn > 0 ? stood : 0));
   const angle = useRef(pulled === null ? left : STOP[pulled]);
   const run = useRef(0);
   /** The arm lies home, and a press may pull it. */
   const [home, setHome] = useState(pulled === null);
   const press = useRef<LastPress>({ at: null });
   /** Where the pointer last pressed the lever, until it has gone from there for something else; and whether that press is lost. */
-  const stood = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
-  usePointerMoves((p) => (strays(press.current, p), strays(stood.current, p, GONE)));
+  const pressed = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
+  usePointerMoves((p) => (strays(press.current, p), strays(pressed.current, p, GONE)));
   /**
    * Regression (played by mouse, 2026-12-23): clicks on END TURN to hurry the turn on, the mouse still, ran on into the
    * lesson's offer of that turn, and the next of them ended the turn after it: the offer was gone unread.
    */
   const presses = (e: PointerEvent): void => {
-    const lost = props.offered === true && hurries(stood.current, e.pointerType);
+    const lost = props.offered === true && hurries(pressed.current, e.pointerType);
     const at = { x: e.clientX, y: e.clientY };
     press.current.at = at;
-    stood.current = { at, lost };
+    pressed.current = { at, lost };
     if (!lost) return;
     e.stopPropagation();
     props.onLost?.();
@@ -596,7 +596,7 @@ export function Lever(props: LeverProps) {
   /** The arm stands at `a`; what it has passed on the way of a pull lies lemon behind it. */
   const stand = (a: number, to: Stop | null, t: number): void => {
     angle.current = a;
-    armAt = a;
+    stood = a;
     arm.current?.setAttribute("transform", `rotate(${a.toFixed(2)})`);
     const el = root.current;
     if (el === null) return;
@@ -642,7 +642,7 @@ export function Lever(props: LeverProps) {
   }, [pulled]);
   useLayoutEffect(() => {
     drawn++;
-    armAt = angle.current;
+    stood = angle.current;
     return () => void drawn--;
   }, []);
   useEffect(() => {
@@ -717,7 +717,7 @@ export function Lever(props: LeverProps) {
     setHeld(false);
     setStopped((was) => (was === null ? null : { ...was, held: false }));
     // The notch under the hand is not one it has come to rest on.
-    press.current.at = stood.current.at = { x: e.clientX, y: e.clientY };
+    press.current.at = pressed.current.at = { x: e.clientX, y: e.clientY };
     if (by.notch !== null) props.onRest(by.notch, false);
     const key = pulls && by.notch !== null ? notches[by.notch].key : null;
     if (key !== null) {
@@ -745,7 +745,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && stood.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && pressed.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
       <style>{CSS}</style>
       {svg(
         <>

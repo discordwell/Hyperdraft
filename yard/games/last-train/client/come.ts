@@ -45,12 +45,14 @@ export function usePointerMoves(hear: (p: Point) => void): void {
 
 /** Presses closer together than this, ms, are one row of them: whoever makes them hurries on, and chooses nothing. */
 const ROW = 500;
+/** How far apart, in the window's px, two of them are made for one place. */
+const ONE_PLACE = 24;
 let row: { readonly from: number; readonly last: number; readonly at: Point | null } = { from: Number.NEGATIVE_INFINITY, last: Number.NEGATIVE_INFINITY, at: null };
 let seen = Number.NEGATIVE_INFINITY;
 
 /** The row a press at `t` belongs to: the one before it goes on, by the same means and in the same place, or it begins one. Pure. */
 export function rowWith(was: typeof row, t: number, at: Point | null): typeof row {
-  const goesOn = t - was.last <= ROW && (at === null ? was.at === null : was.at !== null && Math.hypot(at.x - was.at.x, at.y - was.at.y) <= GONE);
+  const goesOn = t - was.last <= ROW && (at === null ? was.at === null : was.at !== null && Math.hypot(at.x - was.at.x, at.y - was.at.y) <= ONE_PLACE);
   return { from: goesOn ? was.from : t, last: t, at };
 }
 
