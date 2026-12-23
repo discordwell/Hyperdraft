@@ -75,8 +75,8 @@ export function scrapes(s, nums, by) {
   breaks(s, (n) => nums.includes(n))
 }
 
-/** So many spaces she goes this turn. still: 2 in the turn of a ram, 1 in the next, when the ship that rammed goes nowhere, unless it burns. */
-export const pace = (s) => s.dash || (s.still === 1 ? 0 : s.speed)
+/** So many spaces she goes this turn. still: 2 in the turn of a ram, 1 in the next, when the ship that rammed goes nowhere. (A Full Burn took it on at first, and a second ram came before a swing of the other could be done: 23 December, after 9 of 28 rams there was no order that saved her.) */
+export const pace = (s) => (s.still === 1 ? 0 : s.dash || s.speed)
 const SWEEP = new Map() // the cells of a swing from her middle, by face and way
 /** What the mass leaves of her way: [the swing, the spaces ahead]. She stops before it, and with no room to swing she does not. p: { x, y, face }. */
 export function barred(mass, p, by, go) {
@@ -204,7 +204,7 @@ export function marksOf(s, id) {
   if (now === 'rerun') return !s.rerun && s.torps.some((p) => p.mine && p.kind === 'torpedo') ? ['me'] : []
   if (now === 'seal') return !s.seal ? ['me'] : []
   if (now === 'hold') return !s.aim && (K.fires || !s.fire) ? ['me'] : []
-  if (now === 'ahead') return !s.dash && !s.helm ? ['me'] : []
+  if (now === 'ahead') return !s.dash && !s.helm && s.still !== 1 ? ['me'] : []
   return []
 }
 /** Card i of the hand on bay b, or at `at`, one of marksOf. */
