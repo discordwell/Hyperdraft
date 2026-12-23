@@ -230,6 +230,10 @@ export type Local = {
   readonly before?: LtObs;
   /** A fight just won: what it paid, shown on the reward's page until the next step (absent elsewhere). */
   readonly won?: Won;
+  /** The foe whose fall wins the fight in the step playing out, by its uid (absent for any other step). */
+  readonly falls?: number;
+  /** The land the last fight won was fought on (`Land`), from its last foe's fall until her pay is taken. */
+  readonly land?: Land;
   /** The cars the last step took off the train, each marked on its flatcar until the next step (absent for none). */
   readonly lost?: readonly Lost[];
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
@@ -318,6 +322,12 @@ export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readon
  */
 export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
 
+/**
+ * A won fight as it stood when its last foe fell: its train with what rode on it, and where its foes stood. What it paid is
+ * offered on the same land (scene.tsx `landScene`), so nothing of it moves or is drawn twice.
+ */
+export type Land = { readonly obs: LtObs; readonly view: LtView; readonly fallen: readonly Fallen[]; /** Who fell last, by uid. */ readonly fell: number };
+
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
@@ -339,6 +349,7 @@ export type Model = {
   readonly seamAt: number;
   readonly before?: LtObs;
   readonly won?: Won;
+  readonly land?: Land;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
   readonly picked?: number;

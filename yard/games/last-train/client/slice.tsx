@@ -9,7 +9,7 @@ import type { Action, EnemyView, GameEvent } from "../../../packages/core/src/in
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import type { BerthSet, Fallen, Local, Lost, LtEvent, Made, Shape, Won } from "./shape.tsx";
+import type { BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
 import { berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
 import { crewSays } from "./start.tsx";
@@ -165,12 +165,38 @@ export function madeBy(before: Shape["obs"], shown: Log<LtEvent>, kept: Made): M
   return { ...(before.inner.screen.view === "encounter" ? kept : {}), ...Object.fromEntries(gained.map((e) => [String(e.card), { card: String(e.def), tier: e.tier }])) };
 }
 
+/** The foe whose fall wins a fight a run's reward follows, by its uid; none for any other step, nor in a start, whose one fight pays nothing. */
+export function lastFall(after: Shape["obs"], shown: Log<LtEvent>): number | null {
+  if (after.inner.screen.view !== "reward" || after.start !== undefined) return null;
+  const all = events(shown);
+  const end = all.findIndex((e) => e.e === "encounterEnded");
+  const fell = all.slice(0, Math.max(0, end)).filter((e): e is Extract<GameEvent, { e: "defeated" }> => e.e === "defeated").at(-1);
+  return fell === undefined ? null : (fell.enemy as unknown as number);
+}
+
+/** The land a fight is won on, as its last foe falls (shape.tsx `Land`). */
+function wonOn(local: Local, e: LtEvent, view: LtView | undefined): Local {
+  const { before, falls, fallen } = local;
+  if (e.e !== "defeated" || ((e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number) !== falls || falls === undefined || before === undefined || view === undefined) return local;
+  return { ...local, land: { obs: before, view, fallen: fallen ?? [], fell: falls } };
+}
+
+/**
+ * The page's own observation (`Model.shown`) while a step plays out: the one it was taken on. But from the fall that wins a
+ * fight it is the newest, so what the fight pays comes in while he still falls; and what is taken on that page has gone with
+ * the press, whatever the step has still to play: its cards stood grey for a third of a second where health came with them.
+ */
+function shownOf({ local, shown, obs }: Parameters<Slice<Shape>["model"]>[0]): LtObs | null {
+  const view = shown?.inner.screen.view;
+  return view === "reward" || (view === "encounter" && local.land !== undefined && obs?.inner.screen.view === "reward") ? null : shown;
+}
+
 /** The line said over the fight now: a foe's as it falls, else the crew's. */
 const said = (l: Local): Pick<Local, "saying"> => { const line = l.saying ?? l.crew; return line === undefined ? {} : { saying: line }; };
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: shownOf(i), view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, ...(i.local.before === undefined ? {} : { before: i.local.before }), ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.land === undefined ? {} : { land: i.local.land }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.picked === undefined ? {} : { picked: i.local.picked }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.brief === undefined ? {} : { brief: i.local.brief }), ...(i.local.made === undefined ? {} : { made: i.local.made }), ...(i.local.removing === undefined ? {} : { removing: i.local.removing }), ...(i.local.ending === undefined ? {} : { ending: i.local.ending }), ...said(i.local), ...(i.local.details === true ? { details: true as const } : {}), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -217,9 +243,16 @@ export const slice: Slice<Shape> = {
     const brief = briefBy(step.before, step.after, step.shown);
     const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? [], brief);
     const made = madeBy(step.before, step.shown, local.made ?? {});
-    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
+    const falls = lastFall(step.after, step.shown);
+    // The land stands under every page of what the fight paid, and under the step that leaves the last of them.
+    const land = before.screen.view === "reward" ? local.land : undefined;
+    return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(falls === null ? {} : { falls }), ...(land === undefined ? {} : { land }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(Object.keys(made).length === 0 ? {} : { made }), ...(whistle ? { ending: a.payload.endsWith(":wo") ? "wide" : a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
   },
-  onCue: (d, local) => (d.cue.t === "event" && d.cue.event.e === "words" ? { ...local, saying: { by: d.cue.event.by, text: d.cue.event.text } } : local),
+  onCue: (d, local, view) => {
+    if (d.cue.t !== "event") return local;
+    const e = d.cue.event;
+    return e.e === "words" ? { ...local, saying: { by: e.by, text: e.text } } : wonOn(local, e, view);
+  },
   onSettle: (obs, local) => {
     const { ending, saying, crew: was, ...played } = local;
     // The crew's line stands until END TURN has played out, then gives way to the next one, or to none. Regression

@@ -32,6 +32,7 @@ import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
+import { GOES } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
@@ -418,6 +419,18 @@ function leavesBeats(at: At): readonly Beat[] {
   return [{ beat: "hold", ms: RUN.all, press: "ends" }, heard("lever.notch"), heard("whistle.short", { after: 60, gain: -6 }), ...STEAM_MS.map((after, i) => heard("train.chuff", { after, rate: 1 + 0.06 * i, gain: -2 * i }))];
 }
 
+/** Whether the fight this step ends pays on the page that comes: a run's, and not a start's one fight. */
+const paysHere = (at: At): boolean => at.obs?.inner.screen.view === "reward" && at.obs.start === undefined;
+/** Whether the foe that falls is the last one standing of such a fight: the page turns to what it paid on this very fall. */
+const winsIt = (uid: number, at: At): boolean => paysHere(at) && (at.view.inner.encounter?.enemies ?? []).every((e) => (e.uid as number) === uid || e.hp <= 0);
+/** What is heard then: the fight won, and its money as it gets to the bar. The page has turned long before the events that say so. */
+const paidBeats = (at: At): readonly Beat[] => [heard("case.closed", { after: 60 }), ...((at.obs?.inner.run.gold ?? 0) > (at.before?.inner.run.gold ?? 0) ? [there("scrip.in", GOES.comes, at)] : [])];
+
+/** Whether a step ends on a page between fights, where what it gave is seen to go into the bar. */
+const between = (at: At): boolean => at.obs !== null && at.obs.inner.screen.view !== "encounter" && at.before?.inner.screen.view !== "encounter";
+/** The sound of a thing that is `ms` on its way to the bar, as it gets there; at once with the motion off. */
+const there = (sound: Sound, ms: number, at: At, how: Omit<SoundAsk, "sound" | "after"> = {}): Beat => heard(sound, { ...how, after: at.level === "off" ? 0 : ms });
+
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
@@ -455,7 +468,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "arrive", who: FIG.foe(g.enemy as number), from: troubleOf(String(g.def)) === "ahead" ? "left" : "right" }];
     case "defeated":
       // Left behind: it falls away to the right, and the train never stops.
-      return [{ beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at) }];
+      return [...(winsIt(g.enemy as number, at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at) }];
     case "cardMoved": {
       const from = PILE[g.from];
       const to = PILE[g.to];
@@ -463,8 +476,21 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     }
     case "turnStarted":
       return [{ beat: "turn", who: FIG.hero }];
-    case "encounterStarted":
+    // A fight a reward follows has turned to it as its last foe fell (slice.tsx `wonOn`), and he goes on falling behind it.
     case "encounterEnded":
+      return paysHere(at) ? [] : [...(g.result === "victory" ? [heard("case.closed")] : []), { beat: "cut" }];
+    // What is won, paid or given up between fights is heard as it is seen to get there (going.ts).
+    case "gold":
+      return between(at) && g.delta !== 0 ? [g.delta > 0 ? there("scrip.in", GOES.comes, at) : heard("scrip.in", { rate: 0.82, gain: -4 })] : [];
+    case "cardGained":
+      return between(at) ? [there("card.slide", GOES.flies, at)] : [];
+    case "relic":
+      return between(at) ? [there("train.couple", GOES.flies, at, { rate: 1.25, gain: -9 })] : [];
+    case "cardUpgraded":
+      return between(at) ? [heard("lever.notch", { gain: -4 }), there("card.slide", GOES.turns + GOES.flies, at)] : [];
+    case "cardRemoved":
+      return between(at) ? [heard("card.slide", { rate: 0.8 })] : [];
+    case "encounterStarted":
     case "day":
     case "runEnded":
       return [{ beat: "cut" }];
