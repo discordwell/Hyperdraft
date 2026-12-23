@@ -1,0 +1,54 @@
+// How a blow is told, by its size (beats.tsx tells it, rail/ draws it). A blow has four sizes, and its number, its
+// star, how far it throws, how long it is held and whether the land shakes all go by the one it has. What a carriage
+// throws is its own: iron, steam, shot or embers.
+
+import { KINDS } from "../mechanics/train/cards.ts";
+import { flatActs } from "../mechanics/types.ts";
+
+/** A scratch (to 5), a hit (to 14), a heavy blow (to 29), and a crushing one (30 and more, or what fells). */
+export type Size = 0 | 1 | 2 | 3;
+/** The least of a hit, of a heavy blow and of a crushing one. */
+const LEAST = [6, 15, 30] as const;
+
+export const sizeOf = (n: number, fells = false): Size => (fells || n >= LEAST[2] ? 3 : n >= LEAST[1] ? 2 : n >= LEAST[0] ? 1 : 0);
+
+/** How much of the shell's fullest blow each size is (game.ts Beat "hit" `force`): the land shakes for the last two. */
+const FORCE: Readonly<Record<Size, number>> = { 0: 0, 1: 0, 2: 0.35, 3: 0.8 };
+/** One that is crushing because it fells, not by its number. */
+const FELLS = 0.55;
+
+/** What a hit's beat says of its size. */
+export function weightOf(n: number, fells = false): { readonly force?: number; readonly light?: true } {
+  const size = sizeOf(n);
+  if (fells) return { force: Math.max(FELLS, FORCE[size]) };
+  return size === 0 ? { light: true } : FORCE[size] === 0 ? {} : { force: FORCE[size] };
+}
+
+/** What crosses from the train to a foe. */
+export type Shot = "iron" | "steam" | "shot" | "ember";
+
+/** The cards that throw a handful. */
+const HANDFUL: ReadonlySet<string> = new Set(["buckshot", "rivet_gun"]);
+
+/** What a kind of card throws: ash and fire embers, what runs on Heat steam, a gun of many barrels a handful of shot, anything else iron. */
+export function shotOf(kind: string | null): Shot {
+  const k = (KINDS as Readonly<Record<string, (typeof KINDS)[keyof typeof KINDS] | undefined>>)[kind ?? ""];
+  if (k === undefined) return "iron";
+  if (HANDFUL.has(kind!)) return "shot";
+  if (k.paint === "ash") return "ember";
+  return flatActs([...k.played[0], ...k.coupled[0]]).some((a) => a.do === "heat" || (a.do === "spend" && a.what === undefined)) ? "steam" : "iron";
+}
+
+/** How long before its blow lands a shot leaves, in ms at Normal: it is on its way for the last of a carriage's wind-up. */
+export const SHOT_MS = 95;
+
+/** How much Block each iron plate on the engine's side stands for, and how many there are at most. */
+const PLATE = 3;
+export const PLATES = 6;
+export const platesFor = (block: number): number => Math.min(PLATES, Math.ceil(Math.max(0, block) / PLATE));
+
+/** How long a card laid takes from the hand that lets it go down onto its flatcar, in ms at Normal. */
+export const LAYS_MS = 110;
+
+/** How long after its cue a carriage that couples has come down onto its flatcar, in ms at Normal, the clank with it. */
+export const DROPS_MS = 190;

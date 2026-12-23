@@ -20,7 +20,8 @@
 // A tap on a hand card picks it: its name and words stand in the read band over the bar and the captions, and the
 // forecast stands where it always does, on the lines, the cage's plate, his plate, his counts and under END TURN, all in
 // sight; a tap on a thing's column (or its line) plays it there, a second tap on the card plays a card with no thing to
-// aim at. A hold on a card (or the band's face) opens its whole face, the made-better one beside it (`phoneCardSheet`).
+// aim at. A finger held on a card shows its whole face while it is down (`heldFace`); the band's face opens the card's
+// sheet, the made-better one beside it (`phoneCardSheet`).
 //
 // Pure: no React, no DOM. `phoneFightLayout` takes what `layoutFrom` takes and returns the desk's shape with the phone's
 // own parts beside it, so the wiring branches at the top of `layoutFrom` on the box's form.
@@ -568,6 +569,18 @@ export function readFace(sheet: Pick<Rect, "h">): { readonly w: number; readonly
   const h = Math.min(READ_FACE_MOST.h, sheet.h - 2 * SHEET_PAD);
   const w = Math.min(READ_FACE_MOST.w, Math.round(h / 1.4));
   return { w, h: Math.round(w * 1.4) };
+}
+
+/** The face of the card a finger is held on: the largest, and the room left over his plate for what the card adds there. */
+const HELD_FACE_H = 241, HELD_OVER_PLATE = 30, HELD_IN = 4;
+
+/**
+ * Where the face of a held card stands: at the top left, over him and his counts, so the finger on its tab hides none of
+ * it and what the card would do to his plate, the cage and the things stands in sight.
+ */
+export function heldFace(l: Pick<PhoneFightLayout, "heroPlate">): Rect {
+  const h = Math.min(HELD_FACE_H, l.heroPlate.y - HELD_OVER_PLATE - HELD_IN);
+  return { x: HELD_IN, y: HELD_IN, w: Math.round(h / 1.4), h };
 }
 
 /** The parts of a card's sheet. */

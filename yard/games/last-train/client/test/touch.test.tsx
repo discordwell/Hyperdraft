@@ -115,6 +115,17 @@ describe("the player's hand", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("hears the sight shut on another foe once it is there: at Normal, at Fast, and at once with Motion off", async () => {
+    const sight = controls().find((c) => c.key.startsWith("mech:train:aim"))!;
+    for (const [set, by, notBy] of [[{}, 134, 80], [{ speed: "fast" }, 96, 40], [{ motion: "reduced" }, 34, 0]] as const) {
+      const shuts = async (within: number) => {
+        const page = await pageOn(sight.frame, set);
+        return (await page.hears(() => page.store.press(sight.key as ActionKey), within)).filter((s) => s === "lever.notch").length;
+      };
+      expect([await shuts(by), notBy === 0 ? 0 : await shuts(notBy)], JSON.stringify(set)).toEqual([1, 0]);
+    }
+  });
+
   it("is answered once however a page is opened, shut, gone on from or taken back", async () => {
     const title = await pageOn("title");
     const drawer = (open: string | null) => () => title.store.openDrawer(open);

@@ -47,6 +47,7 @@ import { howFar } from "../../../packages/protocol/src/index.ts";
 import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
+import { HARD_SAYS } from "../content/second.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
@@ -85,6 +86,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
+import { dearAttrs } from "./no.ts";
 import { DigPage } from "./dig.tsx";
 import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -277,9 +279,9 @@ const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties =>
 /** A tile's picture and its card's name, with what stands under the name: side by side, or `under` each other. */
 function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly under?: boolean; readonly children: ReactNode }) {
   const { card: c, box } = props;
-  const beside = box.beside === true;
+  const beside = box.beside === true, phone = useForm() === "phone";
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
-  const name = <span data-tile-name="" className="small" style={{ fontSize: !beside && c.name.length < 20 ? 13 : 12, lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
+  const name = <span data-tile-name="" className="small" style={{ ...(phone ? { fontSize: !beside && c.name.length < 20 ? 13 : 12 } : {}), lineHeight: 1.1, ...(beside ? {} : { whiteSpace: "nowrap" }) }}>{c.name}</span>;
   return (
     <>
       <span style={{ display: "grid", placeItems: "center", width: box.pic.w, height: box.pic.h, flex: "none" }}>
@@ -1157,10 +1159,10 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => {
   return { where: howFar(o.inner, { one: "row", many: "rows" }), by: took === null ? null : { name: took.by?.name ?? took.name, foe: took.by?.enemy ?? null } };
 };
 
-/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3"). */
+/** Where a run stands, under the title's CONTINUE (2026-12-23, as asked: "Act 1, stop 3, 41 health"). */
 export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
-  const { act, map } = o.inner.run, row = map?.stops.find((s) => s.id === map.at)?.row;
-  return row === undefined ? `Act ${act}` : `Act ${act}, stop ${row + 1}`;
+  const { act, hp, map } = o.inner.run, row = map?.stops.find((s) => s.id === map.at)?.row;
+  return `Act ${act}${row === undefined ? "" : `, stop ${row + 1}`}, ${hp} health`;
 };
 
 /** A picture filling the page under the bar, behind what the page draws on it. */
@@ -1406,7 +1408,7 @@ function DiscardPile(props: Props) {
 // ---- a rest, the trader, and what the run plays over a page ------------------------------------------------------
 
 /** A card drawn small: one of a night's list, or one taken out of the deck. */
-export const SMALL = { w: 96, h: 134 } as const;
+export const SMALL = { w: 112, h: 157 } as const;
 
 /**
  * The size a small card is laid out at before it is drawn at its own: a hand card's at its widest (table.tsx
@@ -1552,7 +1554,7 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
   const pic = { w, h: Math.min(w, h - 64) };
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={props.k} tip={tip} label={r.sold ? r.name : undefined} style={{ ...bare, ...ink.button }}>
+      <ActionButton actionKey={props.k} short={stock === "short" ? shortOf(r.price, props.gold) : null} tip={tip} label={r.sold ? r.name : undefined} style={{ ...bare, ...ink.button }}>
         <span {...comesUp()} className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
           {r.sold ? (
             <EmptyPlace {...pic} />
@@ -1705,7 +1707,7 @@ function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: Act
   const line = choiceLine(c);
   const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}`, ...namedIn(line, props.held) });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
         <span>{c.label}</span>
         {!c.walk && (
@@ -1771,7 +1773,8 @@ export const views: Views<Shape> = {
   title: Entrance,
   // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
   // its palette, with the shell's own choice of Regular or Hard over it.
-  newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /></AtTheEntrance>,
+  // 2026-12-23, as asked: it "says in a line of its own what Hard does, without pointing at anything", whichever is picked.
+  newRun: ({ box }) => <AtTheEntrance size={box.size}><NewRun /><p data-region="hard-says"><b>HARD</b> {HARD_SAYS}</p></AtTheEntrance>,
   run: byForm(Run, PhoneRun),
   layer: layerOf,
   fight: byForm(FightPage, FightPage),
