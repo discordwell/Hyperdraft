@@ -7,7 +7,9 @@ import { ends } from './Fall';
 import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
 import TERMS from './terms.json';
 import type { Hearthstone } from './types';
+import lesson from './lesson.json';
 import './hearthstone.css';
+import './lesson.css';
 
 function tell(step: Step<Hearthstone>, before: Hearthstone) {
   const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined)?.name ?? 'a card';
@@ -57,6 +59,7 @@ export default defineGame<Hearthstone>({
     { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. Or take a stone back instead: it costs less now.', picture: <BurnScreen /> },
     { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw takes your oldest stone.', picture: <FightScreen /> },
   ],
+  lesson,
   tell,
   ends,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),

@@ -1,6 +1,6 @@
 {
   "seed": 34,
-  "later": "That has to wait, so end your turn.",
+  "later": "What comes next has to wait, so end your turn.",
   "steps": [
     { "say": "Dig in the forest yourself, and next time it gives more.", "do": { "kind": "mine", "at": "ground0" }, "or": [{ "kind": "mine" }] },
     { "say": "Monsters come only into the dark, so put one in the cave.",

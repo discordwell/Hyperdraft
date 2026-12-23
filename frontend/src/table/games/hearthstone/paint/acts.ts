@@ -47,6 +47,35 @@ export interface Throw {
   falls?: number;
 }
 
+/** Molten gold runs up the leads round a pane, from its foot on both sides, closes at the top, and cools. `closes`: when, in ms. */
+export function gilds(r: Rect, u: number, t0: number, closes: number, much = 1): Act {
+  const ms = closes + 420, half = r.w / 2 + r.h * 1.02 + r.w / 2, rise = r.h * 0.085;
+  const sides = [-1, 1].map((side) => {
+    const p = new Path2D(), x = (k: number) => r.x + r.w / 2 + side * (r.w / 2) * k;
+    p.moveTo(x(0), r.y + r.h);
+    p.lineTo(x(1), r.y + r.h);
+    p.lineTo(x(1), r.y + rise);
+    p.quadraticCurveTo(x(0.94), r.y, x(0), r.y);
+    return p;
+  });
+  return {
+    t0, ms, draw(x, t) {
+      const now = t * ms, runs = clamp(now / closes) ** 1.5, cools = clamp((now - closes) / (ms - closes)), long = half * (0.35 + 0.65 * runs);
+      x.lineJoin = 'round';
+      x.setLineDash([long, half * 3]);
+      x.lineDashOffset = long - half * runs;
+      for (const [wide, colour, alpha] of [[9, '#c2560c', 0.7], [13, '#ff9a2e', 0.4], [6, '#ffc95a', 0.75], [2.4, '#fff6d2', 1]] as const) {
+        x.globalCompositeOperation = wide === 9 ? 'source-over' : 'lighter'; // dark round it, or it is lost on yellow glass
+        x.lineWidth = wide * u * (0.75 + 0.35 * much) * (1 + 0.5 * (1 - cools) * Number(cools > 0));
+        x.strokeStyle = colour;
+        x.globalAlpha = alpha * (1 - cools) ** 1.6;
+        for (const side of sides) x.stroke(side);
+      }
+      x.setLineDash([]);
+    },
+  };
+}
+
 /** Splinters of glass: each turns as it flies, catches the light, and falls. */
 export function splinters(at: Spot, { n, colours, u, way = 0, spread = TAU, speed, size, falls = 1300 }: Throw, t0: number, ms = 620): Act {
   const all = Array.from({ length: n }, () => {
