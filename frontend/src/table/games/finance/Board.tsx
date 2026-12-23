@@ -13,7 +13,7 @@ import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, strokeCoin, useStruck } from './Life';
 import { Fitted, Crate, Scraps, Slip, minus } from './signs';
-import { Sky, type Stood } from './Sky';
+import { Air, Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
 import { Trader } from './Trader';
 import { ahead, drawn, list, rateOn, telling, type Card, type FinanceBoard } from './types';
@@ -232,7 +232,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {[0, 1, 2, 3].map((r) => <Weathered key={r} on={r === rate} src={picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)} />)}
       <Crowd key={rate} lay={lay} rate={rate} />
       <Light lay={lay} on={theirs ? 'foe' : 'you'} />
-      <Sky rate={rate} burst={burst} stood={stood} calm={!!play.hold || deal} party={won === true} />
+      {won !== true && <Air rate={rate} />}
+      <Sky burst={burst} stood={stood} party={won === true} />
       <Tape />
       {WHO.map((who) => (
         <Place
