@@ -3,6 +3,7 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { RULE } from "./skin/inks.ts";
+import { STICKERS } from "./stickers.ts";
 import { TURNS } from "./turns.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
@@ -86,4 +87,4 @@ ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
-export const SHEET = [letters, buttons, title, newRun, picture, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, buttons, title, newRun, picture, TURNS].join("\n");

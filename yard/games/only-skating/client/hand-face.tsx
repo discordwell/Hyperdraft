@@ -2,18 +2,19 @@
 // its own picture to a strip (Hair Trigger's was 17 px high, 2026-12-22), and a strip is no picture. So the words of a card
 // whose picture falls under `PICTURE_LEAST` go down a step at a time until it does not.
 
+import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { CardFace } from "../../../packages/shell/src/game.ts";
 import type { CardProps } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
+import { askew, tallBy } from "./stickers.ts";
 import { HAND_WORDS, HAND_WORDS_LEAST, PICTURE_LEAST } from "./table.tsx";
 
-/** A face drawn by its spine says its kinds beside its number (`CardFace.marks`), so they are not pinned on it too. */
-export const spineFace = ({ pinned: _, ...face }: CardFace): CardFace => face;
-
-export function HandFace(props: CardProps) {
+export function HandFace(given: CardProps) {
+  // The dearer it is the taller, standing on the same line as its neighbours.
+  const h = Math.round(given.h * tallBy(given.face.cost)), props = { ...given, h };
+  const lies = { top: given.h - h, "--askew": given.zone === "peek" ? "0deg" : `${askew(given.face.uid)}deg` } as CSSProperties;
   const id = `${props.face.title}|${props.face.upgraded}|${props.w}|${props.h}`;
   const [fit, setFit] = useState({ id, words: HAND_WORDS });
   const words = fit.id === id ? fit.words : HAND_WORDS;
@@ -34,7 +35,7 @@ export function HandFace(props: CardProps) {
   const track = props.face.title.length >= 9 && !props.face.title.includes(" ") ? "-0.04em" : "0em";
   return (
     <div ref={box} style={{ display: "contents", ["--track-display" as string]: track }}>
-      <Card {...props} face={props.spine === true ? spineFace(props.face) : props.face} textLeast={words} />
+      <Card {...props} textLeast={words} style={{ ...lies, ...props.style }} />
     </div>
   );
 }
