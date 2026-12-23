@@ -875,11 +875,11 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // Whoever stands in front puts his boot into her as she comes by, and is back in his place for his own turn.
       const front = closesIn(cue) ? (at.view.encounter?.enemies.find((x) => x.hp > 0)?.uid as number | undefined) : undefined;
       if (front === undefined || at.level === "off") return [hold(HOLD.ride, at.level)];
-      const him = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string;
-      if (isSign(him)) return whips(front, at);
+      const enemy = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string;
+      if (isSign(enemy)) return whips(front, at);
       const theirs = theirTurn(at), stays = theirs.boots === front && theirs.stays, { list, i } = placeOf(cue);
       const met = list.slice(i + 1, i + 2).filter((x): x is GameEvent => !isBlock(x));
-      const put = staysPut(him);
+      const put = staysPut(enemy);
       return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", with: BOOT, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
     }
     case LINE_EV.fired:
@@ -974,8 +974,7 @@ function debtBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // The gods' line stands until she acts (slice.tsx `toRead`), so the turn goes on under it once it has come; where
       // the page goes with the fight it is read here, his walk off (his `defeated`, next) being part of that.
       const { list, i } = placeOf(cue), walks = at.level !== "off" && list.slice(i + 1).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === e.about?.foe);
-      const stays = at.obs === null || at.obs.screen.view === "encounter";
-      return [stays ? hold(PAID.after, at.level) : { beat: "hold", ms: HOLD.letGo - (walks ? PAID.ms : 0), press: "ends" }];
+      return [!isWon(at) ? hold(PAID.after, at.level) : { beat: "hold", ms: HOLD.letGo - (walks ? PAID.ms : 0), press: "ends" }];
     }
     default:
       // A Bailiff's coming in is his `arrived`; nothing else of the debt's is watched.

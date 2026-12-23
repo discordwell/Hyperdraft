@@ -347,15 +347,15 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   return { group, root: model.root, halo, footing: model.footing, gait: model.gait, falls: model.falls, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, strikes: model.strikes, answers: model.answers, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
-/** How far round the blow the arc of a Block goes, and how many sparks fly off it, half to each side. */
-const WARD = { arc: 1.9, sparks: 22 } as const;
+/** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
+const WARD = { arc: 1.2, wide: .75, sparks: 22 } as const;
 
 /** What is seen where Block takes a blow (`Cast.ward`): `draw` it for a figure standing `across` and `up` from its place, `power` 1 as it lands to 0. */
 function warded([before,high]: NonNullable<Cast["ward"]>, map: THREE.Texture, lit: object) {
   const root = new THREE.Group();
   root.position.z = .62;
   const spot = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0xf4f1e2, transparent:true, depthWrite:false, ...lit}));
-  const arc = new THREE.Mesh(new THREE.RingGeometry(.5,.53,40,1,-WARD.arc/2,WARD.arc), new THREE.MeshBasicMaterial({color:0xcfe6ea, transparent:true, depthWrite:false, side:THREE.DoubleSide, ...lit}));
+  const arc = new THREE.Mesh(new THREE.RingGeometry(WARD.wide,WARD.wide+.03,40,1,-WARD.arc/2,WARD.arc), new THREE.MeshBasicMaterial({color:0xcfe6ea, transparent:true, depthWrite:false, side:THREE.DoubleSide, ...lit}));
   const lines = new THREE.BufferGeometry(), ends = new THREE.BufferAttribute(new Float32Array(WARD.sparks*6),3);
   lines.setAttribute("position",ends);
   const sparks = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({color:0xffd9a0, transparent:true, depthWrite:false, ...lit}));
@@ -370,7 +370,7 @@ function warded([before,high]: NonNullable<Cast["ward"]>, map: THREE.Texture, li
     const gone = 1 - power;
     spot.scale.setScalar(.34 + .3 * gone);
     spot.material.opacity = power * power * alpha;
-    arc.position.x = -.5;
+    arc.position.x = -WARD.wide;
     arc.scale.setScalar(1 + .12 * gone);
     arc.material.opacity = .85 * power * alpha;
     sparks.material.opacity = Math.min(1,1.6 * power) * alpha;
