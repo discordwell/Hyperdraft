@@ -77,16 +77,17 @@ ${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x))
 `;
 
 /** The cards a won fight offers come in face down from the right once the page is there, and each is turned over; heard.ts lays their sounds at the same times. */
-const DEALT = { after: PACE.page, flip: 240 } as const;
-export const DEALS_MS = DEALT.after + DEALT.flip + PACE.flip + 2 * PACE.row;
+const TURNED = 240;
+export const DEALS_MS = TURNED + PACE.flip + 2 * PACE.row;
 /** A card's back: a wheel, seen from its side. */
 const WHEEL = "radial-gradient(circle, var(--card-frame) 0 9px, transparent 10px 24px, var(--card-frame) 25px 28px, transparent 29px 60px, var(--card-frame) 61px 66px, transparent 67px)";
 const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > button';
-const paced = (ms: number): string => `calc(var(--row) * ${(ms / PACE.row).toFixed(3)})`;
+/** `--deals-after`: how long the page needs before the first of them (takings.tsx). */
+const paced = (ms: number): string => `calc(var(--deals-after, 0ms) + var(--row) * ${(ms / PACE.row).toFixed(3)})`;
 const deals = `
-${DEALS} { position: relative; animation: skate-dealt var(--flip) ${CURVE.ride} both, skate-turned var(--flip) linear; animation-delay: ${paced(DEALT.after)}, ${paced(DEALT.after + DEALT.flip)}; }
-${DEALS}::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: ${WHEEL}, var(--back); border: 4px solid var(--card-frame); box-sizing: border-box; animation: skate-covers var(--flip) step-end both; animation-delay: ${paced(DEALT.after + DEALT.flip)}; }
-${[2, 3, 4].map((n) => `${DEALS}:nth-child(${n}) { animation-delay: ${paced(DEALT.after + PACE.row * (n - 1))}, ${paced(DEALT.after + DEALT.flip + PACE.row * (n - 1))}; } ${DEALS}:nth-child(${n})::after { animation-delay: ${paced(DEALT.after + DEALT.flip + PACE.row * (n - 1))}; }`).join("\n")}
+${DEALS} { position: relative; animation: skate-dealt var(--flip) ${CURVE.ride} both, skate-turned var(--flip) linear; animation-delay: ${paced(0)}, ${paced(TURNED)}; }
+${DEALS}::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: ${WHEEL}, var(--back); border: 4px solid var(--card-frame); box-sizing: border-box; animation: skate-covers var(--flip) step-end both; animation-delay: ${paced(TURNED)}; }
+${[2, 3, 4].map((n) => `${DEALS}:nth-child(${n}) { animation-delay: ${paced(PACE.row * (n - 1))}, ${paced(TURNED + PACE.row * (n - 1))}; } ${DEALS}:nth-child(${n})::after { animation-delay: ${paced(TURNED + PACE.row * (n - 1))}; }`).join("\n")}
 @keyframes skate-dealt { from { translate: 100vw 0; } }
 @keyframes skate-turned { 50% { scale: 0 1.03; } }
 @keyframes skate-covers { 0% { visibility: visible; } 50%, 100% { visibility: hidden; } }
