@@ -63,6 +63,13 @@ const CSS = `
 /* The hand */
 .ph-slot { position: absolute; transition: transform 120ms ease-out; }
 .ph-slot[data-lifted] { transform: translateY(-${LIFT}px); }
+.ph-slot[data-sunk] { z-index: 0 !important; }
+.ph-slot[data-sunk] .card { --card: #10243f; --on-card: #d6ecf6; --card-frame: #41627f; }
+.ph-slot[data-sunk] .card-window { opacity: 0.38; }
+.ph-slot[data-sunk] > button { -webkit-mask-image: linear-gradient(to bottom, #000 0 91px, rgba(0, 0, 0, 0.24) 104px, rgba(0, 0, 0, 0.2) 100%); mask-image: linear-gradient(to bottom, #000 0 91px, rgba(0, 0, 0, 0.24) 104px, rgba(0, 0, 0, 0.2) 100%); mask-clip: no-clip; -webkit-mask-clip: no-clip; }
+.ph-slot[data-sunk] .hand-waterline { bottom: 27px; color: rgba(${MOON}, 0.72); }
+.ph-slot:not([data-sunk]) .hand-waterline { bottom: 9px; color: rgba(${LAMP}, 0.78); }
+@media (hover: hover) { .ph-slot[data-sunk]:hover { transform: translateY(-18px) scale(1.06); } .ph-slot[data-sunk]:hover > button { -webkit-mask-image: none; mask-image: none; } .ph-slot[data-sunk]:hover .card { --card: #f8f2e1; --on-card: #132033; --card-frame: rgb(${LAMP}); } }
 /* One thin ring: the shell's two, and a glow round them, lay over the name of the card before it. */
 .ph-slot[data-lifted] button[data-selected] { outline: none; }
 .ph-slot[data-lifted] .card { outline: 3px solid rgb(${LAMP}); outline-offset: -1px; }
@@ -100,6 +107,14 @@ const CSS = `
 .ph-energy svg { color: #8fd8ea; }
 .ph-energy[data-lit] { color: rgb(${LAMP}); box-shadow: 0 0 0 1.5px rgba(${LAMP}, 0.7), 0 0 18px rgba(${LAMP}, 0.35); }
 .ph-energy[data-lit] svg { color: rgb(${LAMP}); }
+.ph-energy-dish-wrap { position: absolute; display: block; pointer-events: none; }
+.ph-hand-energy { width: 62px; height: 74px; }
+.ph-hand-energy .hand-energy-count { font-size: 34px; left: 1px; }
+.ph-hand-energy .hand-energy-dish { width: 46px; height: 24px; right: 0; }
+.ph-hand-energy .hand-energy-flames { right: 0; bottom: 18px; width: 49px; height: 42px; }
+.ph-hand-energy .hand-energy-flame { width: 10px; height: 21px; }
+.ph-hand-energy .hand-energy-flame[data-last] { width: 13px; height: 32px; }
+.ph-hand-energy .hand-energy-smoke { right: 18px; bottom: 46px; }
 .ph-piles { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 6px; row-gap: 2px; font-size: 14px; line-height: 18px; color: var(--line); }
 .ph-piles > span { display: inline-flex; align-items: center; gap: 2px; }
 /* What is still to draw stands over what is spent, however many each is: no number changes its place. */
@@ -111,7 +126,8 @@ const CSS = `
 .ph-stake { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: ${SMALL}; line-height: 1.15; white-space: nowrap; color: var(--line); }
 .ph-stake > span:last-child { max-width: calc(100% - 6px); white-space: normal; text-align: right; }
 .ph-stake > [data-now] { color: rgb(${LAMP}); }
-.ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
+.ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 8px 12px 10px 8px; background: linear-gradient(160deg, #805b37 0 8%, #b9874c 10% 52%, #70492f 55% 100%); border: 1.5px solid rgba(255, 220, 150, 0.62); color: #fff6dc; box-shadow: inset 0 0 0 1px rgba(44, 28, 22, 0.58), 0 7px 12px rgba(${NIGHT}, 0.7); line-height: 1.1; }
+.ph .ph-end[data-lit] { box-shadow: inset 0 0 0 1px rgba(44, 28, 22, 0.58), 0 0 18px rgba(${LAMP}, 0.6); }
 .ph-end b { font-weight: 400; font-size: 19px; }
 .ph-end span { font-size: 14px; }
 .ph-end small { font: 500 ${SMALL} var(--font-body); white-space: nowrap; color: var(--line); }

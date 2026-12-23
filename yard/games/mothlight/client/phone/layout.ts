@@ -34,7 +34,7 @@ export const LIFT = 6;
 export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFight {
   const { w: W, h: H } = box.size;
   const TAP = tapOf(box), STRIP = TAP;
-  const card = { h: Math.round(Math.min(120, Math.max(92, H * 0.28))), w: 0 };
+  const card = { h: Math.round(Math.min(120, Math.max(114, H * 0.30))), w: 0 };
   card.w = Math.round(Math.min(card.h * 0.8, W < 800 ? 80 : 96));
   const top = H - FOOT - card.h;
   const bandTop = top - LIFT;

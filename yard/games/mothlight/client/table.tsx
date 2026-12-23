@@ -29,12 +29,12 @@ export type Layout = {
   readonly figures: readonly Placed[];
 };
 
-export const HAND_X = 96;
-export const END_COLUMN = 255;
+export const HAND_X = 216;
+export const END_COLUMN = 270;
 export const END_W = END_COLUMN - 40;
 
 /** A whole card of the hand reads at 14 px from 140 px wide; narrower, it is its name and its marks (`MARKS`). */
-export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
+export const HAND_LAY: HandLay = { h: 246, w: 204, whole: 132 };
 
 const times = (m: RegExpMatchArray): string => `${m[1]}${m[2] !== undefined ? "+" : ""}${m[3] !== undefined ? `×${m[3]}` : m[4] !== undefined ? "×2" : ""}`;
 /** What a card gives, as its words say it, for a hand too large for the words. */
@@ -68,7 +68,8 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const bandTop = win.y + win.h - 214;
+  const handX = Math.round(Math.min(216, Math.max(176, w * 0.1 + 74)));
+  const bandTop = win.y + win.h - 242;
   const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 96 };
   const ground = stage.y + stage.h - 8;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
@@ -89,7 +90,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
     window: win,
     stage,
     bandTop,
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
+    hand: { x: win.x + handX, y: bandTop - 12, w: w - handX - END_COLUMN, h: HAND_LAY.h },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     inPlay: { x: win.x + EDGE, y: win.y + EDGE, w: from - win.x - 2 * EDGE },
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],

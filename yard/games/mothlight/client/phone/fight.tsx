@@ -37,22 +37,20 @@ import { Strip } from "./strip.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
 import { listed } from "./words.tsx";
 import { KeeperNames, isComing } from "../keeper.tsx";
+import { EnergyDish, HandWater } from "../skin/hand-art.tsx";
+import { installHandCss } from "../skin/hand.ts";
 
 installPhoneCss();
+installHandCss();
 
 type Encounter = NonNullable<ReturnType<typeof encounterOf>>;
 
 /** A card for a foe let go over Pip goes back to the hand; one that needs none is played there as on the rest of the sea. */
 const onPip = (plays: Parameters<typeof aims>[0], target: string | null): string | null => (target === HERO && !aims(plays) ? "stage" : target);
 
-function Energy({ n, l }: { readonly n: number | null; readonly l: PhoneFight }) {
+function Energy({ n, l, wick }: { readonly n: number | null; readonly l: PhoneFight; readonly wick: ReturnType<typeof wickOf> }) {
   const tip = useTip({ title: n === null ? "Energy" : `${n} energy`, line: "Pays for the cards you play this turn." });
-  return (
-    <span {...tip} role="img" aria-label={`Energy ${n ?? ""}`} className="ph-energy display" data-lit={n === 1 ? "" : undefined} style={at(l.energy)}>
-      <Glyph name="energy" size={22} />
-      <span data-value-of="energy">{n ?? ""}</span>
-    </span>
-  );
+  return <span {...tip} className="ph-energy-dish-wrap" style={at(l.energy)}><EnergyDish n={n} wick={wick} className="hand-energy ph-hand-energy" /></span>;
 }
 
 function Piles({ held, l }: { readonly held: NonNullable<ReturnType<typeof presentedHand>>; readonly l: PhoneFight }) {
@@ -194,9 +192,11 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const set = setRows(enc);
   const sea = { ...l.stage, x: l.stage.x + 4, w: l.stage.w - 8 };
   const ask = held === null ? null : choice !== null ? null : goes.length === 0 ? lockedLine(lockOn(m, held.uid)) ?? "It can't be played now" : goes.some((x) => x.target === null) ? "Tap the sea to play it" : "Tap a foe";
+  const live = hand.hand.map((h) => choice === null ? playsOf(m.legal, h.uid).length > 0 || h.waits : chosen(h.uid) !== null);
   return (
-    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
+    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} data-still={paceOf(m) === 0 ? "" : undefined} className="ph" data-dragging={dragged === null ? undefined : ""} style={{ position: "absolute", inset: 0, ...scaled(box) }}>
       <div aria-hidden="true" data-shade="" className="ph-shade" style={{ top: l.bandTop - 26 }} />
+      <HandWater hand={l.hand} spots={slots.slice(0, hand.hand.length)} cards={hand.hand} lit={live} lamp={{ x: l.figures[0]!.feet.x + l.figures[0]!.height * 0.42, y: l.figures[0]!.feet.y - l.figures[0]!.height * 0.36 }} lineY={l.hand.y + l.hand.h - 9} phone />
       <Strip o={o} send={send} middle={ask === null ? <span data-fight-name="">{enc.case.name}</span> : <span data-words="prompt" className="ph-says">{ask}</span>} />
 
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
@@ -231,7 +231,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       <KeeperNames m={m} foes={enemies} plates={(id) => l.figures.find((x) => x.id === id)!.plate} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: l.figures.find((x) => x.id === enemyId(e.uid))!, marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       <div data-region="band">
-        {enc.unused?.includes("energy") !== true && <Energy n={v === null || v.turn === 0 ? null : v.energy} l={l} />}
+        {enc.unused?.includes("energy") !== true && <Energy n={v === null || v.turn === 0 ? null : v.energy} l={l} wick={wickOf(enc)} />}
         <Piles held={hand} l={l} />
         <div data-zone="hand" style={at(l.hand)}>
           {hand.hand.map((h, i) => {
@@ -243,7 +243,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
                 slot={slots[i]!}
                 z={i + 1}
                 lifted={held?.uid === h.uid}
-                live={choice === null ? h.playable : chosen(h.uid) !== null}
+                live={live[i] ?? false}
+                sunk={!(live[i] ?? false)}
                 says={costSays(h.cost, plays, enc)}
                 lock={lockOn(m, h.uid)}
                 onPick={() => pick(h.uid)}
