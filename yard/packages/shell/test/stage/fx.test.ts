@@ -215,7 +215,7 @@ describe("the effects layer", () => {
     const { fx, play } = make();
     play([{ e: "mark", who: "e1", glyph: "mark", n: 2, where: "head" }]);
     const stamp = fx.active().find((it) => it.kind === "stamp");
-    expect(stamp).toMatchObject({ kind: "stamp", at: { x: 830, y: 604.72, w: 140, h: 24 } });
+    expect(stamp).toMatchObject({ kind: "stamp", at: { x: 830, y: 604.72, w: 140, h: 0 } });
   });
 
   it("pops a blow's number from its victim's plate as it lands, and a status's stamp on the plate", () => {

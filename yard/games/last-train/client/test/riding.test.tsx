@@ -132,10 +132,10 @@ describe("one contact with several foes", () => {
     expect(secondBeats.filter((b) => b.beat === "hit").map((b) => [b.who, b.amount])).toEqual([[FIG.foe(2), 14]]);
   });
 
-  it("does not make a zero hit beat for a hook", () => {
+  it("shows no number for a hook, which takes no health", () => {
     const hook = { e: "mech", by: TRAIN, ev: "hook", n: 0, about: { block: 0, card: 1 } } as unknown as LtEvent;
     const parent = { block: "enemyAct", label: "Hook Car", children: [hook] } as unknown as Block<LtEvent>;
-    expect(cues.beats({ t: "event", event: hook, within: [parent] } as never, at).some((b) => b.beat === "hit" && b.amount === 0)).toBe(false);
+    expect(cues.beats({ t: "event", event: hook, within: [parent] } as never, at).every((b) => b.beat !== "hit" || (b.amount === 0 && b.visual?.numberHold === 0))).toBe(true);
   });
 
   it("lets plates leave before a partial Block wound", () => {

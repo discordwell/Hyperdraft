@@ -439,7 +439,9 @@ export class Effects {
         // its place, never over it (ask T7-off-pace).
         const still = this.level() === "off";
         const from = t0 + (still || b.beat !== "hit" ? 0 : (b.after ?? 0) * (this.replay.progress()?.factor ?? 1));
-        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
+        const offset = b.beat === "hit" ? (b.visual?.numberOffset ?? { x: 0, y: 0 }) : { x: 0, y: 0 };
+        const hold = still ? dur : b.beat === "hit" && b.visual?.numberHold !== undefined ? b.visual.numberHold : Math.max(dur, POP_MS);
+        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2 + offset.x, y: plate.y + offset.y }, from, until: from + hold, still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
         return;
       }
       case "status": {
@@ -450,7 +452,7 @@ export class Effects {
         const standing = b.where === "head" ? this.stands(b.who) : null;
         const plate = standing === null && b.where !== "head" ? (born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who))) : standing;
         if (plate === null) return;
-        const at = b.where === "head" ? { ...plate, y: plate.y - plate.h * 0.22 } : plate;
+        const at = b.where === "head" ? { ...plate, y: plate.y - plate.h * 0.22, h: 0 } : plate;
         this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
         return;
       }

@@ -310,7 +310,7 @@ const landed = (g: Extract<GameEvent, { e: "hit" }>, felled = false): Beat => {
   const amount = through > 0 ? through : g.amount;
   const step = blowOf(amount, felled);
   const blocked = g.amount > 0 && through <= 0;
-  return { beat: "hit", who: whoOf(g.target), amount, blocked, by: null, force: step.force, size: step.size, ...(step.nudge && !blocked ? { reaction: "nudge" as const } : {}) };
+  return { beat: "hit", who: whoOf(g.target), amount, blocked, by: null, force: step.force, size: step.size, ...(blocked ? { visual: { numberOffset: { x: -140, y: -44 }, numberHold: 60 } } : { visual: { impactAt: "front" as const, ...(g.target.unit === "player" ? { impactOffset: { x: -150, y: 0 } } : {}) } }), ...(step.nudge && !blocked ? { reaction: "nudge" as const } : {}) };
 };
 
 /** A hit of a carriage's second activation or a later one is heard under those of its first, and each carriage's a little apart: forty blows in three seconds are a rattle, not forty blows. */
@@ -333,7 +333,7 @@ function allTaken(hits: readonly Extract<GameEvent, { e: "hit" }>[], parent: Blo
 
 /** A single area blow is logged as hit, hp and status events for each foe. Fold those distinct targets into one contact. */
 function areaHitRun(g: Extract<GameEvent, { e: "hit" }>, parent: Block<LtEvent> | undefined): readonly Extract<GameEvent, { e: "hit" }>[] | null {
-  if (g.target.unit !== "enemy" || parent === undefined) return null;
+  if (g.target.unit !== "enemy" || (parent?.block !== "enemyAct" && parent?.block !== "play")) return null;
   const at = parent.children.indexOf(g);
   if (at < 0) return null;
   const hangs = (x: LtEvent | Block<LtEvent>): boolean => !isBlock(x) && ["hit", "hp", "status", "block", "defeated"].includes(x.e);
@@ -425,7 +425,8 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       return [...(loss === null ? [] : [loss]), ...cardBeats];
     }
     case "hook":
-      return n === null ? [] : [{ beat: "scenery", cue: "hook", who: FIG.car(n), n, ms: 200 }];
+      // The hook's grip is the blow its move is timed by; it takes no health, so no number is shown for it.
+      return n === null ? [] : [{ beat: "scenery", cue: "hook", who: FIG.car(n), n }, { beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null, visual: { numberHold: 0 } }, { beat: "hold", ms: 200 }];
     case "drag":
       return [{ beat: "status", who: FIG.caboose, glyph: "drag", delta: e.n }];
     case "heat":
@@ -479,7 +480,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       ];
     case "through":
       if (e.n <= 0) return [];
-      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, force: blowOf(e.n).force, size: blowOf(e.n).size, after: 100, ...(blowOf(e.n).nudge ? { reaction: "nudge" as const } : {}) }];
+      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, force: blowOf(e.n).force, size: blowOf(e.n).size, visual: { impactAt: "front", impactOffset: { x: -250, y: 0 } }, after: 100, ...(blowOf(e.n).nudge ? { reaction: "nudge" as const } : {}) }];
     case "leaves":
       return leavesBeats(at);
   }
@@ -499,15 +500,15 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
         if (g.absorbed <= 0) return [];
         const step = blowOf(g.absorbed, felledBy(g, within.at(-1)));
         const partial = g.amount > g.absorbed + (g.taken ?? 0);
-        return [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: step.force, size: step.size, ...(partial ? { partial: true } : {}) }, ...(partial ? [] : [{ beat: "hold", ms: 200 } as Beat])];
+        return [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: step.force, size: step.size, visual: { numberOffset: { x: -140, y: -44 }, numberHold: 60 }, ...(partial ? { partial: true } : {}) }, ...(partial ? [] : [{ beat: "hold", ms: 200 } as Beat])];
       }
       if (g.absorbed > 0 && g.amount > g.absorbed) {
         const through = g.amount - g.absorbed;
         const blocked = blowOf(g.absorbed);
         const wound = blowOf(through, felledBy(g, within.at(-1)));
         return [
-          { beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: blocked.force, size: blocked.size, partial: true },
-          { beat: "hit", who: whoOf(g.target), amount: through, blocked: false, by: null, force: wound.force, size: wound.size, after: 100, ...(wound.nudge ? { reaction: "nudge" as const } : {}) },
+          { beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: blocked.force, size: blocked.size, visual: { numberOffset: { x: -140, y: -44 }, numberHold: 60 }, partial: true },
+          { beat: "hit", who: whoOf(g.target), amount: through, blocked: false, by: null, force: wound.force, size: wound.size, visual: { numberOffset: { x: 110, y: 0 }, ...(g.target.unit === "player" ? { impactAt: "front" as const, impactOffset: { x: -250, y: 0 } } : {}) }, after: 100, ...(wound.nudge ? { reaction: "nudge" as const } : {}) },
         ];
       }
       const hit = landed(g, felledBy(g, within.at(-1)));

@@ -140,6 +140,17 @@ describe("the train's stage", () => {
     expect(Math.abs(drawn!.x - rest!.x)).toBeGreaterThan(10);
   });
 
+  it("keeps the shared hit mark, hold, and punch when no custom size is supplied", () => {
+    const d = new Director({ poses: () => ["idle", "hit"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [
+      { id: "victim", art: "blob", faces: "left", feet: { x: 700, y: 500 }, height: 200, weight: "medium", kind: "fighter", dark: false },
+    ] }, 0);
+    d.hit("victim", 10, false, null, 1000, 100);
+    const impact = d.fx.find((x) => x.kind === "impact");
+    expect(impact).toMatchObject({ size: 26 * (0.8 + 0.4 * (10 / 12)), t0: 1000, t1: 1200 });
+    expect(d.punchAt(1000)).toBe(4);
+  });
+
   // Regression (played, 2026-12-21): a dog struck, or leaping at a car, at the long of its stride was drawn where the
   // stride's own drawing lies, a body's length from its place.
   it("lays a stride's drawing over its body only while the figure does nothing else", () => {

@@ -22,6 +22,7 @@ import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, ZONE, layKey, liftKey } from "../shape.tsx";
+import { fightAt } from "../../tools/film/states.ts";
 
 const DEV = seedsOf("dev", 1)[0]!;
 const HB = [1, 2, 3, 4, 5] as const;
@@ -42,22 +43,24 @@ function fightStart(g: Game, key: FightKey): LtState {
   return engine.pack!.enter!(state);
 }
 
-type Stepped = { readonly state: LtState; readonly laid: readonly Laid<Shape>[] };
+type Stepped = { readonly state: LtState; readonly laid: readonly Laid<Shape>[]; readonly total: number };
 
 /** One step by key, its replay laid out at light motion, at Normal, as the page plays it. */
-function stepLaid(s: LtState, key: string): Stepped {
+function stepLaid(s: LtState, key: string, speed: "normal" | "fast" = "normal"): Stepped {
   const before = engine.observe(s);
   const r = engine.step(s, key as ActionKey);
   if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
   const after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after);
-  const laid = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal").cues;
-  return { state: r.state, laid };
+  const replay = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, speed);
+  const laid = replay.cues;
+  const total = replay.total;
+  return { state: r.state, laid, total };
 }
 
 /** Keys taken in turn; the last one's replay. */
 function steps(s: LtState, keys: readonly string[]): Stepped {
-  let at: Stepped = { state: s, laid: [] };
+  let at: Stepped = { state: s, laid: [], total: 0 };
   for (const k of keys) at = stepLaid(at.state, k);
   return at;
 }
@@ -205,6 +208,14 @@ describe("the cue table on the train's whistle", () => {
     expect(beats(lifted.laid).map((x) => x.b)).toEqual([{ beat: "card", uid: HAMMER, from: ZONE.lay(3), to: ZONE.hand }]);
   });
 
+  it("reports the six-car replay duration", () => {
+    const s = engine.pack!.enter!(fightAt({ fight: "a2_gang", hand: ["headbutt", "brace", "brace"], cars: ["cowhand", "coal_shovel", "steam_hammer", "buckshot", "brace", "headbutt"], flatcars: 8 }));
+    const normal = stepLaid(s, "endTurn:");
+    const fast = stepLaid(s, "endTurn:", "fast");
+    expect(normal.total).toBeLessThanOrEqual(4967);
+    expect(fast.total).toBeLessThanOrEqual(2767);
+  });
+
   it("gives Daisy the played card's pose, then her shot at the foe it strikes", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const gang = FIG.foe(gangOf(s));
@@ -215,6 +226,28 @@ describe("the cue table on the train's whistle", () => {
 });
 
 describe("the cue table on the foes' turn", () => {
+  it("sends the hook at the carriage and lands it there with no number, so the crane goes home after it", () => {
+    let state = stepLaid(fightStart(game, "a1_hangman" as FightKey), layKey({ card: HB[0], flatcar: 1 })).state;
+    const allAttacks: Extract<Beat, { beat: "attack" }>[] = [];
+    const allBeats: Beat[] = [];
+    for (let i = 0; i < 8; i++) {
+      let next: Stepped;
+      try {
+        next = stepLaid(state, "endTurn:");
+      } catch {
+        break;
+      }
+      allAttacks.push(...next.laid.flatMap((cue) => cue.beats).filter((beat): beat is Extract<Beat, { beat: "attack" }> => beat.beat === "attack"));
+      allBeats.push(...next.laid.flatMap((cue) => cue.beats));
+      state = next.state;
+    }
+    const attacks = allAttacks;
+    expect(attacks.some((beat) => beat.hits === 1 && beat.at.some((who) => who.startsWith("car:")) && beat.swing === "blow")).toBe(true);
+    const grips = allBeats.filter((beat): beat is Extract<Beat, { beat: "hit" }> => beat.beat === "hit" && beat.amount === 0);
+    expect(grips.length).toBeGreaterThan(0);
+    expect(grips.every((beat) => beat.visual?.numberHold === 0)).toBe(true);
+  });
+
   it("aims a foe's hit that knocks the back carriage loose at that carriage, the carriage struck and its card gone to the discard pile; the next hit, with no carriage left, at Daisy", () => {
     // From turn 3 on one heeler snaps at Daisy and the other nips the rear car: a Brace laid on flatcar 1 is the rear car.
     const s = steps(fightStart(game, "a1_heelers" as FightKey), ["endTurn:", "endTurn:"]).state;
@@ -239,6 +272,22 @@ describe("the cue table on the foes' turn", () => {
     expect(gone.i).toBeGreaterThanOrEqual(struck.i);
     const after = acts[acts.indexOf(nip) + 1];
     if (after !== undefined) expect(struck.i).toBeLessThan(laid.indexOf(after));
+  });
+});
+
+describe("area contacts", () => {
+  const hit = (uid: number): LtEvent => ({ e: "hit", target: { unit: "enemy", uid } as never, amount: 6, absorbed: 0 } as never);
+
+  it("groups distinct foe hits in one contiguous act and leaves a repeated foe as separate contacts", () => {
+    const first = hit(1);
+    const second = hit(2);
+    const distinct = { block: "enemyAct", label: "", children: [first, { e: "hp", delta: -6 } as never, second] } as never;
+    const grouped = cues.beats({ t: "event", event: first, within: [distinct] } as never, {} as never);
+    expect(grouped.filter((beat) => beat.beat === "hit").map((beat) => beat.who)).toEqual([FIG.foe(1), FIG.foe(2)]);
+
+    const repeated = { block: "enemyAct", label: "", children: [first, { e: "status", delta: 1 } as never, hit(1)] } as never;
+    const separate = cues.beats({ t: "event", event: first, within: [repeated] } as never, {} as never);
+    expect(separate.filter((beat) => beat.beat === "hit")).toHaveLength(1);
   });
 });
 

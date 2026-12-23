@@ -530,6 +530,7 @@ export class StageApp {
       if (this.scenery !== null) {
         const on = v.dress();
         if (on !== null && this.scenery.dress(r.who, { art: r.art, pose: s.pose, w: on.pose.width, h: on.pose.height }, on.layer)) v.bare();
+        v.root.visible = this.scenery.hide?.(r.who) !== true;
       }
       v.root.zIndex = depthOf(s.ground, r.who === lit, t < r.homing);
       spots.set(r.who, v.spot(s, r));

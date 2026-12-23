@@ -18,7 +18,7 @@ type Shot = { readonly root: Container; readonly parts: Readonly<Record<Family, 
 /** The projectile's contact point, kept in the same place as the Last Train star's centre. */
 export function shotDestination(from: Standing, to: Standing): { readonly x: number; readonly y: number } {
   const direction = to.x >= from.x ? 1 : -1;
-  return { x: to.x - direction * to.w * 0.02, y: to.y - to.h * 0.5 };
+  return { x: to.x - direction * to.w * 0.5, y: to.y - to.h * 0.5 };
 }
 
 /** Card kinds choose the projectile family. Unknown cards keep the iron slug, so new cards still have a visible shot. */
@@ -43,9 +43,9 @@ function familyFromArt(s: Standing | undefined): Family {
 function projectile(family: Family): Graphics {
   const g = new Graphics();
   // The muzzle is the drawing's origin. These cut slivers trail behind it, so the first frame starts at the muzzle.
-  g.moveTo(-64, -7).lineTo(-20, -3).stroke({ color: DRAW.white, width: 4 });
-  g.moveTo(-55, 7).lineTo(-18, 4).stroke({ color: DRAW.lamp, width: 4 });
-  g.moveTo(-43, -14).lineTo(-17, -8).stroke({ color: DRAW.white, width: 3 });
+  g.moveTo(-42, -6).lineTo(-17, -3).stroke({ color: DRAW.white, width: 4 });
+  g.moveTo(-36, 6).lineTo(-15, 4).stroke({ color: DRAW.lamp, width: 4 });
+  g.moveTo(-30, -12).lineTo(-14, -7).stroke({ color: DRAW.white, width: 3 });
   if (family === "steam") {
     g.circle(0, 0, 12).fill({ color: DRAW.white }).stroke({ color: DRAW.line, width: 3 });
     g.circle(19, -2, 9).fill({ color: DRAW.white }).stroke({ color: DRAW.line, width: 3 });
@@ -58,8 +58,8 @@ function projectile(family: Family): Graphics {
     g.rect(16, -9, 11, 8).fill({ color: DRAW.steel }).stroke({ color: DRAW.line, width: 2 });
     g.rect(32, 1, 10, 8).fill({ color: DRAW.steel }).stroke({ color: DRAW.line, width: 2 });
   } else {
-    g.moveTo(-8, -6).lineTo(34, -8).lineTo(47, 0).lineTo(34, 8).lineTo(-8, 6).closePath().fill({ color: DRAW.steel }).stroke({ color: DRAW.line, width: 4 });
-    g.moveTo(30, -2).lineTo(46, 0).stroke({ color: DRAW.white, width: 3 });
+    g.moveTo(-6, -6).lineTo(26, -8).lineTo(38, 0).lineTo(26, 8).lineTo(-6, 6).closePath().fill({ color: DRAW.steel }).stroke({ color: DRAW.line, width: 4 });
+    g.moveTo(24, -2).lineTo(37, 0).stroke({ color: DRAW.white, width: 3 });
   }
   g.visible = false;
   return g;
@@ -98,7 +98,8 @@ export class Strikes {
         shot.land = window.land;
         shot.family = family;
         const damage = b.damage?.[to] ?? 6;
-        shot.size = clamp(0.82 + 0.18 * Math.sqrt(Math.max(1, damage) / 6), 0.82, 2.4);
+        const step = blowOf(damage);
+        shot.size = clamp(step.size / blowOf(6).size, 0.72, 3);
         shot.active = true;
       }
       return;
@@ -124,9 +125,10 @@ export class Strikes {
       if (live) {
         const direction = b.x >= a.x ? 1 : -1;
         const ax = a.x + direction * a.w * 0.42;
-        const bx = b.x - direction * b.w * 0.02;
+        const destination = shotDestination(a, b);
+        const bx = destination.x;
         const ay = a.y - a.h * 0.5;
-        const by = b.y - b.h * 0.5;
+        const by = destination.y;
         const eased = u * u;
         shot.root.position.set(ax + (bx - ax) * eased, ay + (by - ay) * eased);
         shot.root.scale.set(g.scale * shot.size);

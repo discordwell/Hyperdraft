@@ -6,7 +6,6 @@ export type BlowKind = "scratch" | "hit" | "heavy" | "crushing";
 export type BlowStep = {
   readonly kind: BlowKind;
   readonly damage: number;
-  readonly felled: boolean;
   /** The shell's optional force, also used by its number and star. */
   readonly force: number;
   /** How far the struck train is thrown at scale one. */
@@ -44,7 +43,6 @@ export function blowOf(damage: number, felled = false): BlowStep {
   return {
     kind,
     damage: n,
-    felled,
     force,
     // The spring throw reads as about 14 px at nine damage, 26 at twenty-five and 40 at sixty on the full train.
     throw: throwOf(n) * (felled ? 1.15 : 1),

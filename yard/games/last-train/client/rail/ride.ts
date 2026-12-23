@@ -174,9 +174,8 @@ export class Ride {
       const age = this.stageClock - drop.at;
       const u = Math.max(0, Math.min(1, age / drop.land));
       const settle = Math.max(0, Math.min(1, (age - drop.land) / Math.max(1, drop.settle - drop.land)));
-      const fall = age < drop.land ? -120 * (1 - u) : 0;
       const squash = age >= drop.land ? Math.sin(settle * Math.PI) * 8 : 0;
-      dy += fall + squash;
+      dy += squash;
       turn += age < drop.land ? (1 - u) * 0.035 : 0;
       flat = age >= drop.land && age < drop.land + 60 ? 1 - 0.06 * Math.sin(((age - drop.land) / 60) * Math.PI) : 1;
       const neighbours = Math.abs(index - drop.from);

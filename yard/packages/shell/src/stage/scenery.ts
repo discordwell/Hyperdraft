@@ -76,6 +76,8 @@ export type Scenery = {
   frame(f: SceneryFrame): void;
   /** How `who` rides this frame, or null to leave it to the shell. Asked only on a `moving` frame. */
   carry(who: FigureId): Carry | null;
+  /** Whether a scenery-owned copy replaces this figure while the shell is still fading its old rig out. */
+  readonly hide?: (who: FigureId) => boolean;
   /**
    * What the scenery draws on a figure's own drawing (a wheel over the one in it). `layer` is the figure's, kept
    * across frames: it lies over the drawing in the drawing's own px from its top left corner, and goes where the figure

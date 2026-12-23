@@ -664,19 +664,33 @@ export type WayOut = { readonly of: FigureId; readonly ahead: number; readonly u
 /** How a figure goes down (Beat "defeat"). */
 export type FallHow = "fall" | "flee" | "down";
 
+/** Optional placement for a game's own hit mark and number. */
+export type HitVisual = {
+  readonly numberOffset?: { readonly x: number; readonly y: number };
+  readonly numberHold?: number;
+  readonly impactAt?: "front";
+  readonly impactOffset?: { readonly x: number; readonly y: number };
+};
+
 export type Beat =
   /** The light moves to who acts now; null: nobody. */
   | { readonly beat: "turn"; readonly who: FigureId | null }
-  /** A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after its last blow waits for it to be back. */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; /** Optional per-target damage used by a game's own projectile layer before contact. */ readonly damage?: Readonly<Record<FigureId, number>>; /** Optional projectile family chosen by the card route, so scenery need not guess from painted art. */ readonly family?: "slug" | "steam" | "coal" | "shot" }
+  /**
+   * A wind-up and a lunge, a throw or a shot toward `at`, `hits` times. `stays`: it never leaves its place, so nothing after its last blow waits for it to be back.
+   * `damage`: optional per-target damage for a scenery projectile.
+   * `family`: an optional projectile family chosen by the cue table.
+   */
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly damage?: Readonly<Record<FigureId, number>>; readonly family?: "slug" | "steam" | "coal" | "shot" }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
+   * `partial`: Block spends part of the blow before the health hit. `reaction` can keep a scratch upright.
+   * `size`: an optional contact radius in stage pixels. `visual` is an optional game-owned placement for a second mark or custom contact.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; /** A hit that spends some Block before health is marked, so the plates can leave at the first contact. */ readonly partial?: boolean; /** A light scratch can nudge without cutting to the hurt drawing. */ readonly reaction?: "hurt" | "nudge"; /** Last Train's contact radius in stage pixels. Omitted keeps the shared shell mark. */ readonly size?: number }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly partial?: boolean; readonly reaction?: "hurt" | "nudge"; readonly size?: number; readonly visual?: HitVisual }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */

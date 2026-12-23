@@ -17,7 +17,7 @@ import { aspectOf } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow } from "./road.tsx";
-import { ART, FIG, pageObs } from "./shape.tsx";
+import { ART, FIG, cardKind, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
 import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
@@ -87,7 +87,18 @@ export type Running = {
   readonly fight: number;
   /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
   readonly aboard?: string;
+  /** The picture of the carriage each card laid will be, by flatcar as text, in JSON; absent for none. */
+  readonly laid?: string;
 };
+
+/** The carriages the cards laid will be, each picture by its flatcar. */
+function laidOf(o: LtObs, lays: readonly { readonly card: number; readonly flatcar: number }[]): { readonly laid?: string } {
+  const arts = lays.flatMap((l) => {
+    const kind = cardKind(o.inner, l.card);
+    return kind === null ? [] : [[String(l.flatcar), ART.car(kind)] as const];
+  });
+  return arts.length === 0 ? {} : { laid: JSON.stringify(Object.fromEntries(arts)) };
+}
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
 export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen" | "brief">>, box: DesignBox, aspect: Aspect): StageScene | null {
@@ -96,7 +107,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   if (input === null || o === null || o.fight === null || m.view?.inner.encounter == null) return null;
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
   const marked = markedOf(l, o.fight.aimed);
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, block: m.view.inner.encounter?.block ?? 0, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, block: m.view.inner.encounter?.block ?? 0, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...laidOf(o, m.view.lays) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);

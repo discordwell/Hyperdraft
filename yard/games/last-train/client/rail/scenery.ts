@@ -9,7 +9,7 @@ import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packag
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { aspectOf, sentShare } from "../art.tsx";
 import type { Running } from "../scene.tsx";
-import { FIG, flatcarOfFigure } from "../shape.tsx";
+import { ART, FIG, flatcarOfFigure } from "../shape.tsx";
 import { Cows } from "./cows.ts";
 import { Couplings } from "./couple.ts";
 import { Fires } from "./fire.ts";
@@ -23,7 +23,7 @@ import { Plates } from "./plates.ts";
 import type { Going, Standing } from "./parts.ts";
 import { CRUISE, FULL_ENGINE, NOBODY, aboardIn, saltOf } from "./parts.ts";
 import { Pass } from "./pass.ts";
-import { Ride } from "./ride.ts";
+import { gaitOf, Ride } from "./ride.ts";
 import { smokeAtlas } from "./smoke-atlas.ts";
 import { makeSmoke } from "./smoke.ts";
 import { Travel } from "./travel.ts";
@@ -93,13 +93,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       ride.impact(who === FIG.engine ? 0 : flatcarOfFigure(who) ?? 0, blocked ? 3 : step.throw, at);
     }
   });
-  const couplings = new Couplings();
+  const couplings = new Couplings(outlines);
   const back = new Container();
   const front = new Container();
   const under = new Under();
   const pass = new Pass();
   back.addChild(land.back, light.root, under.root, smoke.back, wide.back, fires.back, cows.back, pass.back);
-  front.addChild(pass.front, fires.front, cows.front, wide.front, lost.front, couplings.front, plates.front, land.front, smoke.front, strikes.front);
+  front.addChild(pass.front, fires.front, cows.front, wide.front, land.front, smoke.front, plates.front, lost.front, couplings.front, strikes.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the flames on it, who rides it. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly flames: Container; readonly herd: Container }>();
 
@@ -108,7 +108,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   let view: SceneryView = { left: 0, right: 1440, height: 900 };
   let going: Going | null = null;
   let lastStanding: readonly Standing[] = [];
+  /** The picture of the carriage each card laid will be: kept past the beat that couples it, by when the page has folded the lay. */
+  const laid = new Map<FigureId, string>();
   const strengthAt = new Map<FigureId, number>();
+  const foeLaneUntil = new Map<FigureId, number>();
   let moving = false;
   let stageClock = 0;
   let snapped = false;
@@ -124,19 +127,26 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const widthOf = (f: StageFigure): number => f.height * aspectOf(f.art);
   const carryOf = (f: StageFigure): Carry | null => {
     const n = place(f.id);
+    if (!moving) {
+      if (n !== null && lost.hides(f.id, false)) return { dx: 0, dy: 0, turn: 0, breathes: false, value: 1, visible: false };
+      return null;
+    }
     if (n !== null) {
       const hidden = lost.hides(f.id, moving);
-      return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, stageClock, f.value ?? 1), ...(hidden ? { visible: false as const } : {}) };
+      const coupled = couplings.hides(f.id, f.art, stageClock);
+      return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, stageClock, f.value ?? 1), ...(hidden || coupled ? { visible: false as const } : {}) };
     }
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     const c = ride.foe(f.id, f.art, f.height, saltOf(f.id));
     const at = strengthAt.get(f.id);
-    if (c === null || at === undefined) return c;
+    const lane = foeLaneUntil.get(f.id);
+    const frontLane = lane !== undefined && stageClock <= lane && gaitOf(f.art) === "paws";
+    if (c === null || at === undefined) return frontLane && c !== null ? { ...c, dy: c.dy + 40 * (running.engine / FULL_ENGINE) } : c;
     const age = stageClock - at;
     if (age < 0 || age >= 320) return c;
     const pulse = Math.sin(Math.min(1, age / 260) * Math.PI);
     const scale = running.engine / FULL_ENGINE;
-    return { ...c, dy: c.dy - 15 * scale * pulse, turn: c.turn + 2.4 * Math.PI / 180 * pulse, squash: (c.squash ?? 1) * (1 + 0.05 * pulse), value: c.value * (1 + 0.06 * pulse) };
+    return { ...c, dy: c.dy - 10 * scale * pulse + (frontLane ? 40 * scale : 0), turn: c.turn + 6 * Math.PI / 180 * pulse, squash: (c.squash ?? 1) * (1 + 0.06 * pulse), value: c.value * (1 + 0.06 * pulse) };
   };
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
     const c = moving ? carryOf(f) : null;
@@ -159,6 +169,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       scene = s;
       view = v;
       running = s.scenery as unknown as Running;
+      lost.reconcile(s.figures.map((f) => ({ id: f.id, art: f.art, x: f.feet.x, y: f.feet.y, w: widthOf(f), h: f.height, turn: 0 })));
+      for (const [n, art] of Object.entries(JSON.parse(running.laid ?? "{}") as Readonly<Record<string, string>>)) laid.set(FIG.car(Number(n)), art);
       const nextBlock = running.block ?? 0;
       plates.setBlock(nextBlock, nextBlock === 0 && was.block > 0);
       travel.load(running.flatcars + 1);
@@ -178,6 +190,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         plates.clear();
         plates.setBlock(nextBlock);
         strengthAt.clear();
+        foeLaneUntil.clear();
       }
       const stands = now || was.page !== "fight" || was.fight !== running.fight;
       fires.place(aboard.loads, travel.clock, stands);
@@ -190,7 +203,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // What they stand on, and the herd's painting: a still stage draws once these are in.
       // Every carriage outline is ready before a loss or a fire can cut from its own painting.
       // Cows still load only when the scene carries them.
-      const wanted = [outlines.load("engine"), ...(aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready] : []), ...s.figures.filter((x) => x.id.startsWith("car:")).flatMap((x) => [outlines.load(x.art), outlines.load("car_empty")])];
+      const wanted = [outlines.load("engine"), ...(aboard.loads.length > 0 || aboard.cab > 0 ? [cows.ready] : []), ...s.figures.filter((x) => x.id.startsWith("car:")).map((x) => outlines.load(x.art)), outlines.load(ART.flat), ...[...laid.values()].map((art) => outlines.load(art))];
       return [...land.place(running.act as 1 | 2 | 3), ...wanted];
     },
     covers: () => land.ready(),
@@ -198,8 +211,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // Reduced motion keeps the page's facts and figures, but no transient effect may wait for a later moving frame.
       if (!moving) return;
       strikes.beat(b, t, dur, going?.standing ?? []);
+      if (b.beat === "attack" && !b.who.startsWith("car:") && b.who !== FIG.hero) foeLaneUntil.set(b.who, t + dur + 420);
       if (b.beat === "status" && b.where === "head" && b.glyph === "grit" && b.delta > 0) {
-        strengthAt.set(b.who, t + 120);
+        strengthAt.set(b.who, t + 40);
         const at = figure(b.who);
         if (at !== null) smoke.burst("knock", at);
       }
@@ -208,7 +222,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const coupled = b.to as FigureId;
         const from = place(coupled) ?? 0;
         ride.couple(coupled, from, t);
-        couplings.start(coupled, t);
+        couplings.start(coupled, t, figure(coupled), laid.get(coupled) ?? null);
         return;
       }
       if (b.beat === "card" && b.to.startsWith("lay:")) {
@@ -271,6 +285,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       lost.clear();
       plates.snap();
       strengthAt.clear();
+      foeLaneUntil.clear();
       rail.land();
       scale.land();
       opening = null;
@@ -336,8 +351,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       };
       going = nextGoing;
       land.draw(nextGoing);
-      plates.frameAt(f.t, moving, nextGoing.engine);
       strikes.frame(nextGoing);
+      const drawnEngine = f.drawn?.(FIG.engine);
+      const plateEngine = drawnEngine === undefined || drawnEngine === null
+        ? nextGoing.engine
+        : { ...nextGoing.engine, x: drawnEngine.x, y: drawnEngine.y, turn: drawnEngine.turn };
+      plates.frameAt(f.t, moving, plateEngine);
       couplings.frame(nextGoing);
       lost.frame(nextGoing);
       under.draw(nextGoing, (id) => place(id) !== null);
@@ -350,6 +369,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     carry(who) {
       const f = scene?.figures.find((x) => x.id === who);
       return f === undefined ? null : carryOf(f);
+    },
+    hide(who) {
+      return lost.hides(who, moving);
     },
     dress(who, at, layer) {
       if (going === null) return false;
