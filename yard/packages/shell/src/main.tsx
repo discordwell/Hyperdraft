@@ -39,7 +39,7 @@ import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
 import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
-import { withPageFaces } from "./ui/fonts.ts";
+import { facesOnce, withPageFaces } from "./ui/fonts.ts";
 import { focusQuietly, tips } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
@@ -48,6 +48,9 @@ import { wiki } from "./wiki/store.ts";
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
 const refused = clientRefusal(game, id);
 if (refused !== null) throw new Error(refused);
+
+// The game's modules have put their sheets in just now, and nothing has been painted since.
+facesOnce(document.styleSheets);
 
 const params = new URLSearchParams(location.search);
 const hooks = params.has("hooks");

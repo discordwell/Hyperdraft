@@ -74,6 +74,30 @@ export function answers(press: Press): void {
     expect(await begun(page)).toBeNull();
   });
 
+  test("a run to go on with says where it stands before the script, and the same after it", async ({ page }) => {
+    await page.goto("index.html");
+    await by(page, NEW_RUN);
+    await by(page, START);
+    await expect.poll(() => begun(page)).not.toBeNull();
+    const come = await held(page);
+    const place = page.locator('[data-control="continue"] [data-region="goes-on"]');
+    await expect(place).toBeVisible();
+    const said = await place.textContent();
+    expect(said).toMatch(/\w/);
+    await come();
+    await expect(place).toHaveText(said!);
+  });
+
+  // Regression (2026-12-23): a game found the page's copy of its sheet in the place of its own, never put that in, and was
+  // without the pictures the copy had no address for.
+  test("the game's own sheets are in the page once the script is, and no copy of one", async ({ page }) => {
+    const come = await held(page);
+    const names = await page.evaluate(() => [...document.querySelectorAll("style[data-early-sheet]")].map((s) => s.getAttribute("data-early-sheet")!));
+    await come();
+    expect(await page.locator("style[data-early-sheet]").count()).toBe(0);
+    for (const name of names.filter((n) => n !== "")) await expect(page.locator(`style[id="${name}"]`), name).toHaveCount(1);
+  });
+
   test("two quick presses on NEW RUN open its page and press nothing on it, and BACK brings the title", async ({ page }) => {
     const come = await held(page);
     await by(page, NEW_RUN, 2);
