@@ -13,6 +13,7 @@
 
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import type { SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandSound } from "../audio/hand.ts";
@@ -66,6 +67,9 @@ function pressed(on: Touched): Ask | null {
 /** The lever in the hand (lever.tsx), by what is said of it: its grip taken, a tooth its arm has come to, and the arm let go of to fall home. */
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: ask("hand.grip"), [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
+
+/** A press on what is offered and can't be paid for: it stands dim with no control in it, so it says so itself. */
+export const refuses = (): void => sayTouch("refused", { kind: "control", id: "cant" });
 
 /** Cards that lie by the dozen, the whole deck of them: the pointer goes over them in silence. */
 const MANY: ReadonlySet<string | undefined> = new Set([ZONE.deck, ZONE.remove, ZONE.shed]);
