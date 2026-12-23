@@ -336,8 +336,8 @@ export type FallFoe = {
  * - `lights`: no strike of hers finds it while `from` of its kin stand that are not Dazzled.
  * - `tires`: its strikes are weaker each turn, as its turns are written.
  * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
- * - `barrels`: in a round in which a strike of its own took health off her, her smallest sinks as the round ends and stands
- *   with it as a kin, `kin`, while there is room.
+ * - `barrels`: the first strike of its own each turn that takes health off her sinks her smallest, which stands with it as a
+ *   kin, `kin`, while there is room.
  * - `smells`: each of its strikes is 1 stronger for each food in the fall as the hunt's turn begins.
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
  * - `buried`: no strike of hers finds it, and a guard hits it back as it would a kin.
