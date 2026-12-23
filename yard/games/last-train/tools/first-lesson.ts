@@ -9,8 +9,9 @@
 // fight is the other opening. --reload: once a step stands, the page is closed and opened, and CONTINUE must bring the same
 // step back. --again: the first turn is played wrong, every card out of the hand and none on the train; the ticket must
 // offer AGAIN (--reload: still, on a page opened again), and AGAIN must bring back the very turn, by the browser's own
-// save and by the page's words; then it goes on as the tickets ask. It says each step as it stood, and exits 1 on an error of the page, on a ticket that lies over a plate, a card
-// or a control, or when the fight ends with the lever's step never asked.
+// save and by the page's words; then it goes on as the tickets ask. It says each step as it stood, and exits 1 on an error
+// of the page, on a ticket that lies over a plate, a card or a control, or when the fight ends with the lever's step never
+// asked.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
