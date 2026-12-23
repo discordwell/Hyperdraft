@@ -10,6 +10,7 @@
 import type { AudioBed, AudioSound, BedAt, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
+import { BEDS as PINNED } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { closing } from "./script-shots.ts";
 import { unlit } from "./all-along.ts";
@@ -34,14 +35,17 @@ export const SOUND_TABLE: Readonly<Record<BeastSound, AudioSound>> = Object.from
   }),
 ) as Record<BeastSound, AudioSound>;
 
-/** The beds built in this checkout, by bed: each bed's files (`<id>.webm`, `<id>.m4a`), the first the browser plays played. */
+/** Which bed a built file is; one of a bed as it was made before (audio/beds.ts `file`) is none. */
+const BED_OF: ReadonlyMap<string, BedId> = new Map(PINNED.map((b) => [b.file, b.id]));
+
+/** The beds built in this checkout, by bed: each bed's two files, the first the browser plays played. */
 export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Partial<Record<BedId, AudioBed>>> {
   const files = new Map<string, string[]>();
   for (const ext of [".webm", ".m4a"])
     for (const [path, url] of Object.entries(built)) {
       if (!path.endsWith(ext)) continue;
-      const id = path.slice(path.lastIndexOf("/") + 1, -ext.length);
-      files.set(id, [...(files.get(id) ?? []), url]);
+      const id = BED_OF.get(path.slice(path.lastIndexOf("/") + 1, -ext.length));
+      if (id !== undefined) files.set(id, [...(files.get(id) ?? []), url]);
     }
   return Object.fromEntries([...files].map(([id, f]) => [id, { files: f }]));
 }
@@ -64,7 +68,7 @@ export function bedAt(o: BeastObs): BedAt {
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", ...SCRIPT_SOUND };
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
@@ -114,6 +118,9 @@ const FIELD_BED: AudioBed = {
   },
 };
 
+/** The beds of a floor, not of his cell or the ending. */
+const FLOORS: ReadonlySet<BedId> = new Set(["deep-cells", "offices", "yard"]);
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   return {
     sounds: SOUND_TABLE,
@@ -131,6 +138,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       if (page === "fight" && (where.who === FIELD || where.who === HEART)) return [...own, where.who];
       return own[0] ?? null;
     },
+    // A fight's music plays on behind its door: outside it comes through the wall, and the door opens it (2026-12-23).
+    muffled: (page, o) => page !== "fight" && o !== null && FLOORS.has(bedFor(page, bedAt(o))),
+    // A bed stands under his blows and theirs, evened (audio/beds.ts), no swell of it over -20, and goes 5 to 9 dB down under each.
+    mix: { gain: { music: -8 }, giveWay: 9 },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
     page: (from, to, o) => turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost"),
