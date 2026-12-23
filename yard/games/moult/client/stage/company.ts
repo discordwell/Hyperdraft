@@ -216,6 +216,8 @@ type Cast = {
   beasts?: boolean;
 };
 /** The Doorhead shut: whoever is behind it goes in by so much of the way between them, a little up the ground and into the shade. */
+/** How long one that goes takes to be out of the picture, ms. */
+const leaves = (foe: string): number => (fromAbove(foe) ? 560 : 380);
 const DOOR = { is: "doorhead", open: "open", ms: 300, in: 0.24, up: 0.02, dark: 0.24 };
 /** The shell behind her, against her own: two claws of one blue beside one another were one heap. */
 const PALE = 0.34;
@@ -722,7 +724,7 @@ export class Company {
           // She lets him go: he gets up, puts the gauntlet down where she can see it, and goes at his own pace.
           const man = a.foe === MAN, her = this.actors.get(HERO)?.tall ?? a.tall;
           if (man) this.burst({ kind: "gauntlet", t: this.still ? t : t + GOES.lays, x: a.x + a.face * her * 0.34, y: a.y + 4, dir: a.face, force: 0, size: her * 0.42, floor: a.y });
-          a.doing = man ? { is: "leave", t, ms: GOES.out, how: "walks" } : { is: "leave", t, ms: 380 };
+          a.doing = man ? { is: "leave", t, ms: GOES.out, how: "walks" } : { is: "leave", t, ms: leaves(a.foe) };
         }
         else if (!a.fallen) this.falls(a, t);
         return;
@@ -1133,7 +1135,9 @@ export class Company {
       if (blow.flies === "limb" && a.kind === "hero" && !(t >= this.lost.from && t < this.lost.to)) this.lost = { from: goes, to: Number.POSITIVE_INFINITY };
       const from = blow.from ?? [blow.flies === "spray" ? -0.2 : 0.6, 0.62], y0 = a.y - a.tall * from[1], y1 = v.y - v.tall * blow.at;
       const x0 = a.x + a.face * this.front(a, this.picture(a, blow.poses[1])) * from[0];
-      if (blow.flies !== "cast") this.burst({ kind: blow.flies, t: goes, x: x0, y: y0, dir: a.face, force: blow.force, size: a.tall, floor: a.y, to: { x: this.target(v, t).x - a.face * this.target(v, t).front * 0.3, y: y1, ms: blow.go } });
+      if (blow.flies !== "cast") this.burst({ kind: blow.flies, t: goes, x: x0, y: y0, dir: a.face, force: blow.force, size: a.tall, floor: a.y, ...(blow.of === undefined ? {} : { of: blow.of }), to: { x: this.target(v, t).x - a.face * this.target(v, t).front * 0.3, y: y1, ms: blow.go } });
+      // It runs down him.
+      if (blow.of === "jar/vinegar") { const x = this.target(v, t).x - a.face * this.target(v, t).front * 0.3; this.burst({ kind: "vinegar", t: land - 60, x: x - a.face * 0.08 * a.tall, y: y1, dir: a.face, force: 0.4, size: a.tall, floor: v.y, to: { x, y: y1, ms: 60 } }); }
     }
   }
   /** What her body does in a pose: one the book has painted leans and reaches already. */
@@ -1201,6 +1205,7 @@ export class Company {
     if (soft) this.burst({ kind: "drops", t, x, y, dir, force: 0.25 + 0.55 * force, size: v.tall, floor: v.y });
     else if (force >= 0.1) this.burst({ kind: "chips", t, x, y, dir, force: 0.35 + 0.5 * force, size: v.tall, of: this.picture(body, body.pose), floor: v.y, whose: v.who, n: Math.max(b.blocked ? 2 : CHIPS[weight], Math.round(8 * force * force)) });
     if (by !== null && by.blow.mark !== "none" && by.blow.mark !== "splash") this.burst({ kind: "stroke", t, x: this.met(striker, by.blow, t) ?? x, y, dir, force, size: this.actors.get(HERO)?.tall ?? v.tall, mark: by.blow.mark, weight });
+    if (by !== null && by.blow.of === "jar/lime") this.burst({ kind: "cloud", t, x, y, dir, force: by.blow.force, size: this.actors.get(HERO)?.tall ?? v.tall });
     if (force >= 0.45) this.kicks(t, v.x - dir * v.tall * 0.1, v.y, dir, force * 0.8, v.tall);
     this.numbered(b.who, b.blocked ? "held" : "hit", b.amount, x + dir * v.tall * 0.26, y);
     this.struckBy(t, force, b.amount, dir, x, y, weight);
@@ -1423,6 +1428,7 @@ export class Company {
         else if (k > 0 && k < 1) add(s, w.to, k < 0.22 ? ease.out(k / 0.22) : 1 - ease.both((k - 0.22) / 0.78));
       }
     }
+    if (arm !== null) gx += this.inside(a, s, arm.arm, t);
     const turns = a.beast === null || this.still ? undefined : limbsOf(a.beast, { t, seed: a.seed, knocks: a.knocks, blow: d?.is === "blow" ? { of: d.blow, t: d.t, hits: landings(d).map((h) => h + d.t) } : null, falls: d?.is === "fall" ? d.t : a.fallen ? 0 : null, pose: a.pose, was: a.was, into: ease.both(part(t, a.posed ?? -1e9, (a.posed ?? -1e9) + (a.turns ?? TURNS_MS))) });
     return { pose, s, gx, gy, ...(turns !== undefined ? { arm: { turn: 0, large: 1, turns } } : arm !== null ? { arm: arm.arm } : up > 0 ? { arm: { turn: SETS * up, large: 1 } } : {}) };
   }
@@ -1451,6 +1457,14 @@ export class Company {
     if (p === undefined || arm?.tip === undefined) return () => Number.POSITIVE_INFINITY;
     const x = ((arm.tip[0] - arm.pin[0]) * p.tall * p.w) / p.h, y = (arm.pin[1] - arm.tip[1]) * p.tall, room = (a.y + this.above) / this.size(a, t) - (p.foot[1] - arm.pin[1]) * p.tall - 0.17;
     return (large) => Math.asin(clamp(room / (large * Math.hypot(x, y)))) - Math.atan2(y, x);
+  }
+  /** How far she must stand further in, px, for a claw she has drawn back to be on the leaf: beyond its edge nothing is painted. */
+  private inside(a: Actor, s: Shape, arm: Arm, t: number): number {
+    const p = PICTURES[this.picture(a, "idle")], pin = p?.arm?.[0];
+    if (p === undefined || pin?.tip === undefined || arm.turn >= 0) return 0;
+    const wide = (p.tall * p.w) / p.h, x = (pin.tip[0] - pin.pin[0]) * wide, y = (pin.pin[1] - pin.tip[1]) * p.tall, c = Math.cos(arm.turn), n = Math.sin(arm.turn), up = (p.foot[1] - pin.pin[1]) * p.tall + (x * n + y * c) * arm.large;
+    const tip = s.x + ((pin.pin[0] - p.foot[0]) * wide + (x * c - y * n) * arm.large + s.lean * up * up + 0.15 * s.bend) * s.sx + s.rot * up;
+    return Math.max(0, 0.17 * this.size(a, t) + 4 - (a.x + tip * this.size(a, t)));
   }
   /** How far before her feet her claw's tip is as it meets, and how high, shares of her height; null where it is not on a pin. */
   private tipOf(a: Actor, blow: Blow): { readonly far: number; readonly up: number } | null {
@@ -1534,6 +1548,8 @@ export class Company {
           return { ...stay, gx: (d.to ?? 0) * k, gy: d.up * k, s: add(rest, { rot: 0.5 * k, sx: 1 - 0.3 * k * (1 - left), sy: Math.max(0.05, left) }) };
         }
         const k = part(u, 0, d.ms);
+        // What hangs down into the picture is drawn up out of it.
+        if (fromAbove(a.foe)) return { ...stay, gy: 1.2 * a.tall * ease.in(k) };
         return { ...stay, gx: (d.to ?? 900) * ease.in(k) };
       }
       case "turn": case "left": return stay;
@@ -1991,7 +2007,7 @@ export class Company {
   going(who: FigureId, flees: boolean): number {
     const a = this.actors.get(who);
     if (flees && a?.foe === MAN) return GOES.out;
-    if (flees || a?.beast == null) return 380;
+    if (flees || a?.beast == null) return leaves(a?.foe ?? "");
     // The last of them to go down is left lying there for a while before the page turns; a press goes on.
     const last = [...this.actors.values()].every((x) => x.kind === "hero" || x.who === who || x.fallen || x.gone || x.doing?.is === "leave");
     return last ? liesFor(a.foe, a.rank) : Math.max(0, a.beast.falls.ms - early(a.rank)) + 160;
