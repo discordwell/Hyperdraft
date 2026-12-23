@@ -18,7 +18,7 @@ export const IRON: Opt = { is: 'metal' }, GROUND: Opt = { is: 'metal', ink: 0.5 
 export const BRASS: Opt = { is: 'metal', ink: 1 }, STEEL: Opt = { is: 'metal' }, WHITE: Opt = { is: 'bone', ink: 1 }, MOSS: Opt = { is: 'skin', ink: 1 };
 
 export type Marks = { p: V3; d: V3; r: number }[];
-export type HandOpt = { is?: Opt['is']; ink?: number; broad?: number; u?: number; fingers?: number; glow?: number; own?: number; palm?: Opt; /** one finger and no thumb, big enough to have a nail */ alone?: true };
+export type HandOpt = { is?: Opt['is']; ink?: number; broad?: number; u?: number; fingers?: number; glow?: number; own?: number; palm?: Opt; /** its thumb on the other side */ left?: true; /** one finger and no thumb, big enough to have a nail */ alone?: true };
 export type Tools = ReturnType<typeof tools>;
 
 /** made things have true edges: they are meshes of their own; what is grown is in the field */
@@ -93,7 +93,7 @@ const STROKES: Record<string, string> = {
 
 /** A hand that takes a pose: a narrow palm, four fingers with too much knuckle, and one that stands off. */
 export function handAt(g: Pick<Grow, 'S' | 'r'>, w: V3, dir: V3, back: V3, size: number, pose: Pose, o: HandOpt = {}): void {
-  const { S, r } = g, d = unit(dir), n0 = sub(back, mul(d, dot(back, d))), N = len(n0) < 1e-3 ? unit(cross(d, [0.3, 0.5, 0.8])) : unit(n0), A = cross(d, N), u = o.u ?? 0.3, b = o.broad ?? 1;
+  const { S, r } = g, d = unit(dir), n0 = sub(back, mul(d, dot(back, d))), N = len(n0) < 1e-3 ? unit(cross(d, [0.3, 0.5, 0.8])) : unit(n0), A = mul(cross(d, N), o.left ? -1 : 1), u = o.u ?? 0.3, b = o.broad ?? 1;
   const at = (x: number, y: number, a: number): V3 => add(w, add(mul(d, x * size), add(mul(N, y * size), mul(A, a * size)))), J = POSE[pose], m: Opt = { is: o.is ?? 'skin', ink: o.ink ?? 0, glow: o.glow ?? 0, own: o.own ?? 1 };
   S.palm = at(0.42, -0.05, 0);
   // a small hand is too slight for the field: its palm is a mesh too

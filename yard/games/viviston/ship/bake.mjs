@@ -4,7 +4,8 @@
 // They go to ../art/part/<card>.webp (and <card>-own.webp, <card>-metal.webp for the two ways of growing further), ../art/arm/<kind>.webp; and
 // ../art/ship/start.webp is all of her as she sets out, with nothing behind her (`node bake.mjs start`).
 //   node bake.mjs organ <folder> [ids]   what she took off their ships, each by itself on nothing with the flesh that holds it, as <folder>/organ/<card>.png:
-//                                        `node client/art/bring.mjs <folder> organ` puts them where the paintings of parts are
+//                                        `node client/art/bring.mjs <folder> organ` puts them where the paintings of parts are. The Tether, which is never on her, goes
+//                                        to <folder>/craft/cable.webp: `node ship-painted/craft.mjs <folder> cable`
 // CHROME names the browser, PAGES how many pages work at once. Needs no graphics card.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -46,7 +47,11 @@ const work = async (page) => {
   for (let j = jobs.shift(); j; j = jobs.shift()) {
     const [where, id, way] = j;
     if (where === 'organ') {
-      const data = await page.evaluate(([id, turn]) => window.ship.still([{ id: 'one', what: id, kind: 'gland', size: 1.6, at: 0.47 }], { from: 'close', part: 'one', bare: true, alone: true, zoom: 0.84, turn }, 1800, 1560), [id, TURN[id] ?? 0]);
+      const data = await page.evaluate(async ([id, turn, theirs]) => {
+        const u = await window.ship.still([{ id: 'one', what: id, kind: 'gland', size: 1.6, ...(theirs ? {} : { at: 0.47 }) }], { from: 'close', part: 'one', bare: true, alone: theirs ? 'only' : true, zoom: 0.84, turn }, 1800, 1560); if (!theirs) return u;
+        const image = new Image(); image.src = u; await image.decode(); const c = document.createElement('canvas'); c.width = 1800; c.height = 1560; c.getContext('2d').drawImage(image, 0, 0); return c.toDataURL('image/webp', 0.96);
+      }, [id, TURN[id] ?? 0, id === 'tether']);
+      if (id === 'tether') { mkdirSync(join(organs, 'craft'), { recursive: true }); writeFileSync(join(organs, 'craft/cable.webp'), Buffer.from(data.slice(data.indexOf(',') + 1), 'base64')); done++; continue; }
       writeFileSync(join(organs, 'organ', `${id}.png`), Buffer.from(data.slice(data.indexOf(',') + 1), 'base64')); done++; continue;
     }
     const data = await page.evaluate(async ([where, id, way, W, H, MOST, turn]) => {
