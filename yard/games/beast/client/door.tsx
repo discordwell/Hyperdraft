@@ -387,7 +387,7 @@ export function CellLeft(props: { readonly comes: CageTold["gate"]; readonly box
   useLayoutEffect(() => {
     // The open cage is back in its place too where the step is cut short.
     if (comes === null) return now.current.onDoor(null);
-    now.current.onDoor(comes === "changes" ? "there" : "going");
+    now.current.onDoor("there");
     const draw = (ms: number): boolean => {
       const { cage } = now.current;
       if (breaks.current !== null) breaks.current.innerHTML = look.ownCell({ w: cage.w, h: cage.h }, { open: 1, apart: ms });
@@ -400,7 +400,10 @@ export function CellLeft(props: { readonly comes: CageTold["gate"]; readonly box
     draw(0);
     return run(store.clock, (ms) => {
       if (draw(ms / pace)) return true;
-      if (comes === "free") now.current.onHeard("sits");
+      if (comes === "changes") return false;
+      // The open cage comes down once he is out from under it.
+      now.current.onHeard("sits");
+      now.current.onDoor("going");
       return false;
     });
   }, [store, moves, comes]);
