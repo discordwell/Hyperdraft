@@ -1,7 +1,7 @@
 // node --test grid/shadow/test.mjs, from play/. What a player can see of the rules: that what is told is what comes, and what her ships do.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RULES, W, breaks, canRing, cell, ring } from './core.mjs'
+import { D, RULES, W, breaks, canRing, cell, ring } from './core.mjs'
 import { SIDE, swap, them } from './duel.mjs'
 import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
@@ -323,6 +323,15 @@ test('a swing that a ram stops is told as stopped, and one that comes is told as
   assert.equal(said, 2)
 })
 
+test('Headlong comes round when he has gone past her, hurt and with a worn bow too', () => { // a stranger, 23 December 2026: "he came for two turns, turned aside on the third and ran until the end"; the map says he comes straight at her
+  for (const seed of [1, 2, 3]) {
+    let s = rules.start(seed, 'match.headlong'); while (s.turn < 5) s = rules.step(press(s, 'his'), 'end').state
+    Object.assign(s, { rubble: [], helm: null, ships: [], torps: [] }); const [dx, dy] = D[s.face]; Object.assign(s.him, { x: s.x + 10 * dx, y: s.y + 10 * dy, face: s.face, helm: null, speed: 2, lights: 3, worn: 3, ships: [] })
+    const sees = () => (s.x - s.him.x) * D[s.him.face][0] + (s.y - s.him.y) * D[s.him.face][1] > 0; let n = 0
+    while (!rules.over(s) && !sees() && n < 9) { s = rules.step(press(s, 'his'), 'end').state; n++ }
+    assert.ok(sees() && n <= 5, `seed ${seed}: his back was to her for ${n} turns`)
+  }
+})
 test('a captain who stays comes to whoever keeps away', () => { // 23 December: one stood at turn 40
   let s = rules.now(rules.start(1, 'match.carrier', 'regular', { deck: ['gun'] })), near = 99; s.rubble = []; s.turn = 13; s.lights = s.lightsMax = 400; s.waits = 1; [s.him.x, s.him.y] = cell(s, -14, 0); s.him.face = s.face // he is behind her, she runs straight away, and both are as fast
   for (; !rules.over(s) && s.turn < 28; s = press(s, 'his', 'end')) near = Math.min(near, Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)))
