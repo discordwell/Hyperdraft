@@ -317,8 +317,8 @@ export function stand(figure: Figure, as: Stands): Cast {
     ...(body === null ? {} : { strikes: true as const, reach }),
     animate(time, attack, hit, _act, told?: Told | null) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
-      // Home from a blow he backs off with his front and what he carries towards her: a stride out, run the other way.
-      const backs = steps !== null && steps.way !== faces, trod = steps && (backs ? steps.of - steps.at : steps.at);
+      // Home from a blow he backs off with his front and what he carries towards her: a stride out, run the other way. Off for good he turns and goes.
+      const flees = steps?.off === true && steps.way !== faces, backs = steps !== null && steps.way !== faces && !flees, trod = steps && (backs ? steps.of - steps.at : steps.at);
       const stride = steps && goes.at(trod!, steps.of);
       footfalls(steps);
       // As he stands among the others of his kind; in his blow he is the clip's alone.
@@ -335,7 +335,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (stride && steps) {
         // His side to the one who plays as he goes.
         const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6)), lean = stride.lean * (backs ? -0.35 : 1);
-        round.rotation.y *= 1 + (backs ? 0.3 : 0.75) * turned;
+        round.rotation.y *= 1 + (flees ? -2.5 : backs ? 0.3 : 0.75) * turned;
         up = body?.steps ? 0 : stride.up * as.height;
         if (figure.clips.walk === undefined && body?.steps) {
           model.rotation.set(lean, 0.5 * stride.twist, 0);

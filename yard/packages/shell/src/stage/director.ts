@@ -218,8 +218,8 @@ export type Knock = { readonly at: number; readonly hard: number };
 export type Told = {
   readonly struck: Struck | null;
   readonly walked: Walked | null;
-  /** The strides it is in the middle of: how many are done, of how many, and which way across the stage, 1 to the right. */
-  readonly steps?: { readonly at: number; readonly of: number; readonly way: 1 | -1 };
+  /** The strides it is in the middle of: how many are done, of how many, which way across the stage, 1 to the right, and whether it is off for good. */
+  readonly steps?: { readonly at: number; readonly of: number; readonly way: 1 | -1; readonly off?: true };
   /**
    * Its blow: from 0 at rest to .5 drawn back to its furthest, there on its way to whom it strikes, to 1 as it lands (from
    * one blow of several to the next, back to .5 and up to 1 again); how much of it is still on it afterwards, 1 to 0; how it
@@ -1230,6 +1230,7 @@ export class Director {
     const gait = strides(steps);
     r.slot.place(start);
     r.slot.to(t, ms, x, gait);
+    this.makesRoom(r, x, t, t + ms);
     // The walk's lean by class: a small figure scurries, a man leans into the walk, a heavy figure lands each step with
     // a squash, a boss with dust.
     const b = CLASS[r.weight].bob;
@@ -1247,6 +1248,15 @@ export class Director {
     // Out of the dark and into the light.
     r.value.set(t, VALUE.waiting).to(t, beat.brighten, 1, ease.inOut);
     r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
+  }
+
+  /** Whoever lies where `r` comes to stand has gone by the time it is there (`by`). */
+  private makesRoom(r: Rig, x: number, t: number, by: number): void {
+    for (const o of this.rigs.values()) if (o.fellAt !== null && o.leaveAt !== null && o.leaveAt > by && Math.abs(o.slot.final() - x) < (o.height + r.height) / 2) {
+      const down = Math.max(t, Math.min(by, o.fellAt + GOES_DOWN.fall));
+      o.alpha.to(down, by - down, 0, ease.in);
+      o.leaveAt = by;
+    }
   }
 
   /** It comes in by a move of its own (`OwnMove`) from its place, and stands there once that is over, as one that walked in. */
@@ -1970,7 +1980,7 @@ export class Director {
     const w = r.walk, swung = this.swungAt(r, t), using = swung === null || r.using === null ? swung : { ...swung, with: r.using };
     const swing = using === null || !this.byItself(r) ? using : { ...using, ...this.carriedIn(r, t) };
     const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
-    const steps = w !== null && w.own === true && t >= w.t0 && t < w.t1 ? { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? (-1 as const) : (1 as const) } : null;
+    const steps = w !== null && w.own === true && t >= w.t0 && t < w.t1 ? { at: (t - w.t0) / w.period, of: Math.round((w.t1 - w.t0) / w.period), way: x(w.t1) < x(w.t0) ? (-1 as const) : (1 as const), ...(r.leaveAt === null ? {} : { off: true as const }) } : null;
     // A shot, a throw, and a strike it is only shown in (Beat "pose") have no way to her: its body goes by the stage's own `attack`. One that
     // strikes with its own body has its swing for the first two.
     const shoots = (r.swung === null && r.pose.at(t).startsWith("attack")) || (!this.byItself(r) && (r.throws === "shot" || r.throws === "throw"));
