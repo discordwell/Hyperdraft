@@ -73,7 +73,7 @@ const nameOf = (c: { readonly kind: string; readonly guards?: unknown }): string
 const saidOn = (page: Page): Promise<Record<string, unknown>> =>
   page.evaluate(() => {
     const v = (f: string): string | null => document.querySelector(`[data-value-of="${f}"]`)?.textContent?.trim() ?? null;
-    return { hp: v("hp:after") ?? v("hero.hp"), fall: v("fall:after") ?? v("fall"), dies: [...document.querySelectorAll("[data-plate-of][data-dies]")].map((e) => e.getAttribute("data-plate-of")).sort(), verdict: document.querySelector('[data-region="verdict"]')?.getAttribute("data-verdict") ?? null };
+    return { hp: v("hp:after") ?? v("hero.hp"), fall: v("fall:after") ?? v("fall"), dies: [...document.querySelectorAll('[data-plate-of][data-dies], [data-plate-of]:has([data-goes="in"])')].map((e) => e.getAttribute("data-plate-of")).sort(), verdict: document.querySelector('[data-region="verdict"]')?.getAttribute("data-verdict") ?? null };
   });
 function saidBy(s: PgState, x: Outcome): Record<string, unknown> {
   const enc = engine.observe(s).screen;

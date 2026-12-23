@@ -183,7 +183,7 @@ describe("the foes' voices", () => {
 
   // Regression (the cue log of a slow page, 2026-12-22): of three eels brought in one frame two were heard.
   it("each of several that come in together is heard, though one frame brings them all", () => {
-    const came = returns.map((s) => s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -2));
+    const came = felled.map((s) => s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -2));
     expect(came.map((c) => c.length)).toContain(3);
     for (const c of came) expect(new Set(c.map((h) => `${h.sound} ${h.after}`)).size).toBe(c.length);
   });

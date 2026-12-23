@@ -38,6 +38,7 @@ import { PAGE_CARD, PageCard, cardMost, pickSize } from "./pick.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { BOARDS_DRESS } from "./boards.tsx";
 import { EndingPage } from "./end.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
@@ -447,7 +448,7 @@ function Reward(props: Props) {
   const partW = home ? Math.min(HOME_PART_W, offerWidth(relics.length)) : offerWidth(relics.length);
   // What stands over the cards and under them, each with the column's gap: they have the rest of the page.
   const { won: wonH, down, told, note, way, gap } = ROUND_CARDS;
-  const rows = [...(m.won != null ? [m.beaten == null ? wonH : down] : []), ...(m.won != null && m.told != null ? [told] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice.all === true) > 0 ? [note] : []), ...(choice?.choice === "thing" ? [wonH] : []), way];
+  const rows = [...(m.won != null ? [m.beaten == null ? wonH : down] : []), ...(m.won != null && m.told != null ? [told] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice) > 0 ? [note] : []), ...(choice?.choice === "thing" ? [wonH] : []), way];
   const left = { w: body.w, h: body.h - rows.reduce((n, x) => n + x + gap, 0) };
   const picked = (n: number, between: number): Size => {
     const size = pickSize(n, left, between, cardMost(h));
@@ -465,7 +466,7 @@ function Reward(props: Props) {
             looker-screen 10: a hard fight's part page had no heading). */}
         {!home && m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} />}
         {!home && m.won != null && m.told != null && <ToldLine text={m.told} />}
-        {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} />}
+        {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} size={picked(choice.options.length, PICK_GAP)} gap={PICK_GAP} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
         {choice?.choice === "thing" && (
@@ -560,7 +561,13 @@ function Shop(props: Props) {
   const shop = shopOf(m);
   const r = under(props);
   const size = shopCard(r);
-  const named = (cards: readonly ShelfCard[]) => cards.map((c) => ({ ...c, at: shelfName.card(c.face) }));
+  /** A group of a shelf; nothing at all, its word included, where a run is sold none of them (deals/the-same-ten.ts). */
+  const cards = (of: readonly ShelfCard[], look: (name: string) => void, word?: string) =>
+    of.length > 0 && (
+      <ShelfGroup {...(word === undefined ? {} : { word })}>
+        <Offered zone={ZONE.shop} size={size} onLook={look} cards={of.map((c) => ({ ...c, at: shelfName.card(c.face) }))} />
+      </ShelfGroup>
+    );
   return (
     <>
       <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} region="fence" />
@@ -573,22 +580,22 @@ function Shop(props: Props) {
           page={(open, look) => (
             <Body region="fence" rect={r} style={{ gap: SHELF.gap }}>
               <PartsForSale parts={shop.parts} h={SHELF.parts} onLook={look} />
-              <Shelf>
-                <ShelfGroup>
-                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.offered)} />
-                </ShelfGroup>
-                <ShelfGroup word={SHELF_WORDS.only}>
-                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.only)} />
-                </ShelfGroup>
-              </Shelf>
-              <Shelf>
-                <ShelfGroup word={SHELF_WORDS.fixed}>
-                  <Offered zone={ZONE.shop} size={size} onLook={look} cards={named(shop.fixed)} />
-                </ShelfGroup>
-                <ShelfGroup>
-                  <TakeOutTile takeOut={shop.takeOut} size={size} onOpen={open} />
-                </ShelfGroup>
-              </Shelf>
+              {shop.offered.length + shop.only.length > 0 && (
+                <Shelf>
+                  {cards(shop.offered, look)}
+                  {cards(shop.only, look, SHELF_WORDS.only)}
+                </Shelf>
+              )}
+              {(shop.fixed.length > 0 || shop.takesOut) && (
+                <Shelf>
+                  {cards(shop.fixed, look, SHELF_WORDS.fixed)}
+                  {shop.takesOut && (
+                    <ShelfGroup>
+                      <TakeOutTile takeOut={shop.takeOut} size={size} onOpen={open} />
+                    </ShelfGroup>
+                  )}
+                </Shelf>
+              )}
               <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
             </Body>
           )}
@@ -656,7 +663,7 @@ function Fix(props: Props) {
 }
 
 /** What this page does to a card: fixes it, takes it out or makes another of it. */
-export const workOf = (s: StudyView): DeckWork => (s.does === undefined || s.does === "letGo" ? "upgrade" : s.does);
+export const workOf = (s: StudyView): DeckWork => (s.does === undefined || s.does === "letGo" || s.does === "leavePiece" ? "upgrade" : s.does);
 export const isWork = (l: Legal<Shape>): boolean => l.action.t === "upgrade" || l.action.t === "removeCard" || l.action.t === "copyCard";
 
 /** What a Stash, a boss or a part of hers asks of her deck, over it: the glyph and how many are left to do. A Rest's fix asks nothing: she chose it there. */
@@ -913,6 +920,7 @@ export function viewsOf(_dress: Dress | null, pages: PhonePages = PHONE_PAGES): 
   return {
     title: Cover,
     newRun: Cover,
+    deals: BOARDS_DRESS,
     run: byForm("run", Run, pages),
     layer: layerOf,
     fight: PhoneFight === Fight ? Fight : FormedFight,

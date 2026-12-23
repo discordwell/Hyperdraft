@@ -325,6 +325,15 @@ describe("what your cards do to its blow", () => {
     expect(blows(left)).toEqual([false, false]);
     expect(blows(end(left))).toEqual([true, true]);
   });
+
+  // Regression (three test players, 2026-12-23): awake, it still stood there as Asleep, and asleep it read
+  // "Asleep: sleeps" does nothing now: it would change nothing.
+  it("the text page calls the Effigy asleep while it sleeps, and no longer", () => {
+    const s = fight("2_crypt", ["flash", "flash", ...FILL, ...FILL], { hp: 200, foes: [100, 5] });
+    const line = (state: GameState) => renderObservation(observe(game, state)).split("\n").find((l) => l.startsWith("  Effigy"))!;
+    expect(line(s)).toMatch(/Asleep \(Sleeps until it is hit.*; intends Asleep: sleeps$/);
+    expect(line(play(s, "play:1:e1"))).not.toContain("Asleep");
+  });
 });
 
 describe("what it takes from you", () => {

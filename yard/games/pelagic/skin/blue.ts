@@ -65,7 +65,25 @@ export function lancet({ body, moves }: Rig) {
     body.fin(p.cream,[[34+x,2],[37+x,-5],[37+x,2]],3,.5)
   }
   eye(body,39,6,9,5.8,p.iris)
-  moves.push(({ t, breath, strike, recoil, leave }) => {
+  // Whom it has swallowed can be counted: each hangs whole in a pouch of its thin belly, and looks out.
+  const eaten = [0,1,2].map(i => {
+    const pouch = body.joint(16-25*i,-13-2*(i%2),9)
+    pouch.oval(steel,0,0,-3,14.4,12.6,9)
+    pouch.oval('#9adcc0',0,0,0,12.6,10.8,8,0,1)
+    pouch.fin('#33425e',[[-3,0],[-10,6],[-11,0],[-10,-6]],7,1.2)
+    pouch.oval('#33425e',1,0,6,7.6,5.2,3.4)
+    pouch.oval(p.foam,4,1.4,9.4,2.1,2.1,.8,0,1)
+    pouch.oval(p.pupil,4.5,1.4,10.2,1,1,.5,0,1)
+    return pouch
+  })
+  moves.push(({ t, breath, strike, recoil, leave, n = 0, then = n }) => {
+    eaten.forEach((pouch, i) => {
+      const there = Math.min(1, Math.max(0, n-i))
+      pouch.visible = there > .01
+      pouch.scale.setScalar(Math.max(.01, there)*(1+.03*sin(1.6*t+2*i)))
+      // One that the plan lets go kicks.
+      pouch.rotation.z = .1*sin(1.3*t+2*i)-.24*strike+.3*recoil+(i >= then ? .3*sin(11*t+i) : 0)
+    })
     body.rotation.z += .16*strike+.56*leave
     sail.scale.y = 1+.04*breath-.43*recoil-.8*leave
     jaw.rotation.z = -.22-.03*breath-.44*strike
