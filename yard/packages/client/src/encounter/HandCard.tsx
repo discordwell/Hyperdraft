@@ -22,7 +22,7 @@ import { aimedFace, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { dragOf, pressCard, startPress } from "./drag.ts";
-import { ease, fxOf, lerpRect } from "./fx/fx.ts";
+import { around, center, ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
 import { RAISED, raisedRect } from "./hand-places.ts";
 import type { HandTag } from "./Holds.tsx";
@@ -44,6 +44,10 @@ export function cannotPlay(face: HandCardView | null): string {
   if (why === null) return "You cannot play this now.";
   return `You cannot play this now: ${why}.`;
 }
+
+/** A card as it comes off the pile, against its size in the hand, and the share of its way it takes to turn over. */
+const PILED = 0.42;
+const TURNS = 0.7;
 
 /** How far down a card `w` wide its name ends: what stands on the card's top stands under this. */
 const underName = (w: number): number => (w < 136 ? 32 : 38);
@@ -120,11 +124,15 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
 
   let r = props.rect;
   let faceDown = false;
+  let comes: string | undefined;
   const arrival = fx.arrival(uid);
   if (arrival !== null) {
     const p = (fx.now() - arrival.t0) / Math.max(1, arrival.t1 - arrival.t0);
-    r = lerpRect({ ...arrival.from, w: r.w, h: r.h }, r, ease(p));
-    faceDown = arrival.faceDown && p < 0.4;
+    r = lerpRect(around(center(arrival.from), r.w, r.h), r, ease(p));
+    // Out of the pile it comes as large as it lies there, and is turned over on its way.
+    const k = PILED + (1 - PILED) * ease(p);
+    faceDown = arrival.faceDown && p < TURNS / 2;
+    comes = `${arrival.faceDown ? k * Math.max(0.04, Math.abs(Math.cos((Math.PI * Math.min(p, TURNS)) / TURNS))) : k} ${k}`;
   }
   const control = playControl(options);
   const playable = face?.playable ?? control.kind !== "none";
@@ -163,7 +171,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       data-up={props.up || selected ? "true" : undefined}
       data-pulls={props.pulls === true ? (dragging || selected ? "now" : "true") : undefined}
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
-      style={at(r, { ...({ "--up": `${big.y - r.y}px`, "--under": `${Math.max(0, -below) + 8}px`, "--tilt": `${[-0.5, 0.4, -0.3, 0.5, -0.4][index % 5]}deg` } as object), zIndex: props.up ? "var(--z-inspect)" : selected || dragging ? "var(--z-preview)" : 2 + index, ...(props.aside === 0 ? {} : { transform: `translateX(${props.aside}px)` }) })}
+      style={at(r, { ...({ "--up": `${big.y - r.y}px`, "--under": `${Math.max(0, -below) + 8}px`, "--tilt": `${[-0.5, 0.4, -0.3, 0.5, -0.4][index % 5]}deg` } as object), zIndex: props.up ? "var(--z-inspect)" : selected || dragging ? "var(--z-preview)" : 2 + index, ...(props.aside === 0 ? {} : { transform: `translateX(${props.aside}px)` }), ...(comes === undefined ? {} : { scale: comes }) })}
     >
       {selected && !choosing && (
         // The selected card's controls sit on the card, never over a plate's preview cut (the plates stand right over
