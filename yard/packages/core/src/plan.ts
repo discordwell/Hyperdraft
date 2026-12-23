@@ -36,7 +36,7 @@ import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
 import type { MechEvent } from "./mechanic.ts";
-import { payloadsOf } from "./mechanic.ts";
+import { mechIntentText, payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, partsOf, zeroed } from "./parts.ts";
@@ -173,7 +173,8 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
-  const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
+  const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const answer = answerView(now, f);
   const second = secondView(now, f);
