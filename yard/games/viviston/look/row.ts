@@ -23,7 +23,7 @@ export function nearest(at: readonly number[], arms: number): readonly (number |
 }
 
 /** How wide the place of one is at most: its words have to stand there. */
-const WIDE = { desktop: 290, phone: 194 } as const;
+export const WIDE = { desktop: 290, phone: 194 } as const;
 /** `n` things in a row over her back, `arms` of hers for them. `mid`: over which place its middle is. */
 export function rowOf(box: Pick<DesignBox, "size" | "form">, n: number, arms: number, wide: number = WIDE[box.form === "phone" ? "phone" : "desktop"], mid: number = box.size.w * OVER[box.form === "phone" ? "phone" : "desktop"]): readonly InRow[] {
   const phone = box.form === "phone", { w, h } = box.size, roots = ROOTS[phone ? "phone" : "desktop"];

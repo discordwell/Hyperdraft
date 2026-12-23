@@ -42,7 +42,7 @@ export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads
         const dir = hand.x < q.root.x ? -1 : 1, half = q.palm * (1 + NEAR[0] * is.up), s = half / HAND.palm, far = Math.abs(hand.x - q.root.x) / q.palm, top = Math.min(q.root.y - OVER * q.palm, hand.y - RISES * q.palm), steep = Math.min(STEEP[0] + (STEEP[1] - STEEP[0]) * clamp(far / FAR), Math.atan2(Math.max(0, far - 1), Math.max(1, (hand.y - top) / q.palm))), turn = is.box.turn + dir * (Math.PI / 2 - steep), c = Math.cos(turn), z = Math.sin(turn);
         const on = (x: number, y: number): Spot => { const a = (x - HAND.edge[0]) * s * dir, b = (y - HAND.edge[1]) * s; return { x: hand.x + a * c - b * z, y: hand.y + a * z + b * c }; };
         const begins = on(HAND.begins[0], HAND.begins[1]), whole = on(HAND.whole[0], HAND.whole[1]), x = dir * Math.sin(steep), y = Math.cos(steep);
-        const elbow = elbowOf({ root: q.root, wrist: begins, x, y, back: top + 125 * (q.palm / 30), over: 1, k: q.palm / 30 });
+        const elbow = elbowOf({ root: q.root, wrist: begins, x, y, back: top + 125 * (q.palm / 30), over: 1, rise: 125 * (q.palm / 30) });
         return { id: q.id, looks: 'plain', metal: false, root: q.root, palm: begins, on: null, size: half, shut: 1, tremble: 0, tired: 0, limp: 0, lit: 0, turn, dir, s, cuff: { begins, whole, half: [HAND.begins[2] * s, HAND.whole[2] * s], elbow, shade: { of: strip, x: STRIP / 2, mid: HAND.whole[1], half: HAND.whole[2] * dir }, past: false, dim: 1 - seen, lit: dir } };
       });
       arm.style.opacity = String(Math.max(...posed.map((p) => p.seen))); arms.draw(reaches, now, false);

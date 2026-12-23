@@ -23,7 +23,7 @@ import { usePull } from './pull.ts';
 import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
 import { standsOf } from './stand.ts';
-import { useThere } from './there.ts';
+import { type Picture, useThere } from './there.ts';
 import { BACK } from './flank.ts';
 
 type Quiet = PageOf<'quiet'>;
@@ -44,6 +44,8 @@ function flankOf(): { readonly root: Spot; readonly wide: number; readonly over:
 }
 /** `hand-flat` (arms.ts) as it lies there: the middle of its palm in the picture, half its palm, and which way it points. */
 const FLAT = { x: 240, y: 170, wide: 84, aim: Math.PI / 2 + 0.6 };
+/** Half its palm, for how far two of her lanes lie apart: as large as the hands beside it (asked for so, 2026-12-23). */
+const PALM = 0.17;
 /** The hand that is laid on her flank, and faintly where it is to lie. `down`: how far it is, 0 to 1. */
 function useStill(down: number, near: boolean, ghost: RefObject<HTMLElement | null>): (t: number) => readonly Reach[] {
   const now = useRef({ down: 0, lit: 0, t: 0 }), wants = useRef({ down, near }); wants.current = { down, near };
@@ -51,7 +53,7 @@ function useStill(down: number, near: boolean, ghost: RefObject<HTMLElement | nu
     const at = flankOf(), is = now.current; if (at === null) return [];
     const quick = calm() ? 1 : 1 - Math.exp(-Math.min(0.1, t - is.t) * 12), { wide } = at; is.t = t;
     is.down += (wants.current.down - is.down) * quick; is.lit += ((wants.current.near ? 1 : 0) - is.lit) * quick;
-    const moves = calm() ? 0 : Math.sin(t / 1.1) * 0.035 * wide, palm = { x: mix(at.over.x, at.on.x, is.down) + moves * is.down, y: mix(at.over.y, at.on.y, is.down) + moves * (is.down > 0.5 ? 0.25 : 0.6) }, size = 0.24 * wide;
+    const moves = calm() ? 0 : Math.sin(t / 1.1) * 0.035 * wide, palm = { x: mix(at.over.x, at.on.x, is.down) + moves * is.down, y: mix(at.over.y, at.on.y, is.down) + moves * (is.down > 0.5 ? 0.25 : 0.6) }, size = PALM * wide;
     if (ghost.current !== null) { const s = size / FLAT.wide, el = ghost.current; el.style.transform = `translate(${at.on.x.toFixed(1)}px, ${at.on.y.toFixed(1)}px) rotate(${FLAT.aim}rad) scale(${s.toFixed(4)}, ${(-s).toFixed(4)}) translate(${-FLAT.x}px, ${-FLAT.y}px)`; el.style.opacity = (0.34 * (1 - is.down) ** 2).toFixed(3); }
     // Under the hand that lies there a bay of hers is lit.
     return [{ id: 'still', looks: 'plain', metal: false, root: at.root, out: { x: 0, y: -1 }, palm, on: { ...palm, r: 0.2 * wide, is: 'wound' }, size, shut: 0, tremble: 0, tired: 0, limp: 0, lit: is.lit }];
@@ -68,7 +70,7 @@ export function DriftPage(props: Props) {
   const way = (deed: Deed) => (): Spot => { if (deed !== 'heal') return { x: 0, y: -(grown[deed][1] - grown[deed][0]) * row[1]!.thing.h * 1.36 * box.scale }; const at = flankOf(); return at === null ? { x: 0, y: 1 } : { x: 0, y: at.on.y - at.over.y }; };
   const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), tells: { will: wills[d] }, skin: d !== 'heal' }])), { done: (id) => { if (id === 'heal') sound.palm(); pays(page === null ? null : { days: page.days, blood: page.heal.n }); } });
   const { held, near, far, grips } = pulled, still = useStill(far('heal'), near === 'heal', ghost), was = (deed: Deed): typeof paid => (held?.id === deed && held.is === 'done' ? paid : null);
-  const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, string>> = { heal: url('hand-flat'), further: part.src, grow: EMPTY.src }, there = useThere(Object.values(pictures));
+  const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, Picture>> = { heal: url('hand-flat'), further: part, grow: EMPTY }, there = useThere(Object.values(pictures));
   if (page === null || obs === null) return null;
   const stand = standsOf(box);
   const said: Readonly<Record<Deed, ReactNode>> = {
@@ -77,14 +79,14 @@ export function DriftPage(props: Props) {
   };
   // Where each block ends: over the arm that bends over her back, and over what the others become. And how far down one can press for it.
   const { y, w: long } = stand, back = y + BACK * long, lane = 0.1134 * long, tip = (deed: 'further' | 'grow', { hand }: NonNullable<InHand['whole']>): number => { const { thing } = row[1]!, s = (thing.h * 1.5) / highOf(hand); return thing.y + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grown[deed][1]; };
-  const tips = Math.min(tip('further', part), tip('grow', EMPTY)) - 4, overs: Readonly<Record<Deed, number>> = { heal: back - 0.9 * lane, further: tips, grow: tips }, downs: Readonly<Record<Deed, number>> = { heal: back + 1.6 * lane, further: back, grow: back };
+  const tips = Math.min(tip('further', part), tip('grow', EMPTY)) - 4, overs: Readonly<Record<Deed, number>> = { heal: back - 1.5 * lane, further: tips, grow: tips }, downs: Readonly<Record<Deed, number>> = { heal: back + 1.6 * lane, further: back, grow: back };
   const hand = (deed: 'further' | 'grow', at: InRow, whole: NonNullable<InHand['whole']>): InHand => { const [a, b] = grown[deed], grows = mix(a, b, far(deed)); return { id: deed, thing: at.thing, arm: at.arm, whole, looks: null, find: null, grows, becomes: b / grows, breathes: deed === 'grow' && held?.id !== deed }; };
   return (
     <Page {...props} at="quiet" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
       <Dust obs={obs} />
       <Lies ghost={ghost} />
       <h1 className="lk-unseen">{QUIET.title}</h1>
-      <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)].filter(({ whole }) => there([whole!.src]))} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
+      <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)].filter(({ whole }) => there([whole!]))} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
         {DEEDS.map((deed, i) => there([pictures[deed]]) && <Rises key={deed} deed={deed} at={row[i]!} can={page[deed]} will={wills[deed]} days={was(deed)?.days ?? page.days} is={held?.id === deed ? held.is : null} phone={phone} title={SAYS.title[deed]} over={overs[deed]} down={downs[deed]} pulls={grips(deed)}>{said[deed]}</Rises>)}
       </div>
