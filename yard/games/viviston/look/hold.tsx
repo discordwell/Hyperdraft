@@ -30,6 +30,7 @@ import type { HandSpot } from "./hold-lay.ts";
 import { WRECK, layOf } from "./hold-lay.ts";
 import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
+import { WIDE } from "./row.ts";
 import { partIn } from "./parts.ts";
 import { pictureOf } from "./station.tsx";
 import { standsOf } from "./stand.ts";
@@ -86,6 +87,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   // Under the name of every wreck, with the signs of the drops at her mouth and her racks (asked for so, 2026-12-23).
   const worth = <Worth blood={page.eat} containers={page.feasts || page.strip.open ? page.strip.n : 0} both={page.feasts} small={phone} />;
   const placed = (t: Sized): CSSProperties => ({ left: t.x - t.w / 2, top: t.y - t.h / 2, width: t.w, height: t.h });
+  const letters = lettersOf(up, phone);
   const off = (t: HandSpot): object => (now !== null && now.id !== t.id ? { "data-off": "" } : {});
   const seen = (t: HandSpot): object => ({ onPointerEnter: (e: Pointed) => { if (e.pointerType !== "touch") nears(t.id); }, onPointerLeave: () => nears(null), onFocus: (e: FocusEvent) => { if (e.target.matches(":focus-visible")) nears(t.id); }, onBlur: () => nears(null) });
   return (
@@ -98,7 +100,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
               {/* A press on it takes nothing: it is up then, and she shows where it can go (asked for so, 2026-12-23). */}
               <button type="button" className="hf-part" data-control={`lift-${t.id.replace(":", "-")}`} {...thing(t.id)} onContextMenu={(e) => { if (t.card !== null) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: t.card } }); } }}>
                 {t.card !== null
-                  ? <><Told card={t.card} t={t} phone={phone} /><span className="hf-hold-grip" style={{ left: t.thing.x + t.grip.x - t.all.x + t.all.w / 2, top: t.thing.y + t.grip.y - t.all.y + t.all.h / 2 }}><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span></>
+                  ? <><Told card={t.card} size={letters} wide={wordsOf(t, phone)} /><span className="hf-hold-grip" style={{ left: t.thing.x + t.grip.x - t.all.x + t.all.w / 2, top: t.thing.y + t.grip.y - t.all.y + t.all.h / 2 }}><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span></>
                   : <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18 }}><b>{nameOf(t.foe)}</b>{worth}</span>}
                 <Find t={t} held={t.card === null && (now === null || now.id === t.id) || now?.id === t.id} />
               </button>
@@ -139,10 +141,14 @@ const SHUTS = 360;
 const wholeOf = (t: HandSpot): InHand["whole"] => (t.card === null ? null : partIn(t.card.id));
 const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm, waits: t.waits, dot: t.dot, leans: t.leans, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const }) });
 
+/** How wide the words over one may be: over a broad thing no broader than over the others, and they may reach into the gap beside them. */
+const wordsOf = (t: HandSpot, phone: boolean): number => Math.min(t.all.w, WIDE[phone ? "phone" : "desktop"]) + (phone ? 0 : 16);
+/** How large the words over all of them are: as large as the longest can be (asked for so, 2026-12-23). */
+const lettersOf = (up: readonly HandSpot[], phone: boolean): number => { const [least, most] = phone ? [12, 13] : [16, 18]; return Math.min(most, ...up.flatMap((t) => (t.card === null ? [] : [lettersIn(faceOf(t.card), wordsOf(t, phone), t.words, least, most, true, 1.4) || least]))); };
 /** What a part is called, how strong it holds and what it does, over the hand that has it. */
-function Told({ card, t, phone }: { readonly card: CardOffer; readonly t: HandSpot; readonly phone: boolean }) {
-  const face = faceOf(card), size = lettersIn(face, /* they may reach into the gap beside them */ t.all.w + (phone ? -6 : 10), t.words, phone ? 12 : 16, phone ? 13 : 18, true, 1.4) || (phone ? 12 : 16);
-  return <span className="hf-hold-told" style={{ fontSize: size }}><b>{face.name}</b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
+function Told({ card, size, wide }: { readonly card: CardOffer; readonly size: number; readonly wide: number }) {
+  const face = faceOf(card);
+  return <span className="hf-hold-told" style={{ fontSize: size, left: `calc(50% - ${wide / 2}px)`, right: `calc(50% - ${wide / 2}px)` }}><b>{face.name}</b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
 }
 /** The thing itself, as the page knows it: what is seen is drawn in her hand (`Hands`), and goes with it. */
 function Find({ t, held }: { readonly t: HandSpot; readonly held: boolean }) {
