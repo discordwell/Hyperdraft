@@ -1,7 +1,8 @@
 // Last Train's own sounds, each a seeded patch drawn by the shell's synth: the lever and its whistle, the fire, the train
-// at work, the cows and a Cinder, money and the act's chart. A card, a plain blow, Block and a button keep the shell's (packages/shell/src/audio/
-// patches.ts). client/beats.tsx and client/audio.ts say when each is heard; `node games/last-train/audio/listen.ts`
-// writes each as a file, and whole turns of them over the music.
+// at work, the cows and a Cinder, money and the act's chart. A card in play, a plain blow and Block keep the shell's
+// (packages/shell/src/audio/patches.ts), and the player's own hand has its own (hand.ts). client/beats.tsx and
+// client/audio.ts say when each is heard; `node games/last-train/audio/listen.ts` writes each as a file, and whole turns
+// of them over the music.
 //
 // A phone's speaker plays nothing under about 200 Hz, so each is told from the others by what lies above that, and has its
 // weight below. The whistle is tuned to the track, "Drunken Saloon": A at 440 Hz, C sharp minor, half of it over G#7 and a
@@ -19,7 +20,7 @@ import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
 // ---- strokes ----------------------------------------------------------------------------------------------------------
 
 /** The modes of a free bar (a latch, a pin, a plank) and of a heavy casting (the quadrant, a coupler), as ratios to the lowest. */
-const BAR = [1, 2.756, 5.404] as const;
+export const BAR = [1, 2.756, 5.404] as const;
 const CASTING = [1, 1.52, 2.17, 2.83, 3.94, 5.3] as const;
 
 type Struck = {
@@ -34,7 +35,7 @@ type Struck = {
 };
 
 /** Something struck: its modes, each a little off from one take to the next. */
-function struck(s: Synth, o: Struck): void {
+export function struck(s: Synth, o: Struck): void {
   s.modal(
     o.at,
     (o.modes ?? CASTING).map((r) => ({ f: s.vary(o.f * r, 0.025), decay: o.ring * r ** -0.55, amp: o.peak * r ** -(o.dull ?? 1.1) })),
@@ -42,20 +43,20 @@ function struck(s: Synth, o: Struck): void {
 }
 
 /** What says iron: high partials that belong to no chord, thin over the body and ringing on after it. A plank has none. */
-const iron = (s: Synth, at: number, partials: readonly number[], ring: number, peak: number): void =>
+export const iron = (s: Synth, at: number, partials: readonly number[], ring: number, peak: number): void =>
   s.modal(
     at,
     partials.map((f, i) => ({ f: s.vary(f, 0.02), decay: ring * (1 - 0.13 * i), amp: peak * (1 - 0.15 * i) })),
   );
 
 /** The knock of the contact itself. */
-const knock = (s: Synth, at: number, freq: number, peak: number, dur = 0.012): void => s.burst({ at, dur, type: "bandpass", freq: s.vary(freq, 0.06), q: 0.9, attack: 0.0005, peak });
+export const knock = (s: Synth, at: number, freq: number, peak: number, dur = 0.012): void => s.burst({ at, dur, type: "bandpass", freq: s.vary(freq, 0.06), q: 0.9, attack: 0.0005, peak });
 
 /** Weight: a low push that falls. */
-const push = (s: Synth, at: number, from: number, to: number, dur: number, peak: number): void => s.tone({ type: "sine", freq: s.vary(from, 0.04), to, at, dur, peak, attack: 0.002 });
+export const push = (s: Synth, at: number, from: number, to: number, dur: number, peak: number): void => s.tone({ type: "sine", freq: s.vary(from, 0.04), to, at, dur, peak, attack: 0.002 });
 
 /** A gain that wavers about `level` by `depth` of it, as fast as `hz`: the unsteadiness of steam and of fire. */
-function wavering(s: Synth, at: number, dur: number, level: number, hz: number, depth: number): GainNode {
+export function wavering(s: Synth, at: number, dur: number, level: number, hz: number, depth: number): GainNode {
   const g = s.ctx.createGain();
   g.gain.value = level;
   const n = s.noise(at, dur);
@@ -70,7 +71,7 @@ function wavering(s: Synth, at: number, dur: number, level: number, hz: number, 
 type Points = readonly (readonly [t: number, v: number])[];
 
 /** A value over time, from its first point on: eased from each to the next, as a voice, a hand and steam go. */
-function along(p: AudioParam, points: Points): void {
+export function along(p: AudioParam, points: Points): void {
   const from = points[0]![0];
   const long = points.at(-1)![0] - from;
   const n = Math.max(2, Math.ceil(long / 0.004));
