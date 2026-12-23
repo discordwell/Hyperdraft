@@ -16,18 +16,14 @@ export const suits = (deck) => Object.keys(PLANS).map((p) => ({ p, v: deck.reduc
 /** What one more card is worth to a plan; what a part is. */
 export const cardFor = (plan, id) => of(plan, id) ?? (hearts(id) ? LEAVES : OTHER)
 export const partFor = (plan, id) => PLANS[plan].parts[id] ?? null
-/** What one more of a card was worth to her in a match (the parts are in IN below), in sections of hull: `node grid/shadow/count.mjs values`. Measured and not guessed:
- *  some 3100 matches against all twenty-one captains on 23 December, decks and parts by lot, all weighed at once, 0.1 to 0.3 either way. What got another job that day (Ram, Gun Deck, Launch Rail, Repair Ship, Slow, Spread, Hold Fire, Close) is weighed by the last 658 alone. */
+/** What one more of a card was worth to her in a match, in sections of hull, beside no card at all: `node grid/shadow/count.mjs values lean=1` (the parts are in IN below, what cards of one plan give each other in WITH). Measured and not guessed:
+ *  3000 matches against all twenty-one captains on 23 December, all under the rules of 14:27, most decks on the way to one plan, all weighed at once, 0.1 to 0.2 either way. */
 export const VALUES = {
-  destroyer2: 1.1, slow2: 1, bombers2: 0.5, seal2: 0.9, again2: 0.9, slow: 0.8, destroyer: 0.8, corvette2: 0.8, frigate2: 0.7, frigate: 0.6,
-  lead2: 0.6, lead: 0.6, again: 0.5, drones2: 0.5, corvette: 0.5, fighters2: 0.5, tender2: 0.4, bombers: 0.4, long2: 0.3, seal: 0.3, ahead: 0.3,
-  aboard2: 0.3, drones: 0.3, over2: 0.3, ahead2: 0.2, grapple2: 0.2, hold: 0.2, gun2: 0.2, fighters: 0.2, aboard: 0.1,
-  tender: 0.1, mine2: 0.1, rerun: 0.1, scramble: 0.1, boat2: 0, over: 0,
-  scramble2: 0, long: 0, torpedo: 0, grapple: 0, gun: 0, tug2: -0.1, hold2: -0.2, mine: -0.2,
-  close: -0.2, boat: -0.2, rerun2: -0.3, close2: -0.3, layer: -0.3, tug: -0.3, layer2: -0.5,
-  // guesses, until the players hand has counted what got another job on 23 December
-  torpedo2: 0.5, guard: 0.5, guard2: 0.7,
-  spread: 0.8, spread2: 0.9,
+  guard2: 1.4, destroyer: 1.2, destroyer2: 1.2, guard: 1.1, fighters2: 0.9, drones: 0.9, seal: 0.8, seal2: 0.8, drones2: 0.7, hold: 0.7, again2: 0.7, lead: 0.6,
+  grapple2: 0.6, spread: 0.5, frigate: 0.5, hold2: 0.5, bombers2: 0.5, slow2: 0.4, grapple: 0.4, spread2: 0.4, gun2: 0.4, lead2: 0.4, aboard2: 0.4, fighters: 0.4,
+  corvette: 0.4, aboard: 0.4, bombers: 0.4, over: 0.3, tender2: 0.3, long2: 0.3, torpedo2: 0.3, corvette2: 0.3, frigate2: 0.2, again: 0.2, scramble: 0.2, rerun2: 0.1,
+  boat2: 0.1, long: 0.1, tender: 0, slow: 0, tug: 0, scramble2: 0, gun: 0, torpedo: 0, over2: -0.1, tug2: -0.1, close: -0.1, ahead: -0.2,
+  mine2: -0.2, ahead2: -0.2, close2: -0.3, layer2: -0.3, layer: -0.3, mine: -0.3, boat: -0.3, rerun: -0.4,
 }
 /** What a part is for: the plans whose cards it works with. One that is not here is worth the same in every deck. */
 export const FOR = { deck2: ['swarm', 'escorts'], bunkers: ['swarm', 'escorts'], catapult: ['side'], patrol: ['swarm'], escort: ['swarm', 'escorts'], magazine: ['torpedoes'], rack: ['torpedoes'], gundeck: ['side'], plates: ['side'], telegraph: ['side', 'ram'], ram: ['ram'], bowTugs: ['ram'] }
@@ -44,8 +40,8 @@ export function partIn(id, deck) {
   const n = FOR[id] ? kin(FOR[id], deck) : 0, i = l.findIndex(([at]) => n <= at); if (i <= 0) return (i ? l.at(-1) : l[0])[1]
   const [[few, less], [many, more]] = l.slice(i - 1, i + 1); return less + ((more - less) * (n - few)) / (many - few)
 }
-/** What a card gains for every other card of its plan in the deck, beside what it is worth alone: `count.mjs values lean=1` tells both. */
-export const WITH = {}
+/** What a card gains for every other card of its plan in the deck, beside what it is worth alone: `count.mjs values lean=1` tells both. Less than nothing: the eighth flight does less than the first. Only what was clear of nothing by two errors stands here (0.015 either way); small ships -0.03, torpedoes -0.01 and the ram +0.01 were not. */
+export const WITH = { swarm: -0.05, side: -0.03 }
 /** What the cards of a deck are worth to her in a match, all of them together; so one more is worth what the deck is worth with it and not without it. */
 export const deckIs = (deck) => deck.reduce((n, id) => n + (VALUES[id] ?? VALUES[id.replace(/2$/, '')] ?? 0), 0) + Object.entries(WITH).reduce((v, [plan, each]) => { const n = kin([plan], deck); return v + (each * n * (n - 1)) / 2 }, 0)
 /** A deck of each plan as it would be when all of it had come together by the end of act 2: twenty-two cards, half of them refitted, and four parts. What the plan itself is worth, whatever a run offers: `count.mjs wear '[{"plan":"side"},{"plan":"ram"}]'`. */
