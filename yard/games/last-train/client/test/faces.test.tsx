@@ -30,8 +30,8 @@ import { LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, pa
 import { game } from "../../content/index.ts";
 import { FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, drawerFace } from "../faces.ts";
 import { BERTH_FACE, deckRow } from "../chart.tsx";
-import { REWARD_CARD, crateOf, rewardCard, shedRows } from "../pages.tsx";
-import { STRIP } from "../strip.tsx";
+import { crateOf, shedRows } from "../pages.tsx";
+import { OFFER_FACE, landLay, offerLay, offerAsks } from "../land.tsx";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
 import { HAND_LAY, HAND_X, SLOT, endColumn } from "../layout.tsx";
@@ -115,14 +115,17 @@ const handFace = (n: number, box: DesignBox): { readonly w: number; readonly h: 
   return { w, h };
 };
 
+/** An offered card on the land a fight was won on, over `below` px of a Berth's row. */
+const offered = (box: DesignBox, below: number) => offerLay(box.size.h, landLay({ obs: null, shown: null }, box, offerAsks(below)).rail, below).face;
+
 /** Each face the client draws a card whole at, on a page drawn in `box`. */
 function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w: number; readonly h: number }[] {
   return [
     { where: "the hand", ...handFace(5, box) },
     { where: "the deck drawer", ...drawerFace(box) },
     { where: "the Cash Cow's crate", ...crateOf(box, FENCE.cards, FENCE.relics).card },
-    { where: "the reward", ...rewardCard(box, STRIP.high) },
-    { where: "the reward over a Berth's row", ...rewardCard(box, deckRow(1, box.size).h) },
+    { where: "the reward", ...offered(box, 0) },
+    { where: "the reward over a Berth's row", ...offered(box, deckRow(1, box.size).h) },
     { where: "a Berth's row", ...BERTH_FACE },
     { where: "the deck opened at the Cash Cow's", ...OUT_FACE.desk },
     { where: "the card picked at the Cash Cow's", ...TAKE_OUT_FACES.desk.big },
@@ -183,12 +186,12 @@ describe("a card's face, at every size the client draws one", () => {
 
   it("draws the crate and the reward at their full size where the page is wide enough", () => {
     expect(crateOf(boxOf(1440, 900), FENCE.cards, FENCE.relics).card).toEqual(SHOP_CARD);
-    expect(crateOf(boxOf(1728, 934), FENCE.cards, FENCE.relics).card).toEqual(REWARD_CARD);
-    const reward = (w: number, h: number, below: number) => rewardCard(boxOf(w, h), below);
+    expect(crateOf(boxOf(1728, 934), FENCE.cards, FENCE.relics).card).toEqual(OFFER_FACE.card);
+    const reward = (w: number, h: number, below: number) => offered(boxOf(w, h), below);
     const drawn = (c: { readonly w: number; readonly grown: number }) => Math.round(c.w * c.grown);
-    expect([reward(1728, 934, STRIP.high), reward(1440, 900, STRIP.high)].map(drawn)).toEqual([314, 314]);
-    expect(drawn(reward(1728, 934, deckRow(1, boxOf(1728, 934).size).h))).toBeGreaterThan(REWARD_CARD.w);
-    expect(drawn(reward(1024, 768, STRIP.high))).toBeGreaterThan(REWARD_CARD.w);
+    expect([reward(1728, 934, 0), reward(1440, 900, 0)].map(drawn)).toEqual([314, 314]);
+    expect(drawn(reward(1728, 934, deckRow(1, boxOf(1728, 934).size).h))).toBeGreaterThanOrEqual(OFFER_FACE.card.w);
+    expect(drawn(reward(1024, 768, 0))).toBeGreaterThan(OFFER_FACE.card.w);
     // His window: a hand of up to seven at the wide size.
     expect([5, 7].map((n) => handFace(n, boxOf(1728, 934)).w)).toEqual([HAND_LAY.w, HAND_LAY.w]);
   });

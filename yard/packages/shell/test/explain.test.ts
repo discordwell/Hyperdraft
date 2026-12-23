@@ -381,6 +381,13 @@ describe("a click outside a held explanation (rule 6)", () => {
     expect(clickGoesToPage(inRoom, inRoom, false)).toBe(false);
   });
 
+  // Regression (a player's film, 2026-12-23): a click on a thing in a shop that was too dear opened the rules at a word of it.
+  it("opens no page for a press on what has said why it takes none, on a word of it neither", () => {
+    const w = wordIn(false);
+    const dear = { ...w, closest: (sel: string) => (sel === "[data-why-not]" ? {} : sel === "[data-tip]" ? dear : null) } as unknown as HTMLElement;
+    expect(clickGoesToPage(dear, dear, false)).toBe(false);
+  });
+
   it("is read by the harness's walker as the shell reads it: what a press acts in, and the key that holds", () => {
     expect(GFX_ACTING).toBe(ACTING);
     expect(GFX_HOLD_KEY).toBe(HOLD_KEY);

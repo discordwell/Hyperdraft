@@ -52,7 +52,7 @@ export const boxFortyOne: BossFight = {
   where: { district: "flats", spot: [0.05, 0.36] },
   close: {
     speaker: "bust/dominic", knows: ["street", "flats"],
-    cracked: ["Boots. That's all that's in there. Some fella in gray gloves signed for her."],
+    cracked: ["Some fella in gray gloves signed for her."],
     hands: {},
   },
 };

@@ -137,7 +137,7 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
   const from = phone ? Math.max(0, Math.min(at === 0 ? 0 : at - 1, rungs.length - PHONE_RUNGS)) : 0;
   const shown = rungs.slice(from, phone ? from + PHONE_RUNGS : undefined);
   const r = props.rect;
-  // Where the drawing hangs it (art.tsx `openCage`): from the middle of the cage's top rail.
+  // Where the drawing hangs it (skin/cage.ts `openCage`): from the middle of the cage's top rail.
   const place: CSSProperties = { left: r.x + r.w * 0.42, top: props.over ? r.y - OVER : r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: `translateX(-50%)${props.tight ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: "50% 0" };
   return (
     <div {...tip} ref={props.tag} role="img" aria-label={`${payTip(props.pays).title}. ${payTip(props.pays).line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...TAG, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
