@@ -50,13 +50,14 @@ export const withNone = (dress: DealDress): string => dress.words.again?.none ??
 function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly won: number; readonly send: Send<G>; readonly style: CSSProperties }) {
   const store = useStore();
   const dress = useDress();
-  const { Card, words, rule } = dress;
+  const { Card, words, rule, shows } = dress;
   const phone = useForm() === "phone";
   const [over, setOver] = useState(false);
   const [focus, setFocus] = useState(false);
   const { deal } = props;
   const name = deal?.name ?? words.none.title;
-  const tip = useTip({ title: name, line: (deal === null ? undefined : rule?.(deal)) ?? `Start a new run on Hard${deal === null ? withNone(dress) : ` with this ${oneDeal(dress)}`}.` });
+  const extra = deal === null ? undefined : shows?.(deal);
+  const tip = useTip({ title: name, ...(extra === undefined ? {} : { extra }), line: (deal === null ? undefined : rule?.(deal)) ?? `Start a new run on Hard${deal === null ? withNone(dress) : ` with this ${oneDeal(dress)}`}.` });
   return (
     <button
       type="button"

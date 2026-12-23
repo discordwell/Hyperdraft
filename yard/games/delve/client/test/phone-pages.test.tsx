@@ -418,6 +418,20 @@ describe("what a finger presses on a phone (verify-r1)", () => {
     expect(tagged).toBeGreaterThan(2);
   });
 
+  it("lists on each plate all that its figure's column lists: the plate lies over the column, and its signs take no press", () => {
+    let listed = 0;
+    for (const id of ["fight", "fell-lit", "salt-row", "hall-menders"])
+      for (const s of TWO) {
+        const { markup } = onPhone(frame(id), s);
+        for (const column of tagsWith(markup, { "data-column-of": null }).filter((t) => !t.includes('data-column-of="rim"'))) {
+          const who = /data-column-of="([^"]*)"/.exec(column)![1]!, plate = tagsWith(markup, { "data-plate-of": who })[0]!;
+          expect(listsOf(plate), `${id} ${who} ${at(s)}`).toEqual(listsOf(column));
+          listed += listsOf(plate).length;
+        }
+      }
+    expect(listed).toBeGreaterThan(20);
+  });
+
   it("makes the rim one column, a finger's size, that lists each foe told there; the told foes take no press", () => {
     for (const s of TWO) {
       const { markup } = onPhone(frame(FRAME.fightWaits), s);
@@ -975,6 +989,8 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       // Cards just alike stand once.
       const kinds = new Set(removeKeys(st).map((l) => { const g = client.gestures(l, engine.observe(st)); return g.kind === "click" ? g.via?.at(-1) : undefined; }));
       expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(kinds.size);
+      // Regression (every sign held by a finger, 2026-12-23): held, a card of the opened deck said nothing.
+      for (const row of open.split('data-control="pick-out:').slice(1)) expect(row.split("</button>")[0], at(s)).toMatch(/data-tip="[^"]+"/);
       // Regression (his phone, 2026-12-22; gfx/input/phone-play.touch.spec.ts): a second quick tap where the tile had been
       // landed on a card of the deck it opened, and took it out. No removal is on the page before a card is picked.
       expect(open, at(s)).not.toContain('data-action-key="inner:removeCard');

@@ -414,6 +414,8 @@ export type DealDress = {
   readonly Mark: ComponentType<{ readonly mark: DealMark; readonly size: number }>;
   /** What pointing at a laid deal says, for a card that does not print the deal's whole rule; that a press starts the run when absent. */
   readonly rule?: (deal: Deal) => string;
+  /** What stands under those words: the cards a deal's words name, say, which a finger learns by a hold on the deal alone. */
+  readonly shows?: (deal: Deal) => TipWords["extra"];
   readonly words: {
     /** What the game calls them, over the wall ("Sponsors"). */
     readonly wall: string;
