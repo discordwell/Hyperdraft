@@ -49,6 +49,7 @@ const PAGE = `
 [data-region="run-bar"] > * { flex: none; }
 [data-region="run-bar"] > .m-strip { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .m-strip > * { flex: none; }
+[data-tight] > [data-region="jars"] > [data-empty] { display: none; }
 .m-kept { display: inline-flex; align-items: center; gap: 4px; }
 [data-region="run-bar"] .m-strip > [data-region="relics"] { flex: 0 1 auto; min-width: 0; gap: 0; }
 [data-region="run-bar"] .m-strip > [data-region="relics"] > .m-thing { flex: 0 1 36px; min-width: 10px; justify-content: start; position: relative; }
