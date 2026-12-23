@@ -72,8 +72,9 @@ const voices: Record<string, Voice> = {
   drop: { ms: 160, level: -15, ...often, draw: (s) => air(s, 0, 0.12, s.vary(1500, 0.1), 480, 1, 0.012) },
   back: { ms: 330, level: -17, ...often, draw: (s) => { air(s, 0, 0.27, 1900, 420, 0.8, 0.02); squeak(s, 0.02, 0.16, s.vary(640, 0.08), 330, 0.35); } },
   refuse: { ms: 240, level: -11, variants: 2, draw: (s) => { bonk(s, 0, 168, 0.09, 0.9); bonk(s, 0.105, 141, 0.11, 0.8); } },
-  // Cards.
+  // Cards; and the weight of a Trader on the stones.
   deal: { ms: 560, level: -11, draw: (s) => { for (let i = 0; i < 4; i++) { const at = i * 0.085; s.burst({ at, dur: 0.07, type: 'bandpass', freq: 2400, to: 900, q: 0.7, attack: 0.012, peak: 0.6 }); s.burst({ at: at + 0.055, dur: 0.03, type: 'lowpass', freq: 1300, peak: 0.9 }); s.tone({ type: 'sine', freq: s.vary(240, 0.06), to: 150, at: at + 0.055, dur: 0.05, peak: 0.6 }); } } },
+  down: { ms: 170, level: -8, ...often, draw: (s) => { thud(s, 0, s.vary(96, 0.05), 0.16, 1); s.grains({ at: 0.006, span: 0.07, count: 8, dur: [0.004, 0.014], freq: [900, 3200], q: 1, db: [-18, -7] }); } },
   draw: { ms: 260, level: -15, ...often, draw: (s) => { paper(s, 0, 0.05, 0.5); air(s, 0.02, 0.14, 700, 1700, 0.5, 0.05); squeak(s, 0.09, 0.07, s.vary(500, 0.1), 680, 0.35); } },
   play: { ms: 200, level: -14, ...often, draw: (s) => { air(s, 0, 0.16, 600, 1900, 1, 0.04); paper(s, 0.01, 0.05, 0.35); } },
   // Blows. On a banner: cloth, the pole, a tear. On another balloon: rubber.
@@ -90,8 +91,7 @@ const voices: Record<string, Voice> = {
   turn: { ms: 1500, level: -10, draw: (s) => { bell(s, 0, 1318, 0.7, 0.7); bell(s, 0.14, 1760, 1.2, 0.8); } },
   theirs: { ms: 1100, level: -17, draw: (s) => { bell(s, 0, 587, 0.9, 0.8); s.burst({ at: 0, dur: 0.5, type: 'lowpass', freq: 320, attack: 0.12, peak: 0.5 }); } },
   begin: { ms: 2300, level: -9, draw: (s) => { people(s, 0, 1.9, 13, 1, AH, 1.16); for (const [i, at] of [0.5, 0.64].entries()) bell(s, at, 1046, 1.1, 0.35 + i * 0.1); } },
-  // What the game says itself, the soonest first: they are drawn in this order. A Trader comes, its weight on the stones and the air that goes in, in three sizes.
-  ballast: { ms: 170, level: -8, ...often, draw: (s) => { thud(s, 0, s.vary(96, 0.05), 0.16, 1); s.grains({ at: 0.006, span: 0.07, count: 8, dur: [0.004, 0.014], freq: [900, 3200], q: 1, db: [-18, -7] }); } },
+  // What the game says itself, the soonest first: they are drawn in this order. The air that goes into a Trader that comes, in three sizes.
   airs: { ms: 420, level: -13, variants: 2, draw: (s) => { air(s, 0, 0.3, 1500, 3100, 0.8, 0.1); squeak(s, 0.2, 0.1, 480, 720, 0.45); } },
   airm: { ms: 620, level: -12, variants: 2, draw: (s) => { air(s, 0, 0.46, 1000, 2700, 0.9, 0.16); squeak(s, 0.2, 0.12, 300, 390, 0.35); squeak(s, 0.38, 0.12, 380, 560, 0.5); } },
   airl: { ms: 960, level: -10, draw: (s) => { air(s, 0, 0.72, 600, 2100, 1, 0.26); s.burst({ at: 0, dur: 0.7, type: 'lowpass', freq: 380, attack: 0.25, peak: 0.5 }); for (const [at, f] of [[0.24, 170], [0.44, 215], [0.62, 290]]) squeak(s, at, 0.15, f, f * 1.32, 0.6); } },
