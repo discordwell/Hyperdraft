@@ -38,7 +38,11 @@ function held(part: string): Held | null { const name = partOf(part) ?? ''; let 
 /** The name of the picture of the hand that keeps this part; null: it has none, and the hand is empty. */
 export const gripOf = (part: string | undefined): string | null => (part === undefined || held(part) === null ? null : partOf(part));
 /** The picture of that hand for the fight, its forearm cut close behind its wrist, and where its forearm is in it. */
-export async function gripIn(part: string): Promise<{ readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held }> {
+export function gripIn(part: string): Promise<Gripped> { let it = cut.get(part); if (it === undefined) { cut.set(part, (it = cutOf(part))); it.catch(() => cut.delete(part)); } return it; }
+type Gripped = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held };
+/** Each is cut once. */
+const cut = new Map<string, Promise<Gripped>>();
+async function cutOf(part: string): Promise<Gripped> {
   const name = partOf(part)!, it = held(part)!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
   const im = await picture(`part-${name}`), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; c.width = im.naturalHeight; c.height = im.naturalWidth; g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
   /** The middle of the forearm in this column, and half of it. */ const across = (x: number): readonly [number, number] => { const { data } = g.getImageData(Math.round(x), 0, 1, c.height); let from = 0, best = [0, 0] as readonly [number, number]; for (let y = 0; y <= c.height; y++) if (y === c.height || data[4 * y + 3]! < 128) { if (y - from > best[1] - best[0]) best = [from, y]; from = y + 1; } return [(best[0] + best[1]) / 2, (best[1] - best[0]) / 2]; };

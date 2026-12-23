@@ -39,7 +39,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   // All that she is seen by is asked for at once.
   if (doors !== null) void picture(F.shut!); const [[whale, ...boxes], cuts] = await Promise.all([Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as Promise<[HTMLImageElement, ...HTMLImageElement[]]>, Promise.all(['wound-small', 'wound-large'].map((name) => picture(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name)))]);
   const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(doors === null ? [] : [doors[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
-  const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
+  const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d', { willReadFrequently: true })!, whale); /* its dots are read at once: out of a graphics card that takes as long as all else together (measured 2026-12-23) */
   const rims = edges(whale), eye = await eyeOn(host, still);
   // Her hatches. Each stands open while she is told so, behind it is a machine, a container behind it is meant, or one has just gone in or out; else it is shut (asked for so, 2026-12-23).
   const hatches = doors === null || F.bays === undefined ? [] : hatchesOf(F.bays), closedHer = doors === null ? whale : await picture(F.shut!), recess = doors === null ? null : rimsOf(whale, F.w, F.h);

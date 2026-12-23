@@ -54,11 +54,14 @@ const here = ({ hands, foes }: Cast): Cast => (wanted ? { hands: [], foes: foes.
 const bring = async (what: { have(): Place<Kept> }, names: readonly string[]): Promise<void> => { if (names.length === 0) return; try { await what.have().it.ready(names); } catch (e) { console.warn("nothing painted can be brought", e); } };
 /** And what the ships strike and take with. */
 const arm = async (foes: readonly string[], until?: number): Promise<void> => { try { await forge(foes, until); } catch (e) { console.warn("no weapon can be made ahead", e); } };
-const opens = (what: { open(): void; have(): unknown }) => async (): Promise<void> => {
-  try { await inSlices(gritting()); await cardFree(); what.open(); await cardFree(); what.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
+/** Makes the drawing of her arms, without a picture of them yet, in pieces between which a press is heard. */
+export const armsOpen = async (): Promise<void> => {
+  try { await inSlices(gritting()); await cardFree(); arms.open(); await cardFree(); arms.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
 };
-/** Makes the drawing of her arms, without a picture of them yet, in pieces between which a press is heard; and that of the shields alone. */
-export const armsOpen = opens(arms), coversOpen = opens(covers);
+/** And that of the shields alone. The two things they are drawn with are begun and given a moment: a worker that asks whether the card is free takes it longer than they do. */
+export const coversOpen = async (): Promise<void> => {
+  try { await inSlices(gritting()); covers.open(); await new Promise((done) => setTimeout(done, 400)); covers.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
+};
 /** Brings them in good time: her own hands first, then the ships in the order given. */
 export const ahead = async (cast: Cast): Promise<void> => {
   const { hands, foes } = here(cast); if (hands.length > 0) { await armsOpen(); await bring(arms, hands); }
