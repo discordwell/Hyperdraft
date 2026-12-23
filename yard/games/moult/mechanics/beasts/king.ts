@@ -5,7 +5,7 @@ import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEn
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, cardName, comeIn, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, cardName, comeIn, nameOf, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -39,6 +39,8 @@ export type KingRule =
   /** Its next size, and the shell it leaves standing. */
   | { readonly is: "climbsOut"; readonly into: string | null; readonly leaves: string | null }
   | { readonly is: "empty" }
+  /** `but`: moves of its that are no blow. `loy`: it is a shell he is in. */
+  | { readonly is: "strikesFirst"; readonly but: readonly string[]; readonly loy?: true }
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
@@ -108,6 +110,9 @@ function fastens(a: At): void {
   say(a, "fastens", 1, "Takes hold of your arm.");
   if (yourTurn(a.es)) a.show();
 }
+
+/** It has made a move that is a blow, since it came or became what it is. */
+const hasStruck = (a: At, r: { readonly but: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => !r.but.includes(move));
 
 /** The shells the Dowager has left standing. */
 const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) => (e.enemy as string).startsWith("dowager_empty"));
@@ -345,13 +350,20 @@ export const KING: Table<KingRule> = {
       moveEnemy(a.es, comeIn(a.es, r.leaves), at);
     },
     toCome: (a, r) => (r.into === null || r.leaves === null ? [] : [whole(a.es, r.leaves), whole(a.es, r.into), ...a.after(r.into)]),
-    card: (a) => void (a.mine.done = false),
+    settled: (a) => void (a.mine.done = false),
     turn: (a) => void (a.mine.done = false),
     acted(a, _r, move) {
       if (move !== "steps_out") return;
       a.mine.flat = false;
       a.e.cursor.taken = 0;
     },
+  },
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and nobody in the late rooms lived to strike. A deck that needs two turns for it never meets this.
+  strikesFirst: {
+    words: { name: "Strikes before it breaks", says: (r) => `Until ${r.loy === true ? "Loy has struck from it" : "it has struck once"}, no hit takes it below a quarter.` },
+    floor: (a, r) => (hasStruck(a, r) ? null : quarterOf(a.e)),
+    over: hasStruck,
+    marks: (a, r) => (hasStruck(a, r) ? [] : [{ id: "keeps", name: "Not below", n: quarterOf(a.e), says: `That is ${quarterOf(a.e)}.` }]),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {

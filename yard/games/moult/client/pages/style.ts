@@ -10,8 +10,10 @@ import { EDGES_CSS } from "./edges.ts";
 import { LEAF_CSS } from "./leaf.ts";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { ENTRY_CSS } from "./entry.tsx";
+import { HERS_CSS } from "./hers.tsx";
 import { PHONE_CSS } from "./phone.ts";
-import { DEALS, GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
+import { TAKES_CSS } from "./takes.tsx";
+import { GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
 const PAGE = `
 .m-page { position: absolute; inset: 0; overflow: hidden; background: ${INK.chalk}; color: ${INK.iron}; }
@@ -33,7 +35,9 @@ const PAGE = `
 .m-way:not(.m-main):hover, .m-way:not(.m-main):active:not(:disabled) { background: none; border: none; box-shadow: none; color: ${INK.iron}; }
 .m-way { background: none; border: none; box-shadow: none; color: ${INK.iron}; font-family: var(--font-display); font-weight: 600; font-size: max(19px, calc(32 * var(--u))); line-height: 1; padding: calc(9 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); min-height: 0; min-width: 0; text-align: left; border-radius: 0; }
 .m-way.m-main { font-size: max(21px, calc(40 * var(--u))); padding: calc(15 * var(--u)) calc(30 * var(--u)) calc(19 * var(--u)); }
-.m-way:hover:not(:disabled):not(.m-main) { text-decoration: underline; text-decoration-color: ${INK.horn}; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+/* Words one can press stand on a thin line of gold, and nothing else does. */
+.m-way:not(.m-main) { text-decoration: underline ${INK.horn} 2px; text-underline-offset: 6px; }
+.m-way:hover:not(:disabled):not(.m-main) { text-decoration-thickness: 4px; }
 .m-way:focus-visible { outline: 3px solid ${INK.iron}; outline-offset: 2px; }
 [data-form="phone"] .m-way { min-height: 44px; }
 
@@ -219,22 +223,14 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-deal { display: flex; flex-wrap: wrap; justify-content: center; align-content: safe center; overflow-y: auto; overflow-x: hidden; padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(16 * var(--u)); min-height: 0; margin: 0 auto; }
 .m-dealt { display: flex; flex-direction: column; align-items: center; gap: calc(12 * var(--u)); }
 .m-dealt[data-gone] .m-face { visibility: hidden; }
-@keyframes m-deals { from { opacity: 0; transform: translate(calc(-150 * var(--u)), calc(40 * var(--u))) rotate(-7deg); } 40% { opacity: 1; } }
-@keyframes m-drops { to { opacity: 0; transform: translateY(calc(130 * var(--u))) rotate(3deg); } }
-.m-offer .m-dealt { animation: m-deals ${DEALS.comes}ms calc(${DEALS.after}ms + var(--nth) * ${DEALS.apart}ms) cubic-bezier(.2, .7, .3, 1) backwards; }
-.m-offer .m-dealt[data-drops] { animation: m-drops ${TAKES_MS.goes * 0.7}ms cubic-bezier(.5, 0, .9, .6) forwards; }
 /* A copy of what is on its way over the page (goes.tsx). */
 .m-lifted { position: absolute; z-index: 3; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
 .m-lifted > * { display: block; width: 100% !important; height: 100% !important; margin: 0 !important; }
 
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }
 .m-frieze ~ .m-top { margin-top: calc(164 * var(--u)); }
-.m-frieze ~ .m-top + .m-deal { margin-top: calc(-8 * var(--u)); }
-.m-margin { position: absolute; right: 8px; bottom: 8px; }
 .m-top { flex: none; height: calc(104 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(40 * var(--u)); }
-.m-offer .m-deal, .m-offer .m-things { flex: 1; }
-/* Never a scroller: a card that did not fit was cut off by it unseen, by the player and by the checks, which take a scroller at its word. */
-.m-offer .m-deal { overflow: visible; }
+.m-offer .m-things { flex: 1; }
 .m-foot { display: flex; justify-content: center; min-height: calc(62 * var(--u)); }
 .m-paid { display: flex; align-items: center; gap: calc(32 * var(--u)); font-size: max(16px, calc(28 * var(--u))); white-space: nowrap; }
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
@@ -450,43 +446,40 @@ const DECK = `
 .m-means dt { display: inline; font-weight: 700; margin-right: 6px; }
 .m-means dd { display: inline; margin: 0; }
 
-.m-end-side { position: absolute; z-index: 2; left: calc(56 * var(--u)); top: calc(26 * var(--u)); bottom: calc(30 * var(--u)); width: calc(762 * var(--u)); display: flex; flex-direction: column; gap: calc(22 * var(--u)); }
+.m-end-side { position: absolute; z-index: 2; left: calc(56 * var(--u)); top: calc(26 * var(--u)); height: calc(var(--high) - 26 * var(--u)); width: var(--wide); display: flex; flex-direction: column; gap: calc(18 * var(--u)); }
 .m-end-side > * { flex: none; }
-.m-end-how { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(30 * var(--u)); }
-.m-end-how > :not(h1) { grid-column: 2; }
-.m-end-how h1 { font-size: calc(92 * var(--u)); line-height: 1; }
+.m-rubric { margin-bottom: calc(12 * var(--u)) !important; color: ${INK.hornDark}; font-family: var(--font-display); font-weight: 600; font-size: max(16px, calc(28 * var(--u))); line-height: 1; }
+.m-end-how h1 { line-height: 1.12; white-space: nowrap; }
+.m-end-how h1[data-lines="2"] { line-height: 1; white-space: normal; text-wrap: balance; } .m-end-how h1[data-lines="2"]::first-letter { float: left; font-size: 1.92em; line-height: .9; margin: .03em .09em 0 0; }
 .m-end-how p { text-align: left !important; }
-.m-where { margin-top: calc(6 * var(--u)); font-size: max(15px, calc(29 * var(--u))); line-height: 1.25; text-wrap: balance; }
-.m-numbers { display: flex; border: solid ${INK.line}; border-width: 1.5px 0; }
-.m-numbers > div { flex: 1 0 auto; padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); border-left: 1.5px solid ${INK.line}; }
-.m-numbers > div:first-child { border-left: none; padding-left: 0; }
-.m-numbers b { display: block; font-family: var(--font-display); font-weight: 700; font-size: calc(50 * var(--u)); line-height: 1; }
-.m-numbers span { font-size: max(13px, calc(21 * var(--u))); line-height: 1.2; white-space: nowrap; }
-.m-numbers [data-blow] { flex: 1.9 1 0; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(18 * var(--u)); }
-.m-numbers [data-blow] b { color: ${INK.lobster}; font-size: calc(78 * var(--u)); }
-.m-numbers [data-blow] span { white-space: normal; }
-/* Beside four others there is no room for its words: it has a line of its own. */
-.m-numbers:has([data-blow]:nth-child(5)) { flex-wrap: wrap; }
-.m-numbers [data-blow]:nth-child(5) { flex: 1 0 100%; box-sizing: border-box; padding: calc(2 * var(--u)) 0 calc(6 * var(--u)); border-left: none; border-top: 1.5px solid ${INK.line}; }
-.m-page:not([data-form="phone"]) .m-numbers br { display: none; }
-.m-numbers [data-waits] :is(b, small) { visibility: hidden; }
-.m-numbers small { display: block; margin-top: calc(4 * var(--u)); font-size: .92em; color: ${INK.umber}; }
-.m-end nav { display: flex; align-items: stretch; justify-content: flex-start; gap: calc(12 * var(--u)); }
+.m-end-how .m-where { margin-top: calc(18 * var(--u)); font-size: max(15px, calc(31 * var(--u))); line-height: 1.25; text-wrap: balance; }
+.m-sum { margin: 0; font-size: max(15px, calc(23 * var(--u))); line-height: 1.3; text-wrap: pretty; }
+.m-end nav { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: flex-start; gap: calc(6 * var(--u)) calc(12 * var(--u)); margin-top: auto; }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }
 .m-end nav .m-way.m-main { font-size: max(19px, calc(32 * var(--u))); }
-.m-end-side > .m-end-deck { flex: 1 1 0; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / auto 1fr; align-items: center; gap: calc(10 * var(--u)) calc(24 * var(--u)); }
-.m-end-deck h2 { font-size: calc(32 * var(--u)); white-space: nowrap; }
-.m-end-deck .m-kept { display: flex; flex-wrap: wrap; row-gap: 6px; }
-/* Every card of the deck with its painting: in one column, or in two, and as high as there is room for; more than that turns with the wheel or a finger. */
-.m-end-deck ul { grid-column: 1 / -1; align-self: stretch; list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; display: grid; grid-auto-rows: minmax(calc(40 * var(--u)), calc(60 * var(--u))); align-content: start; column-gap: calc(26 * var(--u)); border-top: calc(2 * var(--u)) solid ${INK.iron}; }
-.m-end-deck[data-many] ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.m-end-deck li { display: flex; align-items: center; gap: calc(12 * var(--u)); min-width: 0; padding: calc(4 * var(--u)) 0; box-sizing: border-box; border-bottom: 1px solid ${INK.line}; font-size: max(15px, calc(24 * var(--u))); line-height: 1.1; white-space: nowrap; }
-.m-end-deck[data-many] li { font-size: max(15px, calc(21 * var(--u))); }
-.m-end-deck li [data-art] { flex: none; outline: 1.5px solid ${INK.iron}; outline-offset: -1.5px; }
-.m-end-deck li i { flex: none; display: grid; place-items: center; width: max(18px, calc(27 * var(--u))); height: max(18px, calc(27 * var(--u))); background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 600; }
-.m-end-deck li span { overflow: hidden; text-overflow: ellipsis; } .m-end-deck li b { margin-left: auto; font-weight: 600; }
+.m-initials.m-initials, .m-initials.m-initials:is(:hover, :active) { display: flex; flex-wrap: wrap; align-items: center; gap: calc(5 * var(--u)); width: 100%; min-height: 0; padding: calc(4 * var(--u)) 0; background: none; border: none; border-image: none; box-shadow: none; color: ${INK.iron}; text-align: left; }
+.m-initials span { margin-right: calc(10 * var(--u)); font-family: var(--font-display); font-weight: 700; font-size: max(17px, calc(32 * var(--u))); line-height: 1; }
+.m-initials i { display: grid; place-items: center; width: max(16px, calc(27 * var(--u))); height: max(16px, calc(27 * var(--u))); background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-size: max(13px, calc(22 * var(--u))); font-style: normal; font-weight: 600; line-height: 1; }
+.m-initials span { text-decoration: underline ${INK.horn} 2px; text-underline-offset: 6px; } .m-initials:hover span { text-decoration-thickness: 4px; }
+.m-end-deck .m-kept { display: flex; flex-wrap: wrap; row-gap: 6px; margin-top: calc(6 * var(--u)); }
+/* The run at its foot (run.tsx). */
+.m-run { position: absolute; z-index: 3; left: calc(56 * var(--u)); right: calc(56 * var(--u)); bottom: calc(20 * var(--u)); }
+.m-run-row { position: relative; height: calc(var(--row) + var(--under)); }
+.m-run-window { position: absolute; inset: calc(-.4 * var(--row)) 0 0; padding-top: calc(.4 * var(--row)); overflow: clip; pointer-events: none; }
+.m-run[data-goes] .m-run-window { left: calc(-1 * var(--side)); right: calc(-1 * var(--side)); overflow: auto hidden; scrollbar-width: none; overscroll-behavior: contain; }
+.m-run[data-goes] .m-run-in { box-sizing: border-box; padding: 0 var(--side); pointer-events: auto; cursor: grab; } .m-run[data-goes] .m-run-in:active { cursor: grabbing; }
+.m-run-in { position: relative; display: flex; align-items: flex-end; height: var(--row); }
+.m-run-ground { position: absolute; left: 0; bottom: -1px; }
+.m-run-fight { position: relative; flex: none; height: 100%; pointer-events: auto; outline-offset: 2px; }
+.m-run-fight > img { position: absolute; max-width: none; user-select: none; }
+.m-run-fight > b { position: absolute; left: 50%; translate: -50% 0; font-family: var(--font-display); font-weight: 700; font-size: max(19px, calc(.4 * var(--row))); line-height: 1; color: ${INK.hornDark}; -webkit-text-stroke: 5px ${INK.flake}; paint-order: stroke fill; }
+.m-run-in > i { position: relative; flex: none; align-self: stretch; margin-bottom: calc(-1 * var(--under)); padding: calc(var(--row) + 1px) 0 0 7px; box-sizing: border-box; font-family: var(--font-display); font-style: normal; font-size: max(14px, calc(20 * var(--u))); line-height: 1.1; white-space: nowrap; color: ${INK.umber}; }
+.m-run-in > i::before { content: ""; position: absolute; left: 0; top: calc(.08 * var(--row)); bottom: 2px; width: 2px; background: ${INK.horn}; box-shadow: 1px 0 0 ${INK.iron}; }
+.m-run-door { position: absolute; left: 100%; bottom: 0; }
+.m-run[data-goes] .m-run-quill { left: calc(-1 * var(--side)); }
+.m-run-quill { position: absolute; left: 0; bottom: var(--under); width: 1px; height: 1px; overflow: visible; opacity: 0; pointer-events: none; }
 ${(["attack", "skill", "habit", "junk"] as const).map((k) => `:is(.m-end-deck, .m-wares) [data-kind="${k}"] { --kind: ${MANNER.book.initial[k]}; }`).join(" ")}
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

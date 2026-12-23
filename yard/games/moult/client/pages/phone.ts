@@ -52,7 +52,6 @@ ${P} .m-top { align-items: center; justify-content: flex-start; gap: 16px; min-h
 ${P} .m-top .m-foot { margin-left: auto; }
 ${P} .m-offer > .m-foot { position: absolute; right: 16px; top: 10px; bottom: auto !important; min-height: 0; }
 ${P} .m-offer .m-foot .m-way { min-height: 44px; }
-${P} .m-offer .m-deal { padding: 2px 6px 6px; }
 ${P} .m-rewrite { flex-direction: row; gap: 26px; }
 ${P} .m-pair { gap: 12px; }
 ${P} .m-gilt { inset: -5px; padding: 4px; }
@@ -90,24 +89,13 @@ ${P} .m-did[data-of="thing"] { max-width: 300px; }
 ${P} .m-did-faces { gap: 8px 16px; }
 ${P} .m-did-better { gap: 7px; }
 
-${P} .m-end-side { left: 14px; top: 8px; bottom: 8px; width: 412px; gap: 6px; }
-${P} .m-end-how { column-gap: 14px; }
-${P} .m-end-how h1 { font-size: 30px; }
-${P} .m-where { margin-top: 0; }
-${P} .m-numbers > div { padding: 3px 8px 5px; }
-${P} .m-numbers b { font-size: 24px; }
-${P} .m-numbers span { white-space: normal; line-height: 1.05; display: block; }
-${P} .m-numbers [data-blow] { column-gap: 8px; }
-${P} .m-numbers:has([data-blow]:nth-child(5)) { flex-wrap: nowrap; } ${P} .m-numbers:has([data-blow]:nth-child(5)) > :not([data-blow]) { flex: none; }
-${P} .m-numbers [data-blow]:nth-child(5) { flex: 1 1 0; padding: 3px 0 5px 8px; border-top: none; border-left: 1.5px solid ${INK.line}; }
-${P} .m-numbers [data-blow] b { font-size: 34px; }
-${P} .m-numbers small { display: none; }
-${P} .m-end nav { gap: 8px; }
-${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-size: 16px; padding: 4px 10px 7px; }
-${P} .m-end-side > .m-end-deck { gap: 2px 14px; }
-${P} .m-end-deck h2 { font-size: 20px; line-height: 26px; }
-${P} .m-end-deck ul { column-gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 36px; }
-${P} .m-end-deck li { gap: 7px; white-space: normal; line-height: 1.02; } ${P} .m-end-deck li [data-art] { aspect-ratio: 1 !important; } ${P} .m-end-deck .m-kept .m-thing { width: 28px; height: 28px; }
+${P} .m-end-side { left: 14px; top: 7px; height: calc(var(--high) - 7px); gap: 4px; } ${P} .m-end-side > .m-end-deck { flex: 0 1 auto; min-height: 44px; overflow: hidden; }
+${P} .m-rubric { margin-bottom: 4px !important; } ${P} .m-sum { line-height: 1.24; } ${P} .m-end-how h1 { line-height: 1.06; }
+${P} .m-where { margin-top: 6px; }
+${P} .m-end nav { gap: 8px; flex-wrap: nowrap; } ${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-size: 16px; padding: 4px 9px 7px; }
+${P} .m-initials.m-initials { gap: 2px; min-height: 44px; }
+${P} .m-initials.m-initials i { font-size: 14px; } ${P} .m-end-deck .m-kept { margin-top: 0; flex-wrap: nowrap; } ${P} .m-end-deck .m-kept .m-thing { flex: 0 1 28px; min-width: 12px; height: 28px; }
+${P} .m-run { left: 14px; right: 14px; bottom: 5px; }
 
 [data-region="drawer-deck"][data-sheet], [data-region="drawer-relics"][data-sheet], [data-region="drawer-draw"][data-sheet], [data-region="drawer-discard"][data-sheet] { padding: 8px 14px 0 !important; }
 [data-region^="drawer-"]:has(.m-map${P}) { padding: 0 !important; }
