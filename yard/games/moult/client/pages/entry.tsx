@@ -15,7 +15,7 @@ import { withArt } from "../pack.tsx";
 const { initial, fillet } = MANNER.book;
 
 /** A leaf of ivy, its stalk at 0 0, that a bar or its barb ends in. */
-const IVY = "M0 0C-1 5 -5 6 -8 4C-11 8 -9 12 -5 13C-6 17 -3 20 0 23C3 20 6 17 5 13C9 12 11 8 8 4C5 6 1 5 0 0Z";
+export const IVY = "M0 0C-1 5 -5 6 -8 4C-11 8 -9 12 -5 13C-6 17 -3 20 0 23C3 20 6 17 5 13C9 12 11 8 8 4C5 6 1 5 0 0Z";
 /** How far to the left of the bar's own line its cusps and its last leaf reach, and how wide the whole is, px. */
 const OUT = 13, WIDE = 34;
 
