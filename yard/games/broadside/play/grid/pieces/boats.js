@@ -29,6 +29,7 @@ export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (pho
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own, it, true); p.sway.add(p.hull)
   if (it.turns) { p.turret = body(it.turns.of, it); p.turret.position.set(...it.turns.at); p.sway.add(p.turret) }
+  if (own === 'boardingBoat' || own === 'boarder') { p.arms = body(it.ours || it.his ? 'clamps' : 'foeClamps', it); p.arms.visible = false; p.sway.add(p.arms) }
   Object.assign(p, { kind, own, it, side, load: 1, boat: true, square, k: it.big ? 1 : it.burns ? 56 / 27 : Math.min(size, CELL / Math.max(it.long, it.wide)), seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'
   p.at0 = { x: 0, y: 0, z: 0, turn: 0, hurt: 0, lean: 0, sunk: false }; all.add(p); return put(p)
 }
@@ -41,7 +42,7 @@ export const mood = (p, o) => Object.assign(p, o)
 export function dries(p, pt) { if (p.it.swarm && p.parent) { p.hull.fly(clock + p.seed, p.run, p.load, p.low ?? 0); ridges.dry(pt, { kind: p.kind, mine: p.side === 'you' }, p.hull.where.map(([X, Y, Z, h]) => { const w = at(p, X, Y, Z); return [w.x, w.y, w.z, h - p.rotation.y] })) } drop(p) }
 export function drop(p) { all.delete(p); p.act = null; p.removeFromParent(); p.traverse((m) => m.isMesh && m.material.dispose()) }
 function put(p, o = {}) {
-  const a = p.at0, [ox, oz, ot] = p.out ?? [0, 0, 0]; p.position.set((o.x ?? a.x) + ox, (a.y ?? 0) + (o.y ?? 0), (o.z ?? a.z) + oz); p.rotation.y = -((o.turn ?? a.turn) + ot); p.visible = !a.sunk && !o.hide; p.sway.rotation.set(o.roll ?? 0, 0, o.pitch ?? 0)
+  const a = p.at0, [ox, oz, ot] = p.out ?? [0, 0, 0]; p.position.set((o.x ?? a.x) + ox, (a.y ?? 0) + (o.y ?? 0), (o.z ?? a.z) + oz); p.rotation.y = -((o.turn ?? a.turn) + ot); p.visible = !a.sunk && !o.hide; p.sway.rotation.set(o.roll ?? 0, 0, o.pitch ?? 0); p.sway.position.set(0, 0, 0)
   p.going = o.run ?? 0; p.dark = o.dark ?? 0; p.warm = o.warm ?? 0; p.gone = o.gone ?? 0; p.scale.setScalar(p.k * (o.grow ?? 1)); return p
 }
 const at = (p, x, y, z) => { p.updateMatrixWorld(true); return p.sway.localToWorld(V(x, y, z)) }
@@ -58,12 +59,13 @@ const DO = {
   },
   turn(p, { turn = p.at0.turn } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 0.35 + 0.2 * Math.abs(d); sound('tick', p); return { len: T1, end: { turn: wrap(turn) }, f: (t) => { const q = t / T1; put(p, { turn: a + d * quick(q), roll: 0.4 * Math.sign(d) * bump(q), run: 0.3 * bump(q) }) } } },
   /** at: where it ends; on: every place it lands on; deep: on a small ship and not on a great one; near: it stands beside what it shoots at, so it looks at it first, and the shot is there AIM and NEAR later */
-  fire(p, { at: end, on = [end], deep = false, near = false } = {}) {
-    const a = { ...p.at0 }, k = GUN[p.kind] ?? GUN.gunboat, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, way = Math.atan2(dz, dx) - a.turn, turns = near && !p.turret && !p.it.swarm ? wrap(way) : 0, from = p.turret ? (j) => { const c = Math.cos(way), n = Math.sin(way), z = j % 2 ? -1.1 : 1.1; return [p.it.turns.at[0] + c * 11 - n * z, 2.2, n * 11 + c * z] } : (j) => [k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)]; sound('snap', p); if (p.turret) p.aim = Math.atan2(dz, dx)
+  fire(p, { at: end, on = [end], deep = false, near = false, again = false } = {}) {
+    if (again) p.out = null; const a = { ...p.at0 }, on1 = (t) => (again ? 1 : smooth(0, AIM, t)), // again: it looks there already
+      k = GUN[p.kind] ?? GUN.gunboat, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, way = Math.atan2(dz, dx) - a.turn, turns = near && !p.turret && !p.it.swarm ? wrap(way) : 0, from = p.turret ? (j) => { const c = Math.cos(way), n = Math.sin(way), z = j % 2 ? -1.1 : 1.1; return [p.it.turns.at[0] + c * 11 - n * z, 2.2, n * 11 + c * z] } : (j) => [k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)]; sound('snap', p); if (p.turret) p.aim = Math.atan2(dz, dx)
     const c = Math.cos(turns), n = Math.sin(turns), aimed = ([x, y, z]) => [x * c - z * n, y, x * n + z * c]
-    on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ fly: near ? NEAR : FLY, p, t0: clock + (near ? AIM : 0) + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, ...aimed(from(j))), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light }) })
-    const kick = (t) => bump((near ? t - AIM : t) / 0.5)
-    return { len: near ? 0.95 : 0.7, end: {}, f: (t) => put(p, { turn: a.turn + turns * smooth(0, AIM, t) * (1 - smooth(0.55, 0.95, t)), x: a.x - dx / d * 3 * kick(t), z: a.z - dz / d * 3 * kick(t), roll: 0.08 * kick(t) }) }
+    on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ fly: near ? NEAR : FLY, p, t0: clock + (near && !again ? AIM : 0) + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, ...aimed(from(j))), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light }) })
+    const kick = (t) => bump((near && !again ? t - AIM : t) / 0.5)
+    return { len: near ? 0.95 : 0.7, end: {}, f: (t) => put(p, { turn: a.turn + turns * on1(t) * (1 - smooth(0.55, 0.95, t)), x: a.x - dx / d * 3 * kick(t), z: a.z - dz / d * 3 * kick(t), roll: 0.08 * kick(t) }) }
   },
   /** The mass takes a torpedo that comes by: it has stayed a little short of its place (`comes`), and now the last of its way and the quarter it turns are one curve, the engine full on, and what it leaves behind it shows it for as long as three breaths */
   comes(p, { to } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, d = Math.hypot(dx, dz) || 1, r = Math.min(BENDS, d), T1 = 0.24 + 0.1 * d / S; p.last = LAST * 3.4; return { pass: true, len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const q = clamp(t / T1), e = q * (1.6 - 0.6 * q) * (1 - r / d), left = 1 - e; p.at0.x = to[0]; p.at0.z = to[1]; p.out = [-dx * left, -dz * left, 0]; p.waits = true; put(p, { run: 1 }) } } },
@@ -83,7 +85,8 @@ const DO = {
   /** A torpedo runs into the block that ends its way: no slower at the end, and what it has begun goes on in the block (ridges.js, bored). done(): it is there */
   bores(p, { to, done } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, d = Math.hypot(dx, dz), T1 = 0.16 + 0.085 * d / S; let over = false; sound('torpedo', p); return { len: T1 + 0.4, end: { x: to[0], z: to[1], sunk: true }, f: (t) => { const q = clamp(t / T1), e = q * (0.6 + 0.4 * q); put(p, { x: a.x + dx * e, z: a.z + dz * e, run: 1, hide: q >= 1 }); if (q < 1 || over) return; over = p.burst = true; prick(V(to[0], 8, to[1]), p.it.light, 3); left.push(Object.assign(pieces(p, 9, to[0], to[1], dx / (d || 1), dz / (d || 1), 90, { long: 1, size: 0.6 }), { flash: 0.4, keep: 1.4 })); done?.() } } },
   /** It lies against a bay and holds on to it: three lines go over, and at each of them it burns through the wall. at: whom it boards; of a great ship it is the bay beside which it lies */
-  board(p, { at: whom } = {}) { const a = { ...p.at0 }, big = greats.find((g) => Math.hypot(g.at0.x - whom[0], g.at0.z - whom[1]) < 1), [u, v] = big ? local(big, a.x, a.z) : [], w0 = big?.localToWorld(V(u, 0, Math.sign(v) * 34)), end = big ? [w0.x, w0.z] : whom, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1; sound(big?.kind === 'her' ? 'board' : 'crack', p); return { len: 1.1, end: {}, f: (t) => { const e = quick(t / 0.3) * (1 - smooth(0.8, 1.1, t)), k = 0.3 * e; put(p, { x: a.x + dx * k, z: a.z + dz * k, turn: a.turn + wrap(Math.atan2(dz, dx) - a.turn) * e, run: e })
+  board(p, { at: whom } = {}) { const a = { ...p.at0 }, big = there().find((g) => Math.hypot(g.at0.x - whom[0], g.at0.z - whom[1]) < 1), [u, v] = big ? local(big, a.x, a.z) : [], w0 = big?.localToWorld(V(u, 0, Math.sign(v) * 34)), end = big ? [w0.x, w0.z] : whom, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1; sound(big?.kind === 'her' ? 'board' : 'crack', p); if (big && p.arms) return { holds: true, len: 1, end: {}, f: (t) => { const k = p.burns = bump(t); put(p, { run: 0.8 * k, roll: 0.05 * k * Math.sin(t * 46) }) } } // its arms have the frame already (grips): it pushes, and burns at the lid
+    return { len: 1.1, end: {}, f: (t) => { const e = quick(t / 0.3) * (1 - smooth(0.8, 1.1, t)), k = 0.3 * e; put(p, { x: a.x + dx * k, z: a.z + dz * k, turn: a.turn + wrap(Math.atan2(dz, dx) - a.turn) * e, run: e })
     for (let i = -1; i <= 1; i++) { const go = smooth(0.12 + 0.06 * i, 0.32 + 0.06 * i, t) * (1 - smooth(0.85, 1, t)); if (go < 0.02) continue; const from = at(p, p.it.long * 0.4, 1, i * 5), to = V(end[0] - dx / d * 6 - dz / d * 13 * i, 16, end[1] - dz / d * 6 + dx / d * 13 * i), w = from.clone().lerp(to, go); light.streak(from, w, 2.2 * size, p.it.light.drive, 1, 0.6); if (go > 0.9) light.glow(to, (9 + 4 * Math.sin(clock * 43 + i * 2)) * size, INK.fire, 1) } } } },
   /** it runs into a great ship, and that is what it is for */
   strike(p, { at: end } = {}) { const a = { ...p.at0 }, T1 = 0.36, h = Math.hypot(end[0] - a.x, end[1] - a.z) > 4 ? wrap(Math.atan2(end[1] - a.z, end[0] - a.x) - a.turn) : 0; sound('torpedo', p, 0, 1); return { len: 1.3, end: { x: end[0], z: end[1], sunk: true }, f: (t) => { const q = clamp(t / T1), e = q * (0.45 + 0.55 * q); /* it does not stop before it strikes */ put(p, { x: lerp(a.x, end[0], e), z: lerp(a.z, end[1], e), turn: a.turn + h * smooth(0, 0.6, q), run: 1, hide: q >= 1 }); if (q >= 1 && !p.burst) { p.burst = true; prick(V(end[0], 14, end[1]), p.it.light, 1.5) } } } },
@@ -195,7 +198,7 @@ export function frame(camera, seconds) {
 /** whether a great ship can stand before it: it lies on the far side of it, and near */
 const hidden = ({ x, z }) => greats.some((g) => { const [u, v] = local(g, x, z), far = Math.sign(local(g, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 130 })
 /** one flame out of a bell: at rest it only glimmers */
-const burn = (p, X, Y, Z, r, run, h = 0) => { const { k } = p, l = p.it.light, on = (1 - p.dark) * (1 - p.gone), a = at(p, X, Y, Z), long = r * (0.8 + 9 * run) * (0.92 + 0.08 * Math.sin(clock * 37 + Z * 3 + p.seed)), b = at(p, X - Math.cos(h) * long, Y, Z - Math.sin(h) * long); if (!p.it.burns) light.glow(a, r * (1.5 + 0.9 * run) * k, l.drive, (0.35 + 0.6 * run) * on, { core: 0.25 }); if (run > 0.03) { light.streak(b, a, r * 1.3 * k, l.drive, run * on, 0.25); light.streak(a.clone().lerp(b, 0.5), a, r * 0.6 * k, l.lamp, run * on, 0.3) } }
+const burn = (p, X, Y, Z, r, run, h = 0) => { const { k } = p, l = p.it.light, on = (1 - p.dark) * (1 - p.gone) * (1 - 0.8 * (p.tired ?? 0)), a = at(p, X, Y, Z), long = r * (0.8 + 9 * run) * (0.92 + 0.08 * Math.sin(clock * 37 + Z * 3 + p.seed)), b = at(p, X - Math.cos(h) * long, Y, Z - Math.sin(h) * long); if (!p.it.burns) light.glow(a, r * (1.5 + 0.9 * run) * k, l.drive, (0.35 + 0.6 * run) * on, { core: 0.25 }); if (run > 0.03) { light.streak(b, a, r * 1.3 * k, l.drive, run * on, 0.25); light.streak(a.clone().lerp(b, 0.5), a, r * 0.6 * k, l.lamp, run * on, 0.3) } }
 /** Where it has been a moment ago: one thin pale line behind each of its engines, or behind each of a flight. It is made only while it goes, and is gone a breath later */
 const LAST = 1.1, BENDS = 46
 function trail(p) {
@@ -213,22 +216,36 @@ function lights(p, dt) {
 /** While nobody sends it anywhere it holds its place, as one does where there is nothing to hold on to: it strays a little to one side, a short burn there, and it strays back */
 const EVERY = 4.6, STRAY = 1.2, PUFF = 0.36
 function holds(p, dt) {
-  const { it } = p; if (it.swarm || !it.jets.length || isTorpedo(p)) return; const idle = !calm && !p.act && !p.dark && !p.gone && p.run < 0.05, h = p.held = clamp((p.held ?? 0) + (idle ? dt : -dt * 4)), u = (clock + p.seed) / EVERY, n = Math.floor(u), s = n % 2 ? 1 : -1, t = (u - n) * EVERY
+  const { it } = p; if (it.swarm || !it.jets.length || isTorpedo(p)) return; const idle = !calm && !p.act && !p.dark && !p.rests && !p.gone && p.run < 0.05, h = p.held = clamp((p.held ?? 0) + (idle ? dt : -dt * 4)), u = (clock + p.seed) / EVERY, n = Math.floor(u), s = n % 2 ? 1 : -1, t = (u - n) * EVERY
   p.sway.position.z = s * (1 - 2 * t / EVERY) * STRAY * h; p.sway.rotation.y = p.sway.position.z * 0.02; if (h < 1 || t > PUFF) return
   const k = Math.sin(Math.PI * t / PUFF); for (const X of [it.long * 0.26, it.long * -0.3]) light.streak(at(p, X, 0.6, s * (it.wide * 0.4 + 9 * k)), at(p, X, 0.6, s * it.wide * 0.36), 1.7 * p.k, it.light.lamp, k, 0.15)
+}
+/** It has worked twice, and this turn it rests: its lights are low, and it hangs a little out of its line (the lead, 2026-12-23) */
+function hangs(p, dt) {
+  const k = p.tired = clamp((p.tired ?? 0) + (p.rests && !p.over ? dt : -dt * 2) / 0.9), e = smooth(0, 1, k); if (!e) return
+  p.sway.rotation.x += 0.34 * e; p.sway.rotation.z -= 0.13 * e; p.sway.rotation.y += 0.16 * e; p.sway.position.y = -3 * e
+}
+/** Whoever boards lies against the bay it lies beside, for as long as that is shut: its nose at the lid, and two arms round the frame, so that the door cannot run (the lead, 2026-12-23) */
+function grips(p, dt) {
+  const g = greats.find((g) => g.side !== p.side && !g.end && Math.hypot(g.position.x - p.position.x, g.position.z - p.position.z) < 260), [u, v] = g ? local(g, p.position.x, p.position.z) : [0, 0], t = Math.round(u / S), b = g && Math.abs(v) > 60 && Math.abs(v) < 140 && Math.abs(t) <= 3 ? g.bays[(v < 0 ? 0 : 3) + (t >= 2 ? 0 : t >= -1 ? 1 : 2)] : null, on = b?.shut && !p.over && !p.rests && (!p.act || p.act.holds)
+  p.grip = clamp((p.grip ?? 0) + (on ? dt : -dt * 2.5) / 0.75); p.arms.visible = p.grip > 0.02; if (!p.arms.visible) return void (p.grasp = null); if (b) p.grasp = { g, b }; const { g: G, b: B } = p.grasp; if (!G.parent) return
+  const lies = smooth(0, 0.5, p.grip), out = smooth(0.35, 0.8, p.grip), shuts = smooth(0.82, 1, p.grip), w = G.localToWorld(V(B.x, 0, B.s * (wide(G, B.x) + p.it.long * p.k * 0.32))), dx = (w.x - p.position.x) / p.k, dz = (w.z - p.position.z) / p.k, c = Math.cos(p.rotation.y), n = Math.sin(p.rotation.y), to = -G.rotation.y - B.s * Math.PI / 2
+  p.sway.position.x += (dx * c - dz * n) * lies; p.sway.position.z += (dx * n + dz * c) * lies; p.sway.position.y = (G.build.deck + 3) / p.k * lies; p.sway.rotation.y += -wrap(to + p.rotation.y) * lies
+  p.arms.scale.set(0.3 + 0.7 * out, 1, 0.55 + 0.6 * out - 0.15 * shuts); if (shuts > 0.9) B.grasp = clock
+  const hot = p.act?.holds ? p.burns * (0.7 + 0.3 * Math.sin(clock * 43)) : shuts > 0 && shuts < 1 ? 1 - shuts : 0; if (hot > 0.1) for (const s of [1, 0, -1]) if (s || p.act?.holds) light.glow(at(p, s ? 23 : 13, 2.4, s * 9.8), 7 * p.k * hot, INK.fire, 1)
 }
 /** its engines and lamps, and what light falls on it */
 function lie(p, dt) {
   const { it, k } = p, l = it.light, a0 = -p.rotation.y, on = p.far && dt > 0 ? ((p.position.x - p.far.x) * Math.cos(a0) + (p.position.z - p.far.z) * Math.sin(a0)) / dt : 0; (p.far ??= V()).copy(p.position); p.going = Math.max(p.act ? p.going : 0, on > 25 && on < 900 ? clamp(on / 110) : 0) // whoever is carried forward by the table, as a tug when it pushes, burns too
-  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); holds(p, dt); p.low = lerp(p.low ?? 0, p.fuel === 1 ? 1 : 0, 1 - Math.exp(-dt * 3)); if (p.low < 0.01) p.low = 0; p.hull.fly?.(clock + p.seed, p.run, p.load, p.low); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
-  for (const g of p.turret ? [p.hull, p.turret] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm, ...(p.hull === g && !it.swarm && { uBite: p.bite ?? [0, 0, 0] }) }); if (!p.visible) return
+  p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); holds(p, dt); hangs(p, dt); if (p.arms) grips(p, dt); p.low = lerp(p.low ?? 0, p.fuel === 1 ? 1 : 0, 1 - Math.exp(-dt * 3)); if (p.low < 0.01) p.low = 0; p.hull.fly?.(clock + p.seed, p.run, p.load, p.low); const warm = [1, 0.7, 0.34].map((q) => q * p.warm)
+  for (const g of [p.hull, p.turret, p.arms]) if (g) g.dress({ uDark: Math.max(p.dark, 0.62 * (p.tired ?? 0)), uGone: p.gone, uWarm: warm, ...(p.hull === g && !it.swarm && { uBite: p.bite ?? [0, 0, 0] }) }); if (!p.visible) return
   if (it.marks) lights(p, dt)
   if (p.hull.through) p.hull.through.visible = !p.under && hidden(p.position)
   if (p.turret) { const she = greats.find((g) => g.side !== p.side), a = -p.rotation.y, to = she && !p.dark ? Math.atan2(she.position.z - p.position.z, she.position.x - p.position.x) : a + Math.PI / 2; p.aim ??= to; if (!p.act) p.aim += wrap(to - p.aim) * (1 - Math.exp(-dt * 1.6)); p.turret.rotation.y = a - p.aim }
   if (it.swarm) { const [back, r] = it.swarm.burns; if (r) for (const [i, [X, Y, Z, h]] of p.hull.where.entries()) burn(p, X + back * Math.cos(h), Y, Z + back * Math.sin(h), r, p.low ? p.hull.fire[i] : p.run, h) }
   for (const [X, Z, r] of it.jets) burn(p, X, 0.3, Z, r, Math.max(p.run, it.burns ?? 0))
   trail(p)
-  for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, (1 - p.dark) * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
+  for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, (1 - p.dark) * (1 - 0.7 * (p.tired ?? 0)) * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
 }
 
 /** Whoever leans on a great ship at u along it, on the side v is on */

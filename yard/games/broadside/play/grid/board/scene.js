@@ -332,8 +332,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       else if (a.do === 'work' && p) { // one after the other, so that each number is seen to add to the last
         if (p.over) return; const q = on.get(a.to), met = q && ship.has(q.kind) && a.does.find((d) => d.cell)?.cell, end = met ? flat(met) : q ? [q.at0.x, q.at0.z] : flat(a.at), dx = end[0] - p.at0.x, dz = end[1] - p.at0.z, more = list[i + 1]?.do === 'work', { x, z } = p.at0, beat = Math.min(0.32, 1.2 / list.filter((o) => o.do === 'work').length), k = a.how === 'hit' ? 0.12 : a.how === 'shove' ? 0.45 : 0.25
         if (a.same) goes = one(i, a.same)
+        const twice = a.how === 'hit' && p.boat ? list.findIndex((b, k) => k > i && b.do === 'work' && b.id === a.id && b.to === a.to && b.how === 'hit') : -1 // it works twice this turn: two blows, the second right behind the first, and nobody in between (the lead, 2026-12-23)
+        if (twice > 0 && !a.second && list.slice(i, twice).every((b) => b.do === 'work' && !b.does.some((d) => d.t === 'gone')) && !gone.has(list[twice])) { const b = list[twice]; gone.add(b); b.second = true; goes = wait(0.4).then(() => live() && one(twice, b)) }
         const takes = a.how === 'clear' && p.it?.swarm && q?.boat && /torpedo/i.test(q.kind); if (takes) go(p, 'pass', { at: end }, -1)
-        else if (['hit', 'clear', 'guard'].includes(a.how) && p.boat) go(p, 'fire', { at: end, on: [end], deep: !met, near: true }, -1)
+        else if (['hit', 'clear', 'guard'].includes(a.how) && p.boat) go(p, 'fire', { at: end, on: [end], deep: !met, near: true, again: !!a.second }, -1)
         else if (a.how === 'board' && p.boat) { go(p, 'board', { at: end }, -1); if (a.shuts != null) void wait(0.7).then(() => { if (live()) ship.bays(q, [{ bay: a.shuts, shut: 'taken' }]) }) } // the bay is lost, and its lid closes while they still hold on to it
         else loose.add({ p, a: [x, z], b: [x, z], t0: clock, t1: clock + 0.55, ease: (u) => Math.min(1, u), arc: (u) => { const e = Math.sin(Math.PI * u); return [x + dx * k * e, z + dz * k * e] } })
         does(takes ? boats.PASS : 0.32); await wait(takes ? (more ? 0.4 : 0.62) : more ? beat : a.how === 'hit' ? 0.4 : 0.3)

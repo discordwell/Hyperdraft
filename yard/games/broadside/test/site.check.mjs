@@ -94,7 +94,8 @@ check: try {
     for (let i = 0; i < 20 && !(await T(() => window.table.road.on)); i++) { const skip = game().getByRole('button', { name: 'Skip' }).first(); if (await skip.count()) await press(skip); await page.waitForTimeout(400) }
     must(await T(() => window.table.road.on), `the lesson ${where} could not be left`); await page.waitForTimeout(2500); await agree(`after the lesson ${where}`)
   }
-  const drawer = async () => { const over = game().locator('.tb-panel:not([hidden]) [data-do=menu]'); await press((await over.count()) ? over.first() : game().locator('[data-do=menu]:visible').first()); await page.locator('[data-control=to-title]').waitFor(); await page.waitForTimeout(400) }
+  /** Menu, wherever it stands: as the last page of a run comes up it moves from the bar into the page, so whoever took hold of the one in the bar takes the other. */
+  const drawer = async () => { for (let i = 0; ; i++) try { const e = game().locator('[data-do=menu]:visible').last(); await (phone ? e.tap({ timeout: 2500 }) : e.click({ timeout: 2500 })); await page.locator('[data-control=to-title]').waitFor({ timeout: 4000 }); break } catch (e) { if (i > 5) throw e } await page.waitForTimeout(400) }
   await lesson('before the run'); await shot('quay')
   await drawer(); await press(title('lesson')); await lesson('on the map')
   // to the first fight, by the keys the page itself presses: at every stop the shortest way to sail on
