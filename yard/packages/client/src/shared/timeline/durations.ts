@@ -138,7 +138,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
     return fixed(200);
   },
   shuffled: (e) => ({ dur: e.from === "deck" ? 300 : 400, gap: 160 }),
-  paired: () => fixed(160),
+  // A chain is there with the card it comes with; nothing waits for it.
+  paired: () => ({ dur: 160, gap: 0 }),
   marked: () => fixed(0),
   mech: () => fixed(0),
   handFull: () => fixed(400),

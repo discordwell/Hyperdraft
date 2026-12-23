@@ -78,6 +78,8 @@ export type SoundCtx = {
   readonly standing: number;
   /** How many events of this kind came at this same moment before this one: a hand that goes together is one flick after another. */
   readonly nth: number;
+  /** Whether anything of yours goes by pairs. */
+  readonly pairs: boolean;
   /** What he stands on. */
   readonly floor: "wood" | "stone";
   /** The page this is heard over: a calendar's leaf is torn where there is a calendar. */
@@ -87,7 +89,7 @@ export type SoundCtx = {
 };
 
 /** An event with nothing known about it but its content: what a test asks with. */
-export const plainCtx = (content: Content): SoundCtx => ({ within: [], actor: null, content, card: null, how: () => null, kind: () => null, standing: 1, nth: 0, floor: "stone", screen: "encounter" });
+export const plainCtx = (content: Content): SoundCtx => ({ within: [], actor: null, content, card: null, how: () => null, kind: () => null, standing: 1, nth: 0, pairs: true, floor: "stone", screen: "encounter" });
 
 type Pick<K extends GameEventKind> = (e: EventOf<K>, c: SoundCtx) => readonly Sound[];
 
@@ -153,7 +155,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
     return one("card.discard", { delay: EACH * c.nth });
   },
   shuffled: () => one("card.shuffle"),
-  paired: () => one("card.pair"),
+  paired: (_, c) => (c.pairs ? one("card.pair") : none),
   // Rules 166-168 (game2-drink, 2026-12-04): a card's drinking marks; silent until the redraw gives them a cue.
   marked: "silent",
   handFull: () => one("ui.thud"),
