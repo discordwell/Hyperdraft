@@ -30,7 +30,7 @@ const OLD = "steam_hammer";
 const CLIPS: Readonly<Record<string, Clip>> = {
   ahead: { x: 0, y: 60, width: 760, height: 660 },
   alongside: { x: 700, y: 220, width: 900, height: 480 },
-  aboard: { x: 560, y: 40, width: 760, height: 420 },
+  aboard: { x: 560, y: 0, width: 760, height: 460 },
 };
 
 function lookOf(name: string, uid: number): Look {

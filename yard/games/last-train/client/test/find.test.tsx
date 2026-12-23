@@ -61,6 +61,7 @@ describe("where fittings are found", () => {
   });
 
   // Regression (a player's look, 2026-12-22): an Ash Pan stood nearly three times as wide as the Spark Arrestor beside it.
+  // A tall thin one, as the Salvage Hook, stands as high as any may, and can be no larger.
   it("draws every fitting at about one size, whatever its shape", () => {
     for (const c of cases) {
       const l = findLayout({ ...c.area, n: 2, head: c.head, aside: c.aside, phone: c.phone });
@@ -70,7 +71,8 @@ describe("where fittings are found", () => {
         return { id: r.id, side: Math.sqrt(h * h * aspect), h };
       });
       const most = Math.max(...sizes.map((x) => x.side));
-      for (const x of sizes) expect(x.side, `${x.id} of ${Math.round(most)} at ${c.at}`).toBeGreaterThan(0.6 * most);
+      expect(most, c.at).toBeLessThan(1.05 * l.stand);
+      for (const x of sizes.filter((s) => s.h < l.stand - 1)) expect(x.side, `${x.id} of ${Math.round(most)} at ${c.at}`).toBeGreaterThan(0.6 * most);
       for (const x of sizes) expect(x.h, `${x.id} at ${c.at}`).toBeLessThanOrEqual(l.stand);
     }
   });
