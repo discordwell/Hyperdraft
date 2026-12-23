@@ -4,13 +4,15 @@
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { BeastData, Rule } from "../../mechanics/beasts.ts";
-import { FALL, PAST, does, traitsOf } from "../../mechanics/beasts.ts";
+import { BANG, FALL, PAST, does, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
 export const strikes = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 /** Goes to health whatever she wears; `fall`: takes as much as the Shell she wears. */
 export const past = (amount: number, times = 1): Op => ({ op: "attack", amount, times, flags: [PAST] });
 export const fall = (): Op => ({ op: "attack", amount: 0, times: 1, flags: [FALL] });
+/** The bang that follows a fist: double where the fist broke her Shell. */
+export const bang = (amount: number): Op => ({ op: "attack", amount, times: 1, flags: [BANG] });
 export const plates = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
 export const grows = (n: number): Op => ({ op: "applyStatus", status: "grit", stacks: n, target: { sel: "self" } });
 export const allGrow = (n: number): Op => ({ op: "applyStatus", status: "grit", stacks: n, target: { sel: "allEnemies" } });

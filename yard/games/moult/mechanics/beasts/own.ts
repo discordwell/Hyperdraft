@@ -1,0 +1,118 @@
+// What the beasts' rules are written in: what is kept of a beast through a fight, what a rule may answer (`RuleOf`), and
+// the small things several of them do. The rules themselves are in wood.ts, hasp.ts and king.ts, an act each; what asks
+// them is ../beasts.ts.
+
+import type { CardUid, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
+import { addEnemy, applyStatus, arrivalOrigin, drawFrom, emitMech, enemyDef, rngKeys } from "../../../../packages/core/src/index.ts";
+import { MOULT } from "../kinds.ts";
+import type { Fight } from "../moult.ts";
+
+/** Words on a beast's hit: it goes past Shell; it is the fall, which is as deep as the Shell she wears; it is the bang after the fist. */
+export const PAST = "past", FALL = "fall", BANG = "bang";
+
+/** What is kept of one beast. Each rule says at its entry what the last five are to it. */
+export type Own = {
+  /** Times it has made each of its moves: what it grows by. */
+  made: Record<string, number>;
+  n: number; more: number;
+  in: boolean; flat: boolean; done: boolean;
+  /** Whom it has picked: a foe, or null for her. */
+  at: EnemyUid | null;
+};
+export type Beasts = {
+  foes: Record<string, Own>;
+  /** Foes that have fallen; the last hit of a foe's missed her; cards fewer she draws next turn. */
+  fell: number; missed: boolean; fewer: number;
+  /** The Shell the last hit of a foe's found on her; 99 where it never came to her. */
+  found: number;
+  /** Cards glued in her hand; what her shell holds less for straps undone. A moult ends both. */
+  glued: CardUid[]; undone: number;
+  /** The last card she played this turn; the first of a pair of claws to be known, a sham or not. */
+  last: CardUid | null; sham: boolean | null;
+};
+export type S = Fight & { beasts: Beasts };
+
+/** A beast as its rule finds it. `mine` is only to be written to in answers that say so (`RuleOf`). */
+export type At = {
+  readonly es: EncSim; readonly s: S; readonly e: EnemyState; readonly mine: Own;
+  /** Every foe shows the move it makes now. */
+  readonly show: () => void;
+  /** The move its order stands at, `ahead` turns from the one it shows. */
+  readonly order: (ahead?: number) => string;
+  /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */
+  readonly hits: (move: string) => { readonly n: number; readonly times: number; readonly all: number };
+};
+
+/** A rule: its words, and what it answers. The first group changes nothing; the second may write `mine` and the fight. */
+export type RuleOf<R> = {
+  /** Null for a rule that is told by another's words. */
+  readonly words: { readonly name: string; readonly says: (r: R) => string } | null;
+  /** Its own count as it comes in. */
+  readonly from?: (r: R) => number;
+  /** Its move may turn into another in the middle of her turn. */
+  readonly live?: true;
+  /** The move in place of `picked`, the one its order has for this turn. */
+  readonly put?: (a: At, r: R, picked: string) => string | null;
+  /** What each hit of this move comes to, before statuses, where `n` is what the move says and has grown by. */
+  readonly size?: (a: At, r: R, move: string, n: number, as: FoeAttack | null) => number;
+  /** What a hit of hers comes to on it; what it adds to one. */
+  readonly takes?: (a: At, r: R, n: number) => number;
+  readonly more?: (a: At, r: R) => number;
+  /** Whether she can hit it at all. */
+  readonly open?: (a: At, r: R) => boolean;
+  /** The cards she still holds stay in her hand as this turn ends. */
+  readonly keepsHand?: (a: At, r: R) => boolean;
+  readonly marks?: (a: At, r: R) => readonly FoeTrait[];
+  /** What it leaves for the turns to come, in her health, for the players that measure the game. */
+  readonly worth?: (a: At, r: R) => number;
+
+  /** The first turn starts; each of her turns starts. */
+  readonly begins?: (a: At, r: R) => void;
+  readonly turn?: (a: At, r: R) => void;
+  /** It is about to make its move. */
+  readonly acts?: (a: At, r: R) => void;
+  /** Its move is made. */
+  readonly acted?: (a: At, r: R, move: string) => void;
+  /** A hit of its own has landed on her. */
+  readonly landed?: (a: At, r: R, hit: LandedOnYou, move: string | null) => void;
+  /** One of her hits has met it. */
+  readonly struck?: (a: At, r: R) => void;
+  /** A hit has taken health from it, or (null) something else may have. */
+  readonly hurt?: (a: At, r: R, hit: (FoeHit & { readonly lost: number }) | null) => void;
+  /** Before it shows its move: between hits, never in the middle of one. */
+  readonly between?: (a: At, r: R) => void;
+  readonly card?: (a: At, r: R, card: CardUid) => void;
+  /** She has climbed out. True: it is gone with the old shell. */
+  readonly moulted?: (a: At, r: R) => void | true;
+  /** Her turn is over. */
+  readonly dusk?: (a: At, r: R) => void;
+  /** It has just left the board, and may be put back on it (`raiseFallen`). */
+  readonly gone?: (a: At, r: R, was: FallenFoe) => void;
+  /** It has fallen (`mine` is what was kept of it); another has. */
+  readonly fell?: (a: At, r: R) => void;
+  readonly mourns?: (a: At, r: R, fallen: EnemyState) => void;
+};
+export type Table<R extends { readonly is: string }> = { readonly [K in R["is"]]: RuleOf<Extract<R, { readonly is: K }>> };
+
+/** What a beast's own move does beside core's words: its words in an intent with the number it comes to now, and what it does; without `does` it is only said. */
+export type DeedOf = {
+  readonly says: (n: number) => string;
+  readonly now?: (a: At, n: number) => number;
+  readonly does?: (a: At, now: number, n: number) => void;
+};
+
+export const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false };
+export const PLAYER: UnitRef = { unit: "player" };
+export const unit = (e: Pick<EnemyState, "uid">): UnitRef => ({ unit: "enemy", uid: e.uid });
+export const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
+export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
+/** The move it shows; null for one that will make none. */
+export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));
+export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words, { foe: a.e.uid });
+export const might = (es: EncSim, e: EnemyState, n: number): void => {
+  if (n > 0) applyStatus(es, unit(e), "grit", n, { ...SELF, source: { src: "enemy", enemy: e.uid } });
+};
+export const nameOf = (es: EncSim, e: Pick<EnemyState, "enemy">): string => enemyDef(es.game.content, e.enemy).name;
+export const comeIn = (es: EncSim, enemy: string): EnemyUid => addEnemy(es, enemy as EnemyId, { origin: arrivalOrigin(es, enemy as EnemyId), cast: null, ownStep: null, from: null });
+/** One of these, by the fight's own chance: the same for the same fight, turn and `what`. */
+export const pick = <T>(es: EncSim, what: string, of: readonly T[]): T => of[drawFrom(es.run.seed, rngKeys.event(es.run.act, es.enc.key, what), 0, of.map((_, i) => i), String) ?? 0]!;
