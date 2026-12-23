@@ -1,5 +1,6 @@
 // Her arms wherever she has her own body: slender ones, all of one make (`jib.ts`), each with a painted hand of one size at its end. An arm comes up from behind the line of her back, or down from behind that of her belly, so its foot is never seen: its lowest part lies on a sheet behind her (asked for so, 2026-12-23).
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
+import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { clamp, herBack, picture } from './art.ts';
 import { FLANK } from './flank.ts';
@@ -59,6 +60,11 @@ const made = new Map<HTMLImageElement | HTMLCanvasElement, Shaped>();
 /** Half as wide as an arm ends, in dots of a hand that is so wide over its knuckles. */
 const half = (wide: number): number => (0.5 * THICK.wrist * wide) / KNUCKLES;
 const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); } return it; };
+/** Her empty hands made slender ahead, one after the other: all at once they held up the first page that needs them. */
+export async function shapes(): Promise<void> {
+  const all = await Promise.all((Object.keys(HANDS) as (keyof typeof HANDS)[]).map(async (n) => [await picture(n), HANDS[n]] as const));
+  await inSlices((function* () { for (const [im, grip] of all) { shaped(im, grip); yield; } })());
+}
 const withPart = (g: Held): Grip => ({ wrist: g.wrist, whole: g.whole, palm: g.heel, wide: 2 / g.s, hand: Math.max(g.whole[0] + 30, g.heel[0]), keeps: g });
 /** The hand an arm of hers ends in, with this part or, where no hand is painted with it, empty: for a page that draws her arms itself (`limbs.ts`). */
 export type Ends = Shaped & { readonly grip: Grip };
