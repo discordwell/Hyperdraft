@@ -91,7 +91,7 @@ export function lineOf(won: boolean, last: Last | null, far: string): string {
   const { by, fight, turn } = last;
   if (won) return last.went ? `${fight} walked out on turn ${turn}.` : `${fight} was the last of them, on turn ${turn}.`;
   // Whose blow it was, or whose fight, stands over the line.
-  return `You died ${far}, on turn ${turn}.${by === null || by.move === null ? "" : ` The last blow: ${by.move}${by.took === null ? "" : `, for\u00a0${by.took}`}.`}`;
+  return `You died ${far}, on turn ${turn}.${by === null || by.move === null ? "" : ` The last blow: ${by.move}${by.blow === null ? "" : `, for\u00a0${by.blow.n}`}.${by.blow === null || by.blow.shell === 0 ? "" : ` Your Shell stopped\u00a0${by.blow.shell}.`}`}`;
 }
 
 /** She on her feet, and behind her the cast she had last. */
