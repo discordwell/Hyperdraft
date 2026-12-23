@@ -46,11 +46,18 @@ const CASES = {
       return all }, s)
     return all.every((p) => p.length === 2 && p[1] > 0) || `after End turn the picture played ${JSON.stringify(all)}: first the turn, then what he orders`
   },
+  // (The sound hand, 23 December: 3.8 s after he began to break five lifts were called up, for a turn that never comes.)
+  'when a match is over no lift is called up any more': async (page) => {
+    const { hand } = duel.start(1, 'match.first') /* what was not laid went down with the turn */
+    await page.evaluate(([s, hand]) => window.table.begin({ ...s, hand, him: { ...s.him, lights: 1 } }), [struck, hand]); await page.waitForFunction(() => !window.table.busy && !document.querySelector('.tb.enters') && ![...document.querySelectorAll('.tb-hand .card')].some((c) => c.style.visibility || c.getAnimations().length), null, { polling: 100 })
+    await page.evaluate(() => { const v = window.table.scene.voice; window.rose = []; const was = v.rises; v.rises = (...a) => { window.rose.push(1); return was.apply(v, a) }; void window.table.press('end', true) }); await page.waitForFunction(() => !document.querySelector('.tb-panel').hidden, null, { timeout: 150000 }); await page.waitForTimeout(700)
+    const [over, rose, cards] = await page.evaluate(() => [window.table.state.over, window.rose, document.querySelectorAll('.tb-hand .card').length]); return over !== 'won' ? `it is ${over}` : rose.length || cards ? `${rose.length} calls and ${cards} cards after the end` : true
+  },
   // (A stranger, 23 December: the orders were found late, in the corner under the first card. The lead: "the second thing one sees in her deck", "never under a card".)
   'what she has to give stands at the first card, on no card, on no button and whole on the screen': async (page) => {
     const HANDS = [['gun'], ['fighters', 'torpedo2', 'gun', 'corvette', 'grapple'], ['guard2', 'slow2', 'hold', 'frigate2', 'mine', 'boat2'], ['fighters', 'torpedo', 'ahead', 'gun', 'corvette2', 'mine', 'hold', 'frigate']], s = { ...duel.start(3, 'match.first', 'hard'), turn: 2 }
     for (const [width, height] of [[1728, 934], [1366, 768], [844, 390], [844, 340], [667, 375]]) { const touch = width < 1000, p = await browser.newPage({ viewport: { width, height }, ...(touch && { hasTouch: true, isMobile: true }) }); p.setDefaultTimeout(150000); await p.goto(`file://${file}?ship=block#fight`); await p.waitForFunction(() => window.table?.state)
-      for (const ids of HANDS) { const bad = await p.evaluate(async (s) => { window.table.begin(s); await new Promise((go) => setTimeout(go, 500)); const r = document.querySelector('.crew').getBoundingClientRect(), all = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]), on = ([, q]) => q.width && q.x < r.right - 1 && q.right > r.x + 1 && q.y < r.bottom - 1 && q.bottom > r.y + 1
+      for (const ids of HANDS) { const bad = await p.evaluate(async (s) => { window.table.begin(s); for (let k = 0, still = 0; k < 200 && still < 4; k++) { await new Promise((go) => setTimeout(go, 100)); still = [...document.querySelectorAll('.tb-hand .card, .tb-hand .slot')].some((e) => e.getAnimations().length) || !window.table.keys().length ? 0 : still + 1 } const r = document.querySelector('.crew').getBoundingClientRect(), all = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]), on = ([, q]) => q.width && q.x < r.right - 1 && q.right > r.x + 1 && q.y < r.bottom - 1 && q.bottom > r.y + 1
           const hit = all('.tb-hand .card, .tb-hand .thing, .tb-left button, .tb-right button, .tb-first').find(on), [, one] = all('.tb-hand .card')[0]; return hit ? `they lie on ${hit[0].className || hit[0].textContent}` : r.x < 0 || r.bottom > innerHeight || r.right > innerWidth ? 'they are not whole on the screen' : Math.max(one.x - r.right, r.x - one.right, one.y - r.bottom) > 100 ? 'they stand far from the first card' : null }, { ...s, hand: ids.map((id, i) => ({ uid: `9.${i}`, id })) }); if (bad) return `${width}x${height}, ${ids.length} cards: ${bad}` }
       await p.close() }
     return true
@@ -61,14 +68,14 @@ const CASES = {
       const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), run = sc.run, root = document.querySelector('.tb'), runs = [], canvas = document.querySelector('canvas'), until = async (ok) => { for (let k = 0; k < 600 && !ok(); k++) await w(25); return ok() }; t.begin(s); await w(1200); await until(() => !root.classList.contains('enters') && sc.still && t.keys().includes('end'))
       sc.run = async (acts, ...a) => { const r = { ids: acts.map((q) => q.piece?.id ?? q.id).filter(Boolean), done: false }; runs.push(r); await run(acts, ...a); r.done = true }
       try {
-        void t.press('end'); if (!await until(() => runs.length > 1)) return 'he gave no orders'
+        for (let k = 0; k < 6 && !(runs[1]?.ids.length > 2); k++) { await until(() => !t.busy && !t.begins && t.keys().includes('end')); runs.length = 0; void t.press('end'); await until(() => runs.length > 1 || !t.busy) } if (!(runs[1]?.ids.length > 2)) return 'he never gave three orders'
         const card = () => [...document.querySelectorAll('.tb-hand .card[data-uid]:not(.goes):not(.off)')].find((e) => e.getBoundingClientRect().top < innerHeight - 20); if (!await until(() => card() || runs[1].done) || runs[1].done) return 'no card is up before his orders are played'
         const e = card(), r = e.getBoundingClientRect(), at = { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.x + r.width / 2, clientY: r.y + 12 }; e.dispatchEvent(new PointerEvent('pointerdown', at)); root.dispatchEvent(new PointerEvent('pointermove', { ...at, clientY: at.clientY - 90 })); if (t.held !== e.dataset.uid) return 'the card is not taken'
         const key = t.keys().find((k) => k.startsWith(`card:${e.dataset.uid}:`)); if (!key) return `${e.dataset.uid} goes nowhere`; dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); if (runs[1].done) return 'his orders were over before she could lay it'
         void t.press(key); if (runs.length > 2) return 'hers cut his short'; if (!await until(() => runs[1].done)) return 'his orders never end'
         const hid = runs[1].ids.map((id) => ({ id, at: sc.where(id) })).filter((q) => q.at).map((q) => ({ ...q, px: sc.px(q.at) })).filter(({ px: [x, y] }) => { const on = document.elementFromPoint(x, y); return on !== canvas && !on?.closest('.tag') }); if (hid.length) return `what he ordered lies under something: ${JSON.stringify(hid)}`
         return await until(() => runs.length > 2 && runs[2].done) || 'what she laid was never played'
-      } finally { sc.run = run } }, duel.start(3, 'match.boarder', 'hard'))
+      } finally { sc.run = run } }, duel.start(1, 'match.carrier', 'hard') /* he sends out three and more */)
     return got
   },
   // (The list of 23 December, 2: a Gunship's body did not answer the pointer, the Grapple was refused inside the green, a press meant for a lit space hit the "×2" over it. A net of points over all three.)
