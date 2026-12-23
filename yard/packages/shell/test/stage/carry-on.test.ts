@@ -81,3 +81,18 @@ describe("one who stood there under another id", () => {
     expect([r.value.at(3016), r.slot.at(3016), r.squash.at(3016)]).toEqual([1, X, 0]);
   });
 });
+
+describe("one who goes a long way up the floor", () => {
+  it("is as big as it was at its first step, and as small as it is drawn there once it has come there", () => {
+    const d = room();
+    const from = d.rigs.get("hero")!, { height } = from, x = from.slot.final();
+    d.place(change(before(), "hero", { feet: { x: X, y: 300 }, height: height / 2 }), 3000, true);
+    const r = d.rigs.get("hero")!;
+    const tall = (t: number): number => r.height * r.grow.at(t);
+    expect(tall(3000)).toBeCloseTo(height, 3);
+    const half = Array.from({ length: 200 }, (_, i) => 3000 + 16 * i).find((t) => Math.abs(r.slot.at(t) - x) >= Math.abs(X - x) / 2)!;
+    expect(tall(half)).toBeLessThan(0.95 * height);
+    expect(tall(half)).toBeGreaterThan(0.55 * height);
+    expect(tall(6000)).toBeCloseTo(height / 2, 3);
+  });
+});

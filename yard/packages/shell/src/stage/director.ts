@@ -135,6 +135,9 @@ const SLACK = 1.25;
  */
 export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 } as Readonly<Record<Weight, number>>, squash: 0.025 } as const;
 
+/** A figure drawn less than this share of the size it was has gone up the floor (`put`). */
+const FAR_OFF = 0.7;
+
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
 /** A raise pose shows at most this long before its blow. */
@@ -817,6 +820,9 @@ export class Director {
     }
     if (!playing) this.turnTo(r, f.turned === true, t);
     const swaps = r.art !== was;
+    // One that goes a long way up the floor grows smaller on the way there, and not before its first step.
+    if (!rolls(r) && !swaps && r.slot.final() !== x && r.leaveAt === null && f.height < FAR_OFF * r.height && !this.reduced && !this.snapped && this.swapAt(t) === null)
+      r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(t, Math.max(beat.slide, walkMs(Math.abs(r.slot.final() - x), this.width)), 1, ease.inOut);
     if (r.slot.final() !== x && r.leaveAt === null) {
       // It moved: a walk to the new place in strides once a fallen figure has drained away. After a snap it is
       // already where it ends; in a cut's hold it changes place unseen.
