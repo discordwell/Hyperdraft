@@ -204,7 +204,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
         const begins = onPage(pose, cuff.begins), ends = onPage(pose, cuff.whole), half = [cuff.begins.half * large, cuff.whole.half * large] as const, far = Math.max(1, Math.hypot(ends.x - begins.x, ends.y - begins.y)), [x, y] = [(ends.x - begins.x) / far, (ends.y - begins.y) / far];
         // Deep behind her back, where it is not seen how it begins.
         const base = { x: spot.x, y: spot.y + (mine.waits === true ? 24 : 60) * k }, wrist = { x: begins.x - x * ROUND * half[0], y: begins.y - y * ROUND * half[0] };
-        const bends = elbowOf({ root: base, wrist, x, y, back: backAt(wrist.x).y, over, k }), /* behind her it never comes out under her */ elbow = over > 0 ? bends : { x: bends.x, y: Math.min(bends.y, backAt(bends.x).y + 2.5 * half[0]) };
+        const bends = elbowOf({ root: base, wrist, x, y, back: backAt(wrist.x).y, over, rise: /* on a phone it stays under the words */ Math.min(125, 0.19 * box.size.h) * k }), /* behind her it never comes out under her */ elbow = over > 0 ? bends : { x: bends.x, y: Math.min(bends.y, backAt(bends.x).y + 2.5 * half[0]) };
         if (fronted) bent = over > 0.3 ? elbow : null;
         return [{ id: `h${arm}`, looks: "plain", metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, before: fronted, cuff: { begins, whole: ends, half, elbow, shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (other ? -1 : 1) }, past: false, dim } }];
       });

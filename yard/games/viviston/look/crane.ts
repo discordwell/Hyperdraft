@@ -32,10 +32,10 @@ export function feetOf(hands: readonly { readonly wrist: Spot; readonly turn: nu
   order.reduceRight((next, q) => (feet[q.i] = Math.min(next - least, feet[q.i]!)), to + least); return feet;
 }
 /** Its elbow. `wrist`: where the arm begins to turn into the hand, that goes on along `x`, `y`. Standing up it is nearly straight; hanging its forearm comes down over her back. */
-export function elbowOf({ root, wrist, x, y, back, over, k }: { readonly root: Spot; readonly wrist: Spot; readonly x: number; readonly y: number; readonly back: number; readonly over: number; readonly k: number }): Spot {
+export function elbowOf({ root, wrist, x, y, back, over, rise }: { readonly root: Spot; readonly wrist: Spot; readonly x: number; readonly y: number; readonly back: number; readonly over: number; /** So high over her back it is where the hand is before her. */ readonly rise: number }): Spot {
   const gap = Math.hypot(wrist.x - root.x, wrist.y - root.y), stands = between(between(root, wrist, 0.6), { x: wrist.x - x * 0.4 * gap, y: wrist.y - y * 0.4 * gap }, 0.6);
   if (over === 0) return stands;
-  const fore = Math.max(105 * k, (wrist.y - back + 125 * k) / Math.max(0.5, y));
+  const fore = Math.max(0.84 * rise, (wrist.y - back + rise) / Math.max(0.5, y));
   return between(stands, { x: wrist.x - x * fore, y: wrist.y - y * fore }, over);
 }
 

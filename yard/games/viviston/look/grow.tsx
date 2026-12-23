@@ -19,7 +19,7 @@ import { PARTS, WHY } from '../client/words.ts';
 import { pictureOf } from './station.tsx';
 import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
-import { EMPTY } from './holds.ts';
+import { EMPTY, HOLD } from './holds.ts';
 import { partIn, pieceIn, shownOf } from './parts.ts';
 import type { Pulled } from './pull.ts';
 import { usePull } from './pull.ts';
@@ -30,8 +30,8 @@ import { standsOf } from './stand.ts';
 import { picturesOf, useThere } from './there.ts';
 import { BACK } from './flank.ts';
 
-/** How large a hand is before it is pulled out, and then; the empty one; and how far that goes back in behind her, in its own heights. */
-const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const, NONE = 0.56;
+/** How large a hand is before it is pulled out, the empty one too, and then; and how far that goes back in behind her, in its own heights. */
+const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const;
 export const IN = 1.05;
 /** All of them are smaller by as much as the longest words over one need. */
 export const SMALLER = [1, 0.92, 0.84, 0.76, 0.68, 0.6] as const;
@@ -49,12 +49,12 @@ export function GrowPage(props: Props) {
   if (page === null || obs === null) return null;
   const back = stand.y + BACK * stand.w;
   const hands: readonly InHand[] = [...cards, null].map((c, i): InHand => {
-    const id = c?.id ?? 'none', { thing, arm } = row[i]!, whole = c === null ? EMPTY : handOf(c), away = taken !== null && taken !== id, grows = c === null ? NONE : mix(small, large, far(id)), by = c === null || whole !== null ? null : pictureOf(c);
+    const id = c?.id ?? 'none', { thing, arm } = row[i]!, whole = c === null ? EMPTY : handOf(c), away = taken !== null && taken !== id, grows = c === null ? small : mix(small, large, far(id)), by = c === null || whole !== null ? null : pictureOf(c);
     // Out it lies down over her back, with the others; what is not taken goes back in.
     const at = lies && taken === id ? laidBy(whole, thing, stand, back).thing : away || c === null ? { ...thing, y: thing.y + IN * thing.h * (away ? 1.4 : far(id)) } : thing;
     return { id, thing: at, arm, whole, looks: by === null ? null : <img src={by.src} alt="" draggable={false} data-round={by.round} />, find: c?.id ?? null, grows, ...(c === null || taken !== null ? {} : { becomes: large / grows }), ...(lies && taken === id ? laidBy(whole, thing, stand, back) : {}) };
   });
-  const tip = (c: CardOffer | null): number => tipOf(at0, c === null ? EMPTY : handOf(c), c === null ? NONE : large) - 4;
+  const tip = (c: CardOffer | null): number => tipOf(at0, c === null ? EMPTY : handOf(c), c === null ? small : large) - 4;
   return (
     <Page {...props} at="parts" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch">
       <Dust obs={obs} />
@@ -88,8 +88,10 @@ export const laidBy = (whole: InHand['whole'], thing: Sized, stand: Stand, back:
 export const handOf = (c: CardOffer): InHand['whole'] => partIn(c.id) ?? (pieceIn(c.id) === null ? shownOf(c.id, faceOf(c).family) : null);
 /** Its grip, beside the hand. */
 export const GripAt = ({ face, at: { all, thing }, grows, phone, right = false, tip }: { readonly face: PartFace; readonly at: InRow; readonly grows: number; readonly phone: boolean; /** On the other side of it, where the hand beside it does not come. */ readonly right?: boolean; /** Where the fingers begin, if they are not as high as they can be. */ readonly tip?: number }) => <span className="lk-grip" style={{ [right ? 'left' : 'right']: all.w / 2 + thing.h * 0.46 * grows + (phone ? 6 : 12), top: Math.max(thing.y, tip === undefined ? 0 : tip + (phone ? 4 : 10)) - (all.y - all.h / 2) }}><Grip face={face} size={phone ? 22 : 40} /></span>;
+/** So far the fingers of the hand that holds what has none of its own are from its wrist, in the heights of that thing (`hands.tsx`). */
+const PINCHES = (1.5 * Math.hypot(HOLD.pinch.x - HOLD.wrist.x, HOLD.pinch.y - HOLD.wrist.y)) / highOf(HOLD);
 /** How high the fingers of a hand reach that is so large (`hands.tsx`), or the thing that lies in one. */
-export function tipOf({ thing }: InRow, whole: InHand['whole'], grows: number): number { if (whole === null) return thing.y - thing.h * Math.max(0.5, grows - 0.5); const { hand } = whole, s = (thing.h * 1.5) / highOf(hand); return thing.y + Math.max(0, hand.pinch.y * s - 0.57 * thing.h) + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grows; }
+export function tipOf({ thing }: InRow, whole: InHand['whole'], grows: number): number { if (whole === null) return thing.y + thing.h * ((1 - grows) * PINCHES - 0.5 * grows); const { hand } = whole, s = (thing.h * 1.5) / highOf(hand); return thing.y + Math.max(0, hand.pinch.y * s - 0.57 * thing.h) + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grows; }
 /** The least and the largest letters of such words. */
 export const LETTERS: Readonly<Record<'desk' | 'phone', readonly [least: number, most: number]>> = { desk: [15.8, 18], phone: [9.5, 12] };
 /** What these pages ask stands at the upper left, always, where a signal has its title, in these very words (asked for so, 2026-12-23). `line`: all in one line over the words, where a phone has no room beside them. */
