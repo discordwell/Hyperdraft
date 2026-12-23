@@ -173,9 +173,10 @@ const OPEN = 4;
 /**
  * Who would sink to make room if she played this card now, or could pay for it: read off the play run ahead, up to the first
  * card nobody has seen. One that she can cast both whole and young is asked both ways, for a young one is another size.
+ * No card is asked while another is on its way to its place, as in a look it opened.
  */
 export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Room[] {
-  if (floorNow(es, s) - s.followers.length >= OPEN || es.enc.phase !== "player" || es.enc.pending !== null) return [];
+  if (floorNow(es, s) - s.followers.length >= OPEN || es.enc.phase !== "player" || es.enc.pending !== null || es.enc.piles.resolving !== null) return [];
   const state = cloneState(es.state);
   const at = encSim({ game: es.game, state, log: createLog(false) });
   const copy = fallOf(at)!;
