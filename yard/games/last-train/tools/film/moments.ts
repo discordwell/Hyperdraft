@@ -134,7 +134,7 @@ const AGAIN_AND_AGAIN: readonly Moment[] = [
   { id: "water-heals", says: "WATER TOWER is pressed at the Water: she heals", from: { frame: "run-offDuty" }, acts: [{ press: act("offDuty:rest") }] },
   { id: "shed-upgrades", says: "ENGINE SHED is pressed at the Water, and a card of the deck is upgraded", from: { frame: "run-offDuty" }, acts: [{ press: act("offDuty:study") }, { rest: 3000 }, { press: act("upgrade:", 4) }] },
   { id: "deck-opened", says: "The deck is opened from the bar, and shut", from: { frame: "run-travel" }, acts: [{ press: control("deck") }, { rest: 3000 }, { press: control("drawer-close") }] },
-  { id: "wiki-from-term", says: "The pointer rests on a word marked on a card of the hand, its tip comes, a right-click keeps it, and its WIKI is pressed", from: { state: dogs(["brace"]) }, acts: [{ move: '[data-zone="hand"] [data-term="block"]' }, { wait: 600 }, { press: '[data-zone="hand"] [data-term="block"]', button: "right", says: "right-clicks" }, { wait: 400 }, { press: "[data-tip-wiki]" }] },
+  { id: "wiki-from-term", says: "The pointer rests on a word marked on a card of the hand, its tip comes, a right-click there keeps the card's own open in its place, and WIKI is pressed", from: { state: dogs(["brace"]) }, acts: [{ move: '[data-zone="hand"] [data-term="block"]' }, { wait: 600 }, { press: '[data-zone="hand"] [data-term="block"]', button: "right", says: "right-clicks" }, { wait: 400 }, { press: "[data-tip-wiki]" }] },
   { id: "settings", says: "The settings are opened in a fight, and shut", from: { state: dogs(["brace"]) }, acts: [{ press: control("settings") }, { rest: 3000 }, { press: control("drawer-close") }] },
 ];
 

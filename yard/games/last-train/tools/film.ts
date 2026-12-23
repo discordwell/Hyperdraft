@@ -272,7 +272,7 @@ if (o.sheet || o.still !== undefined) {
     const dir = join(o.out, m.id);
     const kept = JSON.parse(readFileSync(join(dir, "film.json"), "utf8")) as Film;
     const sounds = byFrame(kept.frames.flatMap((x) => x.sounds), kept.frames.length);
-    const f: Film = { ...kept, frames: kept.frames.map((x, i) => ({ ...x, sounds: sounds[i]! })) };
+    const f: Film = { ...kept, says: m.says, frames: kept.frames.map((x, i) => ({ ...x, sounds: sounds[i]! })) };
     if (o.still === undefined) {
       said(dir, f);
       console.log(`${m.id}: ${(await lay(browser, f, dir, crop ?? nearOf(m, f.view))).join(", ")}`);
