@@ -5,6 +5,7 @@ import { ARMS } from "../content/arms.ts";
 import type { Can } from "../rules/observe.ts";
 import type { CardInDeck, CardOffer, Use } from "../rules/types.ts";
 import { painted } from "./art.ts";
+import { reaching } from "./her-layer.tsx";
 import { Holding } from "./holding.tsx";
 import { StoryPage } from "./story.tsx";
 import { Hide, PartCard, PartFits, PartTile } from "./card.tsx";
@@ -18,7 +19,7 @@ import { Wreck } from "./fight/wreck.tsx";
 import { skinned } from "./shapes.ts";
 import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
-import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
+import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, overhead, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
 import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
@@ -136,7 +137,7 @@ export function ArmPage(props: Props) {
   const [gap, rest] = fewOf(props.box);
   const more = page.kinds.every((kind) => !("room" in ((ARMS as Readonly<Record<string, { readonly fight?: { readonly on?: object } }>>)[kind]?.fight?.on ?? {})));
   return (
-    <Page {...props} at="arm" rest={rest}>
+    <Page {...props} at="arm" rest={rest} stand={overhead(props.box, rest, false, reaching)}>
       <Head under={ARM.under((props.model.obs?.arms.length ?? 0) + 1, more)}>{ARM.title}</Head>
       <div className="hf-row hf-offer" style={{ gap }}>{page.kinds.map((kind) => <Choice key={kind} k={`arm:${kind}`} className="hf-take" control="arm" maybe={{ is: "arm", kind }}><ArmCard kind={kind} w={across(props.box, page.kinds.length, gap, 226)} h={phone ? 186 : props.box.size.h - rest - 96} /></Choice>)}</div>
     </Page>
@@ -165,7 +166,7 @@ export function PartsPage(props: Props) {
   const [gap, rest] = fewOf(box);
   const cardW = across(box, page.cards.length, gap, 200);
   return (
-    <Page {...props} at="parts" rest={rest} foot={<Go k="none" quiet>{PARTS.none}</Go>}>
+    <Page {...props} at="parts" rest={rest} stand={overhead(box, rest, false, reaching)} foot={<Go k="none" quiet>{PARTS.none}</Go>}>
       <Head under={<Exchange obs={obs} room={page.take} />}>{PARTS[page.from]}</Head>
       <div className="hf-row hf-offer" style={{ gap }}>
         {page.cards.map((c) => <Choice key={c.id} k={`take:${c.id}`} className="hf-take" control="take" can={page.take} quiet maybe={{ is: "card", card: c }} will={joins(page.take.overboard)} card={c} send={send}><Shown card={c} w={cardW} h={phone ? 176 : h - rest - 116} /></Choice>)}

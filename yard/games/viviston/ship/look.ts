@@ -63,7 +63,7 @@ float lips(float k, float w){ return (smoothstep(.55,1.18,k)*smoothstep(2.7,1.25
 `;
 
 const MOVE = /* glsl */ `
-uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT, spot;
+uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT, spot; uniform vec3 dents[3];
 ${GASH}
 // the whole of her: a slow bend that runs from bow to stern, and what a blow does to it
 vec3 whole(vec3 p){
@@ -71,6 +71,8 @@ vec3 whole(vec3 p){
   float d = distance(p, blow.xyz), a = blow.w*exp(-blowT*3.2);
   p += normalize(p-blow.xyz+1e-3)*a*.16*sin(d*3.2-blowT*16.)*exp(-d*.55);
   p.x -= a*.12*sin(blowT*9.);
+  // where a blow has pressed her back in (struck.ts)
+  for (int i=0;i<3;i++) { float e = (p.x-dents[i].x)*dents[i].z; p.y -= dents[i].y*exp(-e*e); }
   return p;
 }
 `;
@@ -333,13 +335,15 @@ void main(){
 }`;
 
 const CRATE_V = /* glsl */ `
-in vec3 tint; in vec4 tag; in vec2 uv2; in float face;
+in vec3 tint; in vec4 tag; in vec2 uv2; in float face; uniform vec4 hops; uniform float hopsAt;
 ${MOVE}
 out vec3 vL, vW, vN, vT; out vec4 vTag; out vec2 vUv; flat out float vFace; out vec4 vState;
 void main(){
   int part = int(tag.y+.5); vec4 st = texelFetch(states, ivec2(part,0), 0), root = texelFetch(states, ivec2(part,1), 0);
   vec4 w = instanceMatrix*vec4(position,1.); vec3 p = w.xyz;
   if (part>0) p = mix(root.xyz, p, st.x);
+  // it comes after her when she is struck down from under it
+  float off = min(2.999, abs(instanceMatrix[3].x-hopsAt)/3.); int one = int(off); p.y += mix(hops[one], hops[one+1], off-float(one));
   p = whole(p);
   vL = position; vW = p; vN = normalize(mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)))); vT = tint; vTag = tag; vUv = uv2; vFace = face; vState = part>0?st:vec4(0.);
   gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
