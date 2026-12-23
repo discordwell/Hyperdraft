@@ -7,13 +7,14 @@ import type { Clankers, Robot } from './types';
 export interface Foreseen {
   /** The number a robot's body goes to; 0 and it breaks. */
   body: ReadonlyMap<string, unknown>;
+  /** What its power goes to; in an attack, with what it hits. */
   power: ReadonlyMap<string, unknown>;
   /** Parts that come off. */
   lost: ReadonlySet<string>;
   shop: Partial<Record<Who, unknown>>;
   /** The attack as it would stand. */
   attack: Clankers['attack'];
-  /** Under which condition a workshop goes to its number, where somebody else decides it. */
+  /** When a workshop goes to its number, or under which condition, where that is not the move itself. */
   if: Partial<Record<Who, string>>;
 }
 
@@ -46,18 +47,24 @@ export function foresee(board: Clankers, preview: Preview | null, happening: boo
   const attack = then.attack && !isUnsure(then.attack) ? then.attack : null;
   if (attack) {
     for (const lane of attack.lanes) {
-      for (const [id, after, off] of [[lane.attacker, lane.attacker_body_after, lane.attacker_loses], [lane.blocker, lane.blocker_body_after, lane.blocker_loses]] as const) {
+      for (const [id, after, off, hits] of [[lane.attacker, lane.attacker_body_after, lane.attacker_loses, lane.attacker_hits_for], [lane.blocker, lane.blocker_body_after, lane.blocker_loses, lane.blocker_hits_for]] as const) {
         if (!id || typeof after !== 'number') continue;
+        if (typeof hits === 'number') {
+          if (hits === (board.cards[id] as Robot | undefined)?.power) power.delete(id);
+          else power.set(id, hits);
+        }
         if (after !== (board.cards[id] as Robot | undefined)?.body) body.set(id, after);
         off.forEach((p) => lost.add(p));
       }
     }
-    const who = struck(attack);
-    if (attack.workshop_after !== board[who].workshop) shop[who] = attack.workshop_after;
+    // Their attack is followed by the end of their turn, and what fires then is certain as well: one number for both.
+    const who = struck(attack), left = who === 'you' ? attack.workshop_at_the_end_of_the_turn : attack.workshop_after;
+    if (left !== board[who].workshop) shop[who] = left;
   }
   // Whoever is sent cannot stand in the way afterwards: what that lets in is seen while they are sent, and at the end of the turn.
   const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
-  const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'if nobody blocks' } : {};
+  const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'if nobody blocks' }
+    : attack?.by === 'foe' && attack.workshop_at_the_end_of_the_turn !== attack.workshop_after ? { you: 'when their turn ends' } : {};
   if (typeof back === 'number' && back < board.you.workshop && shop.you === undefined) {
     shop.you = back;
     conditions.you = 'if they all hit back';
