@@ -4,32 +4,10 @@ import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, curve, f, line, nights } from "./kit.ts";
 import { blob, bollard, pier, reeds, shore } from "./places.ts";
 
+export { falselight } from "./falselight.ts";
 export { fire } from "./fire.ts";
 
 const N = nights[0];
-
-/** A fire in an iron basket on the rocks, and the ribs of the last ship that steered by it. */
-export function falselight(_: number, out = false): string {
-  const p = new Paint(N, 520, 3, out), hot = { x: 486, y: 214, r: 330 };
-  p.sky({ x: 850, y: 150, r: 46 }, 0.6);
-  const far = shore(p, 1) + p.rock(690, 522, 330, 60, { foam: false });
-  p.add(far); p.haze(0.4);
-  const ribs = [0, 1, 2, 3, 4, 5].map(i => { const x = 770 + i * 44, h = 150 - Math.abs(i - 2) * 26; return `M${x} 640Q${x - 30} ${640 - h * 0.7} ${x + 12} ${640 - h}l8 3Q${x - 14} ${640 - h * 0.66} ${x + 14} 640Z`; }).join("") + "M724 640Q740 560 700 470l10 -4Q764 560 748 640Z";
-  const wreck = p.solid(`${ribs}M716 636Q860 604 1040 632L1034 650H730Z`, [N.near, N.deep], { cool: [2, 2], coolA: 0.5, hot: { ...hot, r: 460, a: 0.8 } });
-  p.water(far + `<path d="${ribs}" fill="${N.near}"/>`);
-  p.add(wreck, p.foam(716, 1040, 646, 0.5));
-  p.glitter(486, 250, 110, FLAME.glow, 0.7, 690);
-  p.add(`<path d="M480 520L484 236" stroke="#15121f" stroke-width="13"/><path d="M484 518L487 240" stroke="${FLAME.edge}" stroke-width="2" stroke-opacity=".6"/><path d="M430 470L483 352L540 470" stroke="#15121f" stroke-width="8" fill="none"/>`);
-  p.add(p.rock(20, 700, 420, 260, { hot }), p.rock(250, 716, 560, 330, { hot }), p.rock(130, 740, 330, 130, { hot }));
-  // The basket, a stool with nobody on it, a coil of rope.
-  p.add(p.glow(486, 200, 430, 0.95), p.flame(486, 236, 104), p.flame(462, 232, 58), p.flame(512, 234, 64),
-    `<path d="M440 198Q444 246 486 250Q528 246 532 198M440 198H532M452 224H520M462 198L470 246M486 198V250M510 198L502 246" stroke="#1a1523" stroke-width="6" fill="none"/>`,
-    p.sparks(486, 180, 110, 190, 46),
-    p.solid("M596 420h64v10h-6l10 46h-9l-9 -38h-36l-9 38h-9l10 -46h-6Z", ["#4a3638", "#1c1622"], { hot, edge: [-2, 2] }));
-  p.add(p.pip(206, 472, 136, { look: [50, 20] }));
-  p.add(reeds(p, 60, 780, 9, 120));
-  return p.svg();
-}
 
 /** A narrow house on piles, one window lit, the bed made. */
 export function window(_: number, out = false): string {

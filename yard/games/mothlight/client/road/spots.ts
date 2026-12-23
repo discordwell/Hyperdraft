@@ -23,7 +23,7 @@ const water = (x: number, y: number) => ({ x, y, into: "water" as const });
 
 export const SPOTS: Readonly<Record<string, Spots>> = {
   // Glass Harbour
-  falselight: { gives: water(330, 806), from: { x: 628, y: 430 }, flame: { x: 486, y: 196 }, out: ["take"] },
+  falselight: { gives: water(470, 716), from: { x: 630, y: 232 }, flame: { x: 600, y: 192 }, out: ["take"] },
   window: { gives: water(800, 800), from: { x: 452, y: 392 }, flame: { x: 484, y: 436 }, out: ["candle"] },
   gap: { gives: water(476, 800), from: { x: 540, y: 600 } },
   fire: { gives: { x: 508, y: 756, into: "fire" }, from: { x: 500, y: 690 } },
