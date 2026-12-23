@@ -614,10 +614,11 @@ const act3: Scene[] = [
     close: host("He's in a cage he can't open from the inside. The yard's empty, and the gate's shut."),
   },
   {
-    // 8: the ending, eleven panels. The first three are LN197's: he holds his camera on the thing under the cage, every
+    // 8: the ending, a picture to each moment (content/act3 `ENDING_CHOICES`). The first three lines are LN197's: he holds his camera on the thing under the cage, every
     // screen in the Site shows it, and it cannot make everybody forget it at once; it goes into the room by the
     // gatehouse, the one room it was never in. The last picture is his own cell: the door open, the Doorman holding it,
-    // the camera back on its bracket, and the Beast on his bunk saying his count up at it.
+    // the camera back on its bracket, and the Beast on his bunk saying his count up at it; round it, every cell he shut
+    // this run (client/back_in.tsx, 2026-12-23).
     // A4 r3, the act-three author (2026-12-21, LN697, LN715): line 4 is the first picture when he walked away from
     // SCP-3125's room, in place of the first four; line 5 is shown when a spider entity is in a cell. content/act3 chooses.
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "Day One", fight: false,
