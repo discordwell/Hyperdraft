@@ -436,6 +436,8 @@ export function Fight(props: Props) {
   const last = slots[row.length - 1];
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
   const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40, w: 210 };
+  /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
+  const back: CSSProperties = phone ? { left: ask.x + (ask.w - 84) / 2, width: 84, top: ask.y - tap - 6 } : { left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2 };
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
   const end = board.playing ? null : (legalKey(t?.end.key) ?? endTurnKey(m.legal));
   const endName = (t?.end.name ?? "End turn").toUpperCase();
@@ -483,7 +485,7 @@ export function Fight(props: Props) {
       {l.math !== null && <MathToggle rect={l.math} />}
       {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={phone || (board.kin.length > 0 && lowKin(board)) ? { x: l.stage.x + l.stage.w * 0.61, y: l.bandTop, w: 0, h: 0 } : { ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
       {spending && (
-        <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2, minHeight: tap, minWidth: tap }}>
+        <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", ...back, minHeight: tap, minWidth: tap, zIndex: "var(--z-live)" }}>
           BACK
         </ActionButton>
       )}
