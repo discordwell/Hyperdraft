@@ -1,9 +1,10 @@
 // The low-security lockers and SCP-261 (low-security.tsx, machine.tsx): what a page puts into them has its room, at every size they are drawn at.
 
 import { describe, expect, it } from "vitest";
+import { audio } from "../audio.ts";
 import { lockersInside } from "../low-security.tsx";
 import { machineInside } from "../machine.tsx";
-import type { BeastObs } from "../shape.tsx";
+import type { BeastObs, Model } from "../shape.tsx";
 import { STOPS, stopBeats, stopOf } from "../stops.ts";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -62,6 +63,13 @@ describe("a card taken of those a fight gave", () => {
     expect(beats).toContainEqual({ beat: "sound", sound: "card.gain", after: STOPS.keeps.lands, instead: true });
     expect(STOPS.keeps.lands - STOPS.keeps.out).toBe(450);
     expect(Math.max(...beats.map((b) => (b.beat === "hold" ? b.ms : 0)))).toBeGreaterThan(STOPS.keeps.lands);
+  });
+
+  it("has the turn to the lockers heard as the page goes, not at the press", () => {
+    const at = (obs: BeastObs, shown: BeastObs) => ({ obs, shown }) as Model;
+    const lockers = { screen: { view: "reward", choice: { choice: "relic" } } } as unknown as BeastObs;
+    expect(audio.model!(at(was, was), at(lockers, was))).toBeNull();
+    expect(audio.model!(at(lockers, was), at(lockers, lockers))).toEqual({ sound: "turn.swing" });
   });
 
   it("does nothing where all of them are left", () => expect(stopOf(was, seen(["duck"], "board"))).toBeNull());
