@@ -251,7 +251,7 @@ function LostPage(props: LostProps) {
         again={(look) => <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={look} />}
         ways={
           <>
-            <ChooseButton send={props.send} style={{}} />
+            <ChooseButton send={props.send} className="tape" />
             <TitleButton send={props.send} style={{}} />
           </>
         }

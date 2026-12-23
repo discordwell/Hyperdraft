@@ -337,7 +337,7 @@ export function Wall(props: { readonly w: number; readonly h: number; readonly t
   const { w, h, top } = props, wide = Math.round(w * WALL.wide);
   return (
     <div data-region="reward-wall" aria-hidden="true" style={{ position: "absolute", left: Math.round((w - wide) / 2), top, width: wide, height: h - top, overflow: "hidden", pointerEvents: "none", boxShadow: "0 0 40px 10px var(--game-ink)" }}>
-      <Art artKey="thing/wall" w={wide} h={h - top} fit="cover" />
+      <Art artKey="thing/wall" w={wide} h={h - top} fit="cover" style={{ width: "100%", height: "100%", scale: "1.03" }} />
     </div>
   );
 }

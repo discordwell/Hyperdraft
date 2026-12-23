@@ -45,14 +45,16 @@ export function HerThings(props: { readonly o: SkateObs; readonly phone: boolean
   );
 }
 
-/** The stops she stood on, joined by the road, the one she fell at struck out; of an act gone by, its number, since its map is gone with it. */
-export function Road(props: { readonly o: SkateObs; /** How large a stop stands. */ readonly stop: number; readonly link: number }) {
-  const { act, map } = props.o.run, { stop, link } = props, glyphs = mapGlyphs();
+/** The stops she stood on, joined by the road, the one she fell at struck out, and what was left of the act, faint; of an act gone by, its number, since its map is gone with it. */
+export function Road(props: { readonly o: SkateObs; /** How large a stop stands, the most between two of them, and the room for all. */ readonly stop: number; readonly link: number; readonly wide: number }) {
+  const { act, map } = props.o.run, { stop } = props, glyphs = mapGlyphs();
   const stops = (map?.stops ?? []).filter((s) => s.been === "taken").sort((a, b) => a.row - b.row);
+  const left = Math.max(0, ...(map?.stops ?? []).map((s) => s.row)) - (stops.at(-1)?.row ?? 0);
   const marks: readonly { readonly key: string; readonly says: string; readonly fell: boolean; readonly draws: ReactNode }[] = [
     ...Array.from({ length: act - 1 }, (_, i) => ({ key: `act${i + 1}`, says: `Act ${i + 1}, ridden through.`, fell: false, draws: <ActGone n={i + 1} px={stop} /> })),
     ...stops.map((s, i) => ({ key: s.id, says: map?.kinds[s.kind] ?? s.kind, fell: i === stops.length - 1, draws: <Glyph name={glyphs[s.kind] ?? "unknown"} size={stop} /> })),
   ];
+  const link = Math.max(2, Math.min(props.link, Math.floor((props.wide - marks.length * stop - left * stop * 0.4) / Math.max(1, marks.length + left - 1)) - 6));
   return (
     <div data-region="her-road" style={{ display: "flex", alignItems: "center" }}>
       {marks.map((m, i) => (
@@ -62,6 +64,13 @@ export function Road(props: { readonly o: SkateObs; /** How large a stop stands.
             {m.draws}
             {m.fell && <span aria-hidden="true" style={{ position: "absolute", left: "-22%", right: "-22%", top: "50%", height: 3, marginTop: -1.5, background: "currentColor", transform: "rotate(-38deg)" }} />}
           </span>
+        </span>
+      ))}
+      {/* What was left of the act: each row of stops not come to, and the boss. */}
+      {Array.from({ length: left }, (_, i) => (
+        <span key={i} aria-hidden="true" style={{ display: "flex", alignItems: "center", flex: "none", opacity: 0.55 }}>
+          <span style={{ width: link, marginInline: 3, borderTop: "2px dotted currentColor" }} />
+          <span style={{ width: Math.round(stop * (i === left - 1 ? 0.62 : 0.36)), height: Math.round(stop * (i === left - 1 ? 0.62 : 0.36)), boxSizing: "border-box", border: "2px solid currentColor", borderRadius: i === left - 1 ? 1 : "50%" }} />
         </span>
       ))}
     </div>
