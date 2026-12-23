@@ -407,6 +407,14 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 4; i++) chalk(s, 0.22 + i * 0.13, 0.08, 0.8);
     chalk(s, 0.8, 0.14, 0.9);
   }, 1),
+  // The one who waited at the room's side door opens it and steps in: a latch, the bars swung round on their hinge, two boots.
+  "door.opens": fx(420, -3, (s) => {
+    latch(s, 0);
+    scrape(s, 0.03, 0.19, 620, 1500, 0.5);
+    steel(s, 0.2, 640, 0.14, 0.45);
+    thump(s, 0.17, 120, 0.07, 0.7);
+    thump(s, 0.33, 105, 0.08, 0.9);
+  }, 2),
   // A thing caged: one more subscribed, the bell rings (style packet 2: the bell's count is the caged).
   "cell.head": fx(620, -5, (s) => {
     const f = s.vary(1568, 0.04);

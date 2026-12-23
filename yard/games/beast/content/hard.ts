@@ -13,8 +13,11 @@ export const HARD_PUSH = [0, 1, 1] as const;
 
 /** The turn it comes in on. A room shut in sooner lets it in at once. */
 const COMES_ON = 2;
-/** Where it stands until then: the far end of the room. */
-const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: { x: 0.95, lift: 0.06 } };
+/** Where it stands until then: the far end of the room, a spot no other way in has. */
+const DOOR = { x: 0.95, lift: 0.05 };
+const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: DOOR };
+/** Whether one that comes in from this spot of the picture waited at the door (core `arrived.from`). */
+export const fromTheDoor = (from: Way["at"] | null): boolean => typeof from === "object" && from?.x === DOOR.x && from.lift === DOOR.lift;
 
 type Room<K> = { readonly kind: string; readonly things: readonly [K, ...K[]]; readonly hardDoor?: true | K };
 
