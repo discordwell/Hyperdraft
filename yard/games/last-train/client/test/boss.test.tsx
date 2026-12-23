@@ -108,8 +108,9 @@ describe("an act's boss goes", () => {
   it("before the page turns to what he paid: he lies there first, and what he pulled goes down with him", async () => {
     const f = fought("a1_hangman", { foeHp: 3 });
     f.press("play:");
-    await f.until(() => f.foes() === 1);
-    expect(await f.until(() => f.foes() === 0)).toBeLessThanOrEqual(20);
+    // Not one of them is left before the other.
+    await f.until(() => f.foes() < 2);
+    expect(f.foes()).toBe(0);
     const turns = await f.until(() => f.model().shown === null);
     expect(turns).toBeGreaterThanOrEqual(1200);
     expect(turns).toBeLessThan(1500);
@@ -126,8 +127,8 @@ describe("an act's boss goes", () => {
       await f.until(() => !f.model().shell.busy);
     }
     f.press("endTurn:");
-    await f.until(() => f.foes() === 1);
-    expect(await f.until(() => f.foes() === 0)).toBeLessThanOrEqual(20);
+    await f.until(() => f.foes() < 2);
+    expect(f.foes()).toBe(0);
     expect(await f.until(() => f.model().shown === null)).toBeLessThan(1500);
   });
 

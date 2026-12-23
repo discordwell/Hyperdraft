@@ -212,8 +212,8 @@ const wins = (b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): boo
  * Regression (a film, 2026-12-23): they did their work over his wreck, and his crane stood whole behind it for as long.
  */
 function afterHisFall(told: LtEvent | Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): boolean {
-  const fall = ofBoss(at) ? lastFall(within[0], at) : undefined;
-  if (fall === undefined) return false;
+  const fall = lastFall(within[0], at);
+  if (fall === undefined || !ofBoss(at)) return false;
   const all = flat(within[0]!);
   const first = isBlock(told) ? flat(told)[0] : told;
   return first !== undefined && all.indexOf(first) > all.indexOf(fall);
@@ -692,13 +692,12 @@ function toldAfter(e: LtEvent, within: readonly Block<LtEvent>[]): readonly LtEv
 }
 /** Whether he goes because the boss who brought him fell. */
 const leavesWith = (e: Defeated, at: At): boolean => ofBoss(at) && e.how === "fled";
-function goesBy(e: Defeated, within: readonly Block<LtEvent>[], at: At): OwnMove | null {
+function goesBy(e: Defeated, at: At): OwnMove | null {
   if (!ofBoss(at)) return null;
   const kind = foeAt(e.enemy as number, at)?.enemy as string | undefined;
   if (kind === "hook_car" && leavesWith(e, at)) return { pose: "hit", ms: LIES_MS };
   const ms = GOES_BY[kind ?? ""];
-  if (ms === undefined) return null;
-  return { pose: "hit", ms, ...(toldAfter(e, within).some((x) => isDefeated(x) && leavesWith(x, at)) ? { waits: 0 } : {}) };
+  return ms === undefined ? null : { pose: "hit", ms };
 }
 /**
  * How long the page waits for one who falls so, or leaves with him, beside his own move. What a boss brought goes in the
@@ -708,9 +707,9 @@ function goesBy(e: Defeated, within: readonly Block<LtEvent>[], at: At): OwnMove
 const LIES_STILL_MS = 600;
 function lies(e: Defeated, by: OwnMove | null, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   if (by === null && !leavesWith(e, at)) return [];
-  const more = toldAfter(e, within).some(isDefeated);
+  const more = toldAfter(e, within).some((x) => isDefeated(x) && leavesWith(x, at));
   if (at.level === "off") return more || String(foeAt(e.enemy as number, at)?.enemy) === "devil" ? [] : [{ beat: "hold", ms: LIES_STILL_MS, press: "over" }];
-  return by !== null ? [] : [more ? under(0) : { beat: "hold", ms: LIES_MS }];
+  return more ? [under(0)] : by !== null ? [] : [{ beat: "hold", ms: LIES_MS }];
 }
 /** How long she is watched when she is lost, 1200 ms of it her coming to a stand (rail/travel.ts); and with the motion off, where she stands at once. */
 const DIES_MS = { seen: 2000, still: 700 } as const;
@@ -803,7 +802,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     }
     case "defeated": {
       // Left behind: it falls away to the right, and the train never stops.
-      const by = goesBy(g, within, at);
+      const by = goesBy(g, at);
       return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at), ...(by === null ? {} : { by }) }, ...lies(g, by, within, at)];
     }
     case "cardMoved": {
