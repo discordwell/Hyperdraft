@@ -2,11 +2,11 @@
 // written from the bible's act 3 (bible/story.ts 7.3 and 7.4), which held more of the act than the pack did. Each fight
 // is won by clearing the room, as every fight of the course is (fights.ts: no step, `beats: []`). A fight of more than
 // one wave says how they come: "together" is one first wave; "in order" is a second wave the cleared room brings in
-// (rule 180), or by a set turn at the latest where the fight says so (`by`: Stone Hounds and The Keystone, 2026-12-22).
+// (rule 180), or by a set turn at the latest where the fight says so (`by`: Stone Hounds and Miner, Hound and Mender, 2026-12-22).
 //
 // The act's shape:
 // - the spine: three cold opens (a run meets one: The Miners, A Mender at the Wall, Lamp-eaters, the bible's three),
-//   the middle (The Keystone, the bible's midpoint, a row of one every road runs through), the late fight (The King's
+//   the middle (Miner, Hound and Mender, the bible's midpoint, a row of one every road runs through), the late fight (The King's
 //   Gate, on the row before the bunk at the earliest) and the boss (The King);
 // - the pool: The Menders' Yard, The Horn Hall, A Dry Fountain and Stone Hounds, and the two elites, The Lamp-thief and
 //   The Shield-bearer;
@@ -77,7 +77,7 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).
   // They wait for turn three at most: while they waited for him to fall, the two of them cost nothing in 14 fights of 18.
-  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3 },
+  { n: 301, slot: "middle", kind: "normal", name: "Miner, Hound and Mender", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3 },
   // The pool.
   // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
   // King's mend.
@@ -95,7 +95,7 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
   // one, the good card left in the hand pays the other), then a Lamp-eater alone. A second Miner came in with it until
   // the first dug under her wall (mechanics/course/foes/household.ts): over 70 Hard fights with the decks players had
-  // at the Keystone, 11.4 health lost before he dug, 15.5 with both, 11.9 without the second.
+  // at Miner, Hound and Mender, 11.4 health lost before he dug, 15.5 with both, 11.9 without the second.
   // 2026-12-22 (the first turn): he raises his cudgel on turn one, and takes his card, and strikes with it from turn two.
   // With the Miner's pick it was 42 on Hard with nothing laid.
   { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["hungry"] },

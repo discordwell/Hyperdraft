@@ -203,8 +203,8 @@ describe("act three's foes and fights", () => {
   });
 
   // As asked on 2026-12-22, for these two and for Shell and Eel only: a strong row felled the first and met the second alone.
-  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and The Keystone by turn three", () => {
-    const by: Readonly<Record<string, number>> = { "Stone Hounds": 2, "The Keystone": 3 };
+  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and Miner, Hound and Mender by turn three", () => {
+    const by: Readonly<Record<string, number>> = { "Stone Hounds": 2, "Miner, Hound and Mender": 3 };
     for (const c of ACT3_CASES) for (const w of c.waves) expect(w.turn, c.name).toBe(by[c.name] ?? null);
   });
 
