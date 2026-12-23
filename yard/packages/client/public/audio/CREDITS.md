@@ -2,7 +2,7 @@
 
 Written by `tools/audio/music.ts`. Every music and ambience file below is CC0 1.0: the script read the licence from the page named under Evidence on the date given, and refuses any other licence. Credit is not required by CC0; it is given anyway.
 
-The sound effects are not here: `tools/audio/render-sfx.ts` synthesizes them from seeded patches, and no recording is used.
+The sound effects are not here: the page draws them itself from seeded patches (`src/audio/patches.ts`), and no recording is used.
 
 | File | Title | Author | Licence | Evidence | Checked | Source file | sha256 | Prepared |
 |---|---|---|---|---|---|---|---|---|

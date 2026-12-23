@@ -16,6 +16,7 @@
 
 import type { CardUid, EnemyUid } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
+import { sound } from "../audio/door.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
@@ -123,12 +124,16 @@ export type DragBack = { readonly uid: CardUid; readonly from: "hand" | "clip"; 
 
 /** How long a card takes to spring back. */
 export const BACK_MS = 180;
+/** A carried card's edge is heard through the air about so often, in design pixels. */
+const SWEEP = 190;
 
 /** The drag in progress, as a tiny store React reads. */
 export class DragStore {
   private state: DragState | null = null;
   private back: DragBack | null = null;
   private backs = 0;
+  /** How far the card has gone since its edge was last heard. */
+  private swept = 0;
   private readonly listeners = new Set<() => void>();
   /** The clock time of the last drop, for END TURN's quiet window. */
   lastDropAt = Number.NEGATIVE_INFINITY;
@@ -145,12 +150,28 @@ export class DragStore {
   getBack = (): DragBack | null => this.back;
 
   set(s: DragState | null): void {
+    this.heard(s);
     this.state = s;
     for (const fn of this.listeners) fn();
   }
 
+  /** The card moving through the air, and the place it would go lighting under it. */
+  private heard(s: DragState | null): void {
+    const was = this.state;
+    if (s === null || was === null || s.uid !== was.uid) {
+      this.swept = 0;
+      return;
+    }
+    if (s.zone !== null && (s.zone !== was.zone || s.target !== was.target)) sound("aim");
+    this.swept += Math.hypot(s.x - was.x, s.y - was.y);
+    if (this.swept < SWEEP) return;
+    this.swept = 0;
+    sound("carry");
+  }
+
   /** The card let go at `s` springs back to its place, and is gone when it lands. */
   springBack(s: DragState): void {
+    sound("back", { inMs: BACK_MS * 0.7 });
     const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, id: ++this.backs };
     this.back = back;
     for (const fn of this.listeners) fn();

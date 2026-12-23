@@ -5,6 +5,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardSymbol } from "@yard/core";
+import { listen } from "../../src/audio/door.ts";
+import type { Told } from "../../src/audio/door.ts";
 import { EncounterFx, acceptsOf, pickTokens } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
@@ -55,6 +57,32 @@ describe("the effects layer", () => {
     expect(fx.active()).toEqual([]);
     expect(fx.spending.size).toBe(0);
     expect(fx.incoming("who_sent_you" as never)).toBe(0);
+  });
+
+  // Regression (2026-12-23, two watchers): the symbol that goes into a step, which is what this game is about, was silent.
+  it("tells each symbol as it leaves its card and as it goes home, at the moment it lands in its ring", async () => {
+    await assets();
+    const { store, clock } = s1("normal");
+    const fx = new EncounterFx(store, fakePage().locate), told: { name: string; at: number; t: Told }[] = [];
+    let now = 0;
+    listen((name, t) => told.push({ name, at: now + (t.inMs ?? 0), t }));
+    try {
+      store.stage(uidOf(store, "Shot of Rye"));
+      store.stage(uidOf(store, "Case File"));
+      fx.setScene(enc(store), () => null, { x: 400, y: 300, w: 152, h: 212 });
+      expect(store.press(store.endTurnKey()!)).toBeNull();
+      const lands = new Map<string, number>();
+      for (; now < 1600 && store.timeline.busy(); now += 10) {
+        for (const it of fx.active()) if (it.kind === "token" && it.step !== null) lands.set(it.sym, now + it.lands - store.timeline.progress().t);
+        clock.advance(10);
+      }
+      const of = (name: string) => told.filter((x) => x.name === name);
+      expect(of("away").map((x) => x.t.sym).sort()).toEqual(["book", "lens", "lips"]);
+      expect(of("home").map((x) => x.t.sym).sort()).toEqual(["book", "lens", "lips"]);
+      for (const h of of("home")) expect(Math.abs(h.at - lands.get(h.t.sym!)!), h.t.sym).toBeLessThanOrEqual(20);
+    } finally {
+      listen(null);
+    }
   });
 
   it("draws nothing at Instant, where a replay folds at once", async () => {
