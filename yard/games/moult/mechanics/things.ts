@@ -5,12 +5,13 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, FavorId, Game, HubActs, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, addBlock, applyStatus, cardDef, caseDef, deckCards, defOf, drawFrom, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, modulesOf, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
+  RACK, addBlock, applyStatus, cardDef, caseDef, deckCards, defOf, drawFrom, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, modulesOf, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { TUNING, mightOf, moultCost } from "./moult.ts";
+import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
 export type ThingRule =
@@ -74,6 +75,8 @@ export type ThingDoes =
   | "kettle"
   /** What lives in the cast hurts the foe in front by the Shell in it. */
   | "lodger"
+  /** n gold goes to whoever lent it, or what she has. */
+  | "owner"
   /** A moult that nobody smells. */
   | "hush"
   /** The cast stands up with n more Shell in it; with none lying there, n stand. */
@@ -106,9 +109,11 @@ type Kept = {
 };
 type Fought = Fight & { things: Kept };
 /** What is kept through a run: the shell she walked out in, hard fights won with the cord on, jars sold at the shop she stands in. */
-type Carried = { readonly wore?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly refused?: Refused };
-/** The relics she has left in the chests of this act, and the last chest read. */
-type Refused = { readonly act: number; readonly at: StopId; readonly relics: readonly RelicId[] };
+type Carried = { readonly wore?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn };
+/** The relics she has had in sight in this act and gone on without. */
+type Left = { readonly act: number; readonly relics: readonly RelicId[] };
+/** As this day began: the stop she had come from, and how many relics she had. What a chest or a shop showed her in it is dealt again from this. */
+type Dawn = { readonly act: number; readonly at: StopId | null; readonly had: number };
 
 /** When a relic is handed out, read by every place that does: never while she owns one that would make it do nothing (`emptiedBy`); `misses`, only while she has something that makes a hit miss; `ways`, the ways it turns up, one of which a boss's three always has for her deck. */
 export type Asks = { readonly emptiedBy?: readonly string[]; readonly misses?: true; readonly ways?: readonly Way[] };
@@ -152,16 +157,16 @@ const trophyMight = (es: EncSim): number => (sum(es, "broken") > 0 ? 0 : (((es.r
 const missesOne = (game: Game, run: RunState): boolean =>
   [...deckCards(run).map((c) => cardDef(game.content, c.card)), ...run.relics.map((r) => game.content.relics[r])].some((d) => /"ev":"slip"|"of":"grease"/.test(JSON.stringify(d) ?? ""));
 
-/** What she left in the chest she comes from: its three, dealt again as they were, but the one she took. Null anywhere else. */
-function leftInChest(game: Game, run: RunState): readonly RelicId[] | null {
-  const stop = run.map === undefined ? undefined : stopAt(run.map);
-  const does = stop === undefined || stop === null ? undefined : game.content.map?.kinds[stop.kind]?.does;
-  if (does?.does !== "prize" || does.relics === undefined) return null;
-  const dealt = (had: RunState): RelicId[] => rollRelics(had, rngKeys.prize(run.act, stop!.id, "relics"), relicPool(game, had, ["common", "uncommon", "rare"]), does.relics!, 0);
-  const took = run.relics.at(-1)!;
-  const before = dealt({ ...run, relics: run.relics.slice(0, -1) });
-  return before.includes(took) ? before.filter((r) => r !== took) : dealt(run);
+/** The relics that the chest or the shop she comes from showed her, dealt again as they were. */
+function shown(game: Game, now: RunState, { had }: Dawn): readonly RelicId[] {
+  const stop = now.map === undefined ? null : stopAt(now.map);
+  const does = stop === null ? undefined : game.content.map?.kinds[stop.kind]?.does;
+  const run = { ...now, relics: now.relics.slice(0, had) };
+  if (does?.does === "fence") return rollFenceStock(game, run).relics.map((r) => r.relic);
+  return does?.does === "prize" ? rollRelics(run, rngKeys.prize(run.act, stop!.id, "relics"), relicPool(game, run, ["common", "uncommon", "rare"]), does.relics ?? 0, 0) : [];
 }
+/** What is kept of the act so far, with what was in sight and is not hers. */
+const passedBy = (run: RunState, { left }: Carried, sight: readonly RelicId[]): Left => ({ act: run.act, relics: [...new Set([...(left?.act === run.act ? left.relics : []), ...sight.filter((r) => !run.relics.includes(r))])] });
 
 export function withThings(inner: Mechanic, wears: { readonly start: RelicId; readonly jars: readonly Jar[]; readonly asks: Readonly<Record<RelicId, Asks>>; readonly leans: Readonly<Record<string, readonly Way[]>> }): Mechanic {
   const does = (es: EncSim, s: Fought, ev: Does, n: number, ctx: EffectCtx = SELF): void => void inner.ownOp!.apply(es, s as unknown as Json, ev, n, ctx);
@@ -216,6 +221,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const foe = es.enc.enemies.find((e) => e.hp > 0 && inner.foes?.reach?.(es, s as unknown as Json, e.uid) !== false);
       if (amount > 0 && foe !== undefined) pushEffect(es, [{ op: "damage", amount, times: 1, target: { sel: "subject" } }], { ...SELF, subject: { subj: "enemy", uid: foe.uid } }, null);
     },
+    owner: (es, _s, n) => void gainGold(es, -Math.min(n, es.run.gold)),
     hush(es, s, _n, ctx) {
       const foes = es.enc.enemies.map((e) => ({ e, intent: e.intent }));
       for (const { e } of foes) e.intent = null;
@@ -303,7 +309,11 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     apply: (sim: Sim, r, payload) => {
       const { run } = sim.state;
-      if (!payload.startsWith("jar:")) return { ...(r as object), ...(hub.apply(sim, r, payload) as object) };
+      if (!payload.startsWith("jar:")) {
+        const sight = eventAt(sim.game, sim.state)?.choices.flatMap((c) => c.gets.flatMap((g) => g.relic ?? [])) ?? [];
+        const next = { ...(r as object), ...(hub.apply(sim, r, payload) as object) };
+        return { ...next, left: passedBy(run, next, sight) };
+      }
       const want = shelf(sim.game, run, r).find((j) => j.payload === payload);
       if (want === undefined || run.gold < want.price || full(run)) throw new Error(`no jar here is sold as ${payload} now`);
       gainGold(sim, -want.price);
@@ -333,11 +343,10 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (paid > 0) gainGold(sim, paid);
         if (held(sim.game, sim.state.run, "awake") > 0) for (const c of deckCards(sim.state.run)) if (c.tier === 0 && cardDef(sim.game.content, c.card).type !== "junk") raiseTier(sim, c.uid);
         const now = (inner.run?.settle?.(sim, r, after) ?? r) as Json;
-        const { run } = sim.state, at = run.map?.at ?? null;
-        const { refused } = carried(now);
-        if (after !== "day" || at === null || (refused?.act === run.act && refused.at === at)) return now;
-        const left = leftInChest(sim.game, run);
-        return left === null ? now : { ...(now as object), refused: { act: run.act, at, relics: [...(refused?.act === run.act ? refused.relics : []), ...left] } };
+        const { run } = sim.state, at = run.map?.at ?? null, kept = carried(now), { dawn } = kept;
+        if (after !== "day" || (dawn?.act === run.act && dawn.at === at)) return now;
+        const left = passedBy(run, kept, dawn?.act === run.act ? shown(sim.game, run, dawn) : []);
+        return { ...(now as object), left, dawn: { act: run.act, at, had: run.relics.length } satisfies Dawn };
       },
       close: (es, s, r) => {
         const c = carried(r);
@@ -383,8 +392,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     counter: (es, s, name, ctx) => (COUNTS[name as ThingCount] !== undefined ? COUNTS[name as ThingCount](es, of(s)) : inner.counter!(es, s, name, ctx)),
     offersRelic: (game, run, relic) => {
       const { emptiedBy = [], misses } = wears.asks[relic] ?? {};
-      const { refused } = carried(run.mech?.[MOULT] ?? null);
-      return !emptiedBy.some((r) => run.relics.includes(relicId(r))) && !(refused?.act === run.act && refused.relics.includes(relic)) && (misses === undefined || missesOne(game, run));
+      const { left } = carried(run.mech?.[MOULT] ?? null);
+      return !emptiedBy.some((r) => run.relics.includes(relicId(r))) && !(left?.act === run.act && left.relics.includes(relic)) && (misses === undefined || missesOne(game, run));
     },
     relicSuits: (_game, run) => {
       const counts = new Map<Way, number>();
