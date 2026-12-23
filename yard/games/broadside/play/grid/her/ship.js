@@ -165,7 +165,8 @@ function shine(p) {
 function burns(p, dt) {
   const { x, z } = p.position, a = -p.rotation.y, was = p.was ?? { x, z }, ahead = dt > 0 ? ((x - was.x) * Math.cos(a) + (z - was.z) * Math.sin(a)) / dt / p.u : 0; p.was = { x, z }
   p.runs += (clamp(Math.abs(ahead) > 400 ? 0 : ahead / 26) - p.runs) * (1 - Math.exp(-dt * 4)); const run = p.uni.uRun.value = p.runs, [warm, hot] = p.build.burns, at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), flick = (i) => 0.92 + 0.08 * Math.sin(clock * 31 + i * 2.4)
-  const flame = (from, to, r, k) => { light.streak(to, from, r * 1.7, warm, k * 0.9, 1.6); light.streak(from.clone().lerp(to, 0.45), from, r * 0.8, hot, k, 1.4); light.glow(from, r * 2.6, warm, k * 0.8, { core: 0.3 }) }
+  /** it is white where it leaves the bell, and thins out to nothing */
+  const flame = (from, to, r, k) => { const n = 5; for (let i = 0; i < n; i++) { const a = from.clone().lerp(to, i / n), b = from.clone().lerp(to, (i + 1) / n), q = 1 - i / n; light.streak(b, a, r * (0.35 + 0.65 * q), i ? warm : hot, k * q * q * 0.9, (0.35 + 0.65 * (q - 1 / n)) / (0.35 + 0.65 * q)) } light.glow(from, r * 2.2, warm, k * 0.5, { core: 0 }) }
   if (run > 0.02) p.build.engines.forEach(([x, y, z, r], i) => { const k = run * flick(i); flame(at(x + 1, y, z), at(x - r * (2 + 7 * k), y, z), r, k) })
   const turn = clamp(Math.abs(p.spin) * 2.2), s = Math.sign(p.spin); if (turn > 0.03) p.build.jets.forEach(([x, y, z], i) => { const side = (x > 0 ? -1 : 1) * s, k = turn * flick(i); for (const d of [-7, 0, 7]) flame(at(x + d, y, side * z), at(x + d, y - 2, side * (z + 8 + 34 * k)), 2.6, k) })
 }
