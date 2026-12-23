@@ -41,7 +41,7 @@ export const beasts3: EnemyDef[] = [
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
     moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
-    rules: [{ is: "doors", on: "shut", shell: 25 }],
+    rules: [{ is: "doors", on: "shut", shell: 25, least: 20 }],
   }),
   beast("master_gunner", "Master Gunner", {
     acts, hp: 225,
@@ -131,7 +131,7 @@ export const beasts3: EnemyDef[] = [
     moves: [move("stick", "Stick", "club", strikes(stick, 2)), move("draws_up", "Draws itself up", null, plates(shell)), move("skirts", "Skirts", "club", strikes(skirts, 4))],
     put: [move("steps_out", "Steps out", null, does("eats"))],
     lunge: move("lunge", "Stick", "club", strikes(lunge, 3)),
-    rules: [{ is: "climbsOut" as const, into: i < 2 ? `dowager_${i + 2}` : null, leaves: i < 2 ? `dowager_empty_${i + 1}` : null }],
+    rules: [{ is: "climbsOut" as const, into: i < 2 ? `dowager_${i + 2}` : null, leaves: i < 2 ? `dowager_empty_${i + 1}` : null }, ...(i > 0 ? [{ is: "strikesFirst" as const, but: ["steps_out"] }] : [])],
   })),
   ...SIZES.slice(0, 2).map(([, , , , , hp], i) => beast(`dowager_empty_${i + 1}`, "The empty one", {
     acts, hp, role: "elite" as const, moves: [move("stands", "Stands there", null, does("still"))], rules: [{ is: "empty" as const }, ...thing("dowager_empty_1", "dowager_empty_2")],
@@ -233,7 +233,7 @@ export const fights3: CaseDef[] = [
   fight(3, "a3_coursers", "Two Coursers", "normal", "courser", "courser"),
   fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"),
   fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead", "vinegaroon@claws"),
-  fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"),
+  fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead", "master_gunner"),
   fight(3, "a3_chair", "Barber-Surgeon and Headsman", "normal", "barber_surgeon", "headsman"),
   fight(3, "a3_corridor", "Petitioner and Headsman", "normal", "petitioner", "headsman"),
   fight(3, "a3_battery", "Master Gunner and two Gentlemen", "normal", "master_gunner", "seam_louse", "seam_louse"),
