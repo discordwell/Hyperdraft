@@ -1,6 +1,7 @@
 /** The card one has read does its work itself: it goes from where it was held up to what it takes, or to the water its light or its flood
  *  comes out of, and is thrown on the pile from there (Passing.tsx). */
 import { say } from '../../audio';
+import { still } from '../../kit/motion';
 import type { Table } from '../../useTable';
 import type { Beat } from '../../types';
 import { chips, dust, jolt, type Way } from './grit';
@@ -68,6 +69,11 @@ export function send(holder: HTMLElement, face: HTMLElement, from: DOMRect, { ki
   const time = { duration: ms, fill: 'forwards' } as const, base = getComputedStyle(holder).translate;
   // What the page's own style moves it by stays as it is: the way is added to it.
   for (const f of goes) if (base !== 'none') f.translate = `calc(${base.split(' ')[0]} + ${String(f.translate).split(' ')[0]}) calc(${base.split(' ')[1] ?? '0px'} + ${String(f.translate).split(' ')[1]})`;
+  if (still()) { // it is there at once
+    Object.assign(holder.style, { translate: goes[2].translate, scale: goes[2].scale });
+    holder.querySelector<HTMLElement>('.t-announce-words')?.style.setProperty('visibility', 'hidden');
+    return;
+  }
   holder.animate([...goes, { ...goes[2], offset: 1 }], time);
   face.animate([
     { rotate: '0deg', scale: '1 1', opacity: 1 }, { rotate: `${-7 * lean}deg`, offset: there * 0.38, easing: 'cubic-bezier(.6, 0, .9, .55)' }, { rotate: `${(spins ? 360 : 0) + 5 * lean}deg`, scale: '1 1', opacity: 1, offset: there, easing: sinks ? 'cubic-bezier(.5, 0, .9, .5)' : 'ease-out' },
