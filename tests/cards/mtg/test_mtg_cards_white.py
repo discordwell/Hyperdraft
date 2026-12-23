@@ -1,6 +1,7 @@
 """White cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
 from mtg_card_kit import MTG, Table
+from src.cards.interceptor_helpers import map_token
 from src.engine.queries import get_power, get_toughness, has_ability
 from src.engine.types import CardType, Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
@@ -240,3 +241,47 @@ def test_authority_of_the_consuls_taps_their_creatures_and_gains_life_for_each()
     tokens = [o for o in t.battlefield(t.opp) if o.name == "Demon"]
     assert [o.state.tapped for o in (theirs, land, mine, *tokens)] == [True, False, False, True, True]
     assert (t.life(), t.life(t.opp)) == (23, 20)
+
+
+@card_test(MTG, "No Witnesses", text_sha="d2654be11b3e18ab0085c8af78ad4e7d557871a58a99ae5f46102cb8a176a48a")
+@covers("Each player who controls the most creatures investigates.", "Then destroy all creatures. (To investigate, create "
+        "a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")")
+def test_no_witnesses_destroys_all_creatures_and_whoever_had_the_most_gets_a_clue():
+    for mine, theirs in ((1, 2), (1, 1), (0, 0)):
+        t = Table()
+        creatures = [t.card(GROUND) for _ in range(mine)] + [t.card(GROUND, owner=t.opp) for _ in range(theirs)]
+        t.lands("Plains", 6)
+        t.cast(t.card("No Witnesses", ZoneType.HAND))
+        with play(t.game):
+            t.resolve()
+        assert all(c.zone == ZoneType.GRAVEYARD for c in creatures)
+        clues = [[o for o in t.battlefield(who) if o.name == "Clue"] for who in (t.you, t.opp)]
+        assert [len(c) for c in clues] == [int(mine >= theirs), int(theirs >= mine)]
+        if clues[0]:
+            assert clues[0][0].card_def.text == "{2}, Sacrifice this token: Draw a card."  # what the bot reads
+            top = t.card("Forest", ZoneType.LIBRARY)
+            t.activate(clues[0][0], "{2}")
+            with play(t.game):
+                t.resolve()
+            assert top.zone == ZoneType.HAND and clues[0][0].zone != ZoneType.BATTLEFIELD
+
+
+@card_test(MTG, "Clarion Conqueror", text_sha="b918bcdeb15bd58d9c19fb17da61dca990649066558484c2ebeaa5d069e3354b")
+@covers("Flying", "Activated abilities of artifacts, creatures, and planeswalkers can't be activated.")
+def test_clarion_conqueror_stops_every_activated_ability_but_a_lands():
+    t = Table()
+    elves, forest, claw = t.card("Llanowar Elves"), t.card("Forest"), t.card("Hired Claw")
+    ugin = t.card("Ugin, Eye of the Storms")
+    with play(t.game):
+        t.game.emit(map_token(t.you.id, None))
+    paper = next(o for o in t.battlefield(t.you) if o.name == "Map")
+    offers = lambda card: [a.description for a in t.game.priority_system._get_activatable_abilities(card, t.you.id)]
+    mana = lambda: t.game.mana_system.get_untapped_mana_sources(t.you.id)
+    assert offers(elves) and offers(ugin) and len(mana()) == 2
+    dragon = t.card("Clarion Conqueror", owner=t.opp)
+    assert has_ability(dragon, "flying", t.state)
+    assert [offers(c) for c in (elves, claw, ugin, paper)] == [[]] * 4 and offers(forest)
+    assert len(mana()) == 1
+    with play(t.game):
+        t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": dragon.id}))
+    assert offers(elves) and offers(ugin) and len(mana()) == 2

@@ -512,6 +512,38 @@ SHOCK = make_instant(
 )
 
 
+def _slagstorm_sweeps(spell, state: GameState, targets) -> list[Event]:
+    """3 damage to each creature."""
+    return [Event(type=EventType.DAMAGE, payload={'target': o.id, 'amount': 3, 'source': spell.id, 'is_combat': False},
+                  source=spell.id, controller=spell.controller)
+            for o in state.objects.values() if o.zone == ZoneType.BATTLEFIELD and is_creature(o, state)]
+
+
+def _slagstorm_burns(spell, state: GameState, targets) -> list[Event]:
+    """3 damage to each player."""
+    return [Event(type=EventType.DAMAGE, payload={'target': pid, 'amount': 3, 'source': spell.id, 'is_combat': False},
+                  source=spell.id, controller=spell.controller) for pid in state.players]
+
+
+_SLAGSTORM_MODES = [
+    SpreeMode(name="3 damage to each creature", extra_cost="{0}", effect_fn=_slagstorm_sweeps,
+              description="Deal 3 damage to each creature"),
+    SpreeMode(name="3 damage to each player", extra_cost="{0}", effect_fn=_slagstorm_burns,
+              description="Deal 3 damage to each player"),
+]
+
+
+SLAGSTORM = make_sorcery(
+    name="Slagstorm",
+    mana_cost="{1}{R}{R}",
+    colors={Color.RED},
+    text="Choose one —\n• Slagstorm deals 3 damage to each creature.\n• Slagstorm deals 3 damage to each player.",
+    rarity="rare",
+    setup_interceptors=lambda obj, state: make_spree_setup(obj, base_modes=_SLAGSTORM_MODES, max_modes=1),
+    resolve=make_spree_resolve(_SLAGSTORM_MODES),
+)
+
+
 def sunspine_lynx_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Players can't gain life; damage can't be prevented; ETB: deal damage to
     each player equal to nonbasic lands they control."""

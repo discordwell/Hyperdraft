@@ -1,7 +1,7 @@
 """Colourless cards of the Magic decks."""
 
 from src.cards.card_factories import make_artifact, make_planeswalker
-from src.cards.interceptor_helpers import aimed, make_etb_trigger, mana_value, open_library_search, treasure_token
+from src.cards.interceptor_helpers import aimed, make_as_enters, make_etb_trigger, mana_value, open_library_search, treasure_token
 from src.engine import (
     CardType, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
     InterceptorResult, new_id, ZoneType,
@@ -11,6 +11,35 @@ from src.engine.cast_permission import make_castable_from_zone
 from src.engine.mana import ManaCost, ManaType
 from src.engine.pending_choice_helpers import create_choice_and_resolve
 from src.engine.planeswalker import make_loyalty_ability, make_planeswalker_setup
+from src.engine.turn_state import _get_rng
+
+
+def elixir_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """Enters tapped. {5}, {T}, exile it: your graveyard's nonland cards are shuffled into your library, 1 life for each."""
+    def refill(o: GameObject, st: GameState, targets) -> list[Event]:
+        me = o.controller
+        cards = [oid for oid in st.zones[f"graveyard_{me}"].objects if CardType.LAND not in st.objects[oid].characteristics.types]
+        for oid in cards:
+            st._game.emit(Event(type=EventType.ZONE_CHANGE, source=o.id, controller=me, payload={
+                'object_id': oid, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.LIBRARY}))
+        library = st.zones[f"library_{me}"].objects
+        _get_rng(st).shuffle(library)
+        return [Event(type=EventType.LIFE_CHANGE, payload={'player': me, 'amount': sum(oid in library for oid in cards)},
+                      source=o.id, controller=me)]
+
+    register_activated_ability(obj, cost="{5}, {T}, Exile this artifact", effect_fn=refill,
+                               description="{5}, {T}, Exile this artifact: Shuffle all nonland cards from your graveyard into "
+                                           "your library. You gain that much life.")
+    return [make_as_enters(obj, lambda event, st: [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)])]
+
+
+ELIXIR = make_artifact(
+    name="Elixir",
+    mana_cost="{1}",
+    text="This artifact enters tapped.\n{5}, {T}, Exile this artifact: Shuffle all nonland cards from your graveyard into your library. You gain life equal to the number of cards shuffled into your library this way.",
+    rarity="uncommon",
+    setup_interceptors=elixir_setup,
+)
 
 
 def monument_to_endurance_setup(obj: GameObject, state: GameState) -> list[Interceptor]:

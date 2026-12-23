@@ -144,3 +144,25 @@ def test_ugin_exiles_on_casts_and_runs_its_registered_loyalty_abilities():
     for land in t.battlefield(t.you):
         land.state.tapped = True
     assert any(la.card_id == relic.id for la in t.legal())  # free: no mana open
+
+
+@card_test(MTG, "Elixir", text_sha="58cb5030b3aa66425771f4bbd407218c3f65efb3ed855d921e69fdb71d9f7936")
+@covers("This artifact enters tapped.",
+        "{5}, {T}, Exile this artifact: Shuffle all nonland cards from your graveyard into your library.",
+        "You gain life equal to the number of cards shuffled into your library this way.")
+def test_elixir_enters_tapped_and_shuffles_the_graveyards_spells_back_for_a_life_each():
+    t = Table()
+    t.lands("Island", 6)
+    spells, land = [t.card(GROUND, ZoneType.GRAVEYARD) for _ in range(3)], t.card("Island", ZoneType.GRAVEYARD)
+    theirs = t.card(GROUND, ZoneType.GRAVEYARD, owner=t.opp)
+    t.cast(t.card("Elixir", ZoneType.HAND))
+    with play(t.game):
+        t.resolve()
+    elixir = next(o for o in t.battlefield(t.you) if o.name == "Elixir")
+    assert elixir.state.tapped
+    elixir.state.tapped = False
+    with play(t.game):
+        t.activate(elixir, "{5}")
+        t.resolve()
+    assert {c.id for c in spells} <= set(t.state.zones[f"library_{t.you.id}"].objects)
+    assert (land.zone, theirs.zone, elixir.zone, t.life()) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.EXILE, 23)

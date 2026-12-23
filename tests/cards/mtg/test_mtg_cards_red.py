@@ -551,3 +551,20 @@ def test_pyroclasm_burns_every_creature_for_2_on_both_sides():
         t.resolve()
     assert (bear.zone, mine.zone, big.zone) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
     assert (big.state.damage, t.life(), t.life(t.opp)) == (2, 20, 20)
+
+
+@card_test(MTG, "Slagstorm", text_sha="9198105aa8a511ee3c9797b448c758671c31cbbbf832c756283223e9c405d4de")
+@covers("• Slagstorm deals 3 damage to each creature.", "• Slagstorm deals 3 damage to each player.")
+def test_slagstorm_burns_every_creature_for_3_or_both_players():
+    t = Table()
+    bear, mine, big = t.card(GROUND, owner=t.opp), t.card(GROUND), t.card("Fire Elemental", owner=t.opp)
+    t.lands("Mountain", 6)
+    t.cast(t.card("Slagstorm", ZoneType.HAND))
+    with play(t.game):
+        t.resolve(answers=[[0]])
+    assert (bear.zone, mine.zone, big.zone) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
+    assert (big.state.damage, t.life(), t.life(t.opp)) == (3, 20, 20)
+    t.cast(t.card("Slagstorm", ZoneType.HAND))
+    with play(t.game):
+        t.resolve(answers=[[1]])
+    assert (big.state.damage, t.life(), t.life(t.opp)) == (3, 17, 17)
