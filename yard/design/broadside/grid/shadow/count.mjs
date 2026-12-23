@@ -2,6 +2,7 @@
 //   node shadow/count.mjs fights [who=three,once+,shot+,park] [deck=first] [lineup=convoy,last] [seeds=80]
 //   node shadow/count.mjs cards  [plan=side,under,boats,pass] [seeds=80]     the last fights with what a plan took at the first offer, and with each card of the second. A voyage has two offers: with five or six cards of a plan in the deck, as it was counted until 22 December, no card is worth anything
 //   node shadow/count.mjs road   [who=three,park] [lineup=channel,old] [seeds=12]     what the fights of the road (road.mjs) cost her of 12, with nearly the first deck, and how whoever is gone went
+//   node shadow/count.mjs sail   [who=three,twice,once+] [plan=0,1,2,any,none] [seeds=16]     whole roads to the first wall, the same ones for each plan: how many open it, what is left of her at each stop, and where the others end
 //   node shadow/count.mjs drill  [cards=hook,tug] [lineup=ferries,depot] [seeds=12]     each drilled card against the same card plain, and how often it does what only the drilled one can
 //   node shadow/count.mjs uses   [who=three] [seeds=80]     every card and part of the offers: how often it does what it says in the very next fight, what a voyage with it wins, and how long a decided fight goes on
 //   node shadow/count.mjs parts  [who=three] [plan=side,under,boats,pass] [seeds=80] [part=none,breech]     whole voyages, the last fight with each part and with none
@@ -11,6 +12,8 @@ import { fileURLToPath } from 'node:url'
 import * as C from './core.mjs'
 import * as R from './rules.mjs'
 import * as V from '../board/voyage.js'
+import { road } from '../../run/road.mjs'
+import { sailor } from '../../run/sailor.mjs'
 const { CARDS, FOES, PARTS, RULES, clone } = C, D = C.B.dirs
 if (process.env.UPS) Object.assign(R.FOES_OF, JSON.parse(process.env.UPS)) // other line-ups, to try: UPS='{"depot":[[0,"depot",14,8,2]]}'
 
@@ -141,6 +144,21 @@ const JOBS = {
     }
     return t
   },
+  /** A road to the first wall. */
+  sail({ who, plan, seeds: [from, n] }) {
+    const W = road(R), t = { n, open: 0 }, add = (k, v = 1) => { t[k] = (t[k] ?? 0) + v }
+    for (let i = from; i < from + n; i++) {
+      const sails = sailor(W, R, plan); let s = W.start(i)
+      while (!s.end) {
+        if (s.place !== 'fight') { s = sails(s); continue }
+        const { at, fighting, districts } = s, { kind } = W.stopAt(s); add(`at ${at}`, districts); add(`came ${at}`); add(`kind ${kind}`); add(`met ${fighting}`); if (kind === 'chain') { add('cards', s.deck.length); add('petitions', s.deck.filter((c) => c === 'petition').length); add('parts', s.parts.length); add('drilled', s.deck.filter((c) => C.plain(c) !== c).length) }
+        const f = play(who, s.fight); if (!f.over) { add('late'); add(`lost ${fighting}`); break } // a fight that never ends
+        const left = f.over === 'won' ? f.lights : 0; add(`paid ${fighting}`, districts - left); add(`pays ${kind}`, districts - left); if (!left) add(`lost ${fighting}`); if (!left) add(`ends ${at}`); s = W.stands(s, f, true)
+      }
+      if (s.end === 'won') { add('open'); add('left', s.here.won.left) }
+    }
+    return t
+  },
   /** The first fight once a seed; then for each card the second fight with it and the last one, and for each part the last one after a second fight without a card. */
   uses({ who, cards, parts, seeds: [from, n] }) {
     const t = {}, add = (k, v = 1) => { t[k] = (t[k] ?? 0) + v }
@@ -178,7 +196,7 @@ async function count(jobs, cores, set) {
   return out
 }
 
-if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : kind === 'voyage' ? R.VOYAGE : PARTS[kind] ?? FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.road ? 'road' : j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
+if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : kind === 'voyage' ? R.VOYAGE : PARTS[kind] ?? FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.sail ? 'sail' : j.road ? 'road' : j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
 else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   /** The first deck and what was chosen for one plan. `own`: what that plan takes on a voyage, best first. */
   const PLANS = {
@@ -187,7 +205,7 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     pass: { add: [], own: [] }, // never a card
     boats: { add: ['escort', 'escort', 'escort', 'tug', 'tug', 'tug'], own: ['escort', 'tug'] },
   }
-  const [what, ...rest] = process.argv.slice(2), o = { who: what === 'fights' ? 'three,once+,shot+,park' : 'three', deck: 'first', lineup: 'convoy,last', plan: 'side,under,boats', seeds: ['road', 'drill'].includes(what) ? 12 : 80, from: 100, left: what === 'cards' ? 6 : 10, cores: 4, ...Object.fromEntries(rest.map((q) => q.split('='))) }
+  const [what, ...rest] = process.argv.slice(2), o = { who: what === 'fights' ? 'three,once+,shot+,park' : 'three', deck: 'first', lineup: 'convoy,last', plan: 'side,under,boats', seeds: ['road', 'drill'].includes(what) ? 12 : what === 'sail' ? 16 : 80, from: 100, left: what === 'cards' ? 6 : 10, cores: 4, ...Object.fromEntries(rest.map((q) => q.split('='))) }
   const set = (o.foe ?? '').split(',').filter(Boolean).map((q) => { const [kind, k, v] = q.split('.'); return [kind, k, +v] }), seeds = [+o.from, +o.seeds], ups = o.lineup.split(','), cores = +o.cores, pc = (a, b) => Math.round((100 * a) / (b || 1))
   if (what === 'fights') {
     const less = (o.less ?? '').split(','), deck = [...R.DECKS[o.deck].filter((c) => !less.includes(c)), ...(o.add ?? '').split(',').filter(Boolean)]
@@ -198,6 +216,16 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const jobs = ids.flatMap((lineup) => o.who.split(',').flatMap((who) => DECKS.map((deck, d) => ({ road: 1, who, lineup, deck, d, parts: (o.part ?? '').split(',').filter(Boolean), next: (o.next ?? '').split(',').filter(Boolean), seeds })))), out = await count(jobs, cores, set)
     console.log('fight          player costs   by deck: side, small, under   nothing  5 or more  lost   turns   wheel   crushed, by her guns, by small ships')
     for (const id of ids) for (const who of o.who.split(',')) { const mine = jobs.map((j, i) => [j, out[i]]).filter(([j]) => j.lineup === id && j.who === who).map(([, t]) => t), sum = (k) => mine.reduce((a, t) => a + t[k], 0), n = sum('n'), per = (k) => (sum(k) / n).toFixed(1).padStart(4), of = (k) => `${pc(sum(k), n)}`.padStart(3); console.log(`${id.replace('road.', '').padEnd(14)} ${who.padEnd(6)} ${per('cost')}            ${mine.map((t) => (t.cost / t.n).toFixed(1).padStart(4)).join(' ')}              ${of('none')}      ${of('five')}      ${of('lost')}    ${per('turns')}    ${per('wheel')}    ${per('under')}     ${per('guns')}          ${per('small')}${sum('late') ? `   ${sum('late')} never end` : ''}`) }
+  } else if (what === 'sail') {
+    const plan = o.plan === 'side,under,boats' ? [0, 1, 2] : o.plan.split(',').map((p) => (/\d/.test(p) ? +p : p)), jobs = o.who.split(',').flatMap((who) => plan.map((plan) => ({ sail: 1, who, plan, seeds }))), out = await count(jobs, cores, set), KINDS = ['fight', 'hard', 'chain']
+    for (const who of o.who.split(',')) {
+      const mine = out.filter((_, i) => jobs[i].who === who), t = {}; for (const q of mine) for (const k in q) t[k] = (t[k] ?? 0) + q[k]
+      const keys = (w) => Object.keys(t).filter((k) => k.startsWith(`${w} `)).map((k) => k.slice(w.length + 1)), per = (a, b) => ((t[a] ?? 0) / (t[b] || 1)).toFixed(1), rows = keys('came').sort((a, b) => a - b)
+      console.log(`${who}: ${pc(t.open, t.n)} of 100 open the wall, ${t.n} roads; by plan ${mine.map((q, i) => `${R.ROAD.trades[plan[i]] ?? plan[i]} ${pc(q.open, q.n)}`).join(', ')}. ${per('left', 'open')} districts left there.${t.late ? ` ${t.late} never end.` : ''}`)
+      console.log(`  ${pc(t['kind chain'] ?? 0, t.n)} come to the wall, with ${per('cards', 'kind chain')} cards, ${per('drilled', 'kind chain')} drilled, ${per('petitions', 'kind chain')} petitions, ${per('parts', 'kind chain')} parts. She pays ${KINDS.map((k) => `${per(`pays ${k}`, `kind ${k}`)} in ${{ fight: 'a fight', hard: 'a hard one', chain: 'the last' }[k]} (${((t[`kind ${k}`] ?? 0) / t.n).toFixed(1)} a road)`).join(', ')}`)
+      console.log(`  districts when a fight begins, by stop: ${rows.map((r) => `${r}: ${per(`at ${r}`, `came ${r}`)}`).join('  ')}\n  lost there, of 100 roads: ${rows.map((r) => `${r}: ${pc(t[`ends ${r}`] ?? 0, t.n)}`).join('  ')}`)
+      console.log(`  each fight, what she pays, of 100 lost, times met: ${keys('met').sort((a, b) => t[`paid ${b}`] / t[`met ${b}`] - t[`paid ${a}`] / t[`met ${a}`]).map((k) => `${k.replace('road.', '')} ${per(`paid ${k}`, `met ${k}`)}/${pc(t[`lost ${k}`] ?? 0, t[`met ${k}`])}/${t[`met ${k}`]}`).join(', ')}`)
+    }
   } else if (what === 'drill') {
     // the first deck, with one card more where it has none of that kind, against the same deck with that one card drilled
     const all = (o.cards ?? Object.keys(R.ROAD.drilled).join()).split(','), ids = o.lineup === 'convoy,last' ? ['ferries', 'depot', 'road.behind'] : ups, first = R.DECKS.first, swap = (d, id) => { const l = d.slice(); l[l.indexOf(id)] = R.ROAD.drilled[id]; return l }

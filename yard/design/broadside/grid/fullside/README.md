@@ -309,7 +309,7 @@ Eight for each trade: five common, two uncommon, one rare. The sixteen that came
 
 | The Boats | | What it does | Drilled: what is new |
 |---|---|---|---|
-| Cast Off | common | Costs no order. Draw a card for each small ship out. Small ships cost no order this turn. | turn or the next. |
+| Boats Away | common | Costs no order. Draw a card for each small ship out. Small ships cost no order this turn. | turn or the next. |
 | Convoy | common | Counts 1, and 1 more for each small ship out. | out or lost. |
 | Spotter | uncommon | Costs no order. Sits on a foe: for each small ship out, 1 less wrecks it. Comes home. | Goes on to the next. |
 | Empty Boat | common | Nobody is aboard. Hits a foe for 1 at once, and 2 more for each small ship out. It is lost. | comes home. |
@@ -326,7 +326,7 @@ Eight for each trade: five common, two uncommon, one rare. The sixteen that came
 
 - Counted once and small: two copies more in the deck of its own plan and in the two others, districts left of 30 after the four hard fights, on the same 16 seeds (`LIGHTS=30 ADD=2 L=road.hard.both,… node fullside/count/drill.mjs 16`). That is 1 off either way, and nothing stood out by more than 2 but one: an Empty Boat that hit for 3 by itself gave the other plans' decks +1.6 (0.6) and its own +0.4 (0.7). Now it is nothing without small ships.
 - Two did not pay in their own deck and were changed: a Convoy that counted 3 while two small ships were out (−1.6, 0.7), now 1 for each; a Reckoning that had to lie loaded for a turn first (−1.6, 1.3), now it can fire in the turn it is laid.
-- Three cost no order now, because an order is a third of a turn and they gave less than that: Cast Off, Spotter, Back in Place.
+- Three cost no order now, because an order is a third of a turn and they gave less than that: Boats Away, Spotter, Back in Place.
 - With 12 districts the same count said nothing: the Boats' deck had 9.6 left with no card more, and Give It Back 2.5, so one could win no more and the other could lose no more.
 
 ## Her parts

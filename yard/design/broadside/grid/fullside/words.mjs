@@ -43,7 +43,7 @@ const MORE = {
   runon: more('Straight Through', RED, 'doubleCharge', 'Counts 1. Its shot loses nothing in what it wrecks.', undefined, { short: 'Through' }),
   reload: more('Quick Hands', RED, 'drill', 'Counts 1. When its side fires, those guns can be loaded again at once.', undefined, { short: 'Quick' }),
   weight: more('Her Whole Weight', GOLD, 'longRoll', 'Counts as much as the rest of its side. Once a fight.', undefined, { short: 'Weight' }),
-  castoff: more('Cast Off', BLUE, 'volunteers', 'Costs no order. Draw a card for each small ship out. Small ships cost no order this turn.', 'On her'),
+  castoff: more('Boats Away', BLUE, 'volunteers', 'Costs no order. Draw a card for each small ship out. Small ships cost no order this turn.', 'On her'),
   convoy: more('Convoy', RED, 'escort', 'Counts 1, and 1 more for each small ship out.'),
   spotter: more('Spotter', BLUE, 'spotter', 'Costs no order. Sits on a foe: for each small ship out, 1 less wrecks it. Comes home.', 'On a foe'),
   empty: more('Empty Boat', BLUE, 'beacon', 'Nobody is aboard. Hits a foe for 1 at once, and 2 more for each small ship out. It is lost.', 'On a foe'),
