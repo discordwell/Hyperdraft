@@ -63,6 +63,37 @@ test("a run saved while somebody was coming aboard asks first", () => {
   expect(s.people).toEqual([]);
 });
 
+// 2026-12-23: eight people got other rules. What the old ones had noted in a fight is still there, and says nothing any more.
+const ANEW = ["agnieszka", "ifeoma", "sixtieth", "lunt", "bernadette", "norm", "lucian", "maud"];
+const NOTED = { "agnieszka.at": "3:1", "ifeoma.up": 1, "lunt.on": "f1", "bernadette.first": "0:f1" };
+test.each(ANEW)("a run saved with %s aboard goes on, on the chart and in the middle of a fight", (id) => {
+  for (const what of ["1 chart", "3 fight boss late"]) {
+    const saved = structuredClone(old.saves[what]) as any;
+    saved.people = [{ id, counts: {} }];
+    if (saved.place.fight !== undefined) {
+      const { fight } = saved.place;
+      fight.people = [{ id, counts: {} }];
+      fight.notes = { ...fight.notes, ...NOTED };
+      for (const f of fight.foes) f.memo = { ...f.memo, lifted: fight.turn, owed: 1 };
+    }
+    const slot = opened(saved);
+    if (slot.kind !== "ok") throw new Error(slot.kind);
+    let s: RunState = slot.envelope.state, ended = 0;
+    expect(s.people.map((p) => p.id)).toEqual([id]);
+    for (let i = 0, dice = 11; i < 200 && run.ended(s) === null; i++) {
+      const { legal } = run.observe(s);
+      dice = (dice * 48271) % 2147483647;
+      // Every fourth act ends the turn, where that can be done: most of the rules speak then.
+      const key = i % 4 === 3 ? legal.find((a) => a.key === "f:end")?.key : undefined;
+      if (key !== undefined) ended++;
+      const r = run.step(s, key ?? legal[dice % legal.length]!.key);
+      if (!r.ok) throw new Error(r.why);
+      s = r.state;
+    }
+    expect(ended).toBeGreaterThan(0);
+  }
+});
+
 test("one that names what is no longer there is refused, whatever it is", () => {
   const { "3 fight boss late": fight, "1 chart": chart } = old.saves as Readonly<Record<string, RunState>>;
   const broken: ((s: any) => void)[] = [(s) => { s.deck[0].id = "gone"; }, (s) => { s.people = [{ id: "gone", counts: {} }]; }, (s) => { s.arms[0] = "gone"; }, (s) => { s.chart.stops.find((x: any) => x.group !== null).group = "gone"; }];

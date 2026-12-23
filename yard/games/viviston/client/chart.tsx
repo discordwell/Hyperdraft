@@ -14,6 +14,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { painted } from "./art.ts";
 import { PartStamp, PartTile } from "./card.tsx";
 import { CHART_CSS } from "./chart-css.ts";
+import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
@@ -25,7 +26,7 @@ import { ROOM, daysOn, lay } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
 import { Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
-import { HOLDS, peopleOf } from "./peoples.ts";
+import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
 import { drawGround } from "./plot.ts";
@@ -49,8 +50,8 @@ function layout(box: DesignBox) {
   return { phone, bar, strip, city, foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
 }
 
-/** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways. */
-function berth(at: At, stops: readonly At[], ways: readonly At[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }): At {
+/** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways. `y0`: how far up she can lie with her stern at `left`. */
+function berth(at: At, stops: readonly At[], ways: readonly At[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
   const [a, b] = [w * 0.54, w * HIGH * 0.62];
   const off = w * 0.17;
   let best: At = { x: at.x, y: at.y - b - off };
@@ -58,7 +59,7 @@ function berth(at: At, stops: readonly At[], ways: readonly At[], w: number, gro
   for (const [i, [dx, dy]] of ([[0, -1], [0, 1], [-1, 0], [-0.75, -0.9], [-0.75, 0.9], [0.75, -0.9], [0.75, 0.9], [1, 0], [-1.3, -1], [-1.3, 1]] as const).entries()) {
     const c = { x: at.x + dx * (a + off), y: at.y + dy * (b + off) };
     const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
-    const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0 || c.y + b > ground.y1;
+    const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0(c.x - a) || c.y + b > ground.y1;
     const cost = (out ? 900 : 0) + stops.filter((p) => p !== at && over(p, 26)).length * 200 + ways.filter((p) => over(p, 2)).length * 5 + i;
     if (cost < least) [best, least] = [c, cost];
   }
@@ -114,7 +115,7 @@ function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: nu
   }, [max, rows]);
   return (
     <div className="pl-city" style={{ left: x - r * 1.3, top: y - r, width: r * 2.6 }}>
-      <span style={{ height: r * 1.76, backgroundImage: `url("${painted("sky/viviston") ?? ""}")`, gridTemplateColumns: `repeat(${ACROSS}, 1fr)` }}>
+      <span style={{ height: r * 1.76, backgroundImage: `url("${painted("sky/viviston-far") ?? ""}")`, gridTemplateColumns: `repeat(${ACROSS}, 1fr)` }}>
         {place.map((n, i) => <i key={i} data-lit={n < Math.max(lit, to)} data-goes={n < lit && n >= to} data-comes={n >= lit && n < to} />)}
       </span>
       <b>{CHART.city(lit)}</b><small>{CHART.fires(lit)}</small>
@@ -123,12 +124,17 @@ function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: nu
 }
 
 /** How large the pictures of the ships are that stand at a stop, by how many they are. */
-const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 150 : kind === "hard" ? 112 : [0, 78, 64, 54][n] ?? 46) * (phone ? 0.56 : 1);
+const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 150 : kind === "hard" ? Math.min(112, 260 / n) : [0, 78, 64, 54][n] ?? 46) * (phone ? 0.56 : 1);
 /** How large the badge of a stop is: a prison ship is no common fight, and is seen to be none. */
 const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : kind === "hard" ? 62 : 48);
 
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
+/** Whose prison ships lie on this chart, if they are all of one people. */
+function holdOf(obs: Observation): People | null {
+  const [one = null, ...more] = new Set(obs.chart.stops.filter((s) => s.kind === "hard").map((s) => peopleOf(s.foes[0]?.id ?? "")));
+  return more.length > 0 ? null : one;
+}
 /** The mark of a kind of stop on its round badge, `size` across. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are. */
 const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <StopBadge className="pl-sign" kind={kind} size={size} whose={whose ?? undefined} />;
 
@@ -199,7 +205,7 @@ export function ChartPage(props: Props) {
   const w = l.phone ? 86 : 172;
   // Under a stop where ships stand, their pictures hang: she covers those as little as the stops.
   const taken = [...spots.values(), ...stops.filter((s) => s.foes.length > 0 && !s.been).map((s) => ({ x: spot(s.id).x, y: spot(s.id).y + (l.phone ? 24 : 46) }))];
-  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: l.bar + (l.phone ? 18 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
+  const berthAt = (id: string): At => berth(spot(id), taken, ways.flatMap((x) => x.fall.points), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? 18 : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
@@ -231,6 +237,7 @@ export function ChartPage(props: Props) {
   // A page that closed over a stop leaves the mouse lying on it: its card opens when the mouse has moved.
   const rest = useRef<Rest>(null);
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
+  useReckoning(stops);
   const passing = useRef<Passing | null>(null);
   useEffect(() => () => { passing.current = null; }, [live]);
   if (obs === null) return null;
@@ -328,12 +335,13 @@ const passed = (stop: SeenStop): string => {
 /** What stands at the stop that is pointed at, and what going there costs. */
 function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
+  const cost = useCost(stop?.meets ?? null);
   if (stop === null) {
     if (phone) return null;
     return (
       <aside className="pl-told" data-solid="">
         <ul className="pl-legend">{(["fight", "hard", "port", "quiet", "lifeboat", "graveyard", "signal", "boss"] as const).map((kind) => (
-          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 52 : kind === "boss" ? 52 : 44} whose={kind === "hard" ? HOLDS[obs.act - 1] ?? null : kind === "boss" ? lastOf(obs) : null} /></span><span><b>{stopName(kind, obs.act)}</b><small>{stopLine(kind, obs.act)}</small></span></li>
+          <li key={kind}><span className="pl-stop" data-kind={kind}><Sign kind={kind} size={kind === "hard" ? 52 : kind === "boss" ? 52 : 44} whose={kind === "hard" ? holdOf(obs) : kind === "boss" ? lastOf(obs) : null} /></span><span><b>{stopName(kind, obs.act)}</b><small>{stopLine(kind, obs.act)}</small></span></li>
         ))}
           <li className="pl-next">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)}</b>}{begins.map((b) => <b key={b}>{b}.</b>)}{obs.lights > 0 && begins.length === 0 && <small>{CHART.point}</small>}</li>
         </ul>
@@ -356,7 +364,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   // What the next fight begins with; where a boss is thin is said of the boss alone.
   const starts = stop.group === null ? [] : obs.begins.filter((b) => b !== "weak" || stop.kind === "boss").flatMap((b) => beginWords[b] ?? []);
-  const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard") + starts.length > 1;
+  const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length > 1;
   // What is left for a card of its own beside who stands there and what each wreck gives.
   const tile = Math.floor(Math.min(122, (box.size.w - (tight ? 494 : 566) - (full ? (tight ? 300 : 340) : tight ? 214 : 256) - who) / Math.max(1, parts.length) - 8));
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
@@ -371,7 +379,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
         {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt))}</p>}
         {/* What the drift gives and how hard a prison ship hits is said however far off they lie: a way is planned before it is gone. */}
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
-        {stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
+        {cost !== null ? <p className={cost === "dies" ? "hf-bad" : undefined}>{cost === "soon" ? "\u00a0" : CHART.costs(cost)}</p> : stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
         {starts.length > 0 && <p>{starts.map((b) => <em key={b}>{b}. </em>)}</p>}
         {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>

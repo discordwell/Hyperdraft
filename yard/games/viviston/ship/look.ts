@@ -151,7 +151,7 @@ vec4 made0(vec3 N0, vec3 V, float big, float mid, float fine, float ao){
   } else if (stuff == 6) { // black, with nothing on it but its edge
     wave(vQ.y*40., .006); base = vec3(.006,.0065,.008); f0 = vec3(.015); rough = .60; sheen = .8; if (alone.w > 0.) { base = C(.17,.18,.205); sheen = 1.2; }
   } else if (stuff == 1) { // one piece, as it was cast: no seam, no wear
-    base = C(.150,.165,.185)*(.92+.16*mid); f0 = vec3(.045); rough = .50; sheen = .35; if (alone.w > 0.) { base *= 2.3; sheen = 1.2; } ember = vec3(1.,.74,.33);
+    base = C(.150,.165,.185)*(.92+.16*mid); f0 = vec3(.045); rough = .42; sheen = 1.1; if (alone.w > 0.) { base *= 2.3; sheen = 1.2; } ember = vec3(1.,.74,.33);
   } else if (stuff == 3) {
     base = C(.70,.69,.66)*(.93+.14*mid); f0 = vec3(.22); rough = .38; ember = vec3(1.,.74,.33);
   } else if (stuff == 5) { // light as a bird's bone, scraped along its length, a dull red worn into it here and there
@@ -167,7 +167,7 @@ vec4 made0(vec3 N0, vec3 V, float big, float mid, float fine, float ao){
     if (stuff == 8) { base = mix(C(.58,.44,.27), C(.28,.20,.13), worn); f0 = mix(vec3(.55,.40,.24), vec3(.20,.14,.09), worn); rough = .30+.30*worn; }
   }
   rough = clamp(rough,.10,.9); base *= mix(vec3(1.),vec3(.6,.5,.5),vState.z);
-  vec3 N = bend(N0, vW, dh); float nv = sat(max(dot(N,V), .7*fwidth(dot(N0,V)))), kl = dot(N,keyDir), rl = dot(N,rimDir), sh = shade(vW,N0), lit = sat(kl)*sh, so = sat(ao*1.15), bright = stuff == 4 || stuff == 8 ? .45 : .85; so *= so;
+  vec3 N = bend(N0, vW, dh); float nv = sat(max(dot(N,V), .7*fwidth(dot(N0,V)))), kl = dot(N,keyDir), rl = dot(N,rimDir), sh = shade(vW,N0), lit = sat(kl)*sh, so = sat(ao*1.15), bright = stuff == 4 || stuff == 8 ? .60 : stuff == 0 ? 1.7 : stuff == 1 ? 1.25 : 1.; so *= so;
   vec3 col = base*bright*(KEY*lit*.355 + RIM*sat(rl)*.2*ao + amb(N)*ao*.85);
   col += (spec(N,V,keyDir,rough,f0)*KEY*sh + spec(N,V,rimDir,rough,f0)*RIM*so*.8)*.9 + room(reflect(-V,N),rough)*fres(f0,nv,rough)*so*.8;
   col += sheen*pow(1.-nv,3.)*vec3(.10,.115,.14)*(lit*1.6+.12)*ao;
@@ -326,6 +326,8 @@ void main(){
   outColor = vec4(film(col)*a, a);
   outColor.rgb *= alone.w > 0. ? 1. : mix(.45,1.,vMine); if (alone.w > 0.) outColor *= step(.5, vMine);
   #else
+  // with many pieces in her the hollows between them lie in the dark, so that each stands clear of the next
+  col *= mix(1., mix(.16, 1., smoothstep(.30,.88,ao)), smoothstep(.05,.40,tone));
   outColor = last(col); if (whole < 1.) outColor = vec4(mix(vec3(.60,.19,.18), outColor.rgb, smoothstep(.5,.82,whole)), 1.)*smoothstep(.46,.54,whole);
   #endif
 }`;

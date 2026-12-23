@@ -179,7 +179,8 @@ test("a turn that brings fewer hands than she has places says who took them, for
   const at = (s: typeof before): Fight => s as unknown as Fight, page = (s: typeof before, more: Partial<Shown>): Shown => ({ see: at(s), next: at(s), played: null, clock: () => null, legal: new Set(keys(K, s)), ...more });
   const ends = (s: typeof before, n: number): typeof before => { const it = step(K, s, "end"), played = { n, key: "end", events: it.events as readonly Ev[] }; stage.show(page(s, { next: at(it.state), played, clock: () => 0, legal: new Set() })); stage.show(page(it.state, { played })); for (let i = 0; i < 9; i++) frame?.((clock += 60)); return it.state; };
   let clock = 0;
-  const held = step(K, before, "grab:a0:f1").state;
+  // Nobody aboard takes a hand of hers today (2026-12-23), so the state says that somebody does.
+  const held = { ...step(K, before, "grab:a0:f1").state, more: -1, moreBy: "qbernadette" };
   stage.show(page(held, {}));
   await opens(stage);
   frame?.(16);
@@ -845,7 +846,7 @@ test("over the blood it says what all ships scrape off her together, less one th
     const at = async (hold: boolean, kinds: string[]): Promise<string[]> => {
       const s = board({ hand: ["palm:9", "palm", "palm", "palm", "palm"], foes: kinds.map((kind, i) => ({ kind, hull: hold && i === 0 ? 5 : 50 })), ...(hold ? { on: { a0: "f1" } } : {}), wounds: { 1: 9 }, crates: 5, turn: 3 }), stage = phone ? up(844, 390, true) : up();
       await lies(stage, s);
-      const { blood } = step(K, { ...s, wounds: s.wounds.map((w) => ({ ...w, n: 0, was: 0 })) }, "end").state, said = written.map((q) => q.s).filter((q) => q.includes("a turn"));
+      const { blood } = step(K, { ...s, wounds: s.wounds.map((w) => ({ ...w, n: 0, was: 0 })) }, "end").state, said = [...written.map((q) => q.s).join(" ").matchAll(/\d ships burn us for \d+ a turn/g)].map(([q]) => q); // On one line, or on two beside a hand.
       expect(clashes()).toEqual([]);
       stage.dispose();
       const n = /^(\d) ships burn us for (\d+) a turn$/.exec(said[0] ?? "");

@@ -20,11 +20,8 @@ export function EndPage(props: Props) {
   const before = painted("ship/start");
   const { won, arrived } = obs.page;
   const { tally } = obs;
-  const gone = obs.story.flatMap((l) => (l.what === "home" && "id" in l ? [nameOf(l.id)] : []));
-  const home = [...new Set(gone)].map((name) => { const n = gone.filter((x) => x === name).length; return n > 1 ? `${name} \u00d7${n}` : name; });
   const scene = painted(endOf(obs, won));
-  const last = obs.story.findLast((l) => l.what === "won");
-  const how = (won ? [last !== undefined && "id" in last ? END.beat(groupName(last.id), obs.blood) : ""] : [tally.lostTo === null ? "" : END.lostLine(groupName(tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
+  const how = (won ? [] : [tally.lostTo === null ? "" : END.lostLine(groupName(tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
   // She lies as she has become on the right; how she left is a small picture over her.
   const band = [h * (phone ? 0.34 : 0.33), h * (phone ? 0.76 : 0.77)] as const;
   return (
@@ -38,10 +35,8 @@ export function EndPage(props: Props) {
         <ul className="hf-sums">
           <li><b>{won ? arrived : obs.containers}</b><span>{(won ? END.arrived : END.carried)(won ? arrived : obs.containers).replace(/^\d+ /, "")}</span></li>
           <li><b>{obs.lights}</b><span>{END.lights(obs.lights).replace(/^\d+ /, "")}</span></li>
-          <li><b>{tally.thrown}</b><span>{END.thrown(tally.thrown).replace(/^\d+ /, "")}</span></li>
           <li><b>{obs.day}</b><span>{END.days(obs.day, won ? null : (CHART.act[obs.act - 1] ?? "").replace(/^The /, "the "))}</span></li>
           <li className="hf-still-aboard"><span>{END.aboard}</span>{obs.people.length === 0 ? <em>{END.nobody}</em> : obs.people.map((p) => <Still key={p.id} id={p.id} size={phone ? 26 : 52} />)}</li>
-          {home.length > 0 && !phone && <li className="hf-went"><span>{END.home}</span><em>{home.join(", ")}</em></li>}
         </ul>
       </div>
     </Page>

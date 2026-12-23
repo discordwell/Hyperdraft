@@ -4,7 +4,7 @@ import { expect, test, vi } from "vitest";
 import { called, effect, taken } from "../client/fight/drag.ts";
 import { LEAST, pitch, spread, under, whole } from "../client/fight/ink.ts";
 import { rules } from "../client/fight/rules.ts";
-import { known, learnt, line, stays } from "../client/fight/teach.ts";
+import { asNow, known, learnt, line, stays } from "../client/fight/teach.ts";
 import { Seats } from "../client/fight/seats.ts";
 import type { Ev, Fight, Hand, Move } from "../client/fight/seam.ts";
 import { benched, moveOf } from "../client/fight/seam.ts";
@@ -158,6 +158,12 @@ test("a hand that springs up in a turn comes at the end, and no other moves; wit
   // A gap is taken before anybody moves (player five reached for a hand that had moved aside, 2026-12-22).
   const four = where(five, 5, 3);
   expect(where(["a0", "a2", "a3", "a4", "a5"], 5, 3)).toEqual([four[0], ...four.slice(2), four[1]]);
+  // Where the button would lie over its name at the end it takes a gap; without one it hangs there all the same, and nobody moves.
+  const last = (ids: readonly string[], turn: number): number[] => { const it = seats.lay(ids, turn, (seat) => seat < 6, (seat) => seat < 5); return ids.map((id) => it.seat(id)); };
+  expect(last(five, 4)).toEqual([0, 1, 2, 3, 4]);
+  expect(last(["a0", "a2", "a3", "a4", "a5"], 4)).toEqual([0, 2, 3, 4, 1]);
+  expect(last(five, 5)).toEqual([0, 1, 2, 3, 4]);
+  expect(last([...five, "a5"], 5)).toEqual([0, 1, 2, 3, 4, 5]);
 });
 
 test("a ship that calls somebody says so on its sign, in the turn before", () => {
@@ -310,6 +316,10 @@ test("a lesson stands by the thing it was said of, for its time, and no longer",
   expect(stays({ ...ring, turn: 3 }, ring, 5)).toBe(false);
   // Nobody has seen it yet: there was no room for it.
   expect(stays({ ...ours, turn: null }, ours, 6)).toBe(true);
+  // Its numbers are those of this moment, not those it was first said with.
+  const rib = { what: "cover", at: "w1", text: "This rib is struck for 19.", turn: 3 };
+  expect(asNow(rib, { what: "cover", at: "w1", text: "This rib is struck for 13." })).toEqual({ ...rib, text: "This rib is struck for 13." });
+  expect(asNow(rib, { what: "cover", at: "w2", text: "This rib is struck for 7." })).toBe(rib);
 });
 
 test("a Duellist that has had its one hand this turn says so, to a hand and to what is thrown", () => {

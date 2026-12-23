@@ -25,7 +25,7 @@ export type Use =
   | { readonly v: "know"; readonly what: "lifeboat" | "ports" | "graveyard" | "weak" }
   | { readonly v: "promise"; readonly id: string }
 
-export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; /** The label once Wilf has gone. */ readonly without?: string }
+export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[] }
 export type Signal = {
   readonly acts?: readonly number[]
   /** Comes only because it was promised there. */
@@ -46,7 +46,7 @@ export const SIGNALS = {
     choices: [
       { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
       { id: "look", label: "Let her search us and treat our wounds", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }] },
-      { id: "wilf", label: "Sell her an arm; Wilf goes home too", without: "Sell her one of our arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }, { v: "promise", id: "wilfWrites" }] },
+      { id: "wilf", label: "Sell her one of our arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }, { v: "promise", id: "wilfWrites" }] },
     ],
   },
   usher: {
@@ -178,8 +178,8 @@ export const SIGNALS = {
   },
   wages: {
     acts: [3],
-    picture: "A man at a table behind stacks of pay packets.",
-    says: ["A Court paymaster has five containers of pay for the nine hundred men of Absolute.", "Nobody has come for it."],
+    picture: "A paymaster of the Court, and behind him nine hundred cells of pay that nobody has fetched.",
+    says: ["A Court paymaster has five containers of pay for the nine hundred who crew Absolute.", "Nobody has come for it."],
     choices: [
       { id: "all", label: "Sign nine hundred times and take it all", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 5 }] },
       { id: "table", label: "Take a weapon from him; he reports us", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },

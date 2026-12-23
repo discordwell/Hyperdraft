@@ -76,8 +76,7 @@ test("whoever holds the siege is one of three peoples, and nobody a player reads
 test("nobody shoots, nothing of an enemy grabs like a hand, and the Court has no staves", () => {
   // Shields stop whatever is fast, so ships strike at arm's length and let slow missiles go. Hands are ours (asked for so by the lead, 2026-12-23).
   const old = /\b(shots?|shoot(s|ing)?|fires?|fired|firing|slugs?|guns?|cannons?|lobs?|staves?|talons?|claws?|pincers?|grapnels?)\b/i;
-  // Szabo takes his pan out of a fire, and it is one.
-  expect(said.filter((x) => old.test(x) && !x.includes("out of the fire"))).toEqual([]);
+  expect(said.filter((x) => old.test(x))).toEqual([]);
   // A hit is what a hand of ours does; what a ship does is a blow.
   const ships = Object.keys(KINDS).flatMap((id) => { const s = sheetOf(id); return [...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]; });
   expect(ships.filter((x) => /\bhits?\b/i.test(x))).toEqual([]);

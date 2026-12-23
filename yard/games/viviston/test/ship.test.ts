@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ARMS } from "../content/arms.ts";
 import { CARDS } from "../content/cards.ts";
 import { PEOPLE } from "../content/people.ts";
+import { Field, STRIDE } from "../ship/field.ts";
 import { FOLK } from "../ship/folk.ts";
 import { MODELS } from "../ship/kinds.ts";
 import { another, blocks, lifted, paintOf, plan, stepOf, toneOf } from "../ship/plan.ts";
@@ -103,6 +104,16 @@ describe("the ship", () => {
     const seen = new Map<string, readonly [number, number]>(), arm = { id: "arm:0", kind: "arm", at: 0.4, around: 1.45 }, a = { id: "a", kind: "gland", what: "palm", at: 0.47 }, b = { id: "b", kind: "gland", what: "nip", at: 0.6 };
     const before = plan([a, arm], 1, seen, true).placed.find((q) => q.part.id === "arm:0")!.index;
     expect(plan([a, b, arm], 1, seen, true).placed.find((q) => q.part.id === "arm:0")!.index).toBe(before);
+  });
+  // where the Great Arm's fist lay against a small arm the skin belonged to neither, and stayed hanging under her when both had folded away
+  it("leaves no skin between two limbs that touch that belongs to neither", () => {
+    const S = new Sculpt(); S.part = 1; S.tube([[-1, 0, 0], [1, 0, 0]], [0.2, 0.2], { k: 0.15 }); S.part = 2; S.tube([[0, 0.3, -1], [0, 0.3, 1]], [0.2, 0.2], { k: 0.15 });
+    const count = S.forms.length, prims = new Float32Array(count * STRIDE), n = 41, field = new Field(n), at = (f: (i: number) => number) => Float32Array.from({ length: n }, (_, i) => f(i));
+    S.forms.forEach((f, i) => prims.set(f, i * STRIDE)); field.prims = prims; field.tables = new Float32Array(S.tables);
+    // a line from the middle of the one to the middle of the other
+    field.run(Uint16Array.from({ length: count }, (_, i) => i), count, n, at(() => 0), at((i) => (i / (n - 1)) * 0.3), at(() => 0), new Float32Array(n), true, false);
+    expect(new Set(field.flesh.part)).toEqual(new Set([1, 2]));
+    expect(Math.min(...field.flesh.own)).toBeGreaterThan(0.9);
   });
   // a uniform and a function of one name once kept every wound from being drawn
   it("has no shader in which one name is two things", () => {

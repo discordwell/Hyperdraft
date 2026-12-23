@@ -39,8 +39,6 @@ export type Sheet = {
 export type Tale = {
   readonly says: string;
   readonly choices: Readonly<Record<string, string>>;
-  /** What a choice is called once somebody has gone home, where that is something else. */
-  readonly without: Readonly<Record<string, string>>;
 };
 
 /** A word of the game that a sentence can lead to. */

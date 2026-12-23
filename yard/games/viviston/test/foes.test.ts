@@ -86,7 +86,7 @@ it("who breaks the last ship is not killed by the wounds of that same turn, what
 
 // "Lit next" stood on a window whose light went to one that was opened as the turn ended; and to who sees the next turn, all four windows were said to fire (player ten, 2026-12-22).
 it("a window that is said to be lit next is, and no other that stands there, also when one more is opened", () => {
-  let s = end(board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station", "station", "station", "station"], blood: 9999, people: ["lunt"] }));
+  let s = end(board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station", "station", "station", "station"], blood: 9999, people: ["seer"] }));
   const windows = (x: State) => x.foes.filter((f) => f.kind === "station"), marked = (x: State, t: string) => windows(x).filter((f) => f.acts[0]?.t === t).map((f) => f.id);
   for (let i = 0; i < 9; i++) {
     const then = end(s), said = marked(s, "load"), were = new Set(windows(s).map((f) => f.id));

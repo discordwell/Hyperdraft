@@ -12,16 +12,15 @@ import { END } from "./words.ts";
 export const beginWords: Readonly<Record<string, string>> = BEGIN_WORDS;
 
 const plain = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1);
-const wentHome = (obs: Observation): boolean => obs.story.some((l) => l.what === "home");
 
 /** The signal's name, its picture in words, what we say of it, and what each choice is called. */
-export function signalWords(id: string, obs: Observation): { readonly name: string; readonly picture: string; readonly says: readonly string[]; choice(id: string): string } {
+export function signalWords(id: string): { readonly name: string; readonly picture: string; readonly says: readonly string[]; choice(id: string): string } {
   const s = (SIGNALS as Readonly<Record<string, Signal>>)[id];
   const name = (SIGNAL_NAMES as Readonly<Record<string, string>>)[id] ?? plain(id);
   if (s === undefined) return { name, picture: "", says: [], choice: plain };
   return {
     name, picture: s.picture, says: s.says,
-    choice(c) { const it = s.choices.find((x) => x.id === c); return it === undefined ? plain(c) : wentHome(obs) && it.without !== undefined ? it.without : it.label; },
+    choice: (c) => s.choices.find((x) => x.id === c)?.label ?? plain(c),
   };
 }
 /** What somebody did before they come aboard. */

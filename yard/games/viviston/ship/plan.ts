@@ -11,7 +11,7 @@ import type { Look, Thing } from './things.ts';
 import { tools } from './tools.ts';
 import type { Grow } from './kinds.ts';
 import type { Frame, V3 } from './sculpt.ts';
-import { Sculpt, add, clamp, inFrame, mul, rng, smooth, unit } from './sculpt.ts';
+import { Sculpt, add, clamp, inFrame, mul, rng, smooth, sub, unit } from './sculpt.ts';
 import type { Part } from './part.ts';
 
 /** A part with its place found. */
@@ -162,7 +162,8 @@ export function plan(all: readonly Part[], seed: number, memory: Map<string, rea
     S.part = index; S.palm = null;
     const p = (f: number, n: number, s: number) => inFrame(F, f, n, s);
     const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z: F.z, g: shape, skull: body.skull,
-      on: (dx, phi, r = 1) => body.at(F.o[0] + dx, phi, r), phi: bay === null ? (around * Math.PI) / 2 : 1.35, bay: bay !== null && out === undefined };
+      on: (dx, phi, r = 1) => body.at(F.o[0] + dx, phi, r),
+      skin: (dx, phi, out = 0) => { const from = body.at(F.o[0] + dx, phi, 0.55), to = body.at(F.o[0] + dx, phi, 1.7); return add(S.leaves(from, to) ?? body.at(F.o[0] + dx, phi, 1), mul(unit(sub(to, from)), out)); }, phi: bay === null ? (around * Math.PI) / 2 : 1.35, bay: bay !== null && out === undefined };
     S.seat = { o: F.o, n: F.n, z: F.z };
     const from = S.forms.length, soup = S.threads.n, skins = S.sheets.n;
     if (gone) { // a scar: a puckered hollow with ridges drawn into it

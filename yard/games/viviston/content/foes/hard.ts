@@ -132,7 +132,7 @@ export const thankYouForWaiting = foe({
 const thickOn = (turn: number, n: { readonly most: number; readonly least: number }): number => Math.max(n.least, n.most - turn + 1);
 /** What have you got that's small? And the longer it takes, the smaller it has to be. */
 export const leastSaid = foe({
-  act: 2, hull: 80, pull: 17, wreck: 14, parts: CARRIES.leastSaid, frees: "lunt", n: { most: 6, least: 3, big: 17, small: 10, graze: 2 },
+  act: 2, hull: 80, pull: 17, wreck: 14, parts: CARRIES.leastSaid, frees: "luis", n: { most: 6, least: 3, big: 17, small: 10, graze: 2 },
   text: "Caught or not, it burns us for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn % 2 === 1 ? n.small : n.big }, { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Nothing hurts it by more than {n} this turn.", run: () => {} } },
@@ -187,7 +187,7 @@ export const wipeYourFeet = foe({
 
 /** What can you do when you can't do that? */
 export const weDontDoThatHere = foe({
-  act: 3, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "esperanza", n: { first: 11, big: 17, small: 9, rules: 3, graze: 3 },
+  act: 3, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "bernadette", n: { first: 11, big: 17, small: 9, rules: 3, graze: 3 },
   text: "Caught or not, it burns us for {graze} a turn and forbids one act, in this order: throwing, taking hold of it, squeezing it.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
