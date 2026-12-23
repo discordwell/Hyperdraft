@@ -58,7 +58,8 @@ function shown(markup: string) {
 
 /** What each dig on the reward's frame adds: the act's step for each noise of its fight and of the digs there, and for the wolf it wakes no less than its own 16. */
 const HEARD = fightHeard(game, frame("reward").inner.run);
-const [A, B, C] = [1, 2, 3].map((n) => Math.max(n === 1 ? 16 : 0, COURSE_TUNING.digOnHealth[0]! * (HEARD + n))) as [number, number, number];
+const OWN = 16;
+const [A, B, C] = [1, 2, 3].map((n) => Math.max(n === 1 ? OWN : 0, COURSE_TUNING.digOnHealth[0]! * (HEARD + n))) as [number, number, number];
 
 const press = (s: DelveState): DelveState => {
   const r = engine.step(s, DIG_ON_KEY as ActionKey);
@@ -159,7 +160,7 @@ describe("dig on's control", () => {
     expect(page(press(s), form, size)).not.toContain("data-wait-gains");
     // The first of all has nothing to add to: he is there, with the health he comes with.
     const first = page(grown(null), form, size);
-    expect(shown(first)).toMatchObject({ gained: A });
+    expect(shown(first)).toMatchObject({ gained: OWN });
     expect(first).not.toContain("data-wait-gains");
   });
 

@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { KING } from "../../content/act3/index.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
@@ -101,6 +102,13 @@ describe("what the foes have on the course", () => {
     const c = course([], [block(0), block(1, { stone: true })]);
     expect(seen(c)).toEqual([["stone", 1, "front"]]);
     expect(seen(c, none, [{ foe: 7, kind: "breaks", on: { block: 1 } }, { foe: 7, kind: "stone", on: { block: 0 } }])).toEqual([["stone", 0, "front"]]);
+  });
+
+  // 2026-12-23: his stair, a step a stone.
+  it("cuts the Mason's stones square, and takes each away as he treads it", () => {
+    const c = course([{ uid: 7, ask: "maren" }], [block(0, { stone: true }), block(1, { stone: true })]);
+    expect(seen(c)).toEqual([["step", 0, "front"], ["step", 1, "front"]]);
+    expect(seen(c, none, [{ foe: 7, kind: "treads", on: { block: 0 }, n: 13 }])).toEqual([["step", 1, "front"]]);
   });
 
   describe("what the foes have done to a turn's page", () => {
@@ -380,6 +388,16 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ uid: 8, ask: "hallminer" }, { done, fist })).toBeNull();
   });
 
+  // 2026-12-23, as asked: "the slab cracks and glows through her whole next Work, seen from the first moment she can lay a card".
+  it("has the slab The King's staff has cracked on its block through her whole Work, until his blow is up through it and he cracks the next", () => {
+    const king = (kind: FoeSign["kind"], at: number): FoeSign => ({ foe: 9, kind, on: { block: at }, n: 19 });
+    const c = course([{ uid: 9, ask: "stowe", at: 1 }]), slabs = (covered: ReadonlySet<number>, ...done: readonly FoeSign[]) => thingsOn(c, covered, done).filter((t) => t.thing === "slab").map((t) => t.block);
+    for (const covered of [none, new Set([1])]) expect([slabs(covered), slabs(covered, king("heaves", 1)), slabs(covered, king("holds", 1)), slabs(covered, king("heaves", 1), king("sets", 3)), slabs(covered, king("sets", 1))]).toEqual([[1], [], [], [3], [1]]);
+    expect(thingsOn(course([{ uid: 9, ask: "stowe" }]), none, [])).toEqual([]);
+    const o = engine.observe({ inner: foeFight([{ key: "stowe", move: "Blow" }], ["pick"], { hard: true, lit: true, len: 5, before: (_es, cs) => void (Object.values(cs.foes!)[0]!.at = 1) }).s, row: [] });
+    expect(thingsOn(o.turn!.course, none, []).map((t) => [t.thing, t.block])).toEqual([["slab", 1]]);
+  });
+
   it("ends the coil a card can reach where the next one starts", () => {
     expect([180, 151, 150, 31, 30, 1].map((hp) => coilEnd(hp, 30))).toEqual([150, 150, 120, 30, 0, 0]);
   });
@@ -447,7 +465,7 @@ describe("what a foe holds or does on the stage", () => {
 // 2026-12-23, as asked: "the man standing on her block (what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her)", and of one who stepped down, "he no longer stands in front: say which it is on his figure."
 describe("a Hall Miner on her course", () => {
   const RANK = [{ key: "hallminer", move: "Strike" }, { key: "hallminer", move: "Close Ranks" }], OUT = { size: { w: 1280, h: 800 }, form: "desk" } as const;
-  /** A row whose first card, a Chisel, takes the King past his three notches at one blow. */
+  /** A row whose first card, a Chisel, takes the King past both his notches at one blow. */
   function row(): DelveState {
     const lay = (king: { readonly hp: number; readonly maxHp: number }): DelveState => {
       const f = foeFight([...RANK, { key: "stowe" }], ["chisel", null, "pick", "pick", "pick", "pick"], { hard: true, lit: true, len: 6, before: (es) => void Object.assign(es.enc.enemies.at(-1)!, king) });
@@ -460,13 +478,13 @@ describe("a Hall Miner on her course", () => {
       return s;
     };
     const f = foeFight([...RANK, { key: "stowe" }], ["chisel"], { hard: true, lit: true, len: 6 });
-    const strikes = asShown(f).hits[0]![1], part = Math.floor((strikes - 1) / 2);
-    return lay({ hp: part * 3 + 1, maxHp: part * 4 });
+    const strikes = asShown(f).hits[0]![1], part = Math.floor((strikes - 1) / (KING.parts - 2));
+    return lay({ hp: part * (KING.parts - 1) + 1, maxHp: part * KING.parts });
   }
 
   it("is faint on each block the row's notches cost her, stands there once he has climbed down, and goes as he is felled", () => {
     const o = engine.observe(row()), men = (did: readonly FoeSign[]) => thingsOn(o.turn!.course, new Set([0, 2, 3, 4, 5]), did, signsOf({ obs: o, shown: null, view: engine.present(row()) })).filter((t) => t.thing === "man").map((t) => [t.block, t.faint === true, t.goes === true]);
-    expect(men([])).toEqual([[5, true, false], [4, true, false], [3, true, false]]);
+    expect(men([])).toEqual([[5, true, false], [4, true, false]]);
     const c = course([{ uid: 7, ask: "hallminer", at: 3 }, { uid: 8, ask: "hallminer" }]), now = (did: readonly FoeSign[]) => thingsOn(c, none, did).map((t) => [t.key, t.block, t.falls === true, t.goes === true]);
     expect(now([])).toEqual([["man-7", 3, false, false]]);
     expect(now([{ foe: 7, kind: "topples", on: { foe: 9 }, n: 171 }, { foe: 8, kind: "steps", on: { block: 4 } }])).toEqual([["man-7", 3, false, true], ["man-8", 4, true, false]]);
@@ -475,8 +493,9 @@ describe("a Hall Miner on her course", () => {
   it("is lower on the stage by the part he has climbed down, his marks with him, and the one who stands in front is not", () => {
     const s = row(), { state } = flights(s), o = engine.observe(state), m = { obs: o, shown: null, view: engine.present(state) };
     const at = o.turn!.course.foes.filter((f) => f.ask === "hallminer").map((f) => f.at !== undefined);
-    expect(at).toEqual([true, true, true]);
-    const { figures } = layoutOfModel(m, OUT), king = figures.at(-1)!, his = figures.slice(1, -1);
+    expect(at).toEqual([false, true, true]);
+    const { figures } = layoutOfModel(m, OUT), king = figures.at(-1)!, [stands, ...his] = figures.slice(1, -1);
+    expect(stands!.feet.y).toBe(king.feet.y);
     for (const f of his) expect([f.feet.y - king.feet.y, f.feet.y - f.height - f.intent.y]).toEqual([Math.round(BELOW * f.height), 10]);
     const stood = layoutOfModel({ obs: engine.observe(s), shown: null, view: engine.present(s) }, OUT).figures;
     expect(new Set(stood.map((f) => f.feet.y)).size).toBe(1);

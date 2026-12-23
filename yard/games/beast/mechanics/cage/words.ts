@@ -20,7 +20,7 @@
 import type { Amount, CardDef, CardFace, CardNow, CardUid, EncSim, EnemyDef, EnemyId, EnemyUid, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
 import { blockWord, faceOf, fightOffer, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeState, IdleWhy, MadeCard, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
-import type { TrophyKey } from "../types.ts";
+import type { Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { TROPHIES, TROPHY_NUMBERS } from "../../content/relics.ts";
@@ -1009,7 +1009,7 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
   // total that no screen shows (T5 r7, looker-screen S2, looker-first-timer F3). It is said at the fight's first Hype,
   // once: with no reader nothing spends it, so Hype never falls back to none (T5 r8, looker-screen S11: one step said it
   // twice).
-  if (hype && !hypeShown(deckWords(es))) return s.hype - n <= 0 ? `${line} No card in your deck reads Hype yet.` : line;
+  if (hype && !hypeShown(deckWords(es), trophiesOf(es))) return s.hype - n <= 0 ? `${line} No card in your deck reads Hype yet.` : line;
   const total = ev === "barsUp" ? s.bars : hype && ev !== "tinHype" ? s.hype : null;
   return total === null ? line : `${line.slice(0, -1)}, to ${total}.`;
 }
@@ -1342,8 +1342,8 @@ export type CageView = {
 // A3 r1's integrator: Premiere Night reads it too, and The Front Row hears it come.
 // A3 r2 referee (G3): Thumbnail Face's Block for each Hype.
 const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone", "drawByHype", "premiere", "hypeBlock", "blockByHype"]);
-/** Whether Hype is on the screen: a card in the deck reads it. */
-const hypeShown = (deck: ReadonlySet<string>): boolean => [...HYPE_EVS].some((e) => deck.has(e));
+/** Whether Hype is on the screen: a card in the deck reads it, or Teleprompter does (2026-12-23: it drew by a Hype no screen showed). */
+const hypeShown = (deck: ReadonlySet<string>, held: Trophies): boolean => held.teleprompter || [...HYPE_EVS].some((e) => deck.has(e));
 
 /**
  * Whether the big noise is drawn: a card in his hand reads it, and that card can do something with it now (2.9). Air
@@ -1476,7 +1476,7 @@ export function cageView(
     ...(counted === undefined ? {} : { counted: { bars: counted.bars, by: names.get(counted.uid) ?? "A thing here", inside: inCage(s, counted.uid) } }),
     push: cagePush(s, port, ctx),
     door: doorForecast(s, port, ctx),
-    hype: hypeShown(deck) ? s.hype : null,
+    hype: hypeShown(deck, ctx.r) ? s.hype : null,
     noise: noiseUsable(s, things, port, ctx, hand) ? s.noise : null,
     bigLoud: ctx.t.bigLoud,
     spareKey: ctx.r.spare_key ? ctx.t.spareKey : null,
