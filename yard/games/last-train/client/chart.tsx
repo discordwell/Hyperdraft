@@ -32,19 +32,19 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLOT_LINE, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
-import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { foePage } from "./wiki.tsx";
+import { CARRIAGE_SHORT, foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
-import { BERTH, BERTH_CARRIAGES } from "../content/keys.ts";
+import { BERTH, BERTH_CARRIAGES, fitting } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { Trouble } from "../mechanics/types.ts";
+import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
@@ -52,6 +52,7 @@ import { SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { StopPage, stopOf } from "./stop.tsx";
+import { useGoings, useOpens } from "./going.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
 import type { SheetProps, StopSaid } from "./sheet/Sheet.tsx";
 import { INK as INKS } from "./skin.tsx";
@@ -233,7 +234,7 @@ function whichOf(map: MapFacts, id: string): string {
  * What foes who stand there do, in a few words, as the wiki has it. Regression (a player's look, 2026-12-23): where a
  * fight's foes stand is all that tells one plain fight from another, and what it means was two explanations away.
  */
-const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them lay Drag", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
+const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Drag on your train", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
 
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
@@ -331,12 +332,19 @@ const TRAIN_LEAST = 150;
  * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
  * health, the deck (which opens the drawer) and each fitting bolted on, its picture saying its name and what it does.
  */
-export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape>; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean }) {
-  const box = useDesignBox();
+export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape>; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean; /** How far a fight's train goes up on the page of what it paid (land.tsx). */ readonly up?: number }) {
   const o = pageObs(props.model)?.inner;
-  if (o === undefined) return null;
+  return o === undefined ? null : <BarOf {...props} o={o} />;
+}
+
+function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation }) {
+  const { o } = props;
+  const box = useDesignBox();
+  const bar = useRef<HTMLDivElement>(null);
   const hp = props.model.view?.inner.hp ?? o.run.hp;
   const deck = keptDeck(o.run.deck).length;
+  // What each number shows while what changed it is on its way; its words and its page have the true one.
+  const shows = useGoings(props.model, box, bar, { gold: o.run.gold, hp, deck }, props.up ?? 0);
   const phoneTrain = props.train === true && box?.form === "phone";
   const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
   // How far along the act she is, as a fight's bar says it. Regression (a player's look, 2026-12-23): the fight said 4/12
@@ -344,21 +352,21 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
   const day = !phoneTrain || all - DAY_W >= TRAIN_LEAST;
   const room = day ? all - DAY_W : all;
   return (
-    <>
+    <div ref={bar} style={{ display: "contents" }}>
       <PhoneIntroRoom />
       <RunBar
         {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} w={Math.min(room, 460)} h={TAP} /> } : {})}
         style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
         left={
           <>
-            <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
+            <BarItem glyph="gold" n={shows.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "Spent at the shop." }} />
             {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
-            <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
+            <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
           </>
         }
         right={
           <>
-            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
+            <BarItem glyph="deck" n={shows.deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
             <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
             {(pageObs(props.model)?.aboard ?? []).map((r) => (
               <RiderHeld key={r.key} rider={r} />
@@ -367,7 +375,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
         }
         variant={o.run.tuning?.name ?? null}
       />
-    </>
+    </div>
   );
 }
 
@@ -375,7 +383,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
 export function RiderHeld(props: { readonly rider: Aboard }) {
   const { key, name, text } = props.rider;
   const phone = useForm() === "phone";
-  const tip = useTip({ title: name, line: text }, { page: "t:pick-up" });
+  const tip = useTip({ title: name, line: text }, { page: `u:${riderPage(key)}` });
   return (
     <span {...tip} role="img" aria-label={name} data-held={`rider/${key}`} style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: phone ? TAP : FITTING + 8, height: phone ? TAP : FITTING, ...(phone ? { margin: "0 -4px" } : {}) }}>
       <Art artKey={`char/${key}/idle`} w={FITTING + 8} h={FITTING} fit="contain" alt="" />
@@ -438,27 +446,33 @@ export function runParts(m: Model): RunParts {
 const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: 50, padding: "4px 12px", justifyContent: "flex-start", textTransform: "none", fontSize: 18, background: INKS.lemon, color: INKS.plum, border: `2px solid ${INKS.plum}`, borderRadius: 7, lineHeight: 1.15 };
 const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: 15 };
 
-/** What the water tower gave her as she drank (pages.tsx `Rest`): the health, and what Clinker says, a sentence a caption. */
-export type Drink = { readonly heal: number; readonly says: readonly Said[] };
+/** The fitting that keeps her from healing at Water. */
+const NO_REST = fitting("company_time");
 
 /**
- * The board beside her on the chart: a drink just taken, what the stop she stands at offers, what the last step set or
- * picked up, and every other legal action. Null where there is nothing to say. Its height is reckoned from what is on it.
+ * The board beside her on the chart: what a drink just taken healed (`drink`), or the way to a new act; what the stop she stands at offers; what the
+ * last step set, picked up or lost her; and every other legal action. Null where there is nothing to say. Its height is reckoned from what is on it.
  */
-export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: Drink | null = null): SheetProps["board"] {
+export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: number | null = null): SheetProps["board"] {
   const rows: { readonly h: number; readonly node: ReactNode }[] = [];
   const button = phone ? BOARD_BUTTON_PHONE : BOARD_BUTTON;
-  if (drink !== null) rows.push({ h: phone ? 92 : 104, node: <DrinkNote key="drink" drink={drink} phone={phone} /> });
+  const { healed = null, lost = false, train } = pageObs(m)?.road ?? {};
+  if (drink !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
+  if (healed !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
+  if (lost && train !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="lost" region="lost" says={lostWords(train.cars.length)} phone={phone} /> });
   if (parts.choice.length > 0) {
     const { word } = stopWords(o);
     const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
+    const dry = parts.choice.some((c) => c.what === "rest") ? undefined : o.run.relics.find((r) => r.relic === NO_REST);
     rows.push({
-      h: (phone ? 18 : 28) + parts.choice.length * ((phone ? 6 : 8) + (phone ? TAP : 50)),
+      h: (phone ? 18 : 28) + (dry === undefined ? 0 : phone ? 24 : 28) + parts.choice.length * ((phone ? 6 : 8) + (phone ? TAP : 50)),
       node: (
         <div key="choice" data-region="stop-choice" style={{ display: "flex", flexDirection: "column", gap: phone ? 6 : 8 }}>
           <span className="display" style={{ fontSize: phone ? 15 : 22, lineHeight: phone ? "18px" : "28px", textAlign: "center" }}>
             <Words text={word} />
           </span>
+          {/* Regression (a player's run, 2026-12-23): the last Water before the boss offered no rest, and nothing said why. */}
+          {dry !== undefined && <span data-no-rest="" style={{ fontSize: phone ? 12 : 15, lineHeight: phone ? "18px" : "20px", textAlign: "center" }}>{dry.name}: no healing.</span>}
           {parts.choice.map((c) => (
             <ChoiceButton key={c.key} item={c} heal={heal} one={parts.choice.length > 1} style={button} />
           ))}
@@ -466,45 +480,26 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
       ),
     });
   }
-  if (m.picked !== undefined) rows.push({ h: phone ? TAP : 48, node: <PickedNote key="picked" flatcars={m.picked} phone={phone} /> });
+  if (m.picked !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked)} phone={phone} /> });
   if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? TAP : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
   const [around, gap] = phone ? [16, 6] : [26, 8];
-  // A note alone takes less of a phone's chart than a choice or a drink does.
-  const note = drink === null && parts.choice.length === 0 && parts.plain.length === 0;
-  return { node: rows.map((r) => r.node), w: phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
+  // A note alone takes less of a phone's chart than a choice does.
+  const note = parts.choice.length === 0 && parts.plain.length === 0;
+  const small = (drink !== null || healed !== null) && rows.length === 1;
+  return { node: rows.map((r) => r.node), w: small ? (phone ? 104 : 140) : phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
 }
 
-/** A drink taken: what it healed, and Clinker, who swings the spout across, with his line. */
-function DrinkNote(props: { readonly drink: Drink; readonly phone: boolean }) {
-  const { drink, phone } = props;
-  const tip = useTip({ title: `Healed ${drink.heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
-  const [w, h] = phone ? [34, 46] : [54, 72];
+/** What a drink healed, or the way to a new act. */
+function HealedNote(props: { readonly healed: number; readonly glyph: GlyphName; readonly line: string; readonly page?: string; readonly phone: boolean }) {
+  const { healed, phone } = props;
+  const tip = useTip({ title: `Healed ${healed}`, line: props.line }, props.page === undefined ? undefined : { page: props.page });
   return (
-    <div data-region="rest-note" style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 10 }}>
-      <span style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
-        <span {...tip} role="img" aria-label={`Healed ${drink.heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: phone ? TAP : 0, minHeight: phone ? TAP : 0, fontSize: phone ? 18 : 26, lineHeight: 1.1, color: INKS.plum }}>
-          <Glyph name="water" size={phone ? 18 : 26} />
-          <span>+{drink.heal}</span>
-        </span>
-        <span data-region="rest-stoker" style={{ display: "block", width: w, height: h }}>
-          <Art artKey="char/stoker/idle" w={w} h={h} fit="contain" alt="" />
-        </span>
-      </span>
-      <div data-said="rest" style={{ flex: 1, minWidth: 0, fontSize: phone ? 12 : 15, lineHeight: 1.25 }}>
-        {drink.says.map((x) => (
-          <p key={x.text} data-caption="" style={{ margin: 0, textWrap: "balance" }}>
-            {x.by !== null && (
-              <span className="display" data-words="screen" style={{ display: "block" }}>
-                {x.by}
-              </span>
-            )}
-            <span data-words="story">{x.text}</span>
-          </p>
-        ))}
-      </div>
-    </div>
+    <span {...tip} data-region="rest-note" role="img" aria-label={`Healed ${healed}`} className="display" style={{ ...BOARD_NOTE, fontSize: phone ? 18 : 26, color: INKS.plum }}>
+      <Glyph name={props.glyph} size={phone ? 18 : 26} />
+      <span>+{healed}</span>
+    </span>
   );
 }
 
@@ -530,6 +525,7 @@ export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: 
             <Glyph name="health" size={16} />
             <span>
               +<span data-value-of={VALUE.restHeal}>{props.heal}</span>
+              {props.heal === 0 && ", health full"}
             </span>
           </span>
         </span>
@@ -565,11 +561,14 @@ export function pickedWords(flatcars: number): TipWords {
   return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so you got money instead." };
 }
 
-function PickedNote(props: { readonly flatcars: number; readonly phone: boolean }) {
-  const w = pickedWords(props.flatcars);
+/** The back carriage the last step lost her to the Hangman, said there too: the rule's own words (mechanics/train/rulebook.ts `train.back-car`). */
+export const lostWords = (flatcars: number): TipWords => ({ title: `A carriage taken: ${flatcars} now`, line: CARRIAGE_SHORT });
+
+function CarriageNote(props: { readonly region: "picked" | "lost"; readonly says: TipWords; readonly phone: boolean }) {
+  const w = props.says;
   const tip = useTip(w);
   return (
-    <span {...tip} data-region="picked" role="img" aria-label={w.title} style={BOARD_NOTE}>
+    <span {...tip} data-region={props.region} role="img" aria-label={w.title} style={BOARD_NOTE}>
       <Glyph name="flatcar" size={props.phone ? 26 : 34} />
       <span style={{ fontSize: props.phone ? 13 : 16 }}>
         <Words text={w.title} />
@@ -871,7 +870,7 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
 export const OWES_SAID = { title: "What you owe", line: "What waits for you up the line." } as const;
 
 /** What the act's chart is drawn from, on a desk or a phone: the page's map in its words, her way on it, and the stop she runs to while the step that takes her there plays. */
-export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts, drink: Drink | null, phone: boolean): Omit<SheetProps, "w" | "h" | "foot"> {
+export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts, drink: number | null, phone: boolean): Omit<SheetProps, "w" | "h" | "foot"> {
   const { act } = o.run;
   const said = chartWords(map, act);
   const now = m.shown === null ? null : (m.obs?.inner ?? null);
@@ -882,7 +881,7 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     map: said,
     open: parts.stops,
     phone,
-    boss: waitingAt(act),
+    boss: { ...waitingAt(act), hauls: act === 1 && pageObs(m)?.road?.train.hauled === true },
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
     said: (id, state, plan) => stopSaid(said, act, id, state, plan),
     runTo: to !== map.at ? to : null,
@@ -897,6 +896,12 @@ export function stopWords(o: Observation): { readonly word: string; readonly say
   return { word: here === undefined ? "" : (map?.kinds[here.kind] ?? ""), says: (here?.says ?? "").replace(MONEY, "money") };
 }
 
+/** The name of the stop the run stands at: of what stands there, or who was fought there, else its kind's. */
+export function nameOfStop(o: Observation): string {
+  const map = mapOf(o);
+  return map?.stops.find((s) => s.id === map.at)?.name ?? stopWords(o).word;
+}
+
 /** What a fitting is, said where a stop ahead pays one (T7 r1 p1, first-timer 6: nothing said what a fitting is). */
 export const FITTING_LINE = `A ${RELIC} is a part for your train, kept all run.`;
 
@@ -908,10 +913,12 @@ export function stripOf(m: Model, box: DesignBox): number {
 
 /**
  * The run's body between fights in the box under the bar: the strip where the land goes by under the run's train (the
- * stage's, scene.tsx `runScene`), the act's chart, and under it a Berth's cards. `drink`: one just taken (pages.tsx `Rest`).
+ * stage's, scene.tsx `runScene`), the act's chart, and under it a Berth's cards. `drink`: what one just taken healed (pages.tsx `Rest`).
  */
-export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: Drink }) {
+export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: number }) {
   const m = props.model;
+  const chart = useRef<HTMLDivElement>(null);
+  useOpens(chart, m);
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);
@@ -923,7 +930,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   const k = Math.max(1, w / 1728);
   return (
-    <>
+    <div ref={chart} data-part="chart" style={{ position: "absolute", inset: 0 }}>
       <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, borderRadius: 10 * k, boxShadow: `0 0 0 ${3 * k}px ${INKS.plum}, 0 0 0 ${4.5 * k}px ${INKS.steel}` }}>
@@ -931,7 +938,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
         </div>
       )}
       {parts.berth.length > 0 && <BerthRow berth={parts.berth} o={o} lay={berthLay(parts.berth, props.box.size)} />}
-    </>
+    </div>
   );
 }
 

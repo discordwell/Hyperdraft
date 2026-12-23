@@ -1,7 +1,7 @@
 // The page "Plan a run" (src/plan/page.ts): what it shows of a plan and what it keeps shut, the script it carries, and
 // its look from a game's skin.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -230,7 +230,7 @@ describe("the page a run is planned from", () => {
     expect(words(planPage({ ...plan, acts: [{ ...act!, who: { fight: [{ name: "The Cellar", chance: 1 }] } }] }))).toContain(" Who may stand there Fight The Cellar ");
   });
 
-  // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buy nothing") stood under a
+  // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buys nothing") stood under a
   // list seventeen screens long.
   it("gives what is only ever sold by how often he sees it, and says so; and what its chances hang on before them", () => {
     const wares = { cards: { holds: [{ id: "c:push" }] }, extra: { holds: [{ id: "c:heave" }] } };
@@ -245,8 +245,8 @@ describe("the page a run is planned from", () => {
     // One a fight gives too is no such thing, though this way passes no fight.
     expect(row("c:push")).not.toMatch(/data-sale|For sale only/);
     expect(words(row("c:push"))).toContain("End 0%");
-    expect(page.indexOf("and buy nothing")).toBeGreaterThan(0);
-    expect(page.indexOf("and buy nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
+    expect(page.indexOf("and buys nothing")).toBeGreaterThan(0);
+    expect(page.indexOf("and buys nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
   });
 
   it("gives no advice", () => expect(words(html)).not.toMatch(/\b(?:good with|best|synerg|combo|tier|strong|recommend)/i));
@@ -361,6 +361,26 @@ describe("the page beside a built game", () => {
       expect(html).toContain(".toy{}");
       expect(await written("<html></html>")).not.toContain("@font-face");
       expect(said).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("has the pictures it shows laid beside it, and names one the art run lacks without failing", async () => {
+    const root = mkdtempSync(join(tmpdir(), "plan-"));
+    try {
+      mkdirSync(join(root, "yard/games/toy/wiki"), { recursive: true });
+      const [first, second, ...rest] = plan.things;
+      const pictured = { ...plan, things: [{ ...first!, picture: "art/card.first.webp" }, { ...second!, picture: "art/card.none.webp" }, ...rest] };
+      writeFileSync(join(root, "yard/games/toy/wiki/plan.ts"), `export const plan = ${JSON.stringify(pictured)};\n`);
+      mkdirSync(join(root, "run/final/inked"), { recursive: true });
+      const picture = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBP"), Buffer.alloc(48)]);
+      writeFileSync(join(root, "run/final/inked/card.first.webp"), picture);
+      const dist = mkdtempSync(join(root, "dist-"));
+      const toy = { root, id: "toy", title: "Toy", art: { run: "run", style: "inked" } } as unknown as Manifest;
+      expect(readFileSync((await writePlanPage(toy, dist, null))!, "utf8")).toContain('src="wiki/art/card.first.webp"');
+      expect(readFileSync(join(dist, "wiki/art/card.first.webp"))).toEqual(picture);
+      expect(existsSync(join(dist, "wiki/art/card.none.webp"))).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

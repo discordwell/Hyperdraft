@@ -32,7 +32,7 @@
 
 import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, WayOut, Weight } from "../../../packages/shell/src/game.ts";
-import { readMs } from "../../../packages/shell/src/stage/timing.ts";
+import { DOORWAY, readMs } from "../../../packages/shell/src/stage/timing.ts";
 import { COMES_BACK } from "./signs.tsx";
 import { actOneThingId } from "../content/act1/things.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
@@ -45,16 +45,17 @@ import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.ts
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { BOSS_SLAM, COMES_SOUND, slam, struck } from "../audio/cues.ts";
+import { BOSS_SLAM, COMES_SOUND, PACK_BOSSES, slam, soundOf, struck } from "../audio/cues.ts";
 import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
-import { type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
+import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
 import { LAST_DOOR, THUMB_AT, THUMB_MS, lastDoor, slamFor } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
-import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
+import { GREY_MAN } from "./all-along.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, actNamed, goesTo, staying } from "./skin/acts.ts";
@@ -155,6 +156,18 @@ function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
   if (def === BOSSES_LATER.enemies.portal) return [{ beat: "arrive", who, from: "right", by: roomMove("tearsOpen") }];
   // Her first line waits until she has opened the laptop.
   if (def === BOSSES_LATER.enemies.terminal) return [{ beat: "arrive", who, from: "right", by: roomMove("runsIn") }];
+  // The lamps' hum stops with them, one contact is heard at each stutter, and nothing else till they are on him (lamps.tsx).
+  if (def === GREY_MAN) {
+    if (at.level === "off") return [{ beat: "arrive", who, from: "right" }, { beat: "sound", sound: "thing.arrive.boss" }, { beat: "sound", sound: "fight.start" }];
+    const { first, second, third, ends } = ALL_ALONG;
+    return [
+      { beat: "arrive", who, from: "right", by: roomMove("allAlong", { at: [HERO] }) },
+      { beat: "sound", sound: "lamps.out" },
+      ...[first, second, third].map((after) => ({ beat: "sound", sound: "lamps.contact", after }) as const),
+      { beat: "sound", sound: "fight.start", after: ends },
+      hold(ends, at),
+    ];
+  }
   const star = def === BOSSES_LATER.enemies.spider ? starOf(at) : undefined;
   if (star === undefined) return null;
   const from = thingFigure(star.uid as number);
@@ -258,12 +271,31 @@ function swingOf(uid: number, at: At): Swing {
   return how === undefined ? "blow" : (SWING[how] ?? "blow");
 }
 
-/** The kind of body it is heard by, coming for him and landing on him; null for a boss, which keeps the sounds it had. */
-function heardBy(uid: number, at: At): BodyKind | null {
-  const def = standing(uid, at)?.def;
+/** The kind of body a thing is heard by, as it comes in, comes for him and lands on him; null for a boss, which keeps the sounds it had. */
+function kindHeard(def: EnemyDef | undefined): BodyKind | null {
   if (def === undefined || def.role === "boss") return null;
   const id = (def.id as string).replace(/^beast_/, "");
   return bodyKind(FIRST_NAMES[id] ?? id);
+}
+const heardBy = (uid: number, at: At): BodyKind | null => kindHeard(standing(uid, at)?.def);
+
+/** How many of those who come in together are heard, and how much softer each is after the first, in dB (2026-12-23, as asked: "the second and third 3 dB softer, never more than three heard"). */
+const TOGETHER = { heard: 3, softer: 3 } as const;
+/** How long the side door's own sound goes before the steps of who comes in by it, in ms. */
+const DOOR_FIRST = 220;
+/** One who walks in as its kind does: a boss and the figures of the last room have an arrival of their own (audio/cues.ts `soundOf`). */
+const walksIn = (e: BeastEvent): e is Of<"arrived"> => e.e === "arrived" && !PACK_BOSSES.has(e.def) && [null, "door.opens"].includes(soundOf(e as GameEvent));
+/** What one who walks in is heard as: its kind of body's own, else the strip lights' stutter; out of a door, once that has opened. */
+function entersBeats(e: Of<"arrived">, cue: EventCue, at: At, out: boolean): readonly Beat[] {
+  if (!walksIn(e)) return [];
+  const nth = placeOf(cue).list.filter(walksIn).indexOf(e);
+  if (nth >= TOGETHER.heard) return [];
+  const door = soundOf(e as GameEvent) !== null;
+  const own = ENTERS_SOUND[kindHeard(defById(e.def as string, at.obs)) ?? "stands"];
+  // Whom the door alone tells of is heard by the door.
+  if (own === undefined && door) return [];
+  const after = at.level === "off" ? 0 : out ? DOORWAY.out + DOORWAY.blinks : door ? DOOR_FIRST : 0;
+  return [{ beat: "sound", sound: own ?? "thing.arrive", ...(nth === 0 ? {} : { gain: -TOGETHER.softer }), ...(after === 0 ? {} : { after }) }];
 }
 
 /** What it is heard as when it comes for him: its kind of body's own, else a growl. */
@@ -1097,7 +1129,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // a burst is the burst's; and nerve a thing came in without (mechanics/cage/port.ts `nerveGone`) is no landing.
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
-    case "arrived":
+    case "arrived": {
       if (e.def === BOSSES_LATER.enemies.unlocked && at.level !== "off") {
         const first = firstForm(at);
         return [{ beat: "sound", sound: "line.door", after: SWINGS + 60 }, ...(first === null ? [] : [{ beat: "pose", who: thingFigure(first), pose: SEAMS, as: "hit", ms: SWELLS + 300, after: SPEAKS - SWELLS } as const]), hold(SPEAKS, at)];
@@ -1106,7 +1138,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.def === BOSSES_LATER.enemies.scp3125 && at.level !== "off") return [hold(INTO_THE_LIGHT, at)];
       // The door has stood there all fight (room-door.ts).
       if (e.def === BOSSES_LATER.enemies.door && at.level !== "off") return [hold(ROOM_OPENS, at)];
-      return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
+      const way = outOfHisDoor(e.enemy as number, at);
+      return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...way }, ...entersBeats(e, cue, at, way.out !== undefined)];
+    }
     case "defeated": {
       const cell = cellOf(cue);
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked, noneLater(cue, (x) => x.e === "defeated" && x.caged === true && !cell.caught.includes(x.enemy as number)) ? lastFor(at) : null) : [];

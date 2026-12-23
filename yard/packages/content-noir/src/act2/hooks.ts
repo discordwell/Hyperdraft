@@ -4,7 +4,7 @@
 import type { LeadId } from "@yard/core";
 import type { ArtKey } from "../city/types.ts";
 import type { Speaker } from "../story/types.ts";
-import { A2_1, A2_1B, A2_10, A2_11, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_MIDPOINT } from "./leads.ts";
+import { A2_1, A2_1B, A2_10, A2_11, A2_2, A2_3, A2_3B, A2_4, A2_5, A2_6, A2_7, A2_8, A2_MIDPOINT } from "./leads.ts";
 
 const street = (id: string): LeadId => id as LeadId;
 
@@ -21,7 +21,14 @@ export const act2LeadHooks: Readonly<Record<LeadId, string>> = {
   [A2_11]: "The roof came down in Section Four. There's men behind it, and the company sent us home.",
   [street("street_rye_under_the_bread_act2")]: "A bakery truck went off Pier Nine with the driver still in the cab.",
   [street("street_wake_at_the_anchor_act2")]: "A miner died of bathtub gin, and his brother has the man who sold it by the collar.",
-  [street("street_bag_man_act2")]: "Three men, three bags. Find me the one with the money in it."
+  [street("street_bag_man_act2")]: "Three men, three bags. Find me the one with the money in it.",
+  [A2_1B]: "Fish trucks every night, and no fish in the market.",
+  [A2_8]: "Walt Pacek left his pictures with me, and somebody broke my window.",
+  [street("street_policy_writer_act2")]: "He takes nickel bets off the whole street, and nobody's ever won.",
+  [street("street_tunnel_mouth_act2")]: "They bring crates up at night, and won't say what's in them.",
+  [street("street_raid_wagon_act2")]: "They've got Rosa halfway in the wagon!",
+  [street("street_picket_coffee_act2")]: "There's a wagon of scabs coming, and coffee till it gets here.",
+  [street("street_rye_on_the_trolley_act2")]: "Somebody's on my last car with nine suitcases.",
 };
 
 /**
@@ -42,6 +49,13 @@ export const act2LeadBringers: Readonly<Record<LeadId, Speaker>> = {
   [street("street_rye_under_the_bread_act2")]: "bust/doc",
   [street("street_wake_at_the_anchor_act2")]: "bust/cobbler",
   [street("street_bag_man_act2")]: "bust/rosa",
+  [A2_1B]: "bust/vendor",
+  [A2_8]: "bust/ostrow",
+  [street("street_policy_writer_act2")]: "bust/vendor",
+  [street("street_tunnel_mouth_act2")]: "bust/pit_miner",
+  [street("street_raid_wagon_act2")]: "bust/nightbird",
+  [street("street_picket_coffee_act2")]: "bust/chairman",
+  [street("street_rye_on_the_trolley_act2")]: "bust/motorman",
 };
 
 /**

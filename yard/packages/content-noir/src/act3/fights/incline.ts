@@ -43,7 +43,7 @@ const people: readonly EnemyDef[] = [
 ];
 
 /** Where each stands along the wall: the next he spends nearest him, and the last ones clear of a row that grows. */
-const along: Readonly<Record<Sleeper, number>> = { nell: 0.53, doc: 0.465, rosa: 0.4, tuesday: 0.335, ida: 0.13 };
+const along: Readonly<Record<Sleeper, number>> = { nell: 0.508, doc: 0.448, rosa: 0.388, tuesday: 0.328, ida: 0.13 };
 
 const sayName = (id: Sleeper) => stepKey(`name_${id}`);
 const [first, ...rest] = SLEEPERS.map((w) =>

@@ -1,0 +1,125 @@
+// How one page gives way to the next (packages/shell/src/app/turn.ts keeps the picture of the page that goes over the page
+// that comes, which is live). She rides past the pages: what is over goes off to the left and what comes rides in from the
+// right, and going back runs the other way. Each turn's time is here and its look; the times are ms at Normal.
+
+import type { GameClient } from "../../../packages/shell/src/game.ts";
+import { CURVE, PACE } from "./pace.ts";
+import type { Shape } from "./shape.tsx";
+
+/** Some of a turn's own time, so that a faster setting makes all of it shorter. */
+const part = (ms: number, of: number): string => `calc(var(--turn-ms) * ${(ms / of).toFixed(4)})`;
+const turning = (from: string, to: string): string => `html[data-turn-from="${from}"][data-turn-to="${to}"]`;
+
+/** From the title to the new-run page and back: her name goes to its other place, the old words leave to the left, and the new ones ride in after them. */
+const WORDS_MS = 340;
+const words = (from: string, to: string, went: string, comes: string, each: string): string => {
+  const at = turning(from, to);
+  return `
+${at} [data-sprayed] { view-transition-name: skate-name; }
+${at} [data-region="${went}"] { view-transition-name: skate-words; }
+${at}::view-transition-old(root) { animation: none; opacity: 0; }
+${at}::view-transition-group(skate-name) { animation-duration: ${part(200, WORDS_MS)}; animation-timing-function: ${CURVE.ride}; }
+${at}::view-transition-old(skate-name) { animation: none; opacity: 0; }
+${at}::view-transition-new(skate-name) { animation: none; width: 100%; height: 100%; }
+${at}::view-transition-old(skate-words) { animation: skate-leaves ${part(120, WORDS_MS)} ${CURVE.ride} both; }
+${at} [data-region="${comes}"] ${each} { animation: skate-rides-in ${part(160, WORDS_MS)} ${CURVE.ride} both; }
+${[2, 3, 4, 5, 6].map((n) => `${at} [data-region="${comes}"] ${each}:nth-child(${n}) { animation-delay: ${part(35 * (n - 1), WORDS_MS)}; }`).join("\n")}`;
+};
+
+/** She has ridden out to the right, and the first picture comes from behind her: the page that goes is taken off from its left. */
+const BEHIND_MS = 240;
+const behindHer = ["intro", "fight", "run"].map((to) => `${turning("newRun", to)}::view-transition-old(root)`).join(", ");
+
+/** On the map she pushes off, ms at Normal, and then is on her way. */
+const PUSH = 80;
+/** How long a step stands still for what the page shows of it (ways.ts), ms at Normal: her ride over the map, a card and a part on their way to her (takings.tsx). */
+export const HOLDS = { ride: PUSH + 320, card: 300, part: 320 } as const;
+const OFF = `${(PUSH / HOLDS.ride) * 100}%`;
+/** The step's own time at the player's speed (pace.ts `--way` is 200). */
+const TIME = `calc(var(--way) * ${HOLDS.ride / 200})`;
+
+/** `data-riding` stands on the map meanwhile, and `data-bound` on the stop she is off to. */
+const RIDE_SHEET = `
+@keyframes skate-rides { 0% { translate: 0 0; } 8% { translate: calc(var(--dx) * -0.02) calc(var(--dy) * -0.02); } ${OFF} { translate: 0 0; } 100% { translate: var(--dx) var(--dy); } }
+@keyframes skate-draws { 0%, ${OFF} { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+@keyframes skate-closes { from { scale: 1.15; } to { scale: 1; } }
+[data-rides] { animation: skate-rides ${TIME} linear both; }
+[data-rides-line] { animation: skate-draws ${TIME} linear both; }
+[data-bound] { animation: skate-closes var(--grab) var(--ride-ease) both; }
+[data-riding] [data-stop-been="next"]:not([data-bound]) { opacity: 0.4; }
+`;
+
+
+/** Off the map the next page opens out of the ring she has stopped in (ride.tsx sets where that is). */
+const RING_MS = 300;
+const intoRing = `html[data-turn-from="run"]:not([data-turn-to^="drawer:"], [data-turn-to^="over:"])`;
+const OLD = "::view-transition-old(root)";
+
+/**
+ * Every other page of a run: what is over goes off to the left and what comes rides in from the right; out of a shop's or a
+ * Rest's own page it runs the other way. The run bar stands still through all of it.
+ */
+const within = `html[data-turn-from]:not([data-turn-from="title"], [data-turn-from="newRun"], [data-turn-from="run"], [data-turn-from="ending"], [data-turn-to="title"], [data-turn-to="ending"], [data-turn-from^="drawer:"], [data-turn-to^="drawer:"], [data-turn-from^="over:"], [data-turn-to^="over:"])`;
+const BACK = `[data-turn-from^="service:"]`;
+const PAGE = '[data-region="app"]', BAR = '[data-region="run-bar"]';
+const pages = `
+${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-path: inset(var(--bar-foot, 0px) 0 0 0); }
+${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
+${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --from: -40px; }
+${within}${BACK}${OLD} { --off: 72px; }
+${within}${BACK} ${PAGE} { --from: -40px; }
+${within}${BACK} ${BAR} { --from: 40px; }
+@keyframes skate-goes { to { translate: var(--off, -72px) 0; opacity: 0; } }
+@keyframes skate-comes { from { translate: var(--from, 40px) 0; } }
+@property --skate-hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
+${intoRing}${OLD} { mask: radial-gradient(circle at var(--ring-x, var(--turn-x)) var(--ring-y, var(--turn-y)), transparent var(--skate-hole), black calc(var(--skate-hole) + 3px)); animation: skate-opens var(--turn-ms) cubic-bezier(.35,.1,.7,.6) both; }
+@keyframes skate-opens { from { --skate-hole: var(--ring-r, 30px); } to { --skate-hole: 120vmax; } }
+`;
+
+/** The cards a won fight offers come in face down from the right once the page is there, and each is turned over; heard.ts lays their sounds at the same times. */
+const DEALT = { after: PACE.page, flip: 240 } as const;
+export const DEALS_MS = DEALT.after + DEALT.flip + PACE.flip + 2 * PACE.row;
+/** A card's back: a wheel, seen from its side. */
+const WHEEL = "radial-gradient(circle, var(--card-frame) 0 9px, transparent 10px 24px, var(--card-frame) 25px 28px, transparent 29px 60px, var(--card-frame) 61px 66px, transparent 67px)";
+const DEALS = 'html[data-deals] [data-region="reward"] > [data-zone="reward"] > button';
+const paced = (ms: number): string => `calc(var(--row) * ${(ms / PACE.row).toFixed(3)})`;
+const deals = `
+${DEALS} { position: relative; animation: skate-dealt var(--flip) ${CURVE.ride} both, skate-turned var(--flip) linear; animation-delay: ${paced(DEALT.after)}, ${paced(DEALT.after + DEALT.flip)}; }
+${DEALS}::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: ${WHEEL}, var(--back); border: 4px solid var(--card-frame); box-sizing: border-box; animation: skate-covers var(--flip) step-end both; animation-delay: ${paced(DEALT.after + DEALT.flip)}; }
+${[2, 3, 4].map((n) => `${DEALS}:nth-child(${n}) { animation-delay: ${paced(DEALT.after + PACE.row * (n - 1))}, ${paced(DEALT.after + DEALT.flip + PACE.row * (n - 1))}; } ${DEALS}:nth-child(${n})::after { animation-delay: ${paced(DEALT.after + DEALT.flip + PACE.row * (n - 1))}; }`).join("\n")}
+@keyframes skate-dealt { from { translate: 100vw 0; } }
+@keyframes skate-turned { 50% { scale: 0 1.03; } }
+@keyframes skate-covers { 0% { visibility: visible; } 50%, 100% { visibility: hidden; } }
+`;
+
+/** A drawer rides in from the right and goes back there, over a page that stands. */
+const drawers = `
+html[data-turn-to^="drawer:"]${OLD}, html[data-turn-from^="drawer:"]${OLD} { animation: skate-gone var(--turn-ms) both; }
+@keyframes skate-gone { from, to { opacity: 0; } }
+html[data-turn-to^="drawer:"] [role="dialog"][data-region^="drawer-"] { animation: skate-drawer var(--turn-ms) ${CURVE.ride} both; }
+html[data-turn-from^="drawer:"] [role="dialog"][data-region^="drawer-"] { view-transition-name: skate-drawer; }
+html[data-turn-from^="drawer:"]::view-transition-old(skate-drawer) { animation: skate-drawer var(--turn-ms) ease-in reverse both; }
+@keyframes skate-drawer { from { translate: 100% 0; } }
+`;
+
+export const TURNS = `
+${RIDE_SHEET}
+${pages}
+${deals}
+${drawers}
+@keyframes skate-leaves { to { opacity: 0; translate: -72px 0; } }
+@keyframes skate-rides-in { from { opacity: 0; translate: -48px 0; } }
+@keyframes skate-behind-her { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
+${behindHer} { mask: linear-gradient(to right, transparent 45%, black 55%) 0 0 / 220% 100% no-repeat; animation: skate-behind-her var(--turn-ms) linear both; }
+[data-rides-out] > * { transition: translate var(--short) var(--ride-ease), opacity var(--short) linear; translate: -72px 0; opacity: 0; }
+${words("title", "newRun", "title", "new-run", "> *")}
+${words("newRun", "title", "new-run", "title", ":is(p, button)")}
+`;
+
+export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
+  if ((from === "title" && to === "newRun") || (from === "newRun" && to === "title")) return { ms: WORDS_MS };
+  if (from === "newRun") return { ms: BEHIND_MS };
+  if (to.startsWith("drawer:")) return { ms: PACE.flip };
+  if (from.startsWith("drawer:")) return { ms: PACE.letGo };
+  return from === "run" && !to.startsWith("over:") ? { ms: RING_MS } : undefined;
+};

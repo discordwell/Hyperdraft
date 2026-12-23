@@ -23,14 +23,16 @@ describe("what Wheels says over the three", () => {
     [{ cards: 9 }, "You won that with nine cards. Here's sixty.", "everything-must-go"],
     [{ cards: 30 }, "Thirty cards you lugged round out there. Here's ten.", "the-same-ten"],
     [{ hp: 64 }, "64 health left over. Here's six hundred. Use it.", "all-the-skin"],
-    [{}, "Take one. It never ends well.", null],
+    [{}, null, null],
   ] as const)("is of the run: %j", (r, line, meant) => {
     expect(wheelsSays(run(r))).toEqual({ line, meant });
   });
 
-  it("is never of a board he has won on, and is of the wall once he has won on them all", () => {
+  it("is never of a board he has won on, and is of the wall as he wins on the last of them, once", () => {
     expect(wheelsSays(run({ hp: 64, wall: wall(["all-the-skin"]) })).meant).toBeNull();
     expect(wheelsSays(run({ board: "no", wall: wall(all) })).line).toBe("That's the lot.");
+    expect(wheelsSays(run({ board: "no", wall: wall(all).map((m) => ({ ...m, won: 2 })) })).line).toBeNull();
+    expect(wheelsSays(run({ wall: wall(all) })).line).toBeNull();
   });
 
   it("says a count aloud", () => expect([9, 14, 20, 34, 120].map(spelled)).toEqual(["nine", "fourteen", "twenty", "thirty-four", "120"]));

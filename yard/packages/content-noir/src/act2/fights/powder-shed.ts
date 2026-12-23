@@ -59,7 +59,7 @@ export const powderShed: Fight = {
   spot: { district: "cut", spot: [0.55, 0.71] },
   story: {
     speaker: "bust/nell", knows: ["cut"],
-    cracked: ["Every box has the company's own seal on it! They stole it from themselves."],
+    cracked: [],
     hands: {},
   },
 };

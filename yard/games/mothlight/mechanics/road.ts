@@ -51,10 +51,10 @@ export const bedOf = ({ gold }: Pick<RunState, "gold">, rest: number): { readonl
   return { hp: heals, gold: heals * BED.each };
 };
 const BEDDED = "bed";
-/** What a shop gives for the light in the lantern now; null for one that is out. */
-export const saleOf = (r: Json | null): { readonly lights: number; readonly gold: number } | null => {
+/** What a shop gives for one light of the lantern, and what the next fight starts with before and after; null for one that is out. */
+export const saleOf = (r: Json | null): { readonly gold: number; readonly flame: readonly [now: number, then: number] } | null => {
   const lights = litIn(r);
-  return lights === 0 ? null : { lights, gold: lights * SALE.each };
+  return lights === 0 ? null : { gold: SALE.each, flame: [flameOf(lights), flameOf(lights - 1)] };
 };
 /** No answer in the dark water goes by it: the Oil Boat has a "sell" of its own. */
 export const SOLD = "sellLight";
@@ -398,7 +398,7 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
 /** At a shop, the light in the lantern for gold. The test players leave it: what a light is worth to a run is not in their sums. */
 function sale(r: Json | null): HubOffer[] {
   const got = saleOf(r);
-  return got === null ? [] : [{ payload: SOLD, name: "Sell your light", price: "your lantern goes out", gives: `${got.gold} gold, ${SALE.each} for each light`, leave: { worth: 0 } }];
+  return got === null ? [] : [{ payload: SOLD, name: "Sell a light", price: got.flame[1] === 0 ? "your lantern goes out" : `your next fight starts with ${got.flame[1]} Flame, not ${got.flame[0]}`, gives: `${got.gold} gold`, leave: { worth: 0 } }];
 }
 
 /** The lantern set to a number of fights in a row. */
@@ -463,7 +463,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
     if (got === null || sim.state.screen.screen !== "fence") throw new Error("no light to sell here");
     gainGold(sim, got.gold);
     // Nothing keeps it lit: with the Lamplighter's Fee a shop would buy the same light for ever.
-    return { ...lanternTo(r as Lantern, 0), road: { ...roadIn(r), seen: shown(run, r) } };
+    return { ...(r as Lantern), lit: litIn(r) - 1, last: litIn(r) > 1 ? "kept" : "out", road: { ...roadIn(r), seen: shown(run, r) } };
   }
   const here = choiceHere(run, r);
   if (here === null && payload === BEDDED && menu(sim.game, run, r).length > 0) {

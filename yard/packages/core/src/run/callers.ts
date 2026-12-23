@@ -69,6 +69,8 @@ function comes(game: Game, run: RunState, c: CallerDef): boolean {
 }
 
 const reached = (run: RunState, act: number, day: number): boolean => run.act > act || (run.act === act && run.day >= day);
+/** The act a run begins in: a deal may begin it past the first (content `DealRules` opens). */
+const began = (game: Game): number => dealRule(game, "opens")?.act ?? 1;
 
 /** Who is in the chair this morning and has had no answer yet, or null. One sent for by an earlier answer comes first. */
 export function callerNow(game: Game, run: RunState): CallerDef | null {
@@ -76,7 +78,7 @@ export function callerNow(game: Game, run: RunState): CallerDef | null {
   if (callers === undefined) return null;
   const met = run.called ?? [];
   const fresh = callers.list.filter((c) => !met.some((m) => m.id === c.id) && comes(game, run, c));
-  const due = fresh.find((c) => c.on !== undefined && reached(run, c.on.act, c.on.day) && (c.on.answered === undefined || met.some((m) => m.id === c.on!.answered!.caller && m.way === c.on!.answered!.way)));
+  const due = fresh.find((c) => c.on !== undefined && reached(run, c.on.act, c.on.day) && (c.on.answered === undefined ? c.on.act >= began(game) : met.some((m) => m.id === c.on!.answered!.caller && m.way === c.on!.answered!.way)));
   if (due !== undefined) return due;
   const byDay = (id: string): boolean => callers.list.find((c) => c.id === id)?.on === undefined;
   if (!callers.days.includes(run.day) || met.some((m) => m.act === run.act && m.day === run.day && byDay(m.id))) return null;
@@ -85,6 +87,9 @@ export function callerNow(game: Game, run: RunState): CallerDef | null {
   const place = (c: CallerDef): number => (order.includes(c.id) ? order.indexOf(c.id) : order.length + mine.indexOf(c));
   return [...mine].sort((a, b) => place(a) - place(b))[0] ?? null;
 }
+
+/** Who will be in the chair tomorrow if today passes as it stands: for a page that fetches his picture the evening before. */
+export const callerTomorrow = (game: Game, run: RunState): CallerDef | null => callerNow(game, { ...run, day: run.day + 1 });
 
 /** Nobody else comes in this run: everybody who might has been. For an example that is about the board itself. */
 export function nobodyCalls(game: Game, run: RunState): void {
@@ -119,7 +124,9 @@ function canGive(game: Game, run: RunState, g: CallerGift): boolean {
   if ("leftBehind" in g) return (g.leftBehind === "cards" ? cardsLeft(game, run) : relicsLeft(run)).length > 0;
   return true;
 }
-const canTake = (game: Game, run: RunState, w: CallerWay): boolean => (w.pays ?? []).every((p) => canPay(game, run, p)) && w.gets.every((g) => canGive(game, run, g));
+/** An answer that gives all his health back and nothing else, to a man who has it. */
+const wasted = (run: RunState, w: CallerWay): boolean => run.hp >= run.maxHp && w.gets.length > 0 && w.gets.every((g) => "heal" in g && g.heal === "all");
+const canTake = (game: Game, run: RunState, w: CallerWay): boolean => (w.pays ?? []).every((p) => canPay(game, run, p)) && w.gets.every((g) => canGive(game, run, g)) && !wasted(run, w);
 
 function drop(sim: Sim, cards: readonly CardInstance[]): void {
   for (const c of cards) {

@@ -100,6 +100,7 @@ describe("the check of a foe's moves on its page", () => {
     const page = "What it does Repeats in order: Pistol 10 (3 more each time it comes, up to 16), then Sling 4x2 (2 more for each stone; 1 less each time it comes, down to 2).";
     for (const said of ["Pistol 10", "Pistol 13", "Pistol 16", "Sling 4x2 (2 more for each stone)", "Sling 3x2 (2 more for each stone)", "Sling 2x2 (2 more for each stone)"]) expect(growsTo(page, said), said).toBe(true);
     for (const said of ["Pistol 12", "Pistol 19", "Pistol 7", "Gun 13", "Sling 3x2", "Sling 5x2 (2 more for each stone)", "Sling 1x2 (2 more for each stone)"]) expect(growsTo(page, said), said).toBe(false);
+    expect(growsTo("Pistol 10 (3 more each round, up to 16)", "Pistol 13")).toBe(true);
     const hit = (id: string, amount: number): ActionDef => ({ id: actionId(id), name: "Pistol", effect: [{ op: "attack", amount, times: 1 }] });
     const growing: EnemyDef = { ...dummy, pattern: { ...dummy.pattern, actions: [hit("p1", 10), hit("p2", 13), hit("p3", 16)], opener: ["p1", "p2"].map((x) => actionId(x)), then: { kind: "cycle", order: [actionId("p3")] } } };
     expect(faults({ foldsFrom: 2 }, [growing])).toEqual([]);

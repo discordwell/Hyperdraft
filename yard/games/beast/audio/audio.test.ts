@@ -19,7 +19,7 @@ import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
 import { BOSS_SLAM, CAGE_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
-import { KIND_LANDS, LANDS_SOUND } from "./kinds.ts";
+import { ENTERS_SOUND, KIND_ENTERS, KIND_LANDS, LANDS_SOUND } from "./kinds.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -184,7 +184,7 @@ describe("the cue table", () => {
     }
     for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
     // These are the page's own (client/audio.ts `modelSound`).
-    for (const s of ["card.over", "cage.rattle", "price.counts", "bars.taken", "cell.sits", "lens.lands", "fight.won"] as const) played.add(s);
+    for (const s of ["card.over", "cage.rattle", "bars.shiver", "bars.rod", "price.counts", "bars.taken", "cell.sits", "lens.lands", "lens.knock", "fight.won"] as const) played.add(s);
     // In SCP-3125's room what goes is heard as it goes, and the Doorman's line with it (client/beats.tsx).
     for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
@@ -193,8 +193,11 @@ describe("the cue table", () => {
     for (const s of ["blow.deep", "block.breaks"] as const) played.add(s);
     // Each kind of thing as it comes for him (client/beats.tsx `comesAs`).
     for (const s of Object.values(COMES_SOUND)) played.add(s);
-    // And as its blow lands on him (client/beats.tsx `landsAs`).
+    // As it walks in, by its kind or as anybody (client/beats.tsx `entersBeats`), and as its blow lands on him (`landsAs`).
+    for (const s of [...Object.values(ENTERS_SOUND), "thing.arrive"] as const) played.add(s);
     for (const s of Object.values(LANDS_SOUND)) played.add(s);
+    // The Grey Man under the lamps, and SCP-3125 as it unfolds (client/beats.tsx `roomComes`).
+    for (const s of ["lamps.out", "lamps.contact", "fight.start", "thing.arrive.boss"] as const) played.add(s);
     // By their beats too, off a stop and at one (client/beats.tsx, client/stops.ts).
     for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands"] as const) played.add(s);
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
@@ -257,10 +260,10 @@ describe("the mechanic's own sounds", () => {
     expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_a2_director", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125"]);
     // His second form does not come in: he unlocks the cell he was shut in. And the Beast goes in to SCP-3125, whose own
     // sound is on the beat it unfolds on (client/beats.tsx).
-    const ownWay: Readonly<Record<string, BeastSound>> = { beast_a3_gate_two: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
-    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe(ownWay[boss] ?? "thing.arrive.boss");
-    expect(soundOf(ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }))).toBe("thing.arrive.boss");
-    expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBe("thing.arrive");
+    // The Grey Man is there already as the lamps come on, and is heard as they are (client/beats.tsx `roomComes`).
+    const ownWay: Readonly<Record<string, BeastSound | null>> = { [thingId("grey")]: null, beast_a3_gate_two: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
+    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe(ownWay[boss] === undefined ? "thing.arrive.boss" : ownWay[boss]);
+    expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBeNull();
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }), new Set(["another"]))).toBe("thing.arrive.boss");
   });
 
@@ -268,18 +271,20 @@ describe("the mechanic's own sounds", () => {
   // card's play; the cage's bars and its door as a turn ends; the show's Hype and its trophies; a dare and what pays it;
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
-    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.shut"],
+    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
-    "the cage and its door": ["cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
+    "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
     "what comes for him": ["thing.lunge", "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person", "hit.beast", "cage.rattle"],
+    "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
     "the turns of a page": ["turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "day.chalk", "door.locked"],
+    "the lamps of the block": ["lamps.out", "lamps.contact"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
     test(`each sound of ${group} differs from its neighbours by ear`, async () => {
@@ -290,7 +295,7 @@ describe("the mechanic's own sounds", () => {
     });
 
   // Asked for 2026-12-23: who hits him is heard under how hard, a kind's landing some 8 dB under the blow, and no kind comes louder than its blow lands.
-  test("a kind's landing lies some 8 dB under the blow, and its coming never stands over it", async () => {
+  test("a kind's landing lies some 8 dB under the blow, and its coming never stands over it, softest as it walks in", async () => {
     const loudest = async (id: BeastSound): Promise<number> => {
       let sum = 0;
       for (let v = 0; v < 3; v++) {
@@ -304,6 +309,7 @@ describe("the mechanic's own sounds", () => {
     const blow = await loudest("hit.beast"), over: string[] = [];
     for (const id of KIND_LANDS) if (Math.abs((await loudest(id)) - blow + 8.5) > 2) over.push(`${id} ${(await loudest(id)) - blow}`);
     for (const id of Object.values(COMES_SOUND)) if ((await loudest(id)) - blow > -2) over.push(`${id} ${(await loudest(id)) - blow}`);
+    for (const id of KIND_ENTERS) if ((await loudest(id)) - blow > -6) over.push(`${id} ${(await loudest(id)) - blow}`);
     expect(over).toEqual([]);
   });
 

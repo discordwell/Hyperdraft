@@ -61,6 +61,24 @@ describe("a run an earlier build saved", () => {
     expect(engine.step(state as never, key).ok).toBe(true);
   });
 
+  it("goes on with three of its worms' meals, two symbols in each, where a build that kept the sum of all of them saved it", () => {
+    const eaten = { spin: 5, grind: 1, hands: 0, flip: 2 };
+    const state = opened(left(fight, (s) => {
+      if (s.screen.screen !== "encounter") throw new Error("not in a fight");
+      const line = s.screen.enc.mech!["line"] as Record<string, Json>;
+      const { meals: _m, ...company } = line["company"] as Record<string, Json>;
+      s.screen.enc.mech!["line"] = { ...line, company: { ...company, eaten } };
+      s.run.mech = { ...s.run.mech, line: { bar: null, notches: {}, company: { ...company, eaten } } };
+      return s;
+    }));
+    if (state.screen.screen !== "encounter") throw new Error("not in a fight");
+    const kept = [state.run.mech!["line"], state.screen.enc.mech!["line"]].map((l) => (l as unknown as { company: { meals: { bar: unknown }[] } }).company.meals.map((m) => m.bar));
+    const meals = [{ spin: 2, grind: 0, hands: 0, flip: 0 }, { spin: 2, grind: 0, hands: 0, flip: 0 }, { spin: 0, grind: 0, hands: 0, flip: 2 }];
+    expect(kept).toEqual([meals, meals]);
+    const key = engine.legal(engine.observe(state as never)).find((l) => String(l.key).startsWith("endTurn"))!.key;
+    expect(engine.step(state as never, key).ok).toBe(true);
+  });
+
   // Regression (2026-12-23, found by the harness's lead): a fight saved before the boards came was opened, and threw at the next trick she played.
   it("goes on to her next trick, in a fight saved before the boards came with nothing left to play", () => {
     const keysOf = (s: GameState): string[] => engine.legal(engine.observe(s as never)).map((l) => String(l.key));

@@ -40,7 +40,7 @@ export function loft(): string {
   p.add(`<path d="${shafts}" fill="${p.lin([[0, N.moon, 0.2], [1, N.moon, 0]], [0, 1], [0, 470, 0, 880])}" filter="${p.soft(9)}"/>`);
   p.add(`<rect y="770" width="${W}" height="130" fill="${p.lin([[0, N.water, 0.4], [0.3, N.water, 0.95], [1, N.deep]])}"/>`);
   p.glitter(530, 120, 420, N.moon, 0.5, 776); p.glitter(640, 100, 120, FLAME.glow, 0.7, 780);
-  p.add(p.pip(230, 836, 112), p.foam(150, 320, 842, 0.5), `<rect x="${W * 0.5}" width="${W * 0.5}" height="${H}" fill="${p.lin([[0, N.near, 0], [0.24, N.near, 0.9], [1, N.deep]], [1, 0])}"/>`, p.sparks(560, 760, 900, 640, 60, N.rim));
+  p.add(p.pip(232, 814, 152, { stance: "turns", look: [128, 10], mirror: 817 }), p.foam(142, 312, 816, 0.5), `<rect x="${W * 0.5}" width="${W * 0.5}" height="${H}" fill="${p.lin([[0, N.near, 0], [0.24, N.near, 0.9], [1, N.deep]], [1, 0])}"/>`, p.sparks(560, 760, 900, 640, 60, N.rim));
   return p.svg();
 }
 
@@ -62,7 +62,7 @@ export function oil(): string {
   // The prices, chalked on her side, and an oar trailing.
   p.add(`<g stroke="#dfe7f7" stroke-opacity=".75" stroke-width="4.500" fill="none" stroke-linecap="round"><path d="M392 604v28M392 604h.1M408 604v28M424 604v28M386 630l48 -24"/><circle cx="470" cy="620" r="11"/><path d="M470 613v14M520 610q14 -10 18 4t-18 22h22M566 606v28M552 622h28M612 634v-26l14 12l14 -12v26"/></g>`,
     p.solid("M700 572L900 700L892 712L692 584ZM884 690L948 722Q966 744 940 746L878 712Z", ["#5f5050", "#262030"], { cool: [2, 3] }), p.foam(170, 850, 672, 0.5), p.foam(870, 980, 730, 0.5));
-  p.add(p.rock(20, 860, 260, 120, { hot: { x: 170, y: 720, r: 170 } }), p.pip(150, 744, 116));
+  p.add(p.rock(20, 860, 260, 120, { hot: { x: 170, y: 720, r: 170 } }), p.pip(150, 746, 138, { stance: "lifts", look: [46, 8] }));
   return p.svg();
 }
 
@@ -88,7 +88,7 @@ export function hermit(): string {
   p.add(leg("M560 620L500 640L470 716"), leg("M556 590L470 596L420 700"), leg("M560 560L520 520"), p.solid(blob([[586, 500], [520, 516], [486, 560], [500, 610], [560, 634], [596, 610]] as P[]), shell, side),
     `<path d="M524 530L486 452M556 520L540 440" stroke="#7e3a3c" stroke-width="9"/><circle cx="484" cy="446" r="15" fill="#f4e6c8"/><circle cx="539" cy="434" r="15" fill="#f4e6c8"/><circle cx="480" cy="448" r="7" fill="#15131f"/><circle cx="534" cy="436" r="7" fill="#15131f"/>`,
     p.solid(blob([[470, 610], [410, 590], [346, 606], [310, 646], [352, 650], [388, 640], [366, 668], [330, 676], [372, 706], [440, 700], [484, 660]] as P[]), shell, side), p.solid(blob([[500, 560], [460, 540], [424, 548], [408, 570], [440, 568], [424, 584], [462, 592], [500, 584]] as P[]), shell, side));
-  p.add(bell(880, 706, 0.44, 8, false), p.pip(204, 712, 118), p.foam(60, 1080, 808, 0.5));
+  p.add(bell(880, 706, 0.44, 8, false), p.pip(200, 716, 142, { stance: "reaches", look: [58, 10] }), p.foam(60, 1080, 808, 0.5));
   return p.svg();
 }
 
@@ -113,7 +113,7 @@ export function burnt(): string {
   p.add(p.solid(box, ["#59606f", "#1b1c29"], { cool: [3, 3], coolA: 0.7, hot, edge: [0, -4], more: `<path d="M512 602H694M556 578V696M652 578V696" stroke="#12121b" stroke-width="9"/><path d="M512 598H694M552 578V696M648 578V696" stroke="#8b94a6" stroke-opacity=".5" stroke-width="2"/>` }), `<rect x="586" y="624" width="36" height="38" rx="5" fill="${FLAME.edge}"/><path d="M604 636a5 5 0 1 0 .1 0M602 642h4l3 12h-10Z" fill="#231a22"/>`);
   p.add(p.solid(`M250 726Q560 764 910 724L900 748Q560 788 262 750Z${front}`, char, side), p.flame(772, 700, 34), p.flame(430, 704, 26), p.sparks(580, 640, 460, 330, 60, FLAME.edge));
   for (const [x, y] of [[470, 560], [720, 580]] as const) p.add(`<path d="M${x} ${y}q-30 -50 0 -110t-10 -130" stroke="${N.haze}" stroke-width="22" stroke-opacity=".14" fill="none" filter="${p.soft(9)}"/>`);
-  p.add(p.pip(160, 740, 118), p.foam(40, 1060, 812, 0.5));
+  p.add(p.pip(158, 742, 140, { look: [54, 0] }), p.foam(40, 1060, 812, 0.5));
   return p.svg();
 }
 
@@ -130,7 +130,7 @@ export function moths(): string {
   for (let r = 0; r < 7; r++) for (let x = -40 + (r % 2) * 26; x < 1080; x += 52) tiles += `M${x} ${560 + r * 30}q26 20 52 0`;
   p.add(p.solid(roof, ["#2d3468", N.deep], { cool: [0, 4], coolA: 0.7, hot, more: `<path d="${tiles}" stroke="${N.deep}" stroke-width="4" stroke-opacity=".7" fill="none"/><path d="${tiles}" stroke="${N.rim}" stroke-width="1" stroke-opacity=".22" fill="none" transform="translate(0 3)"/>` }), p.solid("M140 566L150 548L880 522L890 542Z", ["#424b8c", N.near], { hot, edge: [0, 3] }), `<path d="M846 530V430M822 456H870" stroke="${N.near}" stroke-width="10"/><path d="M850 530V430M826 453H868" stroke="${N.rim}" stroke-opacity=".5" stroke-width="2"/>`);
   p.glitter(470, 110, 160, FLAME.glow, 0.5, 770);
-  p.add(p.glow(at.x + 34, at.y + 70, 520, 0.95), p.pip(at.x, 552, 150));
+  p.add(p.glow(at.x + 34, at.y + 70, 520, 0.95), p.pip(at.x, 556, 166, { stance: "lifts", look: [16, 18] }));
   // They come in a long turning line, small and far to large and near.
   for (let i = 0; i < 92; i++) {
     const t = i / 92, a = t * 15 + p.between(-0.25, 0.25), r = 96 + t * 470 + p.between(-26, 26);
@@ -163,6 +163,6 @@ export function rope(): string {
   p.add(strand(560, 176, 640), `<g opacity=".4">${strand(560, 640, 700)}</g>`, `<path d="M540 500q20 16 40 0v26q-20 16 -40 0ZM540 560q20 16 40 0v26q-20 16 -40 0Z" fill="#a03f45"/>`, p.solid("M588 190Q616 260 604 330L598 330Q604 260 582 196Z", ["#8d7a5e", "#40342f"]));
   let rings = "";
   for (const [rx, a] of [[34, 0.9], [74, 0.6], [130, 0.4], [204, 0.22]] as const) rings += `<ellipse cx="560" cy="642" rx="${rx}" ry="${rx * 0.2}" stroke="${N.rim}" stroke-opacity="${a}" stroke-width="2.500" fill="none"/>`;
-  p.add(rings, p.sparks(566, 690, 80, 60, 16, "#d6fbf6"), p.rock(120, 740, 280, 120, { hot }), p.pip(250, 652, 116));
+  p.add(rings, p.sparks(566, 690, 80, 60, 16, "#d6fbf6"), p.rock(120, 740, 280, 120, { hot }), p.pip(250, 654, 140, { stance: "reaches", look: [58, 0] }));
   return p.svg();
 }
