@@ -43,7 +43,7 @@ export type Drawn = {
 };
 /** Draws the places `from` to `to` of it. */
 export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: leaves, unit, post, her, tones, hand, light, spent }: Drawn, from = 0, to = line.length - 1): void {
-  if (to - from < 1) return; const n = line.length - 1, step = Math.max(0.5, away(line[0]!, line[1]!)), soon = Math.min(n * 0.4, (20 * unit) / step), first = Math.max(1, bend - leaves);
+  if (to - from < 1) return; const n = line.length - 1, step = Math.max(0.5, away(line[0]!, line[1]!)), soon = Math.min(n * 0.4, (20 * unit) / step), first = Math.max(1, bend - leaves), /* on a short one the dark of its foot is as soft as on others */ fades = Math.max(first, Math.min((56 * unit) / step, 0.95 * (n - leaves)));
   const ways = line.map((_, i) => { const a = line[Math.max(0, i - 1)]!, b = line[Math.min(n, i + 1)]!, l = away(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; });
   const half = (i: number): number => /* it grows thinner to its bend, and is even from there on */ 0.5 * unit * mix(post ? THICK.wrist : THICK.foot, THICK.wrist, smooth(((i - leaves) / first) * 0.9 + 0.05));
   const side = (i: number, k: number): Spot => ({ x: line[i]!.x - ways[i]!.y * k * half(i), y: line[i]!.y + ways[i]!.x * k * half(i) });
@@ -59,7 +59,7 @@ export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: 
   for (let i = from; i < to; i++) {
     const m = i + 0.5, a = line[i]!, b = line[i + 1]!, way = { x: ways[i]!.x + ways[i + 1]!.x, y: ways[i]!.y + ways[i + 1]!.y }, l = Math.hypot(way.x, way.y) || 1, x = way.x / l, y = way.y / l, r = half(i) + 1, p = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, turns = ways[i]!.x * ways[i + 1]!.x + ways[i]!.y * ways[i + 1]!.y, /* round a tight bend its outer side is so much longer: there were gaps like teeth in it (2026-12-23) */ long = away(a, b) / 2 + 0.9 + r * Math.min(1, Math.sqrt(Math.max(0, 1 - turns) / Math.max(0.01, 1 + turns)));
     // Dark hide at its foot goes over into her skin about the middle of its first length, and into the very shade of the hand at its end.
-    const pale = smooth(((m - leaves) / first - 0.3) / 0.42), its = hand === null ? 0 : smooth((m - (n - soon)) / soon), c = g.createLinearGradient(p.x + y * r, p.y - x * r, p.x - y * r, p.y + x * r), lies = -y * LIGHT.x + x * LIGHT.y;
+    const pale = smooth(((m - leaves) / fades - 0.3) / 0.42), its = hand === null ? 0 : smooth((m - (n - soon)) / soon), c = g.createLinearGradient(p.x + y * r, p.y - x * r, p.x - y * r, p.y + x * r), lies = -y * LIGHT.x + x * LIGHT.y;
     ACROSS.forEach((t, k) => {
       // One shade on the side away from the light, one thin light edge on the other.
       const q = t * lies, base = tone(q, pale), rim = smooth((q - 0.52) / 0.2) * smooth(((i - leaves) * step) / (0.9 * FLARE.over * unit)), lights = edge(pale);
