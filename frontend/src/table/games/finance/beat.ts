@@ -192,7 +192,10 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const next = all.findIndex((r, i) => i > at && r.what === 'spring'), does = all.slice(at + 1, next < 0 ? undefined : next);
       const hit = [...new Set(does.flatMap((r) => (r.id && SIDES.some((s) => board[s].floor.includes(r.id!)) ? [r.id] : [])))];
       const its = step.board.cards[id] ?? card;
-      return { kind: 'spring', by: seat, says: `springs ${String(raw.card ?? its?.name ?? 'a face-down order')}`, source: id, targets: hit.length ? hit : [String(raw.at)], thrown: its?.draw, at: hit.length ? hit : [String(raw.at)], lasts: 1.6, set: { [`${seat}.face_down`]: board[seat].face_down.filter((c) => c !== id) } };
+      return { kind: 'spring', by: seat, says: `springs ${String(raw.card ?? its?.name ?? 'a face-down order')}`, source: id, targets: hit.length ? hit : [String(raw.at)], thrown: its?.draw, at: hit.length ? hit : [String(raw.at)], lasts: 1.6, set: {
+        [`${seat}.face_down`]: board[seat].face_down.filter((c) => c !== id),
+        ...(board.attack?.as_it_stands && { attack: { ...board.attack, as_it_stands: null } }), // what the attack would do was reckoned without this
+      } };
     }
     case 'insured': return { kind: 'insured', targets: [id], words: 'Insured', good: true, says: line(`${named(id)} is insured: it stays, and its Debt is gone`) };
     case 'link': return { kind: 'bet', source: id, targets: [String(raw.to)], words: 'Bet', says: line(`${named(id)} bets against ${named(raw.to)}`) };
