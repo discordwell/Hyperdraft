@@ -1968,6 +1968,13 @@ export function overOf(m: Model): "scene" | "rested" | null {
   return scenes ? "scene" : null;
 }
 
+/**
+ * Whether the page under what stands over it is the one the step came to: the step plays on to there and waits behind it,
+ * so the page he left is not seen again as it goes. Regression (played, 2026-12-23): Act 2's first fight began behind
+ * Act 1's closing, its bell, its arrivals and its deal heard over the picture, and everybody stood there when it closed.
+ */
+const cameTo = (m: Model): boolean => pageObs(m) === m.obs;
+
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
@@ -2009,7 +2016,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
     over: (m) => {
       const what = overOf(m);
-      return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : what === "rested" ? { name: "rested", view: restedView } : null;
+      const holds = cameTo(m) ? { holds: true as const } : {};
+      return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, ...holds } : what === "rested" ? { name: "rested", view: restedView, ...holds } : null;
     },
     stage: stageScene,
     // The fight's keys (E presses), on the fight alone.
