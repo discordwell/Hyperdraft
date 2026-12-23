@@ -43,7 +43,7 @@ export type Came = { readonly uid: number; readonly level: number };
  * health each foe that must fall (`mustFall`) had, by its uid, as the count of Works that bring none nearer to falling last
  * started again, and `still` that count (`drawsIn`). `woke`: who this fight's noise woke, and the turn whose Work did.
  */
-export type NoiseFight = NoiseState & { came?: Came[]; woke?: { readonly turn: number; readonly level: number }; rung?: number; alone?: number; least?: Record<string, number>; still?: number };
+export type NoiseFight = NoiseState & { came?: Came[]; woke?: { readonly turn: number; readonly level: number }; rung?: number; digs?: number; alone?: number; least?: Record<string, number>; still?: number };
 
 const st = (s: Json): NoiseFight => s as unknown as NoiseFight;
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -52,13 +52,13 @@ const markUnits = (t: NoiseTuningAll): number => t.mark * t.unit;
 
 /**
  * The level an arrival woken at fight level `level` comes at, as the keepsakes the run holds change it: Night's Bargain
- * two higher, Listening Stick one lower, never below the first.
+ * two higher, Listening Stick one lower, which at the first level is one under it (2026-12-23).
  */
 export function arrivalLevel(game: Game, run: RunState, level: number): number {
   const t = noiseTuning(game);
   const up = holds(run, "bargain") ? t.bargainLevels : 0;
   const down = holds(run, "listening") ? t.stickLower : 0;
-  return Math.max(1, level + up - down);
+  return Math.max(1, level + up) - down;
 }
 
 /** Whether the card a `fired` event names is a Muffle: its course data holds the op `muffle` (the content's own data). */
@@ -72,19 +72,23 @@ function muffles(es: EncSim, ev: MechEvent): boolean {
 
 /**
  * What one Work's public events add to the fight's noise, in units: each ore dug, each ring, less each hush (S43); and
- * the rings' share. Under Rings of Felt a Work with a Muffle laid in it rings nothing. The rest is not heard.
+ * the rings' share. Under Rings of Felt a Work makes a little less, and one with a Muffle laid in it rings nothing; under
+ * Mossy Cairn a fight's first dig is silent (2026-12-23). The rest is not heard.
  */
 export function workNoise(es: EncSim, t: NoiseTuningAll, heard: readonly MechEvent[]): { readonly units: number; readonly rings: number } {
   const course = heard.filter((ev) => ev.by === COURSE);
   const silent = holds(es.run, "felt") && course.some((ev) => ev.ev === "fired" && muffles(es, ev));
   let units = 0;
   let rings = 0;
+  let mossy = holds(es.run, "mossy") ? t.mossDigs - (fightOf(es)?.digs ?? 0) : 0;
   for (const ev of course) {
-    if (ev.ev === "dug") units += ev.n * t.ore;
+    if (ev.ev === "dug" && ev.n > 0 && mossy > 0) mossy -= 1;
+    else if (ev.ev === "dug") units += ev.n * t.ore;
     else if (ev.ev === "rang" && !silent) rings += ev.n * t.ring;
     else if (ev.ev === "hushed") units -= ev.n * t.unit;
   }
-  return { units: units + rings, rings };
+  const made = units + rings;
+  return { units: holds(es.run, "felt") ? Math.max(Math.min(0, made), made - t.feltLess * t.unit) : made, rings };
 }
 
 /**
@@ -98,6 +102,7 @@ function hear(es: EncSim, n: NoiseFight, t: NoiseTuningAll, heard: readonly Mech
   const marks = Math.floor(after / markUnits(t));
   if (into === "heard") {
     n.heard = after;
+    if (holds(es.run, "mossy")) n.digs = (n.digs ?? 0) + heard.filter((ev) => ev.by === COURSE && ev.ev === "dug" && ev.n > 0).length;
     if (made.rings !== 0) n.rung = (n.rung ?? 0) + made.rings;
   }
   return Math.max(0, marks - n.marks);
@@ -304,7 +309,7 @@ function tuningFaults(t: NoiseTuningAll): MechFault[] {
     if (!Number.isInteger(t[k]) || t[k] < 1) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 1 or more` });
   if (!Array.isArray(t.wakesAt) || t.wakesAt.length === 0 || t.wakesAt.some((k) => !Number.isInteger(k) || k < 1 || k > 5))
     out.push({ code: "tuning", path: `${path}.wakesAt`, message: `wakesAt is ${JSON.stringify(t.wakesAt)}: for each act the mark that wakes, a whole number of 1 to 5` });
-  for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel", "cell", "cellHarder", "loudGuard", "bellCracks", "ropeOre", "tollGold", "stickLower", "sackLevels", "bargainLevels"] as const)
+  for (const k of ["ore", "ring", "hpPerLevel", "hitPerLevel", "cell", "cellHarder", "loudGuard", "bellCracks", "ropeOre", "tollGold", "stickLower", "feltLess", "clothHalves", "mossDigs", "sackLevels", "bargainLevels"] as const)
     if (!Number.isInteger(t[k]) || t[k] < 0) out.push({ code: "tuning", path: `${path}.${k}`, message: `${k} is ${t[k]}: a whole number of 0 or more` });
   if (!["cancels", "comes", "waits"].includes(t.wonFight))
     out.push({ code: "tuning", path: `${path}.wonFight`, message: `wonFight is ${String(t.wonFight)}: "cancels" (what was told never comes), "comes" (it comes in as the room would be cleared) or "waits" (it waits with the act's boss)` });
@@ -326,8 +331,8 @@ export function weightOf(game: Game, run: RunState, kind: string, level: number,
   return { hp: heavier(t, own, level) + more, rise: t.hitPerLevel * above };
 }
 
-/** The health of a foe of `hp` that comes at noise `level`. */
-export const heavier = (t: Pick<NoiseTuningAll, "hpPerLevel">, hp: number, level: number): number => Math.round((hp * (10_000 + t.hpPerLevel * Math.max(0, level - 1))) / 10_000);
+/** The health of a foe of `hp` that comes at noise `level`; under the first, as much less (Listening Stick). */
+export const heavier = (t: Pick<NoiseTuningAll, "hpPerLevel">, hp: number, level: number): number => Math.round((hp * (10_000 + t.hpPerLevel * (level - 1))) / 10_000);
 
 /** The turn at whose start one on his way comes in: `due`, and one turn more once Brace the Door held him back (`Told.held`). */
 const comesAt = (x: Told): number => x.due + (x.held === undefined ? 0 : 1);
@@ -733,9 +738,9 @@ export const noise: Mechanic = {
     close: (es, s, r) => {
       const prev = r as unknown as NoiseRun;
       const n = s === null ? null : st(s);
-      const heard = n === null ? 0 : holds(es.run, "cloth") ? Math.max(0, n.heard - (n.rung ?? 0)) : n.heard;
+      const heard = n === null ? 0 : holds(es.run, "cloth") ? Math.round((Math.max(0, n.heard - (n.rung ?? 0)) * noiseTuning(es.game).clothHalves) / 2) : n.heard;
       if (n !== null && holds(es.run, "toll")) {
-        const gold = noiseTuning(es.game).tollGold * (n.came ?? []).reduce((sum, c) => sum + c.level, 0);
+        const gold = noiseTuning(es.game).tollGold * (n.came ?? []).reduce((sum, c) => sum + Math.max(1, c.level), 0);
         if (gold > 0) gainGold(es, gold);
       }
       const [was, sent] = [waitsIn(es.run, "boss", r), n === null ? [] : goesOn(es, n)];
