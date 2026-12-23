@@ -11,3 +11,5 @@ Tree ~/wt/rivals, branch pelagic/rivals. Scratch: ~/wt/try-choose-1b, -2b; patch
 - 05:05: LANDED h15 rows for Holdfast (54e0907961), tests 1576/1576. f3 f3l run on w3 (g.sh), k4 on w1. Then board correction + StructuredOutput.
 - 05:4x: landed White Glove (3 health forgiven); k7 on w3 measures it (none, silkys-tooth, white-glove at boss-2, strong, 32). Then board + StructuredOutput.
 - 05:57: LANDED b3ca4087c2, board written. Only StructuredOutput is left.
+
+- 08:15 (new hand, second pass, after the players): merged pelagic/screen; mending the faults of play-boss-1b and play-boss-2b.

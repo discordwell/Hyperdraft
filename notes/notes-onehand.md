@@ -119,3 +119,11 @@ harness: Hand.tsx:526 the row is as long as its cards, not as its `spots`: an em
 - harness: DragLayer draw at Hand.tsx:707, a NarrowFace of 60 by 78 with two lines of name pushes its numbers out of its foot (we hide the marks).
 - The dark box with a "♦" by the last card on a phone is `Backs`: the card the held play would draw. Not a fault.
 - Checks at the final commit: /tmp/ck/q3 (local), workers w1/w2 cards whole at d9bfa75c50, w3 suites.
+
+## Round 4 (2026-12-23, to 08:00)
+- pelagic/onehand dde44a5fa0, pushed, not landed: level with pelagic/screen a51b4162a2; orders' b0aeb9b731 (spend step's backs on the shared hand) merged in.
+- A card let go is seen once: Maren's pose cue came 140 ms before the card's move, so `drags.letGo` missed the drop. beats.tsx sends pose, blow and card on one cue; a follower's card makes no flight (it stands in the water from the pointer). Regression test: beats.test.tsx "a card played".
+- A trick that wins the fight never settles, so its card is gone at the pointer and flies nowhere (as before; filmed).
+- A card under the pointer rises 8 px (`RISE`, hand.tsx); a card flying home leaves its place faint.
+- harness: Hand.tsx:652 (flight home seen twice), :638 (no rise under the pointer), and at :707 the held card is always a NarrowFace, so its look changes as it lands: wanted, the game's `draw` for it too.
+- Films at the commit: ~/play/onehand/film/{k5-575,t5-550,b5-575,h5-0}.jpg; winning blow w1-550.jpg. Checks on workers: /tmp/ck/r4/w1.log, w2.log, w3.log.

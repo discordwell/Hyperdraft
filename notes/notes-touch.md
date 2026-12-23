@@ -8,3 +8,4 @@ Wanted from the shell: a game's own drag (a fish) marked so that it is lift/back
 07:30 on pelagic/touch, not landed: trunk 4097346390 and pelagic/screen merged; sayTouch wired (fish: board/water.tsx give/grab; pearls: stones.tsx; card out of an arm: ink.tsx; a card that cannot stay: deck.tsx onNo); deck card sent home/back = ui.put; turn.hunt starts 70 ms in. Press now +0..5 ms from the click, before the page's sound. Walks: /tmp/touch-x/walk3.log (first part, tape walk3.m4a, 0:00 is 9.73), walk4.log (--only-more).
 Left: read walk4, client tests heard/water/deck, land, tape cut to ~/play/sound/, stop server 5743, report.
 07:37 LANDED again: fish order, sayTouch wiring, deck, tape (~/play/sound/touch-walk.m4a + .txt). Last walk on the landed code: /tmp/touch-x/walk5.log. Left: read it, stop server 5743, report.
+07:48 walk5 on the landed code: 0 faults. Server 5743 stopped. DONE; report sent.
