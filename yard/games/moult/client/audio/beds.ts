@@ -80,11 +80,17 @@ function ahead(obs: ObsOf<Shape>): number {
   return fight === undefined ? 0 : figureOf(fight.enemies[0]?.enemy ?? "");
 }
 
+/** The pictures she has gone on from, by their act and names: a run keeps its scenes till its next step, and what lies there then is the act's map. */
+let gone = "";
+const scenesOf = (obs: ObsOf<Shape> | null): string => (obs?.run.map?.scenes ?? []).map((s) => `${obs!.run.act} ${s.id}`).join();
+export function toldOut(obs: ObsOf<Shape> | null): void { gone = scenesOf(obs); }
+
 export function at(obs: ObsOf<Shape>): BedAt {
+  if (scenesOf(obs) === "") gone = "";
   const s = obs.screen;
   const share = obs.run.hp / Math.max(1, obs.run.maxHp);
   const hurt = share > 0.5 ? 0 : share > 0.22 ? 1 : 2;
-  if (s.view !== "encounter") return { act: obs.run.act, boss: false, part: pack({ worn: 0, hurt, hard: false, late: false, won: s.view === "over" && s.result === "won", told: (obs.run.map?.scenes ?? []).length > 0, loy: 0, boss: ahead(obs) }) };
+  if (s.view !== "encounter") return { act: obs.run.act, boss: false, part: pack({ worn: 0, hurt, hard: false, late: false, won: s.view === "over" && s.result === "won", told: scenesOf(obs) !== "" && scenesOf(obs) !== gone, loy: 0, boss: ahead(obs) }) };
   // Whoever has a part of his own is heard as a boss is, wherever he stands.
   const boss = s.enemies.find((e) => figureOf(e.enemy) > 0);
   return {

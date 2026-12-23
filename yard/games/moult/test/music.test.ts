@@ -24,5 +24,9 @@ it("an act's map is heard to grow when it is seen to: after the pictures that li
   const map = { at: null, stops: [{ id: "a", kind: "fight" }] }, obs = (scenes: readonly unknown[]) => ({ run: { act: 2, map: { ...map, scenes } } });
   expect(audio.page("reward", "run", obs([{}]))?.sound).toBe("page");
   expect(audio.over("scene:1", null, obs([{}]))?.sound).toBe("grows.town");
+  // And the town's own music comes with it, where Loy's had been under the pictures.
+  expect(bed("run", at({ ...obs([{ id: "b" }]), screen: { view: "map" } }))).toContain("loy");
+  audio.over("scene:1", null, obs([{ id: "b" }]));
+  expect(bed("run", at({ ...obs([{ id: "b" }]), screen: { view: "map" } }))).not.toContain("loy");
   expect(audio.page("title", "run", obs([]))?.sound).toBe("page");
 });

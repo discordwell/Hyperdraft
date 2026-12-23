@@ -2,7 +2,7 @@
 // page. audio/cues.ts says what each thing that happens sounds like.
 
 import type { GameAudio, ObsOf } from "../../../packages/shell/src/game.ts";
-import { BEDS, at, bed, soon } from "./audio/beds.ts";
+import { BEDS, at, bed, soon, toldOut } from "./audio/beds.ts";
 import { LEVELS } from "./audio/mix.ts";
 import type { SoundName } from "./audio/table.ts";
 import { SOUNDS } from "./audio/table.ts";
@@ -38,6 +38,8 @@ export const audio: GameAudio<Shape> = {
   over: (from, to, obs) => {
     const picture = /^intro:([0-3])$/.exec(to ?? "")?.[1];
     if (picture === undefined && !/^(scene|intro):/.test(from ?? "")) return from === null && to === null ? null : { sound: "corner" };
+    // The act's own music comes with its map.
+    if (to === null) toldOut(obs);
     return picture !== undefined ? { sound: `told.${Number(picture) + 1}` } : to === null ? (grows(obs) ?? { sound: "page" }) : { sound: "page" };
   },
 };
