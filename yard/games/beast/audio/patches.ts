@@ -484,13 +484,15 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.grains({ at: 0.15, span: 0.8, count: 26, dur: [0.004, 0.012], freq: [500, 2200], q: 4, db: [-26, -12] });
   }, 2),
   // The door on a boss: the heaviest there is. The whole frame goes down into the floor, and two bolts go home after it.
-  "door.boss": fx(1500, 2, (s) => {
-    thump(s, 0, 38, 0.95);
-    thump(s, 0.005, 62, 0.5);
-    steel(s, 0, s.vary(84, 0.02), 0.85, 1);
-    steel(s, 0.01, 131, 0.6, 0.5);
-    s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 420, q: 0.8, attack: 0.0008, peak: 0.9 });
-    rumble(s, 0.03, 0.85, 46, 30, 0.8);
+  "door.boss": fx(1500, 3, (s) => {
+    // Struck a few ms one after another and not at once: all at once, their one high peak held the rest of it down, and the
+    // door that wins was softer than a heavy scare (2026-12-23).
+    thump(s, 0, 38, 0.95, 0.8);
+    thump(s, 0.014, 62, 0.5, 0.7);
+    steel(s, 0.026, s.vary(84, 0.02), 0.85, 0.7);
+    steel(s, 0.05, 131, 0.6, 0.6);
+    s.burst({ at: 0, dur: 0.4, type: "lowpass", freq: 480, q: 0.8, attack: 0.002, peak: 0.9 });
+    rumble(s, 0.03, 0.95, 52, 32, 1.1);
     latch(s, 0.36, 0.8);
     latch(s, 0.56, 1);
   }, 2),
@@ -503,7 +505,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }, 1),
   // The cage bursts: the bars groan as all of them lean on it, the frame gives with a crash as it is drawn to give
   // (client/skin/foe-bodies.ts `GIVES`, 170 ms in), things come out, and the gate that flew off comes down on the floor.
-  "door.burst": fx(1800, 0, (s) => {
+  "door.burst": fx(1800, 3, (s) => {
     const gives = 0.17, lands = gives + 0.54;
     s.chain(s.osc("sawtooth", s.vary(110, 0.05), 0, gives, 190), s.filter("bandpass", 600, 3, { to: 1300, at: 0, until: gives }), s.swell(0, 0.03, gives - 0.05, 0.02, 0.6));
     s.grains({ at: 0, span: gives, count: 18, dur: [0.003, 0.008], freq: [700, 2400], q: 5, db: [-16, -5] });
@@ -609,7 +611,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     bell(s, 0.004, 2637, 0.12, 0.3);
   }),
   // A thing caged: one more subscribed, the bell rings (style packet 2: the bell's count is the caged).
-  "cell.head": fx(620, -5, (s) => {
+  "cell.head": fx(620, -9, (s) => {
     const f = s.vary(1568, 0.04);
     bell(s, 0, f, 0.5);
     bell(s, 0.11, f * 1.335, 0.45, 0.8);
@@ -715,7 +717,7 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     thump(s, 0.76, 100, 0.12, 0.7);
   }, 1),
   // A dare won: ta-da, on brass.
-  "dare.won": fx(1000, -1, (s) => {
+  "dare.won": fx(1000, -6, (s) => {
     brass(s, 0, 392, 0.14);
     for (const f of [523.3, 659.3, 784]) brass(s, 0.16, f, 0.75, 0.6);
   }, 1),
@@ -846,24 +848,24 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.45, type: "bandpass", freq: 3400, q: 4, attack: 0.004, peak: 0.08 });
   }, 1),
   // A room cleared: the video's outro, three notes up and a clap.
-  "fight.won": fx(900, -2, (s) => {
+  "fight.won": fx(900, -8, (s) => {
     for (const [i, f] of [523.3, 659.3, 784].entries()) s.tone({ type: "triangle", freq: f, at: i * 0.1, dur: i === 2 ? 0.6 : 0.15, attack: 0.003, peak: 0.6 });
     claps(s, 0.2, 0.5, 30, 0.7);
   }, 1),
   // A card gained: a swish into the deck and a small chime.
-  "card.gain": fx(360, -4, (s) => {
+  "card.gain": fx(360, -8, (s) => {
     swish(s, 0, 0.1, 2600, 900);
     bell(s, 0.04, 1760, 0.25, 0.5);
   }),
   "card.remove": SHARED["card.rip"],
   // A card's better face: a page turned, and an "aha" on two mallet notes.
-  "card.better": fx(640, -4, (s) => {
+  "card.better": fx(640, -6, (s) => {
     swish(s, 0, 0.16, 1200, 3600, 0.8);
     s.modal(0.18, [{ f: 587.3, decay: 0.3, amp: 0.7 }, { f: 2308, decay: 0.1, amp: 0.15 }]);
     s.modal(0.3, [{ f: 880, decay: 0.3, amp: 0.7 }, { f: 3458, decay: 0.1, amp: 0.15 }]);
   }, 1),
   // A trophy: it shines.
-  "trophy.take": fx(1100, -4, (s) => {
+  "trophy.take": fx(1100, -7, (s) => {
     steel(s, 0, 1320, 0.9, 0.6);
     for (let i = 0; i < 5; i++) bell(s, 0.05 + i * 0.05, 2000 + i * 400, 0.5, 0.4);
   }, 1),
