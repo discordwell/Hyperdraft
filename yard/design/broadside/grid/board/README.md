@@ -84,7 +84,7 @@ with `to: { side }` and no card is a press on that side. `deals(state)` gives th
 and `before(state)` who stands before which side; they become the rows beside the wheel, and pointing at one shows that whole future on the board. Also: `fleet` for small ships that are
 moved like cards, `clock: { left, of }`, a small ship with `rides: true` that goes where she goes, and `hit`, `clock`, `first`, `ends`, `hull` in the words.
 `free: true` on one of them says that what she runs over on that swing costs nothing. `shoots(state)`, `{ 'port stern': 2 }`, is what each side that loses cards to this turn's shots still shoots after them: it stands on the
-side and on End turn, with `words.still` and `words.robbed`. `why(state)` gives `'late'` for a fight that is lost because the time is up: End turn then says who gets away (`words.away`), and the last page how near it was (`words.left`).
+side and on End turn, with `words.still` and `words.robbed`. `words.ran([{ name, came }])` says on End turn who leaves when the fight is won by that; `came` is one that was only on its way. `why(state)` gives `'late'` for a fight that is lost because the time is up: End turn then says who gets away (`words.away`), and the last page how near it was (`words.left`).
 `piles.of: { draw, spent }`, the ids, makes the piles beside the hand a button that shows them.
 
 She is made in one place, `makeHer()` in `scene.js`.
