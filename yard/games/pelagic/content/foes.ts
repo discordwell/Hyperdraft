@@ -298,10 +298,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7)], [heavy(11), light(4)], [light(8), light(3)], [heavy(12), light(4)]],
     frenzy: [[light(7), heavy(10), light(3)]], grows: 2 },
   // Many of one size, or one that has grown past the sponge.
-  "a3-carrier": { name: "Carrier Crab", health: 80,
+  "a3-carrier": { name: "Carrier Crab", health: 76,
     own: { word: "carries", kin: kinKey("kin-sponge", 3), says: "Its Sponge blocks your biggest striker that cannot sink it." },
-    turns: [[grow(1)], [heavy(10), light(3)], [light(7), light(4)], [heavy(12), light(3)], [light(8), heavy(9)]],
-    frenzy: [[light(6), heavy(9), light(2)]], grows: 2 },
+    turns: [[grow(1)], [heavy(10), light(3)], [light(7), light(3)], [heavy(12), light(2)], [light(7), heavy(8)]],
+    frenzy: [[light(6), heavy(8), light(2)]], grows: 2 },
   // Food left lying is a guard for once, and dear: what it eats is in each of its strikes from then on. Hungry early, fed late.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 108,
     own: { word: "hungry", at: 3, says: "Leave it 3 food, and it eats instead of its heavy strike." },
