@@ -5,10 +5,10 @@ import { B, canLoad, CARDS, FOES, IN, PARTS, ROWS, RULES, W, armorAt, bodyOf, ca
 import { fallsOf } from './foes.mjs'
 import { carried } from './left.mjs'
 import { PARTS_OF, besideFoe, fits, homes, hullOf, mark, mayOut, nearest, out, partOf, send, shipOf, shutBy, sid, stopper, target, ways } from './ships.mjs'
-import { also, cone, open as unsealed, sealed, them, turned, veiled } from './duel.mjs'
+import { also, cone, open as unsealed, sealed, them, turned, veiled, whole } from './duel.mjs'
 import { captain } from '../players/captain.mjs' // ./captain.mjs is the dull one
 
-export { turned, veiled }
+export { turned, veiled, whole }
 /** Who thinks for him: captain(state as he may know it, temper) -> his keys. A better one is put here by whoever has it. */
 export const minds = { captain }
 

@@ -55,8 +55,8 @@ export const engine: Engine<Shape> = {
   schema: 1,
   contentHash: (variant) => (variant === null ? CONTENT : null),
   migrateSave(saved) {
-    const s = saved as Run;
-    return run.migrate(s) !== null && run.legal(s).length > 0 ? s : null;
+    const s = run.migrate(saved as Run);
+    return s !== null && run.legal(s).length > 0 ? s : null;
   },
   variants: [],
   variantOf: () => null,
