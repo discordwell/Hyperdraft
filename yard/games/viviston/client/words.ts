@@ -18,6 +18,8 @@ export const TITLE_WORDS = {
   begins: (parts: readonly string[]): string => `She begins with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside her usual parts. A run from here counts in no row of wins.`,
   /** Over the two that begin one: what Hard does is said without pointing at anything (asked for so, 2026-12-23). */
   fresh: "New run. On Hard, ships strike at full strength; on Regular, for less.",
+  /** In the new look no line stands over them: pointing at one, or a finger held on it, says what it is (asked for so, 2026-12-23). */
+  begin: { hard: { title: "Hard", line: "A new run. Ships strike at full strength." }, regular: { title: "Regular", line: "A new run. Ships strike for less, all else is the same." } },
   regular: { title: "Regular", line: "Ships strike for less. All else is the same." },
   hard: { title: "Hard", line: "Ships strike at full strength." },
   go: { title: "Continue", line: "Go on with the run you left." },
@@ -129,7 +131,6 @@ export const CHART = {
 
 export const WRECKS = {
   title: (n: number): string => (n === 0 ? "Her hands are empty" : n === 1 ? "Choose one thing" : "Choose one thing for each wreck"),
-  wreck: "A wreck",
   graft: "Graft",
   eat: "Eat",
   strip: "Strip",

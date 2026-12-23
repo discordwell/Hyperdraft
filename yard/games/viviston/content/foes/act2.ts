@@ -6,10 +6,9 @@ import { graze, GRAZES } from "./common.ts";
 
 /** Can you be in two places? */
 export const boom = foe({
-  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 10, graze: 1 },
-  text: "Caught or not, it burns us for {graze} a turn, and mends at once unless the other one is hurt in the same turn.",
-  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
-  does: GRAZES,
+  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 13 },
+  text: "Caught or not, it mends at once unless the other one is hurt in the same turn.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
   on: {
     after: (c, f) => {
       const other = c.s.foes.find((g) => g.kind === "boom" && g.id !== f.id);
@@ -20,10 +19,9 @@ export const boom = foe({
 
 /** Do you go for the one that isn't shooting? */
 export const bosun = foe({
-  act: 2, hull: 39, pull: 12, wreck: 7, parts: CARRIES.bosun, n: { times: 2, graze: 1 },
-  text: "Unless it's caught, everybody else strikes {times:times}. Burns us for {graze} a turn, even caught.",
-  plan: (_f, _turn, _roll, n): readonly Act[] => [graze(n.graze)],
-  does: GRAZES,
+  act: 2, hull: 39, pull: 12, wreck: 7, parts: CARRIES.bosun, n: { times: 2 },
+  text: "Unless it's caught, everybody else strikes {times:times}.",
+  plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     turn: (c, f, n) => {
       for (const g of c.s.foes) {
@@ -37,10 +35,10 @@ export const bosun = foe({
 
 /** Which hand can you spare? */
 export const cutter = foe({
-  act: 2, hull: 35, pull: 13, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, graze: 1 },
-  text: "Cuts the strongest hand that's holding: it lets go, and is no use next turn. Burns us for {graze} a turn, even caught.",
-  plan: (_f, _turn, _roll, n): readonly Act[] => [{ t: "snip" }, graze(n.graze)],
-  does: { ...GRAZES, snip: { text: "Cuts the strongest hand that's holding.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
+  act: 2, hull: 35, pull: 13, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, hit: 7 },
+  text: "Strikes, and cuts the strongest hand that's holding: it lets go, and is no use next turn.",
+  plan: (_f, _turn, roll, n): readonly Act[] => [{ t: "snip" }, { t: "shot", rib: roll(5), n: n.hit }],
+  does: { snip: { text: "Cuts the strongest hand that's holding.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
   on: {
     look: (c, f) => {
       if (f.acts[0]?.t !== "snip") return;
@@ -53,11 +51,12 @@ export const cutter = foe({
 
 /** What gets worse if you leave it? */
 export const kettle = foe({
-  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 6, times: 2, graze: 2 },
-  text: "After every turn that ends with no hand on it, its blow is {times:times} as large. Burns us for {graze} a turn, even caught.",
-  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, graze(n.graze)],
-  does: GRAZES,
-  on: { night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
+  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 7, times: 2, tires: 2 },
+  text: "After every turn that ends with no hand on it, its blow is {times:times} as large. It pulls hard: hands on it tire by {tires} a turn.",
+  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }],
+  on: {
+    tire: (_c, _f, n) => n.tires,
+    night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
 });
 
 /** What gets worse if you hurry? */
@@ -79,16 +78,15 @@ export const pigeon = foe({
 
 /** What can't be thrown at? */
 export const bouncer = foe({
-  act: 2, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 12, graze: 1 },
-  text: "Sends back whatever we throw at it, until it's caught. Burns us for {graze} a turn, even caught.",
-  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
-  does: GRAZES,
+  act: 2, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 9, bays: 2 },
+  text: "Strikes {bays:word} bays side by side. Sends back whatever we throw at it, until it's caught.",
+  plan: (_f, _turn, roll, n) => { const rib = roll(6 - n.bays); return Array.from({ length: n.bays }, (_, i): Act => ({ t: "shot", rib: rib + i, n: n.hit })); },
   on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
 });
 
-/** Will you spend hands on yourself to hurt it? */
+/** Will you spend hands on yourself to hurt it? One of the two that burn (common.ts): it drinks, that is all it does. */
 export const tick = foe({
-  act: 2, hull: 48, pull: 14, wreck: 8, parts: CARRIES.tick, n: { hit: 8, graze: 2 },
+  act: 2, hull: 48, pull: 14, wreck: 8, parts: CARRIES.tick, n: { hit: 8, graze: 3 },
   text: "Caught or not, it burns us for {graze} a turn, and mends by as much as our open wounds bleed.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
@@ -106,14 +104,13 @@ function handBack(c: C, f: SeenFoe): void {
 
 /** What do you do about your own hand? */
 export const pressBoat = foe({
-  act: 2, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 10, graze: 2 },
-  text: "Takes our strongest hand and strikes with its grip as well. Caught, it gives it back. Burns us for {graze} a turn, even caught.",
+  act: 2, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 13 },
+  text: "Takes our strongest hand and strikes with its grip as well. Caught, it gives it back.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";
-    return [{ t: "shot", rib: roll(5), n: n.hit + (has ? Number(f.memo["grip"]) : 0) }, has ? { t: "none" } : { t: "press" }, graze(n.graze)];
+    return [{ t: "shot", rib: roll(5), n: n.hit + (has ? Number(f.memo["grip"]) : 0) }, has ? { t: "none" } : { t: "press" }];
   },
   does: {
-    ...GRAZES,
     press: {
       text: "Takes our strongest hand.",
       run: (c, f, _n, act) => {

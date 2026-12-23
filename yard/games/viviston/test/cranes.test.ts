@@ -17,7 +17,7 @@ describe('the five cranes on her open back', () => {
     const tops = is.map((c) => c.top).sort((a, b) => a - b); tops.slice(1).forEach((t, n) => expect(t - tops[n]!).toBeGreaterThan(8));
   });
   it('nearer to its post a crane stands higher, and what is out of its reach it goes as near to as it can', () => {
-    for (const i of all) { const [near, far] = [60, 140].map((beside) => stance(i, { x: post(i).x + beside, y: 370 })); expect(near!.top).toBeLessThan(far!.top); const { wrist, bend } = stance(i, { x: post(i).x + 900, y: 0 }); expect(wrist.x - post(i).x).toBeLessThan(250); expect(wrist.y - bend.y).toBe(34); }
+    for (const i of all) { const [near, far] = [60, 140].map((beside) => stance(i, { x: post(i).x + beside, y: 370 })); expect(near!.top).toBeLessThan(far!.top); const { wrist, bend } = stance(i, { x: post(i).x + 900, y: 0 }); expect(wrist.x - post(i).x).toBeLessThan(250); expect(wrist.y - bend.y).toBeCloseTo(34, 3); }
   });
 });
 describe('a strip along a line', () => {

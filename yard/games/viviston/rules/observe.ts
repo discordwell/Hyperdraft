@@ -97,7 +97,7 @@ export type Page =
       readonly rank: Rank;
       readonly group: string;
       /** `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`, for each wreck whose `fate` is null. */
-      readonly wrecks: readonly { readonly foe: string; readonly parts: readonly CardOffer[]; readonly fate: Fate | null }[];
+      readonly wrecks: readonly { readonly foe: string; readonly parts: readonly CardOffer[]; readonly fate: Fate | null; /** The cubicle it was stowed in; none: a hand holds it. */ readonly at?: number }[];
       readonly graft: Room;
       /** Blood it would give now, exactly. */
       readonly eat: number;

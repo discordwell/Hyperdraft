@@ -3,7 +3,7 @@
 
 import type { FightAct, FightDoor, FightResult } from "../rules/fight-door.ts";
 import type { FightBook, Known } from "./engine.ts";
-import { can, Fight, forecast, guess, heldBy, keys, know, start, step } from "./engine.ts";
+import { can, Fight, forecast, guess, heldBy, keys, know, racksIn, start, step } from "./engine.ts";
 import { value } from "./players.ts";
 import type { State, Thing } from "./types.ts";
 import { actText, tell, type Told } from "./words.ts";
@@ -35,14 +35,14 @@ function pays(s: State, x: Thing): number {
 const many = <T>(x: T, times: number): T[] => Array.from({ length: times }, () => x);
 
 export function resultOf(k: Known, s: State): FightResult {
-  const wrecks: { foe: string; parts: readonly string[] }[] = [];
+  const wrecks: { foe: string; parts: readonly string[]; at?: number }[] = [], racks = racksIn(s);
   let containers = 0;
   for (const x of s.things) {
     const times = pays(s, x);
     if (times <= 0) continue;
     if (x.kind === "crate") containers += times * Math.max(1, x.bag.filter((b) => b === "crate").length);
     if (x.kind !== "wreck" || x.of === null) continue;
-    for (const foe of x.memo["each"] === 1 && x.bag.length > 0 ? x.bag.filter((b) => b !== "crate") : [x.of]) wrecks.push(...many({ foe, parts: k.foes.get(foe)?.parts ?? [] }, times));
+    for (const foe of x.memo["each"] === 1 && x.bag.length > 0 ? x.bag.filter((b) => b !== "crate") : [x.of]) wrecks.push(...many({ foe, parts: k.foes.get(foe)?.parts ?? [], ...(racks.has(x.id) ? { at: racks.get(x.id) as number } : {}) }, times));
   }
   return { blood: s.blood, containers, wrecks, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])), wounds: s.wounds.map((w) => w.n) };
 }
