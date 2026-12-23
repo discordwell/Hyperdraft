@@ -9,10 +9,13 @@ import { TRACK } from "../audio/track.ts";
 import type { LtObs } from "./shape.tsx";
 
 /** What the page's music follows, as bits of `BedAt.part`. */
-export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8 } as const;
+export const PART = { fire: 1, late: 2, bossNext: 4, lost: 8, low: 16 } as const;
 
 /** Under this share of his health a boss is in his last third. */
 const LATE = 1 / 3;
+
+/** Whether she is near her end: her bell is heard under the wheels, and her whistle has no breath left. */
+export const nearEnd = (o: LtObs): boolean => o.inner.run.hp > 0 && o.inner.run.hp * 4 < o.inner.run.maxHp;
 
 const roleOf = (kind: string): string | undefined => (game.content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>)[kind]?.role;
 
@@ -25,7 +28,8 @@ export function bedAt(o: LtObs): BedAt {
     (o.fight?.train.flatcars.some((f) => f.alight !== null) === true ? PART.fire : 0) |
     (boss !== undefined && boss.hp <= boss.maxHp * LATE ? PART.late : 0) |
     (ahead ? PART.bossNext : 0) |
-    (screen.view === "over" && screen.result === "lost" ? PART.lost : 0);
+    (screen.view === "over" && screen.result === "lost" ? PART.lost : 0) |
+    (nearEnd(o) ? PART.low : 0);
   return { act: run.act, boss: boss !== undefined, part };
 }
 
@@ -33,6 +37,7 @@ const has = (at: BedAt, part: number): boolean => ((at.part ?? 0) & part) !== 0;
 
 /** The first of each is the page's ground, and plays on until the next page's is there. */
 export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
+  const low = has(at, PART.low) ? (["bell.low"] as const) : [];
   switch (page) {
     case "title":
     case "newRun":
@@ -43,10 +48,10 @@ export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
     case "rest":
       return ["roll.stands", TRACK];
     case "reward":
-      return ["roll.near", TRACK];
+      return ["roll.near", TRACK, ...low];
     case "fight":
-      if (at.boss) return ["roll.near", "boss", ...(has(at, PART.fire) ? (["fire-boss"] as const) : []), ...(has(at, PART.late) ? (["boss-late"] as const) : [])];
-      return ["roll.near", "fight", ...(has(at, PART.fire) ? (["fire"] as const) : [])];
+      if (at.boss) return ["roll.near", "boss", ...(has(at, PART.fire) ? (["fire-boss"] as const) : []), ...(has(at, PART.late) ? (["boss-late"] as const) : []), ...low];
+      return ["roll.near", "fight", ...(has(at, PART.fire) ? (["fire"] as const) : []), ...low];
     case "ending":
       return has(at, PART.lost) ? ["roll.wind"] : ["roll.stands", "won"];
   }

@@ -15,13 +15,14 @@ import { PACES } from "../../audio/voices.ts";
 import { game } from "../../content/index.ts";
 import { FIGHT_KEYS, STARTER, card, fight } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
-import { PART, bedsAhead, bedsUnder } from "../beds.ts";
+import { PART, bedAt, bedsAhead, bedsUnder } from "../beds.ts";
 import { engine } from "../engine.tsx";
-import { FOES, sizeOf, strikesWith, withSound } from "../heard.ts";
+import { DROPS_MS, weightOf } from "../blow.ts";
+import { FOES, strikesWith, withSound } from "../heard.ts";
 import { client } from "../index.tsx";
 import { CRUISE, HARD, RUN } from "../rail/parts.ts";
 import { JOINT } from "../rail/ride.ts";
-import type { LtEvent, LtState, Shape } from "../shape.tsx";
+import type { LtEvent, LtObs, LtState, Shape } from "../shape.tsx";
 
 type Sounded = Extract<Beat, { readonly beat: "sound" }>;
 const heard = (beats: readonly Beat[]): readonly Sounded[] => beats.filter((b): b is Sounded => b.beat === "sound");
@@ -36,7 +37,7 @@ describe("what plays under a page", () => {
 
   it("is the train alone where the music was not built, and never a bed that is not there", () => {
     const [bare, all] = [bedsHere({}), bedsHere(Object.fromEntries(["drunken-saloon", "won", ...SCORES.map((s) => s.file)].map((f) => [`../audio/built/${f}.webm`, `/${f}.webm`])))];
-    expect(Object.keys(bare).every((id) => id.startsWith("roll."))).toBe(true);
+    expect(Object.keys(bare).every((id) => id.startsWith("roll.") || id === "bell.low")).toBe(true);
     for (const page of ["title", "newRun", "run", "fight", "reward", "service", "rest", "ending"] as const)
       for (const boss of [false, true])
         for (const part of [0, PART.fire, PART.fire | PART.late, PART.bossNext, PART.lost]) {
@@ -50,6 +51,25 @@ describe("what plays under a page", () => {
   it("has fire on the train over a fight's own music, and a boss's last third over his", () => {
     expect(bedsUnder("fight", { act: 1, boss: false, part: PART.fire })).toEqual(["roll.near", "fight", "fire"]);
     expect(bedsUnder("fight", { act: 1, boss: true, part: PART.late })).toEqual(["roll.near", "boss", "boss-late"]);
+  });
+});
+
+describe("her end near", () => {
+  const at = (hp: number): LtObs => {
+    const o = engine.observe({ inner: fightStart(game, { caseId: fight(FIGHT_KEYS[0]!), seed: 3, deck: STARTER.map((k) => ({ card: card(k), tier: 0 })), hp, maxHp: 80, flatcars: 3 }), seam: [] });
+    return o;
+  };
+
+  it("is her bell under the wheels while she has less than a quarter of her health, and gone with it", () => {
+    expect([80, 20, 19, 1].map((hp) => bedsUnder("fight", bedAt(at(hp))).includes("bell.low"))).toEqual([false, false, true, true]);
+    expect(bedsHere({})).toHaveProperty(["bell.low"]);
+  });
+
+  it("leaves her whistle no breath", () => {
+    const blown: readonly Beat[] = [{ beat: "sound", sound: "whistle.short", after: 185, real: true }];
+    const say = (hp: number): readonly Sounded[] => heard(withSound({ t: "event", event: { e: "words" } as never, within: [] }, { view: null, before: at(hp), obs: null } as never, blown));
+    expect(say(80)).toEqual(blown);
+    expect(say(12)).toEqual([{ ...blown[0], sound: "whistle.spent" }]);
   });
 });
 
@@ -97,13 +117,16 @@ const told = (event: unknown, beats: readonly Beat[], beside: readonly unknown[]
 const hit = (who: string, amount: number, blocked = false): Beat => ({ beat: "hit", who, amount, blocked, by: null });
 
 describe("a blow", () => {
-  it("has four sizes, and the largest where it fells", () => {
-    expect([1, 5, 6, 14, 15, 29, 30, 99].map((n) => sizeOf(n))).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
-    expect(sizeOf(2, true)).toBe(3);
+  it("is heard in the size it is seen in, and in the largest where it fells", () => {
     const e = { e: "hit", target: { unit: "enemy", enemy: 4 }, amount: 3, absorbed: 0 };
-    const down = { e: "hp", unit: { unit: "enemy", enemy: 4 }, after: 0, delta: -3 };
-    expect(told(e, [hit("e4", 3)]).map((b) => b.sound)).toEqual(["flesh.0"]);
-    expect(told(e, [hit("e4", 3)], [e, down]).map((b) => b.sound)).toEqual(["flesh.3"]);
+    const size = (n: number, fells = false): string => told(e, [{ ...hit("e4", n), ...weightOf(n, fells) } as Beat])[0]!.sound;
+    expect([1, 5, 6, 14, 15, 29, 30, 99].map((n) => size(n))).toEqual([0, 0, 1, 1, 2, 2, 3, 3].map((i) => `flesh.${i}`));
+    expect(size(3, true)).toBe("flesh.3");
+  });
+
+  it("on several foes at once is one blow, its largest whole and each other body under it", () => {
+    const e = { e: "hit", target: { unit: "enemy", enemy: 4 }, amount: 3, absorbed: 0 };
+    expect(told(e, [hit("e4", 3), hit("e5", 9), hit("e6", 9)]).map((b) => b.sound)).toEqual(["flesh.1"]);
   });
 
   it("lands on her boiler, on a carriage's planks, on Block that rings, and on Block that breaks with more to come", () => {
@@ -132,10 +155,15 @@ describe("a carriage", () => {
     expect(ids).not.toContain("card.slide");
   });
 
+  it("coupled clanks as it is down on its flatcar", () => {
+    const beats = client.cues.beats({ t: "event", event: { e: "mech", by: "train", ev: "couple", n: 0, about: { card: 3, block: 1 } } as unknown as LtEvent, within: [] }, NOWHERE);
+    expect(heard(beats).filter((b) => b.sound === "train.couple").map((b) => b.after)).toEqual([DROPS_MS]);
+  });
+
   // Regression (measured on film, 2026-12-23): its clank was a tenth of a second into the sound, five frames after the
   // carriage stood. A sound that says a thing has landed says it at its front.
   it("coupled, and every blow, sounds at once as it begins", async () => {
-    const say: readonly SoundAsk["sound"][] = ["train.couple", "train.lay", "train.torn", "iron.1", "hide.2", "wood.1", "flesh.0", "boiler.3", "held.1", "held.breaks"];
+    const say: readonly SoundAsk["sound"][] = ["train.couple", "train.lay", "train.torn", "iron.1", "hide.2", "wood.1", "flesh.0", "boiler.3", "held.1", "held.breaks", "board.flap", "board.row", "hand.better"];
     for (const id of say) {
       const take = await table.render(id, 0);
       const peak = take.reduce((m, x) => Math.max(m, Math.abs(x)), 0);

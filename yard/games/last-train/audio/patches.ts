@@ -90,6 +90,12 @@ export function along(p: AudioParam, points: Points): void {
   p.setValueCurveAtTime(curve, from, long);
 }
 
+/** One leaf of a station's board falls onto the next. */
+function leaf(s: Synth, at: number, peak: number): void {
+  knock(s, at, 2100, 0.7 * peak, 0.007);
+  struck(s, { at, f: s.between(680, 860), peak: 0.5 * peak, ring: 0.018, modes: BAR, dull: 1.2 });
+}
+
 // ---- the whistle ------------------------------------------------------------------------------------------------------
 
 const D4S = 311.13;
@@ -276,12 +282,29 @@ export const PATCHES = {
     struck(s, { at: again, f: 232, peak: 0.36, ring: 0.5, dull: 0.85 });
   }, 2),
 
+  // A station's board: tin leaves that fall over each other. A name that comes on it, its letters turning till each is
+  // there, the last ones by themselves; and one row that changes.
+  "board.flap": fx(440, -8, (s) => {
+    for (let i = 0; i < 17; i++) leaf(s, i < 14 ? 0.0225 * i + s.between(0, 0.009) : [0.322, 0.352, 0.396][i - 14]!, i === 0 || i > 13 ? 0.95 : s.between(0.4, 0.75));
+  }),
+  "board.row": fx(90, -10, (s) => {
+    leaf(s, 0, 1);
+    leaf(s, s.between(0.026, 0.032), 0.4);
+  }),
+
   // The whistle. Highball: two short hoots, the second let fall.
   "whistle.short": fx(980, -5.5, (s) => {
     whistle(s, [
       { at: 0, loud: [[0.03, 1], [0.1, 0.95], [0.15, 0]], bend: [[0, -1.6], [0.045, 0], [0.1, 0], [0.15, -0.8]] },
       { at: 0.225, loud: [[0.03, 1], [0.17, 0.95], [0.32, 0]], bend: [[0, -1.6], [0.05, 0.1], [0.17, 0], [0.32, -2.2]] },
     ]);
+  }, 2),
+  // The same cord pulled near her end: more steam than note, and what note there is sinks.
+  "whistle.spent": fx(820, -9, (s) => {
+    whistle(s, [{ at: 0.02, loud: [[0.07, 0.42], [0.16, 0.3], [0.24, 0.34], [0.46, 0]], bend: [[0, -4], [0.1, -1.7], [0.2, -2.4], [0.46, -8]] }]);
+    const out = s.ctx.createGain();
+    along(out.gain, [[0, 0], [0.03, 1], [0.12, 0.6], [0.3, 0.45], [0.62, 0]]);
+    s.chain(s.noise(0, 0.64), s.filter("bandpass", 1900, 0.7, { to: 900, at: 0.1, until: 0.6 }), out);
   }, 2),
   // Wide open: the same whistle long: let in slowly and leaned on. The first third of a second is the loudest; then she eases
   // the cord, and the fire and the train that sets off are heard under it.

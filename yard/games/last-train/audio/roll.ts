@@ -126,6 +126,28 @@ function* wind(t: Tape, long: number): Generator<void> {
   }
 }
 
+/** Daisy's own bell knocks on her neck: sheet iron, dull, and not in tune with anything. */
+function clonk(t: Tape): Stroke {
+  const modes: Mode[] = ([[347, 0.34, 0.6], [548, 0.3, 0.9], [829, 0.2, 0.7], [1243, 0.12, 0.5], [1871, 0.06, 0.16]] as const).map(([hz, ring, amp]) => [t.vary(hz, 0.006), ring, amp * t.between(0.7, 1.1)]);
+  return t.burst(t.struck(t.stroke(0.8), 0, modes, 0.0015), { at: 0, rise: 0.0006, fall: 0.02, hz: 1500, q: 0.9, amp: 0.3 });
+}
+
+/** Her steps are no longer the wheels': every third or fourth joint, and never on it, the bell swings once, or knocks back. */
+function* bell(t: Tape, joints: number): Generator<void> {
+  const strokes = many(5, () => clonk(t));
+  yield;
+  for (let j = 0; j < joints - 1; j += t.rng() < 0.55 ? 3 : 4) {
+    let at = (j + t.between(0.16, 0.44)) * BEAT;
+    let w = 0.13 * t.between(0.7, 1);
+    for (const goes of [1, 0.7, 0.3]) {
+      if (t.rng() > goes) break;
+      t.lay(strokes[Math.floor(t.rng() * strokes.length)]!, at, w, { pan: -0.3 }, 1);
+      at += t.between(0.17, 0.31);
+      w *= t.between(0.35, 0.65);
+    }
+  }
+}
+
 type Bed = Extract<AudioBed, { readonly seconds: number }>;
 
 /** How long a page is kept from drawing at most while a loop is written, ms. */
@@ -161,6 +183,8 @@ const JOINTS = 64;
 export const ROLL = {
   /** At speed, near: the title, a fight, and what a fight paid. */
   "roll.near": drawn("roll.near", JOINTS * BEAT, 16_000, (t) => rolling(t, { joints: JOINTS, far: false, level: { wheels: 0.14, cars: 0.1, steam: 0.06, rumble: 0.02, wind: 0.012 } })),
+  /** Over it while she is near her end. */
+  "bell.low": { ...drawn("bell.low", 45 * BEAT, 16_000, (t) => bell(t, 45)), layerOf: "roll.near", enters: BEAT },
   /** Over the act's chart: the same train, small and far off. */
   "roll.far": drawn("roll.far", 56 * BEAT, 12_000, (t) => rolling(t, { joints: 56, far: true, level: { wheels: 0.06, cars: 0.045, steam: 0.016, rumble: 0.012, wind: 0.015 } })),
   /** At a stop. */

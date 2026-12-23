@@ -5,7 +5,7 @@
 import type { Beat, CueTable, FigureId, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { LANDS } from "../audio/blows.ts";
-import type { Size, Stuff } from "../audio/blows.ts";
+import type { Stuff } from "../audio/blows.ts";
 import type { Mark } from "../audio/marks.ts";
 import type { Fall, Voice } from "../audio/voices.ts";
 import { SPEAKS_MS } from "../audio/voices.ts";
@@ -14,6 +14,8 @@ import { game } from "../content/index.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { TRAIN, flatActs } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
+import { nearEnd } from "./beds.ts";
+import { sizeOf, sizeTold } from "./blow.ts";
 import type { LtEvent, LtObs, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 
@@ -142,23 +144,7 @@ const isCar = (who: FigureId): boolean => who.startsWith("car:");
 const kindOf = (who: FigureId, at: At): Foe => FOES[foeOf(who, at)?.enemy ?? ""] ?? MAN;
 const stuffOf = (who: FigureId, at: At): Stuff => (isFoe(who) ? kindOf(who, at).on : isCar(who) ? "wood" : "boiler");
 
-/** A scratch (to 5), a hit (to 14), a heavy blow (to 29), and one that crushes, or fells. */
-export const sizeOf = (n: number, fells = false): Size => (fells || n >= 30 ? 3 : n >= 15 ? 2 : n >= 6 ? 1 : 0);
-
 const ask = (sound: Sound, how: Omit<SoundAsk, "sound"> = {}): SoundBeat => ({ beat: "sound", sound, ...how });
-
-/** Those a cue's block fells, by what is told after the blow of it. */
-function felled(cue: Told): ReadonlySet<FigureId> {
-  if (cue.t !== "event") return new Set();
-  const told = cue.within.at(-1)?.children.filter((x): x is LtEvent => !isBlock(x)) ?? [];
-  const out = new Set<FigureId>();
-  for (const e of told.slice(told.indexOf(cue.event) + 1)) {
-    const x = e as { readonly e: string; readonly after?: number; readonly unit?: { readonly unit: string; readonly enemy?: number } };
-    if (x.e === "hit" || x.e === "words") break;
-    if (x.e === "hp" && (x.after ?? 1) <= 0 && x.unit?.unit === "enemy") out.add(FIG.foe(x.unit.enemy!));
-  }
-  return out;
-}
 
 /** Whether what a foe's hit has left goes on past Block, to a carriage or to Daisy (shape.tsx `SoakEvent`, `ThroughEvent`). */
 const goesOn = (cue: Told): boolean => cue.t === "event" && cue.event.e === "hit" && ((cue.event as { readonly taken?: number }).taken ?? 0) > 0;
@@ -183,7 +169,6 @@ const QUIETER = (pace: number): number => (pace >= 4 ? -6 : pace >= 2 ? -3 : 0);
 
 /** The blows of a cue: one body for each thing struck, the first whole and any other a moment after it, under it. */
 function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
-  const fells = felled(cue);
   const out: SoundBeat[] = [];
   const heard = new Set<Stuff>();
   const hits = beats.filter((b): b is Extract<Beat, { readonly beat: "hit" }> => b.beat === "hit" && b.amount > 0);
@@ -200,7 +185,7 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
     if (b.blocked || heard.has(on)) continue;
     const i = heard.size;
     heard.add(on);
-    out.push(ask(`${on}.${sizeOf(b.amount, fells.has(b.who))}`, { ...how, gain: gain - 3 * i, ...(held || i > 0 ? { after: (held ? 45 : 0) + 22 * i } : {}) }));
+    out.push(ask(`${on}.${sizeTold(b)}`, { ...how, gain: gain - 3 * i, ...(held || i > 0 ? { after: (held ? 45 : 0) + 22 * i } : {}) }));
   }
   return out;
 }
@@ -237,6 +222,8 @@ const REPLACED: ReadonlySet<string> = new Set(["hit.attack", "hit.blocked"] sati
 export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly Beat[] {
   if (beats.length === 0) return beats;
   const torn = isTorn(cue, beats);
+  const she = at.before ?? at.obs;
+  const spent = she !== null && nearEnd(she);
   const out: Beat[] = [];
   let how: Omit<SoundAsk, "sound"> = {};
   for (const b of beats) {
@@ -247,6 +234,10 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
     }
     if (b.beat === "sound" && b.sound === "status.bleed") {
       out.push({ ...b, sound: "mark.heals" satisfies Sound });
+      continue;
+    }
+    if (b.beat === "sound" && b.sound === "whistle.short" && spent) {
+      out.push({ ...b, sound: "whistle.spent" satisfies Sound });
       continue;
     }
     // A carriage torn off is no card put away.
