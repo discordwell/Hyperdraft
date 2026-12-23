@@ -29,7 +29,7 @@ export const PEOPLE = {
   ulla: {
     name: "Ulla Brandt", was: "moored ships with her own arms", from: "hard",
     look: "A terrato, a rigger: long, lean, all reach, and ships were tied up to her.",
-    pic: "Ulla Brandt, who moored ships with her own arms for eleven years, at cards after the shift with three friends, and winning: a terrato, a rigger, long and lean, all reach, without a face, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, eyes on every side under lids that shut airtight, fins that give off heat, nothing for show; ivory and slate. She holds one hand of cards, spread, with one eye on it and the others on everybody else, and a thin tentacle with an eye at its tip looks round the lamp. Cards and cans drift. The others are quite used to her and look at their own cards.",
+    pic: "Ulla Brandt, who moored ships with her own arms for eleven years, at cards after the shift with three friends, and winning: a terrato, a rigger, long and lean, all reach, without a face, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; ivory and slate. She holds one hand of cards, spread, with one eye on it and the others on everybody else, and a thin tentacle with an eye at its tip looks round the lamp. Cards and cans drift. The others, one of them with six arms round a short trunk and no legs, one with a plain machine arm, are quite used to her and look at their own cards.",
   },
   keepDry: {
     name: "Keep Dry", was: "carried containers, two at a time", from: "hard",
@@ -63,12 +63,12 @@ export const PEOPLE = {
   },
 
   // The great ones.
-  // Terratos: no human head; a body for heavy work in free fall, eyes and mouths on every side, seen doing ordinary things, and nobody
+  // Terratos: a body thought out for heavy work in hard vacuum and free fall, one mouth, some with a human face, seen doing ordinary things, and nobody
   // finds them strange. Asked for so by the owner, 2026-12-23 (WORLD.md has the words). The other three are Ulla, Fourth Gate and Little Norm.
   bernadette: {
     name: "Bernadette Sloan", was: "rigger, lifted whole ships by herself", from: "hard", great: true,
     look: "A terrato, a lifter: a barrel, with two tentacles that can stop a ship.",
-    pic: "Bernadette Sloan, a rigger who lifts whole ships by herself, at lunch with four of her crew, all in a row on a beam above a dock: a terrato, a lifter, a barrel of a body with two tentacles far thicker than the others and a broad, broken-nosed human face, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, eyes on every side under lids that shut airtight, fins that give off heat, nothing for show; grey-violet with old white scars. One tentacle holds on to the beam, a thin one passes somebody the salt. She is telling a story with her mouth full, and the crew laugh.",
+    pic: "Bernadette Sloan, a rigger who lifts whole ships by herself, at lunch with four of her crew, all in a row on a beam above a dock: a terrato, a lifter, a barrel of a body with two tentacles far thicker than the others and a broad, broken-nosed human face, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; grey-violet with old white scars. One tentacle holds on to the beam, a thin one passes somebody the salt. She is telling a story with her mouth full, and the crew laugh.",
   },
   // The name and the fingers: asked for so by the owner, 2026-12-23.
   obuya: {
@@ -153,7 +153,7 @@ export const PEOPLE = {
   warden: {
     name: "Fourth Gate", was: "a living gate at the Court", from: "anywhere",
     look: "A terrato, who lay across a gate of the Court for sixty years and kept it shut.",
-    pic: "Fourth Gate, who served the Court for sixty years as a living gate, reading a bedtime story, one of his five mouths for each animal in it: a terrato, broad and flat as a round door and ridged like a bulkhead, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, eyes on every side under lids that shut airtight, fins that give off heat, nothing for show; rust red, worn smooth along the edge where the gate closed. A child lies against him, nearly asleep; one tentacle holds a small picture book before the nearest eyes, another has the blanket, a third holds on to the wall.",
+    pic: "Fourth Gate, who served the Court for sixty years as a living gate, reading a bedtime story to a child of his, in a different voice for each animal: a terrato, broad and flat as a round door and ridged like a bulkhead, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; rust red, worn smooth along the edge where the gate closed. A child lies against him, nearly asleep; one tentacle holds a small picture book before the nearest eyes, another has the blanket, a third holds on to the wall.",
   },
   sunny: {
     name: "Sunny Ramaswamy", was: "bookmaker, bets that we are slow", from: "anywhere",
@@ -174,7 +174,7 @@ export const PEOPLE = {
   norm: {
     name: "Little Norm", was: "shoved ships about in dry dock", from: "anywhere",
     look: "A terrato, and the largest there is.",
-    pic: "Little Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, singing, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, eyes on every side under lids that shut airtight, fins that give off heat, nothing for show; olive black. Water hangs about him in beads and rags, as it does without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
+    pic: "Little Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, singing, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; olive black. Water hangs about him in beads and rags, as it does without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
   },
 } as const satisfies Record<string, Person>
 
