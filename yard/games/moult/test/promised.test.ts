@@ -259,3 +259,45 @@ describe("a jar is gone once it is used", () => {
   it.each(JARS)("%s", (jar) => expect(drunk(jar).run.favors ?? []).toEqual([]));
   it("and two of them end the fight", () => expect(JARS.filter((jar) => drunk(jar).screen.screen !== "encounter").sort()).toEqual(["guts", "lime"]));
 });
+
+// With every attack doubled, and all it did beside the blow, four hand players of four ended the fight on turn 1 (2026-12-23).
+it("with the Gin Trap only the blow of an attack comes twice, and once after a moult that turn", () => {
+  const foe = (state: GameState) => { if (state.screen.screen !== "encounter") throw new Error("the fight is over"); return state.screen.enc.enemies[0]!; };
+  const said = (state: GameState): string[] => { const { screen } = observe(game, state); return screen.view === "encounter" ? screen.hand.map((c) => c.text) : []; };
+  const plays = (state: GameState, card: string): GameState => press(state, (k) => Object.values(state.run.deck).some((c) => c.card === card && k.startsWith(`play:${c.uid}`)));
+  const start = fighting(["trap"], ["nut", "cut"], 15);
+  foe(start).hp = 60;
+  const once = plays(start, "nut"), moulted = press(start, (k) => k.startsWith("mech:")), after = plays(moulted, "nut");
+  expect(said(start)[0]).toContain("Deal 7 damage twice.");
+  expect([foe(once).hp, foe(once).statuses.exposed]).toEqual([60 - 14, 2]);
+  expect(said(moulted)[0]).not.toContain("twice");
+  expect([foe(after).hp, foe(after).statuses.exposed]).toEqual([60 - 7 - 3, 2]);
+});
+
+/** Two foes with this much health, no Shell, and a hand of one card played at the first of them: what each has left; one that fell for good is not there. */
+function against(caseId: string, relics: readonly string[], card: string, hp: readonly number[], upgraded = false): Record<number, number> {
+  let state = newRun(game, { seed: seed(3), difficulty: "hard", relics: relics.map((r) => relicId(r)), deck: Array.from({ length: 10 }, () => ({ card: cardId(card), upgraded })) });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: caseId as never, soured: false, street: null });
+  if (state.screen.screen !== "encounter") throw new Error("no fight there");
+  state.screen.enc.enemies.forEach((e, k) => Object.assign(e, { hp: hp[k], block: 0 }));
+  const first = state.screen.enc.enemies[0]!.uid;
+  state = press(state, (k) => k.startsWith("play:") && k.endsWith(`:e${first}`));
+  return Object.fromEntries((state.screen.screen === "encounter" ? state.screen.enc.enemies : []).map((e) => [e.uid, e.hp]));
+}
+// The hits of All Four at Once went on through a whole row, and that was the work of two other things (hand runs, 2026-12-23).
+describe("a card's hits left when its foe has fallen", () => {
+  it("are lost", () => {
+    expect(against("a3_coursers", [], "four", [1, 50])).toEqual({ 2: 50 });
+    expect(against("a3_coursers", ["trap"], "joint", [5, 50])).toEqual({ 2: 50 });
+  });
+  it("go on with the Two Collars, and of And the One Behind Him, with what the killing hit had over", () => {
+    expect(against("a3_coursers", ["couple"], "four", [1, 50])).toEqual({ 2: 47 });
+    expect(against("a3_coursers", ["couple", "trap"], "joint", [5, 50])).toEqual({ 2: 50 - 2 - 7 });
+    expect(against("a3_coursers", ["trap"], "behind", [5, 50])).toEqual({ 2: 50 - 11 - 16 });
+  });
+  // "Nothing hurts it", and a left-over hit of All Four at Once+ killed it as it got up (a hand run, 2026-12-23).
+  it("do nothing to a Blackbeetle that gets up without its head", () => {
+    expect(against("a2_beetles", [], "four", [1, 50], true)).toEqual({ 1: 1, 2: 50 });
+    expect(against("a2_beetles", ["couple"], "four", [1, 50], true)).toEqual({ 1: 1, 2: 47 });
+  });
+});

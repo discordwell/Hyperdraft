@@ -22,6 +22,8 @@ export type Burst = {
   readonly mark?: string; readonly weight?: 0 | 1 | 2;
   /** Pieces of a new shell, still pale. */
   readonly pale?: boolean;
+  /** How far the shell they are of has been cooked, 0 to 1. */
+  readonly red?: number;
   /** It stays where it fell. */
   readonly lies?: boolean;
   /** What it comes to rest in: the picture, from side to side, down to its foot, and how much of the ground over that is lain on. */
@@ -177,6 +179,7 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         out.poly(p.map((v, j) => { const m = j % 2 === 0 ? at.x : at.y, far = v - m; return m + far + Math.sign(far) * Math.min(1.7, size * 0.16); }), INK);
         cut(out, of, p, q, at.down ? 0.92 : 1.12);
         if (b.pale === true) out.poly(p, LET_DOWN);
+        if (b.red !== undefined) out.poly(p, [0.72, 0.21, 0.12, 0.82 * b.red]);
       }
       return true;
     }

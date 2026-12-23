@@ -24,7 +24,7 @@ import type { Ground, Painter } from "./paint.ts";
 import { PICTURES } from "./pictures.ts";
 import { began } from "../table.tsx";
 import { quiet } from "./quiet.ts";
-import { wordAt } from "./told.ts";
+import { floorOf, wordAt } from "./told.ts";
 import { cold, warm } from "./warm.ts";
 
 /** The most pixels one frame is painted in, and the most for one design px: past it nothing in the pictures is finer. */
@@ -87,7 +87,7 @@ function Stage(props: StageProps) {
       company.still = levelOf(p.motion()) === "off";
       const dpr = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
       const per = SHARP * Math.min(PER_MOST, dpr * p.scale, Math.sqrt(PIXELS_MOST / (w * (h + head))));
-      const feet = p.scene.figures.find((f) => f.id === "player")?.feet.y ?? h * 0.8;
+      const feet = floorOf(p.scene.figures) ?? h * 0.8;
       // The leaf's first ruled line, as book/Leaf.tsx lays it.
       paint.size(w, h + head, per, head, feet + RULED);
       company.awaits(paint.has, now);

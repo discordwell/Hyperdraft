@@ -3,6 +3,7 @@
 
 import type { ActionCardDef, CardDef } from "../../../../packages/core/src/index.ts";
 import { opsIn } from "../../../../packages/core/src/index.ts";
+import type { StageFigure } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { Does } from "./blows.ts";
 import { blowOf } from "./blows.ts";
@@ -94,6 +95,17 @@ export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
  * With one of each she is `between` them, so far back.
  */
 export const CAST_AT = { lies: -0.57, ahead: 0.31, stands: 0.36, back: 0.28, between: 0.08 } as const;
+/**
+ * In the Ant-lion's pit she stands on its slope: how far down she is, and what that is on the page, shares of her height
+ * (how high over its bottom, how much nearer the jaws, how deep her feet are in the sand).
+ */
+export const pitOf = (foes: readonly { readonly traits?: readonly { readonly id: string; readonly n?: number }[] | undefined }[]): number | null => foes.flatMap((e) => e.traits ?? []).find((t) => t.id === "steps")?.n ?? null;
+export const inPit = (steps: number, phone: boolean): { readonly up: number; readonly on: number; readonly sunk: number } => {
+  const k = Math.min(1, steps / 3);
+  return { up: 0.105 + (phone ? 0.08 : 0.12) * (1 - k), on: 0.42 * k, sunk: 0.05 + 0.055 * k };
+};
+/** The floor of the picture, from the scene: under her feet, but for what she stands over it on a slope. */
+export const floorOf = (figures: readonly StageFigure[]): number | undefined => ((her) => (her === undefined ? undefined : her.feet.y + (her.mood?.["over"] ?? 0)))(figures.find((f) => f.id === "player"));
 /** After she is home the shed shell lands behind her. */
 export const LANDS_MS = 60;
 

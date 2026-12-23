@@ -1,6 +1,6 @@
 // Pelagic's pages (packages/shell/src/game.ts `Views`): where the run is (`route`), the run page between fights, the
-// ending either way, the map's drawer, and the picture an act begins on, over its first page. The fight is fight.tsx's;
-// the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx); the Gang page,
+// map's drawer, and the picture an act begins on, over its first page. The fight is fight.tsx's;
+// the ending is ended.tsx's; the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, rest.tsx, shop.tsx); the Gang page,
 // its drawer is gang.tsx's; the bar is bar.tsx's.
 //
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
@@ -18,12 +18,12 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { RulesControl } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { game } from "../content/index.ts";
-import { Catch, DepthItem, Health, KEEPSAKE_DRAWER, Keepsakes, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, healthOf } from "./bar.tsx";
+import { KEEPSAKE_DRAWER, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight } from "./bar.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
+import { Ended } from "./ended.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
 import { MapKey, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { Fight, fightKeys, sceneOf } from "./later.tsx";
@@ -32,8 +32,9 @@ import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
+import { Reward } from "./reward.tsx";
 import { SCROLL_BAR, Slope, keyUnder, mapHeight } from "./slope.tsx";
-import { Reward, Treasure, Unknown, isWide } from "./stops.tsx";
+import { Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;
@@ -71,7 +72,7 @@ export function route(m: Pick<Model, "obs" | "shown">): Route {
     case "encounter":
       return { view: "fight" };
     case "reward":
-      return s.choice.choice === "prizeRelic" ? { view: "service", service: SERVICE.treasure } : { view: "reward" };
+      return s.choice.choice === "prizeRelic" ? { view: "service", service: SERVICE.treasure } : { view: "reward", ...(s.choice.choice === "card" ? {} : { part: "keepsake" }) };
     case "fence":
       return { view: "service", service: SERVICE.fence };
     case "study":
@@ -184,61 +185,6 @@ function Begun(props: Dressed) {
   );
 }
 
-// ---- the ending ----------------------------------------------------------------------------------------------------------
-
-/**
- * The ending's picture (story synthesis 8.4 and 8.5, bible/screens.json "Death and victory"): a won run, Maren at home in
- * the whale's jaw, her eggs hung from the bone; a lost one, the whale years on with a reef over its bones. The same for
- * every run.
- */
-export const ENDING_PICTURE = { won: ART.ending("won"), lost: ART.ending("lost") } as const;
-
-/**
- * What the ending says in words, over its summary: how the run ended (the slice's fixer, 2026-12-20: the lost page said
- * nothing of the loss, only TITLE's tooltip did).
- */
-export const ENDING_SAID = { won: "The run is won.", lost: "Maren's health ran out. The run is over." } as const;
-
-/**
- * The ending, either way: its picture over the whole window, and on the strip how the run ended, its summary (how deep
- * she got, her health, the catch, the keepsakes held) and the way back to the title.
- */
-function Ending(props: Dressed) {
-  const o = pageObs(props.model);
-  if (o === null || o.screen.view !== "over") return null;
-  const result = o.screen.result === "won" ? "won" : "lost";
-  const won = result === "won";
-  const phone = props.box.form === "phone";
-  return (
-    <div data-region="ending" data-result={o.screen.result} style={{ position: "absolute", inset: 0 }}>
-      <ScenePage
-        picture={ENDING_PICTURE[result]}
-        region="ending-picture"
-        box={props.box}
-        level={levelOf(props.model.shell.settings.motion)}
-        left={<RulesControl />}
-        right={
-          <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ flex: "none", minHeight: phone ? PHONE.tap : undefined }}>
-            TITLE
-          </TipButton>
-        }
-      >
-        <div className="col" style={{ alignItems: "center", alignSelf: "center", gap: phone ? 2 : 6 }}>
-          <p data-words="result" className="display" style={{ margin: 0, fontSize: won ? (phone ? 24 : 44) : phone ? 18 : 28, lineHeight: 1.2, textAlign: "center", ...(won ? { color: "var(--hot)" } : {}) }}>
-            {ENDING_SAID[result]}
-          </p>
-          <div data-region="summary" className="row display" style={{ columnGap: 18, rowGap: 4, alignItems: "center", justifyContent: "center" }}>
-            <DepthItem act={o.run.act} />
-            <Health hp={healthOf(props.model, o)} max={o.run.maxHp} />
-            <Catch n={o.run.gold} />
-            <Keepsakes o={o} />
-          </div>
-        </div>
-      </ScenePage>
-    </div>
-  );
-}
-
 // ---- the pages -------------------------------------------------------------------------------------------------------------
 
 /** Whether a page is on its way out: it still presents what it stood for, and the game is on another page already. */
@@ -276,7 +222,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     reward: PAGES.reward,
     rest: PAGES.rest,
     services: { [SERVICE.fence]: PAGES.shop, [SERVICE.unknown]: PAGES.unknown, [SERVICE.treasure]: PAGES.treasure },
-    ending: dressed(Ending),
+    ending: Ended,
     drawers: { [GANG_DRAWER]: GangDrawer, [MAP_DRAWER]: MapDrawer, [KEEPSAKE_DRAWER]: KeepsakesDrawer },
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).

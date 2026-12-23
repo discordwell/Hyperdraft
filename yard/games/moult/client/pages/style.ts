@@ -119,12 +119,9 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
 .m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: max(15px, calc(30 * var(--u))); }
-.m-told .m-plate[data-two] > div { flex: 1; min-width: 0; max-width: none; grid-template-columns: 1fr 1fr; align-items: start; }
-.m-told .m-plate[data-two="left"] p[data-by="her"], .m-told .m-plate[data-two="right"] p[data-by="them"] { grid-column: 1; }
-.m-told .m-plate[data-two="left"] p[data-by="them"], .m-told .m-plate[data-two="right"] p[data-by="her"] { grid-column: 2; }
-.m-told .m-plate[data-two] p[data-by="her"]:only-child { grid-column: 1 / -1; }
+.m-told .m-plate[data-placed] > div { flex: 1; min-width: 0; max-width: none; align-items: start; }
 /* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
-.m-told .m-plate[data-two] p { grid-row: 1; } .m-told .m-plate[data-two] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
+.m-told .m-plate[data-placed] p { grid-area: 1 / 1; } .m-told .m-plate[data-placed] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
 .m-told p { line-height: 1.26; text-wrap: pretty; }
 .m-told p b { display: block; color: ${INK.lobster}; font-size: .8em; }
 .m-told nav { display: flex; flex: none; align-items: center; gap: calc(22 * var(--u)); margin-left: auto; }
@@ -138,7 +135,7 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 .m-dots i[data-on] { background: ${INK.iron}; }
 [data-form="phone"].m-told .m-plate { left: 20px; right: 14px; bottom: 8px; height: 88px; gap: 16px; }
 [data-form="phone"].m-told .m-plate[data-bare] { height: 46px; }
-[data-form="phone"].m-told .m-plate[data-two] p + p { margin-top: 34px; }
+[data-form="phone"].m-told .m-plate[data-placed] p + p { margin-top: 34px; }
 [data-form="phone"] .m-told nav button, [data-form="phone"].m-told nav button { min-height: 44px; }
 `;
 
@@ -421,6 +418,18 @@ const DECK = `
 .m-spread-list[data-more]::-webkit-scrollbar { display: none; }
 .m-spread-card { position: relative; scroll-snap-align: start; }
 .m-spread > .m-more, .m-spread > .m-more:hover { position: absolute; z-index: 2; right: calc(6 * var(--u)); bottom: calc(14 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); min-height: 44px; padding: calc(8 * var(--u)) calc(22 * var(--u)) calc(11 * var(--u)); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(30 * var(--u))); line-height: 1; }
+.m-rewrite { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(30 * var(--u)); }
+.m-pair { display: flex; align-items: center; gap: calc(38 * var(--u)); }
+.m-becomes { flex: none; width: calc(64 * var(--u)); min-width: 26px; color: ${INK.iron}; }
+.m-was, .m-is { position: relative; display: block; }
+/* What goes has the scribe's dots under it. */
+.m-was > .m-face:first-child .card-new { color: inherit; background: none; text-decoration: underline dotted ${INK.hornDark} .13em; text-underline-offset: .16em; }
+.m-was > .m-face:first-child .card-cost[data-new] { box-shadow: none; }
+.m-rewrite[data-going] .m-ask { pointer-events: none; }
+.m-bared { position: absolute; pointer-events: none; }
+.m-anew { position: absolute; inset: 0; }
+.m-tool { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; transform-origin: 0 0; }
+.m-gilt { position: absolute; inset: calc(-8 * var(--u)); padding: calc(7 * var(--u)); border: 1.6px solid ${INK.iron}; background: linear-gradient(115deg, ${INK.horn} 42%, #fbeeb9 50%, ${INK.horn} 58%) 0 0 / 300% 100%; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .m-many { position: absolute; right: calc(-8 * var(--u)); bottom: calc(-10 * var(--u)); min-width: calc(48 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); text-align: center; font-family: var(--font-display); font-weight: 600; font-size: max(15px, calc(26 * var(--u))); line-height: 1; }
 .m-out { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: ${INK.chalk}; color: ${INK.iron}; }
 .m-out .m-top { justify-content: flex-start; align-items: center; min-height: calc(98 * var(--u)); }
@@ -453,6 +462,11 @@ const DECK = `
 .m-numbers [data-blow] { flex: 1.9 1 0; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(18 * var(--u)); }
 .m-numbers [data-blow] b { color: ${INK.lobster}; font-size: calc(78 * var(--u)); }
 .m-numbers [data-blow] span { white-space: normal; }
+/* Beside four others there is no room for its words: it has a line of its own. */
+.m-numbers:has([data-blow]:nth-child(5)) { flex-wrap: wrap; }
+.m-numbers [data-blow]:nth-child(5) { flex: 1 0 100%; box-sizing: border-box; padding: calc(2 * var(--u)) 0 calc(6 * var(--u)); border-left: none; border-top: 1.5px solid ${INK.line}; }
+.m-page:not([data-form="phone"]) .m-numbers br { display: none; }
+.m-numbers [data-waits] :is(b, small) { visibility: hidden; }
 .m-numbers small { display: block; margin-top: calc(4 * var(--u)); font-size: .92em; color: ${INK.umber}; }
 .m-end nav { display: flex; align-items: stretch; justify-content: flex-start; gap: calc(12 * var(--u)); }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }

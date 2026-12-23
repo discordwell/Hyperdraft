@@ -30,6 +30,8 @@ type Props = ViewProps<Shape>;
 /** The act's map, each stop she may go to a press. A rest just taken is said on it. */
 const Run = (props: Props) => <RunMapPage {...props} open={stopsOpen(props.model.legal)} under={overOf(props.model) !== null} />;
 
+const End = (props: Props) => <Ending {...props} under={overOf(props.model) !== null} />;
+
 /** The cards of the draw pile, in no order, or of the discard pile. */
 function Pile(props: Props & { readonly of: "draw" | "discard" }) {
   const o = props.model.obs;
@@ -46,14 +48,14 @@ export function tileOf(deck: readonly { readonly uid: unknown; readonly name: st
   return (deck.find((x) => x.name === c?.name && x.text === c?.text)?.uid as number | undefined) ?? uid;
 }
 
-/** The pictures of the scenes the run plays now, in order, each with its words. */
+/** The pictures of the scenes the run plays now, or it ends on, in order, each with its words. */
 export function scenePictures(o: Observation | null): readonly Shown[] {
-  return (o?.run.map?.scenes ?? []).flatMap((x) => panelsOf(x.panels));
+  return o?.screen.view === "over" ? panelsOf(o.screen.ending) : (o?.run.map?.scenes ?? []).flatMap((x) => panelsOf(x.panels));
 }
 
 /**
- * A scene the run plays as it comes to a row of its map, over the page the step left, one picture at a time. The core
- * keeps the scene until the player's next action, so a save taken on it opens on it again.
+ * A scene the run plays as it comes to a row of its map, over the page the step left, or before its last page; one picture
+ * at a time. The core keeps the scene until the player's next action, so a save taken on it opens on it again.
  */
 function SceneOver(props: Props) {
   const pictures = scenePictures(pageObs(props.model));
@@ -97,7 +99,7 @@ export const views: Views<Shape> = withLesson({
   reward: Reward,
   rest: Rest,
   services: { fence: Shop, study: Study, event: Event },
-  ending: Ending,
+  ending: End,
   drawers: { deck: Deck, map: MapSheet, relics: Keeps, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
   route,
   // What a choice at an event did is seen before anything the road comes to next.
