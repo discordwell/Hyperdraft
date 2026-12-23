@@ -70,7 +70,7 @@ function rarity(face: CardFace) {
   const count = pearlCount(face.rarity);
   const body = onPhone() ? null : headOfFace(face)?.body;
   return <>
-    <span aria-label={face.rarity} style={{
+    <span data-pearls="" aria-label={face.rarity} style={{
       position: "absolute", right: 3, top: 2, background: p.ink, color: p.paper,
       borderRadius: 8, display: "flex", flexDirection: "column", padding: 1,
     }}>
