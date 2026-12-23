@@ -36,7 +36,7 @@ if (typeof window !== "undefined") {
     const on = e.target instanceof Element ? e.target.closest('[data-control="undo"], [data-action-key]') : null;
     if (on === null) return;
     if (on.matches('[data-control="undo"]')) return say("undo");
-    say(CHOICES.has(on.closest<HTMLElement>(".hf")?.dataset["page"] ?? "") ? "choice" : "lay");
+    say(CHOICES.has(on.closest<HTMLElement>(".hf")?.dataset["page"] ?? "") ? "choice" : "lay", { gain: 3 });
   }, true);
 }
 
@@ -126,7 +126,7 @@ export const sound = {
   // Her hands.
   arm: (how?: How): void => say("arm", how),
   /** One finger of hers, or the pointer, lies on something: hardly there. `hand`: it is a hand of hers that it lies on. */
-  feels: (hand = false): void => say("take", hand ? { gain: -10, rate: 0.84 } : { gain: -14 }),
+  feels: (hand = false): void => say("take", hand ? { gain: -10, rate: 0.84 } : { gain: -11 }),
   /** A new hand comes out of her, the `i`th of those that come now: its joint goes home a little higher than the one before. */
   out: (i: number, how?: How): void => say("out", { step: i, ...how }),
   /** It closes on a ship, or on what is left of one. */
