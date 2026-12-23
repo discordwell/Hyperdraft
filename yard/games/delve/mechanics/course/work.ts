@@ -400,7 +400,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
    */
   const temperLift = (self: Built, end: number): number => {
     const set = builtNow.includes(self);
-    return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0);
+    return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set, self.stood ?? 0, self.tier);
   };
 
   /**

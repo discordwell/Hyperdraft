@@ -308,7 +308,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
     {
       id: "drawn-edge",
-      q: "Does Temper count a card I draw the edge on?",
+      q: "Does Temper lift a card I draw the edge on?",
       a: "Yes. In that Work it is an edge for every card that counts or lifts edges, a Temper to its left too, and it counts as more than one. Lay it again without Draw the Edge and it is itself again.",
       also: [
         "Does Draw the Edge work with Temper?",

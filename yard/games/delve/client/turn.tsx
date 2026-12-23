@@ -14,7 +14,7 @@ import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
-import { driveHits, foldCounted, foldGives, foldsStanding, temperTiers } from "../mechanics/course/standing.ts";
+import { driveHits, foldCounted, foldGives, foldsStanding, temperStep, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
@@ -25,7 +25,7 @@ import { kindNamed } from "../mechanics/course/who.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
-import type { CourseCardData, CourseOp, CourseState, WorkRules } from "../mechanics/types.ts";
+import type { CourseCardData, CourseOp, CourseState, Tier, WorkRules } from "../mechanics/types.ts";
 import { COURSE, FROM_HAND, NOISE } from "../mechanics/types.ts";
 import type { Ground, Put } from "./rearrange.ts";
 import { putInto } from "./rearrange.ts";
@@ -485,15 +485,15 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   // The rules and the row as the turn's end and the forecast make them, with the keepsakes held (course/forecast.ts).
   const r = withHeld(workRules(game, c.place), es.run.relics);
   const laid = keptRow(es.run.relics, laidCards(es, row, r.t));
-  /** Each scaler of the Work: its op, the last block it stands on (-1 beside the course), and whether it is laid now. */
-  const scalers = new Map<number, { readonly op: ScaleOp; readonly end: number; readonly laid: boolean }>();
+  /** Each scaler of the Work: its op, its metal, the last block it stands on (-1 beside the course), and whether it is laid now. */
+  const scalers = new Map<number, { readonly op: ScaleOp; readonly tier: Tier; readonly end: number; readonly laid: boolean }>();
   for (const b of c.built) {
     const op = scaleOpOf(r.data(b.card));
-    if (op !== undefined) scalers.set(b.uid, { op, end: b.at < 0 ? -1 : b.at + b.width - 1, laid: false });
+    if (op !== undefined) scalers.set(b.uid, { op, tier: b.tier, end: b.at < 0 ? -1 : b.at + b.width - 1, laid: false });
   }
   for (const l of laid) {
     const op = scaleOpOf(l.data);
-    if (op !== undefined) scalers.set(l.uid, { op, end: l.at + l.width - 1, laid: true });
+    if (op !== undefined) scalers.set(l.uid, { op, tier: l.tier, end: l.at + l.width - 1, laid: true });
   }
   if (scalers.size === 0) return {};
   const edgesLaid = edgeSlots(c, r, laid);
@@ -547,7 +547,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
         const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal, op.at);
-        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid, c.built.find((b) => b.uid === uid)?.stood ?? 0), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
+        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid, c.built.find((b) => b.uid === uid)?.stood ?? 0, s.tier), more: r.t.temperGrows ? temperStep(r.t, count, s.tier) : 0, counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid), ...(op.at === "next" ? { next: true as const } : {}) };
         break;
       }
     }
