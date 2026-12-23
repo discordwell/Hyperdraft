@@ -92,6 +92,12 @@ describe('what happened inside a move', () => {
     expect(told[1].beat.says).toBe('Your Stag and your Bull Calf have 3 more Debt, and no Attack from it this turn');
     expect(['stag', 'calf'].map((c) => [told[1].board.cards[c].attack, told[1].board.cards[c].debt])).toEqual([[2, 3], [2, 5]]);
   });
+  // Riptide took one of four attackers and their banner went on saying "26, -4", 2026-12-23.
+  it('no longer foretells what an attack does once an order has sprung on it', () => {
+    const lined = { ...before, attack: { done: true, line: ['stag', 'calf'], blocks: {}, may_block: {}, as_it_stands: { foe: { capital: 16 } } } } as unknown as FinanceBoard;
+    const [springs] = played({ n: 1, by: 'you', kind: 'attack', source: null, undoes: null, beats: [{ what: 'spring', id: 'wave', card: 'Riptide', seat: 'foe', at: 'stag' }, { what: 'leave', id: 'stag', to: 'hand', debt: 0 }], board: before } as unknown as Step<FinanceBoard>, lined, beat);
+    expect([springs.board.attack?.line, springs.board.attack?.as_it_stands]).toEqual([['stag', 'calf'], null]);
+  });
   it('has a Trader of yours that goes back to your hand wait there from that moment on', () => {
     const [home] = shown('foe', { what: 'leave', id: 'stag', to: 'hand', debt: 0 });
     expect([home.board.you.floor, home.board.you.hand]).toEqual([['calf'], ['stag']]);
@@ -117,5 +123,6 @@ describe('what happened inside a move', () => {
     expect([hears('foe', 'borrow'), hears('foe', 'borrow', { kind: 'air', much: 1 })]).toEqual([[], ['pump2']]);
     expect(hears('foe', 'attack', { kind: 'capital', good: false })).toEqual([]); // the blow that takes it is heard
     expect(hears('you', 'play', { kind: 'throw', at: ['fox'] })).toEqual([]); // and so is what it does to them
+    expect(hears('you', 'attack', { kind: 'home', targets: [], burst: ['lem'] })).toEqual([]); // a token bursts: nothing gets back to a hand
   });
 });

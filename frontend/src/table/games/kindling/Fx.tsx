@@ -319,8 +319,8 @@ function show(beat: Beat, s: Stage) {
       </>, 950);
       const own = cardOf(b.id);
       if (b.took) {
-        const k = own?.health ?? 0; // under its face, and blows that come one after another do not cover each other
-        s.add(<Wound n={b.took} x={hit.x + jitter(k, 31) * 0.3 * h} y={hit.y + h * 0.12 + jitter(k, 32) * 0.16 * h} size={(108 + 62 * f) * unit * (h < 170 * unit ? 0.72 : 1)} d={b.struck ? d : 0.3 * d} floor={at.y + at.h / 2} />, 1100);
+        const k = own?.health ?? 0, small = h < 170 * unit; // under its face, and blows that come one after another do not cover each other
+        s.add(<Wound n={b.took} x={hit.x + jitter(k, 31) * 0.3 * h} y={hit.y + h * (small ? 0.26 : 0.12) + jitter(k, 32) * 0.16 * h} size={(108 + 62 * f) * unit * (small ? 0.54 : 1)} d={b.struck ? d : 0.3 * d} floor={at.y + at.h / 2} />, 1100);
       }
       if (b.last && at.body && own?.form) s.add(<Ash of={at.body} at={at} form={own.form} mirror={turned(own.form, towards(who) as 1 | -1)} burns={null} />, 1600, undefined, `ash:${b.id}`);
       if (b.struck && f > 0.25) {

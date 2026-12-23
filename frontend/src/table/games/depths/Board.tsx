@@ -162,7 +162,7 @@ function beside(stage: Stage, lie: Map<string, Box>, m: Metrics, a: XY, b: XY, a
     const c = stage.where(id);
     return c ? [{ ...o, x: c.x + o.x, y: c.y + o.y }] : [];
   });
-  taken.push({ ...a, w: s * 1.7, h: s * 1.7 }); // the torpedo itself
+  taken.push({ ...a, w: s * 1.7, h: s * 1.7 }, { ...b, w: s * 1.3, h: s * 1.3 }); // the torpedo itself, and where it strikes
   const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
     x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.phone ? m.water + box.h * 0.4 : m.water - s, m.hand - box.h / 2), // on a phone the sky is full of what they have
   })));
