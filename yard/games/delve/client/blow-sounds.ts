@@ -18,10 +18,11 @@ import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOE
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { planOf } from "./plan.ts";
+import { IN_HOLE, planOf } from "./plan.ts";
 import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
+import { ARM_OUT } from "./skin/hole.ts";
 
 type Ask = Extract<Beat, { readonly beat: "sound" }>;
 const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => ({ beat: "sound", sound, ...how });
@@ -47,6 +48,9 @@ const madeOf = (foe: string | undefined): Exclude<Body, "boss"> | null => {
 
 /** How long each wind-up runs until it is at its loudest, ms as drawn (audio/patches.ts): the blow lands there. */
 const PEAK = { "swing.pick": 165, "swing.light": 185, "wind.boss": 390 } as const;
+
+/** From the front part of a blow to the part from behind her, ms: how long the shell gives the arm's `attack`. */
+const HOLE_LANDS = 470;
 
 /** How a blow of `n` is heard, dB and pitch against a full one (20 and over): a small one lighter and higher. */
 const loud = (n: number): number => Math.round(Math.max(-8, Math.min(0, 8 * Math.log10(Math.max(1, n) / 20))) * 10) / 10;
@@ -93,6 +97,8 @@ function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly
 /** Somebody winds up to strike. A blow struck from where one stands comes sooner than one he goes to her for. */
 function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: number | null): readonly Ask[] {
   if (b.hits <= 0) return [];
+  // What is in the hole behind her reaches out once the foe before her has struck, and is heard as its arm comes out (it was heard under that foe's blow).
+  if (b.who === IN_HOLE) return [ask("wind.arm", { after: HOLE_LANDS - ARM_OUT })];
   const foe = h.foe(b.who), body = bodyOf(foe), goes = b.swing === "sweep" || b.swing === "throw" || b.swing === "shot" ? 0 : 1;
   // A snap back at the blow that woke it comes in a tenth of a second.
   const snaps = h.event?.e === "mech" && h.event.ev === "snapped";
@@ -145,6 +151,11 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   loosens: [ask("move.drag", { gain: -4 })],
   turns: [ask("move.drag", { gain: -5, rate: 1.2 })],
   lowers: [ask("move.drag", { gain: -5, rate: 0.9 })],
+  // What a Root Gnawer gnaws through comes down, and what digs under a block breaks out of it.
+  gnaws: [ask("course.toppled")],
+  bursts: [ask("course.broke", { rate: 0.85 })],
+  // A Hound of stone runs on along the course: four feet on it.
+  nears: [0, 70, 160, 230].map((after) => ask("body.stone", { after, gain: -11, rate: 1.4 })),
 };
 
 /** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */

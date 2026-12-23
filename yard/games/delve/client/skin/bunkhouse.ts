@@ -7,7 +7,7 @@ import { INK as I } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
 import { groundAt, heights, land, room, type Lamps } from "./land.ts";
 import type { Grain, Raster } from "./voxels.ts";
-import { night, yard } from "./world.ts";
+import { morning, night, yard } from "./world.ts";
 
 /** Where the shelter stands in a page: the left edge of its first room, from one room's to the next's, and how high its front stands. */
 export type Rooms = { readonly left: number; readonly pitch: number; readonly foot: number };
@@ -42,6 +42,19 @@ function bed(put: Put, long: number) {
   put(8,4,.5,long-10,4,11,I.scarf,"weave");
   put(8,8,.5,2,.5,11,I.paper,"weave",1);
   for (const [a,c] of [[12,2.5],[16,6.5]] as const) if (a+2 < long-2) put(a,8,c,3,.5,3,I.gold,"weave");
+}
+
+/** Wren in the bed: her head on its pillow, the quilt over her, `up` as she breathes in. */
+function sleeper(put: Put, long: number, up: boolean) {
+  const breath = up ? .5 : 0;
+  put(3,8.5,4,4,3.5,4.5,I.hair,"hide");
+  put(4,8.5,3.5,3,2.5,.5,I.skin,"hide",1);
+  put(4.5,9.5,3.25,1,.5,.25,I.key,"hide");
+  put(6,9.5,3.25,.75,.5,.25,I.key,"hide");
+  put(7,8,2.5,3,2.5+breath,7,I.paper,"weave",1);
+  put(9,8,2,long-13,2.5+breath,8,I.scarf,"weave");
+  put(long-5,8,3,2,3,6,I.scarf,"weave",1);
+  put(12,10.5+breath,4,3,.5,3,I.gold,"weave");
 }
 
 /** The lamp on its bracket, `reach` out from the wall. */
@@ -120,18 +133,51 @@ export function roofsAt(pitch: number): number {
   return Math.ceil(STEP+tall+12+(deep+10)/2+long/4);
 }
 
-export function bunkhouse(place: Place, w: number, h: number, { left, pitch, foot }: Rooms, glow: readonly [bed: Glow, forge: Glow, fire: Glow] = ["lit","lit","lit"]): Raster {
-  // Each room starts where the one before it ends, a step back, so all three stand at one height on the page.
-  const { u, tall, long, deep } = measures(pitch), has = long/u;
-  const stand = [0,1,2].map((i) => groundAt({ w },left+i*pitch+3,foot+Math.round(long/4)-STEP,1));
+/** Where the three rooms stand on the ground: each starts where the one before it ends, a step back, so all are at one height on the page. */
+const stands = (w: number, { left, pitch, foot }: Rooms) => [0,1,2].map((i) => groundAt({ w },left+i*pitch+3,foot+Math.round(measures(pitch).long/4)-STEP,1));
+
+/** The point `a` along room `i`, `b` up from its floor and `c` into it, in the room's own units, on a page `w` by `h`: texels from its left and from its top. */
+function onPage(w: number, h: number, rooms: Rooms, i: number, [a, b, c]: readonly [number, number, number]): { readonly x: number; readonly y: number } {
+  const { u } = measures(rooms.pitch), { x, z } = stands(w,rooms)[i]!, [at, up, deep] = [x+a*u, STEP+b*u, z+c*u];
+  return { x: Math.floor(w/2)+at+deep*5/8, y: h-(up-at/4+deep/2) };
+}
+
+/** What a night is spent at, on a page `w` by `h`: the ground before the bed and the bed itself, the top of the anvil, the middle of the fire and the ground before it. */
+export function nightSpots(w: number, h: number, rooms: Rooms) {
+  const { u, long } = measures(rooms.pitch), has = long/u;
+  return {
+    before: onPage(w,h,rooms,0,[7,-1.5,-4]),
+    bed: onPage(w,h,rooms,0,[10,8.5,5]),
+    anvil: onPage(w,h,rooms,1,[Math.max(0,has-26)+4.5,8,3.5]),
+    fire: onPage(w,h,rooms,2,[(has-20)/2+10,3,1]),
+    by: onPage(w,h,rooms,2,[-2,-1.5,-4]),
+  };
+}
+
+/** Wren asleep in the bunk's bed, as `bunkhouse` paints the room with its lamp `lit` or out, and nothing else on the page. */
+export function asleep(w: number, h: number, rooms: Rooms, lit: boolean, up: boolean): Raster {
+  const { u, long, deep } = measures(rooms.pitch), { x, z } = stands(w,rooms)[0]!, r = land(w,h);
+  if (lit) r.lamp(x+12*u,14*u,z+deep-6,44);
+  const put: Put = (a,b,c,wide,high,far,ink,grain = "grain",light = 0) => r.box(x+(a+.5)*u,STEP+b*u,z+(c+1)*u,wide*u,high*u,far*u,ink,grain,light+(lit ? 0 : -5),Math.abs(Math.round(a+b+c)));
+  const has = Math.min(24,Math.floor(long/u)-1);
+  bed(put,has);
+  sleeper(put,has,up);
+  return r.contact();
+}
+
+/** `day`: under the morning's sky, where the act has one. */
+export function bunkhouse(place: Place, w: number, h: number, rooms: Rooms, glow: readonly [bed: Glow, forge: Glow, fire: Glow] = ["lit","lit","lit"], day = false): Raster {
+  const { left, pitch } = rooms, { u, tall, long, deep } = measures(pitch), has = long/u;
+  const stand = stands(w,rooms);
   const lights: NonNullable<Lamps["also"]> = stand.flatMap(({ x, z },i) => {
     const far = glow[i] === "up" ? 66 : 44;
     return glow[i] === "out" ? [] : [i === 0 ? [x+12*u,14*u,z+deep-6,far] as const : [x+long*(i === 1 ? .7 : .5),6*u,z-2,far] as const];
   });
   const r = place === "fell" ? land(w,h) : room(place,w,h,false,{ burning: 0, none: true, also: lights },10);
   if (place === "fell") {
-    night(r,() => true,u > 2 ? null : Math.round(left+pitch/2));
-    heights(r,false);
+    if (day) morning(r);
+    else night(r,() => true,u > 2 ? null : Math.round(left+pitch/2));
+    heights(r,day);
     for (const l of lights) r.lamp(...l);
     yard(r,10);
   } else r.layer();

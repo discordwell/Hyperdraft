@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState, IntentView, Observation, Statuses } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, gameForRun, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
-import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
+import { LIMITS, PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
@@ -21,7 +21,7 @@ import type { CourseOp, TodayOp } from "../../mechanics/types.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { courseText } from "../../mechanics/course/words.ts";
-import { temperTiers } from "../../mechanics/course/standing.ts";
+import { temperStep, temperTiers } from "../../mechanics/course/standing.ts";
 import { rise } from "../../mechanics/course/ops/counts.ts";
 import { magnitudeAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
@@ -30,6 +30,7 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
+import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
@@ -734,6 +735,18 @@ describe("what waits past the light", () => {
       }
     });
 
+  // Regression (2026-12-23, found on the page of an Act 2 middle on Hard): of two who join on turn two, the front one's name
+  // and chip lay over the other's on a phone, which said neither who he is nor when he comes.
+  for (const { name, box } of [...boxes, ...PHONE_GRID.map(([w, h]) => ({ name: `a phone of ${w}x${h}`, box: { size: { w, h }, form: "phone" as const } }))])
+    it(`keeps two with a line over their chips clear of each other and of the run bar, at ${name}`, () => {
+      const kinds = ["delve_climber", "delve_crawler"].map((k) => figureAspect(look.figureArt(k)));
+      const h = (box.form === "phone" ? PHONE_TOLD_H : 26 * 0.8) + TOLD_LINE_H;
+      const l = fightLayout(box, [1, 2], 2, 5, 8, { foes: [wolf, wolf], told: kinds, lined: true });
+      const [a, b] = l.told.map((f) => f.intent.y).sort((x, y) => x - y);
+      expect(b! - a!).toBeGreaterThanOrEqual(h);
+      expect(a! - h).toBeGreaterThanOrEqual(l.bar.y + l.bar.h);
+    });
+
   // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
   // nothing on the screen to say so, beside a wolf the dig had told.
   it("holds the foes of a wave the fight's tell says come in at this turn's end", () => {
@@ -1386,7 +1399,9 @@ describe("a card's line of glyphs, op by op", () => {
     expect(opLine(op(drive, "hitStanding"), 1, t)).toContain(`${stoneM}×1/2/4`);
     const f = op(fold, "foldMend");
     expect(opLine(f, 1, t)).toContain(`+${[1, 3, 6].map((k) => k * magnitudeAt(t, 1)).join("/")}`);
-    expect(opLine(op(temper, "edgeTier"), 1, t)).toContain(`+${[1, 2, 3].map((k) => temperTiers(t, k, false)).join("/")}`);
+    // 2026-12-23: Temper's first Work gives a tier and each later one its step for each edge; laid, its face says this Work's.
+    expect(opLine(op(temper, "edgeTier"), 1, t)).toContain(`+1\nthen +${temperStep(t, 1)}`);
+    expect(opLine(op(temper, "edgeTier"), 1, t, temperTiers(t, 2, false, 1))).toContain(`+${1 + 2 * t.temperPer}`);
     for (const d of [fold, temper]) for (const o of d.ops) expect(opLine(o, 1, t), o.op).not.toContain("×");
   });
 

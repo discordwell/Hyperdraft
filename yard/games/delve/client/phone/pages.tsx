@@ -390,7 +390,7 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     top += h + GAP;
   } else {
     // From the foot up: Skip, dig on, what the fight gave; and the forge from the top, so a second row of what the fight
-    // gave takes its lower tiles and moves none (the desk's `forgeStart`; 2026-12-23).
+    // gave takes its lower tiles and moves none (the desk's `rewardPlaces`; 2026-12-23).
     const rows = Math.ceil(need.gains / 3);
     const gains = rows * (GAIN.h + 2) - 2;
     if (need.digOn === true) {

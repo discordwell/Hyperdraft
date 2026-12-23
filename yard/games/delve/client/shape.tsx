@@ -498,6 +498,8 @@ export type Local = {
   readonly rested: number;
   /** What a night at the bunk was just spent on in place of sleep, while the page it led to stands (2026-12-22). Absent: nothing. */
   readonly spent?: Spent | null;
+  /** The night just spent at the bunk, however it was, until the next step: the page draws it as it passes, then its morning (2026-12-23). Absent: none. */
+  readonly passes?: Night | null;
   /**
    * The bunk's list open over its page (2026-12-22): the cards the forge could raise, or the cards that burn, opened by a press
    * on its choice (`CONTROL.sit`, `CONTROL.burn`), closed by its Back, Escape or any step, with the night still to spend.
@@ -576,6 +578,8 @@ export type ForgePlace = { readonly uid: number; readonly tier: number };
 export type Raised = { readonly uid: number; readonly tier: number; readonly places: readonly ForgePlace[]; readonly opened: number };
 /** The nights at the bunk that take a card: at the forge, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
+/** How a night at the bunk is spent. */
+export type Night = "sleep" | NightWork;
 /**
  * A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it, and how many copies went); and
  * how many tiles the forge held before it (`tiles`), the room the forge keeps on the page after, so it stays where it stood.
@@ -656,6 +660,7 @@ export type Model = {
   readonly rested: number;
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
+  readonly passes?: Night | null;
   readonly night?: NightWork | null;
   readonly nightPick?: number | null;
   /** G2: as `Local`'s; absent: none. */
