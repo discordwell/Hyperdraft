@@ -70,6 +70,14 @@ What the module says:
 
 On an element: `data-small` holds a large thing up with its picture all the same (a shadow that will be somebody), `data-small="no"` never; `data-says="name"` is `says` for this one; `data-asks` on a question of yours keeps the strip off it.
 
+**A sign that is no card** (an icon, a number, a pile, a place, a button without words) is explained on the same strip by whoever rests a mouse or a finger on where it is drawn. A game has three things to say, on the element that draws it:
+
+- `data-say` (or `title`): what it means, in one or two plain sentences with its number in it. Every word of `terms` in it is explained in turn. No hover handlers and no `note` for that: `note` is only for why something cannot be done.
+- `aria-label`: what it is called, with its number ("Their deck: 23"); it is the strip's heading. A bare number is no name.
+- `data-own-touch` beside `data-say`: a sign on a card that is told of by itself. Every other sign on a card belongs to that card, whose `about().now` says it.
+
+On a phone a card taken up out of the hand covers none of these signs, no number of yours (`stat:you.…`), no button and no place it can go to: it rises less there, or stands aside (`upFrom` in `kit/clear.ts`).
+
 ## Panels
 
 What opens over the board (an open pile, a choice, what happened, the menu, the first pages, any `<Sheet>`) is made of the same stuff as the strip a card's words are on. All have the class **`t-stuff`**: your `games/<id>/read.css` says there what it is, its ground, edge, corners, its `font` and the colour of its letters; `.t-read-words` adds only its room, and **`.t-stuff.t-large`** what is larger on something as large as a table (a plank, a lead bar, a screw). `--rim` is the room at the edge of a small one, and `--key`, `--key-ink`, `--key-edge`, `--key-round` are what can be pressed on it: a slab, a strip of tape, a pane. `--mine` and `--theirs` are the marks of the two sides in what happened, if the theme's are lost on your ground; `--rim-phone` is the edge of a large one on a phone.
