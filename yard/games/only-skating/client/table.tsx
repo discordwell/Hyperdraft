@@ -37,7 +37,7 @@ import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
 import { godName } from "./offer.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { besideHer, phoneLayoutOf } from "./phone/table.ts";
+import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
@@ -471,10 +471,13 @@ export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox)
   return { x: EDGE, y: l.stage.y + GAP, w: Math.max(0, to - EDGE), h: Math.round(l.stage.h * 0.3) };
 }
 
-/** Where the Styles in play stand (the shell's ui/InPlay.tsx): on a desk where a line is said over the stage. */
-export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox): Rect {
+/**
+ * Where the Styles in play stand (the shell's ui/InPlay.tsx): on a desk where a line is said over the stage. `high`: on a
+ * phone the room over them is free, and something of the place's own stands where they would (Suet's pot).
+ */
+export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "hero" | "kerb">, box: DesignBox, high = false): Rect {
   // On a phone between what else comes there: what is said, the next one in and Skate with her over them, the crowd's sign and her board's under them.
-  if (box.form === "phone") { const r = besideHer(l, box); return { ...r, y: r.y + PHONE.tap + 2, h: IN_PLAY_H }; }
+  if (box.form === "phone") { const r = besideHer(l, box); return { ...r, y: high ? TOP.foot : r.y + PHONE.tap + 2, h: IN_PLAY_H }; }
   return { ...saidRect(l, box), h: IN_PLAY_H };
 }
 const IN_PLAY_H = 30;
