@@ -80,7 +80,7 @@ function forearm() {
 /** The arm is a limb of the ship herself in her own light (`node ship/bake.mjs skin <folder>`): as dark here as her hands are painted. */
 const DIM = [0.84, 0.80, 0.80], dimmed = (p) => { for (let i = 0; i < p.d.length; i++) if ((i & 3) !== 3) p.d[i] = p.d[i] * DIM[i & 3]; return p; };
 const armOf = (n) => { const file = found('hand', n); if (file === null) return n === 'arm-pale' ? forearm() : null; const p = even(load(file, 2048, 512), 1024, 256); return n === 'arm-pale' ? dimmed(p) : p; };
-for (const n of ['arm-pale']) { if (!wanted(n)) continue; const p = armOf(n); if (p !== null) finish('hand', n, p, { runs: true, say: found('hand', n) === null ? { stand: true } : { painted: true } }); }
+for (const n of ['arm-pale', 'arm-metal']) { if (!wanted(n)) continue; const p = armOf(n); if (p !== null) finish('hand', n, p, { runs: true, say: found('hand', n) === null ? { stand: true } : { painted: true } }); }
 /** A piece of a painting laid on another: its root (rx, ry in its own shares) at (x, y), so many pictures large, turned, and perhaps mirrored. */
 function lay(on, piece, x, y, size, turn, { rx = 0.5, ry = 0.95, flip = 1, under = false } = {}) {
   const { w, h, d } = on, c = Math.cos(turn), n = Math.sin(turn);
