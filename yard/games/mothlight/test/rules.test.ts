@@ -653,7 +653,7 @@ describe("10. Happens twice", () => {
 
   it("doubles every third card of the turn, plays before it counted; upgraded it counts on", () => {
     const s = play(fight(["third", "dust", "fold", "fold", "fold", ...FILL], { relics: ["star", "clock"] }), "play:1", "play:2", "play:3");
-    expect(page(s).block).toBe(2 + 2 * cocoon());
+    expect(page(s).block).toBe(2 * cocoon());
     expect([s, play(s, "play:4")].map((x) => wickOf(page(x))!.third)).toEqual([3, 2]);
     const on = play(fight(["third+", "fold", "fold", "fold", "fold", ...FILL], { relics: ["star"] }), "play:1", "endTurn:");
     const first = page(on).hand[0]!.uid;
@@ -724,7 +724,7 @@ describe("12. What watches your plays", () => {
     const [own, each] = nums("spray") as [number, number];
     expect(page(s).block).toBe(own + 2 * nums("cupped")[1]!);
     expect(lost(s)).toEqual([2 * each]);
-    const rope = (up: string) => lost(play(fight(["spray" + up, "dust", ...FILL], { relics: ["rope"] }), "play:1", "play:2"));
+    const rope = (up: string) => lost(play(fight(["spray" + up, "cover", ...FILL], { relics: ["rope"] }), "play:1", "play:2"));
     expect([rope(""), rope("+")]).toEqual([[each], [2 * each]]);
   });
 
@@ -911,7 +911,12 @@ describe("Small things", () => {
 
   it("pays for Letters Home played as for Letters Home burned", () => {
     const read = play(fight(["letters", ...FILL, ...FILL]), "play:1");
-    expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 5, 3]);
+    expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 5, 2]);
+  });
+
+  it("draws one card with Wing Dust, and another where it was held until 1 energy was left", () => {
+    const s = fight(["dust", ...FILL, ...FILL]), held = (energy: number, up = "") => page(play(withEnergy(fight(["dust" + up, ...FILL, ...FILL]), energy), "play:1")).hand.length - page(s).hand.length + 1;
+    expect([held(3), held(2), held(1), held(0), held(3, "+"), held(1, "+")]).toEqual([1, 1, 2, 1, 2, 3]);
   });
 
   it("sends First Light and Afterglow to every foe through the Ground Lens, with no foe chosen", () => {

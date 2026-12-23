@@ -20,7 +20,7 @@ export const ASH_CARDS = {
     played: [[{ do: "burn", n: "all", each: [{ do: "hit", n: 8, to: "all" }], else: [{ do: "hit", n: 5, to: "all" }] }], [{ do: "burn", n: "all", each: [{ do: "hit", n: 12, to: "all" }], else: [{ do: "hit", n: 7, to: "all" }] }]],
     coupled: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 9, to: "all" }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 13, to: "all" }] }]],
   },
-  blowdown: { name: "Blowdown", rarity: "uncommon", cost: [0, 0], paint: "ash", route: "ash", played: [[{ do: "throw", n: 1 }, { do: "energy", n: 2 }], [{ do: "throw", n: 1 }, { do: "energy", n: 3 }]], coupled: [[{ do: "throw", n: 1 }, { do: "energy", n: 1 }], [{ do: "throw", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }]] },
+  blowdown: { name: "Blowdown", rarity: "uncommon", cost: [0, 0], paint: "ash", route: "ash", played: [[{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "throw", n: 1 }], [{ do: "energy", n: 3 }, { do: "draw", n: 1 }, { do: "throw", n: 1 }]], coupled: [[{ do: "throw", n: 1 }, { do: "energy", n: 1 }], [{ do: "throw", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }]] },
   slag_shot: {
     name: "Slag Shot", rarity: "common", cost: [1, 1], paint: "ash",
     played: [

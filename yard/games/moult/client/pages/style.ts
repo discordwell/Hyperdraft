@@ -9,6 +9,7 @@ import { WHERE_CSS } from "./where.tsx";
 import { EDGES_CSS } from "./edges.ts";
 import { LEAF_CSS } from "./leaf.ts";
 import { OYSTER_CSS } from "./oyster.tsx";
+import { ENTRY_CSS } from "./entry.tsx";
 import { PHONE_CSS } from "./phone.ts";
 import { DEALS, GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
@@ -172,6 +173,8 @@ const MAP = `
 .m-stop:focus-visible i { outline: 3px solid ${INK.iron}; outline-offset: 3px; }
 .m-tells dl { margin: 6px 0 0; } .m-tells dl > div { margin-top: 5px; } .m-tells dt { font-weight: 700; } .m-tells dd { margin: 0; } .m-tells p { margin: 8px 0 0; }
 
+/* Drawn last: light goes over its gold by itself (book/light.ts), and what is drawn after that would stir as it comes. */
+.m-boss { z-index: 1; }
 .m-boss, .m-boss:hover, .m-boss:active:not(:disabled) { position: absolute; translate: -50% -100%; background: none; border: none; border-image: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0; color: ${INK.iron}; width: calc(310 * var(--u)); height: calc(164 * var(--u)); }
 .m-crown { position: absolute; inset: 0; } .m-crown.m-crown { --in: 14px; }
 .m-boss img { position: absolute; left: 50%; translate: -50% 0; bottom: calc(15 * var(--u)); height: 82%; width: auto; user-select: none; }
@@ -255,19 +258,21 @@ button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
 [data-as="rows"] .m-tile > :first-child { grid-row: 1 / 3; width: calc(166 * var(--u)) !important; height: calc(166 * var(--u)) !important; }
 [data-as="rows"] .m-tile b { align-self: end; margin-top: calc(14 * var(--u)); }
 
-.m-price { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(32 * var(--u))); line-height: 1; color: ${INK.iron}; }
+.m-price { display: inline-flex; align-items: center; gap: max(5px, calc(10 * var(--u))); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(32 * var(--u))); line-height: 1; color: ${INK.iron}; }
 .m-price s { font-size: .72em; color: ${INK.umber}; }
 .m-price b[data-half] { color: ${INK.verdigris}; font-size: inherit !important; }
 .m-price b { font-size: inherit !important; }
 .m-price.m-no { font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(20 * var(--u))); }
 .m-price[data-short], .m-price[data-short] b[data-half] { color: ${INK.umber}; font-weight: 500; }
-.m-price[data-short] svg { opacity: .4; }
+/* What she cannot pay is not painted: the sign of it in ink alone. */
+.m-price[data-short] > svg:not(.m-under) path[stroke="none"] { fill: ${INK.vellum}; } .m-price[data-short] > svg:not(.m-under) path[stroke^="#"] { fill: ${INK.umber}; stroke: ${INK.umber}; }
 .m-price { position: relative; }
-/* What is missing stands in the price's own place, so nothing beside it moves. */
-.m-price[data-asked] > :not(em) { visibility: hidden; }
-.m-price > em { position: absolute; inset: 0; display: grid; place-content: center; white-space: nowrap; font-style: normal; font-weight: 600; font-size: .8em; color: ${INK.iron}; animation: m-shakes .3s linear; }
-.m-remove .m-price { min-width: 4.8em; } .m-remove .m-price > em { place-content: center start; }
-@keyframes m-shakes { 15%, 75% { transform: translateX(calc(-7 * var(--u))); } 40% { transform: translateX(calc(8 * var(--u))); } 90% { transform: translateX(calc(3 * var(--u))); } }
+/* Too dear: a line of red under the price, and what is missing beside it. Neither moves anything. */
+.m-price > .m-under { position: absolute; left: -4%; top: 100%; width: 108%; height: auto; overflow: visible; fill: ${INK.hornDark}; stroke: ${INK.hornDark}; stroke-width: 1.6; animation: m-under 160ms linear both; }
+@keyframes m-under { from { clip-path: inset(-60% 104% -60% -4%); } to { clip-path: inset(-60% -4%); } }
+.m-price > em { position: absolute; left: 100%; top: 50%; translate: 0 -50%; margin-left: calc(10 * var(--u)); white-space: nowrap; font-style: normal; font-weight: 600; font-size: max(16px, .78em); color: ${INK.hornDark}; }
+.m-price > :is(.m-under, em) { transition: opacity 240ms; } .m-price[data-asked="goes"] > :is(.m-under, em) { opacity: 0; }
+.m-remove .m-price { margin-right: 3em; }
 .m-price.m-sold { font-size: max(14px, calc(22 * var(--u))); color: ${INK.umber}; }
 `;
 
@@ -279,7 +284,7 @@ const SHOP = `
 .m-shelf .m-tile > :first-child { width: calc(92 * var(--u)) !important; height: calc(92 * var(--u)) !important; }
 .m-shelf .m-tile b { font-size: max(14px, calc(24 * var(--u))); }
 .m-shelf .m-tile [data-words] { font-size: max(12px, calc(21.5 * var(--u))); line-height: 1.14; flex: 1; }
-.m-shelf .m-tile .m-price { align-self: center; }
+.m-shelf .m-tile .m-price { align-self: flex-start; }
 .m-counter { position: absolute; left: calc(52 * var(--u)); top: calc(770 * var(--u)); width: calc(1078 * var(--u)); display: flex; align-items: stretch; justify-content: space-between; gap: calc(20 * var(--u)); }
 .m-counter > button:first-child:disabled { opacity: 1; border: none; }
 .m-counter > button:first-child { background: none; border: none; color: ${INK.iron};  padding: calc(16 * var(--u)) calc(28 * var(--u)); min-height: 0; }
@@ -480,4 +485,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `:is(.m-end-deck, .
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

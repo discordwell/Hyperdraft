@@ -200,6 +200,8 @@ export type Settings = {
    * off, nothing of a run is recorded or sent (session.ts `stopRecording`).
    */
   readonly record: boolean;
+  /** How far this browser's player has come with the lesson (run/teach): never met, offered or left early, or taken to its end. */
+  readonly lessons: "none" | "met" | "learnt";
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -209,6 +211,7 @@ export const DEFAULT_SETTINGS: Settings = {
   playWhenMuted: false,
   labels: false,
   record: true,
+  lessons: "none",
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {

@@ -22,7 +22,7 @@ import type { Stands } from "./figures.tsx";
 import { frameOf, wholeOf } from "./frame.ts";
 import type { Room } from "./figures.tsx";
 import { Figures } from "./figures.tsx";
-import { useCoins, useGoes, useJars } from "./goes.tsx";
+import { useGoes, useJars, usePearls } from "./goes.tsx";
 import { Bodies } from "./killed.tsx";
 import { moreOf } from "./more.ts";
 import { useTrade } from "./trade.ts";
@@ -121,7 +121,7 @@ export const FRIEZE = 178, HERS = 118;
 export function Page(props: Pick<Props, "box" | "model" | "send"> & { readonly region: string; readonly ground?: string | undefined; readonly fell?: readonly string[]; readonly className?: string; /** She sleeps, and it gets dark. */ readonly asleep?: boolean; readonly children: ReactNode }) {
   const { leaf } = frameOf(wholeOf(props.box)), page = useRef<HTMLDivElement>(null), goes = useGoes(page, props.model), there = useTrade(page, props.model) || goes;
   const { paid } = moreOf(pageObs(props.model));
-  useCoins(page, paid?.gold ?? 0);
+  usePearls(page, paid?.gold ?? 0);
   useJars(page, paid?.jars.length ?? 0);
   return (
     <div ref={page} className="m-page" data-form={props.box.form} style={sized(props.box)}>

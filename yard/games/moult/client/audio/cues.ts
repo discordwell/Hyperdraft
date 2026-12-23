@@ -15,7 +15,7 @@ import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
 import { fromAbove } from "../stage/reach.ts";
-import { COIN, CUTS, DEALS, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS } from "../pages/times.ts";
+import { CUTS, DEALS, PEARL, TAKES_MS, TRADES, UPGRADES, WALK_MS, WALK_STEPS, pearlsSeen } from "../pages/times.ts";
 import { isCut, sideMs } from "../pages/more.ts";
 import type { CameAt, Told } from "../../mechanics/road.ts";
 import type { Fall, Foe } from "./foes.ts";
@@ -292,14 +292,14 @@ const tierOf = (at: At): string | null => {
 /** From the page's turning, as a fight ends, to what the run is told it has won, ms (beats.tsx: the cut, and the shell's own hold on it). */
 const TURNED_MS = 300;
 /**
- * Gold goes one coin after another, as many as are seen (pages/goes.tsx), and what is more than six of them in a handful. What a
- * won fight pays is heard as each comes to the purse.
+ * Pearls go one after another, each that is seen by itself (pages/goes.tsx), and what is over those in a handful after them.
+ * What a won fight pays is heard as each comes to the purse.
  */
-function coins(delta: number, won: boolean): Ask[] {
-  if (delta === 0) return [];
-  const n = held(Math.round(Math.abs(delta) / 6), 1, COIN.most), first = won ? COIN.after + COIN.goes - TURNED_MS : 0;
-  const out = Array.from({ length: n }, (_, k): Ask => ({ sound: delta > 0 ? "gold.coin" : "gold.paid", after: first + COIN.apart * k, rate: semitones((k * 5) % 7 / 3), gain: -0.6 * k }));
-  return Math.abs(delta) / 6 > COIN.most + 1 ? [...out, { sound: "gold.handful", after: first + COIN.apart * n, gain: delta > 0 ? 0 : -4 }] : out;
+function pearls(delta: number, won: boolean): Ask[] {
+  const n = pearlsSeen(delta), rest = Math.abs(delta) - n, first = won ? PEARL.after + PEARL.goes - TURNED_MS : 0;
+  const out = Array.from({ length: n }, (_, k): Ask => ({ sound: delta > 0 ? "pearl.in" : "pearl.paid", after: first + PEARL.apart * k, rate: semitones((k * 5) % 7 / 3), gain: -0.6 * k }));
+  // One or two more are hardly a handful.
+  return rest > 0 ? [...out, { sound: "pearl.handful", after: first + PEARL.apart * n, gain: (delta > 0 ? 0 : -4) - (rest < 3 ? 5 : 0) }] : out;
 }
 /** The cards a won fight leaves are dealt (pages/style.ts), each heard as it lies. */
 const deals = (at: At): Ask[] => {
@@ -338,8 +338,8 @@ function traded({ pays, gets }: CameAt): Ask[] {
   const paid = sideMs({ pays }, "pays");
   const one = (x: Told, side: "pays" | "gets", there: number): Ask[] => {
     if (x.glyph === "gold") {
-      const n = x.n ?? 0, sound = side === "pays" ? "gold.paid" : "gold.coin";
-      return n <= 0 ? [] : [{ sound, after: there }, ...(n > 36 ? [{ sound: "gold.handful", after: there + 20, gain: side === "pays" ? -4 : 0 } as const] : n > 12 ? [{ sound, after: there + 55, rate: 1.15, gain: -1 } as const] : [])];
+      const n = x.n ?? 0, sound = side === "pays" ? "pearl.paid" : "pearl.in";
+      return n <= 0 ? [] : [{ sound, after: there }, ...(n > 7 ? [{ sound: "pearl.handful", after: there + 20, gain: side === "pays" ? -4 : 0 } as const] : n > 2 ? [{ sound, after: there + 55, rate: 1.15, gain: -1 } as const] : [])];
     }
     // There was nothing of the kind to take or give.
     if (["upgrade", "remove", "card", "relic", "jar"].includes(x.glyph) && x.card === undefined && x.cards === undefined && x.relic === undefined && x.jar === undefined) return [];
@@ -419,7 +419,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "cardUpgraded": return [{ sound: "card.better" }];
     case "cardRemoved": return at.before?.screen.view === "fence" ? cutOff(0) : fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
     case "relic": return atOyster(at.before) ? [{ sound: "oyster.shuts" }] : [{ sound: "relic", after: kept(within, at) ? TAKES_MS.goes - 170 : 0 }];
-    case "gold": return overHim(at) ? [] : coins(e.delta, inside(within, "encounterEnd") !== null);
+    case "gold": return overHim(at) ? [] : pearls(e.delta, inside(within, "encounterEnd") !== null);
     case "mech": return own(e, within, at);
     case "arrived": {
       const foe = foeOf(e.def);

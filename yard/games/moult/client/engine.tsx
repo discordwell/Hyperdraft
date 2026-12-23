@@ -275,13 +275,33 @@ function inTodaysWords(state: GameState): GameState {
   return { ...state, run: { ...state.run, mech: { ...state.run.mech, [MOULT]: { ...mine, owed } } } } as unknown as GameState;
 }
 
+/** A run begun while she paid with gold: a pearl for every five, and one for what is left over. What lies on a counter she stands at costs a fifth. */
+function inPearls(state: GameState): GameState {
+  const { run, screen } = state, mine = run.mech?.[MOULT] as { readonly pearls?: true; readonly tally?: { readonly had?: { readonly gold: number } } } | undefined;
+  if (mine?.pearls === true) return state;
+  const fifth = (n: number): number => Math.round(n / 5), purse = (n: number): number => Math.ceil(n / 5);
+  const cheaper = <T extends { readonly price: number; readonly full?: number }>(x: T): T => ({ ...x, price: fifth(x.price), ...(x.full === undefined ? {} : { full: fifth(x.full) }) });
+  const { tally } = mine ?? {}, had = tally?.had;
+  return {
+    ...state,
+    run: { ...run, gold: purse(run.gold), mech: { ...run.mech, [MOULT]: { ...mine, pearls: true, ...(had === undefined ? {} : { tally: { ...tally, had: { ...had, gold: purse(had.gold) } } }) } } },
+    screen: screen.screen !== "fence" ? screen : { ...screen, stock: { ...screen.stock, cards: screen.stock.cards.map(cheaper), relics: screen.stock.relics.map(cheaper), removalPrice: fifth(screen.stock.removalPrice) } },
+  } as unknown as GameState;
+}
+
+/** What the chassis logs in words that are not this game's: one pearl counted as many, and a jar that owes her something. */
+const OURS: readonly (readonly [RegExp, string])[] = [
+  [/\b1 pearls\b/g, "1 pearl"], [/^(.+) no longer owes you one\.$/, "$1 is left behind."], [/^(.+) owes you one\.$/, "And a jar: $1."], [/^You and (.+) are even\.$/, "$1 is used up."],
+];
+const inOurWords = (line: string): string => OURS.reduce((said, [theirs, ours]) => said.replace(theirs, ours), line);
+
 export const engine: Engine<Shape> = {
   // Not raised as the game grows: a run saved under another number is refused before `migrateSave` is asked.
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   // A run saved by an earlier build goes on where this one can still show it and play it (the game says `anyBuild`): a
   // game changes several times a day while somebody is in the middle of a run.
-  migrateSave: (state) => continueRetired(game, inTodaysWords(state as GameState)),
+  migrateSave: (state) => continueRetired(game, inPearls(inTodaysWords(state as GameState))),
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
@@ -317,7 +337,7 @@ export const engine: Engine<Shape> = {
     return a.t === "doneChoosing" ? "Keep the rest" : a.t === "chooseCard" ? said.replace(/^Exhaust /, "Stuff in ") : said;
   },
   // The log a player reads says when a turn starts with a rule, not its number.
-  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
+  narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }).map(inOurWords),
   own: (action) => OWN.has(action.t) || isMoult(action),
   undoable: (action, log) => (UNDOABLE.has(action.t) || isMoult(action)) && !walk(asBlocks(log), (e) => reveals(e, isMoult(action))),
   // The cards given to a card that asks for them go back into the hand with it, at one press.

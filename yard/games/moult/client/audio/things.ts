@@ -33,8 +33,10 @@ const scrape = (t: Take, at: number, dur: number, peak: number): void => {
   t.creak(at, dur, { slips: [300, 170], body: [{ f: t.vary(1450, 0.08), t: 0.01, a: 1 }, { f: 2700, t: 0.006, a: 0.7 }, { f: 480, t: 0.018, a: 0.7 }], peak: 0.7 * peak, rise: 0.12, fall: 0.35, loose: 0.55 });
   t.band(at, dur, { f: [2600, 1500], q: 0.8, peak: 0.3 * peak, rough: 1, shape: (u) => swell(u, 0.15, 0.5) });
 };
-/** Coins of the country: thick, dull, in a bag. */
-const coin = (t: Take, at: number, peak: number): void => t.strike(at, [{ f: t.vary(1480, 0.12), t: 0.035, a: 1 }, { f: t.vary(2350, 0.12), t: 0.025, a: 0.7 }, { f: t.vary(3900, 0.1), t: 0.015, a: 0.3 }, { f: 320, t: 0.02, a: 0.5 }], peak, 0.0005);
+/** A pearl touches something hard: small, round and light, a dry tick that is gone at once. */
+const pearl = (t: Take, at: number, peak: number): void => t.strike(at, [{ f: t.vary(3050, 0.1), t: 0.007, a: 1 }, { f: t.vary(5100, 0.1), t: 0.004, a: 0.45 }, { f: t.vary(1280, 0.08), t: 0.009, a: 0.4 }], peak, 0.0003, 0.35);
+/** One set down on somebody's board. */
+const setDown = (t: Take, at: number, peak: number): void => { pearl(t, at, peak); t.strike(at + 0.001, timber(t.vary(420, 0.06), 0.03), 0.5 * peak, 0.0009, 0.4); };
 
 /** They stand there, s after a fight's page has come. */
 const STAND = (COMES.from + COMES.ms) / 1000;
@@ -177,16 +179,31 @@ export const THINGS = {
     t.strike(0.065, [{ f: t.vary(520, 0.06), t: 0.03, a: 1 }, { f: 1180, t: 0.018, a: 0.5 }], 1, 0.0012, 0.3);
     for (const [at, f] of [[0.12, 460], [0.18, 610], [0.23, 540]] as const) t.bubble(at, t.vary(f, 0.1), 0.4, 1.6);
   }),
-  /** One coin into the purse, and what goes in after the sixth. */
-  "gold.coin": fx(90, -10, 6, (t) => coin(t, 0, 1)),
-  "gold.handful": fx(420, -11, 3, (t) => { for (let i = 0; i < 9; i++) coin(t, 0.028 * i + t.between(0, 0.02), 0.85 - 0.07 * i); t.thump(0.05, 130, 0.09, 0.3); }),
-  /** A coin of hers on somebody's board. */
-  "gold.paid": fx(140, -11, 6, (t) => { coin(t, 0, 0.8); t.strike(0.003, timber(t.vary(280, 0.06), 0.05), 0.6, 0.0014); }),
+  /** A pearl into her purse: onto the others, in soft leather, where it settles. */
+  "pearl.in": fx(110, -4, 6, (t) => {
+    pearl(t, 0, 1);
+    t.strike(0.003, skin(t.vary(300, 0.06), 0.02), 0.3, 0.003, 0.5);
+    pearl(t, t.between(0.017, 0.024), 0.4);
+    pearl(t, t.between(0.041, 0.05), 0.16);
+  }),
+  /** What goes in after the eighth, all at once: dry peas into a pouch. */
+  "pearl.handful": fx(420, -11, 3, (t) => {
+    for (let i = 0; i < 18; i++) pearl(t, 0.3 * (i / 18) ** 1.2 + t.between(0, 0.016), (0.95 - 0.04 * i) * t.between(0.6, 1));
+    t.band(0, 0.28, { f: [620, 380], q: 0.6, peak: 0.22, rough: 0.6, shape: (u) => swell(u, 0.2, 0.6) });
+    t.thump(0.05, 130, 0.09, 0.2);
+  }),
+  /** One of hers on somebody's board: it rolls a finger's width, and lies. */
+  "pearl.paid": fx(230, -8, 6, (t) => {
+    const rolls = t.between(0.1, 0.14);
+    setDown(t, 0, 1);
+    t.band(0.018, rolls, { f: [1150, 640], q: 1.1, peak: 0.16, rough: 0.9, shape: (u) => (1 - u) ** 0.7 });
+    t.strike(0.018 + rolls, timber(t.vary(610, 0.06), 0.014), 0.16, 0.0008);
+  }),
 
-  /** Her purse on his board, and it is not enough: two coins, and a knuckle where the third should lie. */
+  /** Her purse on his board, and it is not enough: two pearls, and a knuckle where the third should lie. */
   "price.short": fx(330, -9, 2, (t) => {
-    coin(t, 0, 0.7);
-    coin(t, 0.075, 0.6);
+    setDown(t, 0, 1.2);
+    setDown(t, 0.08, 1.05);
     t.strike(0.19, timber(t.vary(168, 0.04), 0.045), 1, 0.003, 0.4);
   }),
   /** A number of the last page run up, 250 ms, and written there; the last of them with her whole hand. */

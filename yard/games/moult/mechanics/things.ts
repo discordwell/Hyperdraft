@@ -8,7 +8,7 @@ import {
   RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, touchable, useFavor,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
-import { MOULT } from "./kinds.ts";
+import { MOULT, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { keptOf } from "./beasts.ts";
 import { TUNING, mightOf, moultCost, twiceOver } from "./moult.ts";
@@ -38,7 +38,7 @@ export type ThingRule =
   | "moss"
   /** Each hard fight won while she has it: n more Might from the first moult of every fight (Trophy Cord). */
   | "trophy"
-  /** She is paid the biggest shell she shed in the fight, in gold (Rag-and-Shell Token). */
+  /** She is paid a pearl for every n Shell in the biggest shell she shed in the fight (Rag-and-Shell Token). */
   | "token"
   /** An attack that costs 2 or more costs 1 more and lands twice (Long Sledge). */
   | "sledge"
@@ -72,7 +72,7 @@ export type ThingRule =
   | "contract"
   /** A jar works twice (Tin Funnel). Every fight has one in it (Creel). */
   | "funnel" | "creel"
-  /** Cards left lying after a fight are n gold (Weighbridge Ticket). */
+  /** Cards left lying after a fight are n pearls (Weighbridge Ticket). */
   | "ticket";
 
 export type ThingDoes =
@@ -86,7 +86,7 @@ export type ThingDoes =
   | "kettle"
   /** What lives in the cast hurts every foe by the Shell in it, and eats half of it. */
   | "lodger"
-  /** n gold goes to whoever lent it, or what she has. */
+  /** n pearls go to whoever lent it, or what she has. */
   | "owner"
   /** A moult that nobody smells. */
   | "hush"
@@ -162,7 +162,7 @@ const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, su
 const SMELLED = { src: "case" } as const;
 
 /** What the jars cost, how often a fight has one in it, and how many a shop has out. */
-export const JARS = { odds: { normal: 3000, elite: 6000, boss: 10000 }, weight: { common: 3, uncommon: 2, rare: 1 }, shelf: 2, price: { common: 35, uncommon: 50, rare: 70 } };
+export const JARS = { odds: { normal: 3000, elite: 6000, boss: 10000 }, weight: { common: 3, uncommon: 2, rare: 1 }, shelf: 2, price: { common: 7, uncommon: 10, rare: 14 } };
 /** The Shell that weighs enough for the Lead Sinkers and the Brass Gauge. */
 export const HEAVY = 12;
 export type JarRarity = keyof typeof JARS.price;
@@ -192,7 +192,7 @@ function shown(game: Game, now: RunState, { had }: Dawn): readonly RelicId[] {
   const does = stop === null ? undefined : game.content.map?.kinds[stop.kind]?.does;
   const run = { ...now, relics: now.relics.slice(0, had) };
   if (does?.does === "fence") return rollFenceStock(game, run).relics.map((r) => r.relic);
-  return does?.does === "prize" ? rollRelics(run, rngKeys.prize(run.act, stop!.id, "relics"), relicPool(game, run, ["common", "uncommon", "rare"]), does.relics ?? 0, 0) : [];
+  return does?.does === "prize" ? rollRelics(game, run, rngKeys.prize(run.act, stop!.id, "relics"), relicPool(game, run, ["common", "uncommon", "rare"]), does.relics ?? 0, 0) : [];
 }
 /** Whether she stands where a rare relic can be met: anywhere from Act 2 on, and before that only on a hard beast or for its price in a shop. Each of the pairs that win a run by themselves has a rare one in it (players/pairs.ts), and the two are not to be found in the first fights. */
 const rareHere = (run: RunState): boolean => run.act > 1 || run.map === undefined || ["hard", "shop"].includes(stopAt(run.map)?.kind ?? "");
@@ -203,7 +203,7 @@ const passedBy = (run: RunState, { left }: Carried, sight: readonly RelicId[]): 
 export function promised(game: Game, run: Pick<RunState, "relics">, kind: string, says: string): string | null {
   if (kind === "rest") return held(game, run, "awake") > 0 ? `H${says.split(", or")[0]!.slice(1)}. Every card you have is upgraded.` : null;
   if (held(game, run, "contract") === 0 || (kind !== "fight" && kind !== "hard")) return null;
-  const pays = [...(/^[\d to]+ gold/.exec(says) ?? []), ...(kind === "hard" ? ["two relics, each a choice of three"] : [])];
+  const pays = [...(/^[\d to]+ pearls/.exec(says) ?? []), ...(kind === "hard" ? ["two relics, each a choice of three"] : [])];
   return pays.length === 0 ? "Pays nothing." : `Pays ${pays.join(" and ")}, but no card.`;
 }
 
@@ -392,7 +392,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     menu: (game, run, r, at) => {
       if (at?.screen !== "fence") return hub.menu(game, run, r, at);
       if (full(run)) return [];
-      return shelf(game, run, r).flatMap(({ jar, payload, price }): HubOffer[] => (run.gold < price ? [] : [{ payload, name: `Buy ${jar.name}`, price: `${price} gold`, gives: jarName(game, jar.id) }]));
+      return shelf(game, run, r).flatMap(({ jar, payload, price }): HubOffer[] => (run.gold < price ? [] : [{ payload, name: `Buy ${jar.name}`, price: pearls(price), gives: jarName(game, jar.id) }]));
     },
     apply: (sim: Sim, r, payload) => {
       const { run } = sim.state;
@@ -618,17 +618,17 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (resolving !== null && favorOf(es, resolving) !== null) useFavor(es, resolving);
         if (at.things.looked) return;
         at.things.looked = true;
-        const paid = sum(es, "token") * at.shedMost;
+        const per = sum(es, "token"), paid = per > 0 ? Math.floor(at.shedMost / per) : 0;
         if (paid > 0) gainGold(es, paid);
         if (es.enc.tier === "elite" && has(es, "contract")) {
           const picks = sum(es, "contract");
-          at.things.dealt = rollRelics(es.run, rngKeys.bonus(es.enc.key, 1), relicPool(es.game, es.run, ["common", "uncommon", "rare"]), 3 * picks, 0);
+          at.things.dealt = rollRelics(es.game, es.run, rngKeys.bonus(es.enc.key, 1), relicPool(es.game, es.run, ["common", "uncommon", "rare"]), 3 * picks, 0);
           es.enc.noRelic = true;
           for (let k = 0; k < picks; k++) es.enc.bonusRewards.push({ grant: "relicOf", relics: at.things.dealt.slice(3 * k, 3 * k + 3) });
         }
         if (favorsOf(es.run).length >= RACK || wears.jars.length === 0) return;
         const found = jarIn(es, wears.jars);
-        // At once, and not as a reward to come: the page of what the fight paid shows it beside the gold.
+        // At once, and not as a reward to come: the page of what the fight paid shows it beside the pearls.
         if (found !== null) gainFavor(es, found.id);
       },
     },

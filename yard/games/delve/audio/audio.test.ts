@@ -2,14 +2,17 @@
 // beds by place and the credits made from them. The report's own rules (peaks, loudness, licences, hashes) are
 // tools/audio/report.ts's, run by `pnpm audio:report --game delve`.
 
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
+import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
-import { auditCues } from "../../../tools/audio/report.ts";
+import { auditCues, builtHere } from "../../../tools/audio/report.ts";
 import { foeId } from "../content/foes.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
 import { nightBeats } from "../client/nights.ts";
@@ -19,7 +22,8 @@ import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.t
 import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
-import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, fireSound, pageSound, soundOf, touchSound } from "./cues.ts";
+import { MINERS, drawMiners, strokesOf, type MinersId } from "./miners.ts";
+import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, farSound, fireSound, minersFor, pageSound, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -185,17 +189,36 @@ describe("the cue table", () => {
     for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
     for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
-    for (const what of ["over", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
+    for (const what of ["over", "down", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
+    // Nobody asks for the night's (client/audio.ts `far`).
+    for (const act of [1, 2, 3]) for (let n = 0; n < 4; n++) played.add(farSound("run", { act, boss: false }, n)!);
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
     expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });
 
   test("a press is heard by what it does where that has a sound of its own, and as a press where it has none", () => {
-    for (const id of ["takeCard:pick", "takeRelic:lantern", "travel:s4", "lay:3@0", "work"]) expect(touchSound("press", { kind: "control", id }), id).toBeNull();
-    for (const id of ["start", "new-run", "skipCard", "leave"]) expect(touchSound("press", { kind: "control", id }), id).toBe("ui.press");
+    for (const id of ["takeCard:pick", "travel:s4", "lay:3@0"]) expect(touchSound("down", { kind: "control", id }), id).toBeNull();
+    for (const id of ["start", "new-run", "skipCard", "leave", "work"]) expect(touchSound("down", { kind: "control", id }), id).toBe("ui.press");
+  });
+
+  test("one of the King's miners knocks now and then on the map, and on no other page", () => {
+    for (const act of [1, 2, 3]) {
+      const over = (page: PageKind, at = {}) => Array.from({ length: 12 }, (_, n) => farSound(page, { act, boss: false, ...at }, n)), map = over("run");
+      expect(map.filter((s) => s === "far.knock")).toHaveLength(4);
+      expect(new Set(map)).toEqual(new Set([...over("reward"), "far.knock"]));
+      for (const page of ["title", "newRun", "reward", "rest"] as const) expect(over(page), page).not.toContain("far.knock");
+      expect(over("service", { event: true })).toEqual(over("reward"));
+    }
+  });
+
+  // 2026-12-23: in a fight only the King's miners are heard, for they stop after the last blow; at a stall only the harp.
+  test("something is heard far off on the title, the map, a reward and at the bunk, and nothing in a fight or at a stall", () => {
+    for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
+    expect(farSound("service", { act: 1, boss: false, event: true }, 0), "an event").toBe("far.owl");
+    for (const page of ["fight", "service", "ending"] as const) for (const act of [1, 2, 3]) expect(farSound(page, { act, boss: false }, 0), page).toBeNull();
   });
 
   test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {
@@ -229,6 +252,7 @@ describe("the mechanic's own sounds", () => {
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
     "a fight won": ["gold.lands", "ore.lands", "card.laid"],
+    "far off": ["far.owl", "far.drip", "far.stone", "far.knock"],
     "the stall": ["stall.lift", "stall.slot", "stall.coin", "stall.mill", "card.gain", "keepsake.take"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))
@@ -248,7 +272,7 @@ describe("the mechanic's own sounds", () => {
 
 describe("the beds", () => {
   const ACTS = [1, 2, 3] as const;
-  const RUN_PAGES: readonly PageKind[] = ["run", "fight", "reward", "service"];
+  const RUN_PAGES: readonly PageKind[] = ["run", "fight", "reward"];
 
   test("each act's place has its own bed, on every page of the run, and every boss's fight the bosses' bed", () => {
     const byAct = ACTS.map((act) => new Set(RUN_PAGES.map((page) => bedFor(page, { act, boss: false }))));
@@ -259,6 +283,32 @@ describe("the beds", () => {
   test("home plays on the title, a new run and a rest; the ending on the ending", () => {
     for (const page of ["title", "newRun", "rest"] as const) for (const act of [null, 1, 3]) expect(bedFor(page, { act, boss: false })).toBe("home");
     expect(bedFor("ending", { act: 3, boss: false })).toBe("ending");
+  });
+
+  // 2026-12-23, as asked: the map, the stall and the fight sounded alike.
+  test("the harp plays at a stall, and an event keeps its act's bed", () => {
+    for (const act of ACTS) expect([bedFor("service", { act, boss: false }), bedFor("service", { act, boss: false, event: true })]).toEqual(["home", bedFor("run", { act, boss: false })]);
+  });
+
+  test("the King's miners hammer under a fight, nearer in a harder one, and nowhere else", () => {
+    for (const act of ACTS) {
+      expect([minersFor("fight", { act, boss: false }), minersFor("fight", { act, boss: false, hard: true }), minersFor("fight", { act, boss: true })]).toEqual(["miners.far", "miners.near", null]);
+      for (const page of PAGE_KINDS) if (page !== "fight") expect(minersFor(page, { act, boss: false }), page).toBeNull();
+    }
+  });
+
+  test("the far miners strike seldom and softly, the near ones oftener and louder, and every stroke rings out inside the loop", async () => {
+    const heard = async (id: MinersId) => {
+      const ctx = new OfflineAudioContext(2, MINERS.rate * (MINERS.seconds + MINERS.tail), MINERS.rate);
+      drawMiners(ctx as unknown as BaseAudioContext, id);
+      const x = (await ctx.startRendering()).getChannelData(0), level = (at: number, long: number) => 10 * Math.log10(x.subarray(Math.round(at * MINERS.rate), Math.round((at + long) * MINERS.rate)).reduce((n, v) => n + v * v, 0) / (long * MINERS.rate) + 1e-12);
+      return { strokes: strokesOf(id).map((at) => level(at - 0.05, 0.4)), end: level(MINERS.seconds + MINERS.tail - 0.2, 0.2) };
+    };
+    const far = await heard("miners.far"), near = await heard("miners.near"), mean = (v: readonly number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    expect(far.strokes.length).toBeLessThanOrEqual(12);
+    expect(near.strokes.length).toBeGreaterThan(far.strokes.length);
+    expect(mean(near.strokes) - mean(far.strokes)).toBeGreaterThan(2);
+    expect(Math.max(far.end, near.end)).toBeLessThan(-80);
   });
 
   test("every bed plays somewhere, and the shell's table names only the pages whose bed no act changes", () => {
@@ -278,6 +328,27 @@ describe("the beds", () => {
       expect(b.sha256, b.id).toMatch(/^[0-9a-f]{64}$/);
       expect(b.seconds, b.id).toBeGreaterThan(30);
     }
+  });
+
+  // Regression (2026-12-23, from a film of the game): the music sank away at every turn-round, in a fight too: the meadow's by
+  // 49 dB and the stair's by 38, where each track fades out and begins softly.
+  test("no bed falls 10 dB under its own middle level as it turns round, but the harp, whose every phrase ends that low", () => {
+    const [run, hop] = [RATE, RATE / 10];
+    /** The level of each second of `x`, a tenth of a second apart, dB. */
+    const levels = (x: Float32Array): number[] => Array.from({ length: Math.floor((x.length - run) / hop) + 1 }, (_, i) => 10 * Math.log10(x.subarray(i * hop, i * hop + run).reduce((a, v) => a + v * v, 0) / run + 1e-12));
+    // The beds are built and not kept in git, so a checkout with none has none to hear.
+    for (const b of BEDS.filter((x) => x.id !== "home" && builtHere(audio, x))) {
+      const raw = execFileSync("ffmpeg", ["-v", "error", "-i", join(audio.bedDir!, `${b.file}.webm`), "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { maxBuffer: 1 << 30 });
+      const x = new Float32Array(new Uint8Array(raw).buffer), span = 12 * RATE, turned = new Float32Array(2 * span);
+      turned.set(x.subarray(-span), 0);
+      turned.set(x.subarray(0, span), span);
+      const middle = levels(x).sort((p, q) => p - q)[Math.floor((x.length - run) / hop / 2)]!;
+      expect(Math.min(...levels(turned)) - middle, b.id).toBeGreaterThan(-10);
+    }
+  });
+
+  test("a track that fades out is a loop whose end lies six seconds under its beginning", () => {
+    expect(BEDS.flatMap((b) => (b.cut.kind === "loop" ? [[b.id, b.cut.xfade, b.cut.seconds === b.seconds]] : []))).toEqual([["meadow", 6, true], ["stair", 6, true], ["ending", 6, true]]);
   });
 });
 

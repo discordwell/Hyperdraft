@@ -1,4 +1,4 @@
-// What she takes is seen to go where it is kept: a card to the deck, a jar to its place, a relic to the others, gold to the
+// What she takes is seen to go where it is kept: a card to the deck, a jar to its place, a relic to the others, pearls to the
 // purse. The run has it already; the replay holds the page for TAKES_MS (beats.tsx) while a copy of the thing goes over
 // the page to the bar, and as it lands the bar's number follows.
 
@@ -10,7 +10,8 @@ import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import type { Model } from "../engine.tsx";
-import { COIN, COUNTS, JAR, TAKES_MS } from "./times.ts";
+import { SIGNS } from "../signs/signs.ts";
+import { COUNTS, JAR, PEARL, TAKES_MS, pearlsSeen } from "./times.ts";
 
 /** What a duration is multiplied by: 1 at normal speed, less at Fast, 0 where nothing moves. */
 export function usePace(): number {
@@ -78,7 +79,7 @@ export function useGoes(page: RefObject<HTMLElement | null>, m: Model): boolean 
 }
 
 /** A number on its way to what it is now, from what it was, or from `first` as the page opens; it sets out after `wait` ms, and later after `then`. */
-export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number = COIN.counts): number {
+export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number = PEARL.counts): number {
   const pace = usePace(), [now, setNow] = useState(pace === 0 ? n : first), shows = useRef(now), opened = useRef(false);
   useEffect(() => {
     const from = shows.current, set = (x: number): void => { shows.current = x; setNow(x); }, late = opened.current ? then : wait;
@@ -137,19 +138,21 @@ export function useCounts(row: RefObject<HTMLElement | null>, on: boolean): void
   }, [on, pace]);
 }
 
-/** Gold a won fight paid rises from what lies there, or where nothing does from its number, and goes to the purse, a coin for every few. */
-export function useCoins(page: RefObject<HTMLElement | null>, gold: number): void {
+/** The pearls a won fight paid rise from what lies there, or where nothing does from their number, and go to the purse one by one. */
+export function usePearls(page: RefObject<HTMLElement | null>, pearls: number): void {
   const pace = usePace();
   useLayoutEffect(() => {
-    const on = page.current, purse = on?.querySelector(BAR.purse), coin = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), fell = on?.querySelector("[data-fell]");
-    if (on == null || purse == null || coin == null || gold <= 0 || pace === 0) return;
-    const n = Math.min(COIN.most, Math.max(1, Math.round(gold / 6))), flights = Array.from({ length: n }, (_, i) => {
-      const { copy, by: [x, y] } = lift(on, coin, purse), a = coin.getBoundingClientRect(), f = fell?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
+    const on = page.current, purse = on?.querySelector(BAR.purse), pearl = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), fell = on?.querySelector("[data-fell]");
+    if (on == null || purse == null || pearl == null || pearls <= 0 || pace === 0) return;
+    const flights = Array.from({ length: pearlsSeen(pearls) }, (_, i) => {
+      const { copy, by: [x, y] } = lift(on, pearl, purse), flying = copy.querySelector("[data-sign=\"paint\"]"), a = pearl.getBoundingClientRect(), f = fell?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
+      // The pearl alone: its oyster stays where the number is.
+      if (flying !== null) flying.innerHTML = SIGNS["pearl"]!;
       // Out of what lies there, a little apart from one another.
       const [fx, fy] = f === undefined ? [0, 0] : [(f.left + f.width * (0.42 + 0.04 * ((i * 7) % 5)) - a.left - a.width / 2) / k, (f.top + f.height * (0.72 - 0.06 * (i % 3)) - a.top - a.height / 2) / k];
       const flight = copy.animate(
         [{ transform: `translate(${fx}px, ${fy}px) scale(.8)`, opacity: 0 }, { transform: `translate(${fx}px, ${fy - 40}px) scale(1.4)`, opacity: 1, offset: 0.4, easing: "cubic-bezier(.45, 0, .8, .7)" }, { transform: `translate(${x - 16}px, ${y}px) scale(.7)`, opacity: 1 }],
-        { duration: COIN.goes * pace, delay: (COIN.after + COIN.apart * i) * pace, fill: "both" },
+        { duration: PEARL.goes * pace, delay: (PEARL.after + PEARL.apart * i) * pace, fill: "both" },
       );
       flight.onfinish = () => {
         copy.remove();

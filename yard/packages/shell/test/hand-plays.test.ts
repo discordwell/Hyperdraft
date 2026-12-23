@@ -116,6 +116,15 @@ describe("a card of the hand", () => {
     expect(enterCard(sole, at, [])).toEqual(play("one"));
   });
 
+  // Regression (Last Train by finger, 2026-12-23): a card let go 8 px beside the carriage it was meant for was spent on the one foe.
+  it("still lies on a place that takes a slip when let go a little past it, and on the nearer of two; further off it is on the open table", () => {
+    const two = (["car", "next"] as const).map((name, i): Spot => ({ ...place(name, 300 + 120 * i, true), id: name, exact: true, near: 16, does: { t: "play", key: key(name) } }));
+    const over = (x: number, y: number) => spotUnder(two, HAND, GROUND, x, y);
+    expect([over(350, 292), over(350, 284), over(350, 283)]).toEqual(["car", "car", TABLE]);
+    expect([over(408, 350), over(413, 350)]).toEqual(["car", "next"]);
+    expect(spotUnder(two.map((s) => ({ ...s, near: 0 })), HAND, GROUND, 350, 292)).toBe(TABLE);
+  });
+
   it("is played by Enter where it has one place, and shows its places where it has several", () => {
     expect(oneKey(sole)).toBe("one");
     expect(enterCard(free, spots(free), [])).toEqual(play("free"));

@@ -37,7 +37,7 @@ import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
-import { stopNow, useMoney, useShakesHead } from "../stop-moves.ts";
+import { stopNow, useCardComes, useDeckNow, useMoney, useShakesHead } from "../stop-moves.ts";
 import { InHerHands, studyPlace } from "../study.tsx";
 import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -87,9 +87,14 @@ export function barNeedsOf(o: BeastObs, chapter: boolean): BarNeeds {
  */
 export function PhoneBar(props: Dressed) {
   const m = props.model;
-  const gold = useMoney(m) ?? 0;
   const o = pageObs(m);
-  if (o === null) return null;
+  return o === null ? null : <PhoneBarOf {...props} o={o} />;
+}
+
+function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
+  const { model: m, o } = props;
+  const gold = useMoney(m) ?? o.run.gold;
+  const mine = useDeckNow(m, o);
   const hp = m.view?.hp ?? o.run.hp;
   const folds = phoneBar(props.box.size, barNeedsOf(o, props.dress?.middle !== undefined)).folds;
   return (
@@ -112,7 +117,7 @@ export function PhoneBar(props: Dressed) {
         right={
           <>
             <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
-            <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
+            <DeckItem o={mine} open={() => props.send({ kind: "drawer", open: "deck" })} />
             {o.run.map !== undefined && <MapButton send={props.send} here={route(props.model).view === "run"} />}
           </>
         }
@@ -360,6 +365,8 @@ export function PhoneReward(props: Dressed) {
   const m = props.model;
   const o = pageObs(m);
   const parts = useStood(m, rewardParts(m)), stop = stopNow(m);
+  const cards = useRef<HTMLDivElement>(null);
+  useCardComes(cards, stop);
   const [sheet, setSheet] = useSheet<number>(m.obs);
   if (o === null)
     return (
@@ -384,7 +391,7 @@ export function PhoneReward(props: Dressed) {
       )}
       {rectOf(l, "cell") !== null && <CardsCell shut={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
       {parts.cards.length > 0 && (
-        <div data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
+        <div ref={cards} data-zone="reward" style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflow: l.cardsScroll ? "auto hidden" : "visible" }}>
           {/* Not clipped where the cards stand still: a rarity tag hangs over its card's top. */}
           {parts.cards.map((c, i) => {
             const r = rectOf(l, `card ${i + 1}`);

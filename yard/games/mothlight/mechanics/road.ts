@@ -51,10 +51,10 @@ export const bedOf = ({ gold }: Pick<RunState, "gold">, rest: number): { readonl
   return { hp: heals, gold: heals * BED.each };
 };
 const BEDDED = "bed";
-/** What a shop gives for the light in the lantern now; null for one that is out. */
-export const saleOf = (r: Json | null): { readonly lights: number; readonly gold: number } | null => {
+/** What a shop gives for one light of the lantern, and what the next fight starts with before and after; null for one that is out. */
+export const saleOf = (r: Json | null): { readonly gold: number; readonly flame: readonly [now: number, then: number] } | null => {
   const lights = litIn(r);
-  return lights === 0 ? null : { lights, gold: lights * SALE.each };
+  return lights === 0 ? null : { gold: SALE.each, flame: [flameOf(lights), flameOf(lights - 1)] };
 };
 /** No answer in the dark water goes by it: the Oil Boat has a "sell" of its own. */
 export const SOLD = "sellLight";
@@ -170,8 +170,8 @@ const comesBetter = (game: Game, run: RunState, lit: number, change: Extract<Cha
 
 // ---- saying it ---------------------------------------------------------------------------------------------------
 
-/** One line of an answer. `cost`: it takes something. `card`, `relic`: what it names, for the page to show. */
-export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
+/** One line of an answer. `cost`: it takes something. `n`: how much is given or got, below 0 what is given. `card`, `relic`: what it names, for the page to show. */
+export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly n?: number; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
 
 export const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
@@ -196,16 +196,16 @@ function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
 export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, change: Change): Told[] {
   const lit = litIn(r);
   switch (change.do) {
-    case "gold": return [{ cost: change.n < 0, icon: "gold", text: change.n < 0 ? `Pay ${-change.n} gold` : `Gain ${change.n} gold` }];
-    case "allGold": return [{ cost: true, icon: "gold", text: `Give all your gold (${run.gold})` }];
+    case "gold": return [{ cost: change.n < 0, icon: "gold", n: change.n, text: change.n < 0 ? `Pay ${-change.n} gold` : `Gain ${change.n} gold` }];
+    case "allGold": return [{ cost: true, icon: "gold", n: -run.gold, text: `Give all your gold (${run.gold})` }];
     case "health": return [change.n === "all" ? { cost: false, icon: "health", text: "Heal to full" } : { cost: change.n < 0, icon: "health", text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
-    case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
+    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
       lit < (change.least ?? 1) ? { cost: true, icon: "dark", text: `Put out a lantern with ${lights(change.least ?? 1)}` }
-        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", text: `Pay ${paidToKeep(game, run)} gold, and your lantern stays lit` }
-        : { cost: true, icon: "dark", text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
-      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each light` }]),
+        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, text: `Pay ${paidToKeep(game, run)} gold, and your lantern stays lit` }
+        : { cost: true, icon: "dark", n: -lit, text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
+      ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, n: change.goldEach * lit, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each light` }]),
     ];
     case "card": {
       const card = cardGiven(game, run, stop, change);
@@ -398,7 +398,7 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
 /** At a shop, the light in the lantern for gold. The test players leave it: what a light is worth to a run is not in their sums. */
 function sale(r: Json | null): HubOffer[] {
   const got = saleOf(r);
-  return got === null ? [] : [{ payload: SOLD, name: "Sell your light", price: "your lantern goes out", gives: `${got.gold} gold, ${SALE.each} for each light`, leave: { worth: 0 } }];
+  return got === null ? [] : [{ payload: SOLD, name: "Sell a light", price: got.flame[1] === 0 ? "your lantern goes out" : `your next fight starts with ${got.flame[1]} Flame, not ${got.flame[0]}`, gives: `${got.gold} gold`, leave: { worth: 0 } }];
 }
 
 /** The lantern set to a number of fights in a row. */
@@ -463,7 +463,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
     if (got === null || sim.state.screen.screen !== "fence") throw new Error("no light to sell here");
     gainGold(sim, got.gold);
     // Nothing keeps it lit: with the Lamplighter's Fee a shop would buy the same light for ever.
-    return { ...lanternTo(r as Lantern, 0), road: { ...roadIn(r), seen: shown(run, r) } };
+    return { ...(r as Lantern), lit: litIn(r) - 1, last: litIn(r) > 1 ? "kept" : "out", road: { ...roadIn(r), seen: shown(run, r) } };
   }
   const here = choiceHere(run, r);
   if (here === null && payload === BEDDED && menu(sim.game, run, r).length > 0) {

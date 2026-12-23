@@ -15,6 +15,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { game } from "../../content/index.ts";
+import { pearls } from "../../mechanics/kinds.ts";
 import type { Shape } from "../engine.tsx";
 import { HERO } from "../table.tsx";
 import type { Frame } from "./frame.ts";
@@ -25,7 +26,7 @@ import type { Tab } from "./leather.ts";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 import { SewnOn } from "./sewn.tsx";
-import { COIN, SLEEPS, TRADES } from "./times.ts";
+import { PEARL, SLEEPS, TRADES } from "./times.ts";
 import { tradeOf, tradedAt } from "./trade.ts";
 import { Waiting, marksOf } from "./waiting.tsx";
 
@@ -37,9 +38,9 @@ type Run = Observation["run"];
 /** `fight`: her jars are at hand on the page already, and on a phone her margin is the column of all that is hers. `map`: the page is the map itself. */
 export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { readonly fight?: boolean; readonly map?: boolean; /** She sleeps: her health goes up to what it will be. */ readonly asleep?: boolean }) {
   const o = props.model.shown ?? props.model.obs, fight = props.fight === true, f = frameOf(wholeOf(props.box));
-  // Gold is paid at once, whatever is still on its way for it; what a won fight paid comes in as its page opens.
+  // Pearls are paid at once, whatever is still on its way for them; what a won fight paid comes in as its page opens.
   const purse = (fight ? o : (props.model.obs ?? o))?.run.gold ?? 0, paid = fight ? 0 : (moreOf(o).paid?.gold ?? 0);
-  const trade = tradeOf(props.model), gold = useCounted(purse, purse - paid, COIN.after + COIN.goes, tradedAt(trade, "gold"));
+  const trade = tradeOf(props.model), gold = useCounted(purse, purse - paid, PEARL.after + PEARL.goes, tradedAt(trade, "gold"));
   const has = props.model.view?.hp ?? o?.run.hp ?? 0, moves = props.asleep === true || trade !== null;
   const mends = useCounted(moves ? (props.model.obs?.run.hp ?? has) : has, has, 0, trade === null ? SLEEPS.heals : tradedAt(trade, "health"), trade === null ? SLEEPS.healing : TRADES.gets);
   if (o === null) return null;
@@ -100,9 +101,9 @@ function Health(props: { readonly hp: number; readonly run: Run; readonly healed
 }
 
 function Purse(props: { readonly gold: number; readonly run: Run; readonly fight: boolean }) {
-  const { run } = props, tip = useTip({ title: `${run.gold} gold`, line: props.fight ? "Spent between fights." : "Spent at a shop." });
+  const { run } = props, tip = useTip({ title: pearls(run.gold), line: props.fight ? "Spent between fights." : "Spent at a shop." });
   return (
-    <span {...tip} className="m-purse" role="img" aria-label={`Gold ${run.gold}`}>
+    <span {...tip} className="m-purse" role="img" aria-label={`Pearls ${run.gold}`}>
       <Glyph name="gold" size={34} />
       <b data-value-of="gold">{props.gold}</b>
     </span>
