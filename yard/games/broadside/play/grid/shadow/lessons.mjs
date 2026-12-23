@@ -46,8 +46,8 @@ export const lessons = [
     state: board([['gunboat', 10, 2, 3, { held: 3, count: 1 }]]), good: (s) => !s.foes.length, moves: /^wheel/,
   },
   { // what cannot get out of it
-    over: 'In her way', asks: 'What lies in her way steps aside, unless something holds it. Lay the Grapple on the Gunship ahead of her.', then: ['It cannot leave now. Press End turn.'], answer: 'What cannot get out of her way is crushed, whatever its size.', wrong: 'It was held, but not in her way.',
-    state: board([['gunboat', 10, 6, 2, { count: 1 }], ['chaser', 6, 9, 0, { count: 1 }]], { hand: ['grapple'] }), good: (s) => !s.foes.some((f) => f.kind === 'gunboat'), moves: /^card/,
+    over: 'In her way', asks: 'What lies in her way steps aside, unless something holds it. Lay the Grapple on the Gunship ahead of her.', then: ['It is held from the next turn. Press End turn.', 'It cannot leave now. Press End turn.'], answer: 'What cannot get out of her way is crushed, whatever its size.', wrong: 'It was held, but not in her way.',
+    state: board([['gunboat', 10, 6, 0, { count: 1, to: [12, 6, 0] }], ['chaser', 6, 9, 0, { count: 1 }]], { hand: ['grapple'] }) /* it goes on before her while the Grapple closes (letter 40 of the lead, 23 December), and next turn it would step aside */, good: (s) => !s.foes.some((f) => f.kind === 'gunboat'), moves: /^card/,
   },
   { // armor
     over: 'The other great ship', asks: 'His way is red. Armor lies on his bow and on his sides, and none on his stern. Drag the Bombers onto his stern, the end with the engines.', then: ['Press End turn.'], answer: 'All 4 went into his hull. In every turn in which his bow stops something, one plate of it is gone.', wrong: 'The armor of that side took 2 of the 4.',

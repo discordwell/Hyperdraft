@@ -64,7 +64,7 @@ function tugs(p, k) { const g = held(p), o = holder(p), r = rope(p); if (r) r.ri
 function dents(p, g) { g.dents = (g.dents ?? []).filter((e) => e.seed !== p.seed); p.updateMatrixWorld(true); g.dents.push({ seed: p.seed, turn: p.claw.turn + g.rotation.y, side: p.side, at: TIPS.map(([x, z]) => local(g, p.sway.localToWorld(V(x, 0, z)))) }) }
 
 /** Whoever is held would go now, and cannot: its engines burn, it heaves ahead twice until the cable stops it, and each time both feel it */
-export function strains() { if (calm) return; for (const r of ropes) if (r.p && !r.p.claw.free && r.p.claw.fly >= 1) r.p.claw.pulls = { t0: clock, n: 0 } }
+export function strains(go = []) { if (calm) return; for (const r of ropes) if (r.p && !r.p.claw.free && r.p.claw.fly >= 1 && !go.includes(r.p.side === 'you' ? 'him' : 'me') /* in the turn in which it closes that ship still goes */) r.p.claw.pulls = { t0: clock, n: 0 } }
 const HEAVES = [[0.1, 0.42], [0.66, 0.34]], LASTS = 1.5
 function pulls(p) {
   const c = p.claw, g = held(p); if (!c.pulls || !g) return; const t = clock - c.pulls.t0; g.at0.burn = 0.8 * smooth(0, 0.18, t) * (1 - smooth(1.05, LASTS, t)); let x = 0
