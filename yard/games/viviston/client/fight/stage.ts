@@ -150,8 +150,8 @@ const PLATE = "#66727f";
 type Warned = { readonly id: string; readonly by: string; readonly rib: number; readonly from: Spot; readonly to: Spot; readonly at: Spot; readonly flies: boolean; readonly text: string; readonly weapon: Weapon; readonly px?: number };
 /** Seconds in which the parts of several hands run to where their sum will stand. */
 const RUNS = 0.13;
-/** So long after the doors over her back begin to fall the first ship sets out, in seconds; and so long it waits for them at most. */
-const BEFORE = 0.2, HOLDS = 12;
+/** So long after the doors over her back begin to fall the first ship sets out, in seconds: they begin slowly, and the first is seen to fall then; and so long it waits for them at most. */
+const BEFORE = 0.36, HOLDS = 12;
 /** What is done in the middle of a place where several things can be done: the first of these. */
 const FIRST: readonly string[] = ["pass", "grab", "strike", "use", "sit", "drop", "put", "throw", "move", "stow"];
 const ease = (k: number): number => (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k));
