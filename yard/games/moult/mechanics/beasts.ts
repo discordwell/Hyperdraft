@@ -302,8 +302,6 @@ const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.
 function marks(a: At): FoeTrait[] {
   const out: FoeTrait[] = [];
   ask(a, (rule, r) => void out.push(...(rule.marks?.(a, r) ?? [])));
-  const { from, n } = drags(a.es);
-  if (a.es.enc.turn >= from - 2 && !young(a.es, a.e)) out.push({ id: "drags", name: "Dragging on", says: `From turn ${from} every foe gains ${n} Might as each turn starts.` });
   return out;
 }
 
@@ -320,7 +318,7 @@ export const stillToCome = (es: EncSim): readonly Coming[] => (es.enc.outcome ==
 // ---- round the moult ------------------------------------------------------------------------------------------------
 
 /** What the fight's page shows of the beasts beside what stands on each: cards glued in her hand, Shell her shell holds less for straps undone, whether the next card she plays does nothing, since a foe has it, whom the King's leg comes down on as things stand, and which of Perkin Loy's shells has still to come down, and the health no hit takes a foe below now. */
-export type BeastsView = { readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; readonly floors: Readonly<Record<number, number>>; readonly loy: { readonly stands: string | null; readonly next: string | null; readonly runsFor: { readonly shell: string; readonly keeps: number } | null } };
+export type BeastsView = { readonly glued: readonly CardUid[]; readonly undone: number; readonly eats: boolean; readonly under: EnemyUid | "her" | "cast" | null; readonly floors: Readonly<Record<number, number>>; /** Of each foe that gains Might as a long fight goes on, from two turns before it does: from which turn, and how much each turn. */ readonly drags: Readonly<Record<number, { readonly from: number; readonly n: number }>>; readonly loy: { readonly stands: string | null; readonly next: string | null; readonly runsFor: { readonly shell: string; readonly keeps: number } | null } };
 /** The same, out of what a page sees of the fight. */
 export const beastsIn = (enc: { readonly mech?: Readonly<Record<string, unknown>> } | null): BeastsView | null => (enc?.mech?.[MOULT] as { readonly beasts?: BeastsView } | undefined)?.beasts ?? null;
 
@@ -532,7 +530,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
     observe: (es, s) => {
       const view = m.observe!(es, s) as { readonly moult: { readonly smells: readonly EnemyUid[] } };
       const smells = view.moult.smells.filter((uid) => { const e = foeAt(es, uid); return e !== null && !dataOf(es, e.enemy).blind.includes(shows(e) ?? ""); });
-      return { ...view, moult: { ...view.moult, smells, ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
+      return { ...view, moult: { ...view.moult, smells, ...(rooted(es, s) === null ? {} : { why: IN_YOU }) }, beasts: { glued: gluedNow(es, s), undone: s.beasts.undone, eats: eater(es, s) !== null, under: under(es, s), floors: Object.fromEntries(es.enc.enemies.flatMap((e) => ((n) => (n === null ? [] : [[e.uid, n]]))(floorOf(seen(es, s, e))))), drags: ((d) => Object.fromEntries(es.enc.turn < d.from - 2 ? [] : es.enc.enemies.filter((e) => !young(es, e)).map((e) => [e.uid, d])))(drags(es)), loy: { stands: s.beasts.loy?.falls ?? null, next: nextOf(es, s.beasts.loy), runsFor: runsFor(es, s.beasts.loy) } } satisfies BeastsView } as unknown as Json;
     },
   };
   return mechanic as unknown as Mechanic;

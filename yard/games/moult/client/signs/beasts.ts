@@ -96,8 +96,6 @@ const RULES: Readonly<Record<string, string>> = {
   lid: sign(o("slate", 48, 48, 42), L(7, 48, 48, 56, 44, 56, 58, 40, 62, 32, 46, 42, 28, 64, 30, 72, 52, 60, 72)),
   // A limb, and where it came off.
   limbs: sign(at(-4, 2, 0.86, 0, CLAW), L(8, 76, 72, 91, 88), L(8, 91, 72, 76, 88)),
-  // Three candles, and they burn down.
-  drags: sign(...([[2, 58], [31, 40], [60, 18]] as const).map(([x, y]) => m("ochre", x + 17, y - 18, x + 22, y - 8, x + 17, y - 1, x + 12, y - 8) + k("bone", x + 7, y, x + 27, y, x + 27, 80, x + 7, 80)), k("umber", 4, 78, 92, 78, 92, 91, 4, 91)),
   // Jaws to on a limb's end.
   nips: sign(w("blue", 24, 90, 48, 60, 48), m("red", 5, 10, 5, 10, 36, 8, 62, 24, 68, 44, 68, 44, 48, 44, 48, 44, 40, 32, 5, 30, 5, 30), m("red", 5, 86, 5, 86, 36, 88, 62, 72, 68, 52, 68, 52, 48, 52, 48, 52, 40, 64, 5, 66, 5, 66)),
   // The end of a wasp, and its drill through a plate.
@@ -234,8 +232,6 @@ const WAITS: Readonly<Record<string, string>> = {
   wTwice: sign(...[8, 52].map((x) => m("red", x, 90, x, 90, x + 6, 40, x + 8, 5, x + 8, 5, x + 32, 26, x + 28, 60, x + 20, 90, x + 20, 90))),
   // A knife where the limb was.
   wBetter: sign(k("slate", 50, 40, 82, 6, 91, 26, 62, 54), w("umber", 20, 14, 82, 40, 56), w("ochre", 11, 34, 34, 64, 64)),
-  // What is flat goes under it.
-  wHalf: sign(k("umber", 6, 5, 90, 5, 90, 52, 6, 52), l(34, 7, 34, 50), l(62, 7, 62, 50), L(8, 4, 91, 92, 91), legs([30, 78, 24, 90], [48, 78, 48, 90], [64, 78, 70, 90]), m("slate", 14, 74, 28, 64, 52, 62, 74, 66, 84, 74, 70, 82, 46, 84, 24, 81)),
   wRope: sign(m("blue", 34, 5, 56, 14, 64, 44, 56, 78, 34, 91, 12, 78, 5, 44, 12, 14), w("ochre", 13, 8, 38, 34, 44, 62, 36, 90, 20), w("ochre", 13, 8, 56, 34, 62, 62, 56, 90, 74)),
   // A knot with no end.
   wBoundless: sign(knot),

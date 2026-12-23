@@ -16,6 +16,7 @@ import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
 import { HANGS, HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, comingOf, liesFor, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
+import type { Why } from "../mechanics/beasts/own.ts";
 import { BY } from "../mechanics/beasts/own.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
@@ -162,8 +163,9 @@ function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly B
   const aloud = words === null ? [] : OVER_HER.has(e.ev) ? [own(`did:${words}`, HERO, 0)] : foe === undefined ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
   return [...happened(e, at), ...aloud];
 }
-/** A foe is about to rise by a rule, its own or another foe's: the rule's title goes over the number that says by how much. */
+/** A foe is about to rise by a rule, its own or another foe's: the rule's title goes over the number that says by how much. What comes to every foe as a fight goes on is no beast's own rule, and has its title here. */
 function titled(rule: string, foe: number, at: At): readonly Beat[] {
+  if (rule === ("drags" satisfies Why)) return [own("by:A long fight", enemyId(foe))];
   const rules = [foeAt(foe, at), ...[at.before, at.obs].flatMap((o) => fightOf(o)?.enemies ?? [])].flatMap((x) => x?.traits ?? []), title = rules.find((r) => r.id === rule)?.name;
   return title === undefined ? [] : [own(`by:${title}`, enemyId(foe))];
 }

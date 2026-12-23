@@ -52,8 +52,6 @@ const RULES: GlyphSet = {
   lid: { svg: cut("M12 1.8A10.2 10.2 0 1 1 11.99 1.8ZM12 5A7 7 0 1 0 12.01 5Z") + line("M12 7.6A4.4 4.4 0 1 1 8.4 14.6M12 10.4A1.8 1.8 0 1 1 11.99 10.4", 1.9), title: "Shuts its door" },
   // A limb, and where it came off.
   limbs: { svg: cut("M2.6 11L4.8 6.8L12 3.4L13.6 6.4L6.6 12ZM16.4 9.4L19.2 8.4L22 22.6L18.4 19.2Z") + line("M12.4 12.4L20 2", 2), title: "Takes limbs" },
-  // Sand run down.
-  drags: { svg: cut("M3.4 1.4H20.6V4.4H3.4ZM3.4 19.6H20.6V22.6H3.4ZM9 7.4H15L12 11.2ZM12 13.4L16.4 18.4H7.6Z") + line("M5.8 4V6.4C5.8 9.6 10.4 10.4 10.4 12S5.8 14.4 5.8 17.6V20M18.2 4V6.4C18.2 9.6 13.6 10.4 13.6 12S18.2 14.4 18.2 17.6V20", 1.8), title: "Dragging on" },
   // Feelers up.
   smells_moult: { svg: cut("M10.6 22.6L9.4 14.8L11.8 14.2L13.2 22.6ZM8.6 13.4L2 10.4L3.2 7.8L10 11.6ZM9.6 11L5.4 4.4L7.8 2.8L11.6 10.2ZM12 10L11.6 1.6L14.4 1.4L14.2 10ZM14.8 10.8L17.8 3L20.4 4.2L16 11.8Z"), title: "Smells a moult" },
   // Jaws to on a limb's end.
@@ -196,7 +194,6 @@ const WAITS: GlyphSet = {
   wAgain: { svg: cut("M3 3L12.4 12L3 21V15.8L6.8 12L3 8.2ZM11.6 3L21 12L11.6 21V15.8L15.4 12L11.6 8.2Z"), title: "And again" },
   wTwice: { svg: cut("M5.4 2L10.6 7.2L7.8 21.6H3L5.6 9ZM15.4 2L20.6 7.2L17.8 21.6H13L15.6 9Z"), title: "More hits" },
   wBetter: { svg: cut("M3 20L10.4 12.6L13.2 15.4L5.8 22.8ZM12 11L14.8 13.8L21.8 8.6L20.2 2.2L15.6 4.2Z") + line("M9 9.4L16.4 16.8", 1.8), title: "A limb instead" },
-  wHalf: { svg: cut("M2 19.4H22V22H2ZM3.4 17.6L20.6 17.6L20.6 9Z") + line("M4 3H20", 2.4), title: "Under the door" },
   wRope: { svg: line("M4 4C10 4 4 12 10 12S14 20 20 20M9 4C15 4 9 12 15 12S15 4 20 4M4 20C8 20 8 16 9 14", 2.2), title: "Tied to the cast" },
   wBoundless: { svg: line("M12 12C9.6 7.6 3 7 3 12S9.6 16.4 12 12S21 7 21 12S14.4 16.4 12 12Z", 2.8), title: "No end to it" },
   wNext: { svg: cut("M3 3H9V6H6V18H9V21H3ZM10.4 9.8H15.4V6L21.6 12L15.4 18V14.2H10.4Z"), title: "Still to come" },
