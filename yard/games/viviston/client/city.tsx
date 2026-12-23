@@ -69,7 +69,9 @@ function windows(c: CanvasRenderingContext2D, one: Light, r: () => number, size:
 
 /** The city as it is without its mirrors: what it has grown, and here and there a lamp of its own. */
 function dark(c: CanvasRenderingContext2D, some: readonly Light[], s: number): void {
-  body(c, some, flesh(), 1.25);
+  // From far off there is only a shadow of it.
+  if (s > 0.5) body(c, some, flesh(), 1.25);
+  else c.globalAlpha = 0.45;
   c.lineCap = "round";
   for (const [ink, more, up] of [["#0c141899", 1.6, 0], ["#1f2d33", 0, 0], ["#5c737638", -0.6, -0.24]] as const) {
     c.strokeStyle = ink;

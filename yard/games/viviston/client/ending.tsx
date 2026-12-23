@@ -114,8 +114,7 @@ export function EndPage(props: Props) {
   const page = obs !== null && "at" in obs.page && obs.page.at === "end" ? obs.page : null, won = page?.won === true;
   const lands = won ? page.arrived : 0;
   const tale = useTale(lands, won ? (obs?.lights ?? 0) : 0);
-  // By now she lies still, and all that she brought is off her.
-  useEffect(() => (tale.rest ? keepLook(box, lies(box, won)) : undefined), [tale.rest, box, won]);
+  useEffect(() => keepLook(box, lies(box, won)), [box, won]);
   const parts = useMemo(() => (obs === null ? [] : piles(obs.deck)), [obs?.deck]);
   if (obs === null || page === null) return null;
   const phone = isPhone(box);
