@@ -5,6 +5,7 @@ import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 import type { Lesson } from './lesson';
 import type { Dies } from './kit/compare';
+import type { Way } from './kit/read';
 
 export type CardOf<B extends Board> = B['cards'][string];
 
@@ -128,6 +129,9 @@ export interface GameModule<B extends Board = Board> {
    * instead of a rematch. */
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
+  /** What a card's own face says where it is read, and is not told again beside it (`kit/Inspect.tsx`): held up large out of the hand (`hand`), as it
+   * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its text, both or neither. */
+  says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'text')[];
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords

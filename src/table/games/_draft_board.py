@@ -181,7 +181,7 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
         stands, dead = buried(game)
-        beats = blows(facts["strikes"], g.blk, dead)
+        beats = blows(facts["strikes"], g.blk, dead, {SEATS[s]: g.life[s] for s in (me, 1 - me)})
     else:
         label = ""
     return Happening(kind, label, board(stands, SEATS[me]), by, source, targets, beats)
@@ -199,16 +199,23 @@ def buried(game: DraftGame) -> tuple[DraftGame, set[str]]:
     return then, {i for i in game.g.bf if h.obj[i].zone != "bf" or h.obj[i].stamp != game.g.obj[i].stamp}
 
 
-def blows(strikes: tuple, blocked: dict[str, list[str]], dead: set[str]) -> tuple[dict[str, Any], ...]:
+def blows(strikes: tuple, blocked: dict[str, list[str]], dead: set[str], left: dict[str, int]) -> tuple[dict[str, Any], ...]:
     """The blows of a fight, one lane after another: what the attacker does, what those before it strike back, and who
-    ``falls`` of it."""
+    ``falls`` of it. ``left`` is each player's life after all of them: from the lane that is enough on, everybody who is
+    still to come goes at once, and nobody strikes a dead man one by one."""
     lane = {b: a for a, bs in blocked.items() for b in bs}
     lanes: dict[str, list] = {}
     for source, target, amount in strikes:
         lanes.setdefault(lane.get(source, source), []).append([source, target, amount])
+    each = list(lanes.values())
+    for nth in range(len(each)):
+        after = [hit for hits in each[nth + 1:] for hit in hits]
+        if any(life + sum(n for _, to, n in after if to == who) <= 0 for who, life in left.items()):
+            each[nth:] = [each[nth] + after]
+            break
     return tuple({"kind": "blow", "source": hits[0][0], "targets": list(dict.fromkeys(to for _, to, _ in hits)), "blows": hits,
                   "falls": [to for to in dict.fromkeys(to for _, to, _ in hits) if to in dead]}
-                 for hits in lanes.values())
+                 for hits in each)
 
 
 def visible(g: D.Game, oid: str, me: int) -> bool:
