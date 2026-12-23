@@ -58,9 +58,9 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
 /**
  * The names a page stores under its namespace: every key it keeps, the anonymous player id's included, so two games
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
- * a kept run.
+ * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", next: "next", sought: "sought" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -1433,6 +1433,8 @@ export type AudioTable = {
 export type BedAt = {
   readonly act: number | null;
   readonly boss: boolean;
+  /** Which boss it is, by the game's own key for it, for a game with more than one at a depth: absent for none. */
+  readonly who?: string;
   /** How far on the boss's fight is, for a game whose music follows it: the game's own count, absent for none. */
   readonly part?: number;
 };
@@ -1460,11 +1462,13 @@ export type AudioSound = {
  * several tasks, so that the page never stops for it. With `tail`, it is drawn that much longer and what runs past its
  * end is laid over its start, so a note let go at the end rings on into the next round and the loop has no join. `rate`:
  * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
- * one, that it is a layer of: it joins that one in step, wherever it stands.
+ * one, that it is a layer of: it joins that one in step, wherever it stands. `enters`: a layer with a beginning that is to
+ * be heard (a boss's own part, the last page's tune) starts at it, on the next multiple of so many seconds of the loop it
+ * lies on, once the tunes before it are gone.
  */
 export type AudioBed =
   | { readonly files: readonly string[] }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; draw(ctx: BaseAudioContext): void | Promise<void> };
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {

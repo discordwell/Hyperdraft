@@ -15,7 +15,7 @@ import { featsOn, settle } from "../feats.ts";
 import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
-import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { FIRSTS, KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize, mostOn } from "./bar.ts";
 import { RIDE_FIRST, mustRide } from "./boards.ts";
 import { stamps, stampsFor, takesLeft, wormsStart } from "./company.ts";
@@ -30,7 +30,7 @@ import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { spotLands, spotNow, spotTurnEnds, targetNow } from "./spots.ts";
+import { spotLands, spotNow, spotOut, spotTurnEnds, targetNow } from "./spots.ts";
 import type { SpotRow } from "./spot-verbs.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -52,10 +52,10 @@ const standing = (es: EncSim, uid: number): boolean => (enemyByUid(es, uid as En
 const holdsCard = (s: LineState): boolean => s.cards.length > 0;
 const holds = (es: EncSim, k: Parameters<typeof part>[0]): boolean => es.run.relics.includes(part(k));
 
-/** The foes she may land on now: every one standing, or only the grabber while grabbed. */
+/** The foes she may land on now: every one standing in reach, or only the grabber while grabbed. */
 export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
   const g = grabber(es, s);
-  return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid);
+  return g !== null ? [g] : es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number)).map((e) => e.uid);
 }
 
 /** The thing in the row she may land on now, or null: none while a foe has her Grabbed, who is all she can land on. */
@@ -130,6 +130,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
       if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
       if (mustRide(es, s)) return RIDE_FIRST;
+      if (spotOut(es, s, p.foe)) return `${foeLabel(es, p.foe)} is roped off this turn.`;
       const g = grabber(es, s);
       return g !== null && g !== p.foe ? `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.` : null;
     }
@@ -236,7 +237,7 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const least = [...open].sort((a, b) => hp(a) - hp(b))[0]!;
   const foe = aim !== null && aim !== "all" && open.includes(aim) ? aim : least;
   const all = aim === "all";
-  const reached = all ? es.enc.enemies.filter((e) => e.hp > 0).length : 1;
+  const reached = all ? open.length : 1;
   landOn(es, s, foe, { all });
   if (es.enc.outcome === null) weigh(es, s);
   else if (es.enc.outcome === "victory") takesLeft(es, s);
@@ -334,6 +335,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   }
   if (es.enc.outcome === "victory") s.wonWith = { ...lies };
   const landed = s.cards;
+  s.firsts = [...(s.firsts ?? []), ...landed.flatMap((c) => (c.kept === true || barSize(c.put) === 0 ? [] : [mostOn(c.put)]))].slice(0, FIRSTS);
   // Bolts: the trick that stays is worth more each time.
   const bolted = holds(es, "bolts") ? lastTrick(s) : null;
   if (bolted !== null) {

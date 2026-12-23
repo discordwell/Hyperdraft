@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { costNow } from "../mechanics/fall/mana.ts";
 import type { Given } from "./helpers/water.ts";
-import { Water } from "./helpers/water.ts";
+import { Water, saidAs } from "./helpers/water.ts";
 
 const at = (given: Given): Water => new Water(given);
 const SAFE = ["source-heat", "nip", "nip", "nip", "nip", "nip"];
@@ -30,6 +30,19 @@ describe("a line that happens twice", () => {
     expect(at({ floor: ["pyrosome"], hand: ["salp"], food: 1 }).cast("salp").floor).toEqual(["pyrosome 1/4", "salp 2/2", "salp 1/1"]);
     // One that has sunk cannot eat, and the others join all the same: two of its own, and one that the first of them brings.
     expect(at({ floor: ["salp^2"], hand: ["carve-the-marrow"] }).cast("carve-the-marrow", { name: ["salp"] }).floor).toEqual(["salp 2/2", "salp 1/1", "salp 1/1"]);
+  });
+});
+
+describe("a follower that wants one of what stands there", () => {
+  // Regression (two of four players at a whole run, 2026-12-23): let go with nobody named, the Cleaner Shrimp took the biggest without a word.
+  it("is not let go until she has named which, and joins all the same where there is none", () => {
+    expect(() => at({ floor: ["grouper", "rockfish"], hand: ["cleaner-shrimp"] }).cast("cleaner-shrimp")).toThrow("refused");
+    expect(() => at({ hand: ["sixgill-shark"], kin: ["kin-squid-1"] }).cast("sixgill-shark")).toThrow("refused");
+    expect(at({ hand: ["cleaner-shrimp"] }).cast("cleaner-shrimp").floor).toEqual(["cleaner-shrimp 1/1"]);
+    expect(at({ hand: ["sixgill-shark"] }).cast("sixgill-shark").floor).toEqual(["sixgill-shark 5/5"]);
+  });
+  it("names nobody while it is young", () => {
+    expect(at({ hand: ["sixgill-shark"], kin: ["kin-squid-1"] }).cast("sixgill-shark", { young: true }).floor).toHaveLength(1);
   });
 });
 
@@ -63,7 +76,22 @@ describe("a source laid again", () => {
   });
 });
 
+describe("a keyword that something gives", () => {
+  // Regression (run 5204, played by hand, 2026-12-23): beside an Oarfish that the Ship's Bell had made Quick, a Siphonophore cast to strike at once was not Quick.
+  it("is one that a Siphonophore has from the others too", () => {
+    const w = at({ hand: ["rockfish", "siphonophore"], keepsakes: ["ships-bell"] }).cast("rockfish").cast("siphonophore");
+    expect(w.floor).toEqual(["rockfish 2/2", "siphonophore 4/5"]);
+    expect(() => w.end([["siphonophore", "s"]])).not.toThrow();
+  });
+});
+
 describe("mana off a card", () => {
+  // Regression (run 5203, played by hand, 2026-12-23): a Nautilus that had just risen cost 2, and the Pen, which asks for one that costs 2 or less, left it in the hand.
+  it("counts for a keepsake that asks what a card costs", () => {
+    const w = at({ floor: ["nautilus"], hand: ["scraps"], keepsakes: ["squid-pen"] }).rise("nautilus");
+    expect(cost(w, "nautilus")).toBe(2);
+    expect(w.ink("scraps:g").floor).toEqual(["nautilus 2/3"]);
+  });
   it("that is for one turn is gone after it", () => {
     const w = at({ floor: ["octopus-squid+"], kin: ["kin-squid-1"], deck: SAFE }).end([["octopus-squid+", "g>kin-squid-1"]]);
     const next = cost(w, "octopus-squid");
@@ -74,5 +102,18 @@ describe("mana off a card", () => {
     const full = cost(w, "coelacanth") + 2;
     w.ink("coelacanth").end().cast("the-bones-rise", { name: ["coelacanth"] }).cast("undertow", { name: ["coelacanth"] });
     expect(cost(w, "coelacanth")).toBe(full - 2);
+  });
+});
+
+describe("a strike given to one that is striking", () => {
+  const strikes = (floor: readonly string[]): number => {
+    const w = at({ floor });
+    return saidAs(w, () => w.end([["beaked-whale+", "s"]])).filter((l) => l.includes("strikes the hunter")).length;
+  };
+  it("is made: the Shrimp joins again as the Whale strikes, and it strikes once more", () => expect(strikes(["beaked-whale+", "cleaner-shrimp"])).toBe(2));
+  // Regression (run 5201, played by hand, 2026-12-23): a Moray and a practised Beaked Whale called each other for as long as the hunter lived.
+  it("ends: a practised Beaked Whale has the others join again at its first strike of a turn alone", () => {
+    expect(strikes(["beaked-whale+", "moray"])).toBe(2);
+    expect(strikes(["beaked-whale+", "moray+", "cleaner-shrimp"])).toBe(3);
   });
 });

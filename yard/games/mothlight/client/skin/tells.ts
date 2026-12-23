@@ -11,6 +11,8 @@ export function tellsOf(o: Observation, v: View["encounter"], e: EnemyView): Tel
   const marks = Object.fromEntries(marksOf(o, e.uid).map((m) => [m.id, m.n ?? (m.id === "thief" ? 0 : 1)]));
   const move = Number(/_(\d+)$/.exec(e.intent?.action ?? "")?.[1] ?? -1);
   return {
+    // Its plate shows no mark for an empty belly.
+    belly: 0,
     ...marks,
     light: v === null || v.turn === 0 ? 0 : v.energy,
     health: Math.max(0, seen?.hp ?? e.hp) / Math.max(1, e.maxHp),

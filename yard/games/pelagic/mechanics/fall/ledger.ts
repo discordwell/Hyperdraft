@@ -3,11 +3,11 @@
 import type { FightCount, Ledger, TurnCount } from "../types.ts";
 
 const noTurn = (): Record<TurnCount, number> => ({
-  joined: 0, sunk: 0, sunkany: 0, lifted: 0, tricks: 0, cards: 0, drawn: 0, laid: 0, vented: 0, burned: 0, eaten: 0, dropcount: 0, mydropped: 0, struckcount: 0, inked: 0, looks: 0,
+  joined: 0, sunk: 0, sunkany: 0, lifted: 0, tricks: 0, cards: 0, drawn: 0, laid: 0, vented: 0, burned: 0, eaten: 0, dropcount: 0, mydropped: 0, struckcount: 0, inked: 0, looks: 0, bled: 0, hunterbled: 0,
 });
 
 export function newLedger(): Ledger {
-  return { turn: noTurn(), last: noTurn(), fight: { inks: 0, inkcards: 0, mysunk: 0, allsunk: 0, fries: 0, sourcessunk: 0 }, timesjoined: {}, used: {}, spent: [] };
+  return { turn: noTurn(), last: noTurn(), fight: { inks: 0, inkcards: 0, mysunk: 0, allsunk: 0, joins: 0, sourcessunk: 0 }, timesjoined: {}, used: {}, spent: [] };
 }
 
 /** The mark of a line that did something as its follower joined, for "do again what they did last turn". */
@@ -30,7 +30,8 @@ export function turnOver(l: Ledger): void {
 }
 
 export function countTurn(l: Ledger, k: TurnCount, n = 1): void {
-  l.turn[k] += n;
+  // A fight saved before a count was kept has none of it.
+  l.turn[k] = (l.turn[k] ?? 0) + n;
 }
 export function countFight(l: Ledger, k: FightCount, n = 1): void {
   l.fight[k] += n;

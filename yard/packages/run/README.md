@@ -44,5 +44,6 @@ to; `asks` is the same for a question. What it keeps goes in `own`, which the ru
 first stop and `won` with every fight won. The types a game adds are said once, `Book<Mine>`, and the Book then owes what they name: `rows` takes its stops too.
 [`test/own-places.ts`](test/own-places.ts) has a port, quiet water and a chart that is dealt whole; [`test/whole.ts`](test/whole.ts) has every part.
 
-A page plays the rules through the shell's `Engine`. Let what it hashes for `contentHash` begin with `FORM` (`types.ts`): a run saved in another form is
-then refused and not misread.
+A page plays the rules through the shell's `Engine`, and three of its lines are for a run saved by an earlier build: `schema: SCHEMA` refuses one saved in
+another form, `contentHash` is `printOf(book, run, FOES)`, and `migrateSave: (saved) => carried(book, run, saved)` goes on with it under the new numbers, or
+begins its fight again where the fight's own state has changed its form ([`src/carry.ts`](src/carry.ts)).

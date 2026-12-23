@@ -282,15 +282,17 @@ describe("section 6.3 relics", () => {
     s = scryKeepAll(g, s);
     expect(enc(s).pending).toBeNull();
   });
-  it("Rap Sheet: 1 energy at turn start only when Exposed, Shaken and Bleeding are each on some enemy", () => {
+  it("Rap Sheet: 1 energy at turn start only when Exposed and Bleeding are each on some enemy, as they are when the case starts", () => {
+    expect([enc(at(["rap_sheet"])).player.energy, enc(at(["rap_sheet"])).enemies.map((e) => [e.statuses.exposed, e.statuses.bleeding])]).toEqual([4, [[1, 1], [1, 1]]]);
     const set = (s: GameState, statuses: [number, number, number]) => edit(s, (c) => {
       const [x, sh, b] = statuses;
       enc(c).enemies[0]!.statuses.exposed = x;
+      enc(c).enemies[1]!.statuses.exposed = 0;
       enc(c).enemies[1]!.statuses.shaken = sh;
       enc(c).enemies[1]!.statuses.bleeding = b;
     });
     expect(enc(end(g, set(at(["rap_sheet"]), [2, 2, 2]), [])).player.energy).toBe(4);
-    expect(enc(end(g, set(at(["rap_sheet"]), [1, 2, 2]), [])).player.energy).toBe(3);
+    expect(enc(end(g, set(at(["rap_sheet"]), [0, 2, 2]), [])).player.energy).toBe(3);
   });
   it("Matchbook: 2 Block whenever a drawn card becomes Paired", () => {
     // Turn 1 hand: Jab [boot], Jab [boot] -> one pair as the second Jab is drawn.
