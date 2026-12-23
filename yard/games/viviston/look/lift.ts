@@ -1,13 +1,9 @@
-// Done: the way of a box and of the hand on it, both ways, as numbers for each moment (this file), and the drawing of it (loads.ts): the arm, the thumb behind the box, the box, the fingers before it.
-// Not done: nobody calls either of them yet, neither has a test, and neither has been seen on a page.
-// Called: `lift(way, t)` says where all is after `t` seconds, `lasts(way)` when the box stands and when the hand is home. Backwards is the same with `from` and `to` changed.
-// Drawn: `(await loadsOn(host, before)).step(now, loads)` for each picture, on canvases of their own under `before`. While a load is on its way its box must not be drawn where it stood.
-// To come: a hand reaches in from the front. A box comes out towards us, a little larger and over her rim, and then goes on its way; here it still rises out of a bay that is open at the top (`End.out`).
+// Called by `cargo.ts`: `lift(way, t)` says where all is after `t` seconds, `lasts(way)` when the box stands and when the hand is home. Drawn by `loads.ts`. While a load is on its way its box must not be drawn where it stood.
 // The one movement of all her cargo: a hand comes down on a box from above, the box gives as its weight comes on the hand, rises out of what stands round it, swings over, is set down, and gives again. Backwards it is the same with `from` and `to` changed. Where everything is after so many seconds, and nothing that draws (asked for so, 2026-12-23).
 import type { Spot } from '../client/fight/arms-types.ts';
 import { type Way as Line, wayOf } from './limb.ts';
 
-/** The middle of a box where it stands, and where it is free of whatever stands round it there. */
+/** The middle of a box where it stands, and how high it goes there before it goes on. */
 export type End = Spot & { readonly out: Spot };
 export type Way = {
   readonly from: End; readonly to: End;
@@ -18,12 +14,14 @@ export type Way = {
 export type Posed = {
   readonly box: Spot & { readonly turn: number };
   /** The middle of the upper edge of the box as the hand has it, or where it is on its way there. */ readonly hand: Spot;
-  /** 0 before it leaves the floor, 1 on its way, 0 again where it stands. */ readonly up: number;
+  /** 0 before it leaves the floor, 1 on its way, 0 again where it stands: so far it has come out towards us. */ readonly up: number;
   /** The box stands where it is to stand; and the hand is home. */ readonly stands: boolean; readonly done: boolean;
 };
 
 /** Seconds: the hand comes, and closes; it lets go, and goes. */
 const COMES = 0.34, TAKES = 0.14, SETS = 0.12, GOES = 0.34;
+/** So long after it began the hand has the box, and leaves with it. */
+export const HELD = COMES + TAKES;
 /** Seconds on the way: at least, and more for each box height up or down and across. */
 const LEAST = 0.3, HEIGHT = 0.045, ACROSS = 0.035;
 /** How far the box gives, in its heights; how hard it swings back against the way it is moved, and how far at most, in radians. */

@@ -1,0 +1,38 @@
+// As a fight begins one of her arms sets down the last of her containers, from above: about a second and a half, once, and all of the game is told in it (asked for so, 2026-12-23).
+// It is a picture only. The fight does not wait for it, whatever is pressed is done at once, and then the arm hurries home; where nothing is to move the container simply stands there.
+import { useEffect, useState } from 'react';
+import { stageNow } from '../client/fight/board.tsx';
+import { type Fight, meets, untouched } from '../client/fight/seam.ts';
+import { boxPart } from '../client/her.ts';
+import { calm, her, placeOf } from '../client/her-layer.tsx';
+import { pace } from '../client/move/pace.ts';
+import type { Hauling } from '../client/ship.ts';
+import { wanted } from './wanted.ts';
+
+/** From where it comes: so far beside its place and so far over her back, in halves of its palm; and how long the board has to be there, ms. */
+const FROM = { x: 3, y: 8 }, WAITS = 4000;
+const NONE: readonly string[] = [];
+/** The last of her racks: nothing stands on it. A boss has its own way to come. */
+const last = (see: Fight, containers: number, phone: boolean): readonly string[] => (wanted && !phone && containers > 0 && untouched(see) && !meets(see) && pace() > 0 && !calm() ? [boxPart(containers - 1)] : NONE);
+
+/** Which of her containers is on its way, and is not to be seen on her. */
+export function useSetDown(see: Fight | null, containers: number, phone: boolean): readonly string[] {
+  const [up, setUp] = useState(() => (see === null ? NONE : last(see, containers, phone))), box = up[0];
+  const [did, setDid] = useState(false);
+  useEffect(() => {
+    if (box === undefined || did) return; const since = performance.now(); let gone = false, frame = 0, hauling: Hauling | null = null, back: (() => void) | null = null, hurried = false;
+    const stands = (): void => { if (!gone) setUp(NONE); }, home = (): void => { back?.(); back = null; };
+    const hurry = (): void => { hurried = true; home(); hauling?.hurry(); };
+    const begins = (): void => {
+      if (gone) return; if (hurried || performance.now() - since > WAITS) return stands();
+      const at = placeOf(box), ship = her(), lent = at === null || ship?.haul === undefined ? null : (stageNow()?.lends(at.x) ?? null); if (at === null || ship?.haul === undefined || lent === null) { frame = requestAnimationFrame(begins); return; }
+      back = lent.back; const { arm, rests, palm } = lent, root = placeOf(`arm:${arm[0]}/${arm[1]}`) ?? at, over = Math.min(at.y, root.y), side = root.x > at.x ? 1 : -1;
+      void ship.haul({ box, from: { x: at.x - side * FROM.x * palm, y: over - FROM.y * palm }, to: null, arm, rests, palm, held: true }).then((h) => { if (h === null || gone) { h?.end(); home(); return stands(); } hauling = h; if (hurried) h.hurry(); void h.stands.then(stands); void h.done.then(home); }, () => { home(); stands(); });
+    };
+    begins(); addEventListener('pointerdown', hurry, true); addEventListener('keydown', hurry, true);
+    return () => { gone = true; cancelAnimationFrame(frame); removeEventListener('pointerdown', hurry, true); removeEventListener('keydown', hurry, true); home(); hauling?.end(); };
+  }, [did]);
+  // Another board is there before this was over: then it is over.
+  const turned = see !== null && !untouched(see); useEffect(() => { if (turned) { setDid(true); setUp(NONE); } }, [turned]);
+  return up;
+}

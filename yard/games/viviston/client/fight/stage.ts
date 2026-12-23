@@ -197,6 +197,8 @@ const LEANS = 92;
 const LOW = 24, BESIDE = 196, OVER = 110;
 /** Seconds from the first to the last of her hands as a turn's end goes over her from left to right; for how long each of them draws back, and comes. */
 const SWEEP = 0.28, GOES = 0.2, COMES = 0.24;
+/** So far beside what it sets down the root of an arm is best, in halves of its palm. */
+const HAULS = 9;
 /** They strike from where they are: what they strike with goes all the way. */
 const HEAVY: ReadonlySet<string> = new Set(["station", "everythingInItsPlace", "properDistance"]);
 /** So much further out stand the words at a wreck that has a ring round it. */
@@ -1408,6 +1410,12 @@ export class Stage {
   private readonly drawn = new Map<string, Reach>(); private readonly spent = new Map<string, { readonly last: Reach; readonly from: number }>(); private readonly due = new Map<string, number>();
   /** How far a new hand has come out of her, 0 to 1. */
   private come(id: string): number { const from = this.due.get(id); if (from === undefined) return 1; const how = (this.now - from) / COMES; if (how >= 1) this.due.delete(id); return Math.max(0, Math.min(1, how)); }
+  /** The free hand that sets something down at this `x` best does so, on her own sheets (`look/brings.ts`), and is not seen here until it is given back: its root is well beside the place, or it would fold upon itself. Null: her hands are not there yet, or none is free. */
+  lends(x: number): { readonly arm: readonly [seat: number, among: number]; readonly rests: Spot; readonly palm: number; readonly back: () => void } | null {
+    const all = this.open && !this.missing ? (this.view?.arms ?? []) : [], off = (a: Hand): number => Math.abs(Math.abs((this.roots.get(a.id) ?? x) - x) - HAULS * this.palm(a.id)), a = all.filter((q) => q.on === null && this.pos.has(q.id) && this.roots.has(q.id)).toSorted((p, q) => off(p) - off(q))[0], seat = a === undefined ? undefined : this.seats.of(a.id);
+    if (a === undefined || seat === undefined || this.due.has(a.id)) return null;
+    this.due.set(a.id, Infinity); return { arm: [seat, this.seats.among], rests: this.p(a.id), palm: this.palm(a.id), back: () => { if (this.due.get(a.id) === Infinity) this.due.delete(a.id); } };
+  }
   /** Hands that draw back into her. */
   private goes(): readonly Reach[] {
     return [...this.spent].flatMap(([id, { last, from }]) => {
