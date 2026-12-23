@@ -5,7 +5,7 @@
 import type { LeadDef } from "@yard/core";
 import { leadId } from "@yard/core";
 import { FIRE_UNANSWERED, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, TUESDAY_TAUGHT } from "../act1/flags.ts";
-import { LAPEL_LAMP } from "../act2/flags.ts";
+import { DROWNED_MEN, LAPEL_LAMP } from "../act2/flags.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
 import { ASHWORTHS_MIRRORS, ATHENAEUM_CHOIR, EVERY_DEATH, LAMPLIGHTERS_ROUND, MAN_IN_THE_RAIN, STOP_PRESS } from "./cases.ts";
 import { BALL_EXHIBITS, THE_CIVIC_IMPROVEMENT_BALL, THE_READING_ROOM } from "./spine.ts";
@@ -28,7 +28,7 @@ export const ACT3_CALENDAR = [LEAGUE_KNOWS, TENANTS_OUT] as const;
 export const act3Leads: readonly LeadDef[] = [
   {
     id: A3_MIDPOINT, act: 3, kind: "midpoint", title: "The Reading Room",
-    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: THE_READING_ROOM }, reads: [TUESDAY_TAUGHT, MARK_COPIED, ...ACT3_CALENDAR],
+    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: THE_READING_ROOM }, reads: [TUESDAY_TAUGHT, MARK_COPIED, DROWNED_MEN, ...ACT3_CALENDAR],
   },
   {
     id: A3_1, act: 3, kind: "pool", title: "The Man in the Rain",
@@ -68,6 +68,6 @@ export const act3Leads: readonly LeadDef[] = [
   },
 ];
 
-export const act3PoolLeads = [A3_1, A3_1B, A3_2, A3_2B, A3_3, A3_7] as const;
+export const act3PoolLeads = [A3_1, A3_1B, A3_2, A3_2B, A3_3] as const;
 /** Rules 121, 132: early, late, then the Hard-only elite. */
 export const act3EliteLeads = [A3_4, A3_5, A3_6] as const;

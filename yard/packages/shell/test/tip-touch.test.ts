@@ -10,6 +10,7 @@ import type { TipProps } from "../src/ui/Tip.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { swallowAgain } from "../src/ui/click.ts";
 import { tagsWith } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
@@ -46,6 +47,20 @@ describe("a finger on a tooltip's anchor", () => {
     expect(open(tips)).toBe("Weak");
     expect(tips.get()?.pinned).toBe(true);
     expect(chip.took.n).toBe(1);
+  });
+
+  // Regression (the Beast's shop on a phone, 2026-12-22): BACK tapped twice shut the opened deck, and the second tap opened
+  // the words of the count that stood under it; the next tap, on the offer that opens the deck, only closed them.
+  it("opens no words with the second of two quick taps whose first put another page under it, and does with a later one", () => {
+    const { tips } = page();
+    const count = anchor(tips, "Your deck", false);
+    const tap = (when: number) => (tips.touchDown(count.press, { ...at(), timeStamp: when }), tips.touchUp({ ...at(), timeStamp: when + 5 }));
+    swallowAgain({ x: 100, y: 100, at: 5_000 }, new EventTarget());
+    tap(5_070);
+    expect(open(tips)).toBeNull();
+    expect(count.took.n).toBe(0);
+    tap(5_600);
+    expect(open(tips)).toBe("Your deck");
   });
 
   it("leaves a control's tap its own, and opens its words on a hold of 400 ms", () => {
@@ -172,11 +187,36 @@ describe("a finger's pinned tooltip and the next tap", () => {
     const e = tap(doc, (sel) => (sel === "[data-tip]" ? guard : null));
     expect(open(tips)).toBeNull();
     expect(e.defaultPrevented).toBe(false);
+    // So does a tap on a card the game lets through (`data-tip-through`), which lifts it or begins its drag.
+    tips.touchDown(weak.press, at());
+    tips.touchUp(at());
+    expect(tap(doc, (sel) => (sel === "[data-tip-through]" ? {} : null)).defaultPrevented).toBe(false);
+    expect(open(tips)).toBeNull();
     // A control under the next tap is swallowed as any tap elsewhere is.
     tips.touchDown(weak.press, at());
     tips.touchUp(at());
     const button = { matches: () => true, getAttribute: () => null, closest: () => null, disabled: false } as unknown as Element;
     expect(tap(doc, (sel) => (sel === "[data-tip]" ? button : null)).defaultPrevented).toBe(true);
+  });
+});
+
+// Regression (a player's look, 2026-12-22): with one card's explanation held open, a drag of another card did nothing at all.
+describe("a mouse's press on a card of the hand with an explanation held open", () => {
+  it("goes on to lift the card, and its click picks up nothing; elsewhere it presses nothing", () => {
+    const { win, doc, tips } = page();
+    const chip = anchor(tips, "Weak", false);
+    const press = (on: string, button = 0) => {
+      tips.show(chip.press.id, chip.press.words(), chip.el, true);
+      const e = Object.assign(new Event("pointerdown", { cancelable: true }), { pointerType: "mouse", button });
+      Object.defineProperty(e, "target", { value: { closest: (sel: string) => (sel === on ? {} : null) } });
+      doc.dispatchEvent(e);
+      const click = new Event("click", { cancelable: true });
+      win.dispatchEvent(click);
+      return { open: open(tips), press: e.defaultPrevented, click: click.defaultPrevented };
+    };
+    expect(press("[data-tip-through]")).toEqual({ open: null, press: false, click: true });
+    expect(press("[data-tip-through]", 2)).toEqual({ open: null, press: false, click: false });
+    expect(press("button")).toEqual({ open: null, press: true, click: true });
   });
 });
 

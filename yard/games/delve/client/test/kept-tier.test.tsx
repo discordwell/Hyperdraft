@@ -147,7 +147,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const s = fight(["pick", "brace", "brace", "brace", "brace"], [keepsakeId("stamp")]);
     const got = shownAndFired(s, "pick");
     expect([got.shown, got.fired]).toEqual([2, 2]);
-    expect(got.line).not.toContain("{glyph:seam}");
+    expect(got.line).not.toContain("{glyph:digs}");
     expect(got.words).not.toMatch(/for the rest of this fight/);
   });
 });
@@ -185,7 +185,7 @@ describe("Wren's Rise is on the hits of the cards in the hand", () => {
     expect(line("brace", 2)).toBe(line("brace", 0));
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const ops = KINDS[k].course.ops ?? [];
-      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple"].includes(o.op));
+      const own = ops.filter((o) => ["hit", "hits", "hitPer", "hitStanding", "stone", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall", "topple", "robWalls"].includes(o.op));
       expect(line(k, 2) !== line(k, 0), k).toBe(own.length > 0 || ops.some((o) => o.op === "spendOre" || o.op === "hitBack"));
     }
   });
@@ -220,7 +220,7 @@ describe("what a raise gives is shown before it is bought", () => {
       const face = cardFace(def.id)!;
       const shown = [face, ...upgradesOf(face, null)!];
       expect(new Set(shown.map((f) => f.text)).size, def.name).toBe(shown.length);
-      expect(cardText(game, def, 1, [])!.includes("No forge raises it."), def.name).toBe(shown.length === 1);
+      expect(cardText(game, def, 1, [])!.includes("The forge can't raise it."), def.name).toBe(shown.length === 1);
       if (shown.length === 1) none.push(def.name);
     }
     expect(none).toContain("Struck Lode");

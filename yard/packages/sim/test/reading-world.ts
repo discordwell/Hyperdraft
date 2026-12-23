@@ -5,7 +5,7 @@
 import type { Arm, DeckKind, Failed, Pilot, Played } from "../src/reading.ts";
 import { pilotOf } from "../src/reading.ts";
 import type { Chunk } from "../src/reading-plan.ts";
-import { deckKinds, design, forced, next } from "../src/reading-plan.ts";
+import { deckKinds, design, forced, inTurn, next } from "../src/reading-plan.ts";
 import { mix, mixString, unit } from "../src/model.ts";
 import type { KitRow } from "../src/kit-row.ts";
 
@@ -82,8 +82,10 @@ export function readWorld(w: World, seconds: number, seedOf: (c: Chunk, i: numbe
   const played: Played[] = [];
   let settled = null;
   let pilot: Pilot | null = null;
+  const spent = (): number => played.reduce((s, p) => s + p.row.seconds, 0);
+  const fits = (): number => (played.length === 0 ? Infinity : Math.floor(((seconds - spent()) * played.length) / spent()));
   for (;;) {
-    const ask = { whos: ["strongest", "habits"] as const, kinds, given, played, pilot, alike: false, before: w.before !== undefined, byDrawn: w.otherList ?? false, design: settled, gone: played.reduce((s, p) => s + p.row.seconds, 0) / seconds };
+    const ask = { whos: ["strongest", "habits"] as const, kinds: inTurn(kinds, "made"), given, played, pilot, alike: { is: "no" } as const, before: w.before !== undefined, known: () => 0, byDrawn: w.otherList ?? false, design: settled, gone: spent() / seconds, fits: fits() };
     if (ask.gone >= 1) break;
     const c = next(ask);
     if (c === null) break;

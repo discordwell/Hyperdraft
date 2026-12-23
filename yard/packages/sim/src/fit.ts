@@ -24,8 +24,8 @@
 //    weights, so a feature no label moves keeps its prior. Study's and the
 //    Fence's features depend on the card weights, so it alternates.
 
-import type { Action, ActionKey, CardSymbol, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
-import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, playedEffect, progressSteps, seed, step, SYMBOLS } from "@yard/core";
+import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
+import { actionKey, caseDef, defOf, evalCount, faceOf, faceSymbols, legalAction, newRun, observe, playedEffect, seed, step, stepsFilled, SYMBOLS } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -458,13 +458,12 @@ export function playCounts(game: Game, state: GameState, card: CardUid, target: 
   // tune-cards (2026-12-06): Paper Trail's count. Read at every play, as the others are, so a card no census has seen
   // played is priced by what the count is, not by the default 1 (it read 1 for every scry deck before).
   mean(sums.counts, "scriedThisEncounter", enc.scried);
-  mean(sums.counts, "filledSteps", progressSteps(enc.progress).filter((s) => s.filled).length);
+  mean(sums.counts, "filledSteps", stepsFilled(enc.progress));
   const others = enc.piles.hand.filter((h) => h.uid !== card).map((h) => h.uid);
   const kinds = (uids: readonly CardUid[]) => {
     const seen = new Set<string>();
     for (const u of uids) {
-      const d = defOf(game, state.run, u);
-      if (d.type !== "junk") for (const s of d.symbols) if (s !== "wild") seen.add(s);
+      for (const s of faceSymbols(defOf(game, state.run, u), state.run.deck[u]!.tier)) if (s !== "wild") seen.add(s);
     }
     return SYMBOLS.filter((s) => seen.has(s)).length;
   };
@@ -488,7 +487,7 @@ function spentShares(game: Game, state: GameState, cards: readonly CardUid[], su
   for (const uid of cards) {
     const def = defOf(game, state.run, uid);
     if (def.type === "junk") continue;
-    const shows: readonly CardSymbol[] = def.symbols;
+    const shows = faceSymbols(def, state.run.deck[uid]!.tier);
     for (const s of SYMBOLS) mean(sums.cond, `spent.${s}`, shows.includes(s) || shows.includes("wild") ? 1 : 0);
     const face = faceOf(game, state.run, uid);
     mean(sums.cond, "spent.drink", face !== null && hasOp(face.effect, "drink") ? 1 : 0);

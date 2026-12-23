@@ -5,15 +5,15 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { caseId, observe, spendAction, step } from "@yard/core";
+import { caseId, caseSteps, observe, spendAction, step } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
 import { encounterOf, noir, screen, starter } from "./helpers.ts";
 
 const STEP_NUMBER = /[Rr]ewrite (step \d|its case)|\bstep \d+ asks\b/;
 
-function firstTurns(id: string, turns: number): GameState[] {
+function firstTurns(id: string, turns: number, difficulty: "regular" | "hard" = "regular"): GameState[] {
   const out: GameState[] = [];
-  let s = encounterOf(noir, starter(noir, caseId(id)), 5);
+  let s = encounterOf(noir, { ...starter(noir, caseId(id)), difficulty }, 5);
   for (let t = 0; t < turns && s.screen.screen === "encounter"; t++) {
     out.push(s);
     const r = step(noir, s, spendAction([]), { events: false });
@@ -24,10 +24,13 @@ function firstTurns(id: string, turns: number): GameState[] {
 }
 
 describe("a Rewrite in Her Mark's words (4d item 3)", () => {
-  it("the Ball's Serve the papers: the way out by its name, and what it turns into", () => {
-    const [s] = firstTurns("the_civic_improvement_ball", 1);
+  // A run is played at one setting: what the new step asks is that setting's number, never both ("3 (3 on Hard) of book").
+  it.each(["regular", "hard"] as const)("the Ball's Serve the papers, on %s: the way out by its name, and what it turns into", (difficulty) => {
+    const [s] = firstTurns("the_civic_improvement_ball", 1, difficulty);
+    const to = caseSteps(noir.content.cases[caseId("the_civic_improvement_ball")]!).find((x) => x.name === "Serve the papers")!.onFill.flatMap((op) => (op.op === "rewriteStep" && "goals" in op.to ? op.to.goals : [])).find((x) => x.goal === "symbols")!;
+    const asks = (difficulty === "hard" ? to.hardCount : undefined) ?? to.count;
     const serve = screen(noir, s!).beats.flatMap((b) => b.steps).find((x) => x.name === "Serve the papers")!;
-    expect(serve.onFill).toBe('When it fills, the next wave comes in and "Out the side door" turns into "Back away from the mirror" (3 of book).');
+    expect(serve.onFill).toBe(`When it fills, the next wave comes in and "Out the side door" turns into "Back away from the mirror" (${asks} of book).`);
   });
 
   it("a rival's result keeps the step's name and says what it asks now (Sluice Gate Nine)", () => {

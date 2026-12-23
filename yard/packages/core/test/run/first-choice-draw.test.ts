@@ -40,8 +40,8 @@ describe("the run's first choice", () => {
 // The scaffold holds no relics: six plain ones, with no passives, stand in for an opening's list.
 const RELICS = ["a", "b", "c", "d", "e", "f"].map((x) => relicId(`opening_${x}`));
 const relicTable = Object.fromEntries(RELICS.map((id) => [id, { id, name: id, rarity: "common", passives: { triggers: [], statics: [] } }]));
-const withRelics = (drawRelics?: number): Game =>
-  ({ ...scaffold, content: { ...scaffold.content, relics: { ...scaffold.content.relics, ...relicTable }, firstChoice: { at: "start", relics: RELICS, ...(drawRelics === undefined ? {} : { drawRelics }) } } }) as Game;
+const withRelics = (drawRelics?: number, sureRelics?: FirstChoice["sureRelics"]): Game =>
+  ({ ...scaffold, content: { ...scaffold.content, relics: { ...scaffold.content.relics, ...relicTable }, firstChoice: { at: "start", relics: RELICS, ...(drawRelics === undefined ? {} : { drawRelics }), ...(sureRelics === undefined ? {} : { sureRelics }) } } }) as Game;
 const relicsOffered = (g: Game, n: number): string[] => {
   const s = newRun(g, { seed: seed(n), difficulty: "regular" });
   if (s.screen.screen !== "reward") throw new Error("no first choice");
@@ -67,6 +67,23 @@ describe("the run's first choice of relics (ask beast A3-nan-draw)", () => {
 
   it("offers every relic listed where it draws none", () => {
     expect(relicsOffered(withRelics(), 1)).toEqual(RELICS);
+  });
+
+  // 2026-12-22, the Beast: one opening in six held no trophy that did a thing for the first deck.
+  it("holds one of `sureRelics` in every offer, and draws the others from all that are left", () => {
+    const sure = [RELICS[1]!, RELICS[4]!];
+    const g = withRelics(3, sure);
+    const runs = 600;
+    const came = new Map(RELICS.map((r) => [r, 0]));
+    for (let n = 1; n <= runs; n++) {
+      const got = relicsOffered(g, n);
+      expect(got).toEqual(RELICS.filter((r) => got.includes(r)));
+      expect(got).toHaveLength(3);
+      expect(got.some((r) => sure.includes(r as (typeof sure)[number]))).toBe(true);
+      for (const r of got) came.set(r as (typeof RELICS)[number], came.get(r as (typeof RELICS)[number])! + 1);
+    }
+    // One of the two first, then two of the five left: 1/2 + 1/2 * 2/5 for a sure one, 2/5 for another.
+    for (const r of RELICS) expect(Math.abs(came.get(r)! / runs - (sure.includes(r) ? 0.7 : 0.4)), r).toBeLessThan(0.08);
   });
 });
 

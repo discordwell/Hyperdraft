@@ -1,103 +1,140 @@
 """The Pokémon bots. ``Bot(seat, level, rng)`` answers ``decide(game, decision, port)`` for any decision of its seat.
 
-It looks at its turn in several worlds (``search.look``) and takes the first move whose best end is worth most on
-average. The moves after it are kept and played as long as nothing new is shown; then it looks again.
+Hard plays the few moves that ``Policy`` finds worth a look on, in many deals of what it cannot see (``think.weigh``), past
+the other side's answer, and makes the one that fares best. Regular goes by the same policy at a glance, which was taught by
+what its moves led to over the whole match, and spends no card for nothing (``Bot.wasted``).
+
+Before it thinks, each looks for a win that is sure (``win``): Regular for one of a move or two, Hard for any. Hard also does
+not leave its turn open to a win of the other side that lies in sight, while it can (``Bot.spared``).
 """
 from __future__ import annotations
 
 import random
-from collections import defaultdict
 from typing import Any, Callable, Optional
 
-from src.ai.core.fork import worlds_for_seat
+from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.core.seeds import bot_rng
+from src.ai.pokemon import win
+from src.ai.pokemon.policy import Policy
 from src.ai.pokemon.port import PORT, SEATS, Move
-from src.ai.pokemon.search import Effort, look, options
+from src.ai.pokemon.think import Effort, Tried, comes_to, likely, line, options, weigh
 from src.ai.pokemon.value import Value
-from src.engine.pokemon_core import Game
+from src.engine.pokemon_core import ITEM, SUPPORTER, Game
 
 EFFORTS = {
-    "regular": Effort(worlds=1, width=4, nodes=150, inner=1),
-    "hard": Effort(worlds=4, width=8, nodes=900, ends=4, reply_width=3, reply_nodes=120),
+    "regular": Effort(wide=1, deals=0, ahead=0, win=300, most=2),
+    "hard": Effort(wide=8, deals=36, ahead=2, win=1500, safe=6000),
 }
-CEILING_S = {"regular": 1.0, "hard": 3.0}  # with a clock only: a person is waiting
-# Who begins, best first. A Pokémon with an Ability for the Active Spot, then one that gives little away.
-LEAD = ("Squawkabilly ex", "Miraidon ex", "Raikou", "Chien-Pao ex", "Dreepy", "Ralts", "Applin", "Goldeen", "Charmander",
-        "Frigibax", "Flutter Mane", "Grookey", "Duskull", "Pidgey", "Iron Bundle", "Drifloon", "Scream Tail", "Munkidori",
-        "Mew ex", "Iron Hands ex", "Latias ex", "Radiant Greninja", "Fezandipiti ex", "Bloodmoon Ursaluna ex")
-# Kept in the hand at the start: they come down when they are wanted.
-HOLD = {"Fezandipiti ex", "Bloodmoon Ursaluna ex", "Latias ex", "Mew ex", "Iron Bundle"}
+CEILING_S = 3.0  # with a clock only: a person is waiting
 
 
 class Bot:
-    def __init__(self, seat: str, level: str, rng: random.Random, value: Optional[Callable] = None,
-                 effort: Optional[Effort] = None):
+    def __init__(self, seat: str, level: str, rng: random.Random, effort: Optional[Effort] = None,
+                 policy: Optional[Policy] = None, value: Optional[Value] = None):
         self.seat, self.me, self.level, self.rng = seat, SEATS.index(seat), level, rng
-        self.value = value or Value()
         self.budget = effort or EFFORTS[level]
+        self.policy, self.value = policy or Policy(), value or Value()
         self.clock: Optional[Callable[[], float]] = None
-        self._kept: list[Move] = []
-        self.nodes = 0
-
-    @property
-    def planner(self) -> "Bot":
-        """Where ``scripts/yardstick.py`` finds ``budget`` to change it."""
-        return self
+        self.nodes = 0  # turns played on
+        self.tried: list[Tried] = []  # what it weighed for its last move; nothing where it did not have to think
+        self.plan: Optional[tuple[Game, win.Line]] = None  # the rest of a sure win, and the position it goes on from
+        self.watch: Optional[win.Watch] = None  # its look at the ways to end this turn
+        self.sought: tuple = ()  # what it knew when it last looked for one
 
     def decide(self, game: Game, decision: Decision, port: GamePort) -> Action:
         return PORT.action(game, self.me, self.move(game))
 
     def move(self, game: Game) -> Move:
+        self.tried = []
+        if game.mover == self.me and game.phase != "setup" and (sure := self.sure(game)) is not None:
+            return sure
         moves = options(game)
         if len(moves) == 1:
-            self._kept = self._kept[1:] if self._kept[:1] == moves else []
-            return moves[0]
-        if game.phase == "setup":
-            return self._opening(game, moves)
-        if self._kept and self._kept[0] in PORT.moves(game):
-            return self._kept.pop(0)
-        self._kept = []
-        best = self.think(game, moves)[0]
-        self._kept = list(best[1:])
-        return best[0]
+            return self.spared(game, [Tried(moves[0], 1.0)])
+        tried = self.weighed(game)
+        if self.level == "regular":
+            return next((t.move for t in tried if not self.wasted(game, t.move)), tried[0].move)
+        return self.spared(game, tried)
 
-    def think(self, game: Game, moves: list[Move]) -> list[tuple[Move, ...]]:
-        """Its lines, one for each first move, best first, each up to the first thing it turns up."""
+    def sure(self, game: Game) -> Optional[Move]:
+        """The next move of a line that wins this turn whatever comes, once such a line is found."""
+        if not self.budget.win:
+            return None
+        line = self.planned(game) or self.found(game)
+        if line is None:
+            return None
+        self.plan = (win.made(win.blind(game, self.me), line[0]), line[1:])
+        return line[0]
+
+    def planned(self, game: Game) -> Optional[win.Line]:
+        """The rest of the plan, with the cards that came in place of the ones it could not know."""
+        plan, self.plan = self.plan, None
+        if plan is None or plan[0].turn != game.turn:
+            return None
+        self.sought = ()  # should it have come otherwise, there is a new one to be found
+        names = win.renamed(plan[0], game, self.me)
+        line = tuple([tuple([names.get(x, x) for x in move]) for move in plan[1]])
+        return line if win.follows(win.blind(game, self.me), self.me, line) else None
+
+    def found(self, game: Game) -> Optional[win.Line]:
+        """A look for one, as often as there is something new to go by."""
+        s, foe = game.seats[self.me], game.seats[1 - self.me]
+        known = (game.turn, len(s.deck), len(s.prizes), s.looked, foe.active and foe.active.id)
+        if known == self.sought:
+            return None
+        self.sought = known
+        line = win.winning(game, self.me, self.budget.win)
+        return line if line is not None and len(line) <= self.budget.most else None
+
+    def spared(self, game: Game, tried: list[Tried]) -> Move:
+        """The best move, passing over those that leave the turn's end open to a win that lies in sight, while there is a line
+        that does not."""
+        best = tried[0].move
+        if not self.budget.safe or game.mover != self.me or game.turn < 2 or game.phase == "setup":
+            return best
+        if self.watch is None or self.watch.turn != game.turn:
+            self.watch = win.Watch(self.me, game.turn, self.policy, self.budget.safe)
+        world = win.blind(game, self.me)
+        if self.watch.safe(world, best):
+            return best
+        line = self.watch.refuge(world)
+        if line is None:
+            return best
+        return next((t.move for t in tried[1:5] if t.won and self.watch.safe(world, t.move)), line[0])
+
+    def wasted(self, game: Game, move: Move) -> bool:
+        """A card spent for nothing: one that finds nothing, a Technical Machine nobody then attacks with, or one that pulls
+        up a Pokémon nobody then attacks. At a glance that is not seen; Hard weighs it (and may pull one up to make time)."""
+        if move[0] != "play":
+            return False
+        card = game.cards[move[1]]
+        if card.kind not in (ITEM, SUPPORTER) and not card.attacks:
+            return False
+        does, attacks = comes_to(game, self.me, move, self.policy, self.rng)
+        for_an_attack = bool(card.attacks) or len(move) > 2 and game.owner(move[2]) != self.me
+        return not does or (for_an_attack and attacks < 0.5)
+
+    def weighed(self, game: Game) -> list[Tried]:
+        """The moves, best first."""
+        if not self.budget.deals:
+            return likely(self.policy, game, self.me, options(game))
         late = None
         if self.clock is not None:
-            clock, until = self.clock, self.clock() + CEILING_S[self.level]
+            clock, until = self.clock, self.clock() + CEILING_S
             late = lambda: clock() > until  # noqa: E731
-        looks = []
-        for world in worlds_for_seat(game, self.seat, PORT, [bot_rng(self.rng.getrandbits(64)) for _ in range(self.budget.worlds)]):
-            looks.append(look(world, self.me, self.value, self.budget, late))
-            self.nodes += looks[-1].nodes
-            if late is not None and late():
-                break
-        totals: dict[Move, float] = defaultdict(float)
-        for found in looks:
-            floor = min(found.best.values(), default=0.0) - 0.05
-            for move in moves:
-                totals[move] += found.best.get(move, floor)
-        lines = []
-        for move in sorted(moves, key=lambda m: -totals[m]):  # of moves worth the same, the first listed
-            lines.append(max(((found.line[move], found.best[move]) for found in looks if move in found.line),
-                             key=lambda x: x[1], default=((move,), 0.0))[0])
-        return lines
+        tried, plays = weigh(game, self.me, self.policy, self.value, self.budget, self.rng, late)
+        self.nodes += plays
+        self.tried = tried if plays else []
+        return tried
 
-    def _opening(self, game: Game, moves: list[Move]) -> Move:
-        a = game.asked
-        if a.kind == "first":
-            return ("pick", self._first(game))
-        cards = game.cards
-        if a.kind == "opening":
-            return min(moves, key=lambda m: LEAD.index(cards[m[1]].name))
-        down = [m for m in moves if m[0] == "pick" and cards[m[1]].name not in HOLD]
-        return down[0] if down and len(game.seats[self.me].bench) < 4 else ("stop",)
-
-    def _first(self, game: Game) -> str:
-        """Going second attacks first and may play a Supporter at once; going first evolves first."""
-        return "first"
+    def lines(self, game: Game, most: int) -> list[list[Move]]:
+        """Its best moves, best first, each with what it would do after it, up to the first thing that turns up. A sure win
+        goes before them all."""
+        world = fork_for_seat(game, self.seat, PORT, self.rng)
+        lines = [line(world, self.me, t.move, self.policy) for t in self.weighed(game)[:most]]
+        sure = win.winning(game, self.me, self.budget.win) if game.mover == self.me and game.phase != "setup" else None
+        return [win.shown(game, self.me, sure), *lines][:most] if sure else lines
 
 
 def make(level: str) -> Callable[[int, str], Any]:

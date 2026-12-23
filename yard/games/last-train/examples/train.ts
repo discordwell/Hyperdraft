@@ -12,7 +12,7 @@
 // - run-order, drawn-into-hand (train.run, promise 5: after the draw every carriage activates from 1 to the last; what a
 //   Mail Car draws lands in this turn's hand);
 // - double-shift, two-shifts, rod-fires-no-rod (train.again, promise 7);
-// - highball-runs-all (train.highball, promise 9: 2 energy at the end, every carriage activates past the Drag, Drag 0);
+// - highball-runs-all (train.highball, promise 9: 1 energy at the end, every carriage activates past the Drag, Drag 0);
 // - heat-stays (train.heat, promise 8); spend-short (train.spend, promise 8: a Steam Hammer carriage with 1 Heat spends
 //   none);
 // - loose-comes-round (train.leaves' `shuffle`: a destroyed carriage's card goes to the discard pile and is drawn again
@@ -21,7 +21,7 @@
 //   Cut Loose, activates every other carriage);
 // - worked-example (train.run, train.whistle, train.highball: mechanic synthesis section 9's fight as the pack plays it
 //   now, test/example.test.ts's script);
-// - berth-turn-one (train.berth, promise 21: a Berth's card, shuffled to the bottom, starts on top of the draw pile,
+// - berth-turn-one (train.berth, promise 21: the Berth's card, shuffled to the bottom, starts coupled beside a whole first hand,
 //   couples free after the first draw, and its carriage activates in the fight's first pass).
 //
 // Each plays a fight of the pack (content/keys.ts `FIGHTS`, content/fights.ts) on Regular through the real `step`, at the
@@ -31,8 +31,8 @@
 // cards.ts `KINDS`), a foe's health (content/foes.ts `FOES`), the train's rules (mechanics/train/tuning.ts). A turn has
 // the pack's 3 energy and draws 5. Each fight is chosen so that nothing but the rule shown touches the train in the turns
 // it plays: the Drovers' first move hits only Daisy, the Company Town builds its models and touches no carriage before
-// its third move, the Rail Gang lays 1 Drag on its first and third moves, and the first Committee Man hits the front
-// carriage while the second hits Daisy.
+// its third move, the Rail Gang lays 1 Drag on its first and third moves, and the Committee Man hits the front
+// carriage while the Chair hits Daisy.
 //
 // A train event is written `ev:n@place/Card`, the place its carriage counted from 0 (port.ts `emit`): carriage 1 is `@0`.
 // A carriage's activation is told as it starts (`firing`, its hits after it) and as it ends (`fire`, with the health it
@@ -42,46 +42,29 @@ import type { CaseId, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, Me
 import type { CardKey, FightKey } from "../content/keys.ts";
 import { EXAMPLE, card, fight, fitting } from "../content/keys.ts";
 import { FOES } from "../content/foes.ts";
-import { KINDS } from "../mechanics/train/cards.ts";
+import { KINDS, actOf } from "../mechanics/train/cards.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
-import type { Act, TrainRun } from "../mechanics/types.ts";
+import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
 // ---- the pack's numbers --------------------------------------------------------------------------------------------
-
-/** The first act `d` of a kind's face at tier 0, looked for inside what a spend or an uncouple then does. */
-function actOf<D extends Act["do"]>(key: CardKey, face: "played" | "coupled", d: D): Extract<Act, { readonly do: D }> {
-  const find = (acts: readonly Act[]): Act | undefined => {
-    for (const a of acts) {
-      if (a.do === d) return a;
-      const then = a.do === "spend" || a.do === "uncouple" ? (a.then ?? []) : [];
-      const inner = find(then);
-      if (inner !== undefined) return inner;
-    }
-    return undefined;
-  };
-  const found = find(KINDS[key][face][0]);
-  if (found === undefined) throw new Error(`examples/train.ts: ${key}'s ${face} face has no ${d}`);
-  return found as Extract<Act, { readonly do: D }>;
-}
 
 /** Coal Shovel's carriage makes this much Heat; played, it makes `SHOVEL_PLAYED`. */
 const SHOVEL = actOf("coal_shovel", "coupled", "heat").n;
 const SHOVEL_PLAYED = actOf("coal_shovel", "played", "heat").n;
 /** Steam Hammer's carriage spends this much Heat to hit for `HAMMER`; played, it spends up to `STEAM.part` and deals `STEAM.per` for each beside its `STEAM.plus`. */
-const HAMMER_SPENDS = actOf("steam_hammer", "coupled", "spend").heat;
+const HAMMER_SPENDS = actOf("steam_hammer", "coupled", "spend").n as number;
 const HAMMER = actOf("steam_hammer", "coupled", "hit").n;
-const STEAM = actOf("steam_hammer", "played", "blast") as { readonly part: number; readonly per: number; readonly plus: number };
+const STEAM = { part: actOf("steam_hammer", "played", "spend").n as number, per: actOf("steam_hammer", "played", "hit").n, plus: actOf("steam_hammer", "played", "hit").plus! };
 /** What it spends of a played Coal Shovel's Heat. */
 const STEAMED = Math.min(SHOVEL_PLAYED, STEAM.part);
-/** A played Headbutt's hit; a Brace carriage's Block; a Hot Box carriage's Heat. */
+/** A played Headbutt's hit; a Brace carriage's Block. */
 const HEADBUTT = actOf("headbutt", "played", "hit").n;
 const BRACE_CAR = actOf("brace", "coupled", "block").n;
-const HOT_BOX = actOf("hot_box", "coupled", "heat").n;
 /** The energy a played Cut Loose gives once it has taken a carriage off. */
 const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
-/** Stoker's Pride's cost and Pressure Valve's, at tier 0. */
-const PRIDE_COST = KINDS.stokers_pride.cost[0];
+/** Buffalo Gun's cost and Pressure Valve's, at tier 0. */
+const GUN_COST = KINDS.buffalo_gun.cost[0];
 const VALVE_COST = KINDS.pressure_valve.cost[0];
 /** A turn's energy (the pack's economy). */
 const ENERGY = 3;
@@ -92,8 +75,8 @@ const DROVERS = FOES.drover.hp;
 const BULL = FOES.yard_bull.hp;
 const GANG = FOES.rail_gang.hp;
 const COMMITTEE = FOES.committee_man.hp;
-/** The second Committee Man's first move: a hit on Daisy. */
-const STRIKE = (FOES.committee_man.cycle[1]!.does[0] as { readonly hit: number }).hit;
+/** The Chair's first move: a hit on Daisy. */
+const STRIKE = (FOES.chair.cycle[0]!.does[0] as { readonly hit: number }).hit;
 
 // ---- the setups ----------------------------------------------------------------------------------------------------
 
@@ -169,16 +152,16 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
   // ---- train.lay (promise 1) ----------------------------------------------------------------------------------------
   {
     id: "play-or-lay",
-    title: `Stoker's Pride costs ${PRIDE_COST} played or laid: with ${ENERGY - 2} energy left it can be neither, and a Headbutt can still be laid`,
+    title: `Buffalo Gun costs ${GUN_COST} played or laid: with ${ENERGY - 2} energy left it can be neither, and a Headbutt can still be laid`,
     teaches: [],
-    setup: fightOf("a3_drovers", DROVE, [c("Pride", "stokers_pride"), ...many("Head", "headbutt", 3), c("Brace", "brace"), ...many("Spare", "brace", 5)]),
+    setup: fightOf("a3_drovers", DROVE, [c("Gun", "buffalo_gun"), ...many("Head", "headbutt", 3), c("Brace", "brace"), ...many("Spare", "brace", 5)]),
     script: [
-      // 3 energy: the Pride alone, or with a Headbutt beside it, but not with two.
-      { expect: [{ check: "energy", is: ENERGY }, { check: "canPlay", card: "Pride", is: true }, can("{Pride}@1", true), can("{Pride}@1,{Head1}@2", true), can("{Pride}@1,{Head1}@2,{Head2}@3", false)] },
+      // 3 energy: the Gun alone, or with a Headbutt beside it, but not with two.
+      { expect: [{ check: "energy", is: ENERGY }, { check: "canPlay", card: "Gun", is: true }, can("{Gun}@1", true), can("{Gun}@1,{Head1}@2", true), can("{Gun}@1,{Head1}@2,{Head2}@3", false)] },
       play("Head1", "Drovers"),
-      { expect: [{ check: "energy", is: ENERGY - 1 }, { check: "canPlay", card: "Pride", is: true }, can("{Pride}@1", true), can("{Pride}@1,{Head2}@2", false)] },
+      { expect: [{ check: "energy", is: ENERGY - 1 }, { check: "canPlay", card: "Gun", is: true }, can("{Gun}@1", true), can("{Gun}@1,{Head2}@2", false)] },
       play("Head2", "Drovers"),
-      { expect: [{ check: "energy", is: ENERGY - 2 }, { check: "canPlay", card: "Pride", is: false }, can("{Pride}@1", false), can("{Head3}@1", true)] },
+      { expect: [{ check: "energy", is: ENERGY - 2 }, { check: "canPlay", card: "Gun", is: false }, can("{Gun}@1", false), can("{Head3}@1", true)] },
       end("{Head3}@1"),
       { expect: [car(1, "headbutt")] },
     ],
@@ -479,7 +462,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
       // The Gang laid 1 Drag: the pass activated the Shovel and not the Hammer.
       { expect: [seen("drag", 1), seen("flatcars.0.sits", null), seen("flatcars.1.sits", "drag"), { check: "enemyHp", enemy: "Gang", is: GANG - HAMMER }] },
       play("Head1", "Gang"),
-      { expect: [can(":hb", true), can("{Head2}@3:hb", false)] },
+      { expect: [can("{Head2}@3:hb", true), can("{Head2}@3,{Back1}@4:hb", false)] },
       end(":hb"),
       {
         expect: [
@@ -510,24 +493,27 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "spend-short",
-    title: `Steam Hammer's carriage with ${HOT_BOX} Heat spends none and hits nothing; in the next pass, with ${2 * HOT_BOX}, it spends ${HAMMER_SPENDS} for ${HAMMER} damage`,
+    title: `Of two Steam Hammer carriages with ${SHOVEL} Heat, the first spends ${HAMMER_SPENDS} for ${HAMMER} damage, and the second, with ${SHOVEL - HAMMER_SPENDS} left, spends none and hits nothing; in the next pass, with ${2 * SHOVEL - HAMMER_SPENDS}, both hit`,
     teaches: [],
-    setup: fightOf("a3_drovers", DROVE, [c("Box", "hot_box"), c("Hammer", "steam_hammer"), ...many("Spare", "brace", 8)]),
+    setup: fightOf("a3_drovers", DROVE, [c("Shovel", "coal_shovel"), c("Hammer1", "steam_hammer"), c("Hammer2", "steam_hammer"), ...many("Spare", "brace", 7)]),
     script: [
-      end("{Box}@1,{Hammer}@2"),
+      end("{Shovel}@1,{Hammer1}@2,{Hammer2}@3"),
       {
         expect: [
           events(
-            couples("Box", 1),
-            couples("Hammer", 2),
-            ...fires("Box", 1, [heat("Box", 1, HOT_BOX)]),
-            ...fires("Hammer", 2),
-            ...fires("Box", 1, [heat("Box", 1, HOT_BOX)]),
-            ...fires("Hammer", 2, [], HAMMER),
-            "run:2",
+            couples("Shovel", 1),
+            couples("Hammer1", 2),
+            couples("Hammer2", 3),
+            ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]),
+            ...fires("Hammer1", 2, [], HAMMER),
+            ...fires("Hammer2", 3),
+            ...fires("Shovel", 1, [heat("Shovel", 1, SHOVEL)]),
+            ...fires("Hammer1", 2, [], HAMMER),
+            ...fires("Hammer2", 3, [], HAMMER),
+            "run:3",
           ),
-          seen("heat", 2 * HOT_BOX - HAMMER_SPENDS),
-          { check: "enemyHp", enemy: "Drovers", is: DROVERS - HAMMER },
+          seen("heat", 2 * SHOVEL - 3 * HAMMER_SPENDS),
+          { check: "enemyHp", enemy: "Drovers", is: DROVERS - 3 * HAMMER },
         ],
       },
     ],
@@ -590,12 +576,12 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
             "loose:0@0/Switch",
             ...fires("Shovel", 2, [heat("Shovel", 2, SHOVEL)]),
             ...fires("Hammer", 3, [], HAMMER),
-            // The second hits Daisy. In the next pass the Hammer fells the first, whose health is the less.
+            // The second hits Daisy. In the next pass the Hammer hits the first again.
             ...fires("Shovel", 2, [heat("Shovel", 2, SHOVEL)]),
-            ...fires("Hammer", 3, [], COMMITTEE - 2 * HAMMER),
+            ...fires("Hammer", 3, [], HAMMER),
             "run:2",
           ),
-          { check: "enemies", are: ["Committee2"] },
+          { check: "enemyHp", enemy: "Committee1", is: COMMITTEE - 3 * HAMMER },
           { check: "hp", is: 80 - STRIKE },
           car(1, null),
           { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer"] },
@@ -626,7 +612,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
   // ---- train.run, train.whistle, train.highball: section 9 ----------------------------------------------------------
   {
     id: "worked-example",
-    title: "The Rail Gang, played card for card: Coal Shovel and Steam Hammer coupled on turn 1, Salvage Crew on turn 2, and two Highballs fell the Gang on turn 4 with Daisy at 56",
+    title: "The Rail Gang, played card for card: Coal Shovel and Steam Hammer coupled on turn 1, Salvage Crew on turn 2, and two Highballs fell the Gang on turn 4 with Daisy at 51",
     teaches: [],
     // content/keys.ts `EXAMPLE`: the Rail Gang, Daisy at 80, four carriages, the starter and the owner's three. The
     // two shuffles are test/example.test.ts's, so each hand is section 9's.
@@ -640,21 +626,23 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     }),
     script: [
       { expect: [{ check: "enemyHp", enemy: "Gang", is: EXAMPLE.foeHp }, { check: "hand", is: ["Shovel", "Hammer", "Head1", "Brace1", "Brace2"] }] },
-      // Turn 1: a Brace, then the Shovel and the Hammer laid: 3 Heat, then 16 for 2 of it. The Gang lays 1 Drag and hits 8.
+      // Turn 1: a Brace, then the Shovel and the Hammer laid: 3 Heat, then 16 for 2 of it. The Gang lays 1 Drag, and the Brace takes 5 of its hit.
       play("Brace1"),
       end("{Shovel}@1,{Hammer}@2"),
-      { expect: [{ check: "enemyHp", enemy: "Gang", is: 83 }, { check: "hp", is: 77 }, seen("heat", 4), car(1, "coal_shovel"), car(2, "steam_hammer")] },
+      { expect: [{ check: "enemyHp", enemy: "Gang", is: 100 }, { check: "hp", is: 76 }, seen("heat", 4), car(1, "coal_shovel"), car(2, "steam_hammer")] },
       // Turn 2: the Shovel activated and the Hammer sat out for the Drag. Two Headbutts, and the Crew laid on carriage 4.
       play("Head2", "Gang"),
       play("Head3", "Gang"),
       end("{Crew}@4"),
-      { expect: [{ check: "enemyHp", enemy: "Gang", is: 55 }, { check: "hp", is: 65 }, seen("heat", 5), seen("drag", 1), { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer", "Crew"] }] },
-      // Turn 3: a Headbutt, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and two Cinders.
+      { expect: [{ check: "enemyHp", enemy: "Gang", is: 72 }, { check: "hp", is: 62 }, seen("heat", 5), seen("drag", 1), { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer", "Crew"] }] },
+      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and two Cinders.
       play("Head5", "Gang"),
+      play("Head1", "Gang"),
       end(":hb"),
-      { expect: [{ check: "enemyHp", enemy: "Gang", is: 17 }, { check: "hp", is: 56 }, seen("heat", 7), seen("drag", 1)] },
-      // Turn 4: a Headbutt, then a Highball whose Hammer fells the Gang.
+      { expect: [{ check: "enemyHp", enemy: "Gang", is: 28 }, { check: "hp", is: 51 }, seen("heat", 7), seen("drag", 1)] },
+      // Turn 4: two Headbutts, then a Highball whose Hammer fells the Gang.
       play("Head3", "Gang"),
+      play("Head4", "Gang"),
       end(":hb"),
       { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 4 }] },
     ],
@@ -663,10 +651,10 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
   // ---- train.berth (promise 21) -------------------------------------------------------------------------------------
   {
     id: "berth-turn-one",
-    title: "A Coal Shovel chosen for the Berth on carriage 1, shuffled to the bottom of the draw pile, starts the fight on top of it, couples free on carriage 1 after the first draw, and activates in the fight's first pass",
+    title: "A Coal Shovel chosen for the Berth on carriage 1, shuffled to the bottom of the draw pile, starts the fight coupled on carriage 1 beside a whole first hand, and activates in the fight's first pass",
     teaches: [],
     setup: fightOf("a3_drovers", DROVE, [c("Shovel", "coal_shovel"), ...many("Brace", "brace", 5), ...many("Head", "headbutt", 4)], {
-      relics: [fitting("berth_1")],
+      relics: [fitting("first_class_berth")],
       // The deck's uids are its order from 1: the Shovel is card 1.
       mech: { [TRAIN]: { flatcars: START, backCar: "home", berths: { berth_1: 1 } } satisfies TrainRun as unknown as Json },
       shuffles: [["Brace1", "Brace2", "Brace3", "Brace4", "Brace5", "Head1", "Head2", "Head3", "Head4", "Shovel"]],
@@ -678,7 +666,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
           car(2, null),
           seen("heat", SHOVEL),
           { check: "energy", is: ENERGY },
-          { check: "hand", is: ["Brace1", "Brace2", "Brace3", "Brace4"] },
+          { check: "hand", is: ["Brace1", "Brace2", "Brace3", "Brace4", "Brace5"] },
           { check: "pile", pile: "exhausted", is: ["Shovel"] },
         ],
       },

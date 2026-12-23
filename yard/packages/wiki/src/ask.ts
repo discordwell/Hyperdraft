@@ -5,24 +5,26 @@
 // Pages, each by an id: `t:` a term (registry.ts), `c:` a card (its cost, its kind and its words at every tier), `r:` a
 // trophy, `e:` a foe, `u:` a rule (a module's rule by its `MechRule.id`; the first game's by its number). A foe the static
 // wiki holds back (`foldsFrom`) is in the file's `later`, with its act: the page in the game shows it once the run has
-// come that far, and nothing before that names it. A page's `links` name only pages of the file: the terms its words
+// come that far, and nothing before that names it. A foe that is a surprise even then, the one another comes back as when
+// it falls, is in the file's `met`: its page is there once it has stood in front of the player. A page's `links` name only pages of the file: the terms its words
 // say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { mechFoeBody, modulesOf, relicText, rulesOf } from "@yard/core";
-import { BY_DAY, foeHealth, foeOrder, foeRules } from "./behaviour.ts";
+import { mechFoeBody, modulesOf, pluralOf, relicText, relicWord, rulesOf, wordsOf } from "@yard/core";
+import type { Called } from "./behaviour.ts";
+import { foeHealth, foeOrder, foeRules, healthBy, sameOnHard } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
-import type { AskFile, AskPage, AskRule, GameTerm, GameTerms, LaterPage, Ref } from "./registry.ts";
+import type { AskFile, AskPage, AskRule, GameTerm, GameTerms, LaterPage, MetPage, Ref } from "./registry.ts";
 import { OTHER_WORDS, compileTerms, moveNames, pageOf, questionLine } from "./registry.ts";
 import type { OwnPart } from "./own.ts";
 import { placed } from "./own.ts";
-import type { PackWikiData } from "./pack.ts";
+import type { ComesBack, PackWikiData } from "./pack.ts";
 import { cardLine, cardTiers, foeMoves, moveDoes, unmetRows, wikiVoice } from "./said.ts";
 
 // The file's shape is the registry's (registry.ts), which a game's page reads it with.
-export type { AskFile, AskKind, AskPage, AskRule, LaterPage } from "./registry.ts";
+export type { AskFile, AskKind, AskPage, AskRule, LaterPage, MetPage } from "./registry.ts";
 
 /** The act the wiki hides until asked: the last, in a game of more than one act; none (0) in a game of one. */
 export function hiddenAct(game: Game): number {
@@ -57,17 +59,20 @@ export function spoilerFoe(game: Game, def: EnemyDef, from: number = foldsFrom(g
  */
 function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
   const move = (m: ReturnType<typeof foeMoves>[number]): string => `${m.name}: ${moveDoes(m.name, m.text)}.${m.hard === null ? "" : ` On Hard: ${moveDoes(m.name, m.hard)}.`}`;
-  const { first, moves, after } = placed(own.parts?.(d.id) ?? []);
+  const parts = own.parts?.(d.id) ?? [];
+  const { first, moves, after } = placed(parts);
+  const same = sameOnHard(game, d, parts);
   const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
   const body = mechFoeBody(game, d.id);
   const { regular, hard, byDay } = foeHealth(game, d);
   return [
     `${body ?? `${health} ${regular}${hard === null ? "" : `, ${hard} on Hard`}`}.`,
-    ...(body === null && byDay ? [BY_DAY] : []),
+    ...(body === null && byDay ? [healthBy(game, d)] : []),
     ...lines(first),
     ...(moves.length > 0 ? lines(moves) : [foeOrder(game, d, own.called), ...foeMoves(game, d).map(move)]),
     ...foeRules(game, d),
     ...lines(after),
+    ...(same === null ? [] : [same]),
   ].join("\n");
 }
 
@@ -94,11 +99,13 @@ export function askBuild(s: string): string {
 export type AskOwn = {
   /** Its own parts of a foe's page, by the foe's id (own.ts `enemyParts`: what its module's data says of it). */
   readonly parts?: (enemyId: string) => readonly OwnPart[];
-  /** Its words for the moves a fight itself sets (own.ts `OwnLines.called`). */
-  readonly called?: string;
+  /** When the moves come that only a fight itself sets (own.ts `OwnLines.called`). */
+  readonly called?: Called;
   /** The first act whose foes the file holds back (`foldsFrom`), and whether the last act's are in no part of it. */
   readonly foldsFrom?: number;
   readonly lastAct?: "left out";
+  /** The foes that come back as others when they fall, whose pages wait until they have stood (pack.ts `PackWikiData.comesBack`). */
+  readonly comesBack?: ComesBack;
 };
 
 /** What the file takes of a game's wiki module. */
@@ -107,6 +114,7 @@ export const askOwn = (data: PackWikiData): AskOwn => ({
   ...(data.own?.lines?.called === undefined ? {} : { called: data.own.lines.called }),
   ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
   ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),
+  ...(data.comesBack === undefined ? {} : { comesBack: data.comesBack }),
 });
 
 /** The file from a game, its whole registry (`termsOf` already applied), its rules and what it says of its own foes. */
@@ -117,6 +125,10 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const from = foldsFrom(game, own.foldsFrom);
   const foes = Object.values(c.enemies).filter((d) => !spoilerFoe(game, d, from));
   const held = Object.values(c.enemies).filter((d) => spoilerFoe(game, d, from) && !(own.lastAct === "left out" && spoilerFoe(game, d)));
+  // The foes met only as another falls: what one comes back as, but a foe some fight opens with.
+  const back = own.comesBack ?? {};
+  const opens = new Set<string>(Object.values(c.cases).flatMap((k) => k.enemies.map((e) => e.enemy)));
+  const shapes = new Set(Object.values(back).flat().filter((id) => !opens.has(id)));
   const metIn = new Map(held.map((d) => [pageOf({ kind: "foe", id: d.id }), firstMet(d)]));
   const health = cap(healthSaid(game));
   type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
@@ -125,7 +137,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map(cardLine).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
-    ...foes.map(foeDraft),
+    ...foes.filter((d) => !shapes.has(d.id)).map(foeDraft),
     ...[...input.rules, ...(input.terms.pages ?? [])].map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
@@ -134,13 +146,14 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const questions = input.terms.questions ?? {};
   for (const page of Object.keys(asks)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
   for (const page of Object.keys(questions)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: questions are given for the page ${page}, which its wiki does not hold`);
+  for (const page of input.terms.unsaid ?? []) if (!metIn.has(page)) throw new Error(`${input.id}: the page ${page} is to go unsaid until its act, and the file holds no such page back`);
   const terms = compileTerms(input.terms, title, [...(input.terms.names ?? []), ...moveNames(game)]);
   // A thing named as the game is (the third game's card Everybody Back In) is found by its name all the same.
   const foeNamed = (d: EnemyDef) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: nameMatchers(d.name, title) });
   const named = [
     ...Object.values(c.cards).map((d) => ({ id: pageOf({ kind: "card", id: d.id }), matchers: nameMatchers(d.name, title) })),
     ...Object.values(c.relics).map((d) => ({ id: pageOf({ kind: "trophy", id: d.id }), matchers: nameMatchers(d.name, title) })),
-    ...foes.map(foeNamed),
+    ...foes.filter((d) => !shapes.has(d.id)).map(foeNamed),
   ];
   // What a page's words say: its terms and the things it names, read in one pass (match.ts), so a term's word inside a
   // name is the name's (the YARD kit, 2026-12-19: names are not terms), and a card's inside a foe's move is the move's
@@ -177,12 +190,22 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   // A page held back may name what a run that has come to its act has met: the file's pages and the foes held back with
   // it or before it.
   const all = itemsWith(held.map(foeNamed));
-  const later = held.map((d): LaterPage => {
+  const by = (act: number) => (id: string): boolean => has(id) || (metIn.get(id) ?? Infinity) <= act;
+  const isShape = (page: string): boolean => shapes.has(page.slice("e:".length));
+  const later = held.filter((d) => !shapes.has(d.id)).map((d): LaterPage => {
     const act = firstMet(d);
-    return { ...pageFrom(foeDraft(d), all, (id) => has(id) || (metIn.get(id) ?? Infinity) <= act), act };
+    const page = pageFrom(foeDraft(d), all, (id) => by(act)(id) && !isShape(id));
+    return { ...page, act, ...(input.terms.unsaid?.includes(page.id) === true ? { unsaid: true } : {}) };
   });
-  const body = { v: 1 as const, game: input.id, title, pages, ...(later.length === 0 ? {} : { later }) };
-  return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages, ...(later.length === 0 ? {} : { later }) };
+  // Each foe one comes back as once it has stood, and the page of the one that does with the ways to them, once every one has.
+  const told = [...foes, ...held].filter((d) => shapes.has(d.id) || back[d.id]?.some((id) => shapes.has(id)) === true);
+  const met = told.map((d): MetPage => ({ ...pageFrom(foeDraft(d), all, by(firstMet(d))), met: [...new Set(shapes.has(d.id) ? [d.id] : back[d.id]!)].map((id) => pageOf({ kind: "foe", id })) }));
+  const more = { ...(later.length === 0 ? {} : { later }), ...(met.length === 0 ? {} : { met }) };
+  // The game's own word for a relic: the site's ask called every game's a trophy (the reading of Harrow's answers, 2026-12-22).
+  const one = relicWord(wordsOf(game));
+  const relic = [one, pluralOf(one)] as const;
+  const body = { v: 1 as const, game: input.id, title, relic, pages, ...more };
+  return { v: 1, game: input.id, title, relic, build: askBuild(JSON.stringify(body)), pages, ...more };
 }
 
 /**

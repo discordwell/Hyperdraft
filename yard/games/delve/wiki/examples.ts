@@ -122,33 +122,36 @@ function noiseShown(path: string, is: Json, m: ExampleMoment): string | null {
         return `${which} comes at level ${String(is)}.`;
       case "hp":
         return `${which} has ${String(is)} health.`;
-      case "soonest":
-        return `${which} comes in no sooner than ${String(is)} ${is === 1 ? "turn" : "turns"} from now.`;
-      case "latest":
-        return `${which} comes in no later than ${String(is)} ${is === 1 ? "turn" : "turns"} from now.`;
-      case "latestTurn":
+      case "turns":
+        return `${which} comes in ${is === 1 ? "next turn" : `in ${String(is)} turns`}.`;
       default:
         return null;
     }
   }
   const next = /^next\.(name|level|hp)$/.exec(path);
   if (next !== null) {
-    const what = next[1] === "name" ? `is ${oneOf(String(is))}` : next[1] === "level" ? `comes at level ${String(is)}` : `has ${String(is)} health`;
-    return `What the dark sends the next time it hears you ${what}.`;
+    const what = next[1] === "name" ? `is ${oneOf(String(is))}` : next[1] === "level" ? `wakes at level ${String(is)}` : `has ${String(is)} health`;
+    return `What sleeps by the seam ${what}.`;
   }
   switch (path) {
     case "heard": {
       const of = at(m.shown, "of");
-      return `The face's rings show ${String(is)}${typeof of === "number" ? ` of ${of}` : ""} noise toward the next time the dark hears you.`;
+      return `${String(is)}${typeof of === "number" ? ` of ${of}` : ""} noise is heard toward the next time the dark hears you.`;
     }
     case "of":
       return `The dark hears you at every ${String(is)} noise.`;
+    case "marks":
+      return is === 0 ? "The dark has not heard you yet." : `The dark has heard you ${is === 1 ? "once" : is === 2 ? "twice" : `${String(is)} times`}.`;
+    case "wakesAt":
+      return `What sleeps by the seam wakes the ${["", "first", "second", "third", "fourth", "fifth"][Number(is)]} time the dark hears you.`;
     case "level":
       return `The noise level is ${String(is)}.`;
     case "carried":
-      return is === 0 ? "The act's count brought no tell into this fight." : `The act's count brought a tell into this fight, at level ${String(is)}.`;
+      return is === 0 ? "The act's noise makes nothing heavier here." : `The act's noise opened this fight at level ${String(is)}.`;
     case "owed":
-      return is === null ? "No tell is owed." : `A tell is owed: ${arrivalSaid(is) ?? "something"} comes.`;
+      return is === null ? "Nothing waits behind a braced door." : `Behind the braced door: ${arrivalSaid(is) ?? "something"}.`;
+    case "next":
+      return is === null ? "Nothing sleeps by the seam any more." : `By the seam sleeps ${arrivalSaid(is) ?? "something"}.`;
     case "told":
       return Array.isArray(is) && is.length === 0 ? "Nothing is on its way." : null;
     default:

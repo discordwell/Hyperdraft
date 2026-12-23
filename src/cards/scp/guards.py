@@ -40,10 +40,10 @@ def _saint(s, c, place):
 
 
 def _ocean(s, c, place):
-    if s.money[THIEVES] < 4:
+    if s.money[THIEVES] < 3:
         s.tell("stays", card=c, place=place)
         return True
-    s.gain(THIEVES, -4)
+    s.gain(THIEVES, -3)
 
 
 def _mirror(s, c, place):
@@ -107,7 +107,8 @@ monster("patient", "Patient Zero of Yesterday", "core/patient-zero-of-yesterday"
 monster("moth", "The Moth in the Camera", "core/moth-in-the-camera",
         "Whoever gets it sees the other side's hand from now on.", need=3, worth=2, _won=_watch)
 monster("mirror", "The Mirror That Interviews You", "core/the-mirror-that-interviews-you",
-        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror)
+        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror,
+        _spent="It has gone back to your hand once. The next time it is found, it is stolen.")
 monster("rain", "Rain Inside the Elevator", "core/rain-inside-the-elevator",
         "Carrying it out costs the thieves all their money.", need=3, worth=2, _won=_flood)
 monster("static", "Red Room Static", "core/red-room-static",
@@ -116,7 +117,7 @@ monster("heaven", "Unlicensed Heaven", "core/unlicensed-heaven",
         "Whoever gets it takes up to 2 cards back from their discard pile.", need=3, worth=2,
         _won=_heaven, _answer=_heaven_picks)
 monster("ocean", "The Basement Ocean", "core/basement-ocean",
-        "The thieves must pay 4 to carry it out, or it stays.", need=4, worth=3, _found=_ocean)
+        "The thieves must pay 3 to carry it out, or it stays.", need=4, worth=3, _found=_ocean)
 monster("clockwork", "The Clockwork Saint", "core/clockwork-saint",
         "Needs 1 heat less for each of your turns it has waited in its cell.", need=5, worth=3,
         _need=lambda s, c, place: s.cards[c].need - (max(0, (s.turn - s.cells[place].laid) // 2) if place > 0 else 0))
@@ -166,7 +167,7 @@ door("lastdoor", "Last-Door Protocol", "core/last-door-protocol",
 door("hallway", "The Recursive Hallway", "core/recursive-hallway",
      "1 stronger each time it is broken.", door=WALL, strength=4, cost=1, _when_broken=_grow)
 door("labyrinth", "The Bureaucratic Labyrinth", "core/bureaucratic-labyrinth",
-     "As strong as the thieves have cards in hand.", door=WALL, strength=1, cost=1,
+     "1 stronger for each card in the thieves' hand.", door=WALL, strength=1, cost=1,
      _strong=lambda s, c, p: len(s.hand[THIEVES]))
 door("lattice", "The Silver Lattice", "szb/szb-silver-lattice-anomaly",
      "Breaking it wrecks it.", door=WALL, strength=6, cost=1, _when_broken=lambda s, c: s.wreck(c))
@@ -185,7 +186,7 @@ door("siren", "The Leaked Siren", "szb/szb-leaked-siren-anomaly",
      "It also puts 1 heat on every other laid card.", door=ALARM, strength=4, cost=1, bite=1, _bit=_sirens)
 door("theater", "The Blindfold Theater", "szb/szb-blindfold-theater-anomaly",
      "After it there is no turning back.", door=ALARM, strength=4, cost=1, bite=1, _bit=_no_way_back)
-FRONT = door("front", "The Front Desk", "core/site-19-intake-wing", "", door=WALL, strength=4, cost=0)
+FRONT = door("front", "The Front Desk", "core/site-19-intake-wing", "It cannot be wrecked.", door=WALL, strength=4, cost=0)
 
 
 # ------------------------------------------------------------------ posts: they stay
@@ -226,6 +227,9 @@ post("janitor", "The Janitor Who Knows Too Much", "core/janitor-who-knows-too-mu
 post("annex", "The Keter Annex", "core/keter-annex",
      "At the start of your turn, 1 heat on every laid card that has some.", cost=3,
      _turn=lambda s, c: [s.heat(p, 1) for p in s.laid() if s.cells[p].heat > 0])
+post("ward", "The Aftercare Ward", "eth/eth-aftercare-ward-anomaly",
+     "A card you lay comes in with 1 heat for each monster the thieves have stolen.", cost=2,
+     _laid=lambda s, c, p: s.heat(p, len(s.won[THIEVES])))
 
 
 # ------------------------------------------------------------------ orders: once
@@ -329,7 +333,7 @@ order("coverstory", "The Cover Story", "core/false-flag-cover-story", "Show the 
 order("deepwell", "The Deepwell Archive", "core/deepwell-archive", "Look at the top 6 cards of your deck and take one.", cost=1,
       _play=_wells, _answer=_well)
 order("rewrite", "The Rewritten Report", "core/incident-report-rewrite",
-      "Take a stolen monster back, with its points. It lies face up in an empty cell with 2 heat.", cost=2,
+      "Take a stolen monster back, with its points. It goes face up into an empty cell with 2 heat.", cost=2,
       _targets=_rescues, _play=_rescue)
 
 
@@ -363,6 +367,9 @@ trap("curfew", "The Quiet Recital", "szb/szb-quiet-recital-anomaly", "A lie. It 
      _lied=lambda s, c, p, h: setattr(s, "acts", 0))
 trap("box", "Lure It Into a Box", "core/lure-it-into-a-box", "A lie. Its heat then goes to another laid card.",
      _lied=_box, _answer=_boxed)
+trap("portrait", "The Negative Portrait", "acw/acw-negative-portrait-anomaly",
+     "A lie. When the thieves only look at it, 1 of their cards burns for each heat on it.",
+     _looked=lambda s, c, p: s.burn(s.cells[p].heat, "card"))
 trap("ghost", "The Carbon-Copy Ghost", "szb/szb-carbon-copy-ghost-anomaly", "A lie. It comes back to your hand.",
      _lied=_ghost)
 
@@ -373,16 +380,17 @@ def _first_close(s, c, d, p):
 
 
 def _swept(s, c, place, x):
-    s.gain(GUARDS, 4)
+    s.gain(GUARDS, 2)
     s.draw(GUARDS, 1)
 
 
 VELA = boss("vela", "Warden Vela Cross", "kbo/kbo-hero-warden-vela-cross",
             "The first door you close each turn costs 2 less.", _price=_first_close)
 VALE = boss("vale", "Director Ana Vale", "acw/acw-hero-director-ana-vale",
-            "Every lie burns 1 card more.", _stake=lambda s, c: 1)
+            "When the thieves open a lie, gain 2 money. When they only look at one, draw a card.",
+            _lie=lambda s, c, x, heat: s.gain(GUARDS, 2), _look=lambda s, c, x: s.draw(GUARDS) if s.cards[x].kind != MONSTER else None)
 REM = boss("rem", "Captain Nora Rem", "oar/oar-hero-captain-nora-rem",
            "When the thieves break in, every other laid card gets 1 heat.",
            _run=lambda s, c, p: [s.heat(q, 1) for q in s.laid() if q != p])
 SALT = boss("salt", "Chairwoman Inez Salt", "eth/eth-hero-chairwoman-inez-salt",
-            "When a monster is stolen, gain 4 money and draw a card.", _steal=_swept)
+            "When a monster is stolen, gain 2 money and draw a card.", _steal=_swept)

@@ -69,6 +69,7 @@
         37,
         38,
         39,
+        194,
         40,
         41,
         42,
@@ -240,6 +241,7 @@
         125,
         126,
         127,
+        195,
         128
       ]
     },
@@ -1397,7 +1399,7 @@
     {
       "n": 126,
       "section": "2.12",
-      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, never of your last Attack card, with new stock on every visit.",
+      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, one boss relic you do not own from under the counter, and one card removal, never of your last Attack card, with new stock on every visit.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1407,7 +1409,7 @@
     {
       "n": 127,
       "section": "2.12",
-      "text": "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.",
+      "text": "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), the boss relic 350, and a removal 75 plus 25 for each removal already bought this run.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1978,7 +1980,7 @@
     {
       "n": 190,
       "section": "2.10",
-      "text": "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.",
+      "text": "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind, and otherwise pays 15 gold. Where the kit holds three pieces besides the book, you choose which of the four stays behind.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1986,7 +1988,7 @@
     {
       "n": 191,
       "section": "2.10",
-      "text": "An elite case's piece always goes in as it closes: it replaces the piece of its kind, or, if the kit holds three pieces besides the book, the oldest of them that did not come from an elite.",
+      "text": "An elite case's piece replaces the piece of its kind.",
       "order": false,
       "terms": [],
       "cites": []
@@ -2011,6 +2013,26 @@
       "cites": [
         139
       ]
+    },
+    {
+      "n": 194,
+      "section": "2.4",
+      "text": "**A case ends with its man:** when the elite or boss that a step of the last beat asks you to beat is down for good, everybody else runs, what is left of the beat is over, and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so on its page.",
+      "order": false,
+      "terms": [
+        "A case ends with its man"
+      ],
+      "cites": []
+    },
+    {
+      "n": 195,
+      "section": "2.12",
+      "text": "**Somebody at the office door:** On each board day from the act's second on which no caller comes, somebody stands at the office door with one thing to sell for gold: a card that suits your deck, upgraded; a relic; the pick of a few rare cards; an upgrade, a removal or a second copy of a card; every Jab and Duck upgraded; somebody who owes you one; max health; your health back; or a day more on your leads. What the Fence sells too costs half as much again. Buying takes no day, you need not answer, he is gone when the day is, and each comes once an act.",
+      "order": false,
+      "terms": [
+        "Somebody at the office door"
+      ],
+      "cites": []
     }
   ]
 }

@@ -6,11 +6,12 @@
 import { book, fight, run, tongue } from "../content/index.ts";
 import type { Ev, Fight } from "../fight/index.ts";
 import { SIDES } from "../fight/index.ts";
-import { loose } from "../rules/dice.ts";
-import type { CardInDeck, RunState } from "../rules/types.ts";
+import { loose } from "../../../packages/run/src/dice.ts";
+import type { CardInDeck } from "../../../packages/run/src/types.ts";
 import type { Habits } from "./captain.ts";
 import { pilot } from "./run.ts";
 import { turn, type Wheel } from "./wheel.ts";
+import type { RunState } from "../content/types.ts";
 
 const flag = (name: string, or = ""): string => {
   const i = process.argv.indexOf(`--${name}`);
@@ -87,8 +88,8 @@ if (flag("group")) {
   const g = book.groups[flag("group")]!;
   const ids = flag("deck", book.starter.join(",")).split(",");
   const deck: CardInDeck[] = ids.map((id, i) => ({ uid: `c${i + 1}`, id: id.replace("+", ""), level: id.endsWith("+") ? 1 : 0 }));
-  const hull = Number(flag("hull", String(book.numbers.start.hull)));
-  let s = fight.start({ seed, act: g.act, rank: g.rank, group: flag("group"), foes: g.foes, deck, artifacts: [], hull, hullMax: hull, rules: { ...book.numbers.rules } });
+  const hull = Number(flag("hull", String(book.numbers.health)));
+  let s = fight.start({ seed, act: g.act, rank: g.rank, group: flag("group"), foes: g.foes, deck, artifacts: [], health: hull, healthMax: hull, rules: { ...book.numbers.rules } });
   const d = loose(seed);
   const tell = telling();
   while (fight.over(s) === null) for (const key of turn(s, wheel, d)) {
@@ -112,10 +113,10 @@ if (flag("group")) {
     for (const e of r.events) if (e.e === "fightBegun") {
       n++;
       tell = telling();
-      console.log(`\n=== FIGHT ${n}, act ${r.state.act}, stop ${r.state.path.length}: ${e.group} (${e.rank}), hull ${r.state.hull} of ${r.state.hullMax}. Deck: ${r.state.deck.map((c) => tongue.name(c.id) + (c.level ? "+" : "")).join(", ")}. Souvenirs: ${r.state.artifacts.map((a) => tongue.name(a.id)).join(", ")}`);
-    } else if (e.e === "fightWon") console.log(`=== won on turn ${e.turns}, hull ${r.state.hull}`);
-    if (!here) console.log(`  ${key}${s.asks[0]?.ask === "offer" && s.asks[0].cards ? `  of ${s.asks[0].cards.map((c) => tongue.name(c.id) + (c.level ? "+" : "")).join(", ")}` : ""}   [hull ${r.state.hull}, gold ${r.state.gold}]`);
+      console.log(`\n=== FIGHT ${n}, act ${r.state.act}, stop ${r.state.path.length}: ${e.group} (${e.rank}), hull ${r.state.health} of ${r.state.healthMax}. Deck: ${r.state.deck.map((c) => tongue.name(c.id) + (c.level ? "+" : "")).join(", ")}. Souvenirs: ${r.state.artifacts.map((a) => tongue.name(a.id)).join(", ")}`);
+    } else if (e.e === "fightWon") console.log(`=== won on turn ${e.turns}, hull ${r.state.health}`);
+    if (!here) console.log(`  ${key}${s.asks[0]?.ask === "offer" && s.asks[0].cards ? `  of ${s.asks[0].cards.map((c) => tongue.name(c.id) + (c.level ? "+" : "")).join(", ")}` : ""}   [hull ${r.state.health}, gold ${r.state.gold}]`);
     s = r.state;
   }
-  console.log(`\n${run.ended(s)} in act ${s.act}, stop ${s.path.length}, by ${s.tally.sunkBy}`);
+  console.log(`\n${run.ended(s)} in act ${s.act}, stop ${s.path.length}, by ${s.tally.lostTo}`);
 }

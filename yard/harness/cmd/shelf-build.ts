@@ -10,7 +10,7 @@
 // checkout's own.
 // A game's static wiki is hosted beside its page, in wiki/: the first game's client copies it into its own build
 // (packages/client/vite.config.ts), and a game the shell draws has it built here for it alone and put there after the
-// shell's build (`wikiInto`).
+// shell's build (`wikiBeside`).
 // The wiki's words in one file, <dir>/wiki/ask.json (packages/wiki/src/ask.ts), come with it: the shell's build writes a
 // game's that names its terms, and a game whose wiki is its own static site (the first game's) gets its here, from its
 // glossary and rules. A game with neither has none, as before.
@@ -20,7 +20,7 @@
 // The client's build reads its site settings from the environment the caller sets (VITE_YARD_HOME, VITE_YARD_COMMIT,
 // VITE_YARD_RUNLOG; packages/client/vite.config.ts and main.tsx, packages/shell/vite.config.ts and main.tsx).
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -33,7 +33,7 @@ import { type Form, FORMS, smallestFor } from "../../packages/shell/src/layout/s
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { loadAudio } from "../../tools/audio/report.ts";
 import { bedsLacking, makeBeds } from "../../tools/audio/site-beds.ts";
-import { loadGame } from "./check.ts";
+import { loadGame } from "../run/load-game.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export const about = "one game's build for the site's shelf: its client, wiki and cover, and entry.json";
@@ -118,19 +118,29 @@ function run(cmd: string, args: readonly string[], cwd: string): void {
 }
 
 /**
- * Builds game `id`'s static wiki into a folder of this build's own and copies it into `dir` (a shell game's build's
- * wiki/): its pages, assets/ and the pictures it carries (art/), with the words the shell's build wrote there
- * (wiki/ask.json) kept. Never another game's wiki left in packages/wiki/dist, and never its report of its checks, which
- * the wiki build writes beside the folder.
+ * Starts building game `id`'s static wiki into a folder of this build's own, beside the shell's build, and gives what
+ * waits for it and copies it into a shell game's build's wiki/: its pages, assets/ and the pictures it carries (art/),
+ * with the words the shell's build wrote there (wiki/ask.json) kept. Never another game's wiki left in packages/wiki/dist,
+ * and never its report of its checks, which the wiki build writes beside the folder.
  */
-function wikiInto(id: string, yard: string, dir: string): void {
+function wikiBeside(id: string, yard: string): { into(dir: string): Promise<void>; drop(): void } {
   const own = tempDir("yard-shelf-wiki-");
-  try {
-    run("pnpm", ["-s", "wiki:build", "--game", id, "--out", join(own, "wiki"), "--advise"], yard);
-    cpSync(join(own, "wiki"), dir, { recursive: true });
-  } finally {
-    removeDir(own);
-  }
+  const child = spawn("pnpm", ["-s", "wiki:build", "--game", id, "--out", join(own, "wiki"), "--advise"], { cwd: yard, stdio: "inherit", env: process.env });
+  const ended = new Promise<number | string | null>((done) => {
+    child.once("exit", (code, signal) => done(code ?? signal));
+    child.once("error", (e) => done(e.message));
+  });
+  return {
+    async into(dir) {
+      const how = await ended;
+      if (how !== 0) throw new Error(`pnpm wiki:build --game ${id} failed (${how})`);
+      cpSync(join(own, "wiki"), dir, { recursive: true });
+    },
+    drop() {
+      child.kill();
+      removeDir(own);
+    },
+  };
 }
 
 /** The downloaded tracks of every game, kept between builds (scripts/roguelike/build-yard.sh, which has the same default). */
@@ -146,15 +156,24 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   // The first game's client makes its beds in its own build; a game the shell draws has them made here.
   const audio = await loadAudio(m);
   const unmade = audio === null || c.kind === "app" ? new Map<string, string>() : await makeBeds(audio, yard, audioCache(yard));
-  await buildClient(m);
-  const dist = join(m.root, c.dist);
-  if (m.wiki !== undefined && c.kind === "shell") wikiInto(id, yard, join(dist, "wiki"));
+  // A game the shell draws is built where it is wanted: dist/<id>/ is the client's build's alone (packages/shell/bin/build.ts `makingBeside`).
+  if (c.kind === "shell") rmSync(out, { recursive: true, force: true });
+  const wiki = m.wiki !== undefined && c.kind === "shell" ? wikiBeside(id, yard) : null;
+  let dist: string;
+  try {
+    ({ dist } = await buildClient(m, c.kind === "shell" ? { into: resolve(out) } : {}));
+    await wiki?.into(join(dist, "wiki"));
+  } finally {
+    wiki?.drop();
+  }
   const asks = c.kind === "app" ? (await (await import("../../packages/wiki/bin/ask.ts")).writeAsk(m, dist)) !== null : (await (await import("../../packages/wiki/src/load-terms.ts")).loadTerms(m)) !== null;
   for (const f of ["index.html", "save-format.json", ...(m.wiki === undefined ? [] : ["wiki/index.html"]), ...(asks ? ["wiki/ask.json"] : [])])
     if (!existsSync(join(dist, f))) throw new Error(`the client's build has no ${f}`);
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
-  cpSync(dist, out, { recursive: true });
+  if (c.kind === "app") {
+    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
+    cpSync(dist, out, { recursive: true });
+  }
   const cover = m.cover === undefined ? null : `cover${extname(m.cover)}`;
   if (m.cover !== undefined) copyFileSync(pathIn(m, m.cover), join(out, cover!));
   const format = JSON.parse(readFileSync(join(dist, "save-format.json"), "utf8")) as SaveFormat;

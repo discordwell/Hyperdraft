@@ -19,9 +19,11 @@ import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/pres
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { glyphs as glyphTable } from "../glyphs.tsx";
 import { CONTROL, VALUE, ZONE } from "../shape.tsx";
+import { MORE_COMES } from "../found.tsx";
+import { useMoves } from "../refused.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { LeftChip } from "../left.tsx";
-import { LeftChips } from "../left.tsx";
+import { LeftChips, LitRing, litDelay } from "../left.tsx";
 import type { Faced } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import { TAB_PAD, TAB_PIP, phoneHandSlots } from "./fight.tsx";
@@ -29,7 +31,7 @@ import { TAP, lineH } from "./rect.tsx";
 import { HAND_SAYS, useSaid } from "./words.tsx";
 
 /** A hand card as the fight draws it. */
-export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; readonly firing: boolean };
+export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; readonly order: number | null; readonly firing: boolean; readonly more?: boolean };
 
 /** The ghost a tab's drag carries: a small card, standing over the finger so the finger hides none of it. */
 export const TAB_GHOST = { w: 88, h: 123 } as const;
@@ -38,6 +40,7 @@ export const TAB_GHOST = { w: 88, h: 123 } as const;
 function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lines: number; readonly lh: number; readonly aimed: boolean; readonly can: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
   const tip = useSaid(props.item.faced.said, { acts: true }, HAND_SAYS);
   const { item, r } = props;
+  const moves = useMoves();
   const pips = Array.from({ length: Math.max(1, item.width) }, (_, i) => i);
   const style: CSSProperties = {
     ...at(r),
@@ -48,8 +51,8 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
     background: props.aimed ? "var(--focus)" : "var(--card)",
     color: props.aimed ? "var(--on-focus, var(--on-card))" : "var(--on-card)",
     opacity: props.can ? 1 : 0.62,
-    transform: props.aimed ? "translateY(-6px)" : undefined,
-    transition: "transform var(--t-fast)",
+    transform: props.aimed ? "translateY(-6px)" : item.order === null ? undefined : "translateY(-3px)",
+    transition: `transform var(--t-fast) ${litDelay(item.order ?? 0)}`,
     // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the
     // shell's ui/drag.ts `handRow`).
     touchAction: props.pan && props.onDown === undefined ? "pan-x" : "none",
@@ -57,6 +60,7 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
     alignItems: "center",
     overflow: "hidden",
     ...cardFrame(item.tier),
+    ...(item.more === true && moves ? { animation: MORE_COMES } : {}),
   };
   return (
     <div
@@ -69,6 +73,7 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
       data-card-uid={item.uid}
       data-card-zone={ZONE.hand}
       data-tab=""
+      {...(item.more === true ? { "data-hand-more": "" } : {})}
       onPointerDown={(e) => {
         tip.onPointerDown?.(e);
         if (props.onDown === undefined) return;
@@ -93,6 +98,7 @@ function Tab(props: { readonly item: HandItem; readonly r: Rect; readonly px: nu
         </span>
       )}
       <CardOf face={item.faced.face} />
+      {item.order !== null && <LitRing order={item.order} radius={6} inside />}
     </div>
   );
 }

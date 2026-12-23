@@ -8,7 +8,8 @@
 }
 .t-thing { border-radius: 9px; }
 .t-thing[data-can=use]::after { box-shadow: 0 0 0 2px var(--t-can), 0 0 14px color-mix(in srgb, var(--t-can) 55%, transparent); }
-.t-thing[data-can=spot]::after, .t-place[data-can=spot]::after { box-shadow: 0 0 0 3px var(--t-aim); opacity: .75; }
+.t-thing[data-can=spot]::after, .t-place[data-can=spot]::after { box-shadow: 0 0 0 2px var(--t-aim); opacity: .7; }
+.t-hand .t-thing[data-can=spot]:not([data-aimed])::after { box-shadow: 0 0 0 2px var(--t-can); } /* cards that can be chosen; none is yet */
 .t-thing[data-aimed]::after, .t-place[data-aimed]::after { opacity: 1; box-shadow: 0 0 0 4px var(--t-aim), 0 0 26px color-mix(in srgb, var(--t-aim) 60%, transparent); }
 .t-place { position: relative; }
 .t-hand-card:is([data-held=drag], [data-held=click]) { opacity: .28; }
@@ -20,6 +21,11 @@
 .t-fate { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; pointer-events: none; animation: t-in .12s; font-size: min(64px, 56cqw); }
 .t-fate[data-kind=dies] { background: color-mix(in srgb, #14080a 58%, transparent); color: #fff; }
 .t-fate[data-kind=perhaps] { color: #fff; filter: drop-shadow(0 0 4px #000) drop-shadow(0 0 2px #000); }
+.t-thing[data-gathered] > :not(.t-gathered) { filter: brightness(.62) saturate(.5); }
+.t-gathered { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; animation: t-in .12s; color: #fff; font-size: min(48px, calc(var(--t-card-w) * .34)); }
+.t-gathered > svg { width: 1em; height: 1em; box-sizing: content-box; padding: .16em; border-radius: 50%; background: var(--t-aim); box-shadow: 0 2px 8px rgb(0 0 0 / .5); }
+.t-chosen { position: absolute; z-index: 4; right: -6px; top: -8px; pointer-events: none; animation: t-in .12s; color: #fff; font-size: 24px; } /* the first of several targets, while the next is asked for */
+.t-chosen > svg { display: block; width: 1em; height: 1em; box-sizing: content-box; padding: .14em; border-radius: 50%; background: var(--t-aim); box-shadow: 0 0 0 2px #fff, 0 2px 8px rgb(0 0 0 / .5); }
 .t-fate[data-kind=moves] { color: #fff; filter: drop-shadow(0 0 4px #000) drop-shadow(0 0 2px #000); font-size: 40px; }
 
 /* ---- numbers */
@@ -28,7 +34,7 @@
 .t-stat[data-change] .t-now { opacity: .55; }
 .t-stat[data-change=good] .t-then { background: var(--t-good); }
 .t-stat[data-change=bad] .t-then { background: var(--t-bad); }
-.t-float { position: fixed; z-index: 55; translate: -50% -50%; font: 800 34px/1 var(--t-display); color: #fff; -webkit-text-stroke: 7px var(--t-bad); paint-order: stroke fill; pointer-events: none; animation: t-float 1.15s cubic-bezier(.15, .7, .3, 1) both; }
+.t-float { position: fixed; z-index: 55; translate: -50% -50%; max-width: calc(100vw - 16px); width: max-content; text-align: center; font: 800 34px/1 var(--t-display); color: #fff; -webkit-text-stroke: 7px var(--t-bad); paint-order: stroke fill; pointer-events: none; animation: t-float 1.15s cubic-bezier(.15, .7, .3, 1) both; }
 .t-float[data-way=good] { -webkit-text-stroke-color: var(--t-good); }
 
 /* ---- the hand */
@@ -38,7 +44,7 @@
   position: absolute; left: 50%; bottom: 0; width: var(--t-card-w); margin-left: calc(var(--t-card-w) / -2); aspect-ratio: 5 / 7; transform-origin: 50% 100%;
   transform: translate(var(--x), var(--sink)) rotate(var(--turn)); transition: transform .16s cubic-bezier(.2, .8, .25, 1), opacity .12s;
 }
-.t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { z-index: 30 !important; transform: translate(var(--x), -12%) scale(1.28); }
+.t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { z-index: 30 !important; transform: translate(var(--up-x, var(--x)), -12%) scale(1.28); }
 .t-hand-card > * { width: 100%; height: 100%; }
 
 /* ---- card face */
@@ -63,38 +69,51 @@
 .t-pile { position: relative; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .t-pile[aria-disabled] { cursor: default; }
 .t-pile[data-empty] > :first-child { opacity: .3; }
+.t-pile[data-low] { z-index: 1; }
+.t-pile[data-low] .t-pile-count { width: max-content; white-space: nowrap; }
+.t-pile[data-low=warn] .t-pile-count.t-pile-count { background: var(--t-bad); color: #fff; }
 .t-pile-count { position: absolute; right: -6px; bottom: -6px; min-width: 24px; padding: 2px 6px; border-radius: 12px; background: var(--t-ink); color: var(--t-ground); font-weight: 700; font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
 .t-asked { display: contents; }
 .t-choice { position: fixed; inset: auto 0 24px; width: fit-content; max-width: calc(100vw - 16px); margin: 0 auto; display: grid; gap: 10px; justify-items: center; padding: 14px 18px 16px; border-radius: calc(var(--t-radius) + 6px); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 14px 50px rgb(0 0 0 / .4); animation: t-rise .18s; }
 .t-choice-head { font: 700 17px var(--t-display); }
 .t-choice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-height: 60dvh; overflow: auto; padding: 6px; }
+.t-choice-rows { max-height: 60dvh; overflow: auto; }
+.t-choice-rows .t-choice-row { max-height: none; overflow: visible; }
+.t-choice-shared { flex: 0 0 100%; margin-top: 4px; font-size: 14px; font-weight: 600; text-align: center; }
 .t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; }
 .t-choice-one small { font-size: 12.5px; font-weight: 500; }
 .t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
 .t-choice-one .t-face { width: var(--t-card-w); }
 .t-choice-one:has([data-look]) { padding: 7px; border-radius: 12px; }
+.t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
+.t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 .t-choice-number { min-width: 1.4em; font: 800 22px/1 var(--t-display); text-align: center; }
 .t-choice[data-at] { padding: 8px; border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
 @media (min-width: 701px) { .t-choice[data-at] .t-choice-close { display: none; } }
-.t-controls { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.t-controls { display: flex; flex-direction: column; align-items: stretch; gap: 8px; pointer-events: none; } /* its box may lie over a pile */
+.t-controls > * { pointer-events: auto; }
 .t-controls .t-button { position: relative; min-height: 46px; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+/* Over the button that ends the turn, and no part of what is pressed. */
+.t-reminder { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: 190px; padding: 4px 9px; border-radius: 8px; background: color-mix(in srgb, var(--t-panel) 88%, transparent); color: var(--t-panel-ink); font: 600 13px/1.25 var(--t-font); letter-spacing: 0; text-align: right; white-space: normal; text-transform: none; text-shadow: none; pointer-events: none; }
 .t-undo { flex-wrap: wrap; row-gap: 0; }
 .t-undo small { flex-basis: 100%; margin-top: -4px; font-size: 11.5px; font-weight: 500; }
 .t-end { font: 700 17px var(--t-display); }
 
 /* ---- over the board */
-.t-held { position: fixed; left: 0; top: 0; z-index: 52; pointer-events: none !important; will-change: transform; }
+.t-held { position: fixed; left: 0; top: 0; z-index: 52; will-change: transform; }
+.t-held, .t-held * { pointer-events: none !important; } /* the copy under the pointer is never what one lets go over */
 .t-held-card { filter: drop-shadow(0 14px 16px rgb(0 0 0 / .45)); scale: 1.12; transition: scale .12s; }
 .t-held[data-aimed] .t-held-card { scale: 1; }
 .t-held-card::after { display: none; }
 .t-moving { position: fixed; inset: 0; z-index: 40; pointer-events: none !important; }
 .t-line { position: fixed; inset: 0; z-index: 51; width: 100%; height: 100%; pointer-events: none !important; overflow: visible; }
-.t-line path, .t-line circle { fill: var(--t-aim); stroke: #fff; stroke-width: 2; paint-order: stroke; }
+.t-line g path, .t-line circle { fill: var(--t-aim); stroke: #fff; stroke-width: 2; paint-order: stroke; }
 .t-line:not([data-sure]) { opacity: .7; }
 .t-line[data-quiet] { z-index: 20; opacity: .8; }
-.t-line[data-good] path, .t-line[data-good] circle { fill: var(--t-good); }
+.t-line[data-good] g path, .t-line[data-good] circle { fill: var(--t-good); }
 .t-announce-card { position: fixed; left: 5vw; top: 50%; z-index: 48; width: min(250px, 40vw); translate: 0 -54%; pointer-events: none !important; filter: drop-shadow(0 20px 40px rgb(0 0 0 / .5)); animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
+.t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; }
 .t-note { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; }
 .t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner 1.3s both; }
 .t-banner span { padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
@@ -105,8 +124,10 @@
 .t-inspect[data-pinned] { pointer-events: auto !important; }
 .t-inspect-face { flex: none; width: 290px; padding: 10px; }
 .t-inspect-words { display: grid; align-content: start; gap: 10px; width: 300px; padding: 16px 40px 16px 8px; font-size: 16px; line-height: 1.45; }
+.t-inspect-words > p, .t-announce-words { white-space: pre-line; }
 .t-inspect-name { font: 700 21px/1.1 var(--t-display); }
 .t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
+.t-inspect-why { color: var(--t-bad); font-weight: 700; }
 .t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }
 .t-inspect dt { font-weight: 700; }
 .t-inspect-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
@@ -115,15 +136,17 @@
 button.t-term { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 
 @media (max-width: 700px) {
-  .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--x), -34%) scale(1.5); }
+  .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), -34%) scale(1.5); }
   .t-inspect { flex-direction: column; align-items: center; width: min(330px, calc(100vw - 16px)); }
   .t-inspect-face { width: 230px; padding-bottom: 0; }
   .t-inspect-words { width: 100%; padding: 12px 18px 18px; }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
+  .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
   .t-undo small { display: none; }
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
   .t-choice { bottom: 12px; padding: 12px 8px; }
-  .t-announce-card { left: 50%; top: 27%; translate: -50% -50%; width: 170px; }
+  .t-announce-card { left: 50%; top: 32%; translate: -50% -50%; width: 200px; }
+  .t-announce-card .t-announce-words { margin: 8px -35px 0; font-size: 15.5px; }
   .t-banner span { font-size: 28px; }
 }
 

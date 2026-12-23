@@ -19,7 +19,18 @@ export const LODE_KINDS = {
   muffle: { name: "Muffle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "tier", at: "next", n: [1, 1, 2, 3, 4] }, { op: "muffle", at: "right" }] } },
   // 2026-12-22: after the Work, since the digger on the face fires last: as first built (LN167 R5) it counted before that
   // dig and hit for nothing. Each ore counts once; ore from before this Work only where it was beyond the seam's own.
-  burst: { name: "Burst the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "hitPer", who: "every", count: "oreBeyond", per: M(), after: true }] } },
+  // 2026-12-22: it climbs, 2 for the first ore at stone and 2 more for each than for the one
+  // before (6, 20, 42 and 110 for 2, 4, 6 and 10 ore; it was 5 an ore, the one road's count that only added), so digging
+  // a seam out at once is a turn. Under one Pick's four ore it hits for less than it did.
+  // 2026-12-22: half the ore of its Work goes up in the blast (`burns`), so each turn is the blast or ore for the forge. A
+  // first step of 1 was tried with it: the first morning's five ore left the Stone Ring standing at 25, and a test player
+  // who blasts all he can lost 7 of 20 Hard runs in Act 1, to 2 without it and 0 or 1 on Cracks, Cairns and Light. All of
+  // the ore was tried too: a deck built round it won 6 of 44 Hard runs, and 18 on the same starts with none gone; an
+  // ordinary fight of Act 3 took 31 health where it had taken 14.
+  // 2026-12-22: and it shakes 1 ore loose each time, heard as every loose ore is. A meadow seam's four ore are gone after
+  // two digs, and in forced Ore runs it came to the hand 2.9 times an Act 1 fight and was laid 0.65 times, with nothing
+  // left to count. Laid alone three times it hits every foe for 2, 6 and 12. If it takes too much, its noise goes up.
+  burst: { name: "Burst the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "loose", n: 1 }, { op: "hitPer", who: "every", count: "oreBeyond", per: { m: 0.4, plus: 0 }, after: true, climbs: true, burns: true }] } },
   // LN80 (the owner, 2026-12-11): Struck Lode stays as it is, weak in a fight and sound as a source of ore.
   lode: {
     name: "Struck Lode", width: 1, type: "skill", rarity: "rare",

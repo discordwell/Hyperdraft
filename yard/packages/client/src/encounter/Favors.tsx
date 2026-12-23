@@ -20,29 +20,22 @@ import { RaisedFace } from "./PhoneHand.tsx";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
 
-/** The rows' places, the first at the foot of the margin, and the line over them. */
-export function favorRects(m: EncounterModel, n: number): readonly Rect[] {
-  const { inPlay, phone, u } = m.layout;
-  const h = phone === true ? PHONE.tap : 32 * u;
-  const w = Math.min(inPlay.w, phone === true ? 110 : 172 * u);
-  return Array.from({ length: n }, (_, i) => ({ x: inPlay.x, y: inPlay.y + inPlay.h - (i + 1) * (h + 4), w, h }));
-}
-
 export function Favors(props: { readonly m: EncounterModel }) {
   const { m } = props;
   const store = useStore();
   const snap = useSnap();
   const rack = m.live ? (m.enc.rack ?? []) : [];
   if (rack.length === 0) return null;
-  const rects = favorRects(m, rack.length);
-  const top = rects[rects.length - 1]!;
+  const { favors: rects, favorsHead: head } = m.layout;
   const raised = rack.findIndex((f) => f.card.uid === snap.selected);
   const spendable = store.spendable();
   return (
     <div data-region="favors">
-      <div className="enc-line enc-panel" style={{ position: "absolute", left: top.x, top: top.y - 22, padding: "0 4px", boxShadow: "none", zIndex: "var(--z-live)" }}>
-        {rack.length === 1 ? "OWES YOU ONE" : "OWE YOU ONE"}
-      </div>
+      {head !== null && (
+        <div className="enc-line enc-panel" style={{ position: "absolute", left: head.x, top: head.y, padding: "0 4px", boxShadow: "none", zIndex: "var(--z-live)" }}>
+          {rack.length === 1 ? "OWES YOU ONE" : "OWE YOU ONE"}
+        </div>
+      )}
       {rack.map((f, i) => (
         <CallingCard key={f.card.uid} m={m} face={f.card} rect={rects[i]!} raised={raised === i} staged={snap.staging.spend.includes(f.card.uid as CardUid)} />
       ))}
@@ -88,27 +81,27 @@ function CallingCard(props: { readonly m: EncounterModel; readonly face: HandCar
   );
 }
 
-/** The raised card on the desk: beside its calling card, its foot no lower than the margin's, its control under it. */
+/** The raised card on the desk: beside its calling card, its control under it, all of it between the run bar and the plates. */
 function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView; readonly rect: Rect; readonly spendable: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const { m, face, rect } = props;
-  const { card, inPlay, u } = m.layout;
+  const { card, playerPlate, runBar, u } = m.layout;
   const control = playControl(m.playsOf(face.uid));
   const foot = 40 * u;
-  const y = Math.min(rect.y, inPlay.y + inPlay.h - card.h - foot);
+  const y = Math.max(runBar.y + runBar.h + 6, Math.min(rect.y, playerPlate.y - 8 - card.h - foot));
   const aiming = snap.aiming === face.uid;
   return (
     <div data-raised={face.uid} style={{ position: "absolute", left: rect.x + rect.w + 10, top: y, width: card.w, zIndex: "var(--z-preview)" }}>
-      <Card face={face} act={m.act} w={card.w} h={card.h} uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
-      <div data-card-controls={face.uid} data-words="prompt" style={{ display: "flex", marginTop: 4, height: foot - 4 }}>
+      <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
+      <div data-card-controls={face.uid} data-words="prompt" style={{ display: "flex", marginTop: 4, height: foot - 4, width: "max-content", minWidth: card.w }}>
         {control.kind === "play" && (
-          <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>
+          <ActionButton actionKey={control.key} style={{ flex: 1 }}>
             ASK ▲
           </ActionButton>
         )}
         {control.kind === "playOn" && (
-          <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
+          <ActionButton actionKey={control.key} style={{ flex: "1 0 auto", whiteSpace: "nowrap" }}>
             {m.enemyName(control.target).toUpperCase()} ▲
           </ActionButton>
         )}

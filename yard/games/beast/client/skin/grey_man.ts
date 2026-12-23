@@ -617,7 +617,7 @@ function greyMan(kit: Kit) {
     const turn = Math.floor((time + 2.2) / BEAT), since = time + 2.2 - turn * BEAT;
     const here = STEPS[turn % STEPS.length]!, before = STEPS[(turn + STEPS.length - 1) % STEPS.length]!;
     const clear = smooth(5, 5.7, since) * (1 - attack) * (1 - hit), slung = turn === 0 ? 0 : exp(-since * 3.2);
-    suit.flinch.value = skin.flinch.value = hit * .79;
+    suit.flinch.value = skin.flinch.value = kit.mood.pale;
     suit.charge.value = skin.charge.value = attack;
     smear.value = hit;
     slide(drag, time, (15 + 1.6 * sin(time * 1.7)) * (1 - .9 * clear) + 11 * slung + 10 * hit + 5 * attack);
@@ -631,7 +631,7 @@ function greyMan(kit: Kit) {
     him.root.position.x = here * (1 - attack);
     for (const { k, pull, body, head, man } of copies) {
       slide(pull, time + k + 1, mix(8 - 6 * k, 14, attack) + 10 * hit);
-      body.flinch.value = head.flinch.value = .6 * hit;
+      body.flinch.value = head.flinch.value = .75 * kit.mood.pale;
       const late = attack * (.33 - .12 * k);
       hold(man, between(strolling(.08 + k * .3 + time * .12), attacking(late, EASE), smooth(0, .3, attack)));
       // His copies come after him: they stroll to where he already is.

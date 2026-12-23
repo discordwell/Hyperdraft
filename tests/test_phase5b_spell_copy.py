@@ -39,9 +39,8 @@ from src.engine import (
 )
 from src.engine.stack import StackItem, StackItemType
 from src.engine.targeting import Target
-
-from src.cards import outlaws_thunder_junction as otj
-from src.cards import foundations as fdn
+from src.cards.mtg.gold import MAELSTROM_PULSE
+from src.cards.mtg.blue import THREE_STEPS_AHEAD
 
 
 # ---------------------------------------------------------------------------
@@ -195,11 +194,11 @@ def test_three_steps_ahead_registers_three_modes():
     print("\n=== Test: Three Steps Ahead registers 3 Spree modes ===")
     game, p1, _ = make_two_player_game()
     obj = game.create_object(
-        name=otj.THREE_STEPS_AHEAD.name,
+        name=THREE_STEPS_AHEAD.name,
         owner_id=p1.id,
         zone=ZoneType.BATTLEFIELD,
-        characteristics=otj.THREE_STEPS_AHEAD.characteristics,
-        card_def=otj.THREE_STEPS_AHEAD,
+        characteristics=THREE_STEPS_AHEAD.characteristics,
+        card_def=THREE_STEPS_AHEAD,
     )
     assert is_spree_card(obj)
     modes = get_spree_modes(obj)
@@ -229,7 +228,7 @@ def test_three_steps_ahead_counter_mode():
     print("\n=== Test: Three Steps Ahead counter mode ===")
     game, p1, p2 = make_two_player_game()
     theirs = _their_spell_on_the_stack(game, p2)
-    spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
+    spell = make_spell(game, p1.id, THREE_STEPS_AHEAD)
     add_mana(game, p1.id, "U", 2)
     add_mana(game, p1.id, "C", 1)
     cast_spell(game, p1.id, spell)
@@ -253,7 +252,7 @@ def test_three_steps_ahead_copy_mode_makes_a_token_copy():
     game, p1, p2 = make_two_player_game()
     my_bear = make_bear(game, p1.id, name="My Bear", power=3, toughness=3)
     make_bear(game, p2.id, name="Their Bear")
-    spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
+    spell = make_spell(game, p1.id, THREE_STEPS_AHEAD)
     add_mana(game, p1.id, "U", 1)
     add_mana(game, p1.id, "C", 3)
     cast_spell(game, p1.id, spell)
@@ -275,12 +274,12 @@ def test_three_steps_ahead_draw_mode():
     """+ {2}: draw two cards, then discard a card (chosen from the new hand)."""
     print("\n=== Test: Three Steps Ahead draw mode ===")
     game, p1, _ = make_two_player_game()
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
     for name in ("Island", "Swamp"):
-        card_def = ALL_CARDS[name]
+        card_def = CARDS[name]
         game.create_object(name=name, owner_id=p1.id, zone=ZoneType.LIBRARY,
                            characteristics=card_def.characteristics, card_def=card_def)
-    spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
+    spell = make_spell(game, p1.id, THREE_STEPS_AHEAD)
     add_mana(game, p1.id, "U", 1)
     add_mana(game, p1.id, "C", 2)
     cast_spell(game, p1.id, spell)
@@ -304,14 +303,14 @@ def test_three_steps_ahead_all_modes():
     """Pay all three costs ({U}+{1}{U}+{3}+{2}): counter, copy, then loot."""
     print("\n=== Test: Three Steps Ahead all three modes ===")
     game, p1, p2 = make_two_player_game()
-    from src.cards import ALL_CARDS
+    from mtg_small_cards import CARDS
     for name in ("Island", "Swamp"):
-        card_def = ALL_CARDS[name]
+        card_def = CARDS[name]
         game.create_object(name=name, owner_id=p1.id, zone=ZoneType.LIBRARY,
                            characteristics=card_def.characteristics, card_def=card_def)
     my_bear = make_bear(game, p1.id, name="My Bear")
     theirs = _their_spell_on_the_stack(game, p2)
-    spell = make_spell(game, p1.id, otj.THREE_STEPS_AHEAD)
+    spell = make_spell(game, p1.id, THREE_STEPS_AHEAD)
     add_mana(game, p1.id, "U", 2)
     add_mana(game, p1.id, "C", 6)
     cast_spell(game, p1.id, spell)
@@ -339,149 +338,6 @@ def test_three_steps_ahead_all_modes():
 # ---------------------------------------------------------------------------
 
 
-def test_return_the_favor_declares_target_requirements():
-    """RETURN_THE_FAVOR has target_requirements (instant + sorcery, opponent)."""
-    print("\n=== Test: Return the Favor target_requirements ===")
-    reqs = otj.RETURN_THE_FAVOR.target_requirements
-    assert reqs is not None and len(reqs) == 1, f"expected 1 req; got {reqs}"
-    req = reqs[0]
-    flt = req.filter
-    assert flt.types is not None
-    assert CardType.INSTANT in flt.types and CardType.SORCERY in flt.types
-    assert flt.controller == 'opponent', \
-        f"expected controller='opponent'; got {flt.controller}"
-    # Zones must include STACK.
-    assert ZoneType.STACK in (flt.zones or []), \
-        f"expected zones=[STACK]; got {flt.zones}"
-    print("OK: Return the Favor target_requirements: instant/sorcery on stack, opponent's")
-
-
-def _push_dummy_spell(game, controller_id, *, name="Lava Coil",
-                      types=None, can_be_copied=True):
-    """Push a fake spell stack item for tests."""
-    types = set(types or {CardType.INSTANT})
-    card = game.create_object(
-        name=name,
-        owner_id=controller_id,
-        zone=ZoneType.STACK,
-        characteristics=Characteristics(types=types),
-    )
-
-    def _resolve_noop(_t, _s):
-        return []
-
-    item = StackItem(
-        id="",
-        type=StackItemType.SPELL,
-        source_id=card.id,
-        controller_id=controller_id,
-        card_id=card.id,
-        resolve_fn=_resolve_noop,
-        can_be_copied=can_be_copied,
-    )
-    game.stack.push(item)
-    return card, item
-
-
-def test_return_the_favor_copies_opponent_spell():
-    """Cast Return the Favor targeting an opposing instant on the stack;
-    verify a COPY_STACK_ITEM event is produced for the opposing spell."""
-    print("\n=== Test: Return the Favor copies opposing instant ===")
-    game, p1, p2 = make_two_player_game()
-
-    # P2 has a Lava-Coil-like instant on the stack.
-    opp_card, opp_item = _push_dummy_spell(
-        game, p2.id, name="Lava Coil", types={CardType.INSTANT},
-    )
-
-    # P1 casts Return the Favor with target pre-supplied (opp's spell).
-    spell = make_spell(game, p1.id, otj.RETURN_THE_FAVOR)
-    add_mana(game, p1.id, "R", 2)
-    cast_spell(game, p1.id, spell, targets=[[opp_card.id]])
-
-    # Spell should be on top of the stack (above the opp's spell).
-    assert game.stack.top().card_id == spell.id, \
-        f"expected Return the Favor on top; got {game.stack.top()}"
-    # Stack: [opp_lava_coil, return_the_favor]
-    assert game.stack.size() == 2
-
-    events = game.stack.resolve_top()
-    copy_events = [e for e in events if e.type == EventType.COPY_STACK_ITEM]
-    assert copy_events, f"expected COPY_STACK_ITEM; got {[e.type for e in events]}"
-    sid = copy_events[0].payload.get('stack_item_id')
-    assert sid == opp_item.id, f"expected copy of opponent's spell ({opp_item.id}); got {sid}"
-
-    # Emit the event so the handler actually pushes the copy.
-    for ev in events:
-        game.emit(ev)
-    # Now the stack should have: [opp_original, opp_copy]
-    assert game.stack.size() == 2
-    top = game.stack.top()
-    assert top.is_copy is True
-    assert top.card_id == opp_card.id, "copy must reference the same card_id"
-    print("OK: Return the Favor produced a stack copy of the opponent's spell")
-
-
-def test_return_the_favor_aborts_with_no_legal_targets():
-    """No opposing spells on the stack → cast aborts (no PendingChoice, no
-    payment, card stays in hand)."""
-    print("\n=== Test: Return the Favor aborts when no legal targets ===")
-    game, p1, p2 = make_two_player_game()
-
-    # No spells on stack; p1's own spell on stack does NOT count (opponent
-    # filter). Even if p1 has an instant on the stack, filter rejects it.
-    spell = make_spell(game, p1.id, otj.RETURN_THE_FAVOR)
-    add_mana(game, p1.id, "R", 2)
-    action = PlayerAction(
-        type=ActionType.CAST_SPELL,
-        player_id=p1.id,
-        card_id=spell.id,
-        targets=[],
-    )
-    asyncio.run(game.priority_system._handle_cast_spell(action))
-    # Cast aborted: no PendingChoice, card still in hand.
-    assert game.state.pending_choice is None, \
-        "no PendingChoice expected when no legal targets"
-    assert spell.zone == ZoneType.HAND, \
-        f"card should remain in hand; got {spell.zone}"
-    print("OK: Return the Favor aborted cleanly with no opposing spell")
-
-
-def test_return_the_favor_filter_rejects_own_spell():
-    """Even with a controlled (own) spell on the stack, the opponent filter
-    rejects it as a target — caster can't copy their own spell."""
-    print("\n=== Test: Return the Favor rejects own spell ===")
-    game, p1, p2 = make_two_player_game()
-    # P1 has their own instant on the stack — should NOT be a legal target.
-    own_card, own_item = _push_dummy_spell(
-        game, p1.id, name="Own Instant", types={CardType.INSTANT},
-    )
-
-    spell = make_spell(game, p1.id, otj.RETURN_THE_FAVOR)
-    add_mana(game, p1.id, "R", 2)
-    action = PlayerAction(
-        type=ActionType.CAST_SPELL,
-        player_id=p1.id,
-        card_id=spell.id,
-        targets=[],
-    )
-    asyncio.run(game.priority_system._handle_cast_spell(action))
-    # Either: (a) no legal targets → cast aborts, OR (b) the choice was
-    # emitted with the own_card filtered out. Both confirm the filter
-    # works. We accept either path since a single illegal target yields
-    # no PendingChoice (engine's "no legal targets → abort").
-    pc = game.state.pending_choice
-    if pc is not None:
-        option_ids = {opt["id"] for opt in pc.options}
-        assert own_card.id not in option_ids, \
-            f"own spell must not be a legal target; got options {option_ids}"
-        print("OK: own spell excluded from PendingChoice options")
-    else:
-        # Cast aborted — perfect, filter rejected the only candidate.
-        assert spell.zone == ZoneType.HAND
-        print("OK: cast aborted (own spell was the only candidate)")
-
-
 # ---------------------------------------------------------------------------
 # 3. MAELSTROM_PULSE — destroy target nonland permanent + all same-named
 # ---------------------------------------------------------------------------
@@ -489,7 +345,7 @@ def test_return_the_favor_filter_rejects_own_spell():
 
 def test_maelstrom_pulse_declares_target_requirements():
     print("\n=== Test: Maelstrom Pulse target_requirements ===")
-    reqs = fdn.MAELSTROM_PULSE.target_requirements
+    reqs = MAELSTROM_PULSE.target_requirements
     assert reqs is not None and len(reqs) == 1
     req = reqs[0]
     # Filter must use custom nonland filter; not exposed cleanly but we can
@@ -518,7 +374,7 @@ def test_maelstrom_pulse_destroys_target_and_same_named():
         power=1, toughness=1, colors={Color.RED},
     )
 
-    spell = make_spell(game, p1.id, fdn.MAELSTROM_PULSE)
+    spell = make_spell(game, p1.id, MAELSTROM_PULSE)
     add_mana(game, p1.id, "B", 1)
     add_mana(game, p1.id, "G", 1)
     add_mana(game, p1.id, "C", 1)
@@ -553,7 +409,7 @@ def test_maelstrom_pulse_ignores_different_names():
         power=4, toughness=4, colors={Color.WHITE},
     )
 
-    spell = make_spell(game, p1.id, fdn.MAELSTROM_PULSE)
+    spell = make_spell(game, p1.id, MAELSTROM_PULSE)
     add_mana(game, p1.id, "B", 1)
     add_mana(game, p1.id, "G", 1)
     add_mana(game, p1.id, "C", 1)
@@ -592,7 +448,7 @@ def test_maelstrom_pulse_ignores_tokens_of_different_name():
         power=1, toughness=1, colors={Color.RED}, token=True,
     )
 
-    spell = make_spell(game, p1.id, fdn.MAELSTROM_PULSE)
+    spell = make_spell(game, p1.id, MAELSTROM_PULSE)
     add_mana(game, p1.id, "B", 1)
     add_mana(game, p1.id, "G", 1)
     add_mana(game, p1.id, "C", 1)
@@ -631,7 +487,7 @@ def test_maelstrom_pulse_does_not_destroy_lands():
         types={CardType.LAND, CardType.ARTIFACT}, subtypes=set(),
     )
 
-    spell = make_spell(game, p1.id, fdn.MAELSTROM_PULSE)
+    spell = make_spell(game, p1.id, MAELSTROM_PULSE)
     add_mana(game, p1.id, "B", 1)
     add_mana(game, p1.id, "G", 1)
     add_mana(game, p1.id, "C", 1)
@@ -658,10 +514,6 @@ if __name__ == "__main__":
         test_three_steps_ahead_copy_mode_makes_a_token_copy,
         test_three_steps_ahead_draw_mode,
         test_three_steps_ahead_all_modes,
-        test_return_the_favor_declares_target_requirements,
-        test_return_the_favor_copies_opponent_spell,
-        test_return_the_favor_aborts_with_no_legal_targets,
-        test_return_the_favor_filter_rejects_own_spell,
         test_maelstrom_pulse_declares_target_requirements,
         test_maelstrom_pulse_destroys_target_and_same_named,
         test_maelstrom_pulse_ignores_different_names,

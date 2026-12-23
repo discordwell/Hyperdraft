@@ -11,7 +11,6 @@ import { CATS } from './cats';
 import { CLANKERS } from './clankers';
 import { DEPTHS } from './depths';
 import { FINANCE } from './finance';
-import { HEARTHSTONE } from './hearthstone';
 import { MINECRAFT } from './minecraft';
 import { MTG } from './mtg';
 import { POKEMON } from './pokemon';
@@ -68,14 +67,16 @@ export interface VariantChoice {
 }
 
 export interface DraftGame {
-  id: GameModeId;
+  id: OldGameId;
   decks: DeckSource;
   variants?: VariantChoice;
 }
 
-export const DRAFT_GAMES: Record<GameModeId, DraftGame> = {
+/** The games whose old match route still has a page. */
+export type OldGameId = Exclude<GameModeId, 'hearthstone'>;
+
+export const DRAFT_GAMES: Record<OldGameId, DraftGame> = {
   mtg: MTG,
-  hearthstone: HEARTHSTONE,
   pokemon: POKEMON,
   yugioh: YUGIOH,
   minecraft: MINECRAFT,

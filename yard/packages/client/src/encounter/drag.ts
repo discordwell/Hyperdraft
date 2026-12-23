@@ -22,9 +22,10 @@ import type { EncounterModel, PlayOption } from "./model.ts";
 import { tips } from "../shared/ui/Tip.tsx";
 import { plainWhy } from "./why.ts";
 import { answerKey, answerTakes } from "./answer.ts";
+import { optionalTakes } from "./optional.ts";
 
-/** Where a dragged card would go: played, into the pitch tray, or to the enemy whose move it answers (AnswerSlot.tsx). */
-export type Zone = "play" | "spend" | "answer";
+/** Where a dragged card would go: played, into the pitch tray, there with the optional step first (CaseBand.tsx), or to the enemy whose move it answers (AnswerSlot.tsx). */
+export type Zone = "play" | "spend" | "optional" | "answer";
 
 export type DragState = {
   readonly uid: CardUid;
@@ -83,16 +84,20 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
   return { zone: null, target: null };
 }
 
-/** How near an answer slot a card let go still lands in it, on the glass. */
+/** How near an answer slot or the optional step a card let go still lands in it, on the glass. */
 const ANSWER_SLOP = 10;
 
-/** What lies under a pointer at `client`, a card's answer slot first: it stands in an enemy's row, inside the stretch that plays on him. */
+/** What lies under a pointer at `client`, a card's answer slot first: it stands in an enemy's row, inside the stretch that plays on him. The optional step stands in the band, which stages. */
 function under(m: EncounterModel, uid: CardUid, client: { readonly x: number; readonly y: number }): { readonly zone: Zone | null; readonly target: number | null } {
   for (const el of document.querySelectorAll<HTMLElement>("[data-answer-of]")) {
     const enemy = Number(el.dataset["answerOf"]);
     if (!answerTakes(m, enemy, uid)) continue;
     const r = el.getBoundingClientRect();
     if (inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, ANSWER_SLOP)) return { zone: "answer", target: enemy };
+  }
+  if (optionalTakes(m, uid)) {
+    const r = document.querySelector("[data-control=optional-first]")?.getBoundingClientRect();
+    if (r !== undefined && inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, ANSWER_SLOP)) return { zone: "optional", target: null };
   }
   const p = designPoint(client.x, client.y);
   return hitTest(m, m.playsOf(uid), p.x, p.y);
@@ -107,9 +112,9 @@ export const AIM_LIFT = 16;
  * over the target's plate, bar or chips. Null while it follows the pointer: a card with no target, or one carried to
  * the case or the clip. `home` is the card's place in the hand, or its spend slot.
  */
-export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[]): Rect | null {
-  if (s.zone === "spend" || !options.some((o) => o.target !== null) || !inside(m.layout.stage, s.x, s.y)) return null;
-  const home = s.from === "hand" ? m.layout.handCards[m.hand.findIndex((h) => h.uid === s.uid)] : m.layout.clipSlots[spend.indexOf(s.uid)];
+export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[], hand: ReadonlyMap<CardUid, Rect>): Rect | null {
+  if (s.zone === "spend" || s.zone === "optional" || !options.some((o) => o.target !== null) || !inside(m.layout.stage, s.x, s.y)) return null;
+  const home = s.from === "hand" ? hand.get(s.uid) : m.layout.clipSlots[spend.indexOf(s.uid)];
   return home === undefined ? null : { ...home, y: home.y - AIM_LIFT * m.layout.u };
 }
 
@@ -175,9 +180,10 @@ export function dragOf(store: Store): DragStore {
  */
 export function drop(store: Store, m: EncounterModel, s: DragState): "played" | "staged" | "aim" | "refused" | "none" {
   if (s.zone === null) return "none";
-  if (s.zone === "spend") {
-    if (s.from === "clip") return "none";
-    store.stage(s.uid);
+  if (s.zone === "spend" || s.zone === "optional") {
+    if (s.zone === "optional") store.stageOptional(s.uid);
+    else if (s.from === "clip") return "none";
+    else store.stage(s.uid);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
   }
   if (s.zone === "answer") {

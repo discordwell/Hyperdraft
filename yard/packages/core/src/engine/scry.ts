@@ -20,7 +20,7 @@ import type { EncounterState } from "../state.ts";
 import { runShuffled } from "../mechanic.ts";
 import { drive, pause } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
-import { shuffleDiscardIntoDraw } from "./zones.ts";
+import { shuffleDiscardIntoDraw, turnUp } from "./zones.ts";
 
 /**
  * Rule 86 plus scryBonus statics: reveals the next N unseen cards at once and
@@ -90,6 +90,7 @@ export function placeScried(es: EncSim, window: readonly CardUid[]): void {
     es.log.emit({ e: "cardMoved", card, from: from(card), to: "window", index: i });
   });
   piles.window = [...window];
+  turnUp(es);
   enc.pending = null;
   es.stack.push(...pending.stack);
   fireHook(es, { on: "scried" });

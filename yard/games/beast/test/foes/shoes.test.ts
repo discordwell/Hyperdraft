@@ -24,7 +24,7 @@ describe("Left Shoes", () => {
     const one = playIn(f, 0, 1);
     expect([fright(one), one.signs, up(one)]).toEqual([[1, 6], [], [true, false]]);
     const two = playIn(one, 1, 0);
-    expect([fright(two), two.signs, two.said]).toEqual([[1, 7], [misses(f, 0)], ["Your card misses Left Shoes, up in the air."]]);
+    expect([fright(two), two.signs, two.said]).toEqual([[1, 7], [misses(f, 0)], ["Your card misses Left Shoes, up out of its reach."]]);
     expect(fright(playIn(two, 2, 0))).toEqual([7, 8]);
   });
 
@@ -105,10 +105,11 @@ describe("Left Shoes", () => {
       }
     expect(touched).toEqual([]);
     expect(played).toBeGreaterThan(150);
-  });
+    // It plays every card of the game at both faces: over a minute on a full machine.
+  }, 300_000);
 
   it("says its rule, and that his next card misses it, on its hover", () => {
-    expect(lineOf(foeFight(["shoes"]), 0).foe?.says).toBe("They hop: every second card you play finds them in the air and misses.");
+    expect(lineOf(foeFight(["shoes"]), 0).foe?.says).toBe("The heap leaps as you play: every second card finds it in the air and misses.");
     expect(press(foeFight(["shoes"])).signs).toEqual([]);
   });
 });

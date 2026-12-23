@@ -9,8 +9,8 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef, EncSim, EndTurnPayloads, Game, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
 import { caseId, cloneState, createLog, encSim, newRun, seed } from "../../../packages/core/src/index.ts";
 import { botOptions, encounterState, makeBot, seedsOf } from "../../../packages/sim/src/index.ts";
-import { parseSpec } from "../../../harness/cmd/job.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { game as pack } from "../content/index.ts";
 import { SIZED_KEYS, foeId, sizeSets, sizedFor } from "../content/foes.ts";
 import { STARTER, cardDefOf, kindId } from "../mechanics/course/kinds.ts";
@@ -610,7 +610,7 @@ describe("the whole-run forks' populations", () => {
 
   // The card each road switch is read by (course/work.ts). An arm that sets one plays as as-decided unless a deck of its
   // population holds that card: mason-blow's topple-fold did, while the mason was granted walls alone (T4 round 4).
-  const READ_BY: Readonly<Record<string, string>> = { foldFresh: "fold", foldShape: "fold", toppleFold: "topple", temperSet: "temper", temperPer: "temper", temperRings: "temper", temperBar: "temper" };
+  const READ_BY: Readonly<Record<string, string>> = { foldShape: "fold", toppleFold: "topple", temperSet: "temper", temperPer: "temper", temperRings: "temper", temperBar: "temper" };
   it("every whole-run arm's switch is read by a card some deck of its population holds, so no arm plays as as-decided by construction", () => {
     for (const id of WHOLE_RUN_FORKS) {
       const pop = POPULATIONS[id]!;

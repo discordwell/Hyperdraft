@@ -501,7 +501,8 @@ export type BookMove = { readonly name: string; readonly hit: number; readonly t
  * `enemyOpText`: "cuts 2 bars off the cage").
  */
 export function movesOf(e: EnemyDef): readonly BookMove[] {
-  return e.pattern.actions.map((a: ActionDef) => {
+  // A wind-up hits nobody and says the move after it, which is in the list (2026-12-22).
+  return e.pattern.actions.filter((a) => !a.effect.some((op) => op.op === "mech" && op.id === CAGE && (op.ev === "winds" || op.ev === "windsLong"))).map((a: ActionDef) => {
     const does = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE ? [enemyOpText(op.ev, typeof op.n === "number" ? op.n : 0)] : []));
     const more = does.length === 0 ? {} : { does };
     const hit = a.effect.find((op): op is AttackOp => op.op === "attack");
@@ -524,7 +525,7 @@ const CLASS_WORD: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid:
 
 /** How a move's chip says it when pointed at. */
 export function moveLine(m: BookMove): string {
-  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): Cut the Bars said "It hits for 9." and not the two bars it
+  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): a move that cuts the bars said "It hits for 9." and not the bars it
   // cuts off the cage, which the fight's own intent says.
   const does = m.does ?? [];
   const hits = m.times === 0 ? null : m.times === 1 ? `It hits for ${m.hit}` : `It hits for ${m.hit}, ${m.times === 2 ? "twice" : `${m.times} times`}`;

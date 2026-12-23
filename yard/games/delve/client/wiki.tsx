@@ -23,14 +23,14 @@ const defOf = (g: Game, id: string): CardDef | undefined => (g.content.cards as 
 
 /**
  * A card of the pack at `tier` as an offer draws it (table.tsx `faceOf`, with nothing laid and no fight): its line of
- * glyphs at that tier, as the keepsakes `held` leave it (Keld's Stamp's Picks a tier higher), its width its only cost.
+ * glyphs at the tier it fires at under the keepsakes `held`, its width its only cost.
  */
 function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]): CardFace {
   const printed = cardData(g, def.id);
   const data = printed === null ? null : keptData(held, printed, def.id);
   const t = courseTuning(g);
   const w = def.type === "junk" ? 1 : data?.kind === "spike" ? t.spikeWidth : def.base.cost;
-  const shown = tier + (data === null ? 0 : faceTiers(held, def.id));
+  const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));
   return { uid: 0, id: def.id, tier, title: def.name, text: faceLine(data, shown, w, t, undefined, undefined, tier), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false };
 }
 

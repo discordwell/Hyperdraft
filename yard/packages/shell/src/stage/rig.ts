@@ -147,6 +147,8 @@ export type Sample = {
   readonly ground: number;
   /** Radians, clockwise: a small figure's tumble. */
   readonly rotation: number;
+  /** It lies where it went over, or is getting up from there: it is turned about its feet, by any stage. */
+  readonly low: boolean;
   /**
    * The lean, radians, drawn as a skew about the feet so every straight line stays straight: positive leans right on
    * screen.
@@ -155,6 +157,8 @@ export type Sample = {
   /** Multipliers on the figure's scale. */
   readonly sx: number;
   readonly sy: number;
+  /** The part of them that is how far it has come out of a way (director.ts `Rig.whole`), for a stage that draws a figure from its middle. */
+  readonly whole: number;
   /** The body's deformation, or null for none (the drawing as it is). */
   readonly body: Body | null;
   readonly pose: string;
@@ -259,16 +263,18 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const raised = (r.lifts[pose] ?? 0) * r.height;
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end.
-    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final() };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
   const squash = r.squash.at(t) + footfall(t, r.walk);
   const grow = r.grow.at(t);
+  const whole = r.whole.at(t);
   const idles = o.idles !== false;
   const lean = r.side * (r.tilt.at(t) + poseLean(r, t, pose));
   // A falling figure, a leaving one, a waiting one and one gone to ink or stone keep their drawing whole.
-  const still = !idles || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t) || r.stone.at(t);
+  const low = t < r.lowUntil;
+  const still = !idles || low || r.kind === "waiting" || r.leaveAt !== null || r.ink.at(t) || r.stone.at(t);
   const idle = still ? null : idleAt(r, o.now, lively);
   // A waiting figure breathes and sways by its scale and a drift, at half depth.
   const waitDrift = idles && r.kind === "waiting" ? IDLE.waitingShare * IDLE.swayPx * scale * Math.sin(((o.now + r.seed.phase) / IDLE.swayPeriod) * Math.PI * 2) : 0;
@@ -296,11 +302,13 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   return {
     x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift + (o.carry?.dx ?? 0),
     y: r.feetY - raised + r.dy.at(t) + r.lift.at(t) + r.leap.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale + (o.carry?.dy ?? 0),
-    ground: r.feetY + r.dy.at(t) + (o.carry?.dy ?? 0),
+    ground: r.feetY + r.dy.at(t) + (r.looks.leaps === "swerves" ? r.leap.at(t) : 0) + (o.carry?.dy ?? 0),
     rotation: r.side * (r.spin.at(t) + TURNED.lean * r.turn.at(t)),
+    low,
     skew: lean + (idle?.sway ?? 0),
-    sx: (1 + (squash + (idle?.squash ?? 0)) * 0.6) * grow * (idle?.grow ?? 1),
-    sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * (idle?.grow ?? 1),
+    sx: (1 + (squash + (idle?.squash ?? 0)) * 0.6) * grow * whole * (idle?.grow ?? 1),
+    sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * whole * (idle?.grow ?? 1),
+    whole,
     body: quiet ? null : body,
     pose,
     from,

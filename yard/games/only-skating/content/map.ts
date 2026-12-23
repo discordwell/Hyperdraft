@@ -12,13 +12,13 @@
 //   stop for each of the act's first fights (`opens`), so the page is shown after the act's opening and the fight
 //   starts when the player sets out for one (story 8.2, 8.3; B5.14-seams: no forced fight follows a boss);
 // - rows 1 to 7 (story 2 to 5 and 7 to 9): the pool's stops, two to four a row;
-// - row 8 (story 11): Rests only, so every road can rest before the boss.
+// - row 8 (story 11): Rests and Shops, and every road can rest before the boss.
 //
 // Home and the scenes of rows 6 and 10 are `scenes`, each played as the run comes to the next row of stops, whatever
 // stop it then takes. The act's opening and closing cutscenes, and Act 1's intro and call, are not the map's.
 //
 // The kinds, in the story's words (story 6.2): Fight and Hard fight, each named on the page with its party and its
-// spot's shape before it is chosen (the case's `marks`, LN361); Stash, a prize of two board parts, one taken; Rest,
+// spot's shape before it is chosen (the case's `marks`, LN361); Stash, one of three unlike things (`STASH`); Rest,
 // rest or fix the board, one or the other, where the gods make their offer (the debt's `hub`); Shop, Wheels's cart;
 // and the boss. No hard fight, Stash, Rest or Shop twice running on a road (mechanic synthesis 10).
 //
@@ -29,12 +29,12 @@
 // (the core asks of such a kind a piece every road can meet). Its party and spot show once it is reached (ask
 // T4-follow-marks).
 
-import type { ActNo, CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, EndingSays, EndingSlot, Line, MapRules, PersonDef, PrizeThing, RowScene, Speaker, StopKindDef } from "../../../packages/core/src/index.ts";
 import { HERO, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { StopKey } from "./keys.ts";
-import { FIGHTS, FIGHT_KEYS, UNDER_DOOR, fight } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, UNDER_DOOR, fight, part } from "./keys.ts";
 
 // ---- rows ------------------------------------------------------------------------------------------------------------
 
@@ -102,14 +102,28 @@ export type MapKind = StopKey | "again";
  */
 export const WEIGHTS: Readonly<Record<Exclude<MapKind, "first" | "door" | "under" | "under_hard">, number>> = { fight: 9, again: 3, hard: 3, stash: 1, rest: 1, shop: 1 };
 
+/**
+ * What a Stash holds: three of these, one taken. None of them is a board part: a part is an event (after the first fight,
+ * a hard fight, a boss, or bought), and a Stash is work on the deck the parts ask for, or what pays for it.
+ */
+export const STASH: { readonly shows: number; readonly of: readonly PrizeThing[] } = {
+  shows: 3,
+  of: [
+    { gives: "card", rarity: "rare" },
+    { gives: "deck", does: "remove", n: 2 },
+    { gives: "deck", does: "upgrade", n: 2 },
+    { gives: "deck", does: "copy", n: 1 },
+    { gives: "gold", n: 120 },
+  ],
+};
+
 const KINDS: Readonly<Record<MapKind, StopKindDef>> = {
   first: { does: { does: "fight", tier: "normal", cases: FIRSTS }, word: "Fight", weight: 0, named: true },
   fight: { does: { does: "fight", tier: "normal", cases: PLAIN }, word: "Fight", weight: WEIGHTS.fight, named: true },
   // A follow-up once its first piece has closed this run, else a plain piece of the act: its own row's (`OWN_ROWS`).
   again: { does: { does: "fight", tier: "normal", cases: [...AGAIN, ...PLAIN] }, word: "Fight", weight: WEIGHTS.again, dealt: "entered" },
   hard: { does: { does: "fight", tier: "elite", cases: HARD }, word: "Hard fight", weight: WEIGHTS.hard, named: true },
-  // Story 6.2 and mechanic synthesis 10: two board parts shown, one taken or both left.
-  stash: { does: { does: "prize", relics: 2 }, word: "Stash", weight: WEIGHTS.stash },
+  stash: { does: { does: "prize", oneOf: STASH }, word: "Stash", weight: WEIGHTS.stash },
   // Story 6.2: rest, or fix the board, one or the other; the gods make their offer here (the debt's `hub`).
   rest: { does: { does: "either", of: ["rest", "study"] }, word: "Rest", weight: WEIGHTS.rest },
   shop: { does: { does: "fence" }, word: "Shop", weight: WEIGHTS.shop },
@@ -133,12 +147,16 @@ function lineOf(l: StoryLine): Line {
 const spoken = (s: Scene): StoryLine[] => [...(s.opening === undefined ? [] : [s.opening]), ...(s.lines ?? []), ...(s.close === undefined ? [] : [s.close])].filter((l) => l.text !== "");
 
 /** A scene's lines as its pictures: one picture, its lines two at a time (`EndingSays` holds at most two). */
-function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
+function panelsOf(s: Scene): EndingSlot[] {
+  const lines = spoken(s);
+  const panel = `scene/${s.key}`;
+  // A scene nobody speaks in is its picture, once; one with no way in either (the pump room, whose Rest is the scene) plays nothing.
+  if (lines.length === 0) return s.opening === undefined ? [] : [[{ when: [], panel, says: null }]];
   const out: EndingSlot[] = [];
   for (let i = 0; i < lines.length; i += 2) {
     const two = lines.slice(i, i + 2).map(lineOf);
     const says: EndingSays = two.length === 1 ? [two[0]!] : [two[0]!, two[1]!];
-    out.push([{ when: [], panel: `scene/${key}`, says }]);
+    out.push([{ when: [], panel, says }]);
   }
   return out;
 }
@@ -147,8 +165,15 @@ function panelsOf(key: string, lines: readonly StoryLine[]): EndingSlot[] {
 const MAP_SLOTS = ["office", "midpoint", "late"] as const;
 const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as readonly string[]).includes(s.slot));
 
+/**
+ * Velvet, at home in Act 1: she plays as the stash opens, over the first three parts and the gods' first two gifts.
+ * Regression (2026-12-23, a fresh player who took every gift): the scene came with the map, so "Whatever you get off her,
+ * you pay for" was said after they had bought two.
+ */
+export const AT_THE_STASH = "a1-home";
+
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
-export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
+export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as ActNo, row: rowOfDay(s.day), panels: panelsOf(s) })).filter((s) => s.panels.length > 0).sort((a, b) => a.act - b.act || a.row - b.row);
 
 // ---- the seams between acts ----------------------------------------------------------------------------------------
 
@@ -163,22 +188,23 @@ export const SEAM_SCENES: Readonly<Record<number, { readonly closing?: readonly 
     for (const step of seam.steps) {
       if (step.kind !== "closing" && step.kind !== "opening") continue;
       const act = step.kind === "closing" ? seam.from : seam.to;
-      out[act] = { ...out[act], [step.kind]: panelsOf(step.scene, spoken(sceneOf(step.scene))) };
+      out[act] = { ...out[act], [step.kind]: panelsOf(sceneOf(step.scene)) };
     }
   }
   return out;
 })();
 
-/**
- * The heal between acts the story's seams ask (story 8: full on Regular, near-full on Hard), as core's share of what is
- * missing in basis points (`Economy.bossHealMissing`). Core holds one share for every seam, so every seam must ask the same.
- */
-export const SEAM_HEAL: { readonly regular: number; readonly hard: number } = (() => {
-  const heals = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [step] : [])));
-  const first = heals[0];
-  if (first === undefined || heals.some((h) => h.regular !== first.regular || h.hard !== first.hard)) throw new Error("content/map.ts: the story's seams ask no heal, or two different heals");
-  return { regular: Math.round(first.regular * 10000), hard: Math.round(first.hard * 10000) };
-})();
+/** The heal between acts the story's seams ask (story 8), into each act, as core's share of what is missing in basis points. */
+const SEAM_HEALS: ReadonlyMap<number, { readonly regular: number; readonly hard: number }> = new Map(
+  story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [[seam.to, { regular: Math.round(step.regular * 10000), hard: Math.round(step.hard * 10000) }] as const] : []))),
+);
+/** What most seams ask, the first's (`Economy.bossHealMissing`): full on Regular, near-full on Hard. */
+export const SEAM_HEAL = [...SEAM_HEALS.values()][0]!;
+/** An act's own, where its seam asks another share (`ActDef.healsIn`). */
+export function healsInto(act: number): { readonly healsIn?: typeof SEAM_HEAL } {
+  const own = SEAM_HEALS.get(act);
+  return own === undefined || (own.regular === SEAM_HEAL.regular && own.hard === SEAM_HEAL.hard) ? {} : { healsIn: own };
+}
 
 /** The scenes whose lines the pack plays: the map's and the seams'. */
 const SEAM_SOURCES: readonly Scene[] = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "closing" || step.kind === "opening" ? [sceneOf(step.scene)] : [])));
@@ -200,7 +226,10 @@ export const MAP: MapRules = {
   width: [2, 4],
   spacing: {
     through: { 0: "first" },
-    beforeLast: ["rest"],
+    // A Rest or a Shop before the boss, and always a way to the Rest: a row of Rests alone was a choice of nothing
+    // (2026-12-22), and coin left at an act's end had nowhere to go.
+    beforeLast: ["rest", "shop"],
+    lastFork: "rest",
     notTwice: ["hard", "stash", "rest", "shop"],
     // A hard fight from the story's row 5, where every act has one that may stand (Act 2's are its rows 5 and 9); a
     // Stash, a Rest or a Shop from its row 2, after home; a follow-up's stop from its row 3, the first a follow-up
@@ -213,7 +242,9 @@ export const MAP: MapRules = {
   // Every act's page holds a hard fight or three, each reached by more than one road, so a road can choose one (LN325:
   // a part stands behind a hard fight; B5.24-harder-offered). Synthesis 8 asks two or three an act (LN552); Act 3 holds
   // one hard fight until ask T3-page-adds adds the page's two more, so the least stays one until then.
-  counts: { hard: { least: 1, most: 3, ways: 2 } },
+  // A Shop lies ahead of every stop up to the fourth row, whichever side of the page she took (2026-12-22: an act came
+  // with none, and 400 coin in her hand).
+  counts: { hard: { least: 1, most: 3, ways: 2 }, shop: { ahead: 3 } },
   // A road meets each fight once in an act (B5.27-map-made; the T4 verifier's finding 1: 17 of 20 runs fought one fight
   // twice in an act, at a follow-up's stop that dealt a piece the map held and where a kind's pool came round again).
   once: true,
@@ -229,6 +260,16 @@ export const MAP: MapRules = {
   waits: ["rooms"],
   // The undercity: down after the act's third row, a fight, a fight and a stash; then a ladder up, or Old No, and up on the
   // row before the Rests. The page beside it is dealt as if it were not there. Every stop of that third row has the hole
-  // in it, so every run stands before the door once and says yes or no.
-  detours: [{ act: 1, from: 3, road: ["door", "under", "stash", "under_hard"], ways: [2], mouths: "row" }],
+  // in it, so every run stands before the door once and says yes or no. Past Old No somebody waits who has had enough of the
+  // Management and comes up with her: one a run, one she has met on the way there.
+  detours: [
+    {
+      act: 1,
+      from: 3,
+      road: ["door", "under", "stash", "under_hard"],
+      ways: [2],
+      mouths: "row",
+      holds: [{ relic: part("can_of_worms") }, { relic: part("finders_keepers"), met: fight("a1-under-hush") }, { relic: part("stamp_of_approval"), met: fight("a1-under-safety") }],
+    },
+  ],
 };

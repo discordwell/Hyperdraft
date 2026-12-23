@@ -16,19 +16,18 @@ export function freeFlatcarLine(kind: InputKind): string {
 }
 
 /** A marked card's way back to the hand. */
-export const TAKE_BACK = { mouse: "Press it to take it back.", touch: "Tap it to take it back." } as const;
+export const TAKE_BACK = { mouse: "Press it to take it back, or drag it to another carriage.", touch: "Tap it to take it back, or slide it to another carriage." } as const;
 
-/** A picked card's open ground. */
-export const playHereLine = (kind: InputKind, card: string): string => `${kind === "touch" ? "Tap" : "Press"} here to play ${card}.`;
-
-/** What a hand card's tab says while the game waits for you to choose a card from the hand. */
-export const CHOOSE_LINE = { yes: "Tap it to choose it.", no: "You can't choose it now." } as const;
+/** What a hand card says while the game waits for you to choose a card from the hand. */
+export const CHOOSE_LINE = { tap: "Tap it to choose it.", press: "Press it to choose it.", no: "You can't choose it now." } as const;
 
 /**
- * What a finger held on a card's tab in a phone's hand reads: the card's own words, which the tab has no room for, then
- * how it is taken from there. Regression (a player's run, 2026-12-22): it said how the card is played and never what it does.
+ * What a card's tab in a phone's hand says: how it is taken from there. A finger's hold prints the card's own words under
+ * it (ui/Tip.tsx `CardSection`), which the tab has no room for; a mouse's hover does not, so its line begins with them.
+ * Regression (played at 844 by 390, 2026-12-22): a hold read "Play: Deal 6 damage." twice. `owes`: the health it takes
+ * now (words.tsx `owesLine`), which its own words do not say.
  */
-export const heldTabLine = (text: string, can: boolean): string => `${text} ${can ? "Tap it, then where it goes, or slide it there." : "It can't be played or laid now."}`;
+export const heldTabLine = (text: string, can: boolean, kind: InputKind, owes = ""): string => `${kind === "touch" ? "" : `${text} `}${owes === "" ? "" : `${owes} `}${can ? "Tap it, then where it goes, or slide it there." : "It can't be played or laid now."}`;
 
 /**
  * A hand card's words for a finger (fight.tsx `handLine`'s, the tap first): how it is played (a tap on it, then a tap on

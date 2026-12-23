@@ -1,7 +1,7 @@
-// Part P-counts's tests (A3 r1): every count the pool reads (S10, S12, S14, the counts `countOf` names) and the ops that
+// Part P-counts's tests (A3 r1): every count the pool reads (S10, S12, the counts `countOf` names) and the ops that
 // read one (S11 tierPer, S13 guardPer and guardRise), each played on a fake fight (test/pool/kit.ts). The contract seat
 // wrote them failing (2026-12-12); P-counts makes each pass in mechanics/course/ops/counts.ts. P-counts added the rest
-// (2026-12-12): where a footing counts, what a light and a kind are, a second doubler, the leaf, the words and the lines.
+// (2026-12-12): what a light and a kind are, a second doubler, the leaf, the words and the lines.
 
 import { describe, expect, it } from "vitest";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
@@ -67,12 +67,6 @@ describe("P-counts: the counts (S10, S12, S14, and the pool's counts in countOf)
     expect(tierOf(f.calls, 5)).toBe(STONE + 4);
   });
 
-  it("S14 footing: Set the Foot laid before Drive Home counts as a Cairn for that Work: 1 + rise(1) sizes", () => {
-    const foot = inline("foot", { kind: "move", footing: "cairn", ops: [] });
-    const { f } = workOnce([laid(1, foot, 0), laid(2, drive, 1)], { foes: [{ hp: 999 }] });
-    expect(hitsOnFront(f.calls).reduce((a, b) => a + b, 0)).toBe(2 * M());
-  });
-
   it("oreBeyond (LN167 R5): Burst the Vein counts the ore dug beyond the seam's own, not the seam's", () => {
     const burst = move("burst", { op: "hitPer", who: "front", count: "oreBeyond", per: 1 });
     const { f } = workOnce([laid(1, burst, 0)], { foes: [{ hp: 999 }], course: { dug: 4, beyond: 3 } });
@@ -95,22 +89,7 @@ describe("P-counts: the counts (S10, S12, S14, and the pool's counts in countOf)
   });
 });
 
-describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
-  const capstone = stands("capstone", { op: "tierPer", at: "right", count: "cairn", per: 1 });
-  const foot = inline("foot", { kind: "move", footing: "cairn", ops: [] });
-
-  // 2026-12-22: and so does every other thing standing, the capstone itself among them (Set the Foot).
-  it("S14: a footing and each other thing standing count for a card to its right that reads Cairns, and not for one to its left", () => {
-    const after = workOnce([laid(1, foot, 0), laid(2, capstone, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }] });
-    const before = workOnce([laid(2, capstone, 0), laid(1, foot, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }] });
-    expect([tierOf(after.f.calls, 3), tierOf(before.f.calls, 3)]).toEqual([STONE + 2, STONE]);
-  });
-
-  it("S14: a footing is the Work's: the next Work it counts for nothing", () => {
-    const { c } = workOnce([laid(1, foot, 0)], { foes: [{ hp: 999 }] });
-    expect(fedCount(c, rulesWith("fell", [foot]).data, "cairn")).toBe(0);
-  });
-
+describe("P-counts: where each count is read (S10, S12, L28)", () => {
   it("S10: a Cairn that lights (Waymark) counts as a Cairn and as a light; a plain Cairn is no light", () => {
     const waymark = inline("waymark", { kind: "stands", feeds: "cairn", ops: [{ op: "light" }] });
     const data = rulesWith("fell", [waymark, cairn]).data;
@@ -130,13 +109,6 @@ describe("P-counts: where each count is read (S10, S12, S14, L28)", () => {
     const one = courseOf("fell", { built: [built(1, lamp, -1), built(2, lamp, -1), built(3, mirror, 0)] });
     const two = courseOf("fell", { built: [built(1, lamp, -1), built(2, lamp, -1), built(3, mirror, 0), built(4, mirror, 1)] });
     expect([fedCount(one, data, "light"), fedCount(two, data, "light"), fedCount(two, data, "cairn")]).toEqual([4, 8, 0]);
-  });
-
-  it("S12: a doubler doubles a footing as it doubles what stands", () => {
-    const doubler = stands("double-cairns", { op: "countDouble", count: "cairn" });
-    const { f } = workOnce([laid(1, foot, 0), laid(2, capstone, 2), laid(3, edge, 3)], { foes: [{ hp: 999 }], cards: [doubler], course: { built: [built(9, doubler, 1)] } });
-    // The footing, the doubler and the capstone itself are three, doubled to six.
-    expect(tierOf(f.calls, 3)).toBe(STONE + 6);
   });
 
   it("L28 kinds: a Cairn, a wall that gives Cracks and a light standing, an edge laid: Tinker's Kit counts five kinds and no copy twice", () => {
@@ -208,25 +180,26 @@ describe("P-counts: the words, the measure's words and the lines", () => {
   const text = (d: CourseCardData): string => courseText(d, STONE, COURSE_TUNING);
 
   it("each op says its count in its numbers at the card's tier", () => {
-    expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }] })).toBe("Every card to the right gains a tier for each Cairn standing on the course.");
+    expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }] })).toBe("Every card to the right gains a tier per Cairn.");
     // A4 r2 (2026-12-18, LN444): the one count of light is said "lights lit" on every card.
     expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }] })).toBe(
-      "Every card to the right gains a tier with two lights lit, 3 with three, 6 with four, and so on.",
+      "Every card to the right gains a tier with two lights, 3 with three.",
     );
-    expect(text({ kind: "move", ops: [{ op: "tierPer", at: "next", count: "cairn", per: 2, from: 3 }] })).toBe("The next card gains 2 tiers for each Cairn standing on the course after the first two.");
-    expect(text({ kind: "move", ops: [{ op: "guardPer", count: "foes", size: size(1) }] })).toBe(`Guard ${M()} for each foe standing.`);
+    expect(text({ kind: "move", ops: [{ op: "tierPer", at: "next", count: "cairn", per: 2, from: 3 }] })).toBe("The next card gains 2 tiers per Cairn past two.");
+    expect(text({ kind: "move", ops: [{ op: "guardPer", count: "foes", size: size(1) }] })).toBe(`Guard ${M()} per foe.`);
     expect(text({ kind: "move", ops: [{ op: "guardRise", count: "cairn", size: size(1), base: 1 }] })).toBe(
-      `Guard ${M()}, more with each Cairn standing on the course: ${2 * M()} with one, ${4 * M()} with two, ${7 * M()} with three, and so on.`,
+      `Guard ${M()}, more with each Cairn: ${2 * M()} with one, ${4 * M()} with two, ${7 * M()} with three, and so on.`,
     );
-    expect(text({ kind: "stands", ops: [{ op: "countDouble", count: "light" }] })).toContain("While it stands, every light counts twice. With two of these standing, four times, and so on.");
+    expect(text({ kind: "stands", ops: [{ op: "countDouble", count: "light" }] })).toContain("Every light counts twice, four times with two of these.");
   });
 
   it("each count has its own words, and none holds another's, so the plan's scalesSaid can tell them apart", () => {
     const one = COUNTS.filter((c) => c !== "own").map((c) => [c, countWords(c)] as const);
-    const clash = one.flatMap(([a, wa]) => one.filter(([b, wb]) => a !== b && wa.includes(wb)).map(([b]) => `${a} holds ${b}`));
+    // As a card says them, "per foe." and "per foe in the dark." (2026-12-23).
+    const clash = one.flatMap(([a, wa]) => one.filter(([b, wb]) => a !== b && `per ${wa}.`.includes(`per ${wb}.`)).map(([b]) => `${a} holds ${b}`));
     expect([one.every(([, w]) => w.length > 0), clash]).toEqual([true, []]);
     // The integrator (2026-12-12; LN159): "an edge", the keyword, in place of every edge by name (Tinker's Kit was 48 words).
-    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind laid or standing this Work (a Cairn, a wall, a light, an edge, a card giving Cracks)");
+    expect(countNouns("kinds", { edges: "Pick or Chisel", starter: STONE, t: COURSE_TUNING })[0]).toBe("kind: Cairn, wall, light, edge, Cracks");
   });
 
   it("the measure's word for each count is scales.ts's, and each op names the count it reads (Mirror Stone none)", () => {

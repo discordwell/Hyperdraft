@@ -27,14 +27,14 @@ describe("the Typewriter", () => {
 
   it("what it scares runs in before the next one types, and the door is judged after it", () => {
     const row = [{ key: "typewriter", fright: 8 }, { key: "typewriter", fright: 6 }, "security"] as const;
-    const f = playIn(foeFight(row, ["encore"], { bars: 10 }), 0);
+    const f = playIn(foeFight(row, ["encore"], { bars: 8 }), 0);
     expect([fright(f, 0), fright(f, 1), cageOf(f).inCage]).toEqual([11, 9, []]);
-    // The first types itself in with 2 panic and the second with none: 5 and 2, and 5.
-    expect(viewOf(f).door).toMatchObject({ press: "burst", short: 2, then: { push: 12, inside: [f.things[0], f.things[1]] } });
+    // The first types itself in with 2 panic and the second with none: 4 and 2, and 4.
+    expect(viewOf(f).door).toMatchObject({ press: "burst", short: 2, then: { push: 10, inside: [f.things[0], f.things[1]] } });
     const turn = asShown(f);
     expect(turn.signs.map((x) => x.foe)).toEqual([f.things[0]]);
     expect(turn.does).toBe("burst");
-    const shut = asShown(playIn(foeFight(row, ["encore"], { bars: 12 }), 0));
+    const shut = asShown(playIn(foeFight(row, ["encore"], { bars: 10 }), 0));
     expect([shut.does, shut.heads]).toEqual(["shut", 2]);
   });
 
@@ -68,9 +68,9 @@ describe("the Typewriter", () => {
   });
 
   it("makes no panic where the card's own noise makes none", () => {
-    const f = playIn(foeFight(["typewriter", { key: "security", in: true }], [["lights_out", 1]], { bars: 13 }), 0);
+    const f = playIn(foeFight(["typewriter", { key: "security", in: true }], [["lights_out", 1]], { bars: 12 }), 0);
     expect(panic(f, 1)).toBe(0);
-    // It scares the machine itself in as well, and neither has panic: 5 and 8.
+    // It scares the machine itself in as well, and neither has panic: 4 and 8.
     const turn = asShown(f);
     expect([turn.signs.map((x) => x.n), turn.does, turn.heads]).toEqual([[7], "shut", 2]);
   });

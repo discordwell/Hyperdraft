@@ -1,37 +1,42 @@
-// The Thing from the Bottom (mechanics/cage/foes/runner.ts): it is in the cage alone.
+// The Thing from the Bottom (mechanics/cage/foes/runner.ts): what is aimed at anyone else lands on it.
 
 import { describe, expect, it } from "vitest";
-import { cageIn } from "../helpers/cage-fixture.ts";
-import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
+import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 
-const near: ThingPut = { key: "runner", fright: 45 };
-const monitor: ThingPut = { key: "monitor", in: true, panic: 2 };
-/** Who is in the cage, by their places in the row. */
-const inside = (f: FoeFight): number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
+const frights = (f: FoeFight): number[] => f.things.map((_, i) => lineOf(f, i).fright);
 
 describe("the Thing from the Bottom", () => {
-  it("squeezes out everyone in the cage as it runs in, one that is worn out too, and counts none of them", () => {
-    const f = foeFight([monitor, near, { key: "clerk", in: true }], ["found_you"]);
-    cageIn(f.s, f.game).gotOut = { [f.things[2]!]: 2 };
-    const ran = playIn(f, 0, 1);
-    expect(inside(ran)).toEqual([1]);
-    expect(ran.said).toEqual(["The Thing from the Bottom squeezes The Hall Monitor out of the cage.", "The Thing from the Bottom squeezes Clerk out of the cage."]);
-    expect(lineOf(ran, 0)).toMatchObject({ panic: 0, fright: Math.floor(lineOf(f, 0).nerve / 2) });
-    expect(cageIn(ran.s, ran.game)).toMatchObject({ gotOut: { [f.things[2]!]: 2 }, escaped: 2 });
+  it("nerve 46, push 13: a card aimed at another lands on it, the whole of it, and its noise on everyone", () => {
+    const f = foeFight(["monitor", "runner"], ["surprise"]);
+    expect(lineOf(f, 1)).toMatchObject({ nerve: 46, push: 13 });
+    const at = playIn(f, 0, 1);
+    const g = playIn(f, 0, 0);
+    expect(frights(g)).toEqual(frights(at));
+    expect(g.signs).toEqual([{ foe: f.things[1], kind: "stepsIn", on: { thing: f.things[0] } }]);
+    expect(g.said).toEqual(["The Thing from the Bottom steps in front of The Hall Monitor and takes the card."]);
+    expect(at.signs).toEqual([]);
   });
 
-  it("whoever would run in behind it waits, and runs in by the same turn's next card once a card's door has shut on it", () => {
-    const f = foeFight([near, { key: "monitor", fright: 32 }, "clerk"], ["hello", "slam", "duck"], { bars: 40 });
-    const ran = playIn(f, 0);
-    expect([inside(ran), lineOf(ran, 1).waits]).toEqual([[0], true]);
-    const shut = playIn(ran, 1);
-    const next = inside(shut).length > 0 ? shut : playIn(shut, 2);
-    expect([cageIn(next.s, next.game).cells.length, inside(next)]).toEqual([1, [1]]);
+  it("from the cage it's in nobody's way", () => {
+    const g = playIn(foeFight(["monitor", { key: "runner", in: true }], ["surprise"]), 0, 0);
+    expect([g.signs, frights(g)[0]! > 1]).toEqual([[], true]);
   });
 
-  it("left alone in the cage it is held by its own push", () => {
-    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 17 })).heads).toBe(1);
-    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 16 })).does).toBe("burst");
+  it("a prize aimed at another takes its move and not theirs", () => {
+    const f = foeFight(["monitor", "runner"], ["prize"]);
+    const alone = asShown(foeFight(["monitor"])).lost;
+    expect(asShown(playIn(f, 0, 0)).lost).toBe(alone);
+  });
+
+  it("Fright on every loose thing goes round it", () => {
+    const f = foeFight(["monitor", "runner"], ["duck"], { before: (_es, c) => void (c.chalk.ready = 3) });
+    expect(playIn(f, 0).signs).toEqual([]);
+    expect(frights(playIn(f, 0))).toEqual([3, 3]);
+  });
+
+  it("its own push holds the door it is alone behind", () => {
+    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 13 })).heads).toBe(1);
+    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 12 })).does).toBe("burst");
   });
 });

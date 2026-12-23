@@ -9,16 +9,14 @@
 import type { CardSymbol } from "@yard/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
-import { Sym } from "../shared/ui/Sym.tsx";
 import { DEMO, demoOwed, notesWanted } from "../run/hub/teaching.ts";
 import type { EncounterModel } from "./model.ts";
+import { Ghost, GLOW, boxesIn, lerp, playersNow, span } from "./showing.tsx";
+import type { Box } from "./showing.tsx";
 import { hpCuts } from "./targeting.ts";
 
 /** The showing's beats, in ms from its start: card A rises, slides, lights the step, is spent; card B rises, goes, drops the number; the «1» is lit. */
 export const DEMO_BEATS = { aRise: 400, aSlide: 1300, aLight: 2000, aSpent: 2400, bRise: 2800, bSlide: 3700, bDrop: 4700, bGone: 5000, wait: 6200 } as const;
-
-export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 type Plan = {
   /** The card that fills the step, its symbols, where it sits in the hand, where it stops, and the open step's tile. */
@@ -41,19 +39,9 @@ export function underTile(card: Box, tile: Box, tiles: readonly Box[]): Box {
   return { x, y: foot + 10, w, h };
 }
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-const span = (t: number, from: number, to: number) => ease((t - from) / (to - from));
-
 /** Reads the page for the showing's places, in the encounter's own pixels. */
 function planOf(root: HTMLElement, m: EncounterModel, session: ReturnType<ReturnType<typeof useStore>["currentSession"]>): Plan {
-  const base = root.getBoundingClientRect();
-  const k = root.offsetWidth === 0 ? 1 : base.width / root.offsetWidth;
-  const box = (el: Element | null): Box | null => {
-    if (el === null) return null;
-    const r = el.getBoundingClientRect();
-    return r.width === 0 ? null : { x: (r.left - base.left) / k, y: (r.top - base.top) / k, w: r.width / k, h: r.height / k };
-  };
+  const box = boxesIn(root);
   const tile = root.querySelector('[data-beat-state="open"] [data-step-key]:not([data-filled])');
   const accepts = new Set((tile?.querySelector("[data-accepts]")?.getAttribute("data-accepts") ?? "").split(" ").filter((x) => x !== ""));
   const faces = m.hand.map((h) => ({ uid: h.uid, face: m.faceOf(h.uid) }));
@@ -80,41 +68,6 @@ function planOf(root: HTMLElement, m: EncounterModel, session: ReturnType<Return
   return { a, b, wait: box(root.querySelector("[data-tell]")) };
 }
 
-/** A pale card: the card's shape in paper, its symbols on it. */
-function Ghost(props: { readonly symbols: readonly CardSymbol[]; readonly at: Box; readonly scale: number; readonly opacity: number }) {
-  const { at } = props;
-  return (
-    <div
-      data-demo-card="true"
-      aria-hidden="true"
-      style={{
-        position: "absolute",
-        left: at.x,
-        top: at.y,
-        width: at.w,
-        height: at.h,
-        transform: `scale(${props.scale})`,
-        transformOrigin: "50% 0",
-        opacity: props.opacity,
-        borderRadius: "var(--radius)",
-        background: "var(--paper)",
-        border: "3px dashed var(--on-paper)",
-        boxShadow: "0 8px 24px color-mix(in srgb, var(--ink) 45%, transparent)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 6,
-        color: "var(--on-paper)",
-        pointerEvents: "none",
-      }}
-    >
-      {props.symbols.map((s, i) => (
-        <Sym key={i} name={CARD_SYMBOL[s]} size={Math.min(at.w * 0.38, (at.w * 0.8) / props.symbols.length, 48)} />
-      ))}
-    </div>
-  );
-}
-
 export function FirstFightDemo(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
@@ -126,7 +79,7 @@ export function FirstFightDemo(props: { readonly m: EncounterModel; readonly red
   const [done, setDone] = useState(false);
   // Only once the fight is the player's: not under the opening's freeze and panels, the act card or a case's name,
   // whose presses would end it before it was seen.
-  const ready = owed && !done && !snap.busy && !snap.inert && snap.screen === "encounter" && props.m.live && snap.prologue === null && snap.caseName === null && snap.actCard === null && snap.beatPanel === null && snap.seam === null;
+  const ready = owed && !done && playersNow(snap, props.m);
   // With motion off the showing is not drawn: it counts as seen, so the notes come at once.
   useEffect(() => {
     if (!owed && props.reduced && demoOwed(snap) && notesWanted()) store.markTaught(DEMO);
@@ -207,7 +160,7 @@ export function FirstFightDemo(props: { readonly m: EncounterModel; readonly red
   return (
     <div ref={ref} data-region="demo" data-demo-t={Math.round(t)} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
       {p?.a != null && lit && (
-        <div data-demo-lit="true" style={{ position: "absolute", left: p.a.tile.x - 4, top: p.a.tile.y - 4, width: p.a.tile.w + 8, height: p.a.tile.h + 8, borderRadius: 10, boxShadow: "0 0 0 3px var(--spot), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent)" }} />
+        <div data-demo-lit="true" style={{ position: "absolute", left: p.a.tile.x - 4, top: p.a.tile.y - 4, width: p.a.tile.w + 8, height: p.a.tile.h + 8, borderRadius: 10, boxShadow: GLOW }} />
       )}
       {a !== null && p?.a != null && <Ghost symbols={p.a.symbols} at={a} scale={1 - 0.6 * aSpent} opacity={1 - aSpent} />}
       {b !== null && p?.b != null && <Ghost symbols={p.b.symbols} at={b} scale={1} opacity={1 - span(t, DEMO_BEATS.bDrop, DEMO_BEATS.bGone)} />}
@@ -217,7 +170,7 @@ export function FirstFightDemo(props: { readonly m: EncounterModel; readonly red
         </span>
       )}
       {p?.wait != null && waitLit && (
-        <div data-demo-wait="true" style={{ position: "absolute", left: p.wait.x - 6, top: p.wait.y - 6, width: p.wait.w + 12, height: p.wait.h + 12, borderRadius: 10, boxShadow: "0 0 0 3px var(--spot), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent)" }} />
+        <div data-demo-wait="true" style={{ position: "absolute", left: p.wait.x - 6, top: p.wait.y - 6, width: p.wait.w + 12, height: p.wait.h + 12, borderRadius: 10, boxShadow: GLOW }} />
       )}
     </div>
   );

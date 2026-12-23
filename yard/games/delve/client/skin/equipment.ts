@@ -22,6 +22,29 @@ export function build(m: Model, kind: BuiltLook, place: Place) {
       }
       break;
     }
+    case "turf":
+      // Sods of earth, grass side up, on a footing of stone, and the top grown over.
+      b(I.granite,0,0,0, 18,3,7);
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+        const x = j%2 ? [0,3,11][i]! : 6*i, w = j%2 ? [3,8,7][i]! : 6;
+        b((i+j)%2 ? I.bark : I.peat,x,3+4*j,0, w,3,6);
+        b(I.turf,x,6+4*j,0, w,1,7,"leaf");
+      }
+      b(I.turfLit,-1,14,-1, 20,3,8,"leaf");
+      for (const x of [2,8,15]) b(I.turfLit,x,17,2, 2,2,2,"leaf");
+      break;
+    case "turf-flat":
+      b(I.peat,0,0,0, 18,2,7);
+      b(I.turf,-1,2,-1, 20,1,8,"leaf");
+      for (const x of [3,11]) b(I.turfLit,x,2,-1, 4,1,6,"leaf");
+      break;
+    case "hurdle":
+      // Bars between two posts and a mid stake, with a brace across them.
+      for (const x of [0,17]) b(I.bark,x,0,0, 3,19,4,"grain");
+      b(I.bark,8.5,0,2, 2,17,2,"grain");
+      for (let j = 0; j < 4; j++) b(j%2 ? I.oak : I.wood,-1,3+4*j,1, 22,2,2,"grain",j%2);
+      for (let i = 0; i < 7; i++) b(I.ash,3+2*i,3+2*i,0, 3,2,1,"grain");
+      break;
     case "lamp":
       b(I.slate,4,0,2, 3,10,3);
       b(I.brass,3,7,1, 5,2,5,"steel");
@@ -57,6 +80,17 @@ export function build(m: Model, kind: BuiltLook, place: Place) {
       b(I.rime,7,6,0, 1,13,1,"glass");
       b(I.rootsMetal,0,0,0, 3,3,3,"steel");
       b(I.bluesilver,17,0,0, 2,2,2,"steel");
+      break;
+    case "fault":
+      // A slab the bar has split, the crack running down it (2026-12-22: beside the course it was a heap like the Cairn's).
+      for (let j = 0; j < 4; j++) {
+        const gap = 8 + [0,2,-1,1][j]!;
+        b(j%2 ? I.slateLight : I.stone,0,j*4,0, gap,4,6);
+        b(I.hit,gap,j*4,1, 2,4,4);
+        b(j%2 ? I.stone : I.slateLight,gap+2,j*4,0, 16-gap,4,6);
+      }
+      for (let i = 0; i < 4; i++) b(I.iron,9+2*i,15+3*i,1, 3,4,3,"steel");
+      b(I.rime,15,26,1, 3,2,3,"steel");
       break;
     case "spike":
       b(local,0,0,0, 14,5,8);

@@ -6,7 +6,7 @@ Each turn your own figure acts once: it mines a lane (which gets deeper and give
 
 A strike down a lane must be aimed at an awake enemy mob there, if there is one. The rest of it goes on through the base column behind (front, middle, back square), then into the player. The Bed stands on the back hills square.
 
-By day forest, hills and both bases are lit, the cave never; at night only torches give light. Folk come and work in lit lanes. Monsters come in dark lanes, and at night onto any dark empty square of the enemy base, where they strike the player past all walls. A torch lights its lane for both sides, or its base square and those beside it.
+By day forest, hills and both bases are lit, the cave never; at night only torches give light. Folk come and work in lit lanes. Monsters come in dark lanes, and at night onto any dark empty square of the enemy base, where they strike the player past all walls. A torch lights its lane for both sides, or its base square and those beside it. One strike, yours or a mob's, puts it out; in a lane, once no guard is awake there.
 
 Where your figure acted it stands until your next turn; with no guard awake there it can be struck past your walls.
 
@@ -26,7 +26,7 @@ When you are about to fall anyway, spend your gear's last strike first: you wake
 
 ## Materials
 
-Look at what your hand costs and mine for the card you want to play next turn. Three trips to the cave reach diamonds. Workers take the other lanes, so your own trips should go where a worker cannot: the cave is dark, and folk do not work there without a torch.
+The first player begins with 1 wood and 1 stone, the second with 2 of each: enough for one cheap card at once. Look at what your hand costs and mine for the card you want to play next turn. Three trips to the cave reach diamonds. Workers take the other lanes, so your own trips should go where a worker cannot: the cave is dark, and folk do not work there without a torch.
 
 Left over wood is torches, stone is walls, iron is a sword. A turn that ends with ten unused materials was badly mined.
 

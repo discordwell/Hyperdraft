@@ -38,14 +38,17 @@ export type SheetNote = { readonly title: string; readonly line: string };
 export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as const;
 const raisedWords = (name: string, tier: number) => ({ title: `${name}, raised to ${tierName(tier)}`, line: "Tap it to read it raised. Tap the card to read it as it is." });
 
+/** A card as a raise makes it, and the tier that is. */
+export type Raised = Faced & { readonly tier: number };
+
 export type SheetProps = {
   readonly room: Rect;
   readonly uid: number;
   /** The card's tier now. */
   readonly tier: number;
   readonly faced: Faced;
-  /** The card one tier up (peek.tsx `nextFace`), or null where it has none. */
-  readonly raised: Faced | null;
+  /** The card as a raise makes it (peek.tsx `nextFace`), or null where it has none. */
+  readonly raised: Raised | null;
   readonly close: () => void;
   readonly box?: (el: HTMLDivElement | null) => void;
   /** The held thing's own words, under the face where the room holds them, else above the card's in its words. */
@@ -80,10 +83,10 @@ export function PhoneSheet(props: SheetProps) {
     return closeShutsWords(win, (e) => e.target instanceof Node && b.contains(e.target));
   }, []);
   const name = props.faced.said.title;
-  const peekTip = useTip(raisedWords(name, props.tier + 1));
+  const peekTip = useTip(raisedWords(name, props.raised?.tier ?? props.tier));
   const s = phoneCardSheet(props.room);
   const shown = up && props.raised !== null ? props.raised : props.faced;
-  const tier = up && props.raised !== null ? props.tier + 1 : props.tier;
+  const tier = up && props.raised !== null ? props.raised.tier : props.tier;
   const line = withoutPeek(shown.said.line);
   const px = sheetHolds(s.words, name, line) ?? SHEET_RULES_PX - 1;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
@@ -119,7 +122,7 @@ export function PhoneSheet(props: SheetProps) {
         </div>
       </div>
       {props.raised !== null && (
-        <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} data-peek-tier={String(props.tier + 1)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", ...cardFrame(props.tier + 1), outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
+        <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} data-peek-tier={String(props.raised.tier)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", ...cardFrame(props.raised.tier), outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
           <Card face={faceFor(props.raised.face, names)} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
           <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -10, width: 22, height: 22, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
             <Glyph name="peek" size={14} />

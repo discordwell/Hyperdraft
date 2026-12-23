@@ -38,7 +38,7 @@ describe("a module that follows the deck", () => {
       s = take(following, s, (i % 3 === 0 ? legal.find((l) => l.action.t === "skipCard") : undefined)?.action ?? legal[0]!.action);
       for (const x of asked(s)) steps.add(x);
     }
-    expect([...steps].sort()).toEqual(["card", "day", "pass"]);
+    expect([...steps].sort()).toEqual(["card", "day", "pass", "rest"]);
   });
 
   it("follows a card bought and one taken out at the shop", () => {

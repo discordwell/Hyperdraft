@@ -11,7 +11,7 @@ export type ScoreRow = { readonly way: string; readonly seed: number; readonly a
 const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / xs.length;
 
 /** The mean health a role's trials cost, as a share of the full health; null where the act's set held none. */
-export function lostIn(s: ScoreRow, role: FightRead["role"]): number | null {
+export function lostIn(s: Pick<ScoreRow, "maxHp" | "fights">, role: FightRead["role"]): number | null {
   // Case by case first, so a case played on more samples weighs no more than another.
   const cases = s.fights.filter((f) => f.role === role).map((f) => mean(f.lost) / s.maxHp);
   return cases.length === 0 ? null : mean(cases);

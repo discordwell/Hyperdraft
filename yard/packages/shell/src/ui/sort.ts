@@ -60,7 +60,7 @@ export function lookIn<G extends GameShape>(game: Pick<GameClient<G>, "sort">, o
 export function sortLine<G extends GameShape>(game: Pick<GameClient<G>, "sort">, choice: SortChoice, obs: ObsOf<G> | null): string {
   const own = game.sort?.line?.(choice, obs);
   if (own !== undefined) return own;
-  const words = wordsOf(game);
+  const words = wordsOf(game, obs);
   return choice.takes ? words.take(choice.cards.length) : words.line(choice.cards.length);
 }
 
@@ -186,5 +186,8 @@ const said = (face: string): string => `${face.charAt(0)}${face.slice(1).toLower
 /** The shell's own words, for a game that says nothing of a card let go. */
 export const SORT_WORDS = sortWords(LET_GO);
 
-/** The panel's words in this game. */
-export const wordsOf = <G extends GameShape>(game: Pick<GameClient<G>, "sort">) => (game.sort?.letGo === undefined ? SORT_WORDS : sortWords(game.sort.letGo));
+/** The panel's words in this game, for the look its observation shows. */
+export function wordsOf<G extends GameShape>(game: Pick<GameClient<G>, "sort">, obs: ObsOf<G> | null) {
+  const to = game.sort?.letGo;
+  return to === undefined ? SORT_WORDS : sortWords(typeof to === "function" ? to(obs) : to);
+}

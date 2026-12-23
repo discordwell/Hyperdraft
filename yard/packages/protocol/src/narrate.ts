@@ -3,8 +3,8 @@
 // step's events and the observations before and after it, so it names only
 // what the player could see.
 
-import type { BlockKind, CardUid, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, ruleCited, statusKit, statusNameIn, statusSaid } from "@yard/core";
+import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -16,11 +16,13 @@ type Names = {
   card(uid: CardUid): string;
   unit(u: UnitRef): string;
   enemy(uid: number): string;
+  /** The verb after a name: "Rattails" is several and "hit" (content `EnemyDef.several`), every other name "hits". */
+  does(who: string, one: string, many: string): string;
   /**
    * An enemy that arrives, by its uid and kind: as a screen names it, or by its kind and uid when no screen in the step
    * shows it (a wave that comes in and a case that closes in one spend: "Yard Bull 3", not "enemy 3").
    */
-  arrival(uid: number, def: string): string;
+  arrival(uid: number, def: string, name?: string): string;
   step(key: string): string;
   goals(key: string): string | null;
   relic(id: string): string;
@@ -93,11 +95,13 @@ function learned(events: readonly GameEvent[], before: Observation, after: Obser
   return { leads, cards };
 }
 
-function namesOf(before: Observation, after: Observation, events: readonly GameEvent[] = [], called?: NarrateOpts["foeName"]): Names {
+function namesOf(before: Observation, after: Observation, events: readonly GameEvent[] = [], { foeName: called, content }: Pick<NarrateOpts, "foeName" | "content"> = {}): Names {
   const both = standingOf(before, after);
   const w = wordsAt(before, after);
   const cards = new Map<number, string>();
   const enemies = new Map<number, string>();
+  // The names, as they are said, that take "hit" and not "hits".
+  const several = new Set<string>();
   const steps = new Map<string, string>();
   // A step's goals as the later screen shows them, so a Rewrite says what the step asks for now.
   const goals = new Map<string, string>();
@@ -121,6 +125,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
         kinds.set(e.enemy, e.name);
         // By the game's own name for it, else the screen's (Words.foeNumbers): numbered where a twin stands on either screen.
         enemies.set(e.uid, called?.(e.uid) ?? foeName(e, both, w));
+        if (e.several === true) for (const said of [enemies.get(e.uid)!, e.cast ?? e.name]) several.add(said);
         // The later screen's intent wins: it is the one a card just changed.
         intents.set(e.uid, e.intent === null ? null : e.intent.text);
       }
@@ -140,9 +145,10 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
-    arrival: (uid, def) => {
-      // A kind no screen named (one called in and beaten within one step): its id in words, "debtor" as "A debtor".
-      const kind = kinds.get(def);
+    does: (who, one, many) => (several.has(who) ? many : one),
+    arrival: (uid, def, own) => {
+      // A kind no screen named (one called in and beaten within one step) has the name its arrival brings; in an old log, its id in words, "debtor" as "A debtor".
+      const kind = kinds.get(def) ?? own ?? defOf(content?.enemies, def)?.name;
       const name = enemies.get(uid) ?? called?.(uid) ?? (kind !== undefined ? foeName({ uid, name: kind, cast: null }, both, w) : twins ? `A ${def.replace(/_/g, " ")}` : `enemy ${uid}`);
       enemies.set(uid, name);
       return name;
@@ -150,14 +156,17 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
     unit: (u) => (u.unit === "player" ? "you" : enemy(u.uid)),
     step: (key) => steps.get(key) ?? key,
     goals: (key) => goals.get(key) ?? null,
-    relic: (id) => relics.get(id) ?? id,
-    caseName: (id) => cases.get(id) ?? id,
-    lead: (id) => leads.get(id) ?? id,
+    relic: (id) => relics.get(id) ?? defOf(content?.relics, id)?.name ?? id,
+    caseName: (id) => cases.get(id) ?? defOf(content?.cases, id)?.name ?? id,
+    lead: (id) => leads.get(id) ?? defOf(content?.leads, id)?.title ?? id,
     intentNow: (uid) => intents.get(uid) ?? null,
     flagMeaning: (id) => after.run.flagMeanings[id] ?? before.run.flagMeanings[id] ?? null,
     flagName: (id) => after.run.flagNames?.[id] ?? before.run.flagNames?.[id] ?? null,
   };
 }
+
+/** What the content holds under an id the events carry, where the caller gave it. */
+const defOf = <T>(of: Readonly<Record<string, T>> | undefined, id: string): T | undefined => of?.[id];
 
 /** Whether two lines have one speaker. */
 function sameSpeaker(a: Line["who"], b: Line["who"]): boolean {
@@ -169,9 +178,10 @@ function sameSpeaker(a: Line["who"], b: Line["who"]): boolean {
 /**
  * Rules 175 and 183: a line as said, named as the screen names its speaker: as the line the stage holds, or one the same
  * speaker says there later (the 4d look: the Ball's eulogy, said by a man the start's own fill took off the stage, was
- * logged under his id, "Ashworth", beside his thanks as "Alderman Ashworth"), or as the person stands there.
+ * logged under his id, "Ashworth", beside his thanks as "Alderman Ashworth"), or as the person stands there, or by the
+ * content's name for one no screen of the step holds.
  */
-function said(line: Line, before: Observation, after: Observation, w: Words): string {
+function said(line: Line, before: Observation, after: Observation, w: Words, content: NarrateOpts["content"]): string {
   let name: string | null = null;
   for (const obs of [after, before]) {
     if (obs.screen.view !== "encounter" || name !== null) continue;
@@ -183,13 +193,13 @@ function said(line: Line, before: Observation, after: Observation, w: Words): st
     }
   }
   const who = line.who;
-  return `${name ?? (who.by === "augie" ? w.hero : who.by === "person" ? who.person : (who.cast ?? who.enemy))}: “${line.says}”`;
+  return `${name ?? (who.by === "augie" ? w.hero : who.by === "person" ? (defOf(content?.people, who.person)?.name ?? who.person) : (who.cast ?? defOf(content?.enemies, who.enemy)?.name ?? who.enemy))}: “${line.says}”`;
 }
 
-/** Rule 184: the bystanders who leave, named as the screen before named them. */
-function leaving(who: readonly string[], before: Observation): string {
+/** Rule 184: the bystanders who leave, named as the screen before named them, or by the content's name for one who came and went within the step. */
+function leaving(who: readonly string[], before: Observation, content: NarrateOpts["content"]): string {
   const people = before.screen.view === "encounter" ? before.screen.stage.people : [];
-  const names = who.map((p) => people.find((x) => x.who === p)?.name ?? p);
+  const names = who.map((p) => people.find((x) => x.who === p)?.name ?? defOf(content?.people, p)?.name ?? p);
   return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
 
@@ -229,7 +239,7 @@ function lostLine(n: number, from: PoolFrom): string {
         ? `${n} of the spent symbols and Hunch's wilds`
         : from === "held"
           ? `${n} held ${n === 1 ? "symbol" : "symbols"}`
-          : `${n} ${from === "floor" ? "Floor " : "Fill "}${n === 1 ? "wild" : "wilds"}`;
+          : `${n} ${from === "floor" ? "" : "Fill "}${n === 1 ? "wild" : "wilds"}`;
   return `${what} lost: no step could take ${n === 1 ? "it" : "them"}.`;
 }
 
@@ -337,7 +347,7 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
  * always means N off health, one form whatever stopped part of it. "The Great Tor 1 hits for 16: 13 taken by your walls,
  * and you take 3.", "Night Guard 2 hits for 6 and you take 6.", "Sewer Rat 1 is hit for 6: 5 into Block, and it takes 1."
  */
-function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: string, target: string, bw: string, w: Words): string {
+function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: string, target: string, bw: string, w: Words, does: Names["does"]): string {
   const you = target === "you";
   const kind = e.attack ? "" : " (not an attack)";
   const hp = e.amount - (e.taken ?? 0) - e.absorbed;
@@ -347,11 +357,40 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
   // A hit nothing stopped is said once, as the "taken" form says it, where the game says so (Words.hitOnce; ask delve
   // A1-foe-hit-words: "Starving Wolf 1 is hit for 5 and it takes 5."); a hit something stopped in part leads with the
   // whole hit and says what reached health.
-  if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} hits you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} takes ${e.amount}${kind}.`;
+  if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} ${does(target, "takes", "take")} ${e.amount}${kind}.`;
   // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
-  const head = you ? (actor !== "" ? `${actor} hits for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} is hit for ${e.amount}`;
-  const reached = hp === 0 ? `${you ? "you take" : "it takes"} nothing` : `${you ? "you take" : "it takes"} ${hp}`;
+  const head = you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} ${does(target, "is", "are")} hit for ${e.amount}`;
+  const takes = you ? "you take" : does(target, "it takes", "they take");
+  const reached = `${takes} ${hp === 0 ? "nothing" : hp}`;
   return `${head}${kind}${shares.length === 0 ? "" : `: ${shares.join(", ")},`} and ${reached}.`;
+}
+
+/**
+ * The hits, marks, arrivals, deaths and healings a module tells itself, by their place in the step. An event that says it
+ * does (core `MechAbout.retells`) tells what the module did to a foe, or what a foe did, right after the chassis did it:
+ * "Nip: the hunter takes 2." The chassis's own line for the same is then not said beside it. Every other event tells
+ * something else (2026-12-22: Delve's "Risen Stone drops Chisel." took "Risen Stone is defeated." out of the log).
+ */
+function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
+  const out = new Set<number>();
+  let since = 0;
+  for (const [i, e] of events.entries()) {
+    if (e.e !== "mech" || e.about?.retells !== true) continue;
+    // Health the module gave back, and says why: "Sailor's Ledger: you heal 1, to 51."
+    const healed = events[i - 1];
+    if (healed?.e === "hp" && healed.cause === "heal" && healed.unit.unit === "player" && healed.delta === e.n && e.told?.includes(` ${e.n}`) === true) out.add(i - 1);
+    const foe = e.about.foe;
+    if (foe !== undefined && e.told !== undefined && e.told !== "")
+      for (let j = since; j < i; j++) {
+        const x = events[j]!;
+        const onFoe = (x.e === "status" && x.unit.unit === "enemy" && x.unit.uid === foe) || (x.e === "hit" && x.target.unit === "enemy" && x.target.uid === foe) || ((x.e === "arrived" || x.e === "defeated") && x.enemy === foe);
+        // A hit on the hero that took health; one that was stopped whole has no event of the module's after it.
+        const byFoe = x.e === "hit" && x.target.unit === "player" && x.amount > x.absorbed + (x.taken ?? 0);
+        if (onFoe || byFoe) out.add(j);
+      }
+    since = i + 1;
+  }
+  return out;
 }
 
 /**
@@ -362,6 +401,8 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
 function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string, w: Words): string {
   const lose = e.unit.unit === "player" ? "lose" : "loses";
   const health = lostWord(w, e.unit.unit === "player");
+  // One that takes its own (a Risen Stone splits) loses it to nobody.
+  if (e.by?.src === "enemy" && e.unit.unit === "enemy" && e.by.enemy === e.unit.uid) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.`;
   const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.card(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
   if (by !== null) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health} to ${by}.`;
   return overTime === "" ? `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.` : `${n.unit(e.unit)} ${lose} ${-e.delta} to ${overTime}.`;
@@ -394,6 +435,17 @@ export type NarrateOpts = {
    * the steps' pages alone, a wolf whose twin had fallen lost its number in the middle of its fight.
    */
   readonly foeName?: (uid: number) => string | null;
+  /**
+   * The cards nobody has seen as the step begins, for one that is only tried (ahead.ts): none of them is named, nor a card
+   * of a pile shuffled in it; they are counted.
+   */
+  readonly unseen?: ReadonlySet<number>;
+  /**
+   * The game's content, for the name of whoever a step's events carry by id alone and neither of its screens shows: a
+   * sleeper woken and gone in one step, a foe who says something as his room opens. Regression (a player's log,
+   * 2026-12-23): "Ashworth_at_the_top: Keep your voice down..." and "Out of the picture: nell."
+   */
+  readonly content?: Pick<Content, "people" | "enemies" | "relics" | "cases" | "leads">;
 };
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
@@ -401,12 +453,25 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const numbered = opts.turns !== "rule";
   const log = playerEvents(events, before, after);
   const flat = flatten(log, "", [], [], actingNames(log, before, after, wordsAt(before, after).actorLead === "name", opts.foeName));
-  const n = namesOf(before, after, flat.map((x) => x.e), opts.foeName);
+  const named = namesOf(before, after, flat.map((x) => x.e), opts);
+  const nameless = new Set(opts.unseen ?? []);
+  const n: Names = opts.unseen === undefined ? named : { ...named, card: (uid) => (nameless.has(uid) ? "an unseen card" : named.card(uid)) };
+  /** Cards by name, and how many of them nobody has seen. */
+  const cardsSaid = (uids: readonly number[], by: string): string => {
+    const k = uids.filter((u) => nameless.has(u)).length;
+    return [...uids.filter((u) => !nameless.has(u)).map((u) => n.card(u as CardUid)), ...(k === 0 ? [] : [`${k} unseen ${k === 1 ? "card" : "cards"}`])].join(by);
+  };
+  /** A module's sentence about a card nobody has seen, with no name, tier or number of it. */
+  const unnamed = (told: string, card: CardUid): string => {
+    const name = before.run.deck.find((c) => c.uid === card)?.name;
+    const at = name === undefined ? -1 : told.indexOf(name);
+    return at < 0 ? told : capital(`${told.slice(0, at)}an unseen card${told.slice(at + name!.length).replace(/^( \([a-z ]+\))?( #\d+)?/, "")}`);
+  };
   const { words: w, statuses } = vocabularyOf(after.words === undefined ? before : after);
   // Rule 77's HP loss names the status that took it: the game's one that does damage over time (or each, if several).
   const overTime = statusKit(statuses).byBehaviour.overTime.map((id) => statusNameIn(statuses, id)).join(" or ");
   const lines: string[] = [];
-  let drawn: string[] = [];
+  let drawn: number[] = [];
   // Rules 166-168 (2026-12-04): a turn start's marks are said once the turn has started, from the later screen.
   let marksDue = false;
   const sayMarks = () => {
@@ -422,7 +487,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const semis: boolean[] = [false];
   let turnAt = 0;
   const flushDraws = () => {
-    if (drawn.length > 0) lines.push(`You draw ${drawn.join(semis[turnAt] === true ? "; " : ", ")}.`);
+    if (drawn.length > 0) lines.push(`You draw ${cardsSaid(drawn, semis[turnAt] === true ? "; " : ", ")}.`);
     drawn = [];
   };
   // Rule 167: an Attack card marked to miss misses when played; the earlier screen says which.
@@ -449,13 +514,18 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   /** A number's new total after a change: "(8)", or ", to 8" (Words.totals, HG). */
   const total = (n: number): string => (w.totals === "to" ? `, to ${n}` : ` (${n})`);
   /** Adds a card to the last line when it is the same kind of line ("Scry reveals A, B."), or starts one. */
-  let grouped: { at: number; head: string; cards: string[] } | null = null;
-  const group = (head: string, card: string): void => {
+  let grouped: { at: number; head: string; cards: number[] } | null = null;
+  const group = (head: string, card: number): void => {
     if (grouped !== null && grouped.head === head && grouped.at === lines.length - 1) grouped.cards.push(card);
     else grouped = { at: lines.push("") - 1, head, cards: [card] };
-    lines[grouped.at] = `${head} ${grouped.cards.join(", ")}.`;
+    lines[grouped.at] = `${head} ${cardsSaid(grouped.cards, ", ")}.`;
   };
+  const told = toldByModule(flat.map((x) => x.e));
   for (const [at, { e, actor, within }] of flat.entries()) {
+    if (told.has(at)) {
+      if (e.e === "arrived") arrivedNow.add(e.enemy);
+      continue;
+    }
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
     if (marksDue && !within.includes("turnStart")) sayMarks();
     const by = actor === "" ? "" : `${actor}: `;
@@ -471,17 +541,22 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           joined.delete(e.card);
         } else if (taking && !took && e.from === "window" && e.to === "hand") {
           took = true;
-          lines.push(`You take ${n.card(e.card)}.`);
-        } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
+          lines.push(`${n.card(e.card)} comes to your hand.`);
+        } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
+        else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
+        else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
         // Rules 86-87 (2026-12-06): a scry's cards show at once, so its reveals are one line, and so are its discards.
-        else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", n.card(e.card));
+        else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", e.card);
         else if (taking && e.from === "revealed" && e.to === "discard") break;
-        else if (e.to === "discard" && (e.from === "revealed" || (e.from === "window" && !inSpend))) group("Scry discards", n.card(e.card));
+        else if (e.to === "discard" && (e.from === "revealed" || (e.from === "window" && !inSpend))) group("Scry discards", e.card);
+        // Used up straight from the draw pile: no line of the card played says which card it was (2026-12-23).
+        else if (e.to === "exhausted" && (e.from === "window" || e.from === "unseen")) group(`${w.exhaust ?? "Exhausted"}:`, e.card);
         break;
       }
       case "shuffled":
-        lines.push(e.from === "deck" ? `Your deck is shuffled into a draw pile of ${e.order.length}.` : `The discard pile is shuffled into a new draw pile of ${e.order.length}.`);
+        if (opts.unseen !== undefined) for (const uid of e.order) nameless.add(uid);
+        lines.push(e.from === "deck" ? `Your deck is shuffled into a draw pile of ${e.order.length}.` : `The ${w.discardPile?.toLowerCase() ?? "discard pile"} is shuffled into a new draw pile of ${e.order.length}.`);
         break;
       case "paired":
         lines.push(`${e.cards.map(n.card).join(" and ")} ${e.cards.length === 1 ? "is" : "are"} Paired.`);
@@ -504,18 +579,18 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
         // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
         if (w.hits === "reached") {
-          lines.push(reachedLine(e, by, actor, you ? "you" : n.unit(e.target), bw, w));
+          lines.push(reachedLine(e, by, actor, you ? "you" : n.unit(e.target), bw, w, n.does));
           break;
         }
         if (e.taken !== undefined) {
           const parts = w.takenAfterBlock === undefined ? `${e.taken} ${w.takenBeforeBlock ?? `taken before ${bw}`}, ${e.absorbed} into ${bw}` : `${e.absorbed} into ${bw}, ${e.taken} ${w.takenAfterBlock}`;
           // HG (ask T5-chassis-text 3): "you take 4: ..., 0 off your HP" said you took what nothing took off you.
-          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
-          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
+          if (hp === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} ${n.does(n.unit(e.target), "takes", "take")}`} nothing of ${e.amount}${kind}: ${parts}, 0 off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
+          else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} ${n.does(n.unit(e.target), "takes", "take")}`} ${e.amount}${kind}: ${parts}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
         }
-        else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
+        else if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} ${n.does(n.unit(e.target), "takes", "take")}`} ${e.amount}${kind}.`);
         else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} ${bw} stops all ${e.amount}${kind}; no ${lostWord(w, you)} lost.`);
-        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
+        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} ${n.does(n.unit(e.target), "takes", "take")}`} ${e.amount}${kind}: ${e.absorbed} into ${bw}, ${hp} off ${you ? "your" : "its"} ${lostWord(w, you)}.`);
         break;
       }
       case "hp":
@@ -555,7 +630,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "arrived":
         arrivedNow.add(e.enemy);
-        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def)} arrives (${healthWord(w)} ${e.hp}).`);
+        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def, e.name)} arrives (${healthWord(w)} ${e.hp}).`);
         break;
       case "waveIn":
         // A wave that brings no one (rule 55's cap, a slot its flag leaves out) is not said to come in: its enemies are
@@ -570,15 +645,24 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const shown = after.screen.view === "encounter" ? after.screen : before.screen.view === "encounter" ? before.screen : null;
         const opened = shown?.beats[e.beat]?.steps.map((x) => x.name) ?? [];
         lines.push(`Next: ${opened.join(" + ")}.${e.place === null ? "" : " The picture changes."}`);
-        if (e.line !== null) lines.push(said(e.line, before, after, w));
+        if (e.line !== null) lines.push(said(e.line, before, after, w, opts.content));
         break;
       }
       case "defeated": {
         const how = defeatHow(e);
+        // Who has it now says so in its own words.
+        if (how === "taken") break;
         const down = e.up !== undefined;
-        lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : down ? `goes down, and gets up as turn ${e.up} starts` : "is defeated"}.`);
+        const who = n.enemy(e.enemy);
+        lines.push(`${who} ${how === "fled" ? n.does(who, "flees", "flee") : how === "caged" ? cagedWord(w) : down ? n.does(who, `goes down, and gets up as turn ${e.up} starts`, `go down, and get up as turn ${e.up} starts`) : n.does(who, "is defeated", "are defeated")}.`);
         break;
       }
+      case "moved":
+        lines.push(`${n.enemy(e.enemy)} moves to place ${e.at + 1} in the line.`);
+        break;
+      case "keptOut":
+        lines.push(`Your ${blockWord(w)} keeps ${e.card === null ? "the rest of it" : `the ${e.card}`} out.`);
+        break;
       case "stoodUp":
         lines.push(`${n.enemy(e.enemy)} gets up (${healthWord(w)} ${e.hp}).`);
         break;
@@ -592,24 +676,16 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "floor":
         pool = "floor";
-        lines.push(`The Floor: ${e.wilds} wild.`);
+        lines.push(`None of the cards you spent fit: you get ${e.wilds} wild.`);
         break;
       case "placed":
         // Outside the spend a Fill places wilds (rule 38), or a beat a kill opened takes the held symbols (rule 28); a player
         // could not tell whether a card's Fill had happened.
         lines.push(`${inSpend ? "" : heldOut ? "Held: " : "Fill: "}${e.n} on ${n.step(e.step)} (${e.after}).`);
         break;
-      case "symbolsLost": {
+      case "symbolsLost":
         lines.push(lostLine(e.n, inSpend ? pool : heldOut ? "held" : "fill"));
-        // Rule 42, said where it bites: the open optional step would have taken one, had it gone first (the look,
-        // 2026-12-12: the cufflink's and the notebook's pay went in closing spends with no word).
-        const opt = before.screen.view === "encounter" ? before.screen.optional : null;
-        const takes = (opt?.goals ?? []).flatMap((g) => (g.goal === "symbols" ? g.accepts : []));
-        if (inSpend && opt !== null && opt !== undefined && !opt.filled && (e.wilds > 0 || e.symbols.some((x) => takes.includes(x)))) {
-          lines.push(`${n.step(opt.key)} takes symbols only when it goes first${ruleCited(w, "rule 42")}.`);
-        }
         break;
-      }
       case "held":
         // Rule 28: what no open step took, held for a later step; taken out again as a beat opens, where its placings follow.
         if (e.added > 0) lines.push(`${e.added} held for a later step (${heldText(e.symbols, e.wilds)} in all).`);
@@ -618,9 +694,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "stepFilled": {
         lines.push(`${n.step(e.step)} is ${e.lost === true ? "lost" : "filled"}.`);
         // Rule 175: a step's own line, said as it fills; rule 184: who it takes out of the picture.
-        if (e.line !== undefined) lines.push(said(e.line, before, after, w));
+        if (e.line !== undefined) lines.push(said(e.line, before, after, w, opts.content));
         // As the screen lists who stands there ("Not in the fight: ..."), so a name that is a crowd needs no verb of its own.
-        if (e.leaves !== undefined) lines.push(`Out of the picture: ${leaving(e.leaves, before)}.`);
+        if (e.leaves !== undefined) lines.push(`Out of the picture: ${leaving(e.leaves, before, opts.content)}.`);
         break;
       }
       case "rewritten":
@@ -660,13 +736,16 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "relic":
-        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43); an elite's is chosen of two on the
-        // reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
+        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43), unless the case names it; an elite's
+        // is chosen of two on the reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
         // The game's word for a relic (ask beast T7-relic-word: "Relic: The Biscuit Tin." where the game says trophy).
-        lines.push(within.includes("encounterEnd") ? `${capital(relicWord(w))}, drawn at random: ${n.relic(e.relic)}.` : `${capital(relicWord(w))}: ${n.relic(e.relic)}.`);
+        lines.push(`${capital(relicWord(w))}${e.drawn === true ? ", drawn at random" : ""}: ${n.relic(e.relic)}.`);
+        break;
+      case "relicWorn":
+        lines.push(`${n.relic(e.relic)} is used up.`);
         break;
       case "cardGained": {
-        const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;
+        const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime === "encounter" ? w.fight : e.lifetime})`;
         joined.set(e.card, { at: lines.length, by, leaves });
         lines.push(`${by}${n.card(e.card)} joins your deck${leaves}.`);
         break;
@@ -726,7 +805,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "encounterStarted":
         lines.push(`${w.fightBegins}: ${opts.caseName?.(e.case) ?? n.caseName(e.case)}.`);
         // Rule 175: the opening line, before your first turn.
-        if (e.opening !== null) lines.push(said(e.opening, before, after, w));
+        if (e.opening !== null) lines.push(said(e.opening, before, after, w, opts.content));
         break;
       case "leadArrived":
         lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);
@@ -734,7 +813,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "favor": {
         const f = (e.how === "owed" ? after.run : before.run).favors?.find((x) => x.favor === e.favor);
         const name = f?.name ?? e.favor;
-        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `${name}: "${f?.says ?? ""}" That makes you even.`);
+        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `You and ${name} are even.`);
         break;
       }
       case "cardRemoved":
@@ -744,13 +823,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // HG (ask T5-chassis-text 3): where the game words its tiers, a card raised says the tier it reaches ("Drive Home is
         // raised to bluesilver."); the first game's words none: "Jab+ is upgraded.".
         const raised = after.run.deck.find((c) => c.uid === e.card);
-        lines.push(raised?.tierMark.word == null ? `${n.card(e.card)} is upgraded.` : `${raised.name} is raised to ${raised.tierMark.word}.`);
+        lines.push(w.upgrade !== undefined ? `${raised?.name ?? n.card(e.card)} is ${w.upgrade.done.toLowerCase()}.` : raised?.tierMark.word == null ? `${n.card(e.card)} is upgraded.` : `${raised.name} is raised to ${raised.tierMark.word}.`);
         break;
       }
       case "mech":
         // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`). An
         // event its module tells as "" is a quiet mark for the log's readers and says no line (last-train's `firing`, T5 r2).
-        if (e.told !== "") lines.push(e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
+        if (e.told !== "") lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(e.told, e.about!.card!) : (e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`));
         break;
       case "piece":
         // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's
@@ -758,8 +837,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(e.replaced === null ? `Kit: ${e.piece.name}.` : `Kit: ${e.piece.name}, in place of ${e.replaced.name}.`);
         break;
       case "pieceRefused":
-        // Rule 190: the kit did not take the case's find; its gold follows.
-        lines.push(`Your kit has no room for ${e.find.name}.`);
+        // Rule 190: the kit did not take the case's find, or you left it for what the full kit holds; its gold follows.
+        lines.push(before.screen.view === "study" ? `Left behind: ${e.find.name}.` : `Your kit has no room for ${e.find.name}.`);
         break;
       default:
         break;

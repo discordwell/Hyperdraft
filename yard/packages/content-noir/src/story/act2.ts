@@ -18,16 +18,18 @@ export const act2Cases: readonly CaseStory[] = [
   {
     case: SECTION_FOUR, speaker: "bust/shift_boss", knows: ["cut"],
     picture: { cracked: "close/section_four" },
-    cracked: ["That's all four of them. The company's calling it an act of God, and I told them those props wouldn't hold."],
+    cracked: ["That's all four of them. The company's calling it an act of God."],
     hands: {},
   },
 
-  // --- The midpoint (story v2 C4): no portrait and no words (act2.pictures.md); the black glass and the crates carry it,
-  // and Walt beside Nell when he came up. Nell, at the cage, hands on one more.
+  // --- The midpoint (story v2 C4): the black glass and the crates, and Walt beside Nell when he came up. Nell, at the
+  // cage, hands on one more.
   {
-    case: DOWN_NUMBER_NINE, speaker: "augie", knows: ["cut"],
+    case: DOWN_NUMBER_NINE, speaker: "bust/nell", knows: ["cut"],
     picture: { cracked: "close/down_number_nine", when: [{ when: [on(WALT_HOME)], then: "close/down_number_nine.walt_home" }] },
-    cracked: [],
+    cracked: ["That's not my Walt."],
+    passed: [],
+    swap: [{ when: [on(WALT_HOME)], then: { cracked: ["He knows me. He asked me what month it is."] } }],
     hands: { by: "bust/nell" },
   },
 
@@ -36,55 +38,49 @@ export const act2Cases: readonly CaseStory[] = [
     case: UNION_HALL_THE_LAST_RALLY, speaker: "bust/chairman", knows: ["cut", "docks"],
     picture: { cracked: "close/last_rally" },
     cracked: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
-    passed: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
   },
 
   // --- The pool leads' cases
   {
     case: MOLLY_B, speaker: "bust/stevedore", knows: ["docks", "river"],
     picture: { cracked: "close/molly_b" },
-    cracked: ["That's going up to the company store at Number Nine. The miners pay double for it."],
-    passed: ["That's going up to the company store at Number Nine. The miners pay double for it."],
+    cracked: ["That whisky's going up to the company store at Number Nine. The miners pay double for it."],
     hands: {},
   },
   {
-    case: STEWARD, speaker: "augie", knows: ["cut"],
+    case: STEWARD, speaker: "bust/nell", knows: ["cut"],
     picture: { cracked: "close/stewards_report" },
-    cracked: [],
+    cracked: ["Four reports, and every one is stamped. So they read them."],
     passed: [],
   },
   {
     case: GLASS_PLATES, speaker: "bust/ostrow", knows: ["cut", "press", "hill"],
     picture: { cracked: "close/glass_plates" },
-    cracked: ["You keep the plates. Those men will be back for them."],
-    passed: ["You keep the plates. Those men will be back for them."],
+    cracked: [],
     hands: {},
   },
   {
     case: ROSA_HEARS, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     picture: { cracked: "close/sergeants_game" },
     cracked: ["That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get."],
-    passed: ["That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get."],
     hands: {},
   },
   {
     case: HILL_ACCOUNT, speaker: "bust/night_man", knows: ["lantern", "street"],
     picture: { cracked: "close/hill_account" },
     cracked: ["It all goes out again on Monday, to the mayor's campaign."],
-    passed: ["It all goes out again on Monday, to the mayor's campaign."],
     hands: {},
   },
   {
     case: LAST_CALL_AT_THE_GILDED_BELL, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     picture: { cracked: "close/last_call" },
-    cracked: ["Take it with you. I never saw it."],
-    passed: ["Take it with you. I never saw it."],
+    cracked: [],
     hands: {},
   },
 
   // --- The elites (never passed, rule 182)
   {
-    case: DEACONS_FURNACE, speaker: "augie", knows: ["docks", "lantern", "cut"],
+    case: DEACONS_FURNACE, speaker: "bust/chairman", knows: ["docks", "lantern", "cut"],
     picture: { cracked: "close/coyles_furnace" },
     cracked: [],
     hands: {},
@@ -99,7 +95,7 @@ export const act2Cases: readonly CaseStory[] = [
     case: BENNYS_ENVELOPE, speaker: "bust/benny", knows: ["precinct", "lantern", "street"],
     head: "bust/benny_jaw",
     picture: { cracked: "close/bennys_envelope" },
-    cracked: ["It was only money, Augie."],
+    cracked: [],
     hands: {},
   },
 
@@ -117,13 +113,13 @@ export const act2Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: RYE_UNDER_THE_BREAD, speaker: "augie", knows: ["docks", "river"],
+    case: RYE_UNDER_THE_BREAD, speaker: "bust/truck_driver", knows: ["docks", "river"],
     picture: { cracked: "close/truck.a2" },
     cracked: [],
     hands: {},
   },
   {
-    case: WAKE_AT_THE_ANCHOR, speaker: "augie", knows: ["docks", "cut"],
+    case: WAKE_AT_THE_ANCHOR, speaker: "bust/stevedore", knows: ["docks", "cut"],
     picture: { cracked: "close/wake" },
     cracked: [],
     hands: {},
@@ -135,13 +131,13 @@ export const act2Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: BAG_MAN, speaker: "augie", knows: ["lantern"],
+    case: BAG_MAN, speaker: "bust/rosa", knows: ["lantern"],
     picture: { cracked: "close/bag_man" },
     cracked: [],
     hands: {},
   },
   {
-    case: PICKET_COFFEE, speaker: "augie", knows: ["cut"],
+    case: PICKET_COFFEE, speaker: "bust/old_sandhog", knows: ["cut"],
     picture: { cracked: "close/picket" },
     cracked: [],
     hands: {},
@@ -158,7 +154,7 @@ export const act2Cases: readonly CaseStory[] = [
 
   // --- The boss: the act's twist, and nothing after it but the act card.
   {
-    case: SLUICE_GATE_NINE, speaker: "augie", knows: [],
+    case: SLUICE_GATE_NINE, speaker: "bust/striker", knows: [],
     picture: { cracked: "close/sluice_gate" },
     cracked: [],
   },

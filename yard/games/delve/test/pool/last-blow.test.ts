@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
+import { oreWonBy, oreWonOf } from "../../mechanics/course/ops/dig.ts";
 import { stepsAt } from "../../mechanics/course/tiers.ts";
 import type { CourseRun, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
@@ -18,11 +19,11 @@ const FRAIL: Foe = { hp: 1 };
 const courseRun = (f: Fight) => f.s.run.mech?.[COURSE] as unknown as CourseRun & { readonly free?: number };
 const oreIn = (f: Fight): number => courseRun(f).ore[METAL] ?? 0;
 const freeIn = (f: Fight): number => courseRun(f).free ?? 0;
-/** What a fight still on will pay the run as it closes. */
-const owed = (c: CourseState): number => c.dug + c.loose + (c.extra ?? 0);
+/** What a fight still on will pay the run as it closes: what a blast took is paid no more (Burst the Vein). */
+const owed = (c: CourseState): number => oreWonOf(c);
 const won = (f: Fight): boolean => f.s.screen.screen !== "encounter";
-/** The ore the Work said it dug, shook loose or put in the pack. */
-const said = (f: Fight): number => f.told.reduce((n, e) => (e.e === "mech" && e.by === COURSE && ["dug", "quiet", "loosed", "packed"].includes(e.ev) ? n + e.n : n), 0);
+/** The ore the Work said it won: dug, shaken loose or put in the pack, less what went up in a blast. */
+const said = (f: Fight): number => f.told.reduce((n, e) => (e.e === "mech" && e.by === COURSE ? n + oreWonBy(e.ev, e.n) : n), 0);
 
 /** The row laid against `foes` as the whole fight, and against them with one more behind who outlives it. */
 function both(deck: readonly Card[], row: string, foes: readonly Foe[], setup: Setup = {}): { readonly last: Fight; readonly on: Fight } {

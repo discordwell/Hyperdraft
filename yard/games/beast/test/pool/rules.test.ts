@@ -14,7 +14,7 @@ import { cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import { BUILT_TROPHY_KEYS, DARE_TROPHIES } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
 import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
-import { trophyId } from "../../content/keys.ts";
+import { STARSTRUCK, trophyId } from "../../content/keys.ts";
 import { ctxOf, fakeRoom, playFace, playKind } from "../helpers/fake-room.ts";
 import { cageIn, edit, fightOf, fixture, read } from "../helpers/cage-fixture.ts";
 import type { Json } from "../../../../packages/core/src/index.ts";
@@ -98,13 +98,13 @@ describe("P-rules: the probe's words as the pool changes them", () => {
 
 describe("P-rules: the probe's words and trophies, the rest of what the pool changes", () => {
   // B6: each Starstruck stacks, and it lasts until the thing is caged, as its words say.
-  it("B6: two Selfies leave two Starstruck on a thing, and the words say until it is caged", () => {
+  it("B6: two Selfies leave two Starstruck on a thing, and the note says until it is caged", () => {
     const r = fakeRoom([BIG]);
     const SELFIE = { aimed: true, ops: [["scare", 4], ["star", 0]], loud: 0 } as const;
     playFace(r, SELFIE, 1);
     playFace(r, SELFIE, 1);
     expect(r.thing(1).stars).toBe(2);
-    expect(cageOpText("star", 0, () => "")).toMatch(/until it is caged/);
+    expect(game.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/until it is caged/);
   });
 
   // B4 and B3: Megaphone and Louder! count their copies this turn; Make Some Noise! and Scaffolding for the fight (F4).

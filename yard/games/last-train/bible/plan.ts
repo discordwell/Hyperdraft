@@ -1,29 +1,30 @@
 // The train's plan as data (DESIGN 6.1; T4's first step): what the mechanic stage decided, from section 12 of
 // `docs/yard/last-train/mechanic/synthesis.md` and its promises in 12.2, with what the late notes placed at T4 added
-// (LN284 to LN286). It is the one place the checks read the game's plan (`harness/cmd/check.ts` `planPath`);
+// (LN284 to LN286). It is the one place the checks read the game's plan;
 // `mechanic.contract` reads it beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's
 // words, and `engine.promise-examples` reads `promises`.
 //
-// Counts are what the plan itself promises and the pack's sizes (content/keys.ts), which
-// test/plan.test.ts holds equal to the pack. The game's pool, fittings and encounters are A3's and A4's to write here
-// when they write them. The harness's content plan is the target `content.counts` in `yard/harness/targets.ts`, and no
-// number of a target is copied here.
+// Counts are what the plan itself promises and the pack's sizes, read off the rows (content/keys.ts), so that a new card,
+// foe, fight or fitting is a row and no number here. The harness's content plan is the target `content.counts` in
+// `yard/harness/targets.ts`, and no number of a target is copied here.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
+import { CARDS, CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, FOE_KEYS } from "../content/keys.ts";
+import { dataScales } from "../mechanics/train/scales.ts";
 import { SCALE_COUNTS } from "../mechanics/types.ts";
 import { story } from "./story.ts";
 
 /**
  * Section 12.2's promises in order, then the four the late notes placed here: promise N is `PROMISES[N - 1]`. A test
- * names each by its number ("promise 7"). Promise 2 is worded past 12.2: a lay rides the end of the turn's payload, so
- * lifting a card off is the screen's and the engine holds no state for it (the T3 referee's finding 13). Promises 20
- * and 21 are LN284's (a boss's fall, the Berth's form); 22 to 24 are LN286's (a Pick-up at the cap, the back car,
- * The Offer's price), rules A1 wires into the run's stops. Promises 1, 4 and 5 name the owner's rules they keep (LN214,
- * LN218, LN215: `engine.promise-examples` holds each such row to a promise that names it; the A1 architect, 2026-12-20).
+ * names each by its number ("promise 7"). Promise 2 is worded past 12.2: a lay is an act of the turn, paid for as it is
+ * made (mechanics/train/lays.ts), since a card played in the same turn may count it. Promises 20 and 21 are LN284's (a
+ * boss's fall, the Berth's form); 22 to 24 are LN286's (a Pick-up at the cap, the back car, The Offer's price), rules A1
+ * wires into the run's stops. Promises 1, 4 and 5 name the owner's rules they keep (LN214, LN218, LN215:
+ * `engine.promise-examples` holds each such row to a promise that names it; the A1 architect, 2026-12-20).
  */
 export const PROMISES = [
   "Every card in hand can be played, or laid on any empty carriage, for the same cost and never less than 1 (LN214).",
-  "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+  "A card laid is paid for and stands on its carriage, and does nothing until the whistle; until then it can be taken back, with what it cost, unless a card played has counted it. The whistle couples the cards laid and no others.",
   "At the whistle the laid cards couple and each activates once, in carriage order.",
   "A coupled card is out of the draw for the fight and back in the deck after it (LN218).",
   "At each turn's start, after the draw, every coupled carriage activates once, from carriage 1 to the last, and a card a carriage draws lands in this turn's hand (LN215).",
@@ -31,7 +32,7 @@ export const PROMISES = [
   // T5 r1 closed fork chain on `loop`: an activated fire may activate others, and every chain still ends.
   "An activation activates a carriage at that moment; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod.",
   "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
-  "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+  "A highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
   "A highball's Cinders, one for every two carriages that ran in it, rounded up, are on top of the next draw. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
   "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
   // T5 r1 finding 3: a car takes at most what it holds, so a cheap car no longer cancels a hit of any size.
@@ -44,10 +45,10 @@ export const PROMISES = [
   "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a carriage lost or burned up, its card comes round again; the hook, its carriage's fall; the Company Town's models, an attack played at the Town.",
   "A hidden intent shows once its foe is hit this turn.",
   "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models.",
-  "A Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1.",
-  "A Pick-up brings one carriage, to the cap of eight; at the cap its riders pay money instead.",
+  "The First-Class Berth's card starts each fight coupled on its carriage, beside a whole first hand, so its carriage runs on turn 1.",
+  "A Pick-up brings one of two riders and one carriage, to the cap of eight; at the cap money comes with her instead.",
   "From the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short.",
-  "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run.",
+  "The Devil's offer says which card his bill of sale goes on, and what it takes as Act 3 starts, before it is answered.",
 ] as const;
 
 /**
@@ -57,17 +58,28 @@ export const PROMISES = [
  * every tier.
  */
 const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
-  [SCALE_COUNTS.heat]: /\bspend (?:all|half) your Heat\b|\bspend it all\b|\bfor each Heat you spend\b|\b(?:double|triple) your Heat\b/i,
+  [SCALE_COUNTS.heat]: /\bspend (?:all|half) your Heat\b|\bHeat or more, spend it all\b|\bfor each Heat you spend\b|\b(?:double|triple) your Heat\b/i,
   [SCALE_COUNTS.heatAhead]: "if the carriage ahead made Heat this pass",
-  [SCALE_COUNTS.repeats]: /\bfor each repeat\b/i,
-  [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
+  [SCALE_COUNTS.repeats]: /\bfor each repeat\b|\beach time (?:it|your front carriage) (?:repeats|has (?:repeated|activated)) this turn\b/i,
+  [SCALE_COUNTS.drawnPast]: /\bfor each card drawn this turn past your hand\b|\bwhenever you draw a card past your hand\b/i,
   [SCALE_COUNTS.named]: "for each carriage a foe is going for",
-  [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor each Cinder in your hand\b|\bwhenever a Cinder burns\b/i,
-  [SCALE_COUNTS.block]: /\blose (?:all|half) your Block\b|\bdamage equal to (?:[a-z ]+ )?your Block\b/i,
-  [SCALE_COUNTS.cardsPlayed]: /\bfor each card you've played this turn\b|\bwhenever you play a card\b|\bcard you play each turn\b/i,
-  [SCALE_COUNTS.heatMade]: /\bas much as your train made\b|\bfor each carriage that has made Heat\b/i,
-  [SCALE_COUNTS.hits]: /\bfor each carriage that dealt damage\b|\bwhenever a carriage deals damage\b/i,
-  [SCALE_COUNTS.cows]: /\b(?:a cow|\d+ cows) (?:climbs?|aboard)\b/i,
+  [SCALE_COUNTS.cinders]: /\bburn every Cinder in your hand\b|\bfor (?:each|every) Cinder (?:in your hand|that has burned this fight)\b|\bwhenever a Cinder burns\b|\byou can play Cinders\b/i,
+  [SCALE_COUNTS.block]: /\blose (?:all|half) your Block\b|\b(?:double|triple) your Block\b|\bdamage equal to (?:[a-z ]+ )?your Block\b/i,
+  [SCALE_COUNTS.cardsPlayed]: /\bfor each card you've played this turn\b|\bwhenever you play a card\b|\bcard you play each turn\b|\bevery \w+ card you play in a turn\b/i,
+  [SCALE_COUNTS.heatMade]: /\bas much as your train made\b|\bfor (?:each|every other) carriage that has made Heat\b|\bfor each Heat made this (?:pass|turn)\b/i,
+  [SCALE_COUNTS.hits]: /\bfor each carriage that dealt damage\b|\bwhenever a carriage deals damage\b|\beach time (?:a|the) carriage (?:ahead )?hits a foe\b/i,
+  [SCALE_COUNTS.walls]: /\bfor each carriage that has gained you Block\b/i,
+  [SCALE_COUNTS.cows]: /\b(?:a|each|every) cow (?:climbs?|aboard)\b|\b(?:\d+|two) cows (?:climbs?|aboard)\b/i,
+  [SCALE_COUNTS.lost]: /\bfor each (?:carriage destroyed this fight|carriage destroyed since your last turn|time it has been destroyed this fight)\b|\beach time it was destroyed this fight\b|\bwhenever (?:a|another) carriage is destroyed\b|\bother carriage destroyed each turn\b/i,
+  [SCALE_COUNTS.cars]: /\bfor each carriage on your train\b|\bfor each colour\b/i,
+  [SCALE_COUNTS.laid]: /\bfor each (?:other )?card you've laid this turn\b|\bwhenever you couple (?:a|another) card\b/i,
+  [SCALE_COUNTS.hand]: /\bfor each (?:other )?card in your hand\b|\bdiscard your hand\b.*\bthat many cards\b/i,
+  [SCALE_COUNTS.drawn]: /\bfor (?:each card|every (?:\d+|three) cards) you've drawn this turn\b|\bwhenever you draw a card\b(?! past)/i,
+  [SCALE_COUNTS.energy]: /\bspend all your energy\b|\beach energy you have left\b/i,
+  [SCALE_COUNTS.health]: /\bfor every \d+ health you have\b/i,
+  [SCALE_COUNTS.money]: /\bfor every \d+ money you have\b/i,
+  [SCALE_COUNTS.spent]: /\bHeat you've spent this turn\b|\bwhenever you spend Heat\b/i,
+  [SCALE_COUNTS.hurt]: /\bfor each time a foe has hit this fight\b|\bwhenever a foe hits\b|\ba foe takes \d+ damage each time it hits\b/i,
 };
 
 export const plan: Plan = {
@@ -79,17 +91,16 @@ export const plan: Plan = {
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 4,
     routes: 4,
-    // Every card the train's `scales` gives a count (test/scales.test.ts lists them).
-    scalers: 19,
+    // Every card the train's `scales` gives a count.
+    scalers: CARD_KEYS.filter((k) => dataScales({ key: k, ...CARDS[k] }).length > 0).length,
     growth: 4,
     promises: PROMISES.length,
     forks: 12,
-    // The pack (content/keys.ts): 39 kinds and the Cinder; 17 foes; 14 fights on the chart and the Slag Run, opened by
-    // itself; 15 fittings, 13 of them given.
-    cards: 40,
-    enemies: 17,
-    encounters: 15,
-    relics: 15,
+    // The pack (content/keys.ts), whatever its size: the kinds, the Cinder and the boxcar, the foes, the fights, and the fittings.
+    cards: CARD_KEYS.length + 2,
+    enemies: FOE_KEYS.length,
+    encounters: FIGHT_KEYS.length,
+    relics: FITTING_KEYS.length,
   },
   mechanics: { defining: "train", risk: "ash" },
   // Section 7: four systems that multiply.
@@ -102,7 +113,7 @@ export const plan: Plan = {
   scalesSaid: SCALES_SAID,
   // Section 8.1: four routes.
   archetypes: ["firebox", "works", "dining", "ash"],
-  // 12.1: every service is a stop. Between fights the player stands in the cab (the story's safe place), where a Berth's
+  // 12.1: every service is a stop. Between fights the player stands in the cab (the story's safe place), where the Berth's
   // card is chosen (the train's act between fights).
   hub: ["the cab"],
   promises: [...PROMISES],

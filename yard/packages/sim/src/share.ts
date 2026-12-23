@@ -117,18 +117,22 @@ function standing(game: Game, s: GameState, c: CountRef, most: number): GameStat
   return total(readCount(game, s, c)) > 0 ? s : withCount(game, s, c, Math.max(1, Math.ceil(most / 4)));
 }
 
-/** The first legal play of card `uid` on `s`. */
-function playOf(game: Game, s: GameState, uid: number): Action | null {
-  return legalActions(game, s).find((l) => l.action.t === "play" && Number(l.action.card) === uid)?.action ?? null;
+/**
+ * The legal plays of card `uid` on `s` a probe reads: the first; or, where the defining module says how its cards are
+ * played (core mechanic.ts Plays), one of each way it lists, since what a card does there is what its way does.
+ */
+export function playsOf(game: Game, s: GameState, uid: number): Action[] {
+  const all = legalActions(game, s).flatMap((l) => (l.action.t === "play" && Number(l.action.card) === uid ? [l.action] : []));
+  return game.rules.mechanics.defining.plays === undefined ? all.slice(0, 1) : all;
 }
 
 /** How a probe plays a card: its action, and for a card laid in the turn's end, the end that lays nothing (`bare`). */
 type Act = { readonly action: Action; readonly bare: Action | null };
 
-/** Card `uid`'s acts on `s`: its first legal play; else each turn's end that lays it alone (`laysOf`). */
+/** Card `uid`'s acts on `s`: its plays (`playsOf`); else each turn's end that lays it alone (`laysOf`). */
 function actsOf(game: Game, s: GameState, uid: number): Act[] {
-  const play = playOf(game, s, uid);
-  return play !== null ? [{ action: play, bare: null }] : laysOf(game, s, uid);
+  const plays = playsOf(game, s, uid);
+  return plays.length > 0 ? plays.map((action) => ({ action, bare: null })) : laysOf(game, s, uid);
 }
 
 /**
@@ -244,8 +248,10 @@ function riseRoles(game: Game, before: GameState, act: Act, after: GameState, id
   const rise = now === null ? 0 : riseOf(was, now);
   if (rise <= 0) return [];
   const high = withCard(game, withCount(game, before, c, doubled(was)), id);
-  const hp = playOf(game, high.state, high.uid);
-  const h = hp === null ? null : step(game, high.state, hp, { events: true });
+  // The same play there: at the same foe and in the same way, else the first.
+  const plays = playsOf(game, high.state, high.uid);
+  const same = plays.find((p) => act.action.t === "play" && p.t === "play" && p.target === act.action.target && p.how === act.action.how) ?? plays[0];
+  const h = same === undefined ? null : step(game, high.state, same, { events: true });
   return h !== null && h.ok && h.state.screen.screen === "encounter" && riseOf(readCount(game, high.state, c), readCount(game, h.state, c)) > rise ? ["makes", "multiplies"] : ["makes"];
 }
 

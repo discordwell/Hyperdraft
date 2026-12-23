@@ -4,14 +4,15 @@
 // Each card is the button that takes it, at reading size; pointing at one adds
 // its symbols to the deck strip as ghosts; SKIP takes none. A relic choice
 // lays out its one, two or three relics (a boss offers three; the retuning
-// run's elites, two), each the button that takes it, and no SKIP, because no
-// skip action is legal. The old screen headed "TAKE ONE CARD FOR THE DECK, OR
+// run's elites, two), each the button that takes it; LEAVE stands where
+// SKIP does and takes none (`leaveRelic`). The old screen headed "TAKE ONE CARD FOR THE DECK, OR
 // SKIP." and a note under it said it again: 33 to 55 words (screen look 3).
 // BUILD-WORDS W6 (2026-12-09): no heading over the cards; an elite's or a boss's
 // portrait heads the receipt and says whose take they are.
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol, PartView } from "@yard/core";
+import type { CardFaceView, CardSymbol, Observation, PartView, ThingView } from "@yard/core";
+import { exhibitSaid, relicsOffered, thingSaid, wordsOf } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -27,6 +28,8 @@ import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
+import type { SymbolName } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
@@ -35,6 +38,8 @@ import type { Frame } from "../shared/layout/screens.ts";
 import { WIDE } from "../shared/layout/screens.ts";
 import { RUN_PHONE, phoneRewardFaceScale, phoneRewardOverflows, phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { caseNamed } from "./Calendar.tsx";
+import { Draft } from "./Draft.tsx";
+import { LeadCard } from "./LeadCard.tsx";
 
 /** The portrait at the head of a case's receipt, by the case's name: an elite's or a boss's (the story's `head`), or null. */
 function useReceiptHead(caseName: string): string | null {
@@ -53,7 +58,7 @@ function useExhibits(flags: readonly string[]): readonly { readonly id: string; 
   });
 }
 
-function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
+export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
   const head = useReceiptHead(r.caseName);
   const exhibits = useExhibits(r.flags ?? []);
@@ -84,6 +89,13 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
           <FindPaid find={r.find} act={props.act} />
         </div>
       )}
+      {r.grudges !== undefined && (
+        <div className="receipt-find-row">
+          <Fact sym="fist" tip={{ title: "He'll remember you", line: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed by beating everybody. Somebody's brother keeps count.` }} data={{ grudges: r.grudges }}>
+            <span className="receipt-exhibit-name">He'll remember you ({r.grudges})</span>
+          </Fact>
+        </div>
+      )}
       {exhibits.length > 0 && (
         <div className="receipt-exhibits">
           {exhibits.map((f) => (
@@ -97,6 +109,20 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
         const rel = props.relics.find((x) => x.relic === id);
         return rel === undefined ? null : <RelicTile key={id} relic={id} name={rel.name} text={rel.text} act={props.act} />;
       })}
+    </div>
+  );
+}
+
+/** Whose gift it is, in the receipt's place, when somebody at the office gives it and no case paid. */
+function Giver(props: { readonly from: { readonly name: string; readonly by: string }; readonly act: number }) {
+  return (
+    <div data-region="receipt" className="receipt">
+      <span className="receipt-head" aria-hidden="true">
+        <Portrait art={props.from.by} act={props.act} />
+      </span>
+      <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
+        {props.from.name}
+      </div>
     </div>
   );
 }
@@ -209,11 +235,59 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
   );
 }
 
+/** Gold, or a paper for the last act, among a case's things to choose from: a relic's tile with its symbol for the emblem. */
+function PlainOffer(props: { readonly sym: SymbolName; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly width: number }) {
+  return (
+    <div className="relic-offer" data-thing={props.sym} style={{ flex: `0 1 ${props.width}px`, minWidth: 0 }}>
+      <ActionButton actionKey={props.actionKey} className="ware ware-relic" moveOn="take">
+        <span className="relic-face on-paper">
+          <span className="emblem" style={{ ["--cut" as string]: "var(--paper)" }}>
+            <Sym name={props.sym} size={72} style={{ width: "100%", height: "100%" }} />
+          </span>
+          <span className="nm">{props.name}</span>
+          {props.text !== "" && <span className="tx">{props.text}</span>}
+        </span>
+      </ActionButton>
+    </div>
+  );
+}
+
+/** One of the things a case lets you choose from (core `ThingView`): a lead to come as its card on the board, a card as its face, and the rest as tiles. */
+function ThingOffer(props: { readonly thing: ThingView; readonly at: number; readonly obs: Observation; readonly width: number; readonly height: number; readonly textFloor: number | undefined }) {
+  const { game } = useStore();
+  const { thing: t, width } = props;
+  const act = props.obs.run.act;
+  const key = keyOf(props.obs, "takeThing", (a) => a.at === props.at);
+  switch (t.gives) {
+    case "lead":
+      return <LeadCard lead={t.lead} obs={props.obs} content={game.content} must={false} follow={false} pick={key} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "relative", flex: `0 1 ${width}px`, minWidth: 0, height: props.height }} />;
+    case "card":
+      return <Offer face={t.card} actionKey={key} act={act} onGhost={() => undefined} textFloor={props.textFloor} />;
+    case "relic":
+      return <RelicOffer relic={t.relic} name={t.name} text={t.text} act={act} width={width} actionKey={key} />;
+    case "exhibit":
+      return <PlainOffer sym="casebook" name={t.name} text={`${t.text} ${exhibitSaid(t)}`} width={width} actionKey={key} />;
+    case "gold":
+      return <PlainOffer sym="coin" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
+    case "deck":
+      return <PlainOffer sym="folder" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
+  }
+}
+
 function Skip(props: { readonly actionKey: string | null }) {
   const tip = useTip({ page: "t:card-reward", title: "Skip", line: "Take none of these cards." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
       SKIP
+    </ActionButton>
+  );
+}
+
+function Leave(props: { readonly actionKey: string | null; readonly one: boolean }) {
+  const tip = useTip({ page: "t:relic", title: props.one ? "Leave it" : "Leave them", line: props.one ? "Go on without it." : "Go on with none of them." });
+  return (
+    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
+      {props.one ? "LEAVE IT" : "LEAVE THEM"}
     </ActionButton>
   );
 }
@@ -224,6 +298,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "reward") return null;
   const choice = obs.screen.choice;
+  if (choice.choice !== "thing" && choice.draft !== undefined) return <Draft key={`${choice.choice}.${choice.draft.after}`} obs={obs} choice={choice} after={choice.draft.after} frame={props.frame} />;
   const r = snap.receipt;
   const act = obs.run.act;
   const taken = new Set<string>();
@@ -236,14 +311,26 @@ export function Reward(props: { readonly frame: Frame }) {
   const faceK = phone ? phoneRewardFaceScale(props.frame.size, n) : rewardFaceScale(props.frame.size.w, n);
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
+  const leads = choice.choice === "thing" && choice.options[0]?.gives === "lead";
+  // Three leads want a phone's whole width; the case's pay stood beside the choices before this one.
+  const receipt = phone && leads ? null : obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />;
+  // How many of them you take: over them, and on a phone, whose cards leave no room there, in the foot. The button on a
+  // card names one card, and where they all come one press takes them all (a player's log, 2026-12-23).
+  const all = choice.choice === "card" && choice.all === true && choice.options.length > 1;
+  const many = choice.choice === "card" && (choice.picks !== undefined || all) && (
+    <div className="display enc-line" data-picks={choice.picks} data-takes-all={all ? choice.options.length : undefined} style={{ fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", whiteSpace: "nowrap" }}>
+      {choice.picks !== undefined ? `TAKE ${choice.picks}` : `YOU GET ALL ${choice.options.length}`}
+    </div>
+  );
   return (
     <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
-        <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
+        <div className="reward-receipt">{receipt}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          {choice.choice === "card" && choice.picks !== undefined && (
-            <div className="display enc-line" data-picks={choice.picks} style={{ fontSize: "var(--fs-lg)" }}>
-              TAKE {choice.picks}
+          {!phone && many}
+          {choice.choice === "thing" && (
+            <div className="display enc-line" style={{ fontSize: "var(--fs-lg)" }}>
+              {leads ? "WHICH LEAD COMES NEXT?" : "TAKE ONE"}
             </div>
           )}
           <div data-region="options" data-choice={choice.choice} className="row" style={{ maxWidth: "100%", gap: phone ? RUN_PHONE.offerGap : OFFER_GAP, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: scrolls ? "flex-start" : "center", flexWrap: "nowrap", ["--face-k" as string]: faceK, ...(scrolls ? { overflowX: "auto", alignSelf: "stretch" } : {}) }}>
@@ -254,12 +341,16 @@ export function Reward(props: { readonly frame: Frame }) {
                   taken.add(o.card);
                   return <Offer key={i} face={o} actionKey={key} act={act} onGhost={setGhost} textFloor={floor} />;
                 })
-              : choice.options.map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
+              : choice.choice === "thing"
+                ? choice.options.map((t, i) => <ThingOffer key={i} thing={t} at={i} obs={obs} width={relicWidth} height={phone ? props.frame.size.h - RUN_PHONE.bar - 2 * RUN_PHONE.pad - RUN_PHONE.foot - RUN_PHONE.gap - 48 : 430} textFloor={floor} />)
+                : relicsOffered(choice).map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
           </div>
         </div>
         <div className="reward-foot">
           <DeckStrip deck={obs.run.deck} ghost={ghost} />
+          {phone && many}
           {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} />}
+          {keyOf(obs, "leaveRelic") !== null && <Leave actionKey={keyOf(obs, "leaveRelic")} one={choice.options.length === 1} />}
         </div>
       </div>
     </RunScreen>

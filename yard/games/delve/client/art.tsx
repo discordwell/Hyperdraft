@@ -15,11 +15,13 @@ import { vignette } from "./skin/cards.ts";
 import { stillOf } from "./skin/stills.ts";
 import { panel } from "./skin/story.ts";
 import { host } from "./skin/portraits.ts";
+import { den } from "./skin/den.ts";
 import { keepsake } from "./skin/keepsakes.ts";
 import { construction } from "./skin/equipment.ts";
 import { cached } from "./skin/voxels.ts";
 import { Theatre } from "./skin/theatre.tsx";
 export { familyOf as standInFamily, figureAspect, ownLook } from "./skin/cast.ts";
+export { holeAt } from "./skin/hole.ts";
 
 export const HERO_ART = "player";
 
@@ -54,8 +56,8 @@ function courseBlock(b: BlockLook): Drawn {
   return size => courseStone(b).svg(size, "xMidYMax meet");
 }
 
-/** The keepsake an art key (`relic/<id>`) draws; a frame's stand-in (fixtures.ts) wears the picture of the one it is named for. */
-const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_(keepsake_)?/, ""));
+/** The keepsake an art key (`relic/<id>`) draws. */
+const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_/, ""));
 
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const missing: Drawn = (size) => svg(size, rect(1, 1, size.w - 2, size.h - 2, INK.panelHi, ` stroke="${INK.key}" stroke-width="2"`) + `<path d="M0 0L${n(size.w)} ${n(size.h)}" stroke="${INK.key}" stroke-width="1"/>`);
@@ -71,6 +73,8 @@ export const art: ArtTable = {
   figure: (key, pose) => poseUrl(`${key}:${pose}`),
   hero: HERO_ART,
   standIn: (key) => {
+    // A card's still not drawn yet: nothing, over the ground its window has meanwhile (card.tsx `STILL_CSS`).
+    if (key.startsWith("card/")) return (size) => svg(size, "");
     if (key === "hero" || key.startsWith("enemy/")) return size => figure(key).svg(size, "xMidYMax meet");
     const place = placeOfKey(key);
     if (place !== null) return backdrop(place);
@@ -122,6 +126,7 @@ export const look: Look = {
     }
     return svg(size, body, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
   },
+  den: (d) => (size) => den(d).svg(size, "xMinYMax meet"),
   figureArt: (enemy) => `enemy/${enemy}`,
   backdrop: (place) => PLATE[place].replaceAll(".", "/"),
   cardArt: (card) => stillOf(`card/${card}`) === null ? null : `card/${card}`,

@@ -1,6 +1,6 @@
 // Every player on every line-up of a toy, and one table that says whether a dull plan wins it. About a minute.
 //
-//   node table.mjs <toy> [--seconds 50] [--seeds 200] [--workers n] [--difficulty hard] [--lineup id] [--json file]
+//   node table.mjs <toy> [--seconds 50] [--seeds 200] [--workers n] [--difficulty hard] [--lineup id] [--deck id] [--json file]
 //
 // All players get the same fights. Nothing here is a gate: the lines under WHAT IT SAYS are advice, with the count beside them.
 
@@ -19,8 +19,11 @@ const pct = (x) => `${Math.round(100 * x)}%`;
 const most = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
 const count = (xs) => { const o = {}; for (const x of xs) o[x] = (o[x] ?? 0) + 1; return o; };
 
-async function work({ path, difficulty, lineups, first, step, seeds, until }) {
-  const rules = await toy(path);
+/** The toy as it is, or with every fight begun with one of its decks. */
+const dealt = (rules, deck) => (deck ? { ...rules, start: (seed, lineup, difficulty) => rules.start(seed, lineup, difficulty, deck) } : rules);
+
+async function work({ path, deck, difficulty, lineups, first, step, seeds, until }) {
+  const rules = dealt(await toy(path), deck);
   const logs = [];
   for (let seed = first; seed <= seeds && Date.now() < until; seed += step) for (const l of lineups) for (const who of PLAYERS) logs.push(fightOut(rules, who, seed, l, difficulty));
   return logs;
@@ -118,14 +121,14 @@ if (!isMainThread) parentPort.postMessage(await work(workerData));
 else {
   const path = process.argv[2], began = Date.now();
   if (!path || path.startsWith('--')) { console.error('which toy? node table.mjs <folder or rules.mjs>'); process.exit(1); }
-  const rules = await toy(path), difficulty = flag('difficulty', 'hard');
+  const deck = flag('deck', ''), rules = dealt(await toy(path), deck), difficulty = flag('difficulty', 'hard');
   const kept = promises(rules, difficulty);
   for (const b of kept.bad) console.log(`BROKEN   ${b}`);
   const workers = Number(flag('workers', String(Math.max(1, availableParallelism() - 2)))), seeds = Number(flag('seeds', '200'));
   const lineups = flag('lineup', '') ? [flag('lineup', '')] : rules.LINEUPS.map((l) => l.id);
   const until = Date.now() + Number(flag('seconds', '50')) * 1000;
-  const logs = (await Promise.all(Array.from({ length: workers }, (_, i) => new Promise((good, bad) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { path, difficulty, lineups, first: i + 1, step: workers, seeds, until } }); w.once('message', good); w.once('error', bad); })))).flat();
-  const t = table(rules, logs, `${path}, ${difficulty}, ${Math.round((Date.now() - began) / 1000)} s, ${kept.speed} steps a second`);
+  const logs = (await Promise.all(Array.from({ length: workers }, (_, i) => new Promise((good, bad) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { path, deck, difficulty, lineups, first: i + 1, step: workers, seeds, until } }); w.once('message', good); w.once('error', bad); })))).flat();
+  const t = table(rules, logs, `${path}, ${deck ? `${deck}, ` : ''}${difficulty}, ${Math.round((Date.now() - began) / 1000)} s, ${kept.speed} steps a second`);
   console.log(t.text);
   if (flag('json', '')) writeFileSync(flag('json', ''), JSON.stringify(t.data, null, 1));
 }

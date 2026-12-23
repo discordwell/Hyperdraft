@@ -34,8 +34,8 @@ export const powderShed: Fight = {
   kase: {
     id: THE_POWDER_SHED, name: "The Powder Shed", act: 2, tier: "normal", street: false,
     mech: says(`Lit Stick: 1 energy, ${BLAST} to one man. In your hand when the turn ends, it's ${BLAST} to you.`, "Don't hold a Lit Stick"),
-    place: { plate: "bg/case/pour_night", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: RUSK }, says: "Catch." },
+    place: { plate: "bg/case/the_powder_shed", mirror: false, ways: [] },
+    opening: null,
     people: [],
     enemies: [slot(RUSK), slot(SANDHOG), slot(TORPEDO)],
     waves: [wave([slot(SANDHOG)], 3)],
@@ -51,7 +51,7 @@ export const powderShed: Fight = {
   leads: [
     {
       def: { id: leadId("a2_35_the_powder_shed"), act: 2, kind: "pool", title: "The Powder Shed", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: THE_POWDER_SHED }, reads: [] },
-      says: "They say we stole the company's powder. It's all in a shed behind the Cut, and Halfhand Rusk's in there with it.",
+      says: "They say we stole the company's powder. It's all in a shed behind the Cut.",
       by: "bust/nell",
       story: { channel: "door", circles: ["cut"] },
     },
@@ -60,7 +60,6 @@ export const powderShed: Fight = {
   story: {
     speaker: "bust/nell", knows: ["cut"],
     cracked: ["Every box has the company's own seal on it! They stole it from themselves."],
-    passed: ["That's the powder, all right. Now stand back from it."],
     hands: {},
   },
 };

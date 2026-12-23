@@ -61,12 +61,15 @@ export const ANSWERS: Readonly<Record<string, { readonly on: readonly StatusKey[
   uncount: { on: [CORNERED, COUNTED], verb: "takes it off" },
 };
 
-/** The sentences naming the cards of `kinds` that answer `status`, in the pack's order: "Lose Count lowers it." */
+/**
+ * The sentences naming the cards of `kinds` that answer `status`, in the pack's order: "The card Lose Count takes it off."
+ * That it is a card is said, since the run may never have shown it (a first player, 2026-12-22).
+ */
 export function answersTo(status: StatusKey, kinds: readonly Kind[]): string[] {
   return kinds.flatMap((k) => {
     const words = new Set([...k.base.ops, ...k.upgraded.ops].flatMap((o) => ("cage" in o ? [o.cage as string] : [])));
     const verbs = Object.entries(ANSWERS).filter(([w, a]) => words.has(w) && a.on.includes(status)).map(([, a]) => a.verb);
-    return verbs.length === 0 ? [] : [`${k.name} ${verbs.join(" and ")}.`];
+    return verbs.length === 0 ? [] : [`The card ${k.name} ${verbs.join(" and ")}.`];
   });
 }
 

@@ -5,12 +5,13 @@
 // Top to bottom:
 //   the run bar, 48 tall, each of its buttons a finger's size;
 //   the cars' chips over the train, a finger's size each (a coupled card's words, a marked card's lift);
-//   the train on its rail, the engine at the left, the foes ahead past its cowcatcher; under the rail one row of plates
-//   (Daisy's, each foe ahead's, each boarder's) a finger tall;
+//   the train on its rail, the engine at the left; under the rail one row of plates (Daisy's, each boarder's) a finger
+//   tall;
 //   the open ground: the boiler's gauge, the piles and the Cinders at its left corner, the foes alongside at its right,
-//   each plate under its feet;
-//   the band: the hand as a row of name tabs from the left corner, HIGHBALL's place and END TURN in the right corner
-//   where the right thumb rests; where HIGHBALL's place stands empty the tabs take it.
+//   each plate under its feet. Foes ahead have the ground's left, facing the train, and the counts stand at the right
+//   under the rail; where the ground is too low for that (`phoneRows` `near`), they stand on the rail past the cowcatcher;
+//   the band: the hand as a row of name tabs from the left corner to the lever, which stands in the right corner where
+//   the right thumb rests, up over the ground.
 // A tap on a hand tab picks the card up (or, for one that can't be played, only shows it): its whole face and words stand
 // in a sheet over the bar and the chips' row (`phoneCardSheet`), and the targets it can go to are ringed on the stage
 // under it, live for the next tap.
@@ -20,12 +21,13 @@
 // the box. Pure: no React, no DOM.
 
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
-import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, RIDER, crateRect, isRider, spread } from "../layout.tsx";
+import type { LeverPlace } from "../layout.tsx";
+import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, NEAR, RIDER, crateRect, isRider, leverPress, leverRows, spread, withComing } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
+import { SIGHT } from "../ahead.tsx";
 import { ART, FIG } from "../shape.tsx";
-import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -33,15 +35,27 @@ import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFx, p
 export const TAB_H = { short: TAP, tall: 56 } as const;
 /** The boiler's gauge at the ground's left corner, beside the piles: its dial (56 by 44) and its count. */
 export const GAUGE_W = 92;
-/** END TURN in the right corner, and HIGHBALL's place beside it, at the narrowest and widest phone. */
-export const END_W = { narrow: 96, wide: 112 } as const;
-export const HIGHBALL_W = { narrow: 112, wide: 128 } as const;
+/** The lever's scale on the shortest and the tallest phone (lever.tsx's units): each notch a finger's size, its words read. */
+export const LEVER_K = { least: 0.6, most: 0.7 } as const;
 /** The piles' and the Cinders' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
 export const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: the shell's one-row plate (ui/plate/Plate.tsx), a tap tall; Daisy's and a foe's widths. */
 export const PLATE_H = TAP;
+/** A plate as tall as it is drawn with its second line: what the turn leaves it, or its statuses. */
+export const PLATE_FULL_H = 55;
+/**
+ * Where a plate drawn `h` tall stands: one on the hand's edge takes its second line upward, over its foe's feet.
+ * Regression (a player's look, 2026-12-22): with Block up the Hangman's Strength wrapped under the hand, which hid half of it.
+ */
+export const plateOver = (plate: Rect, band: Rect, h: number): Rect => (plate.y + h > band.y ? { ...plate, y: plate.y + plate.h - h } : plate);
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
+/**
+ * The least plate of a foe ahead on the rail, by how many stand there: its marks (a tap wide each) side by side under
+ * its health, and for one alone the forecast beside them. Regression (Burning Ties at 750 by 340, 2026-12-22): at 96 px
+ * Strength and Exposed stood one over the other, and the lower lay under the gauge.
+ */
+export const AHEAD_PLATE = [140, 104] as const;
 /** Between two plates of one row, and between a plate and the feet or rail over it. */
 export const PLATE_GAP = 6;
 export const PLATE_UNDER = 4;
@@ -50,10 +64,16 @@ export const PLATE_UNDER = 4;
  * drawn `h` tall with a tap's press room round them; `gap` between its press room and the head under it.
  */
 export const INTENT = { w: 3 * TAP + 8, h: 24, gap: 2 } as const;
+/**
+ * The room of an intent drawn as one joined plate (the shell's `IntentRow`), two marks with a two-digit number. Foes ahead
+ * stand closer than two rows of chips are wide: as rows, one stood over both heads and the other at both feet, and
+ * neither said whose it was.
+ */
+export const JOINED_W = 66;
 /** An intent's press room over its point (the bottom middle of its drawn chips): a tap tall, about the drawn row. */
-export function intentPress(at: Point): Rect {
-  const pad = (TAP - INTENT.h) / 2;
-  return { x: at.x - INTENT.w / 2, y: at.y - INTENT.h - pad, w: INTENT.w, h: TAP };
+export function intentPress(at: Point & { readonly w?: number }): Rect {
+  const [w, pad] = [at.w ?? INTENT.w, (TAP - INTENT.h) / 2];
+  return { x: at.x - w / 2, y: at.y - INTENT.h - pad, w, h: TAP };
 }
 /** A car's chip: a finger tall, as wide as a share of the car's length held between a finger's and `most`. */
 export const CHIP = { share: 0.72, least: TAP, most: 56, h: TAP, gap: 4 } as const;
@@ -96,24 +116,20 @@ export function stageHigh(W: number, rail: number): number {
 
 /** The phone's own parts of the fight, beside the desk's shape. */
 export type PhoneFightParts = {
-  /** The band's row: the tabs, HIGHBALL's place and END TURN stand in it. */
+  /** The band's row: the tabs stand in it, and the lever's foot. */
   readonly band: Rect;
   /**
    * The boiler's gauge, on the ground's left corner before the piles (`GaugeAt`). Regression (last-train-phone verify
    * r1, handrow.mjs): in the band it took 98 px of the hand's row, and a hand of five scrolled at 750 and 800 wide.
    */
   readonly gauge: Rect;
-  /** The hand's tabs' row beside HIGHBALL's place (also the desk shape's `hand`). */
+  /** The hand's tabs' row, on to the lever (also the desk shape's `hand`). */
   readonly tabs: Rect;
-  /**
-   * The tabs' row while HIGHBALL's place stands empty (no HIGHBALL offered, no choice's prompt): on to END TURN.
-   * Regression (last-train-phone verify r1, handrow.mjs): the row always ended at HIGHBALL's place, so at 750 by 340 a
-   * hand of five scrolled, its fifth card out of sight, with 127 px empty before END TURN.
-   */
-  readonly tabsWide: Rect;
-  readonly highball: Rect;
-  readonly endTurn: Rect;
-  /** The draw pile's, the discard pile's and the Cinders' counts, left to right after the gauge. */
+  /** The lever, in the right corner; and in its place while the game waits on a choice, the choice's prompt over DONE. */
+  readonly lever: LeverPlace;
+  readonly prompt: Rect;
+  readonly done: Rect;
+  /** The draw pile's, the discard pile's and the Cinders' counts, left to right after the gauge; with foes ahead on the ground's left, all four at the right under the rail. */
   readonly piles: readonly [Rect, Rect, Rect];
   /**
    * The room a raised card's sheet stands in: over the bar and the chips' row, the train and the foes live under it;
@@ -148,7 +164,18 @@ export function phoneRows(W: number, H: number) {
   const foeH = Math.floor(Math.min(rail - aheadRoom, alongFeet - rail - alongRoom));
   const chipRow = BAR_H + CHIP.h + CHIP.gap;
   const engineMost = rail - chipRow;
-  return { tabH, bandY, groundFoot, alongPlateY, alongFeet, rail, foeH, engineMost, chipRow };
+  // Foes ahead stand on the ground's left where what the first means to do has a row of its own beside it, under Daisy's
+  // plate with its second line up. A lower phone draws the train by its height, not its width: there they stand on the rail.
+  const near = alongPlateY - (rail + PLATE_UNDER + PLATE_FULL_H) >= TAP;
+  return { tabH, bandY, groundFoot, alongPlateY, alongFeet, rail, foeH, engineMost, chipRow, near };
+}
+
+/** Where the lever stands on a phone: in the right corner, as large as leaves the row of plates under the rail clear of it, and never under a finger's size. */
+export function phoneLeverPlace(size: { readonly w: number; readonly h: number }): LeverPlace {
+  const { rail } = phoneRows(size.w, size.h);
+  const foot = size.h - FOOT - 2;
+  const k = Math.max(LEVER_K.least, Math.min(LEVER_K.most, (foot - (rail + PLATE_UNDER + PLATE_H + 2)) / (LEVER.press + LEVER.foot)));
+  return { k, hub: { x: size.w - GAP - LEVER.right * k, y: foot - LEVER.foot * k } };
 }
 
 /**
@@ -158,21 +185,35 @@ export function phoneRows(W: number, H: number) {
  * there is room, else over its plate's end), every pressed part a finger's size.
  */
 export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect): PhoneTrainLayout {
-  const ground = arrange(box, input, aspect, "ground");
-  return ground.unplaced === 0 ? ground.l : arrange(box, input, aspect, "band").l;
+  const ways: readonly (readonly [GaugeAt, boolean])[] = [["ground", false], ["ground", true], ["rail", false], ["band", false]];
+  const near = phoneRows(box.size.w, box.size.h).near;
+  let best: ReturnType<typeof arrange> | null = null;
+  for (const [gaugeAt, beside, on] of [...ways.map((w) => [...w, near] as const), ["ground", false, !near] as const]) {
+    const way = arrange(box, input, aspect, gaugeAt, beside, on);
+    if (way.unplaced === 0) return way.l;
+    if (best === null || way.unplaced < best.unplaced) best = way;
+  }
+  return best!.l;
 }
+
+/** How far a point of the page is from a figure, to its side; and the furthest a joined intent's middle stands from its own. */
+const besideFigure = (box: Rect, x: number): number => Math.max(0, box.x - x, x - box.x - box.w);
+const BESIDE = 0.6 * JOINED_W;
 
 /**
  * Where the boiler's gauge stands: on the ground's left corner before the piles, so the hand's row runs from the band's
- * left corner; or, where that corner leaves a foe's intent no place clear of the rest (a crowded room at 712 by 300),
- * at the band's left as before, the tabs after it.
+ * left corner; or, where that corner leaves a foe's intent no place clear of the rest (three foes alongside at 712 by
+ * 300), with the piles at the right under the rail, as beside a foe ahead; or at the band's left, the tabs after it.
  */
-type GaugeAt = "ground" | "band";
+type GaugeAt = "ground" | "rail" | "band";
 
-/** The fight's layout on a phone with the gauge `gaugeAt`, and how many foes' intents found no place clear of the rest. */
-function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect, gaugeAt: GaugeAt): { readonly l: PhoneTrainLayout; readonly unplaced: number } {
+/**
+ * The fight's layout on a phone with the gauge `gaugeAt`, and how many foes' intents found no place clear of the rest.
+ * `beside`: a lone foe alongside's plate gives up what its intent takes, which stands at the plate's right. `onGround`:
+ * the foes ahead stand on the ground's left (`phoneRows` near), not on the rail.
+ */
+function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect, gaugeAt: GaugeAt, beside: boolean, onGround: boolean): { readonly l: PhoneTrainLayout; readonly unplaced: number } {
   const { w: W, h: H } = box.size;
-  const fx = phoneFx(box.size);
   const rows = phoneRows(W, H);
   const { rail, tabH, bandY, groundFoot, alongPlateY, alongFeet } = rows;
   const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
@@ -184,34 +225,43 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     return Number.isFinite(a) && a > 0 ? a : 1;
   };
 
-  // ---- the band: the tabs, HIGHBALL's place, END TURN in the corner; the gauge and the piles on the ground over it
-  const endW = Math.round(lerp(END_W.narrow, END_W.wide, fx));
-  const hbW = Math.round(lerp(HIGHBALL_W.narrow, HIGHBALL_W.wide, fx));
+  // ---- the band: the tabs, and the lever in the corner; the gauge and the piles on the ground over it
   const band: Rect = { x: 0, y: bandY, w: W, h: tabH };
-  const endTurn: Rect = { x: W - SIDE - endW, y: bandY, w: endW, h: tabH };
-  const highball: Rect = { x: endTurn.x - GAP - hbW, y: bandY, w: hbW, h: tabH };
-  const pileY = groundFoot - PILE.h;
-  const gauge: Rect = gaugeAt === "ground" ? { x: SIDE, y: pileY, w: GAUGE_W, h: PILE.h } : { x: SIDE, y: bandY, w: GAUGE_W, h: tabH };
-  const tabsFrom = gaugeAt === "ground" ? SIDE : gauge.x + gauge.w + GAP;
-  const tabs: Rect = { x: tabsFrom, y: bandY, w: highball.x - GAP - tabsFrom, h: tabH };
-  const tabsWide: Rect = { ...tabs, w: endTurn.x - GAP - tabs.x };
-  const pilesFrom = gaugeAt === "ground" ? gauge.x + gauge.w + PILE.gap : SIDE;
+  const lever = phoneLeverPlace(box.size);
+  const leverAt = leverPress(lever);
+  const leverAll = leverRows(lever);
+  const done: Rect = { x: leverAt.x, y: bandY, w: leverAt.w, h: tabH };
+  const prompt: Rect = { x: leverAt.x, y: bandY - GAP - TAP, w: leverAt.w, h: TAP };
+  const placeOf = (p: FoePlace): FoePlace => (p.at === "aboard" && (p.flatcar < 1 || p.flatcar > flatcars) ? { at: "alongside" } : p);
+  const foes = withComing(input.foes).map((f) => ({ ...f, place: placeOf(f.place), art: ART.foe(f.kind), h: foeH(f.kind) }));
+  const ahead = foes.filter((f) => f.place.at === "ahead");
+  const near = onGround ? ahead : [];
+  const past = onGround ? [] : ahead;
+  const alongside = foes.filter((f) => f.place.at === "alongside");
+
+  const rowY = rail + PLATE_UNDER;
+  /** Where the row under the rail ends: on the shorter phones the lever's top reaches the row's foot. */
+  const rowEnd = Math.min(W - SIDE, ...leverAll.filter((r) => r.y < rowY + PLATE_H).map((r) => r.x - PLATE_GAP));
+  const pilesW = 3 * PILE.w + 2 * PILE.gap;
+  /** Whether the counts stand at the right under the rail, the ground's left corner left to the foes. */
+  const countsUp = near.length > 0 || gaugeAt === "rail";
+  const pileY = countsUp ? rowY : groundFoot - PILE.h;
+  const countsFrom = countsUp ? rowEnd - pilesW - (gaugeAt !== "band" ? GAUGE_W + PILE.gap : 0) : SIDE;
+  const gauge: Rect = gaugeAt !== "band" ? { x: countsFrom, y: pileY, w: GAUGE_W, h: PILE.h } : { x: SIDE, y: bandY, w: GAUGE_W, h: tabH };
+  const tabsFrom = gaugeAt !== "band" ? SIDE : gauge.x + gauge.w + GAP;
+  const tabs: Rect = { x: tabsFrom, y: bandY, w: leverAt.x - GAP - tabsFrom, h: tabH };
+  const pilesFrom = gaugeAt !== "band" ? gauge.x + gauge.w + PILE.gap : countsFrom;
   const piles: [Rect, Rect, Rect] = [0, 1, 2].map((i) => ({ x: pilesFrom + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect];
   const pilesEnd = piles[2].x + piles[2].w;
 
-  const placeOf = (p: FoePlace): FoePlace => (p.at === "aboard" && (p.flatcar < 1 || p.flatcar > flatcars) ? { at: "alongside" } : p);
-  const foes = input.foes.map((f) => ({ ...f, place: placeOf(f.place), art: ART.foe(f.kind), h: foeH(f.kind) }));
-  const ahead = foes.filter((f) => f.place.at === "ahead");
-  const alongside = foes.filter((f) => f.place.at === "alongside");
-
-  // ---- the foes ahead, on the line past the cowcatcher (layout.tsx's rule at the phone's sizes)
+  // ---- the foes ahead on the rail past the cowcatcher, on a low phone: the room they take
   const units = 1 + (flatcars + 1) * (CAR + COUPLING);
   // The train keeps each car's chip a finger wide and apart: the foes ahead stand closer before it shortens further.
   const trainLeast = (units * (CHIP.least + 2)) / (CAR + COUPLING);
-  const aheadW = ahead.map((f) => f.h * wide(f.art));
-  const aheadTotal = aheadW.reduce((n, w) => n + w, 0) + AHEAD_GAP * Math.max(0, ahead.length - 1);
-  const aheadRoom = Math.max(0, Math.min(Math.max(Math.min(aheadTotal, AHEAD_MOST * W), Math.max(0, ...aheadW) + AHEAD_OWN * Math.max(0, ahead.length - 1)), W - 2 * SIDE - AHEAD_GAP - trainLeast));
-  const squeeze = aheadTotal > aheadRoom && ahead.length > 1 ? Math.max(0, (aheadRoom - aheadW.at(-1)!) / (aheadTotal - aheadW.at(-1)!)) : 1;
+  const aheadW = past.map((f) => f.h * wide(f.art));
+  const aheadTotal = aheadW.reduce((n, w) => n + w, 0) + AHEAD_GAP * Math.max(0, past.length - 1);
+  const aheadRoom = Math.max(0, Math.min(Math.max(Math.min(aheadTotal, AHEAD_MOST * W), Math.max(0, ...aheadW) + AHEAD_OWN * Math.max(0, past.length - 1)), W - 2 * SIDE - AHEAD_GAP - trainLeast));
+  const squeeze = aheadTotal > aheadRoom && past.length > 1 ? Math.max(0, (aheadRoom - aheadW.at(-1)!) / (aheadTotal - aheadW.at(-1)!)) : 1;
   let cum = 0;
   const aheadLeft = aheadW.map((w) => {
     const x = SIDE + cum * squeeze;
@@ -220,7 +270,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   });
   // A foe ahead wider than the room its turn leaves stands narrower there (its picture is drawn by its height: its box
   // is held inside the room so its drop never reaches the cowcatcher).
-  const trainFrom = ahead.length === 0 ? SIDE : SIDE + aheadRoom + AHEAD_GAP;
+  const trainFrom = near.length > 0 ? SIDE + NEAR.lead * W : past.length > 0 ? SIDE + aheadRoom + AHEAD_GAP : SIDE;
 
   // ---- the train: its largest size, then every vehicle shrunk by one share until the row fits
   const engineAspect = wide(ART.engine);
@@ -254,15 +304,20 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const chipW = Math.max(CHIP.least, Math.min(CHIP.most, Cl * CHIP.share));
   const boardedCars = [...new Set(foes.flatMap((f) => (f.place.at === "aboard" ? [f.place.flatcar] : [])))].sort((a, b) => a - b);
 
-  // ---- the row under the rail: Daisy's plate, each foe ahead's and each foe aboard's, and each boarded car's chip
-  const rowY = rail + PLATE_UNDER;
+  // ---- the row under the rail: Daisy's plate, each foe's on the rail or aboard, and each boarded car's chip
   const plateWish = (centre: number, w: number, p: { readonly most: number; readonly least: number }) => ({ centre, w: Math.max(p.least, Math.min(p.most, w)) });
   const carCentre = (n: number): number => carSpots[n - 1]!.spot.feet.x;
-  const rowFoes = foes.filter((f) => f.place.at !== "alongside");
-  const to = W - SIDE;
+  const rowFoes = foes.filter((f) => f.place.at === "aboard" || past.includes(f));
+  const to = leverAt.x - GAP;
   const alongW = alongside.map((f) => f.h * wide(f.art));
   const alongWant = alongW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
-  const heroWish = plateWish(engine.feet.x, El * 0.9, HERO_PLATE);
+  // With foes ahead on the ground her plate stands between the first of them and the next, as narrow as gives the rest
+  // their room before the counts.
+  const nearW = near.map((f) => f.h * wide(f.art));
+  const groundEnd = countsFrom - PLATE_GAP;
+  const heroFrom = near.length === 0 ? SIDE : SIDE + Math.max(nearW[0]!, near.length > 1 ? JOINED_W : 0) + PLATE_GAP;
+  const restW = [...nearW.slice(1), ...alongW].reduce((n, w) => n + PLATE_GAP + w, 0);
+  const heroWish = plateWish(engine.feet.x, near.length === 0 ? El * 0.9 : Math.min(El * 0.9, groundEnd - heroFrom - restW), HERO_PLATE);
   const boarderW = plateWish(0, Cl - chipW - PLATE_GAP, FOE_PLATE).w;
   const row = spread(
     [
@@ -270,13 +325,13 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
       ...rowFoes.map((f) => {
         const p = f.place;
         if (p.at === "aboard") return { centre: carCentre(p.flatcar) + (chipW + PLATE_GAP) / 2, w: boarderW };
-        const i = ahead.indexOf(f);
-        return plateWish(aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!, FOE_PLATE);
+        const i = past.indexOf(f);
+        return plateWish(aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!, { ...FOE_PLATE, least: AHEAD_PLATE[past.length - 1] ?? FOE_PLATE.least });
       }),
       ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
     ],
-    SIDE,
-    W - SIDE,
+    heroFrom,
+    countsUp ? groundEnd : rowEnd,
     PLATE_GAP,
   );
   const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: PLATE_H };
@@ -289,22 +344,37 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     }),
   );
 
+  // ---- the foes ahead on the ground: the first at its left, the rest past Daisy's plate with those alongside after them,
+  // drawn closer where the counts leave less than they take; each plate under its foe
+  const nearCentres: number[] = (() => {
+    const ws = [...nearW, ...(near.length > 0 ? alongW : [])];
+    const out = ws.slice(0, 1).map((w) => SIDE + w / 2);
+    for (let i = 1; i < ws.length; i++) out.push(i === 1 ? heroPlate.x + heroPlate.w + PLATE_GAP + ws[1]! / 2 : out[i - 1]! + (ws[i - 1]! + ws[i]!) / 2 + PLATE_GAP);
+    const over = ws.length < 3 ? 0 : Math.max(0, out.at(-1)! + ws.at(-1)! / 2 - groundEnd);
+    return out.map((x, i) => (i < 2 ? x : x - (over * (i - 1)) / (ws.length - 2)));
+  })();
+  const nearPlateW = Math.min(FOE_PLATE.most, (to - SIDE + PLATE_GAP) / Math.max(1, nearCentres.length) - PLATE_GAP);
+  const nearPlates = spread(nearCentres.map((c) => ({ centre: c, w: nearPlateW })), SIDE, to, PLATE_GAP);
+
   // ---- foes alongside: side by side over the ground's right part, each plate under its feet; never over the piles
-  const groundFrom = pilesEnd + GAP;
-  const from = alongside.length < 2 ? Math.max(groundFrom, ALONG_FROM * W) : Math.max(groundFrom, Math.min(ALONG_FROM * W, to - alongWant));
+  const groundFrom = countsUp ? SIDE : pilesEnd + GAP;
+  /** Where the last of several stands: clear of the counts, where they are over that end of the ground. */
+  const standTo = countsUp ? groundEnd : to;
+  const from = alongside.length < 2 ? Math.max(groundFrom, ALONG_FROM * W) : countsUp ? SIDE : Math.max(groundFrom, Math.min(ALONG_FROM * W, to - alongWant));
   const nAlong = Math.max(1, alongside.length);
-  const alongPlateW = Math.min(FOE_PLATE.most, (to - from - PLATE_GAP * (nAlong - 1)) / nAlong);
+  const intentW = beside && nAlong === 1 ? INTENT.w + PLATE_GAP : 0;
+  const alongPlateW = Math.max(FOE_PLATE.least, Math.min(FOE_PLATE.most, (to - (intentW > 0 ? groundFrom : from) - intentW - PLATE_GAP * (nAlong - 1)) / nAlong));
   const alongCentres: number[] = (() => {
     if (alongside.length < 2) return [clearOf([heroPlate, ...rowPlate.values(), ...rowChip.values()], from + (to - from) / 2, alongW[0] ?? 0, SIDE, to)];
     const first = from + alongW[0]! / 2;
-    const last = to - alongW.at(-1)! / 2;
+    const last = standTo - alongW.at(-1)! / 2;
     const step = (last - first) / (alongside.length - 1);
     const plateStep = alongPlateW + PLATE_GAP;
     if (step >= plateStep) return alongW.map((_, i) => first + step * i);
     const left = from + (to - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
     return alongW.map((_, i) => left + plateStep * i);
   })();
-  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), alongside.length < 2 ? Math.min(groundFrom, from) : from, to, PLATE_GAP);
+  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), alongside.length < 2 ? Math.min(groundFrom, from) : from, to - intentW, PLATE_GAP);
 
   // ---- the cars' chips: each over its own car, under the bar; a car a foe stands on has its chip under the rail
   const laden = new Set(input.laden ?? []);
@@ -320,7 +390,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const heat: Rect = { x: Math.max(SIDE, x0 + 0.3 * El - COUNT.w / 2), y: Math.min(rail - COUNT.h, rail - 0.55 * Eh - COUNT.h / 2), w: COUNT.w, h: COUNT.h };
   const lastChip = cars.length === 0 ? null : cars[cars.length - 1]!.chip;
   const dragX = Math.max(lastChip === null || lastChip.y > rail ? 0 : lastChip.x + lastChip.w + 2, caboose.feet.x - COUNT.w / 2);
-  const dragY = Math.max(BAR_H, caboose.box.y - CHIP.gap - COUNT.h);
+  const dragY = Math.max(BAR_H, caboose.box.y - (input.roof ?? 0) * engine.box.h - CHIP.gap - COUNT.h);
   const dragCount: Rect = { x: Math.min(W - SIDE - COUNT.w, dragX), y: dragY, w: COUNT.w, h: COUNT.h };
 
   // ---- every foe's spot and plate, then its intent's point (the bottom middle of its drawn chips)
@@ -335,40 +405,51 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
       const feet = { x: inBox(car.feet.x, w), y: Math.min(rail, Math.max(car.box.y, BAR_H + 4 + f.h)) };
       return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, row: true };
     }
-    if (p.at === "alongside") {
-      const i = alongside.indexOf(f);
-      const plate = alongPlates[i]!;
-      const feet = { x: inBox(alongCentres[i]!, w), y: alongFeet };
+    if (p.at === "alongside" || near.includes(f)) {
+      const i = near.length > 0 ? [...near, ...alongside].indexOf(f) : alongside.indexOf(f);
+      const plate = near.length > 0 ? nearPlates[i]! : alongPlates[i]!;
+      const feet = { x: inBox(near.length > 0 ? nearCentres[i]! : alongCentres[i]!, w), y: alongFeet };
       return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: { x: plate.x, y: alongPlateY, w: plate.w, h: PLATE_H }, row: false };
     }
-    const i = ahead.indexOf(f);
+    const i = past.indexOf(f);
     const feet = { x: aheadLeft[i]! + aheadW[i]! / 2, y: rail };
     return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, aheadW[i]!, f.h), uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, row: true };
   });
   // What an intent stands clear of: everything else a finger presses at rest, and the band.
-  const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
+  const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...leverAll, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
   const pad = (TAP - INTENT.h) / 2;
-  const at = (x: number, y: number): Point => ({ x: inBox(x, INTENT.w), y });
+  type Meant = FoeSpot["intent"];
+  /** Foes ahead side by side draw their intents joined, each over its own head or beside its own figure; so do three alongside. */
+  const joined = (f: Placed): boolean => (f.place.at === "ahead" ? ahead.length > 1 : f.place.at === "alongside" && alongside.length > 2);
+  const at = (f: Placed, y: number): Meant => (joined(f) ? { x: inBox(f.feet.x, JOINED_W), y, w: JOINED_W } : { x: inBox(f.feet.x, INTENT.w), y });
   /**
    * Where a foe's intent stands: in the first of its rows (over its head, over its plate, beside its plate, and for a foe
    * of the rail's row under its plate) with a place near the foe, clear of every pressed part and of the intents placed
-   * before it; where no row has one near, the nearest place of any row; null where no row has room.
+   * before it; where no row has one near, the nearest place of any row; null where no row has room. A foe ahead on the
+   * ground wears its own before it, on the side of the train it faces, where no other foe stands there.
    */
-  const intentOf = (f: Placed, taken: Rect[]): Point | null => {
+  const intentOf = (f: Placed, taken: Rect[]): Meant | null => {
+    const own = joined(f) ? { w: JOINED_W } : {};
+    const w = own.w ?? INTENT.w;
     const top = f.feet.y - f.height;
     const p = f.plate;
-    // The rows an intent may stand in, best first (each its point's y): over the head; over its plate; beside its plate,
-    // in the plate's own row; for a foe of the rail's row (ahead or aboard), last, under its plate on the open ground.
+    // The rows an intent may stand in, best first (each its point's y): before a foe ahead on the ground, under Daisy's
+    // plate with its second line up; over the head; over its plate; beside its plate, in the plate's own row; for a foe
+    // of the rail's row, last, under its plate on the open ground.
     const headY = top - INTENT.gap;
     const underY = p.y + p.h + pad + INTENT.h + 1;
     const overY = p.y - pad - 1;
     const besideY = p.y + pad + INTENT.h;
-    const ys = f.row ? [headY, overY, besideY, underY] : [headY, overY, besideY];
+    const facedY = rowY + PLATE_FULL_H + INTENT.gap + INTENT.h;
     // In each row, the place nearest over the foe's middle in the stretches clear of everything pressed there.
-    const mid = f.feet.x;
+    const before = f.box.x + f.box.w + INTENT.gap + w / 2;
+    const faced = f.place.at === "ahead" && !f.row && before + w / 2 <= to && !placed.some((o) => o !== f && !o.row && o.box.x < before + w / 2 && o.box.x + o.box.w > before - w / 2);
+    // Three alongside have narrow plates: what each means to do keeps to the left of its own, the sight at the right end.
+    const mid = faced ? before : joined(f) && f.place.at === "alongside" ? Math.min(f.feet.x, p.x + p.w - SIGHT - w / 2) : f.feet.x;
+    const ys = [...(faced ? [facedY] : []), headY, overY, besideY, ...(f.row ? [underY] : [])];
     const vehicles = [engine, caboose, ...carSpots.map((c) => c.spot)].map((v) => v.box);
-    const placeIn = (y: number): Point | null => {
-      const band = intentPress({ x: mid, y });
+    const placeIn = (y: number): Meant | null => {
+      const band = intentPress({ x: mid, y, ...own });
       if (band.y < BAR_H || band.y + band.h > groundFoot) return null;
       // A foe alongside's intent never stands over the train (layout.tsx: it read as the train's).
       if (!f.row && band.y < rail + DROP_UNDER) return null;
@@ -376,35 +457,40 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
       let best: number | null = null;
       let from: number = SIDE;
       for (const [x0, x1] of [...blocks, [W - SIDE, W - SIDE] as const]) {
-        if (x0 - from >= INTENT.w) {
-          const x = Math.max(from + INTENT.w / 2, Math.min(x0 - INTENT.w / 2, mid));
+        if (x0 - from >= w) {
+          const x = Math.max(from + w / 2, Math.min(x0 - w / 2, mid));
           if (best === null || Math.abs(x - mid) < Math.abs(best - mid)) best = x;
         }
         from = Math.max(from, x1);
       }
-      return best === null ? null : { x: best, y };
+      return best === null ? null : { x: best, y, ...own };
     };
-    // Near: over the foe's plate or figure, so the eye takes it as the foe's and not a neighbour's.
-    const near = Math.max(p.w, f.box.w) / 2 + INTENT.w / 2;
+    // Near: over the foe's plate or figure, so the eye takes it as the foe's and not a neighbour's; of foes ahead side by
+    // side, the figure.
+    const reach = Math.max(p.w, f.box.w) / 2 + w / 2;
+    const isNear = (x: number): boolean => (joined(f) && f.place.at === "ahead" ? besideFigure(f.box, x) <= BESIDE : Math.abs(x - mid) <= reach);
     const places = ys.flatMap((y) => placeIn(y) ?? []);
-    const got = places.find((q) => Math.abs(q.x - mid) <= near) ?? places.reduce<Point | null>((a, q) => (a === null || Math.abs(q.x - mid) < Math.abs(a.x - mid) ? q : a), null);
+    const got = places.find((q) => isNear(q.x)) ?? places.reduce<Meant | null>((a, q) => (a === null || Math.abs(q.x - mid) < Math.abs(a.x - mid) ? q : a), null);
     if (got !== null) taken.push(intentPress(got));
     return got;
   };
   // The foes alongside first, their intents having the fewest places clear of the train; where that leaves one with no
   // place, the foes of the rail's row first; where neither does, the order that places more, the rest over their heads.
-  const placeAll = (order: readonly Placed[]): Map<number, Point | null> => {
+  const placeAll = (order: readonly Placed[]): Map<number, Meant | null> => {
     const room = [...taken];
     return new Map(order.map((f) => [f.uid, intentOf(f, room)] as const));
   };
   const along = placed.filter((x) => !x.row);
   const rowed = placed.filter((x) => x.row);
   const tries = [placeAll([...along, ...rowed]), placeAll([...rowed, ...along])];
-  const unplaced = (m: Map<number, Point | null>): number => [...m.values()].filter((x) => x === null).length;
+  const unplaced = (m: Map<number, Meant | null>): number => [...m.values()].filter((x) => x === null).length;
   const intents = tries.reduce((a, b) => (unplaced(b) < unplaced(a) ? b : a));
   const unplacedNow = unplaced(intents);
-  const foeSpots: FoeSpot[] = placed.map(({ row: _row, ...f }) => ({ ...f, intent: intents.get(f.uid) ?? at(f.feet.x, f.feet.y - f.height - INTENT.gap) }));
-  const gone = new Set(input.foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
+  const foeSpots: FoeSpot[] = placed.map((f) => {
+    const { row: _row, ...spot } = f;
+    return { ...spot, intent: intents.get(f.uid) ?? at(f, f.feet.y - f.height - INTENT.gap) };
+  });
+  const gone = new Set(foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
   const sheet: Rect = { x: MONEY_ROOM, y: 0, w: W - MONEY_ROOM, h: rows.chipRow };
   const l: PhoneTrainLayout = {
     bar,
@@ -420,13 +506,15 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     heat,
     drag: dragCount,
     hand: tabs,
-    slots: (n: number): readonly HandSlot[] => Array.from({ length: n }, (_, i) => ({ x: (i * tabs.w) / Math.max(1, n), y: 0, w: tabs.w / Math.max(1, n), h: tabs.h, spine: false, inSight: 1 })),
-    counters: { x: SIDE, y: pileY, w: pilesEnd - SIDE, h: groundFoot + GAP + tabH - pileY },
-    endColumn: { x: highball.x, y: bandY, w: W - highball.x, h: tabH },
+    counters: { x: gauge.x, y: pileY, w: pilesEnd - gauge.x, h: groundFoot + GAP + tabH - pileY },
+    endColumn: { x: leverAt.x, y: bandY, w: W - leverAt.x, h: tabH },
     form: "phone",
-    phone: { band, gauge, tabs, tabsWide, highball, endTurn, piles, sheet, tabH, foeH: rows.foeH },
+    phone: { band, gauge, tabs, lever, prompt, done, piles, sheet, tabH, foeH: rows.foeH },
   };
-  return { l, unplaced: unplacedNow };
+  // Foes ahead crowded on the rail by a long train: what one means to do over another's head is as good as unplaced.
+  const [ahead1, ...more] = l.foes.filter((f) => f.place.at === "ahead");
+  const crossed = more.length === 0 ? 0 : [ahead1!, ...more].filter((f, _i, all) => besideFigure(f.box, f.intent.x) > BESIDE || all.some((o) => o !== f && besideFigure(o.box, f.intent.x) < besideFigure(f.box, f.intent.x))).length;
+  return { l, unplaced: unplacedNow + crossed };
 }
 
 /**
@@ -438,10 +526,10 @@ export function clearOf(row: readonly Rect[], wish: number, w: number, lo: numbe
   const least = lo + w / 2;
   const most = hi - w / 2;
   if (most < least) return wish;
-  const free = (x: number): boolean => row.every((r) => x + w / 2 <= r.x - 2 || x - w / 2 >= r.x + r.w + 2);
   const at = Math.max(least, Math.min(most, wish));
-  const tries = [at, ...row.flatMap((r) => [r.x - 2 - w / 2, r.x + r.w + 2 + w / 2])].filter((x) => x >= least && x <= most && free(x));
-  return tries.reduce<number | null>((best, x) => (best === null || Math.abs(x - wish) < Math.abs(best - wish) ? x : best), null) ?? wish;
+  const covered = (x: number): number => row.reduce((n, r) => n + Math.max(0, Math.min(x + w / 2, r.x + r.w + 2) - Math.max(x - w / 2, r.x - 2)), 0);
+  const tries = [at, ...row.flatMap((r) => [r.x - 2 - w / 2, r.x + r.w + 2 + w / 2])].filter((x) => x >= least && x <= most);
+  return tries.reduce((best, x) => (covered(x) < covered(best) - 0.5 || (covered(x) < covered(best) + 0.5 && Math.abs(x - wish) < Math.abs(best - wish)) ? x : best));
 }
 
 // ---- the line said as a fight opens ----------------------------------------------------------------------------------
@@ -456,8 +544,17 @@ export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, g
 /** Where the opening line stands on a phone, the size its words are drawn at there, and its breaths as they are drawn there. */
 export type CaptionRoom = Rect & { readonly px: number; readonly lines: readonly Said[] };
 
-/** What stands on the bar at a phone's left (the money, the day) and right (UNDO, the deck, the settings), and what each fitting held adds. */
-const BAR_PARTS = { left: 2 * TAP + 40, right: 4 * TAP, fitting: TAP + 4 } as const;
+/** An item of the run bar on a phone: its glyph (18), its gap (5) and `chars` digits at 16 px. */
+const barItem = (chars: number): number => 18 + 5 + Math.ceil(textW(chars, 16, "digits"));
+
+/**
+ * What stands on the bar at a phone's left (the bar's side, three digits of money, the 14 px between items, a day of
+ * two digits, "10/12") and right (UNDO, the deck, the rules, the settings), and what each fitting held adds. Regression
+ * (seen at 750 by 340, 2026-12-22): the right was counted as four taps alone, without the 14 px between them, the bar's
+ * side and the deck's wider number, so the opening line lay over UNDO. And (played at 844 by 390, the same day) the left
+ * was counted as two taps and 40 px, and a line of two rows cut the day's "2/12".
+ */
+export const BAR_PARTS = { money: SIDE + barItem(3) + 14, left: SIDE + barItem(3) + 14 + barItem(5) + GAP, right: 4 * TAP + 3 * 14 + 12 + 18, fitting: TAP + 4 } as const;
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {
@@ -485,14 +582,17 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
  * Where the line said as a fight opens stands on a phone: in the open ground under the row of plates, in the leftmost
  * stretch clear of every figure, plate, intent and count reaching into it; first down to the band (beside the piles),
  * else above the piles; PHONE_CAPTION.most wide, else the whole stretch; its words at 14 px, else 12; the first that
- * holds every breath of `lines` (`captionNeed`). Where none does (two foes alongside take the ground), one bubble a
- * speaker, on the bar between the day and UNDO (`fittings` held stand there too), else over the engine, under the bar.
+ * holds every breath of `lines` (`captionNeed`), else one bubble a speaker. Where none does (two foes alongside take the
+ * ground), that stands on the bar between the day and the deck (`fittings` held stand there too), then in the day's place too, else over the engine, under the bar.
  * Regression (a player's run, 2026-12-22): where the ground had no room the line was not said at all, and the first
- * fight's is the one that says which carriage the dogs go for.
+ * fight's is the one that says which carriage the dogs go for. And (played, 2026-12-22) under the plates by their first
+ * line alone, the line said lay over the foot of Daisy's once the turn's own number stood in her second.
  */
 export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fittings = 0): CaptionRoom {
-  const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
-  const top = Math.max(l.rail + PLATE_UNDER + PLATE_H, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate.y + f.plate.h)) + PHONE_CAPTION.gap;
+  const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...leverRows(l.phone.lever), ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
+  // Every plate of the row under the rail stands at one height, Daisy's among them.
+  const top = l.hero.plate.y + PLATE_FULL_H + PHONE_CAPTION.gap;
+  const said = oneBreath(lines);
   for (const bottom of [l.phone.band.y - PHONE_CAPTION.gap, l.phone.piles[0].y - PHONE_CAPTION.gap]) {
     if (bottom - top < PHONE_CAPTION.high) continue;
     const spans = taken
@@ -506,17 +606,20 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
     }
     const end = Math.min(l.stage.w - SIDE, ...spans.filter(([a]) => a >= x).map(([a]) => a));
     for (const px of [PHONE_CAPTION.px, PHONE_CAPTION.small])
-      for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
-        if (w >= PHONE_CAPTION.least && captionNeed(lines, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines };
+      for (const says of [lines, said])
+        for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
+          if (w >= PHONE_CAPTION.least && captionNeed(says, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines: says };
   }
-  const said = oneBreath(lines);
-  const bar = { x: BAR_PARTS.left, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - BAR_PARTS.left - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 };
+  const barFrom = (x: number): Rect => ({ x, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - x - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 });
+  const bar = barFrom(BAR_PARTS.left);
+  // The day's room too, where the line needs it: the page draws no day beside it then.
+  const long = barFrom(BAR_PARTS.money);
   const sky = { x: SIDE, y: l.bar.h + 3, w: Math.max(PHONE_CAPTION.least, (l.cars[0]?.chip.x ?? l.stage.w) - 2 * SIDE), h: Math.min(l.engine.box.y + 16, l.heat.y - 2) - l.bar.h - 3 };
-  // Over the engine only where nobody stands or strikes there (a foe on the line ahead has pushed the train along).
+  // Over the engine only where nobody stands or strikes there (a foe on the rail ahead has pushed the train along).
   const open = ![...l.foes.flatMap((f) => [f.box, intentPress(f.intent)]), l.hero.box].some((t) => meets(sky, t));
-  const fit = [bar, ...(open ? [sky] : [])].flatMap((r) => [PHONE_CAPTION.px, PHONE_CAPTION.small].map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
+  const fit = [bar, long, ...(open ? [sky] : [])].flatMap((r) => [PHONE_CAPTION.px, PHONE_CAPTION.small].map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
   // The longest of them, on the narrowest phones, hang a line under the bar.
-  return fit ?? { ...(bar.w >= PHONE_CAPTION.least ? bar : sky), px: PHONE_CAPTION.small, lines: said };
+  return fit ?? { ...(long.w >= PHONE_CAPTION.least ? long : sky), px: PHONE_CAPTION.small, lines: said };
 }
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -595,7 +698,7 @@ export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string
  * Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): the sheet stood over the whole
  * bar, and while a card was held the money lay under the card's face.
  */
-export const MONEY_ROOM = SIDE + 18 + 5 + Math.ceil(textW(4, 16, "digits")) + GAP;
+export const MONEY_ROOM = SIDE + barItem(4) + GAP;
 
 /** The room round the sheet's parts. */
 export const SHEET_PAD = 4;
@@ -616,6 +719,8 @@ export type CardSheet = {
   readonly close: Rect;
   /** The way to the card's wiki page, beside the close mark: the sheet is too low for it to stand under. */
   readonly page: Rect;
+  /** UNDO, which the sheet covers in the bar: beside the page's mark. */
+  readonly undo: Rect;
 };
 
 /**
@@ -628,9 +733,22 @@ export function phoneCardSheet(room: Rect): CardSheet {
   const face: Rect = { x: room.x + SIDE, y: room.y + SHEET_PAD, w: Math.floor(faceH / FACE_RATIO), h: faceH };
   const close: Rect = { x: room.x + room.w - SIDE - TAP, y: room.y + SHEET_PAD, w: TAP, h: TAP };
   const page: Rect = { ...close, x: close.x - GAP - TAP };
+  const undo: Rect = { ...close, x: page.x - GAP - TAP };
   const wx = face.x + face.w + 2 * GAP;
-  const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: page.x - GAP - wx, h: faceH };
-  return { box: room, face, words, close, page };
+  const words: Rect = { x: wx, y: room.y + SHEET_PAD, w: undo.x - GAP - wx, h: faceH };
+  return { box: room, face, words, close, page, undo };
+}
+
+/**
+ * The part of `room` a held card's sheet takes: from its top down only as far as the card's `name` and `text` need at
+ * the size the whole room gives them, the bar's height at the least. Regression (played at 844 by 390, 2026-12-22): every
+ * sheet took the whole room, and a card of one line hid the head of a foe aboard, whom it was held to strike.
+ */
+export function sheetRoom(room: Rect, name: string, text: string): Rect {
+  const px = sheetHolds(phoneCardSheet(room).words, name, text);
+  if (px === null) return room;
+  for (let h = BAR_H; h < room.h; h += 2) if (sheetHolds(phoneCardSheet({ ...room, h }).words, name, text) === px) return { ...room, h };
+  return room;
 }
 
 /**
@@ -651,10 +769,10 @@ export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: str
 
 /**
  * Where a card is dropped on a foe on a phone (table.tsx `foeDrop`'s rule, its intent wherever the phone stood it): a
- * foe aboard takes its car's column from its head or its intent down to the car's roof; a foe ahead its share of the
- * line past the cowcatcher from its head or its intent down under the rail; a foe alongside its figure and its plate,
- * from under the flatcars' drop down to its plate's foot, foes alongside standing close splitting the room at the
- * middle of their feet.
+ * foe aboard takes its car's column from its head or its intent down to the car's roof; a foe on the rail ahead its share
+ * of the line past the cowcatcher from its head or its intent down under the rail; a foe on the ground its figure and its
+ * plate, from under the flatcars' drop down to its plate's foot, foes standing close splitting the room at the middle of
+ * their feet.
  */
 export function phoneFoeDrop(l: PhoneTrainLayout, f: FoeSpot): Rect {
   const press = intentPress(f.intent);
@@ -665,8 +783,9 @@ export function phoneFoeDrop(l: PhoneTrainLayout, f: FoeSpot): Rect {
     const y = Math.min(top, roof - 24);
     return { x: car?.drop.x ?? f.plate.x, y, w: car?.drop.w ?? f.plate.w, h: roof - 1 - y };
   }
-  if (f.place.at === "ahead") {
-    const ahead = l.foes.filter((x) => x.place.at === "ahead").sort((a, b) => a.feet.x - b.feet.x);
+  const onRail = (x: FoeSpot): boolean => x.place.at === "ahead" && x.feet.y === l.rail;
+  if (onRail(f)) {
+    const ahead = l.foes.filter(onRail).sort((a, b) => a.feet.x - b.feet.x);
     const i = ahead.indexOf(f);
     const left = i <= 0 ? f.box.x : (ahead[i - 1]!.feet.x + f.feet.x) / 2;
     const right = i === ahead.length - 1 ? Math.min(f.box.x + f.box.w, l.engine.box.x - 1) : (f.feet.x + ahead[i + 1]!.feet.x) / 2;
@@ -674,7 +793,7 @@ export function phoneFoeDrop(l: PhoneTrainLayout, f: FoeSpot): Rect {
     return { x: left, y: top, w: Math.max(8, right - left), h: bottom - top };
   }
   const y = l.rail + DROP_UNDER + 1;
-  const along = l.foes.filter((x) => x.place.at === "alongside").sort((a, b) => a.feet.x - b.feet.x);
+  const along = l.foes.filter((x) => x.place.at !== "aboard" && !onRail(x)).sort((a, b) => a.feet.x - b.feet.x);
   const i = along.indexOf(f);
   const left = i <= 0 ? Math.min(f.box.x, f.plate.x) : (along[i - 1]!.feet.x + f.feet.x) / 2;
   const right = i === along.length - 1 ? Math.max(f.box.x + f.box.w, f.plate.x + f.plate.w) : (f.feet.x + along[i + 1]!.feet.x) / 2;

@@ -1,9 +1,11 @@
 import type { Game, Observation } from "@yard/core";
+import { modulesOf } from "@yard/core";
 import type { Features, PlayRates, RunPolicy } from "./policy.ts";
 import { cardFeatures, deckShares, dot, relicFeatures } from "./policy.ts";
 
+/** Whether this reading of a deck is a game's: not where a module says itself what a deck is worth (core Mechanic.deckWorth). */
 export function usesDeckEngine(game: Game): boolean {
-  if (game.content.tuning.spendLimit !== 0) return false;
+  if (game.content.tuning.spendLimit !== 0 || modulesOf(game).some((m) => m.deckWorth !== undefined)) return false;
   return Object.values(game.content.cards).some(card => card.type !== "junk" && card.base.effect.some(op =>
     (op.op === "damage" || op.op === "block") && typeof op.amount !== "number" && op.amount.per > 0
     && ["playedThisTurn", "energy", "exhausted"].includes(op.amount.of.count)));

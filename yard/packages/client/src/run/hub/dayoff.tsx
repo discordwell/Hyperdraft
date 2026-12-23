@@ -39,8 +39,8 @@ export const PADLOCK_WHY: Readonly<Record<string, string>> = {
  */
 export function offDutyWhyNot(board: BoardView): string {
   if (board.offDutyNot !== null) return PADLOCK_WHY[board.offDutyNot] ?? `${board.offDutyNot}.`;
-  if (board.offDutyLeft === 0) return "No days off are left in this act.";
   if (board.mustFollow !== null) return "A lead must be followed today.";
+  if (board.offDutyUsable === 0) return "No days off are left in this act.";
   return "Not today.";
 }
 
@@ -149,6 +149,9 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly className
   );
 }
 
+/** Why the day off looked at can't be taken today, or null where it can. */
+export const useClosed = (): string | null => useContext(LookRouteContext)?.closed ?? null;
+
 /**
  * Whether the day off on screen is taken: its symbol alone while it is only looked at (nothing spent until the first
  * upgrade, purchase or removal; first-run.new.md 39: no LOOKING label), DAY TAKEN after (the owner, 2026-12-06: "I
@@ -156,12 +159,13 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly className
  */
 export function DayMark(props: { readonly off: DayOffKind; readonly taken: boolean }) {
   const first = props.off === "study" ? "your first upgrade" : props.off === "fence" ? "your first purchase or removal" : "resting";
-  // A closed day's look (peek look, defect 11): read only, CLOSED with why.
-  const closed = useContext(LookRouteContext)?.closed ?? null;
+  // A closed day's look (peek look, defect 11): read only, the padlock with why.
+  const closed = useClosed();
   if (closed !== null)
     return (
       <span className="day-mark" data-day-mark="closed">
         <Fact sym="closed" tone="paper" size={22} tip={{ title: "Closed today", line: closed }} />
+        {closed}
       </span>
     );
   return (
@@ -239,20 +243,21 @@ export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Fr
 }
 
 /**
- * The days off left in the act as pips (rule 109): those the act's days no longer allow drawn hollow (ruling 22). Only
- * those left are drawn: the act's total moves with relics (Late Hours) and the observation does not carry it (screen
- * look 5, defect 2).
+ * The days off that can still be taken in the act as pips (rule 109): one the days left have no room for is not his to
+ * spend and is not drawn. The last of them is marked on a day when going out on a lead would lose it, and its words say
+ * which leads would.
  */
 export function DaysOffPips(props: { readonly board: BoardView }) {
-  const left = props.board.offDutyLeft;
-  const usable = props.board.offDutyUsable ?? left;
+  const { offDutyUsable: usable, offDutyLosers: losers, leads } = props.board;
+  const keep = leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`);
+  const line = losers.length === 0 ? "" : keep.length === 0 ? "Take one today, or you lose one: the days run out." : `Take one today or follow ${keep.join(" or ")}. Any other lead loses you one: the days run out.`;
   return (
     <CountPips
-      on={left}
-      of={left}
-      usable={usable}
-      tip={{ page: "t:off-duty", title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `Only ${usable} of them fit in the days left.` : ""}` }}
-      data={{ "off-duty-left": left, "off-duty-usable": usable }}
+      on={usable}
+      of={usable}
+      goes={losers.length === 0 ? 0 : 1}
+      tip={{ page: "t:off-duty", title: `${usable} ${usable === 1 ? "day" : "days"} off left`, line }}
+      data={{ "off-duty-left": usable }}
     />
   );
 }

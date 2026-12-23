@@ -7,7 +7,7 @@ import type { Game } from "./rules.ts";
 import { modulesOf } from "./mechanic.ts";
 import { opsIn } from "./query.ts";
 
-export type ChassisPart = "energy" | "drunk" | "spendLimit" | "window" | "scene";
+export type ChassisPart = "energy" | "drunk" | "spendLimit" | "window" | "scene" | "block";
 
 /** Rule 13: whether the game has an energy pool to pay for cards with: its economy gives energy each turn. */
 export function hasEnergyPool(game: Game): boolean {
@@ -32,8 +32,17 @@ function hasWindow(content: Content): boolean {
   return has;
 }
 
+const blocks = new WeakMap<Content, boolean>();
+
+/** Whether anything in the game's own data gives Block: a card, a foe's move, a relic. */
+function givesBlock(content: Content): boolean {
+  let has = blocks.get(content);
+  if (has === undefined) blocks.set(content, (has = new RegExp('"op":"(block|gainBlock)"').test(JSON.stringify([content.cards, content.enemies, content.relics]))));
+  return has;
+}
+
 /**
- * The parts the game does not use: energy without a pool; Drunk when no module writes it (the first game's `drink`
+ * The parts the game does not use: Block when nothing in its data gives any and no module writes it; energy without a pool; Drunk when no module writes it (the first game's `drink`
  * does); the spend limit at a limit of 0 (nothing is spent); the window when no card scries (X4c). Empty for the first
  * game.
  */
@@ -45,5 +54,6 @@ export function unusedParts(game: Game): ChassisPart[] {
   if (!hasWindow(game.content)) out.push("window");
   // HG (ask T5-chassis-text 3): no case's Scene acts, so a fight's Scene "does nothing" every turn.
   if (Object.values(game.content.cases).every((c) => c.scene.pattern === null)) out.push("scene");
+  if (!modulesOf(game).some((m) => m.writes.includes("block")) && !givesBlock(game.content)) out.push("block");
   return out;
 }

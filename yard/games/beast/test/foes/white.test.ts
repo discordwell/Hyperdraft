@@ -13,14 +13,14 @@ const now = (f: FoeFight): FoeFight => ({ ...f, hand: legalActions(f.game, f.s).
 const spent = (bars: number, opts: FoeFightOpts = {}): FoeFight & { readonly signs: readonly unknown[] } => playIn(foeFight([{ key: "white", fright: 11 }], ["surprise"], { bars, ...opts }), 0, 0);
 
 describe("the Thing in the White Room", () => {
-  it("nerve 12, push 20: when its nerve goes it stays out, says so once, takes more Fright as panic, and hits", () => {
+  it("nerve 12, push 14: when its nerve goes it stays out, says so once, and hits", () => {
     const f = foeFight([{ key: "white", fright: 8 }], ["surprise", "surprise"], { bars: 20 });
-    expect(lineOf(f, 0)).toMatchObject({ nerve: 12, push: 20, cls: "keter" });
+    expect(lineOf(f, 0)).toMatchObject({ nerve: 12, push: 14, cls: "keter" });
     const g = playIn(f, 0, 0);
     expect(g.signs).toEqual([{ foe: f.things[0], kind: "tomorrow", on: { thing: f.things[0] } }]);
-    expect([inside(g), lineOf(g, 0)]).toMatchObject([[], { fright: 14, panic: 2, waits: true, foe: { n: 1 } }]);
+    expect([inside(g), lineOf(g, 0)]).toMatchObject([[], { fright: 12, panic: 0, waits: true, foe: { n: 1 } }]);
     const h = playIn(g, 1, 0);
-    expect([h.signs, inside(h), lineOf(h, 0).panic]).toEqual([[], [], 8]);
+    expect([h.signs, inside(h), lineOf(h, 0).panic]).toEqual([[], [], 0]);
     // An empty cage keeps its bars, and Scratch a Mark hits 5.
     const night = asShown(h);
     expect([night.lost, cageIn(night.after.s, night.after.game).bars]).toEqual([5, 20]);
@@ -31,7 +31,7 @@ describe("the Thing in the White Room", () => {
     expect([inside(day), lineOf(day, 0).foe?.n]).toEqual([[], 0]);
     const g = playIn(day, 0);
     expect(inside(g)).toEqual([day.things[0]]);
-    expect(viewOf(g).push).toBe(20 + lineOf(g, 0).panic);
+    expect(viewOf(g).push).toBe(14);
   });
 
   it("the bars kept overnight shut it in", () => {
@@ -39,11 +39,15 @@ describe("the Thing in the White Room", () => {
     expect(asShown(g)).toMatchObject({ does: "shut", heads: 1 });
   });
 
-  it("the first card's own Fright on it is panic, and it runs in after it", () => {
+  // Regression (the players' runs, 2026-12-22): a deck that frightens the whole room put its own noise on the push of a
+  // thing it could not yet shut in, all night long, and came to 20 and that panic with three Put Up Bars.
+  it("no Fright panics it before it is in, the card's that takes its nerve and the one's it runs in with among them; in there it panics as any thing", () => {
     const day = now(asShown(spent(20, { pile: Array.from({ length: 10 }, () => "surprise" as const) })).after);
-    const was = lineOf(day, 0).panic;
     const g = playIn(day, 0, 0);
-    expect([inside(g).length, lineOf(g, 0).panic]).toEqual([1, was + 6]);
+    expect([inside(g).length, lineOf(g, 0).panic, viewOf(g).push]).toEqual([1, 0, 14]);
+    const loud = now(asShown(spent(20, { pile: Array.from({ length: 10 }, () => "hello" as const) })).after);
+    const [first, second] = [playIn(loud, 0), playIn(playIn(loud, 0), 1)];
+    expect([lineOf(first, 0).panic, lineOf(second, 0).panic > 0]).toEqual([0, true]);
   });
 
   it("if he plays no card it goes on waiting, and hits, and the first card after that lets it in", () => {
@@ -67,24 +71,17 @@ describe("the Thing in the White Room", () => {
   });
 
   // The critic's ruling (2026-12-22): Lights Flicker as his first card is what ran it in, whatever its Fright came from.
-  it("Lights Flicker, his first card, ran it in: up go bars equal to its push, its panic in it, and as his second card none", () => {
+  it("Lights Flicker, his first card, ran it in: up go bars equal to its push, and as his second card none", () => {
     const day = now(asShown(spent(0, { pile: ["flicker", ...Array.from({ length: 10 }, () => "duck" as const)] })).after);
     const flicker = day.hand.indexOf(inHand(day.s, "flicker", day.game)[0]!);
     const g = playIn(day, flicker);
     expect(inside(g)).toHaveLength(1);
     const { push } = lineOf(g, 0);
-    expect(push).toBeGreaterThanOrEqual(20);
+    expect(push).toBe(14);
     expect(viewOf(g)).toMatchObject({ bars: push, push });
     expect(asShown(g)).toMatchObject({ does: "shut", heads: 1 });
     const duck = playIn(day, flicker === 0 ? 1 : 0);
     expect(inside(duck)).toHaveLength(1);
     expect(viewOf(playIn(duck, flicker)).bars).toBe(0);
-  });
-
-  it("the Head of the Table waits for it too, and goes in behind it on that first card", () => {
-    const pile = Array.from({ length: 10 }, () => "surprise" as const);
-    const day = now(asShown(playIn(foeFight([{ key: "head", fright: 24 }, { key: "white", fright: 11 }], ["surprise"], { pile }), 0, 1)).after);
-    expect([inside(day), lineOf(day, 0).waits]).toEqual([[], true]);
-    expect(inside(playIn(day, 0, 1))).toEqual([day.things[1], day.things[0]]);
   });
 });

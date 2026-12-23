@@ -11,8 +11,8 @@ export type Shore = {
   readonly root: THREE.Group;
   /** Where the beacon's lamp burns. */
   readonly lamp: THREE.Vector3;
-  /** The panes, the lens and the windows: lit from 0 to 1, a window later than the one under it. */
-  light(lamp: number, windows: number): void;
+  /** The panes, the lens and the windows: lit from 0 to 1, a window later than the one under it. `live` 0: what glows by itself is out. */
+  light(lamp: number, windows: number, live: number): void;
   /** What rides on the water, moved by it. */
   bob(time: number): void;
 };
@@ -76,6 +76,53 @@ function hills(root: THREE.Group, random: Random, color: string, z: number, base
   root.add(clay.mesh(matte()));
 }
 
+/**
+ * The glass the harbour is named for: net floats and stoppered bottles on the water, each with a little cold light in it,
+ * which the beacon's turns warm. Where they lie (from the beacon, toward you), their size, and whether a float or a bottle.
+ */
+const GLASS = [[-3.3, 4.7, 0.34, 0], [-2.55, 5.6, 0.27, 1], [-1.75, 4.9, 0.4, 0], [-0.95, 5.9, 0.24, 1], [1.15, 5.7, 0.3, 0], [1.95, 4.8, 0.36, 1], [5.6, 5.2, 0.38, 0], [6.7, 4.6, 0.3, 1], [7.7, 5.7, 0.32, 0], [-7.7, 5.2, 0.34, 0], [-8.7, 4.4, 0.3, 1]] as const;
+
+function floats(root: THREE.Group) {
+  const skin = new THREE.ShaderMaterial({
+    uniforms: { warm: { value: 0 }, live: { value: 1 } }, transparent: true,
+    vertexShader: `varying vec3 n, v; varying float up; void main() { up = position.y; vec4 at = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-at.xyz); gl_Position = projectionMatrix * at; }`,
+    fragmentShader: `varying vec3 n, v; varying float up; uniform float warm, live;
+      void main() {
+        float edge = pow(1. - abs(dot(normalize(n), normalize(v))), 2.2);
+        float heart = exp(-(up + .25) * (up + .25) * 5.) * pow(abs(dot(normalize(n), normalize(v))), 1.6);
+        vec3 cold = vec3(.03, .30, .31), lamp = vec3(1., .62, .22);
+        vec3 c = vec3(.004, .030, .040) + mix(cold, lamp, warm * .75) * (edge * .8 + heart * (.55 + 1.1 * warm)) * live;
+        c += vec3(.75, .95, .9) * smoothstep(.93, .985, dot(normalize(n), normalize(vec3(-.55, .62, .56)))) * .55 * live;
+        gl_FragColor = vec4(c, clamp(.42 + edge * .5 + heart * .3, 0., 1.));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const curve = (points: readonly (readonly [number, number])[]) => new THREE.LatheGeometry(points.map(([r, h]) => new THREE.Vector2(r, h)), 18);
+  const ball = new THREE.SphereGeometry(1, 20, 14), bottle = curve([[0, -1.1], [0.6, -1.06], [0.74, -0.85], [0.76, 0.25], [0.6, 0.62], [0.27, 0.9], [0.24, 1.35], [0.31, 1.4], [0.31, 1.5], [0, 1.5]]);
+  // Cords round a float; wax and a cork on a bottle.
+  const cords = new Clay(), cork = new Clay();
+  for (let i = 0; i < 3; i++) cords.add(new THREE.TorusGeometry(1.015, 0.035, 5, 26).rotateY((i * Math.PI) / 3), "#5a5346");
+  cords.add(new THREE.TorusGeometry(1.015, 0.035, 5, 26).rotateX(Math.PI / 2), "#5a5346").add(new THREE.TorusGeometry(0.2, 0.05, 5, 12).translate(0, 1.16, 0), "#5a5346");
+  cork.post("#7a5a3c", 0, 1.42, 0, 0.2, 0.22, 0.28, 10).add(new THREE.TorusGeometry(0.29, 0.045, 5, 14).rotateX(Math.PI / 2).translate(0, 1.2, 0), "#5a5346");
+  const tied = [cords.mesh(matte()), cork.mesh(matte())] as const;
+  const all = GLASS.map(([x, z, size, kind], i) => {
+    const one = new THREE.Group();
+    one.add(new THREE.Mesh(kind === 0 ? ball : bottle, skin), tied[kind].clone());
+    one.position.set(x, 0, z);
+    one.scale.setScalar(size);
+    one.rotation.set(0, i * 1.3, kind === 0 ? 0.3 : i % 4 === 1 ? 0.42 : -0.3);
+    root.add(one);
+    return { one, lean: one.rotation.z, size };
+  });
+  return {
+    light: (warm: number, live: number) => { skin.uniforms["warm"]!.value = warm; skin.uniforms["live"]!.value = live; },
+    bob: (t: number) => all.forEach(({ one, lean, size }, i) => {
+      one.position.y = size * (0.42 + 0.1 * Math.sin(t * 1.1 + i * 1.9));
+      one.rotation.z = lean + 0.09 * Math.sin(t * 0.8 + i * 2.3);
+    }),
+  };
+}
+
 function harbour(root: THREE.Group, random: Random): Shore {
   const rock = ["#24405a", "#1b3148", "#2f4f66"], white = "#c9d4d6", red = "#a4413b", iron = "#152033";
   const land = new Clay();
@@ -111,7 +158,7 @@ function harbour(root: THREE.Group, random: Random): Shore {
   land.box("#22344a", 10.6, 0.3, -1, 2.4, 0.6, 1.2);
   root.add(land.mesh(matte()));
   const panes = windows(root, [0.62, 1.4, 2.12, 2.82, 3.42].map((h, i) => {
-    const r = 0.83 - h * 0.081, a = [-0.2, 0.32, -0.28, 0.26, -0.1][i]!;
+    const r = 0.85 - h * 0.081, a = [-0.2, 0.32, -0.28, 0.26, -0.1][i]!;
     return { at: [Math.sin(a) * r, y + h, Math.cos(a) * r] as P, w: 0.15, h: 0.25, turn: a };
   }));
   const lens = lampRoom(root, y + 4.03, 0.4, 0.62);
@@ -129,11 +176,15 @@ function harbour(root: THREE.Group, random: Random): Shore {
     root.add(mesh);
     return mesh;
   });
+  const glass = floats(root);
   hills(root, random, "#1a3246", -9, 9, 5.6);
   hills(root, random, "#1e3e52", -24, 4, 6.5);
   return {
-    root, lamp: new THREE.Vector3(0, y + 4.34, 0), light: (on, win) => (lens(on), panes(win)),
-    bob: (t) => boats.forEach((b, i) => { b.rotation.z = 0.025 * Math.sin(t * 0.8 + i * 2); b.position.y = 0.02 * Math.sin(t * 0.9 + i); }),
+    root, lamp: new THREE.Vector3(0, y + 4.34, 0), light: (on, win, live) => (lens(on), panes(win), glass.light(on, live)),
+    bob: (t) => {
+      boats.forEach((b, i) => { b.rotation.z = 0.025 * Math.sin(t * 0.8 + i * 2); b.position.y = 0.02 * Math.sin(t * 0.9 + i); });
+      glass.bob(t);
+    },
   };
 }
 

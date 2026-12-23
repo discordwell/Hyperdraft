@@ -68,6 +68,14 @@ export const VOICES: readonly string[] = ["doc", "desk_sergeant", "housekeeper",
  * sandhog stands as his own painting, and Benny, painted as no person, as Benny Lusk's. The art tools make no job for
  * these. The old miner stands as his own figure since Her Mark 4d (FIGURES, FIGURE_FILE).
  */
+
+/** Who stands on top of a pole (`ActLook.onPole`). */
+export const ON_POLE: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onPole ?? []));
+
+/** The fights whose bystanders sleep standing (`ActLook.asleep`), and those the detective is in on his back (`ActLook.onHisBack`). */
+export const ASLEEP_IN: ReadonlySet<string> = new Set(looks.flatMap((l) => l.asleep ?? []));
+export const ON_HIS_BACK_IN: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onHisBack ?? []));
+
 export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.standsAs));
 
 /** A person who stands in another person's painting until their own is made: person id to that person (acts/ `wears`). */
@@ -118,9 +126,15 @@ export const BUST_OF: Readonly<Record<string, string>> = Object.assign({}, ...lo
 export const CAST_FIGURES = ["debtor_june", "debtor_leon", "debtor_haller", "debtor_stanley", "debtor_yard_man_1", "debtor_yard_man_2", "debtor_yard_man_3"] as const;
 
 /**
+ * Two of one kind who are two people, each with his own painting: the name on his plate, to the name his paintings go by.
+ * He is drawn as himself once he has a body (stage/casting.ts), and has his own face at once (`CAST`).
+ */
+export const CAST_AS: Readonly<Record<string, string>> = { Dominic: "dominic", Cap: "cap" };
+
+/**
  * Each cast name in content, to the person whose bust it shows, or null for a name with no portrait. The names are the
  * words table's (BUILD-WORDS W1, 2026-12-09); the names it cut are off their plates (W7): the Debtors' (June Lacey and
  * "a yard man", who wore strangers' faces and are Debtors now) and the Acts 2 and 3 men the plate names by their kind.
  * Each act's names are in its own file (acts/).
  */
-export const CAST: Readonly<Record<string, PersonId | null>> = Object.assign({}, ...looks.map((l) => l.names));
+export const CAST: Readonly<Record<string, string | null>> = Object.assign({}, ...looks.map((l) => l.names));

@@ -14,8 +14,9 @@ import type { CaseDef, EnemyDef, EventBlock, Game, GameState, Json, LogEntry, Op
 import { actionId, caseId, enemyId, indexById, legalActions } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
+import { ridePrice } from "../mechanics/line/observe.ts";
 import { closingHit } from "../mechanics/line/ride.ts";
-import { lineTuning } from "../mechanics/line/tuning.ts";
+import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { Bar, Blessing, CaseLine, DebtRun, FoeLine, LineState } from "../mechanics/types.ts";
 import { LINE, dueFlag, emptyBar } from "../mechanics/types.ts";
@@ -78,10 +79,10 @@ const hpOf = (s: GameState): number => s.run.hp;
 const blockOf = (game: Game, s: GameState): number => read(game, s).enc.player.block;
 const listed = (game: Game, s: GameState): string[] => legalActions(game, s).flatMap((l) => (l.action.t === "endTurn" ? [l.action.payload] : []));
 
-/** Her gods' run state: these session blessings, each awake, their debts let go. */
-const awake =
+/** Her gods' run state: these blessings, their debts let go. */
+const paid =
   (...ids: Blessing["id"][]) =>
-  (r: DebtRun): DebtRun => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands", act: 1, debt: i + 1, awake: true })), letGo: ids.map((_, i) => i + 1), nextId: ids.length + 1 });
+  (r: DebtRun): DebtRun => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands", act: 1, debt: i + 1 })), letGo: ids.map((_, i) => i + 1), nextId: ids.length + 1 });
 
 // ---- the turn's counts start again each turn ---------------------------------------------------------------------------------
 
@@ -135,7 +136,7 @@ describe("riding at its edges", () => {
       for (const e of es.enc.enemies) e.block = 0;
     });
     const s = plant(G, weak, { points: 12, line: (l) => void (l.grabbedBy = grab) });
-    expect(listed(G, s)).toEqual([`land:${grab}`]);
+    expect(listed(G, s)).toEqual([`land:${grab}`, "ride"]);
     const wallBefore = read(G, s).enc.enemies.find((e) => e.uid === wall)!.hp;
     const after = endTurn(G, s, `land:${grab}`).state;
     expect(read(G, after).enc.enemies.find((e) => e.uid === grab)).toBeUndefined();
@@ -147,7 +148,23 @@ describe("riding at its edges", () => {
     const [grab] = foesOn(G, s0) as [number, number];
     const s = plant(G, s0, { points: 6, line: (l) => void (l.grabbedBy = grab) });
     const next = plant(G, endTurn(G, s, `land:${grab}`).state, { points: 6 });
-    expect(listed(G, next)).toEqual([`land:${grab}`]);
+    expect(listed(G, next)).toEqual([`land:${grab}`, "ride"]);
+  });
+
+  it("riding on out of a grab costs 2 Grip and nothing else; without them she wipes out; either way she is loose, and the price says it", () => {
+    const s0 = fightOf(G, FX.pair, STARTER);
+    const [grab] = foesOn(G, s0) as [number, number];
+    const held = (grip: number) => plant(G, s0, { points: 6, grip, block: 99, line: (l) => void (l.grabbedBy = grab) });
+    const words = (s: GameState): string => { const es = read(G, s); return ridePrice(es, lineOf(es)!).words; };
+    const pays = endTurn(G, held(3), "ride").state;
+    expect([lineIn(G, pays).grabbedBy, lineIn(G, pays).grip, read(G, held(3)).run.hp - read(G, pays).run.hp]).toEqual([null, 1, 0]);
+    expect(words(held(3))).toContain("You tear loose for 2 Grip.");
+    const { hp, energy } = LINE_TUNING.wipeOut;
+    const falls = endTurn(G, held(1), "ride").state;
+    expect([lineIn(G, falls).grabbedBy, lineIn(G, falls).grip, read(G, held(1)).run.hp - read(G, falls).run.hp]).toEqual([null, 1, hp]);
+    expect(read(G, pays).enc.player.energy - read(G, falls).enc.player.energy).toBe(energy);
+    expect(words(held(1))).toContain(`You tear loose and wipe out: ${hp} of that.`);
+    expect(lineIn(G, falls).cards.length).toBeGreaterThan(0);
   });
 });
 
@@ -171,14 +188,13 @@ describe("a Bailiff's manner the line reads", () => {
 // ---- the parts and blessings the ride reads -------------------------------------------------------------------------------
 
 describe("the parts and blessings the ride reads", () => {
-  it("Wire Pads gives Block as a fight opens, and Toe Caps every turn", () => {
+  it("Toe Caps gives a small deck Block every turn", () => {
     const t = lineTuning(G);
-    const pads = fightOf(G, FX.wall, STARTER, { parts: ["wire_pads"] });
-    expect(blockOf(G, pads)).toBe(t.parts.wirePads);
-    expect(blockOf(G, endTurn(G, plant(G, pads, { points: 6, grip: 9 }), "ride").state), "only as the fight opens").toBe(0);
     const caps = fightOf(G, FX.wall, STARTER, { parts: ["toe_caps"] });
-    expect(blockOf(G, caps)).toBe(t.parts.toeCaps);
-    expect(blockOf(G, endTurn(G, plant(G, caps, { points: 6, grip: 9 }), "ride").state)).toBe(t.parts.toeCaps);
+    const each = t.parts.toeCaps - STARTER.length;
+    expect(each).toBeGreaterThan(0);
+    expect(blockOf(G, caps)).toBe(each);
+    expect(blockOf(G, endTurn(G, plant(G, caps, { points: 6, grip: 9 }), "ride").state)).toBe(each);
   });
 
   it("Marble Bearings gives Block for each Ultimate she lands, and Patchwork Deck for a landing of three kinds", () => {
@@ -195,13 +211,16 @@ describe("the parts and blessings the ride reads", () => {
     expect(blockAtEnd(["patchwork_deck"], { spin: 1, grind: 1 })).toBe(0);
   });
 
-  it("Foresight gives a Grip at every turn's start, and under Loophole they close in two turns late", () => {
-    const sight = fightOf(G, FX.wall, STARTER, { debt: awake("foresight") });
+  it("Foresight gives a Grip at every turn's start and Block for each at its end, and under Loophole they close in two turns late", () => {
+    const sight = fightOf(G, FX.wall, STARTER, { debt: paid("foresight") });
     const grip = lineIn(G, sight).grip;
     expect(lineIn(G, endTurn(G, sight, "ride").state).grip).toBe(grip + (DEBT_TUNING.blessings.foresight?.["grip"] ?? 0));
+    const bare = fightOf(G, FX.wall, STARTER);
+    const heard = (s: GameState): number => flat(endTurn(G, s, "ride").events as never).reduce((n, e) => n + (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? e.delta : 0), 0);
+    expect(heard(sight) - heard(bare)).toBe(grip * (DEBT_TUNING.blessings.foresight?.["block"] ?? 0));
     const late = DEBT_TUNING.blessings.loophole?.["late"] ?? 0;
     const t = lineTuning(G);
-    let s = fightOf(G, FX.wall, STARTER, { debt: awake("loophole") });
+    let s = fightOf(G, FX.wall, STARTER, { debt: paid("loophole") });
     const hits: number[] = [];
     for (let i = 0; i < late + 2; i++) {
       hits.push(closingHit(read(G, s), lineIn(G, s)));
