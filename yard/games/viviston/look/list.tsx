@@ -91,7 +91,7 @@ function Says({ one, way = true }: { readonly one: Item; readonly way?: boolean 
 }
 
 /** So much is seen over the first line: the button that a name becomes is a little higher than the name. */
-const OVER = 8;
+const OVER = 10;
 /** All of them. What answers to the pointer is the place of each, from one to the next without a gap, and nothing that moves. `press`: what that place does, with all that is seen of it inside. */
 export function Rows({ at, items, phone, root, there, near, gone = null, press, does, more = 'more', ...on }: {
   readonly at: Listed; readonly items: readonly Item[]; readonly phone: boolean; readonly root?: RefObject<HTMLDivElement | null>; readonly there: (some: readonly Picture[]) => boolean;
