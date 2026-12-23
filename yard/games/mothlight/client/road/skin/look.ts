@@ -38,8 +38,9 @@ export const roadStyle = `${noStyle}
 .road-pick{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center}
 .road-pick:disabled{opacity:1;background:none;border:0;box-shadow:none}
 .road-pick .road-thing{transition:transform .18s,filter .18s}
-.road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{transform:translateY(-8px);filter:drop-shadow(0 0 20px ${warm(0.55)})}
+.road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{filter:drop-shadow(0 0 8px ${warm(1)})}
 .road-pick:hover,.road-pick:focus-visible{outline:none;border:0;background:none;box-shadow:none}
+.pick-list{scrollbar-width:thin;scrollbar-color:#9fb2d066 transparent;-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
 @media (prefers-reduced-motion: no-preference){
 .road-moving .road-ring{animation:road-ring 2.6s ease-in-out infinite}
 .road-moving .road-lamp{animation:road-lamp 3.8s ease-in-out infinite}

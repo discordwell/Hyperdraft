@@ -362,11 +362,11 @@ it("sells one night in a warm bed at a cove, as good as a rest, and the cove's c
   expect(keys(state)).toContain("mech:wick:bed");
   const at = (change: Partial<GameState["run"]>) => { const s = structuredClone(state); Object.assign(s.run, change); return s; };
   const slept = act(at({ hp: 20, maxHp: 64, gold: 100 }), "mech:wick:bed");
-  expect([slept.run.hp, slept.run.gold]).toEqual([39, 100 - 8]);
+  expect([slept.run.hp, slept.run.gold]).toEqual([43, 100 - 10]);
   expect(lanternOf(slept.run).lit).toBe(lanternOf(state.run).lit);
   expect(keys(slept)).toEqual(keys(state).filter(key => key !== "mech:wick:bed"));
   const rested = act(slept, "offDuty:rest");
-  expect(rested.run.hp).toBe(58);
+  expect(rested.run.hp).toBe(64);
   expect(keys(rested).every(key => key.startsWith("travel:"))).toBe(true);
   // One hurt by less than a night pays for what is missing.
   const near = act(at({ hp: 60, maxHp: 64, gold: 100 }), "mech:wick:bed");

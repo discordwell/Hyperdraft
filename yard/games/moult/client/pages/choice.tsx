@@ -16,7 +16,7 @@ import type { CameAt, ChoiceAt, Told } from "../../mechanics/road.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { cardFace, underRelics, upgradesOf, withArt } from "../pack.tsx";
-import { Initial, Slip, nameOf } from "./entry.tsx";
+import { Costs, Initial, Slip, nameOf } from "./entry.tsx";
 import { useTipOfWords } from "./meaning.tsx";
 import { isCut } from "./more.ts";
 
@@ -49,7 +49,7 @@ const Entered = (props: { readonly face: CardFace; readonly line?: string; reado
     <span>
       {props.mini && <span className="m-entered-mini"><Art artKey={props.face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>}
       <b>{props.line ?? nameOf(props.face)}</b>
-      <span data-words="rules"><RulesText text={props.face.text} size={20} tips={false} was={props.face.was?.text} /></span>
+      <span data-words="rules"><Costs face={props.face} /><RulesText text={props.face.text} size={20} tips={false} was={props.face.was?.text} /></span>
     </span>
   </span>
 );

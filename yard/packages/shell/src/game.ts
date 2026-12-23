@@ -1837,6 +1837,13 @@ export type GameAudio<G extends GameShape = GameShape> = {
 /** Whether a client's table is one the shell can play (a `GameAudio`), not the first shape. */
 export const playable = <G extends GameShape>(a: GameAudio<G> | AudioTable | null): a is GameAudio<G> => a !== null && "sounds" in a && typeof (a as { bed?: unknown }).bed === "function";
 
+type At = readonly [x: number, y: number];
+/**
+ * `hand` among a game's hooks, for a page that no selector reaches (a canvas, a window of its own): what a hand does next
+ * for `key`, a press or a drag, in the page's pixels, asked again after each until the run moves. Null: there is no way by hand.
+ */
+export type HandHook = (key: ActionKey) => { readonly press: At } | { readonly drag: readonly [from: At, to: At] } | null;
+
 /** The game's own `window.__yard.game` hooks, made once the page's store exists. */
 export type GameHooks<G extends GameShape> = (api: { readonly send: Send<G>; model(): ModelOf<G> | null; obs(): ObsOf<G> | null }) => Readonly<Record<string, unknown>>;
 

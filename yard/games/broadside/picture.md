@@ -1,0 +1,5 @@
+# One picture of a whole fight
+
+For whoever paints a manner. The page has the same picture, so a manner can be held against it.
+
+Open space, black, seen from high above and a little behind. Two great ships of one size lie in it, so near that one swing decides: hers pale, bow down the picture, his red and lying across her way. Each is seven of its small ships long and more: heavy stepped slabs, six open bays, guns between them as long as a small ship. Before each bow lies a pane, pale for hers and dark red for his, where it can be in two turns, and the two panes overlap. Small craft are out on both sides; one torpedo is on its way and will be where he is in two turns. Two or three single rocks lie about, large ones, with height, turned every way. Far off a dim wide planet without a bright rim: in this game a bright line is a course. One hard light. Nobody is to be seen, no flag, no letters. It must read at a glance: two immense things that cannot turn quickly, small things that can, and a place where one must not be.
