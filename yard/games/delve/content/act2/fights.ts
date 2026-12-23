@@ -1,5 +1,5 @@
 // Act two's encounters, the King's Stair (A4, the acts rough, the act-two author, 2026-12-18), written from the story's
-// act (bible/story.ts `act2`; story synthesis 7.2): its three cold opens, its middle fight, its pool, its two harder
+// act (bible/story.ts `act2`; story synthesis 7.2): its three cold opens, its three middle fights, its pool, its two harder
 // fights and its boss. The probe pack's seven caves fights keep their ids and foes (`delve_fight_8` to `14`), so every
 // frame, fixture and measure that plays one still plays it; the story's other pieces are new, each `delve_a2_<piece>`.
 //
@@ -49,9 +49,9 @@ export type ActTwoFight = {
    */
   readonly after?: true;
   /**
-   * On Hard, who stands beside the first from turn two (content/second.ts), so the room asks its question twice at once
+   * On Hard, who joins the first from turn two (content/second.ts), so the room asks its question of one row twice
    * (2026-12-23, as asked: "Reach it by what the room asks, not by a bigger number alone, and never on turn one"). Coming
-   * in order they only made the fight longer: the strongest player lost no more to a third and a fourth foe.
+   * one after the other, a third and a fourth foe cost the strongest player nothing more.
    */
   readonly hard?: readonly InActTwo[];
   /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
@@ -96,14 +96,21 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // Three since 2026-12-23, as asked: the same fight stood there in every run. Each asks one thing of the row she lays, and
   // turn one is free in each.
   //
-  // Which blocks she keeps off: his lamp lights one, and a crawler hangs over another. In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
+  // Which blocks are hers: his lamp lights one she keeps off, and a crawler hangs over one she wants a card under. In order:
+  // one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler. On Hard one of the
+  // King's Miners lays his pick on a third block from turn two, and strikes her from it in her own Work.
   // 2026-12-22 (the first turn), as asked: "turn one asks one question ... the spear comes on turn two and is seen being
   // lowered on turn one; what comes on turn one with nothing laid is 20 at most on Hard." The Watch's Strike beside the
   // Crawler's Bite was 38, and the players' boards lost most of the room's whole cost there.
-  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, sends: "crawler", over: "last" },
+  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, hard: ["household"], sends: "crawler", over: "last" },
   // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
-  // stone on each block she leaves. The eel coils on turn one.
-  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, sends: "eel" },
+  // stone on each block she leaves. The eel coils on turn one. On Hard a second eel runs the same stretch, under a crawler.
+  { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, hard: ["eel", "crawler"], sends: "eel" },
+  // Which card strikes whom: one card a Work gets into the shell-beast, and the climber behind it that nothing hits grabs her
+  // past her walls. The one uncoils on turn one, and the other sits it out: unlit, its Climb Out
+  // beside that was 26 on Hard with nothing laid. On Hard there are two climbers to reach,
+  // and a crawler to lay a card under.
+  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: "waits" }, hard: ["climber", "crawler"], sends: "crawler" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).

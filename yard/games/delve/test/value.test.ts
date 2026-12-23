@@ -793,7 +793,7 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
   // twice as much, and the player stood twelve turns with Picks in hand before a Crawler at 4 health.
   it("a wave to come is priced at the health its foes will have on the run's own difficulty", () => {
     for (const difficulty of ["regular", "hard"] as const) {
-      const s = encounterState(pack, { caseId: caseId("delve_a2_lamp"), difficulty, soured: false, deck: [{ card: kindId("brace"), upgraded: true }], relics: [], flags: [], hp: 70 }, 1);
+      const s = encounterState(pack, { caseId: caseId("delve_fight_10"), difficulty, soured: false, deck: [{ card: kindId("brace"), upgraded: true }], relics: [], flags: [], hp: 70 }, 1);
       const [es, c] = [read(s, pack), courseIn(s, pack)];
       const crawler = enemyMaxHp(pack, s.run, pack.content.enemies[enemyId("delve_crawler")]!);
       const one = courseValue(es, c, 1, { ...LEAF, waveTerm: 0 }) - courseValue(es, c);

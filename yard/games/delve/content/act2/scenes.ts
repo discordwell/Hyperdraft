@@ -75,7 +75,7 @@ export const ACT_TWO_SCENES: Scene[] = [
   // The middle: a run sees one (2026-12-23). In each she finds a thing of Marl's and then what he chalked: the Mason has him.
   tookMarl("a2.mid", "A Lamp on the Stair", "Marl's lamp sits on the stair, still lit, and Marl is gone.", "on a step"),
   tookMarl("a2.mid.pack", "The Flooded Stair", "The stair is flooded, and a hod-carrier is wearing Marl's pack.", "on his pack"),
-  tookMarl("a2.mid.rope", "A Rope in the Ravine", "Marl's rope hangs down the ravine, and something is climbing it.", "by his rope"),
+  tookMarl("a2.mid.rope", "Shell and Climber", "Marl's rope hangs down the ravine, and something is climbing it.", "by his rope"),
   {
     key: "a2.late", act: 2, day: 10, slot: "late", title: "The Foot of the Stair", fight: true,
     opening: n("The stair ends at a door set flat in the floor."),
