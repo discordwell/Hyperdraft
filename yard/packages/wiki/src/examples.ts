@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CardOffer, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionKey, actionText as renderAction, andList, buildExampleState, cardLabel, cardUid, cardsForSale, caseDef, caseSteps, cloneState, createLog, ensureMap, enemyUid, examplePayload, finishEndedEncounters, mapRulesOf, observe, payloadOfLabels, playSceneAct, runExample, runRunExample, standOnStop, statusNameIn, statusTableOf, step, tierMark, withVoice, wordsOf } from "@yard/core";
+import { actionKey, actionText as renderAction, andList, buildExampleState, cardLabel, cardUid, cardsForSale, caseDef, caseSteps, cloneState, createLog, ensureMap, enemyUid, examplePayload, finishEndedEncounters, mapRulesOf, observe, payloadOfLabels, playSceneAct, runExample, runRunExample, standOnStop, statusNameIn, statusTableOf, step, sumSaid, tierMark, withVoice, wordsOf } from "@yard/core";
 import { foeName, narrate } from "@yard/protocol";
 import type { LeftOut } from "./left-out.ts";
 import { disguised, midSentence } from "./left-out.ts";
@@ -341,7 +341,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       // A game with no energy says so, never "You have 0 energy." (W1 r2, looker-rules F12).
       return game.content.economy.energy === 0 && check.is === 0 ? "There is no energy: every card is free." : `You have ${check.is} energy.`;
     case "gold":
-      return `You have ${check.is} ${w.money ?? "gold"}.`;
+      return `You have ${sumSaid(w, check.is)}.`;
     case "enemies":
       return check.are.length === 0 ? "No enemy is on the board." : `On the board, left to right: ${check.are.map(foes).join(", ")}.`;
     case "paired":
@@ -553,7 +553,7 @@ function encounterSetupLines(game: Game, names: CardNames, ex: ModuleExample, sh
   const s = ex.setup;
   const w = wordsOf(game);
   const level = s.difficulty === "hard" ? "Hard" : "Regular";
-  const health = `${s.hp} ${w.heroHealth ?? w.health ?? "HP"}, ${s.gold} ${w.money ?? "gold"}`;
+  const health = `${s.hp} ${w.heroHealth ?? w.health ?? "HP"}, ${sumSaid(w, s.gold)}`;
   if (shown !== null) {
     // As the screens say it (ExampleStyle.shown): the difficulty named as one, the deck as the hand shows it, a
     // keepsake by the game's word for it, the run's flags by what they mean.

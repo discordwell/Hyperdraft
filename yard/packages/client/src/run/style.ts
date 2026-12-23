@@ -5,7 +5,9 @@
 
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
+import { HIS_CSS } from "../shared/ui/His.tsx";
 import { FIRST, frontCss } from "./front.ts";
+import { PAD_CSS } from "./pocket/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -90,6 +92,10 @@ export const RUN_CSS = `
 /* Who brought the lead, in its picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it. */
 .lead-corner-at { position: absolute; left: -4px; top: -4px; width: 34%; max-width: 76px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; z-index: 1; pointer-events: none; }
 .lead-corner-at[data-thing="true"] { width: 46%; max-width: 110px; }
+/* A face is no taller than the picture it stands on, however low a card of many words makes that, and its name stands beside
+   it. Regression (a new player, 2026-12-23): THE LANDLADY lay under the face, over the title. */
+.lead-corner-at:not([data-thing="true"]) { width: auto; max-width: none; height: calc(100% + 4px); max-height: 80px; flex-direction: row; }
+.lead-corner-at:not([data-thing="true"]) .lead-corner { width: auto; height: 100%; }
 .lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
 .lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
 /* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
@@ -212,9 +218,6 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
-/* Pressed for all the same: the price shakes its head once, and says what he is short. */
-.price[data-asked] { animation: shakes-no calc(240ms * var(--pace)) ease-out; }
-@keyframes shakes-no { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -4px 0; } 88% { translate: 2px 0; } }
 .price .short-by { margin-left: 6px; white-space: nowrap; color: var(--paper); }
 .sold { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(212px * var(--face-k, 1) + 34px); border: var(--stroke) dashed var(--line); border-radius: var(--radius); }
 .sold-relic { height: 100%; min-height: 160px; }
@@ -556,6 +559,7 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-side { position: absolute; inset: 0; }
 .front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
 .front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
+.front-menu .hard-does { max-width: none; white-space: nowrap; padding-bottom: calc(6px * var(--k)); }
 .front-menu [data-region="streaks"] { padding-bottom: calc(8px * var(--k)); }
 .new-run-start { padding-bottom: calc(6px * var(--k)); }
 .front-small { gap: calc(16px * var(--k)); }
@@ -634,7 +638,7 @@ export function installRunCss(doc: Document | undefined = globalThis.document): 
   installed = true;
   const el = doc.createElement("style");
   el.id = "yard-run";
-  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS;
+  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS;
   doc.head.appendChild(el);
 }
 
