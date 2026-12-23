@@ -41,7 +41,8 @@ export const hullOf = (s, id) => (CARDS[id].ship ? CARDS[id].hull + (has(s, 'dec
 /** A card goes on bay b. */
 export function load(s, id, b) {
   const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(s, id) }
-  if (K.side) { const q = K.both ? [0, 1, 2, 3, 4, 5] : [0, 1, 2].map((i) => b - (b % 3) + i); for (const k of q) if (k === b || open(s, k)) s.bays[k] = { ...c, part: k === b ? 0 : 1 } } // the card itself lies on the bay that was pressed
+  if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
+  if (K.side) { const q = K.both ? [0, 1, 2, 3, 4, 5] : [0, 1, 2].map((i) => b - (b % 3) + i); for (const k of q) if (k === b || (open(s, k) && !s.guns[k])) s.bays[k] = { ...c, part: k === b ? 0 : 1 } } // the card itself lies on the bay that was pressed
   else s.bays[b] = c
   if (K.at === 'once' || (b === 0 && has(s, 'catapult'))) leaves(s, b)
 }
@@ -196,7 +197,7 @@ function bursts(s, p, at, n) {
 }
 /** Bay b of the ship in this chair is boarded: nothing goes on it again, and what lay in it is gone. */
 function takes(s, b) {
-  const c = s.bays[b]; s.shut[b] = s.shuts[b] = 'taken'; s.bays[b] = null; say({ t: 'shut', bay: b, why: 'taken' }); if (!c) return
+  const c = s.bays[b]; s.shut[b] = s.shuts[b] = 'taken'; s.bays[b] = null; if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } say({ t: 'shut', bay: b, why: 'taken' }); if (!c) return
   if (c.what === 'home') { const p = s.ships.find((q) => q.id === c.ship); s.ships = s.ships.filter((q) => q !== p); say({ t: 'gone', id: sid(p), at: [p.x, p.y], why: 'taken' }) }
   if (c.what === 'home' || c.what === 'out') lost(s, c.card);
 }
