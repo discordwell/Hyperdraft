@@ -75,6 +75,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   stowe,
   tender,
   tender2: tender,
+  delver2: delver,
   thaw,
   thief,
   toll,

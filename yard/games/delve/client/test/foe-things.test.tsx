@@ -299,8 +299,8 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "gnawer" }, { will: [sign("gnaws")] })).toBe("gapes");
   });
 
-  it("digs the Great Digger in once it has struck, and brings it up through its block before it strikes again", () => {
-    const f = foeFight([{ key: "delver" }], [null, { stands: "cairn" }], { lit: true, len: 4 }), who = foeFigure(f.foes[0]!);
+  it.each(["delver", "delver2"])("digs a Great Digger (%s) in once it has struck, and brings it up through its block before it strikes again", (key) => {
+    const f = foeFight([{ key }], [null, { stands: "cairn" }], { lit: true, len: 4 }), who = foeFigure(f.foes[0]!);
     const told = (s: DelveState) => {
       const r = flights(s);
       return { state: r.state, told: r.beats.flatMap((b): unknown[] => (b.beat === "own" && b.who === who ? [[b.move, b.n]] : b.beat === "attack" && b.who === who ? ["strikes"] : [])), laid: r.laid };
@@ -312,9 +312,9 @@ describe("what a foe holds or does on the stage", () => {
     const up = then.laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === COMES_UP))!, strikes = then.laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === who))!;
     const kinds = (c: (typeof then.laid)[number]) => toldBy(c).map((s) => s.kind);
     expect([kinds(up), kinds(strikes)]).toEqual([[], ["bursts", "throws", "stone"]]);
-    expect(does({ ask: "delver", under: true })).toBe("under");
-    expect(does({ ask: "delver", under: true }, { done: [sign("bursts")] })).toBeNull();
-    expect(seen(course([{ uid: 7, ask: "delver" }]), none, [{ foe: 7, kind: "cracks", on: { block: 1 } }])).toEqual([["crack", 1, "front"]]);
+    expect(does({ ask: key, under: true })).toBe("under");
+    expect(does({ ask: key, under: true }, { done: [sign("bursts")] })).toBeNull();
+    expect(seen(course([{ uid: 7, ask: key }]), none, [{ foe: 7, kind: "cracks", on: { block: 1 } }])).toEqual([["crack", 1, "front"]]);
   });
 
   // The coordinator, 2026-12-22: "They happen as the foe falls, so the fall and the act must be one movement, and the player

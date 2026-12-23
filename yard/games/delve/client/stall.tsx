@@ -24,7 +24,7 @@
 // engine's legal actions alone.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, TradeWorth } from "../../../packages/core/src/index.ts";
 import { cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -40,7 +40,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardText, tierName } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
 import { Card, OFFERS } from "./card.tsx";
-import { useDragged } from "./course.tsx";
+import { useDragged, useDropUnder } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
@@ -220,12 +220,6 @@ export function useHeld(s: Stall): PackCard | null {
   return uid === null ? null : (s.pack.find((c) => c.uid === uid) ?? null);
 }
 
-/** The drop target under the card held, or null. */
-export function useOver(): string | null {
-  const over = () => drags.get()?.over ?? null;
-  return useSyncExternalStore(drags.subscribe, over, over);
-}
-
 // ---- the cards pressed ---------------------------------------------------------------------------------------------------
 
 type Ware = Stall["first"][number];
@@ -304,7 +298,7 @@ function usePressElsewhere(on: boolean, shut: () => void): void {
 /** What the drag, the presses and the mouse on her page come to, for both its forms. `top`: where the page starts under its bar. */
 export function useTrading(props: Props, s: Stall, o: Observation, top: number) {
   const inHand = useHeld(s);
-  const overOut = useOver() === DROP.takeOut;
+  const overOut = useDropUnder() === DROP.takeOut;
   const refused = props.model.refused ?? null;
   const [asked, ask] = useState<string | null>(null);
   const pick = props.model.picked ?? null;
@@ -445,7 +439,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const { c, held, size, layout = CARD } = props;
   const lit = litFor(props.s, c.slot, held);
   const target = DROP.trade(c.slot.card.card);
-  const over = useOver() === target;
+  const over = useDropUnder() === target;
   const shown = lit.as === "lit" ? inMetal(c.slot.card, held!.card.tier, props.o) : c.slot.card;
   const uid = WARE_UID + c.index;
   const f = faceOf(shown, uid, props.o);
@@ -500,7 +494,7 @@ const CRUSHER_SHORT: CSSProperties = { filter: "brightness(0.6) saturate(0.7)" }
 export function Crusher(props: { readonly s: Stall; readonly held: PackCard | null; readonly gone: CardView | null; readonly o: Observation; readonly r: Rect; readonly open: () => void }) {
   const { s, held, r } = props;
   const { removalPrice: price } = s.fence;
-  const over = useOver() === DROP.takeOut;
+  const over = useDropUnder() === DROP.takeOut;
   const line = removalLine(s.removal, price, s.gold);
   // Used on this page, all of it says which card went: the card's own picture in it is narrower than a finger on a phone.
   const gone = s.removal === "used" ? props.gone : null;

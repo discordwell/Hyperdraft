@@ -136,9 +136,9 @@ describe("the plan of every act (synthesis 12.1)", () => {
     for (let n = 1; n <= 12; n++) expect(opens("hard", n), `seed ${n}`).not.toBe("Wolves at the Door");
   });
 
-  it("an act has three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {
+  it("an act has two or three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {
     for (const ids of MIDDLES) expect(new Set(ids.map((id) => caseDef(game.content, id).enemies.map((e) => e.enemy).join())).size, ids.join()).toBe(ids.length);
-    expect(MIDDLES.map((ids) => ids.length)).toEqual([3, 3, 1]);
+    expect(MIDDLES.map((ids) => ids.length)).toEqual([3, 3, 2]);
     expect(caseDef(game.content, MIDDLES[0]![0]!)).toMatchObject({ id: fightId(2), name: "An Old Tunnel" });
   });
 

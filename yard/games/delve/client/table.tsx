@@ -17,7 +17,7 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
-import { KING } from "../content/act3/index.ts";
+import { KING, act3FightId } from "../content/act3/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
@@ -904,9 +904,11 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
 /** What is said over a foe, or over one on his way, is at least so wide, and stands so high over his head's place. */
 const OVER = { w: 110, h: 64 } as const;
 
-/** How far the night has gone at the stop of Act 1's map she fights at, and what is round her there: the Thaw's ice, the Tor's red sky, and a cave at every stop under the first. */
+/** The room of its own that a fight of the Old Country has. */
+const GALLERY: CaseId = act3FightId(307);
+/** How far the night has gone at the stop of Act 1's map she fights at, and what is round her there: the Thaw's ice, the Tor's red sky, and a cave at every stop under the first; and in the Old Country, The Low Gallery's own room. */
 export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): Hour {
-  if (place !== "fell") return DUSK;
+  if (place !== "fell") return fight === GALLERY ? { gone: 0, round: "gallery" } : DUSK;
   const row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
   const gone = fight === ACT_ONE.tor ? 1 : row / (map?.rows ?? 1);
   const own = ({ [ACT_ONE.tor]: "tor", [ACT_ONE.ice]: "ice", [ACT_ONE.tunnel]: "tunnel", [ACT_ONE.ring]: "ring" } as const)[fight];

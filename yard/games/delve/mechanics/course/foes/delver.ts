@@ -30,7 +30,7 @@ export const delver: Foe = {
   acts: (x) => {
     if (!isUnder(x)) return;
     const at = x.me.at!;
-    x.sign("bursts", { block: at });
+    x.sign("bursts", { block: at }, x.lands());
     const there = x.c.built.find((b) => !b.flat && b.at <= at && at < b.at + b.width);
     if (there !== undefined) x.throwDown(there.uid);
     x.stone(at);

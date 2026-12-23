@@ -35,6 +35,8 @@ type Thing = { readonly key: string; readonly thing: FoeThing; readonly block: n
 
 /** A foe under a wall of hers this turn, and not over it: a Miner who digs there, and the Hound that goes in after him. */
 const isUnder = (f: CourseView["foes"][number]): boolean => typeof f.mines === "number";
+/** The Great Digger, in the meadow or at the Old Country's size. */
+export const isDigger = (ask: string | undefined): boolean => ask === "delver" || ask === "delver2";
 /** The blocks a Hound's head is over: the marks of each stand from its left. */
 export const headsOver = (course: Pick<CourseView, "foes">): ReadonlySet<number> => new Set(course.foes.flatMap((f) => (f.ask === "hound" && f.at !== undefined && !isUnder(f) ? [f.at] : [])));
 /** The blocks where a foe comes up from under the wall that stands there: the hole is at its foot, in front, and the marks are under it. */
@@ -82,7 +84,7 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
   const own = course.foes.flatMap((f): Thing[] => {
     // A Great Digger that goes under as the turn is replayed cracks its block then.
     const cracks = signs.findLast((s) => s.foe === f.uid && s.kind === "cracks")?.on;
-    const at = f.ask === "delver" && cracks !== undefined && "block" in cracks ? cracks.block : f.at;
+    const at = isDigger(f.ask) && cracks !== undefined && "block" in cracks ? cracks.block : f.at;
     if (!has(at)) return [];
     const key = `${f.ask}-${f.uid}`;
     switch (f.ask) {
@@ -99,7 +101,7 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
         return [{ key, ...on(at) }, ...(has(f.next) && f.next !== at ? [{ key: `${key}-next`, ...on(f.next), faint: true } as const] : [])];
       }
       // The crack it comes up through, gone once it is up: the stone it leaves lies there.
-      case "delver":
+      case "delver": case "delver2":
         return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", from: "face", x: .5, y: .12, ...(cracks === undefined ? {} : { opens: true }) }];
       // It is out of the block once it has struck. Under a wall it comes out of the hole at the wall's foot, on her side of it.
       case "household": {
@@ -190,6 +192,12 @@ const OVER: CSSProperties = { opacity: 0, transformOrigin: "50% 100%", transform
 const GNAWN: CSSProperties = { opacity: 0, transformOrigin: "50% 100%", transform: "rotate(16deg) scaleY(.16)", animation: "delve-gnawn var(--t-slow) ease-in" };
 /** A wall as a rock rolls into it. */
 const JOLTED: CSSProperties = { animation: "delve-jolts var(--t-slow) ease-out" };
+/**
+ * The ground over a Great Digger, as a card is held over the block he comes up through (2026-12-23, as asked: "the ground
+ * moving under what stands on it as a card is held over that block"): it shakes, with what lies there.
+ */
+export const STIRS: CSSProperties = { animation: "delve-stirs 260ms linear infinite" };
+export const STIRS_CSS = "@keyframes delve-stirs{0%,100%{transform:none}22%{transform:translate(-2px,1px)}48%{transform:translate(2px,-2px)}74%{transform:translate(-1px,-2px)}}[data-cracked]:hover{animation:delve-stirs 260ms linear infinite}";
 /** Ore a Digger has dug, on its way out of the seam to the foes' side (2026-12-22, the coordinator: "a thing the player sees leave"). */
 export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -260%) scale(.7)", animation: "delve-ore var(--t-slow) ease-out" };
 /** What the foes have done so far to one thing of hers, `step` px from block to block; null while it stands as it was. */
@@ -266,7 +274,7 @@ export function HeldCards(props: { readonly at: readonly { readonly uid: number;
 }
 
 /** The things of one layer: behind the blocks and what lies on them, or in front of the blocks and under the cards. */
-export function FoeThings(props: { readonly layer: Layer; readonly course: CourseView; readonly covered: ReadonlySet<number>; readonly signs: readonly FoeSign[]; readonly will?: readonly Told[]; readonly l: FightLayout; /** The blocks whose Crawler or Hall Miner is in their row of marks (`overStanding`). */ readonly inRow?: ReadonlyMap<number, OverIt> }) {
+export function FoeThings(props: { readonly layer: Layer; readonly course: CourseView; readonly covered: ReadonlySet<number>; readonly signs: readonly FoeSign[]; readonly will?: readonly Told[]; /** The blocks whose ground shakes (`STIRS`). */ readonly stirs?: ReadonlySet<number>; readonly l: FightLayout; /** The blocks whose Crawler or Hall Miner is in their row of marks (`overStanding`). */ readonly inRow?: ReadonlyMap<number, OverIt> }) {
   const c = props.l.course;
   return (
     <>
@@ -283,7 +291,7 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
           const r = t.from === "face" ? blockAt(c, t.block) : cellAt(c, t.block);
           const down = t.foot === "floor" ? FLOOR[isPhone(props.l) ? "phone" : "desk"] : t.foot, foot = down !== undefined ? down * c.cell - d.y * cell : t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
           const box = { x: r.x + t.x * c.block - d.x * cell, y: r.y + foot - (d.h - d.y) * cell, w: d.w * cell, h: d.h * cell };
-          return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: t.thing === "man" ? 4 : 3 } : {}), ...(t.faint === true ? { opacity: t.thing === "man" ? MAN_COMES : FAINT } : {}), ...(t.goes === true ? OVER : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: `calc(var(--t-slow) * ${t.thing === "slab" ? 1.4 : 2})` } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
+          return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: t.thing === "man" ? 4 : 3 } : {}), ...(t.faint === true ? { opacity: t.thing === "man" ? MAN_COMES : FAINT } : {}), ...(t.goes === true ? OVER : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: `calc(var(--t-slow) * ${t.thing === "slab" ? 1.4 : 2})` } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}), ...(t.thing === "crack" && props.stirs?.has(t.block) === true ? STIRS : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
         })}
     </>
   );
