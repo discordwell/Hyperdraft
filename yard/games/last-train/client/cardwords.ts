@@ -20,7 +20,7 @@ export const CARD_CSS = `
 .card-text > div { text-align: left; text-wrap: pretty; }
 [data-side] + [data-side] { margin-top: .3em; padding-top: .3em; }
 /* A rarity's corner is punched as the ticket's is. */
-[data-rarity-mark] { mask: radial-gradient(circle at calc(100% - 1.5px) 1.5px, #0000 5px, #000 5.5px); }
+[data-rarity-mark] { mask: radial-gradient(circle at calc(100% - 1.5px) 1.5px, transparent 5px, var(--card) 5.5px); }
 /* The hand is a rack: the tickets she can pay for stand up in it, the others sink a little. */
 [data-form="desk"] [data-hand-card] { transition: translate 160ms ease-out; }
 [data-form="desk"] [data-zone="hand"]:not([style*="overflow-x"]) > [data-cant] { translate: 0 10px; }
