@@ -40,6 +40,18 @@ Space is empty, and some of it is not: here and there lie blocks of ice and rock
 **No empty end.** In about 150 matches of a careful test player, three were empty at the end: nobody hit for three turns and nobody nearer. What it came from was the starting place. Long Range began so far to the side that the first five turns were empty and three of eight matches ran out; now he begins ahead of her and none did. Dead Stop, who hardly goes, begins three spaces nearer: two of twelve ran out, not three of eight. What is left are matches in which she herself keeps off with a whole hull until he leaves on turn 12, and that is her choice.
 (Tried and taken out again: a captain who has hit nobody for two turns wants to come nearer. Played with it and without, 32 matches each, the ends were the same: he already comes as near as his ship can.)
 
+**A mine goes off under the keel**, past any armor: 4. A great ship meets a mine with its bow, and the 4 armor there left 1 of its 5, so nobody had a reason to lay one. Now a Minelayer that lies before a bow and is sent aside leaves what cannot be missed: three mines, 12, from the better one. Whoever sees it lying there swings away or shoots it, for it has a hull of 1.
+
+**Eight cards nobody wanted** by the players' table of worth (1022 matches), and the job each has now. None is taken out.
+- *Pusher*: sent to the great ship of a captain it pushes that one a space, off its line or onto what lies beside it. Nothing else moves him, and everybody has one from the first deck on.
+- *Mine*: past any armor (above). *Minelayer*: what it leaves behind when it steps aside before a bow is the same.
+- *Repair Ship*: loads Bombers at once and not only upgraded, so Bombers beside it hit for 4 every turn and never come home. (+) reaches four spaces, not two.
+- *Slow Torpedo*: one shot does not stop it, so it is the one that arrives. (+) turns once.
+- *Close Gun*: stays loaded. It keeps a side for the whole match, for one order; Guns are for one blow.
+- *Spread*: costs one order, not two.
+- *Hold Fire*: what fires next turn stays loaded, so a side fires twice. It gave eight spaces of reach, which the upgraded Long Gun and Gun Deck give as well.
+(Swing Now does what Bow Thrusters do and is as little wanted. It stays until somebody misses its place in an offer.)
+
 ## What a match does that a fight does not
 
 `duel.md` is the design; these came out of playing it.

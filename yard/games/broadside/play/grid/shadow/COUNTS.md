@@ -2,6 +2,10 @@
 
 One line each: what, how many fights, what it means. How: `count.mjs`, its first lines.
 
+- 23 Dec 06:10, **the weights on the rules with fourteen parts and one thing from each captain: 36 whole Hard runs of the strong player, 13 won, act 1 passed by 29.** A match costs 2.0 / 2.4 / 2.8 by act, an end 3.9 / 3.7 / 4.5, in 7.7 turns. He got away in 6 of 100 matches, Ambush in 56. Nobody is hit for two turns running in 4 of 100.
+- 23 Dec 05:55, Regular, 14 runs each: with 16 hull the strong player won 10 and whoever takes every card 0; with 24 hull 11 and 7; with 20 hull and a captain who gives two orders 11 and 7. It has both now.
+- 23 Dec 05:50, tables five and six, 72 whole Hard runs of the strong player: 31 won (43 of 100), act 1 passed by 59; a match costs 2 to 3, an end 2 to 4.
+- 23 Dec 05:42, **choosing by measured worth against taking every card, the same twenty Hard roads: 10 won against 3.** The worth: `VALUES` in ../players/plans.mjs, 1022 matches with decks and parts by lot, all weighed at once.
 - 23 Dec 05:20, twenty-one captains on the new map, hulls near table three, the chooser who takes every card: 24 whole Hard runs, 4 won, 6 end in act 1, 9 in act 2, 5 in act 3. Act 1 is passed by 75 of 100. In and Out costs 6.4 and wins 25 of 100, Spearhead 7.3 and 38, Dead Stop 8.2 and 50.
 - 23 Dec 05:08, table three (each captain's hull set by himself): 40 whole Hard runs, 5 won, 13 end in act 1, 6 in act 2, 16 in act 3. Before it, with the lead's first table: 12 runs, 1 won, 6 end in act 1. Before that, 40 runs, 0 won.
 - 23 Dec 05:03, first acts by what the deck goes for, 8 runs a plan: any card 75 of 100 passed, escorts 75, ram 63, side 63, swarm 50, torpedoes 25. The one who follows the plan its first deck suggests goes for torpedoes and passed 1 of 9 where any card passed 8 of 9.

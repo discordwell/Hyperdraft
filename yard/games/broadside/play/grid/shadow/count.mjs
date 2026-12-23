@@ -25,6 +25,11 @@ import { census } from '../players/pairs.mjs'
 import { answer, captain, looking } from '../players/captain.mjs'
 
 const LONG = 40 // turns after which a fight has stalled
+/** What she has in the middle of an act, out of runs that were won (23 December): the decks in which pairs are tried. */
+const MIDDLE = {
+  2: { deck: ['corvette', 'corvette', 'boat', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun', 'fighters2', 'fighters2', 'bombers2', 'frigate', 'lead'], parts: ['catapult', 'rail'] },
+  3: { deck: ['corvette', 'corvette', 'torpedo', 'torpedo', 'torpedo', 'gun', 'gun', 'gun', 'fighters2', 'fighters2', 'bombers2', 'frigate', 'frigate', 'lead', 'destroyer', 'again2', 'long2'], parts: ['catapult', 'escort', 'magazine'] },
+}
 const { CARDS, FOES } = G, base = (id) => CARDS[id]?.of ?? id
 /** Which of the ways to win a hit was: by its card or by what flew. */
 const WAY = (by, ships) => (ships.has(by) ? 'ships' : by === 'torpedo' || by === 'mine' ? 'torpedoes' : CARDS[by]?.gun ? 'guns' : by === 'ram' ? 'crushed' : 'theirs')
@@ -112,7 +117,7 @@ const row = (l) => `costs ${f1(mean(l.map(cost))).padStart(4)}, lost ${String(pc
 if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const [what, ...words] = process.argv.slice(2), hows = words.filter((q) => q[0] === '[').map((q) => JSON.parse(q))[0], rest = words.filter((q) => q[0] !== '['), o = { who: 'looks', seeds: what === 'cards' ? 6 : 8, time: 55, from: 1, cores: 4, copies: 2, plan: 'any', by: '1,2,4', ...Object.fromEntries(rest.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)])) }, list = (q) => (q ?? '').split(',').filter(Boolean), how = o.how ? JSON.parse(o.how) : {}
   const all = R.ROAD.lineups.map((l) => l.id), wants = list(o.fight), of = (act) => Object.values(R.ROAD.acts[Math.min(act, R.ROAD.acts.length) - 1])
-  const fights = wants.length ? all.filter((id) => wants.some((w) => id === w || id.endsWith(`.${w}`))) : [...new Set(of(+(o.act ?? 1)).flat(9).map((q) => q.id ?? q))]
+  const fights = wants.length ? all.filter((id) => wants.some((w) => (w.includes('.') ? id === w : id.endsWith(`.${w}`)))) : [...new Set(of(+(o.act ?? 1)).flat(9).map((q) => q.id ?? q))]
   if (!fights.length && what !== 'match') { console.log(`no fight ${wants.join(', ')}: ${all.map((id) => id.replace('road.', '')).join(', ')}`); process.exit(1) }
   let first = [...(R.DECKS[o.deck ?? 'first'] ?? Object.values(R.DECKS)[0])]; for (const id of list(o.less)) first.splice(first.indexOf(id), 1); first.push(...list(o.add))
   const seeds = Array.from({ length: +o.seeds }, (_, i) => +o.from + i), t0 = Date.now()
@@ -161,8 +166,8 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const say = (name, l) => { const n = l.length, of = (e) => pc(l.filter(({ r }) => r.end === e).length, n); console.log(`${name.padEnd(22)} ${String(n).padStart(3)} matches: she wins ${String(of('won')).padStart(3)}, he ${String(of('lost')).padStart(3)}, away ${String(of('away')).padStart(3)}${of('stalled') ? `, never ends ${of('stalled')}` : ''}; costs her ${f1(mean(l.map(({ r }) => r.cost)))} and him ${f1(mean(l.map(({ r }) => r.his)))}; ${f1(mean(l.map(({ r }) => r.turns)))} turns; he thinks ${Math.round(mean(l.map(({ r }) => r.ms)))} ms, at most ${Math.round(Math.max(0, ...l.map(({ r }) => r.longest)))}`) }
     for (const id of fights) for (const [k, he] of tempers.entries()) say(`${id.replace('match.', '')} ${he ?? ''}`, done.filter(({ j }) => j.lineup === id && j.k === k)); if (fights.length * tempers.length > 1) say('ALL', done)
   } else if (what === 'pairs') {
-    const act = +(o.act ?? 1), middle = R.DECKS[`act${act}`] ?? first, plain = o.plain ?? first[0], things = [...Object.keys(R.ROAD.cards).map((id) => ({ id: o.refits && CARDS[`${id}2`] ? `${id}2` : id, what: 'card' })), ...Object.keys(R.ROAD.parts).map((id) => ({ id, what: 'part' }))].filter((q) => !o.cards || list(o.cards).includes(q.id)), part = (id) => things.find((q) => q.id === id)?.what === 'part'
-    const job = (a, b, lineup, seed) => { const two = [a ?? plain, b ?? plain], taken = two.map((id) => (part(id) ? plain : id)); return { job: 'pair', who: o.who, how, lineup, act, deck: [...middle, ...taken], taken, parts: two.filter(part), seed } }
+    const act = +(o.act ?? 1), middle = MIDDLE[act]?.deck ?? first, has = MIDDLE[act]?.parts ?? [], plain = o.plain ?? first[0], things = [...Object.keys(R.ROAD.cards).map((id) => ({ id: o.refits && CARDS[`${id}2`] ? `${id}2` : id, what: 'card' })), ...Object.keys(R.ROAD.parts).map((id) => ({ id, what: 'part' }))].filter((q) => !o.cards || list(o.cards).includes(q.id)), part = (id) => things.find((q) => q.id === id)?.what === 'part'
+    const job = (a, b, lineup, seed) => { const two = [a ?? plain, b ?? plain], taken = two.map((id) => (part(id) ? plain : id)); return { job: 'pair', who: o.who, how, lineup, act, deck: [...middle, ...taken], taken, parts: [...new Set([...has, ...two.filter(part)])], seed } }
     await census({ things, job, play: (jobs) => pool(fileURLToPath(import.meta.url), jobs, +o.cores) }, { fights: wants.length ? fights : fights.slice(0, 4), seeds: +(rest.some((q) => q.startsWith('seeds')) ? o.seeds : 1), more: +(o.more ?? 4), top: +(o.top ?? 12) }); console.log(`(${Math.round((Date.now() - t0) / 1000)} s)`)
   } else console.log('fights, runs, cards, pairs or wide: see the first lines of this file')
 }

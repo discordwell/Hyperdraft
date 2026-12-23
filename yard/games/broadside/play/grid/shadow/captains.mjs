@@ -25,7 +25,7 @@ export const CAPTAINS = [[
     asks: 'His flights stay home until a Torpedo of yours runs. What goes out one by one is lost: send all of it at once, or use guns.',
     deck: [...n(3, 'fighters'), ...n(2, 'corvette', 'guard', 'lead', 'torpedo'), 'decoy'] },
   { id: 'heldfire', name: 'Held Fire', hull: 6, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 0.6, guns: 4, stern: 12, bow: 0, wish: { slow: 12, beyond: 8, closed: 8 } }), far: 2, at: [18, -10, 2], rubble: [...rock(7, -5), ...rock(12, 3)],
-    asks: 'He goes slow and shows a full side. Hold Fire is seen a turn before, and then it reaches eight spaces: be before or behind him by then.',
+    asks: 'He goes slow and shows a full side. Hold Fire is seen a turn before, and then it fires two turns running: be before or behind him by then.',
     deck: [...n(4, 'gun'), ...n(2, 'hold', 'corvette', 'decoy'), ...n(1, 'grapple', 'guard')] },
   { id: 'sealed', name: 'Sealed', hull: 6, parts: ['plates'], temper: like('wall', { near: 6, care: 16, guns: 2, stern: 14, wish: { closed: 14 } }), far: 2, at: [19, 8, 2], rubble: [...rock(8, -5), ...rock(9, 4)],
     asks: 'Behind five of armor nothing leaves his bays: save what is strong for the turn after.',
