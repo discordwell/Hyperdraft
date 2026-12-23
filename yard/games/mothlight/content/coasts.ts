@@ -125,7 +125,7 @@ export const acts = [
     hard("doors", "Locked Doors", [b.verger]),
     boss("beacon", "The Bell Tower", [b.mother]),
     boss("organ", "The Organ Loft", [b.organ]),
-    boss("choirs", "The Two Choirs", [b.ebb, [b.flow, 1]], 0, b.abbot)),
+    boss("choirs", "The Two Choirs", [b.ebb, [b.flow, 2]], 0, b.abbot)),
   coast(3, "Midnight Sound",
     plain("shore", "Midnight Sound", [c.pearl], 25, c.gloam),
     plain("lure", "One Small Light", [c.angler], 50, c.lamprey),

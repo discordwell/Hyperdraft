@@ -140,8 +140,8 @@ const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
   ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), flame(2), hit(12)]);
 // Two who sing by turns: while one strikes hard the other catches breath, so whom to fell first is a question of whose blows you would rather keep.
 const ebb = foe(2, "ebb", "Brother Ebb", "boss", 125, [{ is: "calls", n: 4 }], ["Long note", hit(14)], ["Undertone", on("shaken", 1), hit(5)], ["Breathe out", block(9), flame(1), hit(4)]);
-const flow = foe(2, "flow", "Brother Flow", "boss", 125, [{ is: "calls", n: 4 }], ["Run of notes", hit(3, 4)], ["High note", hit(12)], ["Breathe in", block(9), flame(1), hit(4)]);
-const abbot = foe(2, "abbot", "The Abbot", "boss", 185, [{ is: "withdraws" }], ["Crozier", hit(23)], ["Rosary", hit(5, 4)], ["Kneel", block(14), flame(2), hit(9)], ["Penance", on("exposed"), hit(14)]);
+const flow = foe(2, "flow", "Brother Flow", "boss", 125, [{ is: "calls", n: 4 }], ["Run of notes", hit(4, 3)], ["High note", hit(12)], ["Breathe in", block(9), flame(1), hit(4)]);
+const abbot = foe(2, "abbot", "The Abbot", "boss", 185, [{ is: "withdraws" }], ["Crozier", hit(23)], ["Rosary", hit(6, 3)], ["Kneel", block(14), flame(2), hit(9)], ["Penance", on("exposed"), hit(14)]);
 
 // ---- Act 3, Midnight Sound: the same questions with more at stake ----
 

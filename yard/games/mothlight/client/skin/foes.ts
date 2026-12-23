@@ -1,6 +1,7 @@
 // Every foe's body, by its id. Each is put together by a function of its own (foes/), out of one kit of shapes.
 
 import { bodyOf } from "./bodies.ts";
+import { abbot } from "./foes/abbot.ts";
 import { acolyte } from "./foes/acolyte.ts";
 import { angler } from "./foes/angler.ts";
 import { beadle } from "./foes/beadle.ts";
@@ -8,6 +9,7 @@ import { greatBell } from "./foes/bell.ts";
 import { bellows } from "./foes/bellows.ts";
 import { bollard } from "./foes/bollard.ts";
 import { chorister } from "./foes/chorister.ts";
+import { ebb, flow } from "./foes/brothers.ts";
 import { clam } from "./foes/clam.ts";
 import { deadLight, deadLightLit, keeper } from "./foes/deadlight.ts";
 import { deadweight } from "./foes/deadweight.ts";
@@ -47,6 +49,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   effigy: { build: effigy, inside: true }, chorister: { build: chorister, inside: true }, window: rose, pane: { build: pane, inside: true },
   cantor: { build: precentor, inside: true }, verger: { build: verger, inside: true }, bell: { build: greatBell, inside: true },
   organ, pipe: { build: pipeEel, inside: true }, organist: { build: organist, inside: true },
+  ebb: { build: ebb, inside: true }, flow: { build: flow, inside: true }, abbot: { build: abbot, inside: true },
   drop: droplet, angler: { build: angler, inside: true }, gloam: { build: gloam, ragged: true }, urchin,
   weight: { build: deadweight, inside: true }, lamprey: { build: lamprey, inside: true }, dial: { build: dial, inside: true }, mourner: { build: mourner, inside: true }, nautilus: { build: nautilus, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },
