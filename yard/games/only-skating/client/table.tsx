@@ -47,6 +47,7 @@ import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { figureId } from "./standins.tsx";
+import { kerbFalls } from "./kerb.tsx";
 
 export { MECH_GLYPH, MECH_NUMBERED, partyOf } from "./foe-signs.ts";
 
@@ -602,6 +603,9 @@ export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): {
   return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - up * f.height };
 };
 
+/** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */
+export const TRAVELS = { after: 120, under: 4 } as const;
+
 /** The gods whose blessings she holds, in `KINDS` order: each changes her body once (packet section 5; `heroArt`). */
 export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k) => gods.places.some((p) => p.blessing?.god === k));
 
@@ -634,6 +638,7 @@ export const sceneOf: SceneOf = (m, box) => {
     ],
     acting: null,
     bandTop: l.bandTop,
+    travels: { foot: l.kerb.y + kerbFalls(l.kerb, box.size.h, box.form ?? "desk") + TRAVELS.under - l.stage.y, after: TRAVELS.after },
   };
 };
 
