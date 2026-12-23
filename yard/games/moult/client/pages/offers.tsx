@@ -99,7 +99,7 @@ function JarFound(props: { readonly id: string; readonly name: string; readonly 
   return (
     <span {...tip}>
       <i className="m-jar"><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>
-      {props.brief ? <Said>And a jar: {props.name}</Said> : <>And a jar: {props.name}</>}
+      {props.brief ? <Said>And a jar: {props.name}</Said> : <span className="m-jar-says"><b>And a jar: {props.name}</b><small>{does}</small></span>}
     </span>
   );
 }
