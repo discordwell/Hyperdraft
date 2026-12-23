@@ -9,7 +9,7 @@ import type { Motion } from "../../skin/poses.ts";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Figure } from "./cast.ts";
-import { drawFlat } from "./cast.ts";
+import { drawFlat, eyeMark } from "./cast.ts";
 import type { Laid } from "./end.ts";
 import { darkOf, flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
@@ -437,12 +437,12 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     const e = a.id === FIG.hero ? null : eyeAt(a.art);
     // A beaten hunter's lids come down, wherever its eye has gone to by then.
     if (a.end !== null) {
-      const eye = s.marks.get(`eye:${a.id}`);
+      const eye = s.marks.get(eyeMark(a.id));
       if (e !== null && eye !== undefined) shut(g, eye.x, eye.y, Math.max(e.r * a.h * 1.05, 4), a.rot, laidAt(a.end, s.calm ? Infinity : clock).lids);
       continue;
     }
     if (e === null || (gone < 0.05 && slept < 0.05 && dozes < 0.05)) continue;
-    const { x, y } = s.marks.get(`eye:${a.id}`) ?? eyeOn(a);
+    const { x, y } = s.marks.get(eyeMark(a.id)) ?? eyeOn(a);
     if (gone > 0.05) crossed(g, x, y, Math.max(e.r * a.h * 1.12, 7.5), gone);
     else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, Math.max(slept, dozes));
   }
@@ -529,7 +529,7 @@ function ink(g: G, s: Scene): void {
     const on = smooth(0, 0.1, t) * (1 - smooth(0.5, 0.9, t));
     const big = q.who === s.board.hunter?.fig;
     if (q.kind === "off") slidesOff(g, a, t / 0.76);
-    else if (q.kind === "blind") blinded(g, s.marks.get(`eye:${a.id}`) ?? eyeOn(a), big ? 118 : 60, clock, on);
+    else if (q.kind === "blind") blinded(g, s.marks.get(eyeMark(a.id)) ?? eyeOn(a), big ? 118 : 60, clock, on);
     else scald(g, q.on?.() ?? a, a.w * (big ? 0.6 : 0.92), a.h * (big ? 0.7 : 1), clock, on * (big ? 0.62 : 1));
   }
   for (const c of s.clouds) {

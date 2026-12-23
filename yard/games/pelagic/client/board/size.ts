@@ -2,10 +2,7 @@
 // body for every follower and kin, more for Maren, a hunter and a boss, so none is lost beside another.
 
 import { subjectOf } from "../../skin/cast.ts";
-import { goes } from "../../skin/goes.ts";
 import { eyeOf, profile } from "../../skin/profile.ts";
-import { across, beaten, laid, lain } from "../../skin/stops/beaten.ts";
-import type { Lain } from "../beaten-at.ts";
 
 export type Size = { readonly w: number; readonly h: number };
 export type Role = "maren" | "fish" | "kin" | "hunter" | "boss";
@@ -40,19 +37,6 @@ export function sizeOf(art: string, role: Role): Size {
     known.set(key, (size = { w: w * k, h: h * k }));
   }
   return size;
-}
-
-/** What of the page after its hunt a beaten one takes up, all of it that is there: its middle's `x` from the page's and `up` over the ground, and how long it is. */
-export function lainOn(art: string, hunt: string): Lain | null {
-  const subject = subjectOf(art);
-  if (subject === null) return null;
-  const all = (beaten[hunt]?.who ?? [lain[goes(hunt)]]).filter((b) => b.id === undefined).map((b) => {
-    const { w, h } = profile(subject.id, "blue", false, b.held);
-    return { x: b.x ?? 0, ...laid(b, w, h, across(hunt)) };
-  });
-  const [l, r] = [Math.min(...all.map((b) => b.x - b.long / 2)), Math.max(...all.map((b) => b.x + b.long / 2))];
-  // Of one that goes on past the page's edge there is no middle.
-  return all.length === 0 || r - l > 1400 ? null : { x: (l + r) / 2, up: all.reduce((sum, b) => sum + b.up, 0) / all.length, long: r - l };
 }
 
 /** Where an animal's near eye is on its drawing, from its middle in its own widths and heights, and how big; null: none is seen. */

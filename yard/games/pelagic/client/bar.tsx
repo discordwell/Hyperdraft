@@ -19,20 +19,17 @@ import { TERM } from "../content/term-ids.ts";
 import type { Dress } from "./dress.tsx";
 import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
-import { GANG_DRAWER } from "./gang.tsx";
+import { DRAWERS, GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { useCarriedBack } from "./carried.ts";
 import { useHoming } from "./homing.tsx";
+import { depthName } from "./run-said.ts";
 import { lostOf } from "../skin/arms.ts";
 import { Line } from "./line.tsx";
+import type { PlateSize } from "./plate.tsx";
 import { HerPlate, healthSaid } from "./plate.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { Stays } from "./stays.tsx";
 import { ART, THING, VALUE, keptZone, mechOf, pageObs } from "./shape.tsx";
-
-/** The map's drawer, by name (views.tsx `drawers`); the Gang page's is gang.tsx's `GANG_DRAWER`. */
-export const MAP_DRAWER = "map";
-/** The keepsakes' drawer, by name (views.tsx `drawers`): every keepsake held, where a phone's bar has no room for them all. */
-export const KEEPSAKE_DRAWER = "keepsakes";
 
 /**
  * The room a phone's bar keeps for everything but the keepsakes, in px: health and the catch with their numbers, the
@@ -95,9 +92,9 @@ export const SAY = {
     return { now, label: `Deeds: ${now} catch more`, tip: { title: "Deeds", line: `Win with things as they stand and you get ${now} catch more. As you win, ${deeds.length === 1 ? "this pays" : "each of these pays"} ${deeds[0]?.pays ?? 0}: ${each}.` } };
   },
   depth: (name: string, act: number, acts: number) => ({ label: name, tip: { title: name, line: `Depth ${act} of ${acts} on the way down.` } }),
-  gang: { label: "The Gang", tip: { title: "Gang page", line: "Who goes down with you and who stays home; in a fight, who is still to come." } },
-  map: { label: "Map", tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
-  keepsakes: { label: "Every keepsake", tip: { title: "Keepsakes", line: "Every keepsake you hold, and what each does." } },
+  gang: { label: DRAWERS.gang, tip: { title: "Gang page", line: "Who goes down with you and who stays home; in a fight, who is still to come." } },
+  map: { label: DRAWERS.map, tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
+  keepsakes: { label: "Every keepsake", tip: { title: DRAWERS.keepsakes, line: "Every keepsake you hold, and what each does." } },
   kit: { word: "Kit", title: "The kit" },
 } as const;
 
@@ -106,11 +103,6 @@ export const SAY = {
  * shell's BarItem names a prop `valueOf`, which TypeScript otherwise reads from Object's own.
  */
 const MARK = { health: "health", catch: "catch", depth: "depth", gang: "gang", map: "map", keepsake: "keepsake" } as const satisfies Readonly<Record<string, GlyphName>>;
-
-/** The act's depth as the story names it ("The Blue"), from the content's acts. */
-export function depthName(act: number): string {
-  return game.content.acts.find((a) => a.act === act)?.name ?? `Act ${act}`;
-}
 
 /** The keepsakes that do nothing more this turn; none between fights. */
 export const spentOf = (o: Observation): ReadonlySet<string> => new Set((o.screen.view === "encounter" ? (mechOf(o)?.fall.keepsakes ?? []) : []).flatMap((k) => (k.spent ? [k.relic] : [])));
@@ -249,7 +241,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * The run bar: health, the catch and the keepsakes at its left; the depth, the Gang page and the map at its right; the
  * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
  */
-export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: Point | null | undefined }) {
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
   useHoming();
   useCarriedBack();
   const o = pageObs(props.m);
@@ -262,7 +254,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
         <WentNote m={props.m} box={props.box} />
         <Stays m={props.m} box={props.box} />
         <Line o={o} now={now} box={props.box} send={props.send} foot={props.foot} />
-        {o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? props.box} />}
+        {o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? props.box} size={props.her?.size} />}
       </>
     );
   const fit = keepsakesFit(props.box, now);
