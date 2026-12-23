@@ -516,7 +516,7 @@ const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
  * "Keld's Mark", which is his.
  * ADDENDUM-12 (2026-12-19; LN494): the rule said "a Ore Cart".
  */
-const aName = (name: string): string => (/ the | and |^Keld's /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
+const aName = (name: string): string => (/ the |^Keld's /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
 
 const upFirst = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 

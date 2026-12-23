@@ -131,16 +131,15 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
   // S1 (Wedge, Adze, Sap, Find the Grain, Spit on Your Hands, Moonstone; Plug Drill on the face): its size at the card's tier.
   status: {
     part: "P-quarry",
-    fields: { who: is.or(is.who, is.word("self")), status: is.status, stacks: is.or(is.size, is.steps), from: is.opt(is.count) },
+    fields: { who: is.or(is.who, is.word("self")), status: is.status, stacks: is.or(is.size, is.steps) },
     fire: (op, x) => {
       const n = amountAt(x.r.t, op.stacks, x.tier, x.s.tier);
       if (n <= 0) return;
-      for (const u of unitsOf(x, op.who)) if (u === "wren" || (!x.w.stopped.has(u) && x.port.stacks(u, op.status) >= (op.from ?? 0))) x.port.status(u, op.status, n, x.s.uid);
+      for (const u of unitsOf(x, op.who)) if (u === "wren" || !x.w.stopped.has(u)) x.port.status(u, op.status, n, x.s.uid);
     },
-    words: (op, s) => (op.from !== undefined ? `${WHO_WORDS[op.who as Who]} with ${statusName(op.status)} gains ${s.n(op.stacks)} more` : op.who === "self" ? `you gain ${s.n(op.stacks)} ${statusName(op.status)}` : `${WHO_WORDS[op.who]} gains ${s.n(op.stacks)} ${statusName(op.status)}`),
+    words: (op, s) => (op.who === "self" ? `you gain ${s.n(op.stacks)} ${statusName(op.status)}` : `${WHO_WORDS[op.who]} gains ${s.n(op.stacks)} ${statusName(op.status)}`),
     // A thing that stands puts it on at every Work (Moonstone).
-    // With `from` it counts at half until the front foe holds some, as Brittle Ground does.
-    worth: (op, _n, thing, r) => stacksWorth(op.status, amountAt(r.t, op.stacks, thing.tier, thing.tier), op.who === "self" ? 1 : foesNamed(op.who, r) * (op.from !== undefined && op.status === "cracks" && (r.b.cracks ?? 0) < op.from ? 0.5 : 1), op.who === "self", r),
+    worth: (op, _n, thing, r) => stacksWorth(op.status, amountAt(r.t, op.stacks, thing.tier, thing.tier), op.who === "self" ? 1 : foesNamed(op.who, r), op.who === "self", r),
     scales: () => [],
   },
   // S2 (Pen Them In by the walls, Bright as Day by the lights): its size for each of its count, as the Work counts it.

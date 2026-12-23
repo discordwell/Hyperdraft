@@ -216,8 +216,8 @@ export type TodayOp =
  */
 export type PoolOp =
   // ---- statuses (family `status`, part P-quarry: S1 to S8) ----
-  /** S1: `who` (or Wren, `self`) gains `stacks` of a status; with `from`, only a foe that holds that many (Freeze and Thaw). Wedge, Adze, Sap, Find the Grain, Spit on Your Hands, Moonstone. */
-  | { readonly op: "status"; readonly who: Who | "self"; readonly status: StatusWord; readonly stacks: Size | Steps; readonly from?: number }
+  /** S1: `who` (or Wren, `self`) gains `stacks` of a status. Wedge, Adze, Sap, Find the Grain, Spit on Your Hands, Moonstone. */
+  | { readonly op: "status"; readonly who: Who | "self"; readonly status: StatusWord; readonly stacks: Size | Steps }
   /** S2: `who` gains `per` stacks for each of `count` (Bright as Day by lights, Pen Them In by walls). */
   | { readonly op: "statusPer"; readonly who: Who; readonly status: StatusWord; readonly count: Count; readonly per: Size }
   /** S3: the status does its damage now, as it would as its owner's turn starts, with the card as its source (Split the Stone). */
