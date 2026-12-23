@@ -33,7 +33,7 @@ export function reach(t) {
   /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. */
   async function page(key) {
     const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`; for (let i = 0; i < 40 && root.querySelector(at(key)) && !button(at(key)); i++) await wait(50) // it is still coming up
-    return press(button(at(key), at(/^(next|after)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:')))
+    return press(button(at(key), at(/^(next|after|sail)$/.test(what) ? 'side:chart' : 'side:stop'), at(`list:${what}`), at('list:'), at('view:')))
   }
   return async (key) => {
     for (const from = performance.now(); t.moves; await wait(50)) if (performance.now() - from > PATIENCE) return null
