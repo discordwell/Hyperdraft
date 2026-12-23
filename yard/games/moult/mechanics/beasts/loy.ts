@@ -114,7 +114,7 @@ export const LOY: Table<LoyRule> = {
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
   runs: {
-    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it. Loy does not hit you, unless your cast lies there: then that is the next shell, and the boathook comes with it." },
+    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it." },
     live: true,
     begins: comes,
     // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from
@@ -136,7 +136,8 @@ export const LOY: Table<LoyRule> = {
     marks(a) {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
-      return [a.s.cast > 0 ? { id: "toCast", name: `Runs for ${castFor(a) > a.s.cast ? "the biggest cast you left" : "your cast"}, ${castFor(a)} Shell`, says: "It is the nearest. If you have left several, Loy takes the biggest." } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says: "It starts with the health Loy has left now." }];
+      const says = `Loy gets into it as ${comesDown(loy) === "tumbles_king" ? "your next" : "this"} turn ends.`;
+      return [a.s.cast > 0 ? { id: "toCast", name: `Runs for ${castFor(a) > a.s.cast ? "the biggest cast you left" : "your cast"}, ${castFor(a)} Shell`, says } : { id: "toNext", name: `Runs for ${nameOfShell(a, next).replace("Loy in ", "")}`, says }];
     },
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.
