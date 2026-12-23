@@ -11,16 +11,14 @@ import { parseArgs } from "node:util";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
 import { still } from "../../../../packages/shell/gfx/drive.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
-import { cloneState, legalActions, step } from "../../../../packages/core/src/index.ts";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";
-import { game } from "../../content/index.ts";
-import { fresh } from "../../test/helpers/run.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Shape } from "../shape.tsx";
+import { come, stood } from "./stood.ts";
 import { wonAt } from "./won.ts";
 
 const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, only: { type: "string", multiple: true } } });
@@ -32,29 +30,6 @@ const FRAMES = 60;
 /** Of the window, at every frame. */
 const MOST = 0.25;
 
-/** A run at the first stop of this act, which is of this kind. */
-function stood(act: 1 | 2 | 3, kind: string): GameState {
-  const s = cloneState(fresh(game));
-  const map = s.run.map!;
-  const first = map.stops[0]!;
-  Object.assign(s.run, { act, gold: 300, hp: s.run.maxHp - 20 });
-  s.run.map = { ...map, act, at: first.id, taken: [first.id], stops: map.stops.map((x) => (x.id === first.id ? { ...x, kind, ...(kind === STOP.unknown ? { case: null } : {}) } : x)) };
-  return Object.assign(s, { screen: { screen: "board" } });
-}
-/** A run come to its map's first stop of this kind by its own way there. */
-function come(kind: string): GameState {
-  const s = cloneState(fresh(game));
-  const map = s.run.map!;
-  const to = map.stops.filter((x) => x.kind === kind).sort((a, b) => a.row - b.row)[0]!;
-  const from = map.stops.find((x) => x.to.includes(to.id))!;
-  Object.assign(map, { at: from.id, taken: [from.id] });
-  Object.assign(s, { screen: { screen: "board" } });
-  Object.assign(s.run, { day: from.row + 2, gold: 900, hp: s.run.maxHp - 20 });
-  const go = legalActions(game, s).find((l) => l.action.t === "travel" && l.action.stop === to.id)!;
-  const r = step(game, s, go.action);
-  if (!r.ok) throw new Error(`the way to ${kind} was refused`);
-  return r.state;
-}
 const HAND = ["krill", "nip", "scraps", "wreckfish"];
 const PAGES: Readonly<Record<string, () => GameState | null>> = {
   title: () => null,

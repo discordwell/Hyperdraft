@@ -14,7 +14,7 @@ import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
 import { type Beater, Fell, type Own } from "./hers.tsx";
 import { DEEP } from "./later.tsx";
-import { SeaMap, thread } from "./map.tsx";
+import { SeaKey, SeaMap, thread } from "./map.tsx";
 import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
 import { usePlacesReady } from "./place.tsx";
 import { HIGH, WHALE_LIES } from "../skin/foot-at.ts";
@@ -38,6 +38,8 @@ const PLACES: readonly string[] = ["shop", "rest", "treasure"];
 /** Where a run ended there: when the way she took begins to light, after the hunt has faded, and how long it takes to where she fell. */
 const ROAD_AT = 620;
 const ROAD_MS = 900;
+/** The room of the key under a phone's map. */
+const KEY_H = 56;
 /** How far round her the dark is thinner there. */
 const SEEN = { desk: 600, phone: 320 } as const;
 /** How wide Maren is on the slope. */
@@ -143,8 +145,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   // Over all of the page.
   const w = scrolls ? rect.w - SCROLL_BAR : rect.w;
   const h = scrolls ? highOf(laid) : 2 * (inside.y - rect.y) + inside.h;
-  // Where she fell at the foot of it there is room under her for those who come.
-  const high = Math.max(h, rect.h) + (scrolls && ended !== undefined ? 0.36 * rect.h : 0);
+  // Under a phone's stands the key; under where she fell at the foot of it there is room for those who come.
+  const high = Math.max(h, rect.h) + (!scrolls ? 0 : ended === undefined ? KEY_H : 0.36 * rect.h);
   const chart = useMemo(() => chartOf(map, act, { w, h }, laid), [map, act, w, h, laid]);
   // What is open is shut again as soon as one is pressed, while this page is still seen; where she may go from is the map's to say.
   const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : Object.keys(open);
@@ -226,6 +228,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
             <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} dark={ended !== undefined} />
           </div>
         </div>
+        {ended === undefined && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: 24, top: 16 }} />}
         {ended !== undefined && her !== null && (
           <Fell {...ended} road={road.map(chart.at)} winds={road.slice(1).flatMap((id, i) => [0, 0.33, 0.66].map((t) => along(chart.way(road[i]!, id), t))).concat([her])} act={act} view={{ x: 0, y: scrolls ? Math.max(0, Math.min(high - rect.h, her.y - rect.h / 2)) : 0, w: rect.w, h: rect.h }} form={scrolls ? "phone" : "desk"} from={ROAD_AT} lights={ROAD_MS} still={!alive} />
         )}

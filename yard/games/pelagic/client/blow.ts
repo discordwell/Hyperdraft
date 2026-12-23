@@ -46,7 +46,7 @@ const COMES = { first: { sound: "hunt.winds", ms: 460 }, next: { sound: "hunt.co
 /** What is heard of one of hers of `n` that is there in `ms`, as its cue ends: hurried, only the end of it. */
 export const heardGoing = (n: number, ms: number): SoundAsk => ({ sound: "strike.goes" satisfies One, lands: RUSH, rate: Math.round((RUSH / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 });
 /** How loud each of hers is as it lands, as it was drawn (audio/patches.ts): LUFS over 125 ms, before the page's limiter. */
-export const LANDS_AT = { light: -13, mid: -11, heavy: -6.5 } as const;
+export const LANDS_AT = { light: -13.5, mid: -11.5, heavy: -7 } as const;
 /** What is heard of each of a row of hers as it lands on the hunter, `ns` what each takes: a tone up each time, no more than an octave in all, and the last the loudest. */
 export function heardLanding(ns: readonly number[]): readonly SoundAsk[] {
   const tone = Math.min(2, 12 / Math.max(1, ns.length - 1));
