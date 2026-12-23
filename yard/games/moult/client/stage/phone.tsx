@@ -44,8 +44,10 @@ const RIM = 8;
 const TAP = PHONE.tap;
 /** What the edge of the book and its tabs take at the right. */
 const EDGE_W = PHONE_EDGE;
-/** A foe's plate, one row of health and one of marks, and the room its intent takes over its head. */
+/** Her own health and what is on her, in her margin; and the room a foe's intent takes over its head. */
 const PLATE_H = 50;
+/** The ground at the picture's foot, a line of health and one of words (book/Leaf.tsx). */
+const FEET_H = 37;
 /** Her heart, before her health. */
 const HEART = 26;
 /** The same where the page is narrow and the health's bar goes under its number. */
@@ -87,7 +89,7 @@ function sideways(W: number, H: number, from: number): Parts {
     counters: { x: EDGE, y: counters, w: her, h: COUNTERS_H },
     end: { x: W - EDGE - end, y: H - EDGE - Math.max(END_H, handH), w: end, h: Math.max(END_H, handH) },
     hero: { x, y: top, w: hero, h: foot - top },
-    jars: { x, y: foot - PLATE_H - 1, w: Math.min(hero, 3 * TAP + 8), h: PLATE_H },
+    jars: { x: x + 5, y: feet + FEET_H + 1 - TAP - 4, w: Math.min(hero, 3 * TAP + 8), h: TAP + 4 },
     foes: { x: x + hero + 4, y: top, w: L - EDGE - x - hero - 4, h: foot - top },
     field: { x, y: from, w: L - x, h: feet - from },
   };
@@ -148,7 +150,7 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     const left = Math.max(x, Math.min(x + slot - plate, feet - plate / 2));
     placed.set(e.uid, {
       id: `e${e.uid}`, feet: { x: Math.round(feet), y: p.feet }, height: Math.round(height), before, behind,
-      plate: { x: Math.round(left), y: p.feet + 3, w: Math.round(plate), h: PLATE_H },
+      plate: { x: Math.round(left), y: p.feet + 1, w: Math.round(plate), h: FEET_H },
       intent: { x: Math.round(left + plate / 2), y: Math.round(Math.max(from + INTENT_H + 2, p.feet - height * risesOf(e.enemy) - 6)) },
     });
     x += slot + gap;
@@ -177,6 +179,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     shell: p.shell,
     counters: p.counters,
     rack: p.jars,
+    // What is hers stands in her margin, and at her feet her jars.
+    feet: { from: p.upright ? p.foes.x : p.jars.x + p.jars.w + 4, to: W - RIM - 14, y: p.feet + 1 },
     cast: { lies: cast(CAST_AT.lies), stands: cast(CAST_AT.stands) },
   };
 }
@@ -254,21 +258,7 @@ export function PhoneSheet(props: { readonly box: DesignBox; readonly foes: numb
   const F = '[data-form="phone"] [data-region="fight"]', tight = slot < 128;
   return (
     <style>{`
-${F} [data-status], ${F} [data-chip-glyph] { min-width: 0 !important; min-height: 0 !important; margin: 0 !important; }
-${F} [data-status] > .display { min-height: 21px !important; padding: 0 3px !important; font-size: 15px !important; gap: 1px !important; }
-${F} [data-status] > .display > :is(svg, [data-glyph]), ${F} [data-status] > .display > :is(svg, [data-glyph]) svg { width: 17px !important; height: 17px !important; }
-${F} [data-status] { position: relative; } ${F} [data-status]::after { content: ""; position: absolute; inset: -9px -1px -6px; }
-${F} [data-status-row] { gap: 3px !important; min-height: 0 !important; flex: 1 0 100%; }
-${F} [data-plate-of] [role="img"]:has(> [data-value-of$=".block"]) { width: 24px !important; height: 25px !important; min-width: 0 !important; padding: 0 !important; margin: -3px 0 !important; }
-${F} [data-plate-of] [role="img"]:has(> [data-value-of$=".block"]) > svg { width: 24px; height: 26px; }
-${F} [data-plate-of] { padding: 2px 4px !important; }
-${F} [data-plate-of] > span { gap: 2px 4px !important; }
-${F} [data-plate-of] > span > .display { font-size: 18px !important; padding: 0 1px !important; }
-${tight ? `${F} [data-plate-owner="enemy"] { padding: 0 4px 2px !important; }
-${F} [data-plate-owner="enemy"] > span { gap: 1px 3px !important; }
-${F} [data-plate-owner="enemy"] > span > .display { font-size: 16px !important; line-height: 1.1 !important; }
-${F} [data-plate-owner="enemy"] [data-hp-bar] { height: 6px !important; }` : ""}
-${F} [data-hp-bar] { flex: 1 1 24px !important; min-width: 20px !important; height: 10px !important; }
+${F} [data-chip-glyph] { min-width: 0 !important; min-height: 0 !important; margin: 0 !important; }
 ${F} [data-intent-of] { justify-content: center; gap: 3px !important; width: max-content; scale: none !important; }
 ${F} :not([data-over]) > [data-intent-of] { flex-wrap: wrap; max-width: ${slot}px; }
 ${F} [data-intent-of][style*="outline"] { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px var(--paper) !important; }
