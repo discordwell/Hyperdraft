@@ -236,6 +236,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 - A card's words are as large as leave it its picture, 20 px down to 14 (`hand-face.tsx`), and one that had to go under 16 grows under the
   pointer. A term is as large as the words round it: in small capitals it stood at 12. The signs on the picture stand only on a card that lays
   more than one trick. A card of two kinds is cut half and half.
+- The reward's wall runs across the whole page over the kerb, so the place behind it is not seen: cut off on both sides, it stood between two dark strips.
 - The fight's coin stands large between two stickers, since there is no headline to carry it. With a boss down, or something paid beside the coin, it is a row
   over the cards, and her board gives way: smaller, and on a small page not there at all.
 - On her board the last card she took lies on the tail when nothing is offered; the dashed place is only there while a card is.

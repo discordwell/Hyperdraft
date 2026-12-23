@@ -454,7 +454,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     tricks: true,
   },
   scry: {
-    apply: (at, n) => (at.ops.push({ op: "scry", n }), true),
+    // Out of her turn nobody waits for her to pick (`cardop.ts` `doAgain`).
+    apply: (at, n) => at.now && (at.ops.push({ op: "scry", n }), true),
     say: (n, by) => `scry ${figure(n)}${by}`,
     worth: (n, p) => n * 0.3 * p.draw,
     terms: ["scry"],

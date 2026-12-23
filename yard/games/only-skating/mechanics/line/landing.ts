@@ -223,6 +223,9 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
 /** Those a landing can reach, left to right: all of them but one the place has put out of reach. */
 const inReach = (es: EncSim, s: LineState): EnemyUid[] => es.enc.enemies.map((e) => e.uid).filter((uid) => !spotOut(es, s, uid as number));
 
+/** Those a landing on the thing in the row reaches: whoever any landing does, and where the thing `tips` over them, whoever stood behind it too. */
+const under = (es: EncSim, s: LineState, tips: boolean): EnemyUid[] => (tips ? es.enc.enemies.map((e) => e.uid) : inReach(es, s));
+
 /** The foes a landing on `at` reaches, in order: it, then those on its right, then round from the left (promise 5), or it alone where the place says so; one the place has put out of reach is passed over. None for a foe not on the board. */
 export function carryOrder(es: EncSim, s: LineState, at: EnemyUid): EnemyUid[] {
   const uids = inReach(es, s);
@@ -297,7 +300,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
   const hurts: Record<number, number> = {};
   let left = deals;
   let takes = 0;
-  for (const uid of at !== null ? carryOrder(es, s, at) : tips ? es.enc.enemies.map((e) => e.uid) : inReach(es, s)) {
+  for (const uid of at === null ? under(es, s, tips) : carryOrder(es, s, at)) {
     if (left <= 0) break;
     const r = onFoe(es, s, uid, left);
     const e = enemyByUid(es, uid)!;
@@ -378,11 +381,11 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
 /** Deals the landing on the thing in the row (`landingOf` with no foe): each of them what he gets of it, against his own Block. Returns it. */
 export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
   const l = landingOf(es, s, null, on);
-  beforeBlow(es, s, l);
+  if (on.all === undefined) beforeBlow(es, s, l);
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   s.keeps = keepsDown(es, s);
   // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
-  for (const uid of inReach(es, s)) {
+  for (const uid of under(es, s, on.all !== undefined)) {
     if (es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) !== null) hitWith(es, s, uid, l.deals, on.all === undefined);
   }
