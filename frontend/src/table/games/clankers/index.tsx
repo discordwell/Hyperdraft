@@ -45,8 +45,6 @@ function tell(step: Step<Clankers>, before: Clankers) {
   }
 }
 
-/** So many turns the one rule people forget stands under the button. */
-const LEARNS = 6;
 /** What all drones do is known after the first: of one that comes the sentence is told that only it has. */
 const ofItsOwn = (text: string): string => {
   const said = text.match(/[^.]+\.?/g)?.map((x) => x.trim()) ?? [];
@@ -79,7 +77,6 @@ export default defineGame<Clankers>({
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
-  reminder: (board) => (board.phase === 'attacked' && board.you.robots.some((id) => !(board.cards[id] as Robot).ready) ? 'Who attacked cannot block' : board.turn <= LEARNS ? 'What you weld on last is hit first' : null),
   calmDeck: true,
   intro: [
     { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A new robot attacks from your next turn on.', picture: <WeldScreen /> },
