@@ -41,6 +41,7 @@
 .dr-hole { width: var(--w); aspect-ratio: 488 / 680; border-radius: 10px; box-shadow: inset 0 0 0 2px rgb(60 44 24 / .22); }
 .dr-went { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-weight: 700; } .dr-went-card { width: 54px; } .dr-went span { margin-right: 6px; }
 
+.dr-tells { max-width: min(1000px, 92vw); margin: 0 0 18px; font: 700 clamp(18px, 1.9vw, 32px)/1.25 var(--t-font); text-align: center; text-wrap: balance; }
 .dr-packet-place { display: grid; place-content: center; justify-items: center; gap: 14px; } .dr-packet-place .dr-wrap { animation: dr-laid .42s cubic-bezier(.3, .7, .4, 1) backwards; }
 /* Under the picture of the page before nothing is laid down yet (`useCovered`). */
 .dr-car[data-covered] .dr-packet-place .dr-wrap, .dr-car[data-covered=lays] [data-glide], .dr-car[data-covered] .dr-over-record b { animation: none; opacity: 0; }
