@@ -337,7 +337,9 @@ export type Msg =
   | { readonly t: "berthed"; readonly berthed: BerthSet }
   | { readonly t: "picked"; readonly flatcars: number }
   | { readonly t: "removing"; readonly open: boolean | "sell" }
-  | { readonly t: "details"; readonly on: boolean };
+  | { readonly t: "details"; readonly on: boolean }
+  /** The chart has opened over the land, and nothing of it is seen any more. */
+  | { readonly t: "covered" };
 
 export type Model = {
   readonly obs: LtObs | null;

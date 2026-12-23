@@ -489,12 +489,21 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
   }, [key]);
 }
 
-/** The chart opens over the land from the page's foot, its edge under the train that rolls up to her strip; what stands on it does not move. */
+/**
+ * The chart opens over the land from the page's foot, its edge under the train that rolls up to her strip; what stands on
+ * it does not move. A phone's chart has no strip, so the land stands under it until it is covered (scene.tsx `stageScene`).
+ */
 export function useOpens(chart: RefObject<HTMLElement | null>, m: Model): void {
+  const { send } = useStore();
   useLayoutEffect(() => {
     const el = chart.current;
     const pace = paceOf(m.shell);
-    if (el === null || pace === 0 || m.before?.inner.screen.view !== "reward" || m.before === pageObs(m)) return;
-    el.animate([{ clipPath: "inset(100% -200px 0 -200px)" }, { clipPath: "inset(0 -200px 0 -200px)" }], { duration: GOES.opens * pace, easing: "cubic-bezier(.45, 0, .25, 1)" });
+    const covered = (): void => {
+      if (m.land !== undefined) send({ kind: "local", msg: { t: "covered" } });
+    };
+    if (el === null || pace === 0 || m.before?.inner.screen.view !== "reward" || m.before === pageObs(m)) return covered();
+    const opens = el.animate([{ clipPath: "inset(100% -200px 0 -200px)" }, { clipPath: "inset(0 -200px 0 -200px)" }], { duration: GOES.opens * pace, easing: "cubic-bezier(.45, 0, .25, 1)" });
+    opens.onfinish = covered;
+    return () => opens.cancel();
   }, []);
 }

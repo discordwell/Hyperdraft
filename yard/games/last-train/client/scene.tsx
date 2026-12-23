@@ -213,6 +213,8 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   const o = pageObs(m);
   if (o !== null && startPage(m) !== null) return startScene(o, m, box);
   if (page === "reward") return landScene(m, box, offerUnder(m, box));
+  // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
+  if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder({ ...m, obs: m.before }, box));
   // A run lost ends where it was lost: her train still on its line, and those who beat it gone on.
   if (page === "ending" && m.land !== undefined) {
     const land = landScene(m, box, 0);

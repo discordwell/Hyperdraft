@@ -225,6 +225,10 @@ export const slice: Slice<Shape> = {
         const { details: _shut, ...rest } = local;
         return msg.on ? { ...rest, details: true } : rest;
       }
+      case "covered": {
+        const { land: _under, ...rest } = local;
+        return rest;
+      }
     }
   },
   // A drink at Water opens its page with what it healed; the pictures the step plays are its own, so none of them has
