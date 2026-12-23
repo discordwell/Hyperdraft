@@ -417,6 +417,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const free = !s.deathGrip.spent && after.deathGrip.spent;
   const grip = wiped ? (free ? " and wipe out, at no cost this time" : wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : ` and wipe out${energy}`) : spent > 0 ? ` and spend ${spent} Grip` : "";
   words.push(`Ride on: ${health}${grip}.`);
+  const price = words.length;
   if (whistles(es, s, 1)) words.push("Every foe loses its turn.");
   if (did !== null) words.push(did.says);
   // What the ride makes of the line, on a board where it does (`boards.ts` `rideGrows`).
@@ -429,11 +430,13 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (mid.noSaves && mid.bar.flip > 0) words.push("Your flips save nothing this turn.");
   const trick = godTrickWords(mid.riding, Math.max(0, held - s.held), held);
   if (trick !== "") words.push(trick);
-  if (landed > 0) words.push(`The ${landed} hanging lands on you.`);
+  const hanging = landed > 0 ? `The ${landed} hanging lands on you.` : null;
+  if (hanging !== null) words.push(hanging);
   const signs = spotSigns(es, s, c.heard);
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
-  return { payload, words: words.join(" "), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
+  const more = words.slice(price).filter((w) => w !== hanging).join(" ");
+  return { payload, words: words.join(" "), ...(more === "" ? {} : { more }), ...(wiped && !free && c.energy !== null ? { energy: c.energy } : {}), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------

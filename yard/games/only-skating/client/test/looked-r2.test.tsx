@@ -207,16 +207,15 @@ describe("the words of the line and the turn", () => {
     expect(m).toContain(`0 → ${after.run.hp}`);
   });
   // The Mac, 2026-12-23, from a still: three soldiers show 6 each, two of them fall down the stairs, and RIDE ON said 8.
-  it("RIDE ON says what they close in with beside its own sign, so that the hits it shows are the hits they show", () => {
+  it("RIDE ON says why its number is more than the hits they show: what they close in with has a line of its own under the pointer", () => {
     const s = troopers();
     const turn = turnOf(s)!;
     const ride = turn.ends.find((e) => e.kind === "ride")!;
-    const front = ride.after!.takes - ride.after!.closes!;
-    expect(ride.after!.closes).toBe(2);
+    expect(ride.made!.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 70 })));
-    expect(m).toContain(`−${front}`);
-    expect(m).toContain("−2");
-    expect(m).not.toContain(`−${ride.after!.takes}`);
+    expect(m).toContain(`−${ride.after!.takes}`);
+    expect(m).toContain(`Their hits take ${ride.after!.takes - 2}`);
+    expect(m).toContain("They close in for 2");
   });
 
   // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.

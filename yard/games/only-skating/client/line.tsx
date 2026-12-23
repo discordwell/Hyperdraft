@@ -57,7 +57,7 @@ import { SumParts, figure, partsSaid, said, whole, wholeFigure } from "./sum.tsx
 import { FRAMED_EDGE, KIND_INK } from "./skin.tsx";
 import type { Aside, N, Takes, Worse } from "./num.tsx";
 import { ARROW, Num, ON_PAPER, UNSURE, WORSE_INK, WORSE_ON_PAPER, WOULD_GO, WOULD_INK, useLater, wayInk, wouldCome } from "./num.tsx";
-import { CURVE, PACE, comesDown, pageRate } from "./pace.ts";
+import { PACE, comesDown, pageRate } from "./pace.ts";
 import type { EndNumbers, Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
 import { ART, CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
@@ -290,9 +290,9 @@ export function NextIn(props: { readonly line: NextLine; readonly style: CSSProp
 
 /** A count's glyph with the space after it, and a figure's width in the size the counts are written at. */
 const GLYPH_W = 23;
-const FIGURE_W = 12;
+const FIGURE_W = 10;
 /** The room "×" takes before the multiplier, and "+" before the plain cards' points. */
-const SIGN_W = 13;
+const SIGN_W = 11;
 /** Between two of the row's items. */
 const GAP = 8;
 
@@ -366,15 +366,15 @@ export function chipsIn(room: number, cards: readonly LineChip[]): { readonly sh
   return { shown: { cards: cards.slice(0, k), w: CHIP_LEAST }, more: cards.slice(k) };
 }
 
-/** A card of the line is this wide at the least where five or fewer lie there: its sign and its number beside each other. */
-const CHIP_READS = 34;
+/** A card of the line is this wide at the least, its sign and its number beside each other, until more than so many lie there. */
+const CHIP_READS = { w: 34, cards: 8 } as const;
 /**
  * The row along the iron from `from` on: its width, and its cards as they fit (`chipsIn`). The sum stands still at `to`,
- * the end of her part of the iron, and what else is counted comes after it. A sum grown past the room beside a few cards
- * goes on over the foes' part, up to `most`.
+ * the end of her part of the iron, and what else is counted comes after it. Where her cards need more to be read
+ * beside it, it goes on over the foes' part, up to `most`.
  */
 export function rowIn(at: { readonly from: number; readonly to: number; readonly most: number }, sums: number, marks: number, cards: readonly LineChip[]): { readonly w: number } & ReturnType<typeof chipsIn> {
-  const w = Math.min(at.most - at.from, Math.max(at.to - at.from, sums + Math.min(cards.length, 5) * (CHIP_READS + CHIP_GAP)) + marks);
+  const w = Math.min(at.most - at.from, Math.max(at.to - at.from, sums + Math.min(cards.length, CHIP_READS.cards) * (CHIP_READS.w + CHIP_GAP)) + marks);
   return { w, ...chipsIn(Math.max(CHIP_LEAST, w - sums - marks), cards) };
 }
 
@@ -464,7 +464,7 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       <Num now={`×${said}`} would={written(props.then, "×")} by={overIt(look.px)} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
-      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={19} style={{ position: "absolute", bottom: LINE_ROW_H - 8 + more / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
+      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={19} style={{ position: "absolute", bottom: LINE_ROW_H + 2 + more / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
   );
 }
@@ -596,14 +596,6 @@ function KindOf(props: { readonly line: LineView; readonly part: KindPart; reado
     </span>
   );
 }
-
-/**
- * Closing in's words: every turn she ends without landing, whether she rides on or played nothing, they hit her for this
- * much more. T7 r6 (first-timer 10): the tip said "If you ride on", and ending a turn with an empty line closed in too, as the
- * rules list says ("Every turn you end without landing").
- */
-export const closingWords = ({ next, anyway }: Pick<LineView["closing"], "next" | "anyway">): string =>
-  anyway ? `They've had enough of you. Every turn, landed or not, they close in and hit you for ${next} more. It doubles each time.` : `Every turn you end without landing, they close in and hit you for ${next} more. It doubles each time, and a landing sets it back.`;
 
 /**
  * The line's own look: dark iron with bone letters and its worn edge, as every plate of the interface is (packet sections
@@ -759,7 +751,7 @@ export function tookWords(took: readonly Took[], name: (uid: number) => string):
 }
 
 /** What their turn does after an end, in a sentence, from the step: the health and coin it takes, the Grip, a wipe-out. */
-export function afterLine(end: End, hp: number | null = null): string {
+export function afterLine(end: Pick<End, "after">, hp: number | null = null): string {
   const a = end.after;
   if (a === null) return "Their next moves are hidden, so you can't know what riding on meets.";
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
@@ -1188,28 +1180,39 @@ export function SkateMark(props: { readonly end: End; readonly at?: Point; reado
 /** The sticker's width: the band's right column holds it beside UNDO (table.tsx `END_W`). */
 export const STICKER_W = 150;
 
-/** What a ride costs past health, as the sticker's badges: a wipe-out, a Grip spent, a hit Dead Hang holds. */
-export function rideBadges(end: Pick<End, "after"> | null): readonly GlyphName[] {
-  if (end === null) return [];
-  if (end.after === null) return [];
-  return [...(end.after.wipeOut ? (["wipeout"] as const) : []), ...(end.after.grip > 0 ? (["grip"] as const) : []), ...(end.after.held > 0 ? (["held"] as const) : [])];
+/**
+ * What a ride comes to, under the pointer: a line for each thing that takes of her health, which add up to the number the
+ * sticker says; what it takes besides; and what else it does, in the line's own words. Where a move of theirs is hidden it
+ * says that, and where the ride takes all she has, what becomes of her.
+ */
+export function rideLines(end: Pick<End, "after" | "made" | "rides">, hp: number | null, anyway = false): readonly string[] {
+  const a = end.after, more = end.rides?.more ?? "";
+  if (a === null || a.bail !== undefined) return [afterLine(end, hp), ...(a === null || more === "" ? [] : [more])];
+  const said = (end.made ?? []).map(({ why, n, name }): string => {
+    switch (why) {
+      case "hits": return `Their hits take ${n}${a.blocked > 0 ? " past your Block" : ""}.`;
+      case "closes": return `They close in for ${n}. It doubles each turn${anyway ? "" : " you don't land"}.`;
+      case "falls": return `You wipe out: ${n} more.`;
+      case "hangs": return `What was hanging over you lands: ${n}.`;
+      case "asks": return `${name ?? "The ride itself"} takes ${n}.`;
+      case "mends": return `You get ${n} back.`;
+    }
+  });
+  const fell = a.wipeOut && !(end.made ?? []).some((x) => x.why === "falls");
+  const energy = end.rides?.energy ?? null;
+  return [
+    ...(said.length > 0 ? said : [a.blocked > 0 ? "Your Block holds all of it." : "You take nothing."]),
+    ...(fell ? [energy === null ? "You wipe out, at no cost this time." : "You wipe out."] : []),
+    ...(energy === null ? [] : [`You have ${energy} energy next turn.`]),
+    ...(a.grip > 0 ? [`You lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}.`] : []),
+    ...(a.coin > 0 ? [`You lose ${a.coin} coin.`] : []),
+    ...(more === "" ? [] : [more]),
+    ...(endsHer(a, hp) ? [afterLine(end, hp)] : []),
+  ];
 }
 
 /** Whether an end of the turn takes all the health she has: what does that never stands in the colour of what she wants, however little else is left to do. */
 const endsHer = (a: End["after"], hp: number | null): boolean => a !== null && hp !== null && hp > 0 && (a.takes >= hp || a.bail !== undefined);
-
-/** What a wipe-out is of an end's price, and the price without it; one that takes all she has, or that Bail Money pays, is said whole. */
-const whole_ = (a: End["after"], hp: number | null): boolean => a === null || a.bail !== undefined || (hp !== null && a.takes >= hp);
-const wipeIn = (a: End["after"], hp: number | null): number => (whole_(a, hp) ? 0 : (a!.wipe ?? 0));
-/**
- * What they close in with, beside its own sign as a wipe-out is: three soldiers showed 6 each, two of them fell down the
- * stairs, and RIDE ON said 8 with no word of the other 2 (2026-12-23). Said within the number where nobody hits her
- * besides, or she falls off as well.
- */
-const closeIn_ = (a: End["after"], hp: number | null): number => (whole_(a, hp) || a!.wipeOut || a!.takes <= (a!.closes ?? 0) ? 0 : (a!.closes ?? 0));
-const hitsOf = (a: End["after"], hp: number | null): End["after"] => (whole_(a, hp) ? a : { ...a!, takes: a!.takes - (a!.wipe ?? 0) - closeIn_(a, hp) });
-
-const KEPT_BADGES: readonly GlyphName[] = ["closing", "wipeout", "grip", "held"];
 
 /**
  * Why she cannot ride, in two or three words drawn over the sticker while it is off (Whistled, or the pack's own
@@ -1233,9 +1236,10 @@ const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_
 
 /**
  * The kicktail sticker: the end of the turn that is not a landing, riding on. It carries `turn.sticker` (the newest
- * turn's: the control is what is legal now), says "Ride on" and what that takes off her health, with a glyph for each
- * thing it costs past health; the line's whole price of the ride is behind its hover (LN502), and it claims what the step
- * takes off her. `ready`: there is nothing left to play, so it is lit. While she cannot ride it is off, and why stands
+ * turn's: the control is what is legal now), says "Ride on" and, in one number and the sign a landing's is in, all the
+ * health she loses by it; what that is made of, and what else the ride does, are behind its hover (`rideLines`, LN502),
+ * and it claims what the step takes off her. Regression (2026-12-23, a stranger's report): "-13 and -4 with a different
+ * sign for each. I read 13 and lost 17." `ready`: there is nothing left to play, so it is lit. While she cannot ride it is off, and why stands
  * over it (L100); `noteBeside` (a phone) stands why beside what stands over the sticker instead, that many px in from its
  * right edge, on at most two lines: on a phone UNDO stands right over the sticker, and the words over it took UNDO from a
  * finger (T7 r5, the verifier's finding 1: UNDO gave 48 by 14 under "Whistled: land the line").
@@ -1245,7 +1249,7 @@ const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_
  * While the turn she ended plays out (`playing`) it says nothing of what comes after, whether that is her next turn or
  * the fight won: it is drawn quiet, without a number, and with no turn to come it is a picture of itself alone.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; /** What the ride would come to with the card looked at (`LandMark`). */ readonly then?: EndNumbers | null | undefined; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; /** Somebody waits for her answer (`asksFirst`). */ readonly asked?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
+export function Sticker(props: { readonly turn: LineTurn | null; /** They have had enough of her, and close in though she lands (`LineView.closing`). */ readonly anyway?: boolean; /** What the ride would come to with the card looked at (`LandMark`). */ readonly then?: EndNumbers | null | undefined; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; /** Somebody waits for her answer (`asksFirst`). */ readonly asked?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
@@ -1257,31 +1261,15 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
   const hp = props.hp ?? null;
   const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
   const fatal = end !== null && endsHer(end.after, hp);
-  const goesDown = end !== null && fatal ? ` ${afterLine(end, hp)}` : "";
-  const line = off ?? (end === null ? "Ends your turn." : `${end.words}${trick === null || end.words.includes(trick) ? "" : ` ${trick} covers it.`}${goesDown}`);
+  const line = off ?? (end === null ? "Ends your turn." : [...rideLines(end, hp, props.anyway), ...(trick === null || end.words.includes(trick) ? [] : [`${trick} covers it.`])].join("\n"));
   const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" });
   const takes = end?.after?.takes ?? null;
   const priced = quiet ? null : end;
   const then = priced === null ? undefined : props.then;
-  const closes = closeIn_(priced?.after ?? null, hp);
-  const badges = [...(closes > 0 ? (["closing"] as const) : []), ...rideBadges(priced)];
   const thenAfter = then == null ? undefined : sureAfter(then.after);
   const thenOwn = then == null || then.own === UNSURE ? undefined : then.own;
-  const thenCloses = thenAfter === undefined ? closes : closeIn_(thenAfter, hp);
-  const thenBadges = thenAfter === undefined ? badges : [...(thenCloses > 0 ? (["closing"] as const) : []), ...rideBadges({ after: thenAfter })];
-  // What a wipe-out takes stands by its own sign, so that Block which holds part of a hit is seen to: 23 of theirs with 4
-  // held is 19, and falling off is 4 more.
-  const [fall, thenFall] = [wipeIn(priced?.after ?? null, hp), thenAfter === undefined ? undefined : wipeIn(thenAfter, hp)];
-  const [hits, thenHits] = [hitsOf(priced?.after ?? null, hp), thenAfter === undefined ? undefined : hitsOf(thenAfter, hp)];
-  const falls = Math.max(fall, thenFall ?? 0);
-  // The signs after it, each with its number. Regression (2026-12-23, by finger at 844 by 390): only one of them was
-  // counted, and with three the last number stood past the button, off the page's edge.
-  const besideHarm = KEPT_BADGES.filter((g) => badges.includes(g) || thenBadges.includes(g)).reduce((sum, g) => {
-    const n = g === "wipeout" ? falls : g === "closing" ? Math.max(closes, thenCloses) : 0;
-    return sum + 21 + (n === 0 ? 0 : 1 + (1 + String(n).length) * 9);
-  }, priced?.stops === undefined ? 0 : 21);
   // What it took until now steps aside to the left, where the bolts are.
-  const moves = priced === null ? {} : harmMoves(harmOf(hits, hp, priced.own), thenHits === undefined ? null : harmOf(thenHits, hp, thenOwn), 15, 18, STICKER_W - 20, besideHarm);
+  const moves = priced === null ? {} : harmMoves(harmOf(priced.after, hp, priced.own), thenAfter === undefined ? null : harmOf(thenAfter, hp, thenOwn), 15, 18, STICKER_W - 20);
   const lit = off === null && !quiet && !fatal && props.ready !== false;
   const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: fatal && !quiet ? `2px solid ${WORSE_INK}` : "var(--stroke-base) solid var(--game-iron-edge)" }) };
   const body = (
@@ -1297,15 +1285,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
       </span>
       {priced !== null && (
         <span className="display" data-ride-takes={takes ?? "unknown"} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", lineHeight: 1, ...(fatal ? { color: WORSE_INK } : {}), ...moves }}>
-          <Harm after={hits} own={priced.own} thenOwn={thenOwn} hp={hp} glyph={15} {...(lit ? { ink: ON_LIT } : {})} then={thenHits} />
-          {priced.stops !== undefined && <Glyph name="waits" size={17} />}
-          {KEPT_BADGES.filter((g) => badges.includes(g) || thenBadges.includes(g)).map((g) => (
-            <span key={g} {...(g === "wipeout" && falls > 0 ? { "data-falls-off": falls } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...(badges.includes(g) ? (thenBadges.includes(g) ? {} : { opacity: 0.35 }) : wouldCome(g === "grip" || g === "wipeout" ? WORSE_INK : undefined)) }}>
-              <Glyph name={g} size={17} />
-              {g === "wipeout" && falls > 0 && `−${falls}`}
-              {g === "closing" && `−${Math.max(closes, thenCloses)}`}
-            </span>
-          ))}
+          <Harm after={priced.after} own={priced.own} thenOwn={thenOwn} hp={hp} glyph={15} {...(lit ? { ink: ON_LIT } : {})} then={thenAfter} />
         </span>
       )}
       {priced?.trick !== undefined && <EdgeWord word={priced.trick.name} trick phone={props.noteBeside !== undefined} beside={props.noteBeside?.right} goes={then?.trick === false} />}

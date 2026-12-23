@@ -765,6 +765,10 @@ export type Blow = { readonly n: number; readonly times: number };
 export type EndPrice = {
   readonly payload: string;
   readonly words: string;
+  /** What of `words` is no part of what the ride takes off her, which the page says from the step itself, a line for each thing. */
+  readonly more?: string;
+  /** Her energy next turn, where falling off leaves her short of it. */
+  readonly energy?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */
   readonly takes: number;
   readonly grip: number;

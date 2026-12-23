@@ -22,7 +22,7 @@ import type { Gets, LineChip } from "../line.tsx";
 import { Stuck, stuckLook } from "../line.tsx";
 import { KIND_INK } from "../skin.tsx";
 import { Taking } from "../num.tsx";
-import { COUNTS, addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, SPOT_WORDS, landingAt, landings, spotEaten, showsTricks, spotLine, sumOf, sumWords, timesLook, written } from "../line.tsx";
+import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, SPOT_WORDS, landingAt, landings, spotEaten, showsTricks, spotLine, sumOf, sumWords, timesLook, written } from "../line.tsx";
 import type { Aside, N } from "../num.tsx";
 import { Num, UNSURE, wayInk, wouldCome } from "../num.tsx";
 import type { Numbers } from "../would.ts";

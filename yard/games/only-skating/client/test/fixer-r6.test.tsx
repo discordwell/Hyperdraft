@@ -24,7 +24,7 @@ import { spokenLines } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { bossName, stopWords } from "../grid.tsx";
 import client from "../index.tsx";
-import { LINE_LOOK, afterLine, closingWords, tookWords } from "../line.tsx";
+import { LINE_LOOK, afterLine, rideLines, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
@@ -259,7 +259,8 @@ describe("a fight's own line (first-timer 2)", () => {
 
 describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => {
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
+    const after = { takes: 4, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 };
+    expect(rideLines({ after, made: [{ why: "closes", n: 4 }] }, 60)).toEqual(["They close in for 4. It doubles each turn you don't land."]);
   });
 
   it("names who the boss is on its stop", () => {
