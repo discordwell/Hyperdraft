@@ -7,6 +7,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { newer } from './anew';
+import { restsUntilMoved } from './atRest';
 
 type Need = (...of: string[]) => Promise<unknown>;
 const NEEDS: [RegExp, Need][] = [];
@@ -104,6 +105,7 @@ export async function turnTo(to: string, go: () => void, from?: Element | null):
   if (mine !== last || location.pathname !== address) return;
   if (old) return location.assign(to);
   turnedTo = new URL(to, location.href).pathname;
+  restsUntilMoved();
   if (calm() || document.visibilityState === 'hidden' || typeof document.startViewTransition !== 'function') return flushSync(go);
   turns(true);
   ready = new WeakMap();
