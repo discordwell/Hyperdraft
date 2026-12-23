@@ -30,7 +30,7 @@ ${D} .m-on-cord > button:hover:not(:disabled) { rotate: -1.5deg; } ${D} .m-on-co
 .m-hung-head > .h-initial.h-initial { position: relative; flex: none; }
 .m-hung-head > b { font-family: var(--font-display); font-weight: 700; font-size: ${read(21)}; line-height: 1.02; text-wrap: balance; }
 .m-hung.m-hung > .h-mini { flex: 0 1 ${u(104)}; min-height: ${u(48)}; margin-top: ${u(7)}; }
-.m-hung-says { font-family: var(--font-body); font-weight: 500; font-size: ${read(20)}; line-height: 1.17; text-wrap: pretty; margin-top: ${u(6)}; }
+.m-hung-says { font-family: var(--font-body); font-weight: 500; font-size: ${read(20)}; line-height: 1.17; margin-top: ${u(6)}; }
 .m-hung .m-price { align-self: flex-start; margin-top: ${u(8)}; }
 .m-hung-bar { left: ${u(5)}; top: ${u(65)}; } .m-hung-bar > .h-bar { position: absolute; left: 0; top: 0; }
 .m-hung-gone { position: relative; display: block; width: ${u(92)}; margin: 0 auto; padding: ${u(22)} 0 ${u(10)}; text-align: center; font-family: var(--font-display); font-size: ${read(23)}; line-height: 1; color: ${INK.umber}; }
@@ -46,7 +46,7 @@ ${D} .m-lies:hover:not(:disabled) > .m-lies-on { translate: 0 ${u(-7)}; }
 .m-lies-says { position: absolute; left: ${u(6)}; right: ${u(4)}; top: ${u(170)}; display: flex; flex-direction: column; align-items: flex-start; }
 .m-lies-says > b { font-family: var(--font-display); font-weight: 700; font-size: ${read(24)}; line-height: 1.05; }
 .m-lies-says > .m-lies-gone { color: ${INK.umber}; font-weight: 600; }
-.m-lies-says > [data-words] { font-family: var(--font-body); font-weight: 500; font-size: ${read(20.5)}; line-height: 1.17; margin-top: ${u(3)}; text-wrap: pretty; }
+.m-lies-says > [data-words] { font-family: var(--font-body); font-weight: 500; font-size: ${read(20.5)}; line-height: 1.17; margin-top: ${u(3)}; }
 .m-lies-says > .m-price { margin-top: ${u(7)}; }
 .m-stall .m-price { font-size: ${read(27)}; }
 

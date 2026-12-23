@@ -251,6 +251,8 @@ function lapsCar(told: readonly Beat[]): number | null {
 function lapsFoe(e: LtEvent, told: readonly Beat[], act: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): number | null {
   const foe = actorOf(act, within, at);
   if (foe === null || foeWeight(foe.uid as number, at) === "boss" || told.some((b) => b.beat === "defeat" || b.beat === "card" || (b.beat === "scenery" && b.cue !== "next"))) return null;
+  // One who comes aboard is told no more of, and nobody else is, until he stands there.
+  if (told.some((b) => b.beat === "hold") && flat(act).some((x) => isTrain(x) && x.ev === "board")) return null;
   if (!told.some((b) => b.beat === "hit")) return LAPS_MS.gained;
   const all = flat(within.at(-1) ?? act);
   const next = all.slice(all.indexOf(e) + 1).find((x) => ["hit", "soak", "through", "status"].includes(x.e));
@@ -724,8 +726,10 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       const next = beside(e, within.at(-1)).after.find((x) => x.e !== "cardMoved");
       const gone = next !== undefined && isTrain(next) ? next : undefined;
       const card = gone?.about?.card as number | undefined;
+      // A blow the carriages take whole ends with one of them.
+      const aboard = comesAboard(e, within.at(-1), at);
       const taken = gone !== undefined && (gone.ev === "loose" || gone.ev === "saved") && flatcarOf(gone) === e.flatcar && card !== undefined;
-      return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), { beat: "hold", ms: SOAK_MS }];
+      return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), ...(aboard.length > 0 ? aboard : [{ beat: "hold", ms: SOAK_MS } as Beat])];
     }
     case "through":
       return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, within.at(-1))) }, ...comesAboard(e, within.at(-1), at)];

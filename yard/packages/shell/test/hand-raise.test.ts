@@ -29,6 +29,15 @@ describe("a raised card", () => {
       }
   });
 
+  // Ten cards side by side with their words leave a raised one little more width than they have: it was no higher than they were.
+  it("is larger than its card both ways where the row leaves it little width", () => {
+    const spots = layHand(10, 1213, { h: 197, w: 160, whole: 110 });
+    expect(spots[0]!.narrow).toBe(false);
+    const { rect } = raise(spots, 4, RAISED, within(1213));
+    expect(rect.w / spots[4]!.w).toBeGreaterThan(1.19);
+    expect(rect.h / spots[4]!.h).toBeCloseTo(rect.w / spots[4]!.w, 5);
+  });
+
   it("stands higher when it is up", () => {
     const spots = layHand(5, 1277, LAY);
     const [read, up] = [raise(spots, 2, RAISED, within(1277)), raise(spots, 2, RAISED, within(1277), { lift: 12 })];
@@ -53,6 +62,21 @@ describe("a raised card", () => {
     expect(by.slice(0, 6)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(by[7]).toBeLessThan(0);
     expect(by[9]).toBeGreaterThan(0);
+  });
+});
+
+describe("a hand whose cards lie on a swell", () => {
+  const flat = layHand(9, 1277, LAY);
+  const swell = flat.map((s, i) => ({ ...s, y: [5, 0, 7, 2, 9, 3, 8, 1, 6][i]! }));
+
+  // Regression (2026-12-23, a game whose hand floats): each card was a line of its own, and none went aside for another.
+  it("is one line: each goes aside, and answers, as in a level row, and a raised card stands on its own card's foot", () => {
+    const [a, b] = [raise(flat, 3, RAISED, within(1277)), raise(swell, 3, RAISED, within(1277))];
+    expect(b.by).toEqual(a.by);
+    expect(b.by[4]).toBeGreaterThan(0);
+    expect(b.rect.y + b.rect.h).toBe(swell[3]!.y + swell[3]!.h);
+    expect(answering(swell, none, null)).toEqual(answering(flat, none, null));
+    expect(answering(swell, { y: 9, by: 20 }, null)).toEqual(answering(flat, { y: 0, by: 20 }, null));
   });
 });
 

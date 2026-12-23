@@ -53,7 +53,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   // A volume answers for itself as it is let go, by the blow it is tried on (packages/shell/src/ui/settings.ts).
   [/^(music|effects)(-|$)/, null],
   // The arm is heard as it lands (beats.tsx, going.ts `leave`): this is the glove on it.
-  [/^(endTurn:|skipCard$|leaveRelic$)/, GRIP],
+  [/^(endTurn:|(skipCard|leaveRelic|leaveFence|finishStudy)$|mech:train:(road:(on|enough)|buck:pass)$)/, GRIP],
   [/^(start|again)$|^open:/, ask("hand.start")],
   [/^(intro-skip|scene-skip|skip-lesson)$/, SKIPS],
   [/^(takeCard:|mech:train:buck:(?!pass))/, ask("hand.card")],
@@ -66,7 +66,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(undo|lesson-again)$/, TAKES_BACK],
   [/^(deck|settings|credits|rules|plan|take-out-open|sell-open)$/, OPENS],
   [/^drawer-close$/, SHUTS],
-  [/^(back|to-title|leaveFence|finishStudy)$/, GOES_BACK],
+  [/^(back|to-title)$/, GOES_BACK],
   [/^(new-run|choose-run|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
 ];
 /** An offered card is pressed as a card: what is done with it goes by where it lies. One laid on a carriage is taken off it, and heard as it goes. */

@@ -17,7 +17,7 @@ import { aspectOf, pagePicture } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
 import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { TrainBar } from "./chart.tsx";
-import type { Head } from "./near.ts";
+import type { Laying } from "./near.ts";
 import { nearOf, overCards, shedLay } from "./near.ts";
 import { breathes, comeTo, placed, useArrives } from "./near.tsx";
 import { TakenOut, takesOut } from "./outs.tsx";
@@ -25,6 +25,7 @@ import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, ZONE, faceOf, pageObs } from "./shape.tsx";
 import { Late } from "./iris.tsx";
 import { Filled, Moving, aspectDrawn, moves } from "./staged.tsx";
+import { useWayOn } from "./way.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -41,13 +42,6 @@ export function shedHead(o: Observation): string {
   return n === null ? W.dayOffName.study : n > 1 ? `Upgrade up to ${n} cards` : "Upgrade a card";
 }
 
-/** Whether the shed's way out goes back to the station (core `StudyView.back`: nothing made better yet), and the words on it. */
-export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
-  const back = o.screen.view === "study" && o.screen.back === true;
-  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the station, with no card upgraded." } };
-  return { word: "DONE", back, tip: { title: "Done", line: givenWork(o) === null ? `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` : "Keep the rest as they are, and roll on." } };
-}
-
 /** The cards the shed can work on, a kind each: the face it makes, with what each was written in its place. */
 export function shedLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null): readonly Laid[] {
   const { screen, run } = o.inner;
@@ -60,8 +54,15 @@ export function shedLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null): re
   });
 }
 
-/** The work laid out, in the shed or where a stop gave it: how many kinds, and the head over them. */
-export const workOver = (o: LtObs): { readonly n: number; readonly head: Head } | null => (o.inner.screen.view !== "study" || o.inner.screen.does === "remove" ? null : { n: kindsOf(o, o.inner.screen.upgrades.map((c) => c.uid as unknown as number)).length, head: { title: shedHead(o.inner), price: false } });
+/**
+ * The work laid out, in the shed or where a stop gave it. The lever has its place where the way out goes back to the
+ * station (core `StudyView.back`) and a second card may be made better too: with the first one done, she may go on.
+ */
+export function workOver(o: LtObs): Laying | null {
+  const { screen } = o.inner;
+  if (screen.view !== "study" || screen.does === "remove") return null;
+  return { n: kindsOf(o, screen.upgrades.map((c) => c.uid as unknown as number)).length, by: { lever: screen.back !== true || screen.left > 1 }, head: { title: shedHead(o.inner), price: false } };
+}
 
 /** The inside of the shed: its wall, its floor and her engine on the rail, over the land the stage draws. */
 function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
@@ -69,8 +70,8 @@ function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
   const { rail } = shedLay(props.box);
   const { top, phone } = nearOf(props.box);
   // The shed is where it is; what stands over many cards is she, farther in.
-  const { n, head } = workOver(pageObs(props.model)!)!;
-  const on = overCards(props.box, n, "shed", head, aspectOf(ART.engine)) ?? shedLay(props.box);
+  const { n, by, head } = workOver(pageObs(props.model)!)!;
+  const on = overCards(props.box, n, "shed", by, head, aspectOf(ART.engine)) ?? shedLay(props.box);
   const { x, w } = on;
   const wide = props.box.size.w + left + right;
   const tall = (wide * INSIDE.h) / INSIDE.w;
@@ -115,15 +116,16 @@ export function Shed(props: Props) {
   const m = props.model;
   const lt = pageObs(m);
   const page = useRef<HTMLDivElement>(null);
+  const { lever, leaves } = useWayOn(m, props.box);
   const came = comeTo(m) && m.before!.inner.screen.view !== "study";
   useArrives(page, m, "shed", came);
   if (lt === null || lt.inner.screen.view !== "study") return <TrainBar model={m} send={props.send} />;
   if (takesOut(m)) return <TakenOut {...props} />;
   const o = lt.inner;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
-  const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
+  // Nothing made better yet, the way out goes back to the station (core `StudyView.back`), and no way on is there.
+  const back = o.screen.view === "study" && o.screen.back === true ? (m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null) : null;
   const given = givenWork(o) !== null;
-  const out = shedOut(o);
   return (
     <>
       {!given && (
@@ -140,9 +142,12 @@ export function Shed(props: Props) {
           title={shedHead(o)}
           things={shedLaid(lt, key)}
           works={(t) => ({ title: `Upgrade 1 ${deckFace(lt, t.uid)?.title ?? t.face.title}`, line: "For the rest of the run." })}
-          back={{ word: out.word, tip: out.tip, key: done, ...(out.back ? {} : { onward: true as const }) }}
+          lever={workOver(lt)!.by.lever === true}
+          leaves={leaves}
+          back={back === null ? null : { word: "BACK", tip: { title: "Back", line: "Back to the station, with no card upgraded." }, key: back }}
         />
       </div>
+      {lever}
       <TrainBar model={m} send={props.send} />
     </>
   );

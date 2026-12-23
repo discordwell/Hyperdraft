@@ -1,13 +1,12 @@
 // A figure that runs in four painted drawings of one stride: gathered in the air, pushing off, stretched in the air, and
-// landing (cut and laid on one ground by art/strides.py). A figure with a row in strides.json runs this way.
+// landing (cut and laid on one ground by art/strides.py). A figure with a row in strides.json runs this way. Its ride
+// (ride.ts) is read before the title, so what draws it is beside it (strides-drawn.ts): the drawing library loads later.
 
-import { Container, Rectangle, Sprite, Texture } from "pixi.js";
-import { DRAW, INK } from "../skin.tsx";
 import { CRUISE } from "./parts.ts";
 import ROWS from "./strides.json" with { type: "json" };
 
 /** A cut: where the drawing is in the sheet, where its rim is beside it, both one size, and where they lie in the idle painting, `px` of whose px go to one of theirs. */
-type Cut = readonly [x: number, y: number, rim: number, w: number, h: number, left: number, top: number];
+export type Cut = readonly [x: number, y: number, rim: number, w: number, h: number, left: number, top: number];
 export type Stride = { readonly of: readonly [number, number]; readonly wide: number; readonly tall: number; readonly px: number; readonly cuts: readonly Cut[] };
 export const strideOf = (id: string): Stride | undefined => (ROWS as unknown as Readonly<Record<string, Stride>>)[id];
 
@@ -42,19 +41,3 @@ export function swayAt(u: number, wide: number): number {
 
 /** Where in its stride a figure is, in strides: each has its own step. */
 export const strideAt = (stride: number, salt: number): number => stride / (STRIDE_MS * (0.97 + 0.06 * frac(salt * 7.31))) + frac(salt * 0.73);
-
-/** Lay the four drawings in the idle painting's px; the call shows the one of that moment. */
-export function strides(stride: Stride, sheet: Texture, group: Container, salt: number): (stride: number) => void {
-  const lay = (x: number, [, y, , w, h, left, top]: Cut, tint: string): Sprite => {
-    const s = group.addChild(new Sprite(new Texture({ source: sheet.source, frame: new Rectangle(x, y, w, h) })));
-    s.position.set(left, top);
-    s.scale.set(stride.px);
-    s.tint = tint;
-    return s;
-  };
-  const drawn = stride.cuts.map((c) => [lay(c[2], c, INK.steel), lay(c[0], c, DRAW.white)]);
-  return (at) => {
-    const shown = drawingAt(strideAt(at, salt));
-    for (const [i, pair] of drawn.entries()) for (const s of pair) s.visible = i === shown;
-  };
-}

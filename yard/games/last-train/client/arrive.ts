@@ -25,7 +25,8 @@ import type { LtObs, Model } from "./shape.tsx";
 import { ART, atStation, pageObs } from "./shape.tsx";
 import { FIELD } from "./last-field.ts";
 import { filesIn } from "./staged.tsx";
-import { STOP_LOW, ridersAt, stopStaging } from "./stop.tsx";
+import { STOP_LOW, stopStaging } from "./stop.tsx";
+import { ridersAt } from "./stopnow.ts";
 import { encounterOf } from "./table.tsx";
 
 type Picture = string | null;

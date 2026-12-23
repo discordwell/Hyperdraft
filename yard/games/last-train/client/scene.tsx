@@ -343,14 +343,14 @@ export function nearScene(m: Model, box: DesignBox): StageScene | null {
   const run = trainNow(o);
   const hi = box.size.w + (box.bleed?.right ?? 0) - STRIP.edge;
   const laid = outOver(m) ?? workOver(o);
-  const on = (laid === null ? null : overCards(box, laid.n, "shop", laid.head, aspectOf(ART.engine))) ?? { rail: near.rail, x: near.train.x, w: near.train.engine };
+  const on = (laid === null ? null : overCards(box, laid.n, "shop", laid.by, laid.head, aspectOf(ART.engine))) ?? { rail: near.rail, x: near.train.x, w: near.train.engine };
   const engine = Math.min(on.w, (hi - on.x) / trainUnits(run.cars).units);
   const at = { cars: run.cars, rail: on.rail, engine, x: on.x };
   const scene = runningScene(box, "run", actOf(o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
   // Regression (a station looked at without WebGL, 2026-12-23): the act's painting has its rail lower than her train stands
   // here, and her wheels hung over it.
-  const raised = Math.round(RAIL * box.size.h) - near.rail;
+  const raised = Math.round(RAIL * box.size.h) - on.rail;
   return { ...scene, ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...scene.figures, ...bills], scenery: { ...scene.scenery, stands: 1, ...(atStation(o) ? { built: 1 } : {}) } };
 }
 

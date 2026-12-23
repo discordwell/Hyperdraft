@@ -6,7 +6,6 @@ import type { CSSProperties } from "react";
 import { useId, useMemo } from "react";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { CARD_ASPECT } from "./near.ts";
 import { VALUE } from "./shape.tsx";
 import type { Cut } from "./station-cuts.ts";
 import { CLOPPER, CLOPPER_SIGN } from "./station-cuts.ts";
@@ -18,6 +17,9 @@ export function Drawn(props: { readonly cut: Cut; readonly style?: CSSProperties
   const html = useMemo(() => ({ __html: props.cut.of.replace(/\bcut-(?=[a-z]+["')])/g, `cut${id}-`) }), [props.cut, id]);
   return <svg viewBox={props.cut.box} aria-hidden="true" {...props.attrs} strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", width: "100%", height: "100%", overflow: "visible", ...props.style }} dangerouslySetInnerHTML={html} />;
 }
+
+/** Her card's width over its height. */
+export const CARD_ASPECT = 428 / 270;
 
 /** The whole card, `w` px wide, `balance` on it. */
 export function Clopper(props: { readonly w: number; readonly balance?: number; readonly style?: CSSProperties }) {

@@ -11,7 +11,7 @@ import { hasOwnCar } from "./art.tsx";
 import { RunPage, layerOf } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { giftOver } from "./gift.tsx";
-import { Offer, wayKeys } from "./offer.tsx";
+import { Offer } from "./offer.tsx";
 import { DeckDrawer, Rest, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
 import { comingIn } from "./arrival.ts";
@@ -26,6 +26,7 @@ import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
 import { Ending } from "./ended.tsx";
 import { PhoneRest } from "./phone/views.tsx";
+import { wayKeys } from "./way.tsx";
 
 /**
  * A page drawn by its form (the YARD kit, last-train-phone, 2026-12-19): the desk's view as it was, and on a phone's box

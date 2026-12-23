@@ -19,7 +19,7 @@ import { nextPictures } from "../next.ts";
 import type { LtObs, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { RUN, SLOWS, runsAt } from "../sheet/layout.ts";
-import { ridersAt } from "../stop.tsx";
+import { ridersAt } from "../stopnow.ts";
 import { encounterOf } from "../table.tsx";
 import { redraw } from "./page-at.tsx";
 
@@ -126,15 +126,17 @@ const PAGES: readonly (readonly [kind: string, page: string, of: (o: LtObs) => s
 
 describe("a page the chart leads to", () => {
   for (const [kind, name, of] of PAGES) {
-    it(`waits on the chart for what a ${kind} opens on, and opens as it has come`, async () => {
+    it(`waits where she is for what a ${kind} opens on, and opens as it has come`, async () => {
       const { s, key } = beforeA(kind);
       const picture = of(seenAfter(s, key))!;
       expect(opensOn(seenAfter(s, key))).toContain(picture);
       const p = pageAt(s);
-      expect(p.page()).toBe("run");
+      // The shed is entered from the station, every other page from the chart.
+      const from = kind === "shed" ? "service:station" : "run";
+      expect(p.page()).toBe(from);
       p.press(key, [picture]);
       await p.go(4000);
-      expect(p.page()).toBe("run");
+      expect(p.page()).toBe(from);
       expect(p.store.getSnapshot().shell.busy).toBe(true);
       lands(picture);
       await p.go(100);

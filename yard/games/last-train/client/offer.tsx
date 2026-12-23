@@ -5,10 +5,10 @@
 // leaves; the money is hers, and stays. One page for a desk and a phone: offer.ts lays it out for either.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -17,12 +17,9 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { TrainBar, bible, nameOfStop } from "./chart.tsx";
-import { inARow } from "./come.ts";
 import { offerOf, useComes } from "./going.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import { landLay } from "./land.tsx";
-import type { WayOn } from "./lever.tsx";
-import { Lever } from "./lever.tsx";
 import { NearCar, WARE, placed } from "./near.tsx";
 import type { FittingLay, OfferLay } from "./offer.ts";
 import { PLATE_LINE, offerLay, offerUnder } from "./offer.ts";
@@ -30,9 +27,9 @@ import { TAP } from "./phone/rect.tsx";
 import { closingOf } from "./said.ts";
 import type { Model, Shape, Won } from "./shape.tsx";
 import { ZONE, faceOf, pageObs } from "./shape.tsx";
-import { pullsByKey } from "./touch.ts";
 import { kindSays } from "./shop.tsx";
 import { cutOf, ticketPath } from "./ticket.tsx";
+import { brought, useWayOn } from "./way.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -48,31 +45,11 @@ export function fittingsOf(m: Model): readonly Found[] | null {
   return relicsOffered(screen.choice).map((r) => ({ relic: String(r.relic), name: r.name, text: r.text, key: m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeRelic" && l.action.action.relic === r.relic)?.key ?? null }));
 }
 
-/** The way on from what is offered, which takes none of it; at rest where the rules let nothing be left. */
-export function wayOn(m: Model): WayOn {
-  const l = m.legal.find((x) => x.action.t === "inner" && (x.action.action.t === "skipCard" || x.action.action.t === "leaveRelic"));
-  const cards = l?.action.t === "inner" && l.action.action.t === "skipCard";
-  return { key: l?.key ?? null, words: ["KEEP", "ROLLING"], title: "Keep rolling", line: cards ? "Take no card, and go on." : `Take no ${RELIC}, and go on.`, leaves: cards ? "skip" : "leave" };
-}
-
-/** Enter pulls the lever where no control has the keys. */
-export const wayKeys: Views<Shape>["keys"] = (e, m, send) => {
-  if (e.key !== "Enter" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || pageObs(m)?.inner.screen.view !== "reward") return false;
-  if (typeof Element !== "undefined" && e.target instanceof Element && e.target.closest("button, a, input, select, [role=button]") !== null) return false;
-  const { key } = wayOn(m);
-  if (key === null) return false;
-  if (inARow()) return true;
-  pullsByKey();
-  send({ kind: "act", key });
-  return true;
-};
-
 export function Offer(props: Props) {
   const { model: m, box, send } = props;
   const o = pageObs(m)?.inner;
   const page = useRef<HTMLDivElement>(null);
-  /** The way on is pointed at, or a finger is down on it. */
-  const [leaves, setLeaves] = useState(false);
+  const { lever, leaves } = useWayOn(m, box);
   useComes(page, m, offerOf(o));
   if (o === undefined || o.screen.view !== "reward") return <TrainBar model={m} send={send} />;
   const { choice } = o.screen;
@@ -82,18 +59,17 @@ export function Offer(props: Props) {
   const { rail, up } = landLay(m, box, offerUnder(box));
   const L = offerLay(box, rail, found === null ? { tickets: cards.length } : { fittings: found });
   const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
-  const way = wayOn(m);
-  const brought = { "data-brought": "", "data-dropped": leaves && way.key !== null ? "" : undefined, style: { position: "relative", "--back": `${-L.back}px` } as CSSProperties };
+  const his = brought(leaves, L.back);
   return (
     <>
       <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
         <h2 className="sr-only">{won === null ? foundAt(o) : `${won.fight}: beaten`}</h2>
         <div data-comes="along" data-rolls="">
-          <div {...brought}>
+          <div {...his}>
             <NearCar r={L.car} />
           </div>
           {L.side !== null ? <OnItsSide at={L.side} phone={L.phone}>{won === null ? <span>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
-          <div {...brought} data-zone={ZONE.reward} data-at-once="">
+          <div {...his} data-zone={ZONE.reward} data-at-once="">
             {cards.map((face, i) => (
               <Ticket key={`${face.card}-${i}`} face={face} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
             ))}
@@ -105,7 +81,7 @@ export function Offer(props: Props) {
         {won !== null && won.heal > 0 && <Healed won={won} o={o} l={L.healed} phone={L.phone} />}
         {won !== null && <Closing won={won} L={L} rail={rail} w={box.size.w} />}
       </div>
-      <Lever at={L.lever} phone={L.phone} notches={way} pulled={null} lit={leaves ? "on" : null} onRest={(_, on) => setLeaves(on)} />
+      {lever}
       <TrainBar model={m} send={send} up={up} />
     </>
   );
@@ -130,16 +106,22 @@ function Corners(props: { readonly out: string; readonly w: number; readonly h: 
   );
 }
 
+/** The corners of a ticket that is there for the taking: under it, out past its edge. */
+export function TicketCorners(props: { readonly w: number; readonly h: number; readonly phone: boolean }) {
+  const { w, h, phone } = props;
+  const { corner, notch } = cutOf(w, phone);
+  const u = phone ? 0.6 : 1;
+  return <Corners out={ticketPath(w, h, corner, notch, null)} w={w} h={h} arm={phone ? 22 : 40} lines={[[DEEP, 17 * u], [LEMON, 13 * u], [DEEP, 5 * u]]} />;
+}
+
 /** A ticket of the offer: the whole of it is what takes it. */
 function Ticket(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly r: OfferLay["tickets"][number]; readonly phone: boolean }) {
   const { face, r, phone } = props;
   const tip = useTip({ title: `Take ${face.name}`, line: `${phone ? kindSays(face.type) : ""}It goes into your deck.` });
-  const { corner, notch } = cutOf(r.w, phone);
-  const u = phone ? 0.6 : 1;
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-ware": "" }} style={{ ...WARE, ...placed(r) }}>
       <span data-forward="" style={{ position: "relative", width: r.w, height: r.h, ["--rises" as string]: phone ? "-4px" : "-10px" }}>
-        {props.actionKey !== null && <Corners out={ticketPath(r.w, r.h, corner, notch, null)} w={r.w} h={r.h} arm={phone ? 22 : 40} lines={[[DEEP, 17 * u], [LEMON, 13 * u], [DEEP, 5 * u]]} />}
+        {props.actionKey !== null && <TicketCorners w={r.w} h={r.h} phone={phone} />}
         <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.reward} tips kindWord={false} />
       </span>
     </ActionButton>
