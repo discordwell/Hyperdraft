@@ -594,7 +594,7 @@ const terminal: Build = ({ body, joint, face, move, turn, wears, mood }) => {
   pass.box(cream,0,0,.5,5.5,7.3,.7,.15);
   pass.box(steel,-.59,3.56,1,2,1.5,.6,.15);
   const head = joint(back, 0, 44, 0);
-  face(head);
+  face(head, 1.2);
   head.ball(skin,-1,-1,0,15,16,15);
   // Only the screen-facing cheek catches the changes in the warm light on the keys.
   const wash = new THREE.SphereGeometry(1,24,13);
