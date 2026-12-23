@@ -70,8 +70,8 @@ function besides(plan: EndTurnPlan): string[] {
   return [...(plan.bleedNext > 0 ? [`Your Bleeding takes ${plan.bleedNext} as your next turn starts.`] : []), ...(rest > 0 ? [`Something else takes ${rest} before your next turn.`] : rest < 0 ? [`You gain ${-rest} health.`] : [])];
 }
 
-/** The change of places as a sentence: what you get, and what he has of yours. */
-const swapLine = (t: NonNullable<EndTurnPlan["trade"]>): string => `Then you change places: you have ${t.gets}, he has your ${t.had}.`;
+/** The change of places as a sentence: what you get, and what he has of yours; lying beaten, he gets up with it (core ops/trade.ts). */
+const swapLine = (t: NonNullable<EndTurnPlan["trade"]>, enc: EncounterView): string => `Then you change places: you have ${t.gets}, he ${enc.down?.some((d) => d.uid === t.foe) === true ? "gets up with" : "has"} your ${t.had}.`;
 
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");
@@ -107,7 +107,7 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   const more = besides(plan);
   const said = sources.length === 0 ? (floor ? ["No hit you can see."] : more.length > 0 ? [] : ["Nothing you can see."]) : [`${and(sources)}.`];
   const title = floor ? (loss > 0 ? (onTop(plan) ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−${gold} gold${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : "All blocked";
-  const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap)]), ...plan.unknown.map(unknownLine)].join(" ");
+  const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc)]), ...plan.unknown.map(unknownLine)].join(" ");
   return { loss, then: swap?.gets ?? null, gold, unknown: plan.unknown, tip: { page: "t:incoming", title, line } };
 }
 
@@ -192,9 +192,12 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   const { total, afterBlock } = coming(plan);
   const blocked = total - afterBlock;
   const loss = Math.max(0, plan.trade?.lost ?? plan.lost);
-  const lost = plan.unknown.length > 0 ? (loss > 0 ? `${onTop(plan) ? "at least " : ""}-${loss} HP` : "HP not known") : `-${loss} HP`;
-  rows.push(["YOU", `${lost}${blocked > 0 ? `, ${blocked} into Block` : ""}${you.statuses.length > 0 ? `, ${you.statuses.join(", ")}` : ""}${you.added > 0 ? `, ${you.added} card${you.added === 1 ? "" : "s"} added to your piles` : ""}${besides(plan).map((s) => `. ${s.slice(0, -1)}`).join("")}`]);
-  if (plan.trade !== undefined) rows.push(["SWAP", swapLine(plan.trade)]);
+  const known = loss > 0 ? [`${plan.unknown.length > 0 && onTop(plan) ? "at least " : ""}-${loss} HP`] : plan.unknown.length > 0 ? ["HP not known"] : [];
+  const changes = [...known, ...(blocked > 0 ? [`${blocked} into Block`] : []), ...you.statuses, ...(you.added > 0 ? [`${you.added} card${you.added === 1 ? "" : "s"} added to your piles`] : [])];
+  const all = [...(changes.length === 0 ? [] : [changes.join(", ")]), ...besides(plan).map((s) => s.slice(0, -1))];
+  // A turn that does nothing to you says nothing of you.
+  if (all.length > 0) rows.push(["YOU", all.join(". ")]);
+  if (plan.trade !== undefined) rows.push(["SWAP", swapLine(plan.trade, enc)]);
   if (plan.unknown.length > 0) rows.push(["UNKNOWN", plan.unknown.map(unknownLine).join(" ")]);
   // Rule 172: the Drunk the next turn reads, in the observation's words.
   if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
