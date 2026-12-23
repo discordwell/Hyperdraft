@@ -162,14 +162,25 @@ describe("the fight's layout", () => {
     expect(height(alone)).toBe(height(s));
   });
 
-  it("keeps a block's size and Wren's place when the course widens: only Work moves", () => {
+  it("keeps a block's size and Wren's place when the course widens", () => {
     const box = boxes[0]!.box;
     const four = fightLayout(box, [1, 2], 0, 4);
     const five = fightLayout(box, [1, 2], 0, 5);
     expect(cellAt(five.course, 3)).toEqual(cellAt(four.course, 3));
     expect(five.figures).toEqual(four.figures);
-    expect(five.work.x).toBeGreaterThan(four.work.x);
   });
+
+  // Regression (a fresh player, 2026-12-23): "WORK button moves when the row has 5 blocks."
+  for (const { name, box } of boxes)
+    it(`holds Work in one place at ${name} whatever the row's length, clear of the row`, () => {
+      const at = (len: number) => fightLayout(box, [1, 2], 0, len, 0);
+      const lens = [3, 4, 5, 6, 8, 10, 12];
+      expect(new Set(lens.map((n) => JSON.stringify(at(n).work))).size).toBe(1);
+      for (const n of lens) {
+        const l = at(n), last = cellAt(l.course, n - 1);
+        expect(last.x + last.w, `${n} blocks`).toBeLessThan(l.work.x);
+      }
+    });
 });
 
 /**

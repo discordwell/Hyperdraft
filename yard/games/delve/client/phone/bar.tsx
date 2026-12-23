@@ -29,7 +29,7 @@ export const PHONE_BAR_CSS = [
   // The forge's head never shrinks under its words: its least height stood in for its words' own in a short panel, and
   // its line lay over the first raise (verify-r1).
   `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; flex: none; }`,
-  `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] { max-width: 146px; }`,
+  `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] { max-width: 146px; flex-wrap: nowrap; }`,
   `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] > span { white-space: normal; font-size: 12px; line-height: 1.25; }`,
   // The next fight's line, whose tap says what waits there.
   `[data-form="phone"] [data-next-fight] { min-height: ${TAP}px; }`,

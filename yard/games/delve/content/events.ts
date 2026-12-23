@@ -26,8 +26,10 @@ import type { DigKey } from "./digs.ts";
  * - `ore`: ore of the act's own metal (its seam's), paid or found;
  * - `raise`: raises the forge owes for nothing (Keld's Commission's `free`), each one tier, as the act's ore could pay;
  * - `card`: a card made, at the tier an offer of the act would bring it (core `offerTier`);
- * - `lose`: a card of the deck of this kind taken out, its lowest tier first;
- * - `keepsake`: a keepsake drawn from those the run does not hold, common to rare.
+ * - `picked`: a card of hers it takes (mechanics/course/changes.ts `pickedOut`): the second best she took or bought,
+ *   never one she started with. A starter is no price: a run pays the trader to be rid of one (2026-12-23, a fresh player
+ *   at the Tinker: "a Brace is a card I paid 75 gold to be rid of, so this choice costs less than nothing");
+ * - `keepsake`: a keepsake drawn from those the run does not hold, common to rare, or a `rare` one.
  */
 export type Change =
   | { readonly k: "hp"; readonly n: number }
@@ -35,8 +37,8 @@ export type Change =
   | { readonly k: "ore"; readonly n: number }
   | { readonly k: "raise"; readonly n: number }
   | { readonly k: "card"; readonly kind: KindKey }
-  | { readonly k: "lose"; readonly kind: KindKey }
-  | { readonly k: "keepsake" };
+  | { readonly k: "picked" }
+  | { readonly k: "keepsake"; readonly rare?: true };
 
 /** A change that is so much of a thing. */
 export type Amount = Extract<Change, { readonly n: number }>;
@@ -128,7 +130,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "tinker", name: "The Tinker", acts: [1, 2],
     choices: [
       { label: "Buy something", pays: [pay(60)], gets: [{ k: "keepsake" }] },
-      { label: "Swap him a Brace for something", pays: [{ k: "lose", kind: "brace" }], gets: [{ k: "keepsake" }] },
+      { label: "Swap him a card", pays: [{ k: "picked" }], gets: [{ k: "keepsake", rare: true }] },
       WALK_ON,
     ],
   },
@@ -171,10 +173,11 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
+    // Until 2026-12-23 it took a Pick for one raise or a Mattock for two, which a run was glad to be rid of.
     id: "melt", name: "A Lit Forge", acts: [2, 3],
     choices: [
-      { label: "Melt down a Pick", pays: [{ k: "lose", kind: "pick" }], gets: [{ k: "raise", n: 1 }] },
-      { label: "Melt down a Mattock", pays: [{ k: "lose", kind: "mattock" }], gets: [{ k: "raise", n: 2 }] },
+      { label: "Melt down a card", pays: [{ k: "picked" }], gets: [{ k: "raise", n: 3 }] },
+      { label: "Melt down some gold", pays: [pay(50)], gets: [{ k: "raise", n: 1 }] },
       WALK_ON,
     ],
   },
