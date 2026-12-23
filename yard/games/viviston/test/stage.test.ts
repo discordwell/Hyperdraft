@@ -797,6 +797,17 @@ test("why nothing came of a drop is read first: the card of the same ship does n
   stage.dispose();
 });
 
+test("a ship that will tear itself out of our hands says so while it is still caught, and one that slips from them says how much is left", async () => {
+  for (const [hull, says] of [[30, /Tears loose as the turn ends\./], [50, /Free next turn: 10 of 11/]] as const) {
+    const s = board({ hand: ["palm:6", "palm:6"], foes: ["usualChannels"], on: { a0: "f1", a1: "f1" }, turn: 3 }), stage = up(); s.foes[0]!.hull = hull;
+    await lies(stage, s);
+    const next = step(K, s, "end").state, all = written.map((q) => q.s).join(" ").replaceAll("\u00a0", " ");
+    expect(next.arms.some((a) => a.on === "f1"), `hull ${hull}`).toBe(hull === 50);
+    expect(all).toMatch(says); expect(/Tears loose/.test(all) && /Free next/.test(all)).toBe(false);
+    stage.dispose();
+  }
+});
+
 test("two ships that are caught and come free next turn say so at once, and the end of the turn says how many hands come", async () => {
   // Every hand holds on: the turn that broke a player's run (2026-12-22).
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {

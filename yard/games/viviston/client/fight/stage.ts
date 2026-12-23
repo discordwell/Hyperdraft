@@ -1186,7 +1186,9 @@ export class Stage {
     for (const f of seen) {
       const free = next?.free.get(f.id), key = `${f.id} next`;
       if (free === undefined) continue;
-      const at = sign(t, f, `Free next turn${free.grip === null || free.pull === null ? "" : `: ${free.grip}\u00a0of\u00a0${free.pull}`}`, this.phone, eye, read, { top: this.bar, right: this.w }, this.grab === null ? null : (had.get(key) ?? null), WARN, others(f));
+      // One that tears itself out of all hands says that, and not "0 of 11" (2026-12-23).
+      const torn = end?.events.some((e) => e.t === "letgo" && e.from === f.id && e.why === "made") === true, says = torn ? "Tears loose as the turn ends." : `Free next turn${free.grip === null || free.pull === null ? "" : `: ${free.grip}\u00a0of\u00a0${free.pull}`}`;
+      const at = sign(t, f, says, this.phone, eye, read, { top: this.bar, right: this.w }, this.grab === null ? null : (had.get(key) ?? null), WARN, others(f));
       this.signs.set(key, at); read.push(...this.boards(at));
     }
   }
