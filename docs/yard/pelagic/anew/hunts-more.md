@@ -409,9 +409,11 @@ What the crab's plate said when the Sponge was gone, what the Rattails had "Grow
 
 - **Four Ribbons.** On a turn she inks no arm comes down. So two are down from the start, and they are the two that go Through: a light 9, and a light 8 that Beckons. The third is a heavy 7 and the last a heavy 8 that Gapes. With one arm down at first, three clouds of ink kept the whole hunt to one harmless strike.
 - **One Breath.** A guard that lives through the first strike of its turn costs it a breath, so a floor with one great guard is done on turn 5. What comes beside the first strike is half as strong again for it, and more.
-- **Eleven Arms.** An arm is 5, and what it strikes with by itself is as it was, give or take 1. With an arm at 5 and 1 less on each of its own it was easier than at 3, since then she sends fewer.
+- **Eleven Arms.** An arm is 5, and what it strikes with by itself is as it was, give or take 1. With an arm at 5 and 1 less on each of its own it was easier than at 3, since then she sends fewer. Three decks of only small ones lose no more to it at 5 than at 3 (48 and 50 health, 10 and 8 of 21 lost); they are as weak against the act's other hard hunts.
 - **The One That Hasn't Eaten.** 8 health again for each it sinks, 1 or 2 more on the strikes beside its mouth, and 100 health instead of 108: a hunt lost to its meals is lost sooner, and one without them is not longer.
 - **Long Legs.** It stands one higher from the start, 4 on turn 2, and strikes 1 less for it.
+
+**They're Not Waving, the same day.** Fourteen decks of whole runs that met it lost 20 health to it, twice what the act's other plain hunts take, and the runs it ended went on to turn 8 and beyond. The crab strikes about a quarter softer from turn 4 on. The Wavers, its health and its first two hunting turns are as they were.
 
 ### They Can Smell It (`a3-rattails`, plain)
 
