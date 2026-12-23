@@ -6,7 +6,9 @@ import { Story } from './Story';
 import { Curtained } from './Suspects';
 import { TERMS, aboutCard, beat, cause, tell } from './words';
 import type { Scp } from './types';
+import lesson from './lesson.json';
 import './scp.css';
+import './lesson.css';
 
 const Credit = () => (
   <>
@@ -39,6 +41,7 @@ export default defineGame<Scp>({
     { title: 'What is behind the curtain?', text: 'The guards lay monsters in the cells, and lies. A monster that is hot enough and has stayed a night is locked up. The thieves break in to steal it first. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },
     { title: 'One door at a time', text: 'The guards pay to close a door. The thieves pay to break it, or turn back.', picture: <BreakScreen /> },
   ],
+  lesson,
   tell,
   beat,
   cause,

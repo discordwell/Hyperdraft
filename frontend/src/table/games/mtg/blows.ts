@@ -1,6 +1,7 @@
 /** How each creature strikes: how its body goes, and what its blow leaves on what it hits. */
 import type { Card, Item } from '../../magic';
 import type { Clock } from '../../magic/clock';
+import { doesOf as read } from '../../magic/strikes';
 import type { Does } from './Signs';
 
 export type Way = 'lunge' | 'leap' | 'swoop' | 'stand' | 'peck' | 'lash';
@@ -48,13 +49,10 @@ export function motion(way: Way, x: number, y: number, { wind, lands, felt, over
   }
 }
 
-/** What an item on the stack does to what it is aimed at, read from its words. */
+/** What an item on the stack does to what it is aimed at, read from its words, and how much where they say it. */
 export function doesOf(it: Item, card: Card | undefined): { does: Does; n: string } {
-  const text = it.text || card?.text || '', hit = /deals? (\d+|X) damage/i.exec(text);
-  if (hit) return { does: 'burn', n: hit[1] === 'X' ? String(it.x ?? 'X') : hit[1] };
-  if (/counter target/i.test(text)) return { does: 'counter', n: '' };
-  if (/destroy target|gets? -\d+\/-\d+|exile target/i.test(text)) return { does: 'kill', n: '' };
-  if (/return target|to (its|their) owner's hand/i.test(text)) return { does: 'back', n: '' };
-  const grow = /gets? \+(\d+)\/\+\d+/.exec(text);
-  return grow ? { does: 'grow', n: `+${grow[1]}` } : { does: 'aim', n: '' };
+  const text = it.text || card?.text || '', does = read(it, card);
+  if (does === 'burn') return { does, n: (/deals? (\d+|X) damage/i.exec(text)?.[1] ?? '').replace('X', String(it.x ?? 'X')) };
+  if (does === 'grow') return { does, n: /gets? (\+\d+)\/\+\d+/.exec(text)?.[1] ?? '' };
+  return { does: does === 'stop' ? 'counter' : does === null || does === 'hold' ? 'aim' : does, n: '' };
 }
