@@ -13,9 +13,10 @@ import { Figure } from "./stays.tsx";
 
 /** The narrowest a stone is laid: beside the animal its longest word still stands whole. */
 export const SLAB_LEAST = 286;
-/** How large its words are, and what the animal has of it. */
+/** How large its words are, and what the animal has of it; and on a phone. */
 const WORDS = 16;
 const BEAST = { w: 92, h: 66 } as const;
+const SMALL = { words: 13, w: 60, h: 44 } as const;
 
 export const SLAB_CSS = `
 [data-slab] { position: relative; display: grid; grid-template-columns: ${BEAST.w}px minmax(0, 1fr); column-gap: 10px; align-items: center; box-sizing: border-box; width: 100%; height: 100%; min-height: 92px; padding: 11px 20px 17px 14px; color: var(--ink); text-align: left; }
@@ -25,18 +26,22 @@ export const SLAB_CSS = `
 [data-slab] [data-slab-name] { margin-right: auto; }
 [data-slab] [data-cost], [data-slab] [data-cost] > span:first-child { flex-direction: row !important; align-items: center !important; }
 [data-slab] p { margin: 3px 0 0; font-size: ${WORDS}px; line-height: 1.17; text-wrap: pretty; }
+[data-slab][data-small] { grid-template-columns: ${SMALL.w}px minmax(0, 1fr); column-gap: 8px; min-height: 60px; padding: 8px 14px 12px 9px; }
+[data-slab][data-small] h4 { font-size: 15px; }
+[data-slab][data-small] p { margin-top: 1px; font-size: ${SMALL.words}px; }
 `;
 
 /** `seed`: which of the stones; `n`: how many of the card she has. */
-export function Slab(props: { readonly face: PgFace; readonly name: string; readonly act: number; readonly w: number; readonly seed: number }) {
-  const { face, name, act, w, seed } = props;
+export function Slab(props: { readonly face: PgFace; readonly name: string; readonly act: number; readonly w: number; readonly seed: number; /** A phone's. */ readonly small?: boolean }) {
+  const { face, name, act, w, seed, small = false } = props;
+  const beast = small ? SMALL : BEAST;
   const { it } = useLater(DRAWINGS);
-  const stone = useMemo(() => it?.slabArt(act, w, 116, seed + 3) ?? null, [it, act, w, seed]);
+  const stone = useMemo(() => it?.slabArt(act, w, small ? 78 : 116, seed + 3) ?? null, [it, act, w, seed, small]);
   return (
-    <span data-slab={face.card}>
+    <span data-slab={face.card} {...(small ? { "data-small": "" } : {})}>
       {stone !== null && <img aria-hidden="true" alt="" draggable={false} src={stone} />}
-      <span data-lifts="" style={{ display: "block", width: BEAST.w, height: BEAST.h }}>
-        <Figure card={face.card} w={BEAST.w} h={BEAST.h} />
+      <span data-lifts="" style={{ display: "block", width: beast.w, height: beast.h }}>
+        <Figure card={face.card} w={beast.w} h={beast.h} />
       </span>
       <span style={{ display: "block", minWidth: 0 }}>
         <h4>
@@ -45,7 +50,7 @@ export function Slab(props: { readonly face: PgFace; readonly name: string; read
           {numbersOf(face)}
         </h4>
         <p data-words="rules">
-          <RulesText text={face.text} size={WORDS} tips={false} was={face.was?.text} />
+          <RulesText text={face.text} size={small ? SMALL.words : WORDS} tips={false} was={face.was?.text} />
         </p>
       </span>
     </span>
