@@ -172,6 +172,16 @@ describe("a landing", () => {
     expect(beatsOf(land.laid, "defeat").map((d) => d.who)).toContain(FIG.foe(1));
   });
 
+  it("lays the one it fells on his back from the blow itself, and the next blow falls before he is taken off the board", () => {
+    const s = edit(game, lineOfThree().state, (es) => {
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const { laid } = take(s, "endTurn:land:1");
+    const [felling, next] = laid.filter((c) => c.beats.some((b) => b.beat === "hit"));
+    expect(beatsOf([felling!], "defeat").map((d) => [d.who, d.how])).toEqual([[FIG.foe(1), "down"]]);
+    expect(next!.at - felling!.at).toBeLessThan(600);
+  });
+
   // Regression (2026-12-22): a landing of 122 on a foe with 52 health left said 52 over him, the engine's hit being only as
   // big as it takes to fell him; the number is what she landed.
   it("says the whole of what it brings over the foe it fells, and over the next what the first left of it", () => {

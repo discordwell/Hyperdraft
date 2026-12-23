@@ -6,6 +6,7 @@ import type { GameEvent, Observation } from "../../../packages/core/src/index.ts
 import type { Block, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { type CardLanding, type Landing, LINE, LINE_EV, type TallyStep } from "../mechanics/types.ts";
+import { PACE } from "./pace.ts";
 import { mechOf } from "./shape.tsx";
 
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
@@ -48,20 +49,27 @@ export type Playback = {
   readonly landing: Landing;
   /** The line's tricks in the order they are shown; a line too long to show each begins with its oldest together. */
   readonly steps: readonly PlayedStep[];
-  /** When the count is over and the sum is said, and when the blow lands. */
+  /** When the last trick is done: from there she goes up and, where there is a line to add up, nothing is said for a breath. */
+  readonly counted: number;
+  /** When the sum is said, when it sets out for whom it hits, and when the blow lands. */
   readonly sum: number;
+  readonly leaves: number;
   readonly hit: number;
   /** How much of a landing it is, 0 to 1: how high she goes for it, how big its number is drawn and how hard it shakes the stage. */
   readonly force: number;
 };
 
-/** One trick's time, the whole line's at most, and the least a trick is seen in. */
-const STEP_MS = 280;
+/** The first trick's time and how much of it each next one keeps, so a long count gathers speed; the least a trick is seen in, and the whole line's at most. */
+const FIRST_MS = 320;
+const CLOSES = 0.88;
+const LEAST_MS = 110;
 const LINE_MS = 1500;
-const LEAST_MS = 115;
-/** From the sum said to the blow: a small landing's, and what the biggest adds. */
-const WIND_MS = 300;
+/** From so many tricks on there is a sum to wait for. */
+const BREATH_FROM = 3;
+/** From the sum said to the blow: a small landing's, and what the biggest adds. The number flies with her for the last of it. */
+const WIND_MS = 220;
 const WIND_MORE_MS = 280;
+const FLIES_MS = 160;
 /** The finished sum's time to be read where nothing moves (motion off). */
 export const STILL_SUM_MS = 1100;
 
@@ -70,16 +78,33 @@ const SMALL = 8;
 const HUGE = 400;
 export const forceOf = (deals: number): number => (deals <= SMALL ? 0 : Math.min(1, Math.log(deals / SMALL) / Math.log(HUGE / SMALL)));
 
+/** How long each of `n` tricks has: the first the longest, and a line that would run over begins shorter. */
+function lengths(n: number): readonly number[] {
+  const from = (first: number): number[] => Array.from({ length: n }, (_, i) => Math.max(LEAST_MS, first * CLOSES ** i));
+  let first = FIRST_MS;
+  while (first > LEAST_MS && from(first).reduce((a, b) => a + b, 0) > LINE_MS) first -= 2;
+  return from(first).map(Math.round);
+}
+
+/** How long nothing is said before the sum of a line of `n` tricks. */
+export const breathOf = (n: number): number => (n < BREATH_FROM ? 0 : PACE.breath);
+
 /** How a landing plays back at a motion level. */
 export function playbackOf(landing: Landing, level: MotionLevel = "light"): Playback {
   const force = forceOf(landing.deals);
   const all = landing.tally;
-  if (level === "off") return { landing, steps: [], sum: 0, hit: STILL_SUM_MS, force };
+  if (level === "off") return { landing, steps: [], counted: 0, sum: 0, leaves: STILL_SUM_MS, hit: STILL_SUM_MS, force };
   const shown = all.slice(Math.max(0, all.length - Math.floor(LINE_MS / LEAST_MS)));
-  const ms = shown.length === 0 ? 0 : Math.min(STEP_MS, LINE_MS / shown.length);
-  const sum = Math.round(ms * shown.length);
-  return { landing, steps: shown.map((s, i) => ({ ...s, at: Math.round(i * ms), ms: Math.round(ms) })), sum, hit: Math.round(sum + WIND_MS + WIND_MORE_MS * force), force };
+  const each = lengths(shown.length);
+  let counted = 0;
+  const steps = shown.map((s, i) => {
+    const at = counted;
+    counted += each[i]!;
+    return { ...s, at, ms: each[i]! };
+  });
+  const sum = counted + breathOf(all.length), hit = Math.round(sum + WIND_MS + WIND_MORE_MS * force);
+  return { landing, steps, counted, sum, leaves: hit - FLIES_MS, hit, force };
 }
 
-/** The step under way `t` ms in, or null once the count is over. */
+/** The step under way `t` ms in, the last of them through the breath after it; null once the sum is said. */
 export const stepAt = (p: Playback, t: number): number | null => (t >= p.sum ? null : Math.max(0, p.steps.findLastIndex((s) => s.at <= t)));

@@ -8,7 +8,7 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
-import { fightOf } from "../../test/helpers/fight.ts";
+import { edit, fightOf } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { CROWD_SOUNDS } from "../sounds.ts";
@@ -57,6 +57,20 @@ describe("the fight, heard", () => {
     // The way up ends as the blow lands.
     const rise = asked.find((a) => a.sound.startsWith("land.rise"))!, hit = asked.find((a) => a.sound.startsWith("land.hit"))!;
     expect(Math.abs(rise.at + audio.sounds[rise.sound]!.ms / rise.rate - hit.at)).toBeLessThanOrEqual(20);
+  });
+
+  // He was heard to fall as the log took him off the board, half a second after he lay there.
+  it("hears the one a landing fells once, his body on the stones as his fall ends", async () => {
+    const state = edit(game, fightOf(game, fight("a1-first-boots"), DECK, { act: 1 }), (es) => {
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const asked = await askedIn(state, ["play:", "endTurn:land:1"]);
+    const blow = asked.find((a) => a.sound.startsWith("land.hit"))!, falls = asked.filter((a) => /^foe\.(falls|last)/.test(a.sound));
+    expect(falls.map((a) => a.sound)).toEqual(["foe.falls.2"]);
+    // The body lies 245 ms into the sound, and he does 320 after the blow's pause, itself 75 to 250.
+    const lies = falls[0]!.at + 245 - blow.at;
+    expect(lies).toBeGreaterThanOrEqual(320 + 40);
+    expect(lies).toBeLessThanOrEqual(320 + 250);
   });
 
   // The least blow that ends her was heard as the least blow, and nothing at all until the page after it.
