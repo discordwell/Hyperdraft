@@ -63,6 +63,14 @@ describe("a carriage the last step took off", () => {
       expect(lostLine(lost[0]!, "Brace").line).toBe(`${line} Brace went to your discard pile.`);
     }
   });
+
+  // Regression (a player's run on Hard, 2026-12-23): Salvage Hook had put the card back in the hand, and the mark said the discard pile.
+  it("says its card came back to the hand, where it did", () => {
+    const back = { e: "mech", by: TRAIN, ev: "returned", n: 0, about: { card: 7 } } as unknown as LtEvent;
+    const lost = lostBy([act("Claim Jumper", [mech("loose", 1, 7), back, mech("loose", 2, 8)])]);
+    expect(lost.map((l) => l.back ?? false)).toEqual([true, false]);
+    expect(lostLine(lost[0]!, "Double-Header").line).toBe("Claim Jumper destroyed it: a hit got past your Block. Double-Header came back to your hand.");
+  });
 });
 
 // Regression (T7 r2 looker-rules 2, first-timer 4, looker-screen 10): the Hook Car's intent said only that it takes the

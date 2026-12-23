@@ -303,8 +303,9 @@ export function berthOfPayload(payload: string): BerthAct | null {
  * A car the last step took off the train: its flatcar, its card, how (knocked loose by a hit past Block, or pulled off,
  * tipped, cut, kicked or hooked off by a foe's word) and the foe whose act did it (null: none, a card's own act). From
  * the step's log (the train's `loose`, `saved` and `TAKES`, in a foe's `enemyAct` block, whose label is the foe's name).
+ * `back`: its card came back to the hand in the same step (the train's `returned`).
  */
-export type Lost = { readonly flatcar: number; readonly card: number | null; readonly how: "loose" | Takes; readonly by: string | null };
+export type Lost = { readonly flatcar: number; readonly card: number | null; readonly how: "loose" | Takes; readonly by: string | null; readonly back?: true };
 /** The train's events that say a foe's word took a carriage off, with no hit. */
 export const TAKES = ["pull", "hook", "tip", "cut", "kick"] as const;
 export type Takes = (typeof TAKES)[number];

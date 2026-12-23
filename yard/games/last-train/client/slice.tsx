@@ -90,6 +90,10 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
         continue;
       }
       const e = x as { e: string; by?: string; ev?: string; about?: { block?: number; card?: number } };
+      if (e.e === "mech" && e.by === TRAIN && e.ev === "returned") {
+        const i = out.findLastIndex((l) => l.card !== null && l.card === e.about?.card);
+        if (i >= 0) out[i] = { ...out[i]!, back: true };
+      }
       if (e.e !== "mech" || e.by !== TRAIN || (e.ev !== "loose" && e.ev !== "saved" && !isTakes(e.ev)) || e.about?.block === undefined) continue;
       out.push({ flatcar: e.about.block + 1, card: e.about.card ?? null, how: e.ev === "saved" ? "loose" : e.ev, by });
     }
