@@ -195,22 +195,26 @@ function sparest(mana: Pool, asks: readonly ManaCost[], generic: number): Pool {
 
 /**
  * What is left of each colour once they have paid this much of a generic cost: whatever keeps the most other cards of her
- * hand within reach, and among those what her hand asks for most. Regression (by hand, 2026-12-22): a young Wreckfish took
- * her one Drift, which the Barrel Shrimp beside it needed, with two Heat to spare.
+ * hand within reach, among those the most colours, and then what her hand asks for most. Regressions: a young Wreckfish took
+ * her one Drift, which the Barrel Shrimp beside it needed, with two Heat to spare (by hand, 2026-12-22); a Moray took all
+ * three Glow and left two Drift, with a second Moray about to rise (a stranger, 2026-12-23).
  */
 function kept(es: EncSim, s: FallState, uid: number, generic: number): Pool {
   const { mana } = s;
-  const asks = COLOURS.filter((c) => mana[c] > 0).length > 1 ? othersAsk(es, s, uid) : [];
+  const had = COLOURS.filter((c) => mana[c] > 0);
+  const asks = had.length > 1 ? othersAsk(es, s, uid) : [];
   const reach = (left: Pool): number => asks.filter((c) => payProblem({ ...s, mana: { ...left, any: mana.any } }, c) === null).length;
+  /** Cards in reach first, then colours left: there are never more than three of those. */
+  const worth = (left: Pool): number => reach(left) * (COLOURS.length + 1) + COLOURS.filter((c) => left[c] > 0).length;
   let best = sparest(mana, asks, generic);
-  if (asks.length === 0) return best;
-  let most = reach(best);
+  if (had.length < 2) return best;
+  let most = worth(best);
   for (let g = 0; g <= Math.min(mana.glow, generic); g++)
     for (let d = 0; d <= Math.min(mana.drift, generic - g); d++) {
       const heat = mana.heat - (generic - g - d);
       if (heat < 0) continue;
       const left = { glow: mana.glow - g, drift: mana.drift - d, heat };
-      const n = reach(left);
+      const n = worth(left);
       if (n > most) [best, most] = [left, n];
     }
   return best;

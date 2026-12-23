@@ -41,11 +41,13 @@ const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "el
  * `hardSays`). The Bailiffs and the Last Park's foes are the same on both.
  *
  * Set so a newcomer reaches Act 2 on a first or second try (2026-12-22, a look at the game that found Regular was Hard
- * without a Pebble). A simulated one, who plays any card she can, now and then stops short, takes any card and any road,
- * and lands on the weakest foe seven turns in ten, else rides, reached Act 2 in 140 of 200 first runs here and in 7 of
- * 200 at Hard's numbers; one who never stops short and lands four in five, in 187 and 41.
+ * without a Pebble). A simulated one plays any card she can, now and then stops short, takes any card and any road, and
+ * lands on the weakest foe seven turns in ten, else rides; a steadier one never stops short and lands four in five. Of 200
+ * first runs they reached Act 2 in 140 and 187 at 60 in 100 of the hits, before Act 1's places asked anything of their own,
+ * and in 73 and 159 with them (2026-12-23). So the hits came down to half: 95 and 171. A third of the others end in the
+ * undercity, which is meant to be the hardest road there is; of those who leave it alone 107 of 119 steady ones get through.
  */
-export const REGULAR: ActLevel = { hp: 0.65, hit: 0.6 };
+export const REGULAR: ActLevel = { hp: 0.65, hit: 0.5 };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
 

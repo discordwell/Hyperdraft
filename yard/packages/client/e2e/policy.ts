@@ -6,7 +6,7 @@
 // browser mirror make the same choices.
 
 import type { Action, Game, GameState, Observation } from "@yard/core";
-import { legalAction, lookOffDuty } from "@yard/core";
+import { legalAction, observe, step } from "@yard/core";
 import { SearchBot, defaultsFor, publicModel } from "@yard/sim";
 
 export type OffDuty = "rest" | "study" | "fence";
@@ -36,21 +36,9 @@ export class Player {
     const s = obs.screen;
     const legal = (pick: (a: Action) => boolean) => obs.legal.find((l) => pick(l.action)) ?? null;
     if (s.view === "fence") {
-      const gold = obs.run.gold;
-      if (!this.fenceRemoved && !s.removalUsed) {
-        const remove = legal((a) => a.t === "removeCard");
-        if (remove !== null) {
-          this.fenceRemoved = true;
-          return remove;
-        }
-      }
-      const relic = s.relics.filter((r) => !r.sold && r.price <= gold).sort((a, b) => a.price - b.price)[0];
-      const buyRelic = relic === undefined ? null : legal((a) => a.t === "buyRelic" && a.relic === relic.relic);
-      if (buyRelic !== null) return buyRelic;
-      const card = s.cards.filter((c) => !c.sold && c.price <= gold).sort((a, b) => a.price - b.price)[0];
-      const buyCard = card === undefined ? null : legal((a) => a.t === "buyCard" && a.card === card.card.card);
-      if (buyCard !== null) return buyCard;
-      return legal((a) => a.t === "leaveFence")!;
+      const deed = this.atTheFence(obs);
+      if (deed?.action.t === "removeCard") this.fenceRemoved = true;
+      return deed ?? legal((a) => a.t === "leaveFence")!;
     }
     const d = this.bot.decide(obs, publicModel(this.game, state));
     const chosen = legalAction(this.game, state, d.key);
@@ -62,13 +50,35 @@ export class Player {
       pick = legal((a) => a.t === "offDuty" && a.what === want) ?? chosen;
     }
     // The client takes a day off at Study or the Fence by the first thing done there (the owner, 2026-12-06), so one
-    // where nothing can be done is Rest instead.
-    const a = pick.action;
-    if (a.t === "offDuty" && a.what !== "rest") {
-      const look = lookOffDuty(this.game, state, a.what);
-      const doable = look !== null && look.legal.some((l) => l.action.t !== "leaveFence" && l.action.t !== "finishStudy");
-      if (!doable) return legal((x) => x.t === "offDuty" && x.what === "rest") ?? pick;
+    // where this player would do nothing is Rest instead.
+    if (pick.action.t === "offDuty" && pick.action.what !== "rest" && !this.actsThere(state, pick.action)) {
+      return legal((a) => a.t === "offDuty" && a.what === "rest") ?? pick;
     }
     return pick;
+  }
+
+  /** What it does next at the Fence: one card out in a run, then the cheapest relic, then the cheapest card; null to leave. */
+  private atTheFence(obs: Observation): { readonly key: string; readonly action: Action } | null {
+    const s = obs.screen;
+    if (s.view !== "fence") return null;
+    const legal = (pick: (a: Action) => boolean) => obs.legal.find((l) => pick(l.action)) ?? null;
+    const cheapest = <T extends { readonly sold: boolean; readonly price: number }>(xs: readonly T[]): T | undefined =>
+      xs.filter((x) => !x.sold && x.price <= obs.run.gold).sort((a, b) => a.price - b.price)[0];
+    const remove = this.fenceRemoved || s.removalUsed ? null : legal((a) => a.t === "removeCard");
+    if (remove !== null) return remove;
+    const relic = cheapest(s.relics);
+    const buyRelic = relic === undefined ? null : legal((a) => a.t === "buyRelic" && a.relic === relic.relic);
+    if (buyRelic !== null) return buyRelic;
+    const card = cheapest(s.cards);
+    return card === undefined ? null : legal((a) => a.t === "buyCard" && a.card === card.card.card);
+  }
+
+  /** Whether the first thing it would do on that day off is a deed, and not to leave again. */
+  private actsThere(state: GameState, off: Action): boolean {
+    const r = step(this.game, state, off, { events: false });
+    if (!r.ok) return false;
+    const there = observe(this.game, r.state);
+    if (there.screen.view === "fence") return this.atTheFence(there) !== null;
+    return legalAction(this.game, r.state, this.bot.decide(there, publicModel(this.game, r.state)).key)?.action.t !== "finishStudy";
   }
 }

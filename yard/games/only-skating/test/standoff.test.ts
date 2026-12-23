@@ -71,11 +71,28 @@ describe("they have had enough", () => {
     expect([0, 1, 2, 3].map((i) => closed(enough + i))).toEqual([0, 1, 2, 3].map((i) => [first * times ** i]));
   });
 
+  // A run's Last Park, 2026-12-23: Block that doubled each turn met a hit that doubled each turn, for 26 turns.
+  it("no Block stops it from then on, however much of it she has: a fight she only rides through ends within a few turns", () => {
+    let s = late(enough), turns = 0;
+    while (s.screen.screen === "encounter" && turns < 10) {
+      const walled = edit(game, s, (es) => {
+        es.enc.player.block = 1e9;
+        for (const e of es.enc.enemies) e.hp = e.maxHp;
+        (es.enc.mech![LINE] as unknown as { grip: number }).grip = 9;
+      });
+      const before = walled.run.hp;
+      s = endTurn(game, walled, "ride").state;
+      turns += 1;
+      if (s.screen.screen === "encounter") expect(before - s.run.hp).toBeGreaterThanOrEqual(first * times ** (turns - 1));
+    }
+    expect([s.screen.screen, turns <= Math.ceil(Math.log2(60 / first)) + 1]).toEqual(["over", true]);
+  });
+
   it("is said on the Land button with its number, and over the stage as it begins", () => {
     const s = late(enough + 2);
     const hit = closesAnyway(read(game, s), lineIn(game, s));
     const words = view(s).lands.map((l) => l.words);
-    expect(words).toEqual(words.map(() => expect.stringContaining(`They close in for ${hit} all the same.`)));
+    expect(words).toEqual(words.map(() => expect.stringContaining(`They close in for ${hit} all the same, and no Block stops it.`)));
     expect(words.length).toBeGreaterThan(0);
     expect(view(late(enough - 1)).lands[0]!.words).not.toContain("close in");
     const before = late(enough - 1);
