@@ -12,11 +12,12 @@ import { Model, Raster, noise } from "./voxels.ts";
 import { REST, wren } from "./wren.ts";
 
 const W = 240, H = 150, U = 24, MOON = { x: 88, y: 121 } as const;
-/** What gives light of its own, and the sky: no night falls on it. */
-const BRIGHT = new Set([I.lamp, I.moon, I.mist, I.litEye].flatMap(ink => ramp(ink).slice(8)));
-const SHINES = new Set([I.lamp, I.litEye]);
+/** What gives light of its own: on a figure it is as bright at night, and no night falls on its cells. */
+const SHINES: ReadonlySet<string> = new Set([I.lamp, I.litEye]);
+const BRIGHT = new Set([I.lamp, I.litEye, I.moon, I.mist].flatMap(ink => ramp(ink).slice(8)));
 /** How many steps darker than on the stage a figure is where no lamp reaches it. */
 const NIGHT = -5;
+/** What the night lays over what no lamp reaches. */
 const DARK = tone(I.deep, -9);
 
 /** Stands `m` with its middle over a place on the floor, `k` times its size, so that the lamps light it as they do the floor. `right`: it looks to the right. */
