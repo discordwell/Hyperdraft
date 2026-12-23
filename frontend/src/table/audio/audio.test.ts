@@ -180,6 +180,26 @@ it('what is not there in time is not heard late', async () => {
   expect(started).toHaveLength(1);
 });
 
+it('what is asked for before its turn to be drawn has come is drawn at once, and heard at its moment', async () => {
+  let turn = () => {};
+  vi.stubGlobal('requestIdleCallback', (go: () => void) => void (turn = go)); // a page that is never idle
+  const [{ Player }, { common }] = await Promise.all([import('./player'), import('./common')]);
+  const context = new AudioContext();
+  await context.resume();
+  const it = new Player(context, common, 1);
+  it.enter(palette({ weld: voice(-6) }), []);
+  await rest(20);
+  expect(drawn).toBe(1); // the press, and no more
+  it.play({ voice: 'weld', after: 0.3 });
+  wall += 100;
+  await rest(20);
+  expect(started.map((s) => s.name)).toEqual(['weld']);
+  expect(started[0].at).toBeCloseTo(0.2);
+  vi.stubGlobal('requestIdleCallback', (go: () => void) => setTimeout(go, 0));
+  turn();
+  await until(await takesOf() + 1); // and not once more
+});
+
 it('a room goes on until the next one is there, and one that stays is not begun again', async () => {
   const own = palette({});
   const it = await player(own, ['hall']);
