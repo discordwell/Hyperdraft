@@ -384,6 +384,7 @@ export function neutralState(state: GameState): GameState {
     line.sand = 0;
     line.marked = false;
     line.heckled = false;
+    line.lifted = [];
     line.cards = line.cards.map(({ framed: _framed, ...c }) => c);
     line.seized = [];
     line.spot = { ...line.spot, bonus: true };
