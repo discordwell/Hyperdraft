@@ -66,6 +66,27 @@ describe("the six steps", () => {
   });
 });
 
+describe("the container", () => {
+  const cover = six[1] as Step<State>, held = press(cover, cover.state, "grab:a0:c8"), rib = (s: State): number | null | undefined => s.things.find((x) => x.id === "c8")?.rib;
+  const struck = rib(held) as number, others = [0, 1, 2, 3, 4].filter((r) => r !== struck), at = (r: number): State => (r === struck ? held : press(cover, held, `put:c8:${r}`));
+
+  // It hung over another rib, and the box said that it stood in front of the rib and that the turn could be ended (2026-12-23).
+  it("is where it belongs only before the rib that is struck", () => {
+    expect(struck).toBe(cover.state.foes[0]?.acts[0]?.rib);
+    expect(told(cover, at(struck))).toMatchObject({ waits: "end", text: "The container stands in front of the rib. End the turn." });
+    for (const r of others) { expect(told(cover, at(r))).toMatchObject({ waits: "order", text: "Drag it in front of the rib that is struck." }); expect(open(cover, at(r))).not.toContain(END); }
+  });
+
+  it("is not there while it is carried over another rib, or through the air", () => {
+    const away = { waits: "order", text: "Drag it in front of the rib that is struck." };
+    for (const r of others) expect(told(cover, at(struck), at(r))).toMatchObject(away);
+    expect(told(cover, at(struck), null)).toMatchObject(away);
+    expect(told(cover, at(struck), at(struck))).toMatchObject({ waits: "end" });
+    // It is let go of first: over the right rib it does not stand there yet.
+    expect(told(cover, at(others[0] as number), at(struck))).toMatchObject(away);
+  });
+});
+
 describe("who leads through it", () => {
   type Count = { readonly turn: number; readonly n: number };
   const l = (over: string): Step<Count> => ({ over, state: { turn: 1, n: 0 }, moves: /^add/, given: (s) => s.n > 0, asks: "Add.", then: ["End."], good: (s) => s.n === 1, answer: "One.", wrong: (s) => `It is ${s.n}.` });

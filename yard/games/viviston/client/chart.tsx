@@ -26,7 +26,8 @@ import { pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
 import { Face } from "./marks.tsx";
-import { Bare, Light, Node, STOP_PICTURES, reach } from "./node.tsx";
+import { CALLED, CALLS, badgeSize, berth, charted, cityAt, drawnIn, groundOf, herLong, isLight, layout, markOf, solidsOf } from "./berths.ts";
+import { Bare, Light, Node, STOP_PICTURES } from "./node.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
@@ -50,34 +51,6 @@ import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
 import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
-
-function layout(box: DesignBox) {
-  const { w, h } = box.size;
-  const phone = isPhone(box);
-  const bar = barOf(box);
-  const strip = phone ? 0 : 214;
-  const city = phone ? 46 : 84;
-  // She can lie to the left of the first stop, where no way is.
-  // The line under the bar has its own band: no stop and no way comes up into it.
-  const [head, foot] = phone ? [44, 34] : [88, 46];
-  return { phone, bar, strip, city, cityX: w - city * 1.15 - (phone ? 8 : 26), foot, x: phone ? 40 : 146, y: bar + head, w: w - (phone ? 40 + 60 + city * 2 : 146 + 70 + city * 2 + 26), h: h - bar - strip - head - foot };
-}
-
-/** Where she lies at a stop: beside it, on whichever side she covers no stop and least of the ways, least of all one she can take now (`dear`), and rather above or under the way than ahead on it (asked for so, 2026-12-23). `y0`: how far up she can lie with her stern at `left`. */
-function berth(at: At, stops: readonly At[], ways: readonly { readonly points: readonly At[]; readonly dear: boolean }[], w: number, ground: { readonly x0: number; readonly x1: number; readonly y0: (left: number) => number; readonly y1: number }): At {
-  const [a, b] = [w * 0.52, w * 0.18];
-  const off = w * 0.14;
-  let best: At = { x: at.x, y: at.y - b - off };
-  let least = Infinity;
-  for (const far of [1, 1.3, 1.65, 2, 2.5, 3, 3.4]) for (let k = 0; k < 48; k++) {
-    const turn = (k / 48) * 2 * Math.PI, c = { x: at.x + Math.cos(turn) * (a + off) * far, y: at.y + Math.sin(turn) * (b + off) * far };
-    const over = (p: At, more: number): boolean => ((p.x - c.x) / (a + more)) ** 2 + ((p.y - c.y) / (b + more)) ** 2 < 1;
-    const out = c.x - a < ground.x0 || c.x + a > ground.x1 || c.y - b < ground.y0(c.x - a) || c.y + b > ground.y1;
-    const cost = (out ? 900 : 0) + stops.filter((p) => p !== at && over(p, 30)).length * 300 + ways.reduce((sum, { points, dear }) => sum + points.filter((p) => over(p, 8)).length * (dear ? 16 : 5), 0) + (far - 1) * 14 + Math.max(0, c.x - at.x) * 0.25;
-    if (cost < least) [best, least] = [c, cost];
-  }
-  return best;
-}
 
 /** The line from the ring of her stop to her side, so that it is plain which ring is hers. */
 function lies(ring: At, her: At, w: number): string {
@@ -130,24 +103,6 @@ function Carried({ id, w, h, size }: { readonly id: string; readonly w: number; 
 }
 /** So much of a painted hand, from the top, is the thing and the fingers on it. */
 const HANDFUL = 0.66;
-
-/** How large the pictures of the ships are that stand at a stop, by how many they are. */
-const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 150 : kind === "hard" ? Math.min(112, 260 / n) : [0, 78, 64, 104][n] ?? 46) * (phone ? 0.56 : 1);
-/** How large the badge of a stop is: a prison ship is no common fight, and is seen to be none. */
-const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : kind === "hard" ? 62 : 48);
-const badgeSize = (kind: SeenStop["kind"], phone: boolean): number => badgeWide(kind) * (phone ? 0.64 : 1);
-/** Whether its own ships say what it is: a fight she can take now. */
-const isLight = (kind: SeenStop["kind"], ships: number): boolean => kind === "fight" && ships > 0;
-/** How wide and high its mark is, where so many ships of its own lie round it. */
-const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : /* another ship than the Harrow lies beside its badge */ kind === "boss" && ships > 0 ? [size, size] : reach(kind, size); };
-/** How far it reaches from its middle, its rim with it; round a mere light there is as much room as round a badge. */
-const badgeEdge = (kind: SeenStop["kind"], ships: number, phone: boolean): number => Math.max(badgeSize(kind, phone), markOf(kind, ships, phone)[0]) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
-/** The fight the trial of the new look opens before (asked for so, 2026-12-23): its stop calls, and until it is fought its ships alone lie on the chart. */
-const CALLS = "lookThree";
-/** How wide the ring round it is, from its middle. */
-const CALLED = 29;
-/** Whose ships lie on the chart: of the stops she can take now, and of what ends the act, but for the Harrow, which is its own stop. */
-const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : kind === "boss" ? (peopleOf(foes[0]?.id ?? "") === "melk" ? [] : foes) : open ? foes : []); };
 
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
@@ -207,35 +162,18 @@ export function ChartPage(props: Props) {
   const { obs, local } = model;
   const touch = useInputKind() === "touch";
   const { sails } = local;
-  const l = layout(box);
+  const l = layout(box.size, isPhone(box), barOf(box));
   const stops = obs?.chart.stops ?? [];
   // The same chart from the act's first day to its last: where she has been changes, and where things are does not.
-  // In the first act the city hangs under the planet, where no stop ever lies: beside its top there was one under the city on two charts of three (asked for so, 2026-12-23: clear of the planet).
-  const low = obs?.act === 1 && !l.phone;
-  const cityX = low ? box.size.w - 120 : l.cityX, cityY = low ? box.size.h - 166 : l.y + l.h * (obs?.act === 1 ? 0.6 : obs?.act === 2 ? 0.3 : 0.44);
+  const { x: cityX, y: cityY } = cityAt(obs?.act, box.size, l);
   const seed = `${obs?.act ?? 0}/${stops.map((s) => `${s.x},${s.y}`).join()}`;
   const drawnOf = drawnIn(stops);
-  const { place, spots, ways, moored, fine } = useMemo(() => {
-    const place = placeOf(obs?.act ?? 1, l);
-    const spots = new Map(stops.map((s) => [s.id, { x: l.x + s.x * l.w, y: l.y + s.y * l.h }]));
-    const between = stops.flatMap((s) => s.lanes.filter((x) => s.id < x.to).map((x) => ({ a: s.id, b: x.to, days: x.days })));
-    const ways = grow(spots, between, ROOM[l.phone ? "phone" : "desk"]);
-    const edged = stops.map((s) => ({ id: s.id, at: spots.get(s.id) ?? { x: 0, y: 0 }, edge: badgeEdge(s.kind, drawnOf(s).length, l.phone) }));
-    const moored = moor(stops.flatMap((s, i) => { const n = drawnOf(s).length, e = edged[i]; return n === 0 || e === undefined ? [] : [{ ...e, n, wide: shipsWide(s.kind, n, l.phone) }]; }), {
-      stops: edged, ways, scale: l.phone ? 0.6 : 1, page: { x0: 8, x1: box.size.w - 8, y0: l.bar + 10, y1: box.size.h - (l.phone ? 6 : l.strip + 4) },
-      not: [{ x0: cityX - l.city * 1.3, x1: cityX + l.city * 1.3, y0: cityY - l.city, y1: cityY + l.city * 1.45 }, ...(l.phone ? [] : [{ x0: 40, x1: 700, y0: 0, y1: l.bar + 58 }])],
-    });
-    // No moon stands among the ships or behind the city, and none behind Undo or in the bearing circle.
-    const drawn = [...(l.phone ? [] : [-70, 0, 70].flatMap((x) => [-40, 20, 80].map((y) => ({ x: cityX + x, y: cityY + y })))), ...[16, 40, 64].map((x) => ({ x, y: box.size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: box.size.w * 0.07 + x * box.size.h, y: box.size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...spots.values(), ...[...moored.values()].flatMap(({ wide, at }) => at.flatMap((c) => [-0.4, 0, 0.4].map((x) => ({ x: c.x + x * wide, y: c.y }))))];
-    return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, moored, fine: twigs(ways, [...spots.values()], [...moored.values()].flatMap((m) => m.at), l.phone ? 0.6 : 1) };
-  }, [seed, stops.map((s) => drawnOf(s).length).join(), l.x, l.y, l.w, l.h]);
+  const { place, spots, ways, moored, fine } = useMemo(() => charted(obs?.act ?? 1, stops, box.size, l), [seed, stops.map((s) => drawnOf(s).length).join(), l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
-  const w = l.phone ? 112 : 224;
-  // She covers the ships of others as little as the stops.
-  const taken = [...spots.values(), ...stops.filter((s) => !s.been).flatMap((s) => moored.get(s.id)?.at ?? [])];
+  const w = herLong(l.phone);
   const feed = obs !== null && "at" in obs.page && obs.page.at === "chart" ? obs.page.feed : null;
   const ahead = new Set(stops.filter((s) => s.open).flatMap((s) => pairs(s.way)));
-  const berthAt = (id: string): At => berth(spot(id), taken, ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, { x0: 4, x1: box.size.w - l.city * 2.3 - 20, y0: (left) => l.bar + (l.phone ? (feed !== null && left < 150 ? 44 : 18) : left > 420 && local.behind === 0 ? 14 : 74), y1: box.size.h - (l.phone ? l.foot : l.strip) });
+  const berthAt = (id: string): At => berth(spot(id), solidsOf(id, stops, { spots, moored }, l.phone), ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, groundOf(box.size, l, feed !== null, local.behind > 0));
   // What the painted fight is made of comes while the chart is read, or the press leads into an empty page for a moment (2026-12-23).
   useEffect(() => { const wait = setTimeout(() => { void painting(); void import("../look/corvettes.ts"); void import("../look/arms.ts"); }, 400); return () => clearTimeout(wait); }, []);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
