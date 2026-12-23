@@ -17,7 +17,7 @@
     "Every foe has a size. What reaches it in one turn is added up. As much as its size, and it is wrecked. Less does nothing.",
     "The turn after she fires is steam. No bay takes a card, but every card that is not a small ship can go out as a Tug.",
     "With 4 districts or fewer she can darken ship, once a fight. All of them move into one, and that one is left. This turn no foe fires, and the wheel answers at once.",
-    "She has 12 districts. At none, the fight is lost. Nobody fires on turn one. When the last big ship is gone, the small ones break off a turn later, and you have won."
+    "She has 12 districts. At none, the fight is lost. Nobody fires on turn one. When the last big ship is gone, the small ones, a Chaser too, break off a turn later, and you have won."
   ],
   "words": [
     { "was": "her shadow", "name": "shadow", "means": "Every space she will cover this turn. What is still there when she comes is crushed." },
@@ -45,11 +45,12 @@
     "open": "Water lies open here from the start. A foe that fires from there hits past any card. Only a Tug beside that bay stops it.",
     "brink": "Few districts are left. Once a fight she can darken ship: no foe fires, and the wheel answers at once.",
     "dark": "She is dark. No foe fires, none gets further than two spaces, and the wheel answers at once.",
-    "leave": "Nobody big is left. After this turn the small ones break off.",
+    "leave": "Only small ones are left, and a Chaser counts as one. After this turn they break off.",
     "leaveLast": "The last one has been alone for eight turns. After this turn it breaks off.",
     "leaveSpent": "They have no ice left to throw, and for eight turns nobody has given way. After this turn they break off.",
     "leaveDepot": "The Depot Ship has thrown all its ice, and nobody else big is left. After this turn they break off.",
     "ferry": "A ferry brings its chain up across her way. No card stops it. Put the wheel over now, and she lies clear of it.",
+    "ice": "Loose ice comes down two turns from now, wherever she lies by then. No card stops it. Straight on or a swing: which costs you less?",
     "depot": "The Depot Ship throws its ice to where she will be. No card stops it. Put the wheel over now, and she lies clear of it."
   },
   "cards": {
@@ -96,6 +97,7 @@
     "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "who": "A winter store, frozen in. She is coming straight at it.", "text": "Never moves. Throws ice where she will be in two turns, for 6, three times, and leaves. Crushed before that, it gives one back.", "asks": "How do you reach it?", "piece": "carrier" }
   },
   "things": {
+    "looseIce": { "was": "new", "name": "Loose Ice", "falls": "Loose ice", "who": "Pressed up by her own weight, and it does not hold.", "text": "Comes down where she would lie in two turns, one price straight on and one if she swings. No card stops it.", "piece": null },
     "theirTorpedo": { "was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo" }
   },
   "lineups": [

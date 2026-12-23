@@ -29,6 +29,7 @@ export const WORDS = {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, chaser: foe('chaser'), freighter: foe('freighter'), laden: foe('laden'), icebreaker: foe('icebreaker'), ferry: foe('chainFerry', { piece: 'corvette' }), depot: foe('depotShip'),
     torpedo: { name: given.cards.torpedo.name, who: given.things.theirTorpedo.who, text: given.things.theirTorpedo.text, piece: 'torpedo' },
+    ice: given.things.looseIce,
     mine: { name: given.cards.mine.name, text: given.cards.mine.text, piece: 'mines' },
     tug: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' }, bombers: { name: given.cards.bombers.name, text: given.cards.bombers.text, piece: 'bomber' },
   },

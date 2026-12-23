@@ -47,7 +47,7 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
   tug: { ship: 1, free: 1, holds: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 },
   // Nine for the road (23 December): a plan had two or three cards for five offers, and none was an old one.
   cold: { count: () => 2, cools: 1 }, // no steam after a Fire in which it went off. Counting 1 it gave nothing
-  lids: { count: () => 2, hides: 1 }, // a Freighter comes at her emptier side, and takes this one for empty. Before it a Slow Match: a full side that went off by itself, one for no order, or all its bays loaded at once made her lose more, for nobody comes to a full side
+  lids: { count: (s, c, b) => CARDS.lids.base + CARDS.lids.each * onSide(s, b), base: 2, each: 0, hides: 1 }, // a Freighter comes at her emptier side, and takes this one for empty. Before it a Slow Match: a full side that went off by itself, one for no order, or all its bays loaded at once made her lose more, for nobody comes to a full side
   watches: { now: 1, draws: 3 }, // once a fight: next turn so many cards more, and nothing costs an order. This turn, with three cards left in the hand, it gave nothing. Cards drawn at once would let Undo look into the draw pile
   mine: { ship: 1, free: 1, lies: 4 }, // it lies on the ice, they do not see it, and whoever ends its way on it is hit
   powder: { ship: 1, free: 1, rides: 1, bites: 4 }, // a Tug, and whoever hits it is hit
@@ -159,10 +159,11 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   settle(s)
   return s
 }
-/** A place on the road: its ice and everybody on it are told from her, [ahead, to her starboard], and stay together: the seed only turns port and starboard about and moves the whole by a space. place: { ridge, open }: open is water that lies open from the start, like her wake. */
-function stand(s, foes, { ridge = [], open = [] }) {
+/** A place on the road: its ice and everybody on it are told from her, [ahead, to her starboard], and stay together: the seed only turns port and starboard about and moves the whole by a space. place: { ridge, open, falls }: open is water that lies open from the start, like her wake. falls: { on, by, every }: `loosen`, on turn one and every so many turns after it. */
+function stand(s, foes, { ridge = [], open = [], falls }) {
   const m = rnd(s) < 0.5 ? -1 : 1, a = Math.floor(rnd(s) * 3) - 1, put = (list) => list.map(([t, o]) => cell(s, t, o * m + a)).filter(([x, y]) => IN(x, y)).map(([x, y]) => y * W + x)
   s.ridge = put(ridge); s.wake = put(open)
+  if (falls) { s.loose = falls; loosen(s) }
   for (const [t, kind, x, y, face, fast] of foes) { const o = (m < 0 ? -y - (FOES[kind].wide - 1) : y) + a, f = m < 0 && face % 2 ? 4 - face : face; if (t) s.late.push({ t, kind, from: [x, o, f] }); else s.foes.push({ ...foe(s, kind, s.x + x, s.y + o, f), held: fast ? 99 : 0 }) } // fast: in the ice, and never moves
 }
 const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, pulled: 0, aims: 0, count: s.next % 2, took: 0, had: 0, thrown: 0, wait: 0, to: null })
@@ -300,6 +301,8 @@ export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; 
 export const canFire = (s) => !s.fire && !s.anchored && s.bays.some((c, b) => count(s, b) && !CARDS[c.card].itself)
 export function fire(s) { const cost = fireCosts(s); if (!canFire(s) || s.orders < cost || s.over) return false; s.fire = 1; s.orders -= cost; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
 export const fullSide = (s, q) => !!(s.bays[q] && s.bays[q + 1] && s.bays[q + 2])
+/** How many foes lie before the bays of b's side, as far as her guns reach. */
+const onSide = (s, b) => { const q = b < 3 ? 0 : 3, o = b < 3 ? -1 : 1, met = new Set(); for (const f of s.foes) for (const [x, y] of cellsOf(f)) for (let far = 2; far < 2 + RULES.reach; far++) for (const r of ROWS) for (const t of r) { const c = cell(s, t, o * far); if (c[0] === x && c[1] === y) met.add(f) } return met.size }
 /** What bay b counts. 0: it does not fire, and its card stays (a Long Roll with no full side, All Hands alone). */
 export const count = (s, b) => { const n = s.bays[b] && CARDS[s.bays[b].card].count?.(s, s.bays[b], b); return n ? n * (fullSide(s, b - (b % 3)) ? RULES.full : 1) + (b % 3 === 1 && has(s, 'breech') && fullSide(s, b - 1) ? PARTS.breech.full : 0) : 0 }
 
@@ -329,6 +332,7 @@ export function end(s, weigh = false) {
   s.orders = RULES.orders
   for (const c of s.bays) if (c) { c.waited++; if (CARDS[c.card].mends && c.takes < CARDS[c.card].takes) { c.takes = CARDS[c.card].takes; drilled(c.card) } }
   if (!RULES.keep) { s.pile.push(...s.hand.map((c) => c.id)); s.hand = [] } draw(s, RULES.hand - s.hand.length + s.more); s.more = 0; follow(s); spot(s); settle(s)
+  if (s.loose?.every && !s.leave && (s.turn - 1) % s.loose.every === 0) loosen(s)
   if (!s.low && s.lights <= RULES.dark) s.low = s.turn // the first turn on which she can put her lights out
   if (!s.warned && !s.steam && s.foes.some((f) => f.aims && inWake(s, f)) && !s.foes.some((f) => f.aims && throwsIce(f))) s.warned = s.turn // the first turn on which her wake matters, and a Tug is all that helps: no Tug stops ice
   return s
@@ -383,6 +387,11 @@ function across(s, f) {
   const K = FOES[f.kind], c = clone(s), a = course(c), to = course({ ...c, x: a.x, y: a.y, face: a.face }), [dx, dy] = D[to.face], cells = []
   for (const t of [2, 3]) for (let o = -K.far; o <= K.far; o++) { const x = to.x + t * dx - o * dy, y = to.y + t * dy + o * dx; if (IN(x, y)) cells.push([x, y]) }
   s.chains.push({ by: f.id, kind: f.kind, in: K.told, n: K.lands, cells, mid: [to.x + 3 * dx, to.y + 3 * dy] }); if (!s.strung) s.strung = s.turn
+}
+/** Loose ice, told two turns before it comes down: `on` districts where she lies by then if she goes straight on, `by` where she lies if the wheel goes over now. No card stops it. So one of the two is paid, and which one can be chosen (the lead, 2026-12-23: a first blow that can be chosen and not prevented). */
+function loosen(s) {
+  const a = course(s), at = { ...s, x: a.x, y: a.y, face: a.face }, side = [-3, -2, 2, 3]
+  for (const [by, n, rows, across] of [[-1, s.loose.on, [s.speed + 2, s.speed + 3], [-1, 0, 1]], [-2, s.loose.by, [-1, 0, 1], side]]) if (n) { const cells = rows.flatMap((t) => across.map((o) => cell(at, t, o))); s.chains.push({ by, kind: 'ice', in: 3, n, cells, mid: cells[1] }) }
 }
 function tight(s) {
   for (const c of s.chains.slice()) if (!--c.in) {
