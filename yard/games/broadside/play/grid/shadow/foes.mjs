@@ -59,9 +59,10 @@ function shoot(s, f) {
     if (IN(...at) && !g[at[1] * W + at[0]]) { const p = { id: s.next++, kind: 'torpedo', x: at[0], y: at[1], face: f.face, n: K.hits, run: RULES.run }; s.torps.push(p); say({ t: 'new', piece: smallOf(p) }) }
     return
   }
-  const fires = (line) => { if (!line || s.over) return; say({ t: 'shot', id: fid(f), cells: line.cells, at: line.v ? [line.x, line.y] : null }); lands(s, f, line, K.hits) }
-  if (K.twice) for (const r of [0, 1]) { const all = lineOf(f, grid(s), s); fires(all[r] ?? all[0]) } // the second sees what the first has left
-  else fires(lineOf(f, grid(s), s).sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0])
+  const fires = (line, n = K.hits) => { if (!line || s.over) return; say({ t: 'shot', id: fid(f), cells: line.cells, at: line.v ? [line.x, line.y] : null }); lands(s, f, line, n) }, all = lineOf(f, grid(s), s)
+  if (K.twice && all.length > 1) { fires(all[0]); fires(lineOf(f, grid(s), s)[1]) } // the second meets what the first has left
+  else if (K.twice) fires(all[0], K.hits * 2) // a Decoy or an upgraded Corvette takes both
+  else fires(all.sort((a, b) => (b.v > 2 || b.v === 1 ? 100 - b.far : 0) - (a.v > 2 || a.v === 1 ? 100 - a.far : 0))[0])
 }
 /** What stands first in its line takes it, whoever that is: she, a small ship or a torpedo of hers, or one of their own. */
 function lands(s, f, { v, x, y }, n) {

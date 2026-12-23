@@ -24,10 +24,10 @@ test('a large shot is told two turns before the one in which it falls, and a min
     const next = course(s); for (const e of seen) if (e.t === 'new' && e.piece.kind === 'mine') assert.ok(!next.swept[e.piece.at[1] * W + e.piece.at[0]])
   }, weave); assert.ok(told.size)
 })
-test('the first thing in the line of a Monitor takes its shot, and who shoves the Monitor shoves the line', () => {
+test('a ship in the line of a Monitor takes its own hull off the shot, and who shoves the Monitor shoves the line', () => {
   const s = fight([[0, 'monitor', 3, 8, 2]]); while (!s.chains.some((c) => c.in === 1)) end(s)
   const open = clone(s), shut = clone(s), [x, y] = fallsOf(s)[0].cells[1], p = boat(shut, x, y), hull = s.lights; tight(open); tight(shut)
-  assert.ok(open.lights < hull); assert.equal(shut.lights, hull); assert.ok(!shut.ships.some((q) => q.id === p.id))
+  assert.ok(open.lights < hull); assert.equal(shut.lights, open.lights + CARDS.tug.hull); assert.ok(!shut.ships.some((q) => q.id === p.id))
   const was = fallsOf(s)[0].cells; s.foes[0].x -= 1; assert.deepEqual(fallsOf(s)[0].cells, was.map(([a, b]) => [a - 1, b]))
 })
 test('a Flight goes for the nearest small ship, and for her bays when none is out', () => {
