@@ -13,14 +13,14 @@
 // mechanics/cage/trophies.ts acts and words from the same table.
 //
 // Rarity (synthesis 6): 17 common, 19 uncommon, 12 rare, 10 boss (offered three at a time after a boss, never dropped or
-// sold: core `relicPool`; A3 r2 adds Feedback Loop, and its referee's G2 Everything Must Go); Nan's shelf (`fence`) holds none until ask A3-run-trophies lands (Knitting Basket, Tea Cosy).
+// sold: core `relicPool`; A3 r2 adds Feedback Loop, and its referee's G2 Everything Must Go); the Shop's own (`fence`): none until ask A3-run-trophies lands (Bent Coin, Spare Pillow).
 
 import type { Passives, RelicDef, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { TROPHY_KEYS } from "../mechanics/types.ts";
 import { trophyId } from "./keys.ts";
 
-/** A trophy's name and rarity: the chassis's three, a boss's, or Nan's shelf (`fence`: sold at the hatch, never dropped). */
+/** A trophy's name and rarity: the chassis's three, a boss's, or the Shop's own (`fence`: sold, never dropped). */
 export type Trophy = { readonly name: string; readonly rarity: RelicRarity };
 
 export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
@@ -31,7 +31,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   stunt_mat: { name: "Stunt Mat", rarity: "common" },
   boombox: { name: "Old Boombox", rarity: "common" },
   creepy_doll: { name: "Creepy Doll", rarity: "common" },
-  bedtime: { name: "Bedtime Story", rarity: "common" },
+  bedtime: { name: "Incident Report", rarity: "common" },
   glow_stick: { name: "Glow Stick", rarity: "common" },
   clicker: { name: "Clicker", rarity: "common" },
   toolbox: { name: "Toolbox", rarity: "common" },
@@ -219,20 +219,20 @@ export function relicDefOf(k: TrophyKey): RelicDef {
 export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
 
 /**
- * Nan's ten (synthesis 6, "Nan's opening"; LN125, LN364): the trophies the run's first choice draws `NAN_DRAWS` of (core
- * `FirstChoice.drawRelics`; A3 r2, ask A3-nan-draw). 2026-12-23, the coordinator: here only what does something with the
+ * The storeroom's ten (synthesis 6; LN125, LN364): the trophies the run's first choice draws `LOCKER_DRAWS` of (core
+ * `FirstChoice.drawRelics`; A3 r2). 2026-12-23, the coordinator: here only what does something with the
  * cards he starts with, for a player whose three held Night-Vision Camera found it "does nothing at all with starting
- * cards". The Biscuit Tin, the Boombox, Clicker, the Poker Chip, Gift Bag and the Camera left her box for it, and come
+ * cards". The Biscuit Tin, the Boombox, Clicker, the Poker Chip, Gift Bag and the Camera left it for that, and come
  * later in a run as every other trophy does (test/nan-first.test.ts plays each of the ten with the starting deck).
  */
-export const NAN_TEN: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard", "name_tags", "sticky_note", "folding_chairs", "padlock", "spare_key", "chalk"];
+export const LOCKER_TEN: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard", "name_tags", "sticky_note", "folding_chairs", "padlock", "spare_key", "chalk"];
 
-/** How many of Nan's ten the opening offers: three, so no given one shows in half the runs (LN340: under 67%). */
-export const NAN_DRAWS = 3;
+/** How many of the ten stand open: three, so no given one shows in half the runs (LN340: under 67%). */
+export const LOCKER_DRAWS = 3;
 
 /**
  * Those of the ten that act in every fight of any deck: one is in every opening (core `FirstChoice.sureRelics`). 2026-12-22,
  * the coordinator: "at least one must do something with the first deck". The other six act where a fight gives them the
  * chance: a cage of two, bars to spare, a door held, a card kept.
  */
-export const NAN_SURE: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard"];
+export const LOCKER_SURE: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard"];

@@ -4,6 +4,7 @@
 // page is read: laid out for this window (layout/screens.ts `boxOf`, as the app has it) and for what this browser keeps
 // of the game. NEW RUN, BACK and the two difficulties answer at once. Every other button is dim, and a press on one is
 // kept. When the script stands it makes the same presses (main.tsx), so he finds the page he left, or his run begun.
+// A page that came for a run asked for on the one before it (newest.ts) stands on the new-run page with START pressed.
 //
 // What only the script can say, his wins in a row, the marks of his last runs and the run a new one gives up, has its
 // place kept and is drawn in it when the script comes. Where the title cannot be told from here (a save this build may not open, another skin, a page
@@ -21,6 +22,7 @@ import type { KeyValueStore } from "../session/save.ts";
 import { firstPast, readLast, readSettings } from "../session/save.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
+import { dropNext, nextRun } from "./newest.ts";
 import { readWindow } from "./window.ts";
 
 /** What a browser keeps that a title draws: a run to go on with or one that is won (going-on.ts), how many runs it finished, whether his wins say anything, and what the game keeps on the device (`EarlyTitles.device`, or null). */
@@ -145,12 +147,16 @@ export function earlyMarkup(t: EarlyTitles, of: Kept | Asked, box: DesignBox): s
   return `<div data-form="${form}"${t.fills ? ' data-fills="true"' : ""} style="${style}">${markupAt(page, t.rows, grid, drawing, box.size)}</div>`;
 }
 
+/** The save as the store opens it (app/store.ts). */
+const slotOf = (t: EarlyTitles, storage: KeyValueStore) =>
+  openEnvelope(storage.getItem(storageKey(t.ns, KEY.save)), { game: t.ns, schema: t.schema, contentHash: (variant) => t.contentHash[variant ?? ""] ?? null, ...(t.carries ? { migrateSave: (state) => state } : {}) });
+
 /** What this browser keeps of the game, as the store reads it (app/store.ts); null where only the script can tell. */
 export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | null {
   if (storage === null) return { save: false, runs: 0, streak: false, device: null };
   const { skin } = readSettings(storage, t.ns);
   if (skin !== null && skin !== t.skin) return null;
-  const slot = openEnvelope(storage.getItem(storageKey(t.ns, KEY.save)), { game: t.ns, schema: t.schema, contentHash: (variant) => t.contentHash[variant ?? ""] ?? null, ...(t.carries ? { migrateSave: (state) => state } : {}) });
+  const slot = slotOf(t, storage);
   if (slot.kind === "stale") return null;
   // A lost run's save is its ending's, and the title does not offer it.
   const save = slot.kind === "ok" && (slot.envelope.won === true ? "won" : slot.envelope.run?.end === undefined);
@@ -160,14 +166,20 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   return { save, runs: past.last.length, streak: DIFFICULTIES.some((d) => streakLine(past.streaks[d], d) !== null), device: holds < 0 ? null : holds };
 }
 
+function laidByLosses(t: EarlyTitles, storage: KeyValueStore | null): boolean {
+  const slot = storage === null ? null : slotOf(t, storage);
+  const profile = slot?.kind === "ok" ? (slot.envelope.profile as { readonly deals?: { readonly early?: number } } | null) : null;
+  return (profile?.deals?.early ?? 0) > 0;
+}
+
 /**
  * The new-run page as this browser opens it, off the same stored things as the store and the run log read
  * (`Store.lastDifficulty`, `Store.recordNotice`); null where only the script can draw it: deals laid out for one who has
- * won on Hard.
+ * won on Hard, or whose lost runs laid some out (2026-12-23; core deals.ts `DealBook.early`).
  */
 export function askedNow(t: EarlyTitles, storage: KeyValueStore | null, kept: Kept): ((hard?: boolean) => Asked) | null {
   const { streaks } = firstPast(storage, t.ns);
-  if (t.deals && streaks.hard.wins > 0) return null;
+  if (t.deals && (streaks.hard.wins > 0 || laidByLosses(t, storage))) return null;
   const last = readLast(storage, t.ns) === "hard";
   const notice = t.records && readSettings(storage, t.ns).record && (storage?.getItem(storageKey(t.ns, KEY.player)) ?? null) === null;
   return (hard = last) => {
@@ -186,6 +198,7 @@ export const leftStills = (): Readonly<Record<string, string>> => (globalThis as
 
 const NEW_RUN = '[data-control="new-run"]';
 const BACK = '[data-control="back"]';
+const START = '[data-control="start"]';
 const REGULAR = '[data-setting="difficulty-regular"]';
 const HARD = '[data-setting="difficulty-hard"]';
 
@@ -202,10 +215,17 @@ const focused = (root: HTMLElement): string | null => (root.contains(document.ac
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const asked = new URLSearchParams(location.search);
   if (NAMED.some((n) => asked.has(n))) return;
+  let tab: KeyValueStore | null = null;
+  try {
+    tab = sessionStorage;
+  } catch {
+    // No run was left to begin.
+  }
+  const next = nextRun(tab, t.ns, Date.now());
   /** The difficulty the new-run page stands on; null while the title stands. */
-  let hard: boolean | null = null;
+  let hard: boolean | null = next === null ? null : next.difficulty === "hard";
   /** The button whose press is kept for the script. */
-  let pressed: string | null = null;
+  let pressed: string | null = next === null ? null : START;
   let ask: ReturnType<typeof askedNow> = null;
   const presses = () => [...(hard === null ? [] : [NEW_RUN, ...(hard === ask!().hard ? [] : [hard ? HARD : REGULAR])]), ...(pressed === null ? [] : [pressed])];
   (globalThis as Leaves).yardEarly = { stills: Object.fromEntries(Object.entries(t.stills).map(([url, n]) => [new URL(url, document.baseURI).href, t.drawings[n]!])), presses };
@@ -222,7 +242,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   } catch {
     return;
   }
-  if (kept === null) return;
+  // His run is on its way, and the title is no page of it: where the new-run page cannot be drawn, the page waits.
+  if (kept === null || (hard !== null && ask === null)) return;
   const known = kept;
   const loading = root.innerHTML;
   const button = (name: string | null) => (name === null ? null : root.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
@@ -258,6 +279,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
       return mark();
     }
     pressed = null;
+    dropNext(tab, t.ns);
     turned = at;
     hard = name === BACK ? null : name === NEW_RUN ? ask!().hard : name === HARD;
     draw();

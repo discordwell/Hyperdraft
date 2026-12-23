@@ -287,6 +287,17 @@ describe("a fight opens", () => {
     expect([f.followers.length, f.kitWaiting.length, f.followers.every((x) => !x.isNew)]).toEqual([6, 1, true]);
     expect(f.ledger.turn.joined).toBe(0);
   });
+  // Regression (who played a run by hand, 2026-12-23): the Cork's mana came as the fight opened, and was gone before her first turn.
+  it("with the mana her keepsakes give as it opens there to spend, whether her stones wait for a colour or not", () => {
+    for (const stones of [[], ["still", "still"]]) {
+      const opened = (keepsakes: string[]): number => {
+        let s = fightOf(pack, idOf(FIGHTS.find((f) => f.act === 3 && f.tier === "boss")!.key), [...deck, ...stones], { act: 3, kit: ["kit-first", "kit-freed", "kit-sparks", "kit-unfed"], keepsakes });
+        while (legalActions(pack, s).every((l) => l.action.t === "mech")) s = act(pack, s, legalActions(pack, s)[0]!.key).state;
+        return manaNow(fallIn(pack, s));
+      };
+      expect(opened(["cork"]) - opened([])).toBe(2);
+    }
+  });
   it("with what her keepsakes do as it opens, once", () => {
     const s = fightOf(pack, "a1_first_fangs", deck, { keepsakes: ["kelp"] });
     const es = read(pack, s);

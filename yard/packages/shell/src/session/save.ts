@@ -80,10 +80,10 @@ export function bringBack<G extends GameShape>(store: KeyValueStore, expect: Env
   }
 }
 
-/** The browser's localStorage, or null when the browser blocks it; tried under the game's own namespace. */
-export function browserStore(ns: Namespace): KeyValueStore | null {
+/** The browser's localStorage, or what only this tab keeps, over a reload; null when the browser blocks it. Tried under the game's own namespace. */
+export function browserStore(ns: Namespace, tab = false): KeyValueStore | null {
   try {
-    const s = globalThis.localStorage;
+    const s = tab ? globalThis.sessionStorage : globalThis.localStorage;
     const probe = storageKey(ns, KEY.tried);
     s.setItem(probe, "1");
     s.removeItem(probe);
@@ -172,6 +172,15 @@ export function readLast(store: KeyValueStore | null, ns: Namespace): Difficulty
   if (store === null) return "regular";
   const kept = at(readJson(store, storageKey(ns, KEY.last)), "difficulty") ?? at(readJson(store, storageKey(ns, KEY.save)), "rec", "lines", 0, "setup", "difficulty");
   return DIFFICULTIES.find((d) => d === kept) ?? "regular";
+}
+
+/** Whether somebody has played here before: a run was started or kept in this browser, or its first steps were shown. */
+export function playedBefore(store: KeyValueStore, ns: Namespace): boolean {
+  try {
+    return [KEY.last, KEY.save, KEY.aside, KEY.past, KEY.device, KEY.lesson, "guide"].some((k) => store.getItem(storageKey(ns, k)) !== null);
+  } catch {
+    return true;
+  }
 }
 
 export function writeLast(store: KeyValueStore | null, ns: Namespace, difficulty: Difficulty): void {

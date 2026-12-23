@@ -1,6 +1,7 @@
 // The Lake Eel's question (2026-12-22, the foes' round): its Shock runs the longest unbroken stretch of her row.
 
 import { describe, expect, it } from "vitest";
+import { alone } from "./helpers/alone.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
 import { edit, read, work } from "./helpers/course-fixture.ts";
@@ -68,7 +69,7 @@ describe("the Lake Eel's Shock", () => {
       ["delve_fight_8", [["Shock", "Coil"], ["Bite", "Shock"], ["Shock", "Bite"], ["Coil", "Shock"]]],
       ["delve_a2_lake", [["Shock", "Bite"], ["Bite", "Shock"], ["Shock", "Coil"], ["Coil", "Shock"]]],
     ] as const) {
-      let s = encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027);
+      let s = alone(encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027));
       const turns = Array.from({ length: 4 }, () => {
         const shown = read(s, game).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
         s = edit(work(s, "", game).state, (es) => void (es.run.hp = 70), game);

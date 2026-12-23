@@ -644,6 +644,9 @@ export function dropClosedLeads(sim: Sim): void {
 /** What a lead joined to another says, on its card and in the text game. */
 export const joinedLine = (other: string): string => `Follow this one and “${other}” goes cold tonight.`;
 
+/** Rules 120, 132: whose a day of this lead's is, if the other is left until then (`LeadInfo.behind`), as words after its own. */
+export const behindLine = (l: { readonly behind?: LeadInfo["behind"] }): string => (l.behind ?? []).map((b) => ` Day ${b.day} is for “${b.title}”, if that is still open.`).join("");
+
 /** Rule 119: removes the lead (the other route closes) and starts the route's case, soured if the lead is. */
 export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null, straightOn?: 120 | 132 | "one"): void {
   const { game, state } = sim;
@@ -683,8 +686,10 @@ export function routeCase(lead: LeadDef, route: 0 | 1 | null): CaseId {
 /** What the board shows for an open lead (rule 112), for observe. */
 export type LeadInfo = {
   readonly hints: readonly Sym[];
-  /** The last day it can be followed: the last it is open that no owed lead takes. */
+  /** The last day it is open, as its arrival said and as going cold reads it. */
   readonly lastDay: number;
+  /** Rules 120, 132: its last days, where another open lead has to be followed on them if that one is still open then. */
+  readonly behind: readonly { readonly day: number; readonly title: string }[];
   readonly reward: string;
   /** The same as data, one entry per different pay of its routes, in route order. */
   readonly pays: readonly LeadPay[];
@@ -899,7 +904,10 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const cold = goesCold.cold === "never" ? "never goes cold" : goesCold.cold === "consequence" ? goesCold.says : goesCold.cold;
   return {
     hints: hintsOf(cases),
-    lastDay: neverCold(game, run, open.lead) ? open.lastDay : (lastOpenTo(game, run, run.day, open.lastDay) ?? open.lastDay),
+    lastDay: open.lastDay,
+    behind: (neverCold(game, run, open.lead) ? [] : owedLeads(game, run))
+      .filter((o) => o.by > (lastOpenTo(game, run, run.day, open.lastDay) ?? run.day) && o.by <= open.lastDay && run.leads.some((l) => l.lead === o.lead))
+      .map((o) => ({ day: o.by, title: leadDef(game.content, o.lead).title })),
     reward: rewards.join(" or "),
     pays,
     cold,

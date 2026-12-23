@@ -124,9 +124,10 @@ function foes(game: Game, fights: readonly CaseId[], own: Pick<WikiOwn, "enemyPa
 
 /**
  * What Hard changes of a run, a line each, after what stays: the plan's numbers are Regular's. `fights`: those a run may
- * meet, whose foes are counted. `own`: the game's own parts of a foe's page, which may say more of Hard.
+ * meet, whose foes are counted. `own`: the game's own parts of a foe's page, which may say more of Hard. `joins`: its own
+ * words for who comes in there alone.
  */
-export function onHard(game: Game, fights: readonly CaseId[], own?: Pick<WikiOwn, "enemyParts">): readonly string[] {
+export function onHard(game: Game, fights: readonly CaseId[], own?: Pick<WikiOwn, "enemyParts">, joins?: string): readonly string[] {
   const junk = hardJunkName(game);
   const { waveEarlier } = game.content.economy.hard;
   return [
@@ -135,7 +136,7 @@ export function onHard(game: Game, fights: readonly CaseId[], own?: Pick<WikiOwn
     ...(junk === undefined ? [] : [`Your deck also holds ${junk}.`]),
     ...heals(game),
     ...foes(game, fights, own),
-    ...joined(game, fights),
+    ...(joins === undefined ? joined(game, fights) : [joins]),
     ...steps(game, fights),
     ...(waveEarlier === 0 ? [] : [`Whoever joins a ${wordsOf(game).fight} later comes ${waveEarlier === 1 ? "a turn" : `${numberWord(waveEarlier)} turns`} sooner.`]),
   ];

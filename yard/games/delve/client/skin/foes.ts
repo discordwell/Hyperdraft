@@ -127,6 +127,28 @@ const BLOWS = {
   /** A man has come down on his breast: he goes over backward with him, gets a foot behind him, stands bowed for a moment, and has himself in hand again. */
   reel: { keys: [[0,STILL],[.13,{tilt:40,nod:34,arm:104,wrist:-50,reach:-3,stride:-40,low:2},out],[.3,{tilt:34,nod:22,arm:92,wrist:-40,stride:-46,low:5}],[.5,{tilt:-15,nod:-22,arm:22,wrist:-20,reach:2,stride:-18,low:6}],[.74,{tilt:-12,nod:-18,arm:16,low:4,stride:-8}],[1,STILL]] },
 
+  /**
+   * Struck (2026-12-23, as asked: "what it did stays to be seen (… the thing reels …)"): each is thrown back on the frame the
+   * blow lands, gives, comes back over its feet, and stands. A beast's head goes up; a man's arm flies out; a stone rocks
+   * on its foot; a long neck whips; a shell draws in.
+   */
+  yelp: { keys: [[0,{tilt:8,nod:22,reach:2,jaw:4,low:1}],[.14,{tilt:17,nod:40,reach:4,jaw:5,up:2,low:0,stride:-26},out],[.28,{tilt:13,nod:28,jaw:3,up:0,stride:-30,low:3}],[.56,{tilt:-5,nod:-12,reach:0,jaw:1,stride:-10,low:2}],[.78,{nod:7}],[1,STILL]] },
+  stagger: { keys: [[0,{tilt:10,nod:15,arm:22}],[.14,{tilt:25,nod:30,arm:68,wrist:-30,reach:-2,stride:-30,low:1},out],[.3,{tilt:19,nod:18,arm:54,wrist:-24,stride:-34,low:3}],[.6,{tilt:-9,nod:-12,arm:8,wrist:0,reach:0,stride:-12,low:3}],[1,STILL]] },
+  rock: { keys: [[0,{tilt:6}],[.14,{tilt:14,arm:18,up:1},out],[.34,{tilt:-7,up:0,low:2,arm:4}],[.54,{tilt:5,low:0}],[.74,{tilt:-2}],[1,STILL]] },
+  whip: { keys: [[0,{bend:20,nod:14,jaw:2}],[.14,{bend:46,nod:26,jaw:4,reach:3},out],[.4,{bend:18,nod:-8,jaw:2}],[.62,{bend:-16,nod:10,reach:0,jaw:0}],[1,STILL]] },
+  tuck: { keys: [[0,{low:2,reach:3,tilt:4}],[.14,{low:4,reach:7,tilt:11,rise:-1},out],[.44,{low:3,reach:6,tilt:-4}],[.7,{reach:3,tilt:2}],[1,STILL]] },
+
+  /**
+   * Felled (2026-12-23): the blow throws it off its feet, over, and onto the ground, in one movement, and there it lies
+   * until it is gone. A beast comes down on its side of the blow with its legs from under it; a man and a stone go over
+   * backward; a long neck goes up and comes down along the ground; what has many legs, or a shell, ends on its back.
+   */
+  sprawl: { keys: [[0,{tilt:8,nod:22,reach:2,jaw:4,low:1}],[.24,{tilt:34,nod:44,reach:4,jaw:5,up:6,low:0,stride:-44},out],[.6,{tilt:-3,nod:-16,reach:-1,jaw:3,up:0,stride:78,low:7},fall],[.72,{tilt:3,nod:2,up:1,low:6}],[.84,{tilt:0,nod:-20,reach:-2,jaw:2,up:0,low:8}],[1,{nod:-24,jaw:1,stride:84}]] },
+  keels: { keys: [[0,{tilt:12,nod:15,arm:30}],[.22,{tilt:22,nod:26,arm:96,wrist:-40,spin:16,up:2,stride:30,low:0},out],[.6,{tilt:6,nod:-10,arm:150,wrist:-20,spin:88,up:-6,stride:8},fall],[.72,{spin:80,up:-5,arm:140,stride:22}],[.84,{spin:89,up:-7,arm:160,stride:4}],[1,{tilt:4,nod:-6,arm:164,stride:6}]] },
+  heels: { keys: [[0,{tilt:6}],[.2,{tilt:12,spin:10,up:1,arm:24},out],[.3,{spin:14}],[.62,{tilt:4,spin:88,up:-4,arm:50},fall],[.74,{spin:81,up:-3}],[.86,{spin:88,up:-4,arm:30}],[1,{spin:88}]] },
+  founders: { keys: [[0,{bend:20,nod:14,jaw:3}],[.24,{bend:50,nod:26,jaw:6,reach:2},out],[.6,{bend:-96,nod:46,jaw:4,low:2},fall],[.72,{bend:-86,nod:40,jaw:3}],[.86,{bend:-98,nod:50,jaw:2}],[1,{bend:-98,jaw:1}]] },
+  upends: { keys: [[0,{low:2,reach:3,tilt:4}],[.24,{tilt:18,spin:46,up:9,low:0,reach:5,stride:40},out],[.6,{tilt:0,spin:168,up:-1,stride:-30,arm:40},fall],[.7,{spin:180,up:2,stride:26}],[.84,{spin:174,up:-1,stride:-14}],[1,{spin:176,stride:4,arm:10}]] },
+
   /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
   howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
   roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
@@ -146,6 +168,21 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   eel: ["lash", "stand"], serpent: ["lash", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
 };
+
+/** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */
+const TAKES: Readonly<Partial<Record<BlowName, BlowName>>> = { bite: "yelp", nip: "yelp", gulp: "yelp", gore: "yelp", snatch: "yelp", maul: "yelp", slam: "rock", roll: "rock", lash: "whip", drop: "tuck", stab: "tuck" };
+/** The motion of a foe struck for `amount` (none of it where its Guard or a wall takes all), how far it goes (0 to 1) and for how long, ms. */
+export function takesBlow(strikes: BlowName, amount: number, blocked: boolean): { readonly blow: BlowName; readonly much: number; readonly ms: number } {
+  if (blocked || amount <= 0) return { blow: "jar", much: 1, ms: 260 };
+  const much = .4+.6*Math.min(1, amount/18);
+  return { blow: TAKES[strikes] ?? "stagger", much, ms: 360+180*much };
+}
+
+/** How each goes down, by how it takes a blow. */
+const DOWN: Readonly<Partial<Record<BlowName, BlowName>>> = { yelp: "sprawl", rock: "heels", whip: "founders", tuck: "upends" };
+/** From the blow that fells it to where it lies still, and how much of that is over as it meets the ground; and how far back it is thrown, of its height; one that will lie there for a Mender, to where its picture lies (cast.ts `standIn`). */
+export const FALLS = { ms: 470, down: .6, back: .1, lies: .05 } as const;
+export const fallsBy = (strikes: BlowName): BlowName => DOWN[TAKES[strikes] ?? "stagger"] ?? "keels";
 
 /** The bosses' own turns: what each does with his blows in it, and with none (The King's rows have come by themselves, or what she wears keeps his dark off her). */
 export const BOSS_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
@@ -191,7 +228,7 @@ export const RING = { after: 30, struck: { blow: "grind", ms: 430 }, next: { blo
 /** From its last blow to its end, and a call from its beginning. */
 const AFTER = 360, CALL = 680;
 
-type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
+type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown. It lies there until it is gone. */ readonly thrown?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
 /** How far across and down from its own place, and how much of the act is over as it turns for home. */
 type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start: it comes up out of the ground. */ readonly there?: true; /** It comes in from there, facing the way it goes: with so much of the act over it is home, up on the stage's floor well before. */ readonly home?: number };
 const NOWHERE = { x: 0, y: 0 } as const;
@@ -214,13 +251,14 @@ export class Foes {
   }
 
   /** A foe does a thing of its own from `t`, for `ms`, and strikes nobody; `way` is where that takes it. */
-  takes(who: FigureId, blow: BlowName, t: number, ms: number, way?: Way) {
-    this.acts.set(who, { blow, began: t, of: 0, contacts: [t+ms*.5], landed: 1, over: t+ms, ...(way === undefined ? {} : { way }) });
+  takes(who: FigureId, blow: BlowName, t: number, ms: number, way?: Way, much?: number) {
+    this.acts.set(who, { blow, began: t, of: 0, contacts: [t+ms*.5], landed: 1, over: t+ms, ...(way === undefined ? {} : { way }), ...(much === undefined ? {} : { much }) });
   }
 
   /** How far from its own place a thing it does by itself has `who` at `t`, across and down. */
   off(who: FigureId, t: number): { readonly x: number; readonly y: number } {
     const a = this.acts.get(who);
+    if (a?.thrown !== undefined) return { x: a.thrown*out(Math.min(1, Math.max(0, (t-a.began)/(a.over!-a.began))/FALLS.down)), y: 0 };
     if (a?.from !== undefined) {
       const left = 1-Math.min(1, Math.max(0, (t-a.began)/ONWARD));
       return { x: a.from.way.x*left, y: a.from.way.y*left };
@@ -243,8 +281,25 @@ export class Foes {
     a.contacts[a.landed++] = t;
   }
 
-  /** It is struck itself: what it was about is over, but for its way home. */
-  struck(who: FigureId) { if (this.acts.get(who)?.way === undefined) this.acts.delete(who); }
+  /** The blow that lands at `t` fells it: `ms` until it lies still, `thrown` back by it. */
+  falls(who: FigureId, blow: BlowName, t: number, ms: number, thrown: number) {
+    this.acts.set(who, { blow, began: t, of: 0, contacts: [t+ms*.5], landed: 1, over: t+ms, thrown });
+  }
+  /** How far one that is felled has come to the ground at `t`, 0 to 1, where it then lies; null for any other. */
+  fell(who: FigureId, t: number): number | null {
+    const a = this.acts.get(who);
+    return a?.thrown === undefined ? null : Math.min(1, Math.max(0, (t-a.began)/(a.over!-a.began))/FALLS.down);
+  }
+  /** Those felled that are no longer on the stage are no longer minded. */
+  prune(there: (who: FigureId) => boolean) { for (const [who, a] of this.acts) if (a.thrown !== undefined && !there(who)) this.acts.delete(who); }
+
+  /** It is struck itself: what it was about is over, but for its way home, and it takes the blow. */
+  struck(who: FigureId, t: number, how: ReturnType<typeof takesBlow> | null) {
+    const a = this.acts.get(who);
+    if (a?.way !== undefined || a?.thrown !== undefined) return;
+    if (how === null) this.acts.delete(who);
+    else this.takes(who, how.blow, t, how.ms, undefined, how.much);
+  }
 
   /**
    * The body of `who` at `t`, `gone` cells from its own place, or null while it stands idle. On the way there and back
@@ -261,11 +316,12 @@ export class Foes {
       next = Math.min(1, Math.max(0, (t-late)/Math.max(1, a.contacts[a.landed]!-late)));
     } else if (a.over !== undefined) at = Math.min(1, (t-a.began)/(a.over-a.began));
     else at = Math.min(1, .5+.5*(t-late)/(a.of === 0 ? CALL/2 : AFTER));
+    if (a.thrown !== undefined) return poseAt(BLOW[a.blow], at, next, STILL);
     if (at >= 1 && gone < 1) {
       this.acts.delete(who);
       return null;
     }
-    const own = poseAt(BLOW[a.blow], at, next, STILL), u = a.from === undefined ? 1 : Math.min(1, (t-a.began)/BLEND);
+    const whole = poseAt(BLOW[a.blow], at, next, STILL), own = a.much === undefined ? whole : between(STILL, whole, a.much), u = a.from === undefined ? 1 : Math.min(1, (t-a.began)/BLEND);
     const body = u === 1 ? own : between(a.from!.body, own, u), walks = Math.min(1, Math.max(0, at < .5 && a.way?.there !== true ? (.36-at)/.1 : a.way === undefined ? (at-.6)/.12 : (at-a.way.stays)/.04));
     return gone < 1 || walks === 0 ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
   }

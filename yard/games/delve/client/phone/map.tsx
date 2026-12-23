@@ -12,10 +12,11 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { StopHead, StopReach, mapLayout, type StopWho } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
-import type { AtBoss, AtNext, MapHeads } from "../shape.tsx";
+import type { AtBoss, AtNext, MapHeads, WalkEvent } from "../shape.tsx";
 import { metalInk } from "../bar.tsx";
 import { mapWho } from "../heads.tsx";
 import { WaitMark } from "../waits.tsx";
+import { Arrives } from "../walk.tsx";
 import { mapGlyphs, stopPays, wayWords } from "../grid.tsx";
 import type { HillPlaces } from "../hillmap.tsx";
 import { HereSpot, reachOf, roomStates, signLook } from "../hillmap.tsx";
@@ -98,8 +99,9 @@ function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly
  * The act's map across, over the rock its picture has cut open (hillmap.tsx), its signs where `places` lays them (page
  * coordinates). There is no key to the kinds: a tap on a sign, or a hold on one that a tap takes, says what it is.
  */
-export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined }) {
+export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
   const { map, places } = props, { signs, rooms, size, beside } = places;
+  const goes = props.walk == null ? undefined : signs.get(props.walk.to);
   const who = mapWho(props.heads), states = roomStates(map, props.open), here = map.at === null ? undefined : rooms.get(map.at), reach = reachOf(map, props.open, props.heads, places);
   return (
     <div data-region="act-map" data-map-across="" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, color: "var(--paper)" }}>
@@ -109,6 +111,7 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
         return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} />;
       })}
       {here !== undefined && <HereSpot hero={props.hero} room={here} />}
+      {goes !== undefined && <Arrives at={goes} size={size} />}
       {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={WAIT_H} beside style={{ position: "absolute", left: beside.x + beside.w / 2, top: beside.y, transform: "translateX(-50%)" }} />}
       {props.atNext?.stops.map((id) => {
         const at = signs.get(id);

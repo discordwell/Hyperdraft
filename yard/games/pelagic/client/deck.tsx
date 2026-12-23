@@ -13,6 +13,7 @@ import { useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useSta
 import type { CardView, MapView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Committed, DesignBox, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -346,7 +347,7 @@ function Rows(props: Page) {
         style={{ gap: l.gap, padding: l.pad, minHeight: l.card.h + l.label + 2 * l.pad, borderRadius: "var(--radius)", background: GROUND[which], ...(l.strip ? { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none", overscrollBehaviorX: "contain" } : {}) }}
       >
         {rows[which].map((c) => (
-          <Mine key={c.uid} c={c} k={keyOf(c)} lay={l} phone={phone} slides={slides(which)} zone={which} tab={c.uid === first} lifted={held?.uid === c.uid && held.from === which} no={no?.uid === c.uid ? { n: no.n, why: why(c) } : null} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => refuse(c.uid)} />
+          <Mine key={c.uid} c={c} k={keyOf(c)} lay={l} phone={phone} slides={slides(which)} zone={which} tab={c.uid === first} lifted={held?.uid === c.uid && held.from === which} no={no?.uid === c.uid ? { n: no.n, why: why(c) } : null} why={why(c)} onDown={press(c)} onFocus={() => setKey(c.uid)} onMove={() => moving(c.uid)} onNo={() => (sayTouch("refused", { kind: "card", id: `${c.uid}`, zone: which }), refuse(c.uid))} />
         ))}
         {rows[which].length === 0 && empty !== null && <span style={{ alignSelf: "center", margin: "0 auto", opacity: 0.85 }}>{empty}</span>}
       </div>

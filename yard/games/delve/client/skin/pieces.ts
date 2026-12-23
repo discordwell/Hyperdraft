@@ -167,6 +167,12 @@ const stood = (r: Running) => r.ways[0]!.to;
 const targets = (r: Running, actor: Actor): { readonly id: FigureId; readonly x: number; readonly near: number; readonly tall: number }[] =>
   r.plan.on.flatMap(id => { const f = actor.ground.foe(id); return f === null ? [] : [{ id, x: f.x, near: f.near, tall: f.tall/actor.ground.cell }]; });
 
+/** How long ago the act's first blow on `foe` landed, below 0 before it; for one it does not strike, its first blow of all (2026-12-23: a light shone on all of them at once, and the second was struck half a second after it had gone out). */
+function sinceOn(v: View, r: Running, foe: FigureId): number {
+  const i = Math.max(0, r.plan.blows.indexOf(foe));
+  return v.t-(i < Math.max(1, r.landed) ? r.contacts[i]! : r.due[i] ?? Infinity);
+}
+
 function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
   const { t } = v, hit = r.contacts[0]!, since = t-hit;
   switch (p.of) {
@@ -183,7 +189,7 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
       }
       return;
     case "glow": if (layer !== "front") glow(v, r, actor, p, layer === "over"); return;
-    case "beam": if (layer === "front") beam(v, r, actor, p, since); return;
+    case "beam": if (layer === "front") beam(v, r, actor, p); return;
     case "throw": if (layer === "front") thrown(v, r, actor, p); return;
     case "fall": if (layer === (since < 0 ? "back" : "front")) falling(v, r, actor, p, since); return;
     case "roof": if (layer === "front") roof(v, r, actor, since); return;
@@ -259,10 +265,11 @@ function glow(v: View, r: Running, actor: Actor, p: Of<"glow">, over: boolean) {
   if (since >= 0 && fade > .03) v.stamp(lit(w, h, x/v.unit, y/v.unit, Math.round(open), p.ink ?? I.lamp, .5, false), 0, 0, w*v.unit, h*v.unit, fade);
 }
 
-function beam(v: View, r: Running, actor: Actor, p: Of<"beam">, since: number) {
-  if (since < -20 || since > 430) return;
-  const from = point(v, stood(r), 21, 28), grown = clamp((since+20)/90), fade = 1-both(clamp((since-150)/280));
+function beam(v: View, r: Running, actor: Actor, p: Of<"beam">) {
+  const from = point(v, stood(r), 21, 28);
   for (const foe of targets(r, actor)) {
+    const since = sinceOn(v, r, foe.id), grown = clamp((since+20)/90), fade = 1-both(clamp((since-150)/280));
+    if (since < -20 || since > 430) continue;
     const to = point(v, foe.x, 0, foe.tall*.55), far = Math.hypot(to[0]-from[0], to[1]-from[1]), n = Math.ceil(far/(v.unit*2.5));
     for (let i = 0; i < n*grown; i++) {
       const u = i/n, wide = Math.max(2, Math.round((2+u*9)*v.k)), x = from[0]+(to[0]-from[0])*u, y = from[1]+(to[1]-from[1])*u;
@@ -300,7 +307,7 @@ function falling(v: View, r: Running, actor: Actor, p: Of<"fall">, since: number
   }
   const to = targets(r, actor), far = to.length > 0 ? to : [{ x: r.mark+44*actor.ground.cell, tall: 0 }];
   for (let i = 0; i < stones; i++) {
-    const foe = far[i%far.length]!, late = i*14, u = clamp((since-late)/(230+60*chance(r.seed, i)));
+    const foe = far[i%far.length]!, late = i*14+(to.length > 0 ? since-sinceOn(v, r, to[i%to.length]!.id) : 0), u = clamp((since-late)/(230+60*chance(r.seed, i)));
     const x = r.mark+(foe.x-r.mark)*u*(.72+.4*chance(r.seed, i+40)), up = (1-u)**2*(4+Math.floor(i/3)*5)+Math.abs(Math.sin(u*Math.PI*2.5))*(1-u)*13;
     const gone = clamp((since-560-late)/200);
     if (gone < 1) put(v, thing({ kind: "stone", size: .6+.35*chance(r.seed, i+80) }, 90*Math.floor(u*4), v.k), point(v, x, 0, up+2, chance(r.seed, i+120)*14-5), 1-gone);
@@ -310,14 +317,15 @@ function falling(v: View, r: Running, actor: Actor, p: Of<"fall">, since: number
 function roof(v: View, r: Running, actor: Actor, since: number) {
   const to = targets(r, actor), over = to.length > 0 ? to : [{ x: r.mark+40*actor.ground.cell, tall: 10 }];
   over.forEach((foe, j) => {
+    const on = to.length > 0 ? sinceOn(v, r, to[j]!.id) : since;
     for (let i = 0; i < 5; i++) {
-      const s = since+110-i*42-j*20, u = clamp(s/150), size = .9+.9*chance(r.seed, i+j*9);
+      const s = on+110-i*42-j*20, u = clamp(s/150), size = .9+.9*chance(r.seed, i+j*9);
       if (s < 0) continue;
       const land = i < 2 ? foe.tall*.8 : 3, high = 78, rest = Math.max(0, s-150);
       const up = u < 1 ? high-(high-land)*u*u : Math.max(3, land-(rest/70)**2*10), gone = clamp((rest-420)/200);
       if (gone < 1) put(v, thing({ kind: "stone", size }, 30*Math.floor(s/60), v.k), point(v, foe.x, (chance(r.seed, i*3+j)-.5)*20, up, chance(r.seed, i+j*7+3)*10-3), 1-gone);
     }
-    if (since > 40) puffs(v, foe.x, since-40, r.seed+j, 9);
+    if (on > 40) puffs(v, foe.x, on-40, r.seed+j, 9);
   });
 }
 
@@ -328,7 +336,8 @@ function ore(v: View, r: Running, actor: Actor, p: Of<"ore">, since: number) {
   for (let i = 0; i < many+6; i++) {
     const lump = i < many, a = chance(r.seed, i), b = chance(r.seed, i+30), foe = foes[i%Math.max(1, foes.length)];
     if (lump && foe !== undefined) {
-      const u = clamp((since-i*12)/190), gone = clamp((since-330)/160);
+      const on = sinceOn(v, r, foe.id), u = clamp((on-i*12)/190), gone = clamp((on-330)/160);
+      if (on < 0) continue;
       const [x0, y0] = point(v, from, -2, 14), [x1, y1] = point(v, foe.x, (a-.5)*12, foe.tall*(.3+.5*b));
       if (gone < 1) put(v, thing({ kind: "ore", size: .7+.4*a, ink }, Math.floor(u*5)*60, v.k), [x0+(x1-x0)*u, y0+(y1-y0)*u-70*u*(1-u)], 1-gone);
       continue;

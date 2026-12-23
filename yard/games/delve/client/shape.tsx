@@ -81,7 +81,9 @@ export const KEY = {
  * the Work has fired it (`view.fired`), until the step settles on the new course.
  */
 export type RowEvent = { readonly e: "row"; readonly row: readonly Laid[]; readonly card: number | null; readonly from: string | null; readonly to: string | null; readonly back?: readonly Laid[] };
-export type DelveEvent = GameEvent | RowEvent;
+/** Wren walks from the stop of the act's map she stands on (null: from over it) to the one chosen, before its page comes (walk.tsx; 2026-12-23). */
+export type WalkEvent = { readonly e: "walk"; readonly from: string | null; readonly to: string };
+export type DelveEvent = GameEvent | RowEvent | WalkEvent;
 export const ROW_BLOCK = "row";
 
 // ---- what a player may see (engine.tsx `observe`, built by turn.tsx) ---------------------------------------------------
@@ -473,6 +475,8 @@ export type Local = {
   readonly aim: number | null;
   /** The card the forge raised on this page, and the tier it went to, until a step that is no forge's. */
   readonly raised: Raised | null;
+  /** The walk over the map the step under way began with, while its page stands (walk.tsx). Absent or null: none. */
+  readonly walk?: WalkEvent | null;
   /** A fight's opening shown over its stage: a new act's place, or a boss by name, until the next step. */
   readonly opening: Opening | null;
   /**
@@ -533,6 +537,10 @@ export type Local = {
   readonly more?: readonly number[];
   /** What the last step gave to keep at an event, the trader's or the bunk (2026-12-23). Absent or null: nothing. */
   readonly given?: GivenNow | null;
+  /** What the last step at the stall paid with (2026-12-23). Absent or null: no step there. */
+  readonly paid?: PaidNow | null;
+  /** What the step under way took off a reward's page, on its way to where it is kept (taken.tsx). Absent or null: nothing. */
+  readonly took?: Took | null;
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
   readonly picked?: TradePick | null;
   /** The card of the pack that just went back from a drop nothing there takes (`n` counts them), and why where her line would not say it of a card picked. */
@@ -543,6 +551,10 @@ export type Local = {
  * uids, one raised in the night among them. gave.tsx sends each from where the page shows it to where it is kept.
  */
 export type GivenNow = { readonly relics: readonly string[]; readonly cards: readonly number[] };
+/** What a step at the stall paid with: the card given for a ware, or the one the crusher took (`crushed`), as the deck held it, and gold. stall-moves.tsx sends each from where the page showed it to where it goes. */
+export type PaidNow = { readonly card: CardView | null; readonly crushed: boolean; readonly gold: number };
+/** What was taken at a reward: the cards by the numbers they are offered under, or a keepsake by its id (2026-12-23). */
+export type Took = { readonly cards: readonly number[]; readonly relic: string | null };
 /** A card of the pack by its uid, and one of hers by its id. */
 export type TradePick = { readonly mine: number | null; readonly hers: string | null };
 export type Refused = { readonly uid: number; readonly why: string | null; readonly n: number };
@@ -631,6 +643,8 @@ export type Model = {
   readonly view: DelveView | null;
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
+  /** Her walk over the map as its page still stands (`Local.walk`). */
+  readonly walk?: WalkEvent | null;
   readonly raised: Raised | null;
   readonly opening: Opening | null;
   /** As `Local`'s; absent: none. */
@@ -652,6 +666,8 @@ export type Model = {
   readonly removes?: number | null;
   readonly more?: readonly number[];
   readonly given?: GivenNow | null;
+  readonly paid?: PaidNow | null;
+  readonly took?: Took | null;
   readonly picked?: TradePick | null;
   readonly refused?: Refused | null;
   readonly shell: ShellState;
@@ -955,6 +971,8 @@ export const HOUSE_ART = "bg/house";
 /** 2026-12-23: the art keys of the stone crusher beside the trader's cart (skin/stall.ts `crusher`): with a card going into it, and once it has had its one card of the visit. */
 export const CRUSHER_ART = "stall/crusher";
 export const CRUSHER_SPENT_ART = "stall/crusher-spent";
+/** One turn of its stones, `TURN` pictures side by side (skin/stall.ts `crusherTurns`). */
+export const CRUSHER_TURNS_ART = "stall/crusher-turns";
 
 /** G2: a keepsake's picture on the run bar and where one is offered (the shell's `ThingOffer` reads `relic/<id>`). */
 export const keepsakeArt = (relic: string): string => `relic/${relic}`;
