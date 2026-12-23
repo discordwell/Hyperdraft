@@ -1,5 +1,5 @@
 /** A robot as it is built: its painting cut out, and every part another painting bolted on in the order it was welded. */
-import { Fragment, memo, useId, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, memo, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Thing, usePlay, pic } from '../../kit';
 import { bodyOf, cutOf, hangOf, type Mount } from './art';
 import { Does, doesWide } from './does';
@@ -159,7 +159,7 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own
     <>
       {all.map(({ id, card }, i) => (
         <span key={id} className="clk-duo" {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
-          <Duo card={card} gone={lost?.has(id)} />
+          <Duo card={card} gone={lost?.has(id)} ready={(robot as Robot).ready} />
         </span>
       ))}
     </>
@@ -167,11 +167,11 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own
 }
 
 /** What a part does (`does.tsx`), and power and body of one card, side by side. A part that brings no power shows only its body. */
-export function Duo({ card, gone }: { card: Card; gone?: boolean }) {
+export function Duo({ card, gone, ready }: { card: Card; gone?: boolean; /** The robot it is on. */ ready?: boolean }) {
   if (card.body === undefined) return null;
   return (
     <>
-      <Does card={card} />
+      <Does card={card} ready={ready} />
       {(!!card.power || !isPart(card)) && <Sign kind="blade" n={card.power} />}
       <Sign kind="nut" n={gone ? 0 : card.body} gone={gone} />
     </>
@@ -203,6 +203,13 @@ export function Pips({ robot, parts, lost, extra }: { robot: Robot; parts: reado
 /** The parts of a robot with their cards, as a board has them. */
 export const partsOf = (board: Clankers, robot: Card): { id: string; card: Card }[] =>
   (robot.parts ?? []).flatMap((id) => (board.cards[id] ? [{ id, card: board.cards[id] }] : []));
+
+/** Whether something lying there could be used now, whatever else is in the hand meanwhile (`standing` speaks of what is held). While a move is on its way it is as it was. */
+export function useStands(id: string): 'use' | 'no' | null {
+  const { table } = usePlay(), last = useRef<'use' | 'no' | null>(null), own = table.moves.filter((m) => m.source === id);
+  if (table.moves.length || !table.yours) last.current = !own.length ? null : own.some((m) => m.why_not === null) ? 'use' : 'no';
+  return last.current;
+}
 
 /** Whether something can be done with a part now, by itself. */
 export function useHandled(): (id: string) => boolean {
