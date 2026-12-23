@@ -18,7 +18,7 @@ import { RarityCorner } from "../../../../packages/shell/src/ui/card/rarity.tsx"
 import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { Named, heldBy, namedIn, takeWords } from "../named.tsx";
+import { Named, heldBy, namedIn, readsFirst, takeWords } from "../named.tsx";
 import { whyMore } from "../things.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
@@ -706,13 +706,13 @@ export function phoneChoiceLine(c: EventChoiceView): string | null {
 function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey | null; readonly w: number; readonly held: readonly string[] }) {
   const c = props.c;
   const line = phoneChoiceLine(c);
-  const tip = useTip({ title: c.label, line: line ?? choiceLine(c), ...namedIn(line ?? "", props.held) });
+  const words = { title: c.label, line: line ?? choiceLine(c), ...namedIn(line ?? "", props.held) }, tip = useTip(words);
   return (
     <ActionButton actionKey={props.k} reason={c.short ?? undefined} short={c.lacks} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...dearAttrs(c.short), ...changes(c.deck ?? {}) }} style={{ flex: "none", width: "100%", minHeight: choiceH({ label: c.label, line }, props.w), padding: `${CHOICE.padY}px ${CHOICE.padX}px`, boxSizing: "border-box", textTransform: "none", letterSpacing: "normal", textAlign: "left", justifyContent: "flex-start" }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 0, textAlign: "left" }}>
         <span style={{ fontSize: CHOICE.label, lineHeight: 1.32 }}>{c.label}</span>
         {line !== null && (
-          <span data-words="rules" style={{ fontSize: CHOICE.line, lineHeight: 1.32 }}>
+          <span data-words="rules" data-under-name="" {...readsFirst(words)} style={{ fontSize: CHOICE.line, lineHeight: 1.32 }}>
             <Named text={line} held={props.held} />
           </span>
         )}
