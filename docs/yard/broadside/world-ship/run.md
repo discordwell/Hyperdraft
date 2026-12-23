@@ -142,7 +142,7 @@ It never costs a rule of the fight, a part or a card: she is weaker for it in wh
 
 ## Thrown away
 
-- **A card to buy.** Then goodwill mends the deck that her way should have made, and every way is the same. What goodwill buys after a fight is three others of the same trades (10, and 10 more each further time at that stop), and what lay there does not come back at the next two offers. What is left at the wall lights stoves ashore, one for each, and the page keeps the most a road has left. (Until 23 December goodwill had no use for eight stops.)
+- **A card to buy.** Then goodwill mends the deck that her way should have made, and every way is the same. What goodwill buys after a fight is three others of the same trades (10, and 10 more each further time at that stop), and what lay there does not come back at the next two offers. What is left at the wall lights stoves ashore, one for each, the page keeps the most a road has left, and the one whose stove went out at the first stop says what came of it. (Until 23 December goodwill had no use for eight stops.)
 - **Small ships that are lost for good.** A second thing to keep alive beside the districts splits the one thread.
 - **People aboard as money, or as a score with rewards.** The one number that only goes up must not be spent.
 - **A hard fight that offers three parts.** He would plan for "a hard fight"; now he plans for *that* one.
