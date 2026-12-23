@@ -687,21 +687,21 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
 
   // ---- Prize money and dares
   // The cells pay: a cash register's drawer and its bell.
-  "cash.register": fx(760, -3, (s) => {
+  "cash.register": fx(760, -10, (s) => {
     s.burst({ at: 0, dur: 0.06, type: "bandpass", freq: 1200, q: 0.9, attack: 0.0006 });
     s.burst({ at: 0.03, dur: 0.12, type: "bandpass", freq: 600, to: 300, q: 1.2, attack: 0.002, peak: 0.6 });
     bell(s, 0.08, 2093, 1.1);
     coins(s, 0.2, 0.3, 4, 0.35);
   }, 1),
   // Mixed Bag doubles a cell: the register rings twice.
-  "cash.double": fx(1100, -2, (s) => {
+  "cash.double": fx(1100, -8, (s) => {
     s.burst({ at: 0, dur: 0.06, type: "bandpass", freq: 1200, q: 0.9, attack: 0.0006 });
     bell(s, 0.06, 2093, 0.4);
     bell(s, 0.32, 2349.3, 0.55);
     coins(s, 0.4, 0.5, 9, 0.6);
   }, 1),
   // Prize money in: a handful of coins.
-  "coins.in": fx(460, -5, (s) => coins(s, 0, 0.3, 6), 2),
+  "coins.in": fx(460, -8, (s) => coins(s, 0, 0.3, 6), 2),
   // Prize money out at the Shop: coins counted out, one by one.
   "coins.out": fx(800, -6, (s) => {
     for (let i = 0; i < 3; i++) coins(s, i * 0.22, 0.01, 1, 0.9);
