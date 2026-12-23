@@ -473,6 +473,33 @@ export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: reado
   });
 }
 
+/**
+ * Her deck, laid out at a stop (bench.tsx), goes back into the bar as she shuts it or has let a card of it go, and the
+ * stop's own page comes. On her way to the chart it runs off with the car it lies on (`leave`).
+ */
+export function usePutBack(bench: RefObject<HTMLElement | null>): void {
+  const store = useStore();
+  useLayoutEffect(() => {
+    const el = bench.current;
+    return () => {
+      const m = store.getSnapshot().model as unknown as Model;
+      const [app, pace, now, deck] = [appOf(), paceOf(m.shell), pageObs(m), valueAt(VALUE.deck)];
+      if (el === null || app === null || pace === 0 || now === null || deck === null || kindOf(m) !== "stop") return;
+      const lost = m.before === undefined ? [] : gaveBy(m.before.inner, now.inner).lost;
+      const to = standsAt(deck, app);
+      const cards = [...el.querySelectorAll<HTMLElement>("[data-from-deck]")].filter((x) => {
+        const at = standsAt(x, app);
+        return at.x > 0 && at.x < app.offsetWidth && at.y > 0 && at.y < app.offsetHeight && !lost.some((u) => x.querySelector(`[data-card-uid="${u}"]`) !== null);
+      });
+      const each = cards.map((x) => ({ ...held(x, app), faint: getComputedStyle(x.parentElement!).opacity }));
+      each.forEach(({ box, at, faint }, i) => {
+        app.append(box);
+        gone(box, box.animate([{ translate: "0 0", scale: 1, opacity: faint }, { opacity: faint, offset: 0.7 }, { translate: `${to.x - at.x}px ${to.y - at.y}px`, scale: 0.12, opacity: 0 }], { duration: GOES.comes * 0.75 * pace, delay: Math.min(14, 95 / each.length) * i * pace, easing: "cubic-bezier(.55, 0, .8, .45)", fill: "both" }));
+      });
+    };
+  }, []);
+}
+
 /** Where her engine stands on the chart, in `app`'s px; the middle of the page where there is none. */
 function sheAt(app: HTMLElement): Spot {
   const engine = document.querySelector("[data-engine]");

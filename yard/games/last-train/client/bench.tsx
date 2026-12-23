@@ -25,6 +25,7 @@ import { BerthMark, BillOn } from "./marks.tsx";
 import { Count, CutTitle, Tag, press } from "./kit.tsx";
 import type { BenchFor, BenchLay } from "./near.ts";
 import { benchLay } from "./near.ts";
+import { usePutBack } from "./going.ts";
 import { NearCar, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { faceOf } from "./shape.tsx";
@@ -102,6 +103,7 @@ export function Bench(props: {
   const works = props.works;
   useOpenedByPress();
   useArrives(page, props.model, "bench", props.car === false || comeTo(props.model));
+  usePutBack(page);
   const going = works === undefined ? (things.find((t) => t.uid === picked && t.key !== null) ?? null) : null;
   const at = going === null ? null : L.cards[things.indexOf(going)]!;
   const { back } = props;
