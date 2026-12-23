@@ -36,7 +36,7 @@ async function hand(name, size, touch) {
   await page.evaluate((s) => window.table.begin(s), board([['freighter', 6, 9, 3, { aims: 1, to: [7, 9, 3] }]], { hand: ['charge', 'gust'], orders: 2 }))
   const c = await page.locator('.card').first().boundingBox(), next = await page.locator('.card').nth(1).boundingBox(); await press(c.x + 40, c.y + 18); assert.equal(await page.evaluate(() => window.table.state.hand.length), 2); await press(size.width - 60, size.height / 2)
   await move('card:1.0:4'); assert.equal(await page.evaluate(() => window.table.state.bays[4]?.card), 'charge'); assert.equal((await page.locator('.card').first().boundingBox()).x, next.x, 'the other card keeps its place when one is laid') // 22 December: the hand closed up, and the next press took the wrong card
-  assert.match(await page.locator('.tb-right [data-do=undo]').innerText(), /Charge, starboard middle/)
+  assert.match(await page.locator('.tb-right [data-do=undo]').innerText(), size.width < 900 ? /^Undo Charge$/ : /Charge, starboard middle/) // on a phone the card alone: with the bay it stood in four lines, over the note (23 December)
   await page.locator('.tb-right [data-do=undo]').click(); assert.equal(await page.evaluate(() => window.table.state.hand.length), 2)
 
   // What a fresh player met on 22 December. A number she loses is never under the mark of a bay; nobody lies under a button; a card that goes back leaves its reason standing; whom a card can go to is named when it lies outside the picture.
