@@ -61,6 +61,8 @@ export type Figure = {
   readonly root: THREE.Group;
   readonly animate: (time: number, attack: number, hit: number, act?: Act | null, told?: Told | null, room?: Room) => void | readonly [across: number, up: number];
   readonly plays?: (name: string) => boolean | 'goes';
+  /** Whether the Beast is afraid from here on (hero.ts `rest`): told by the fight's stage alone (theatre.tsx), so no picture of him is. */
+  readonly fears?: (is: boolean) => void;
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
 };
@@ -97,6 +99,8 @@ export function makeCast(key: string, close = false): Figure {
   };
   // How far it is into a blow: whichever way it stood, it strikes out of that, and goes back to it.
   let blow = 0;
+  /** How afraid he is by now and is to be, 0 to 1. */
+  let fear = 0, feared = 0;
   const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, pale: 0, comes: null };
   let last = 0;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
@@ -200,7 +204,7 @@ export function makeCast(key: string, close = false): Figure {
     rig.removeFromParent();
     const mover = new THREE.Group();
     root.add(mover.add(rig));
-    hero = buildHero({ body, joint, hand, eyes, root, mover, close, finish: piece => { piece.finish(material); } });
+    hero = buildHero({ body, joint, hand, eyes, root, mover, close, finish: piece => { piece.finish(material); }, fear: () => fear });
     motions.push(hero.rest);
   } else if (kind === 'hall_moth') {
     turn = .28;
@@ -548,6 +552,7 @@ export function makeCast(key: string, close = false): Figure {
   const under = goes === null ? null : new THREE.Mesh(new THREE.CircleGeometry(.5, 40).scale(1.05, .2, 1), new THREE.MeshBasicMaterial({ color: 0x03050d, transparent: true, opacity: 0, depthWrite: false }));
   if (under !== null) root.add(under.translateY(-.49).translateZ(-.5));
   const animate: Figure['animate'] = (time, attack, power, act = null, told = null, room) => {
+    fear = time === 0 ? feared : fear + Math.max(-1, min(1, feared - fear)) * min(1, Math.max(0, time - last) / .35);
     const struck = told?.struck ?? null, walked = told?.walked ?? null;
     // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
     const own = hero === null && act !== null ? foeActOf(act.name) : null;
@@ -619,7 +624,7 @@ export function makeCast(key: string, close = false): Figure {
     }
     return true;
   };
-  return { root, animate, becomes, plays: hero === null ? foePlays : actGoes };
+  return { root, animate, becomes, plays: hero === null ? foePlays : actGoes, fears: (is) => { feared = is ? 1 : 0; } };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

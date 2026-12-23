@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { PLACES, brush, placeInks, randomSource } from "./brush.ts";
 import { containment } from "./containment.ts";
+import { afraid, failing } from "./fear.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
 
 /**
@@ -262,6 +263,10 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   const black = new THREE.MeshBasicMaterial({ color: "#07121e" });
   const tube = new THREE.MeshBasicMaterial({ color: "#d7ffff" });
   const warning = new THREE.MeshBasicMaterial({ color: palette.signal });
+  // The lamp over him is a light of its own: it stutters while he is afraid (fear.ts; asked for so, 2026-12-23: "one strip light stutters").
+  const his = { tube: tube.clone(), light: new THREE.Color(palette.light) };
+  const hisBeam = beamMaterial.clone();
+  hisBeam.uniforms = { ...uniforms, lightTint: { value: his.light } };
   const box = new THREE.BoxGeometry();
   function girder(left: number, top: number, depth: number, width: number, height: number, length: number, material: THREE.Material) {
     const mesh = new THREE.Mesh(box, material);
@@ -272,13 +277,14 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   }
   for (const side of [-1, 1]) {
     for (const offset of [3.3, 7.7, 12.1]) {
-      const beam = new THREE.Mesh(plane, beamMaterial);
+      const over = side < 0 && offset === 7.7;
+      const beam = new THREE.Mesh(plane, over ? hisBeam : beamMaterial);
       beam.scale.set(side * 5.2, 5.54, 1);
       beam.position.set(side * (offset - 1.196), 1.05, -4);
       beams.push(beam);
       root.add(beam);
       girder(side * offset, 4.03, -4, .76, .38, .49, black).rotation.z = -.35 * side;
-      girder(side * offset, 3.84, -3.74, .59, .088, .12, tube).rotation.z = -.35 * side;
+      girder(side * offset, 3.84, -3.74, .59, .088, .12, over ? his.tube : tube).rotation.z = -.35 * side;
       girder(side * (offset + .29), 4.06, -3.73, .07, .07, .07, warning);
     }
     if (palette !== PLACES[2]) {
@@ -305,6 +311,9 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
     root,
     animate(time) {
       clock.value = time;
+      const bright = afraid() ? failing(time) : 1;
+      his.tube.color.set(tube.color).multiplyScalar(.12 + .88 * bright);
+      his.light.set(palette.light).multiplyScalar(bright);
       warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * 4));
       air.position.y = .19 * Math.sin(time * .42);
       air.rotation.z = .03 * Math.cos(time * .29);
