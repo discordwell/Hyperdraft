@@ -11,6 +11,7 @@ import { actKey, riseKey } from "./act.ts";
 import type { Board } from "./board.ts";
 import { sameHunt } from "./board.ts";
 import { isIn } from "./looms.ts";
+import { WRITTEN, setsOut } from "./onward.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { livePins } from "./pins.ts";
@@ -103,6 +104,12 @@ const LAID_MS = 400;
 /** From a card gone into her ink until what is left of it is with the spent ones, at the most. */
 const GONE_MS = 700;
 
+/** What ends the quiet while somebody swims in. */
+const PRESSES = ["pointerdown", "keydown"] as const;
+/** How long what is written takes to come up after it (board/water.tsx `LOOMS`), in ms; and how long some of the hunt take to swim in, in seconds. */
+const RISES_MS = 350;
+const COME_IN = 0.75;
+
 class Live {
   scene: Scene | null = null;
   readonly spots = new Map<number, Spot>();
@@ -128,11 +135,45 @@ class Live {
   }
   private looks(): void {
     const L = this.scene?.looms ?? null;
-    const now = L !== null ? (isIn(L, this.scene!.clock) ? "in" : "dark") : this.scene !== null && this.scene.dusks !== null && !this.scene.calm ? "dark" : null;
+    if (this.mute !== null && this.scene !== null && (this.scene.calm || (this.mute.till !== null && this.scene.clock > this.mute.till))) this.speaks();
+    const now = L !== null ? (isIn(L, this.scene!.clock) ? "in" : "dark") : this.scene !== null && this.scene.dusks !== null && !this.scene.calm ? "dark" : this.mute?.all === true ? "dark" : performance.now() < this.risen ? "in" : null;
     if (now === this.coming) return;
     this.coming = now;
     this.told();
   }
+
+  /**
+   * Somebody is still swimming in, and what he will do is not said before he is there (the lesson, lesson/look.tsx): `all`,
+   * she herself is on her way, and nothing at all is written. `till`, by the scene's clock, once that has the board. Any
+   * press ends it.
+   */
+  private mute: { readonly all: boolean; readonly secs: number; till: number | null } | null = null;
+  private risen = 0;
+  quiet = (): boolean => this.mute !== null;
+  private hushes(all: boolean, secs: number): void {
+    if (this.mute === null) for (const e of PRESSES) globalThis.window?.addEventListener(e, this.speaks, true);
+    this.mute = { all, secs, till: null };
+    this.told();
+  }
+  private readonly speaks = (): void => {
+    if (this.mute === null) return;
+    for (const e of PRESSES) globalThis.window?.removeEventListener(e, this.speaks, true);
+    if (this.mute.all) this.risen = performance.now() + RISES_MS;
+    this.mute = null;
+    if (this.scene !== null) this.scene.quiet = false;
+    this.told();
+  };
+  /** The next board has more of the hunt in this same water: they swim in before it is said what they do. */
+  more(): void {
+    this.hushes(false, COME_IN);
+  }
+  /** The next board is a water further on: she swims there, and this one goes by (onward.ts). */
+  onward(): void {
+    this.anew();
+    this.on = this.was !== null;
+    this.hushes(true, WRITTEN);
+  }
+  private on = false;
 
   subscribe = (fn: () => void): (() => void) => {
     this.pages.add(fn);
@@ -273,7 +314,10 @@ class Live {
       s.springs = (p) => this.sprung(p);
       s.owes = () => this.told();
       s.settle();
-      if (!atOnce && diving()) {
+      if (!atOnce && this.on && this.was !== null) {
+        setsOut(s, this.was);
+        this.was = null;
+      } else if (!atOnce && diving()) {
         s.dive();
         // The dark a boss comes out of falls with the page, under the picture of the one that goes: no bright water before it.
         if (board.nears) s.dusks = s.clock;
@@ -294,6 +338,14 @@ class Live {
     // After those that swim in: the rest come from where they were.
     if (!atOnce && this.was !== null) s.ebb(this.was);
     this.was = null;
+    this.on = false;
+    if (this.mute !== null) {
+      this.mute.till ??= s.clock + this.mute.secs;
+      if (atOnce) this.speaks();
+    }
+    const quiet = this.mute?.all === true;
+    if (quiet && !s.quiet) s.hush = 1;
+    s.quiet = quiet;
     this.looks();
     s.may = may;
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
@@ -307,6 +359,8 @@ class Live {
   leave(): void {
     if (this.scene?.hand != null) tips.quiet(false);
     this.scene = null;
+    this.speaks();
+    this.risen = 0;
     this.coming = null;
     this.awaited = false;
     this.card = null;

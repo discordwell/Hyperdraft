@@ -9,7 +9,6 @@ import type { Act } from "../../../skin/palette.ts";
 import { IN_INK, pooled, veil } from "../skin-cloud.ts";
 import type { Measure, Pt } from "../measure.ts";
 import { clamp, lerp, smooth } from "../measure.ts";
-import { darkOf } from "../end.ts";
 import type { Scene } from "../scene.ts";
 import type { Slot } from "./skin-arms.ts";
 import { FRONT, limb, placeOf, reach, slotsAt } from "./skin-arms.ts";
@@ -138,7 +137,7 @@ export class InkPainter {
   /** How much of her is there: her arms go with her, and let go of all they hold up as she is struck down. */
   private here(s: Scene): number {
     const maren = s.actor("hero");
-    return maren === undefined || maren.gone || s.clock < s.arrives ? 0 : clamp(1 - 1.6 * maren.dead) * (1 - clamp(6 * darkOf(maren.end, s.clock)));
+    return maren === undefined || maren.gone || s.clock < s.arrives ? 0 : clamp(1 - 1.6 * maren.dead) * (1 - clamp(6 * s.down));
   }
 
   /** Under the animals: the ink pooled round her, and her arms behind her head with what they hold up. */

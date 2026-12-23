@@ -32,7 +32,9 @@ import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, sli
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
-import { bedded, laidAt, lampOf } from "./end.ts";
+import { bedded, darkOf, laidAt, lampOf } from "./end.ts";
+import type { Onward } from "./onward.ts";
+import { stepOnward } from "./onward.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
@@ -235,6 +237,18 @@ export class Scene {
   arrives = 0;
   /** A boss that is still on its way in, which nothing else moves meanwhile. */
   looms: Looms | null = null;
+  /** The water she swims on from, while that still goes by (onward.ts). */
+  way: Onward | null = null;
+  /** The page has not written what this water holds yet (live.ts `quiet`): its places come up with that, `hush` of them still hidden. */
+  quiet = false;
+  hush = 0;
+  /** How dark it still is of her end in the try before this one, and since when that lifts (`ebb`). */
+  private lifts: { readonly at: number; readonly dark: number } | null = null;
+  /** How dark all of the water but where she lies has gone, once it is Maren who falls. */
+  get down(): number {
+    const { lifts } = this;
+    return Math.max(darkOf(this.actor(FIG.hero)?.end ?? null, this.clock), lifts === null ? 0 : lifts.dark * (1 - smooth(0, EBB, this.clock - lifts.at)));
+  }
   readonly actors = new Map<FigureId, Actor>();
   readonly lanes = new Map<StrikeRef, LaneNow>();
   readonly ropes = new Map<number, Rope>();
@@ -685,6 +699,8 @@ export class Scene {
     this.armsGo(stepArms(this.arms, this.board, this.inks(), slow));
     stepBlows(this, dt);
     stepWorks(this);
+    stepOnward(this, dt);
+    this.hush = clamp(this.hush + (this.quiet ? 1 : -1) * dt * 4);
   }
 
   /** Whether one of her arms is up with her ink: from when she is in her place, till she falls. */
@@ -702,6 +718,9 @@ export class Scene {
     this.timers = [];
     this.looms = null;
     this.dusks = null;
+    this.way = null;
+    this.lifts = null;
+    this.hush = this.quiet ? 1 : 0;
     if (this.told && !this.board.playing) this.tidy();
     this.rest(() => true);
     stepArms(this.arms, this.board, this.inks(), null);
@@ -774,6 +793,8 @@ export class Scene {
   ebb(was: Scene): void {
     this.mood.dusk = was.mood.dusk;
     if (this.calm) return;
+    // The dark she fell in lifts as she does.
+    if (was.down > 0) this.lifts = { at: this.clock, dark: was.down };
     for (const a of this.actors.values()) {
       const then = was.actor(a.id);
       if (then === undefined || a.tween !== null) continue;
@@ -785,7 +806,7 @@ export class Scene {
 
   /** Whether anything but the idle breath is under way. */
   moving(): boolean {
-    if (this.looms !== null || this.timers.length > 0 || this.hand !== null || this.drops.length > 0) return true;
+    if (this.looms !== null || this.way !== null || this.timers.length > 0 || this.hand !== null || this.drops.length > 0) return true;
     for (const a of this.actors.values()) if (a.tween !== null || a.play !== null || (!a.gone && !a.out && Math.hypot(a.x - a.goal.x, a.y - a.goal.y) > 14)) return true;
     for (const r of this.ropes.values()) if (!r.on) return true;
     return false;

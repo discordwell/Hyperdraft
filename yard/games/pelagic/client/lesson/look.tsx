@@ -1,7 +1,7 @@
 // What a water of the lesson (waters.ts) has on the page beside its sentence, which the shell draws (packages/shell/src/
 // lesson/lesson.tsx) and this file dresses: the move, shown in the water, and the way from one water to the next.
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
@@ -15,10 +15,16 @@ import { live } from "../board/live.ts";
 import { useHeld } from "../board/water.tsx";
 import { useCardHeld } from "../hand.tsx";
 import type { Model } from "../shape.tsx";
+import { FIG } from "../shape.tsx";
+import { backdropOf, encounterOf } from "../table.tsx";
 import { dives } from "../turns.ts";
-import { lesson, misses } from "./waters.ts";
+import type { Move } from "./waters.ts";
+import { lesson, misses, waters } from "./waters.ts";
 
 type At = { readonly x: number; readonly y: number };
+
+/** What the water on the page is like, by its picture's name; "" where the page shows none. */
+const seaOf = (o: Model["obs"]): string => (o === null || encounterOf(o) === null ? "" : backdropOf(o, encounterOf(o)!.enemies));
 
 /**
  * The sentence stands in the run bar's place, which is empty in the lesson, with SKIP and how far she is at the page's
@@ -42,16 +48,10 @@ body:has([data-region="lesson"][data-waits="end"]) [data-control="end-turn"]:not
 [data-region="lesson-look"] * { transform-box: fill-box; transform-origin: center; }
 `;
 
-const FISH = '[data-figure-of="f1"]';
-const CARD = '[data-hand-card]:not([data-cant])';
-/** What is taken hold of in each water, and where it goes. */
-const MOVES: Readonly<Record<string, { readonly take: string; readonly to: string }>> = {
-  Strike: { take: FISH, to: '[data-drop="place:s"]' },
-  Guard: { take: FISH, to: '[data-drop^="place:g"]' },
-  Cards: { take: CARD, to: '[data-region="water"]' },
-  Ink: { take: CARD, to: '[data-region="ink"]' },
-};
-const ENDS = { take: null, to: '[data-control="end-turn"]' };
+/** Where what is moved is on the page. */
+const TAKES = (take: Move["take"]): string => (take === "card" ? '[data-hand-card]:not([data-cant])' : `[data-figure-of="${FIG.follower(take.follower)}"]`);
+const TO: Readonly<Record<Move["to"], string>> = { strike: '[data-drop="place:s"]', guard: '[data-drop^="place:g"]', food: '[data-drop="place:e"]', water: '[data-region="water"]', maren: '[data-region="ink"]' };
+const ENDS = '[data-control="end-turn"]';
 
 /**
  * The lesson of one who has never had it, as its first hunt comes on the page. The shell begins it once that hunt has
@@ -65,22 +65,24 @@ export function useFirst(m: Model): void {
   }, [due, store]);
 }
 
-/** How long what came of a turn is looked at before it goes on. */
-const SEEN_MS = { good: 450, wrong: 650 };
+/** How long what came of a turn is looked at before it goes on: to the next water, on in the same one, or back after a wrong move. */
+const SEEN_MS = { on: 250, stays: 120, wrong: 200 };
 
-/** Goes on by itself: to the next water, with everyone coming in as they do in a hunt; or, after a wrong move, back to how this one stood. */
+/** Goes on by itself: she swims on; the hunt goes on where it is; or, after a wrong move, all goes back to how it stood. */
 function useTide(said: Said): void {
   useEffect(() => {
     const on = said.buttons.find((b) => b.is === "on");
     if (said.good === null || on === undefined) return;
-    const { good, over } = said;
+    const { good, over, at } = said;
+    const next = good ? waters()[at + 1] : undefined;
     const t = setTimeout(() => {
       misses(good ? null : over);
-      if (good) dives();
-      live.anew();
+      if (!good) live.anew();
+      else if (next?.goesOn !== true) live.onward();
+      else if (next.comes === true) live.more();
       on.go();
-      sayTouch("back", { kind: "control", id: `${HOMING}${good ? "ui.down" : "ui.undo"}` });
-    }, good ? SEEN_MS.good : SEEN_MS.wrong);
+      if (next?.goesOn !== true) sayTouch("back", { kind: "control", id: `${HOMING}${good ? "ui.down" : "ui.undo"}` });
+    }, !good ? SEEN_MS.wrong : next?.goesOn === true ? SEEN_MS.stays : SEEN_MS.on);
     return () => clearTimeout(t);
   }, [said]);
 }
@@ -112,26 +114,34 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
   const { m, box, said } = props;
   const [fish, card] = [useHeld(), useCardHeld(m)];
   const holds = fish !== null || card !== null;
-  const plays = m.shell.busy;
+  const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
+  const plays = m.shell.busy || quiet;
   const still = levelOf(m.shell.settings.motion) === "off";
   useTide(said);
-  // Over, or skipped: the run's hunt comes in as any other.
+  // Over, or skipped: she swims on to where the run is. Its first water is this one's like, and no other: from the first of
+  // the lesson, or into any other water, everyone comes in as in any hunt.
+  const store = useStore();
+  const here = useRef({ at: said.at, sea: "" });
+  here.current = { at: said.at, sea: seaOf(m.obs) };
   useLayoutEffect(() => () => {
+    if (here.current.at > 0 && seaOf(store.obs() as Model["obs"]) === here.current.sea) return live.onward();
     dives();
     live.anew();
   }, []);
   const [at, setAt] = useState<{ readonly take: Rect | null; readonly to: Rect } | null>(null);
-  const move = said.waits === null || plays ? null : said.waits === "end" ? ENDS : (MOVES[said.over] ?? null);
+  const now = m.obs === null ? null : lesson.at(m.obs);
+  const next = said.waits === null || plays || now === null ? null : waters()[said.at]!.move(now);
+  const [take, to] = next === null ? [null, null] : next === "end" ? [null, ENDS] : [TAKES(next.take), TO[next.to]];
   useLayoutEffect(() => {
-    if (move === null) return setAt(null);
+    if (to === null) return setAt(null);
     const look = (): void => {
-      const [take, to] = [move.take === null ? null : document.querySelector(move.take), document.querySelector(move.to)];
-      setAt(to === null || (move.take !== null && take === null && !holds) ? null : { take: take === null ? null : designRect(take), to: placeOf(to, move === MOVES["Cards"]) });
+      const [it, place] = [take === null ? null : document.querySelector(take), document.querySelector(to)];
+      setAt(place === null || (take !== null && it === null && !holds) ? null : { take: it === null ? null : designRect(it), to: placeOf(place, to === TO.water) });
     };
     look();
     const t = setInterval(look, 200);
     return () => clearInterval(t);
-  }, [move, said, holds]);
+  }, [take, to, said, holds]);
   const phone = box.form === "phone";
   const wide = phone ? 3 : 4;
   return (

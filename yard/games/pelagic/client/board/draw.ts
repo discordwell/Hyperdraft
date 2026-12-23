@@ -11,10 +11,11 @@ import type { Board, Fish } from "./board.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat, eyeMark } from "./cast.ts";
 import type { Laid } from "./end.ts";
-import { darkOf, flashOf, laidAt } from "./end.ts";
+import { flashOf, laidAt } from "./end.ts";
 import { goesFor } from "./gloves.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
+import { goneBy } from "./onward.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
 import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, stingers, strand, tentacle, threads } from "./skin-paint.ts";
@@ -66,7 +67,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
     // Where Maren falls the light is hers alone.
-    dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * darkOf(s.actor(FIG.hero)?.end ?? null, clock))),
+    dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * s.down)),
     ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
     // What lies on its eye goes with that, wherever its body has it: the cross of one that will die, its lids, the light that
     // blinds it. Regression (2026-12-23): Broadbill's cross stood still while his head went on, and lay on his cheek.
@@ -75,8 +76,28 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
   };
 }
 
+/** Who is still seen of the water she swims on from: the hunt's go by with it, hers swim home. */
+function goingBy(s: Scene): readonly Figure[] {
+  if (s.way === null) return [];
+  const { was } = s.way, by = goneBy(s) * s.m.W;
+  return order(was).filter((a) => !inInk(a) && (a.side === "hunt" || !s.actors.has(a.id))).map((a) => {
+    const f = figureOfActor(a, was);
+    return { ...f, id: s.actors.has(a.id) ? `was:${a.id}` : f.id, x: f.x - (a.side === "hunt" ? by : 0) };
+  });
+}
+/** What was painted into that water goes by with it. */
+const passing = (paint: (g: G, s: Scene, act: Act) => void) => (g: G, s: Scene, act: Act): void => {
+  if (s.way !== null) {
+    g.save();
+    g.translate(-goneBy(s) * s.m.W, 0);
+    paint(g, s.way.was, act);
+    g.restore();
+  }
+  paint(g, s, act);
+};
+
 /** Everyone the cast draws now, the furthest first, with whoever sits in a boss's mouth and whom his arms are after. */
-export const figuresNow = (s: Scene): readonly Figure[] => [...withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) }))), ...sentFigure(s), ...worksFigures(s)];
+export const figuresNow = (s: Scene): readonly Figure[] => [...goingBy(s), ...withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) }))), ...sentFigure(s), ...worksFigures(s)];
 
 function ghosts(g: G, s: Scene, act: Act, held: boolean): void {
   for (const a of order(s)) {
@@ -114,9 +135,9 @@ const shifted = (way: Way, d: number): Way => ({ len: way.len, pts: way.pts.map(
 
 /** Where the places are drawn by themselves, while they come up out of the dark. */
 let sheet: G | null = null;
-export function paintUnder(g: G, s: Scene, act: Act): void {
+export const paintUnder = passing((g, s, act) => {
   paintWater(g, s, act);
-  const dark = s.gloom;
+  const dark = Math.max(s.gloom, s.hush);
   if (dark <= 0) return paintPlaces(g, s, act);
   if (dark > 0.98) return;
   sheet ??= document.createElement("canvas").getContext("2d");
@@ -132,7 +153,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   g.globalAlpha = 1 - dark;
   g.drawImage(sheet.canvas, 0, 0);
   g.restore();
-}
+});
 
 /** The water of this hunt and this moment of it. */
 function paintWater(g: G, s: Scene, act: Act): void {
@@ -172,7 +193,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   const feeds = b.fish.filter((f) => f.order.kind === "e").length;
   if (b.hunter !== null) threads(g, m.zone, struckAt(b, m, 190), clock, zone?.lit ?? 0);
   // Once she falls no place is left to send anyone to.
-  const shows = 1 - darkOf(s.actor(FIG.hero)?.end ?? null, clock);
+  const shows = 1 - s.down;
   for (const p of s.places.values()) {
     if (p.order === "g" || shows < 0.02) continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5 * shows);
@@ -393,7 +414,7 @@ function cast(g: G, s: Scene, r: Rope): void {
 /** How much Sting there is on a creature of the board, as it will next take it. */
 const stungOn = (b: Board, id: FigureId): number => (b.fish.find((f) => f.fig === id) ?? b.kin.find((k) => k.fig === id) ?? (b.hunter?.fig === id ? b.hunter : undefined))?.stings?.n ?? 0;
 
-export function paintOver(g: G, s: Scene, act: Act): void {
+export const paintOver = passing((g, s, act) => {
   const { m, board: b, clock, mood } = s;
   for (const l of s.lanes.values()) {
     const { way, lane } = l.way;
@@ -505,7 +526,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
   shots(g, s, act);
   ink(g, s);
   losses(g, s);
-}
+});
 
 /** What is thrown across the water by a card, an answer or a keepsake: a short current, in the colours of whose it is. */
 function shots(g: G, s: Scene, act: Act): void {
