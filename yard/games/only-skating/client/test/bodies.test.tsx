@@ -17,7 +17,8 @@ import { PATCHES } from "../../audio/patches.ts";
 import { BAILIFF_OF } from "../../content/gods.ts";
 import { game } from "../../content/index.ts";
 import type { Body, BodyId } from "../bodies.ts";
-import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, hasLegs, standsIn, whoseBody } from "../bodies.ts";
+import { BODIES, STRIKES, WHOSE, bodiesAt, bodiesIn, bodiesOf, hasLegs, standsIn, whoseBody } from "../bodies.ts";
+import { LESSON_FOES, fightIn, lesson, steps } from "../lesson.ts";
 import { bodiesAhead } from "../sets-ahead.ts";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
@@ -145,6 +146,12 @@ describe("the bodies out of files", () => {
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
     expect(bodiesAhead([], {}, 1)).toEqual(["bailiff", "trooper", "attendant", "brute"]);
     expect(bodiesIn("a3_early")).toEqual(["bailiff"]);
+  });
+
+  it("knows the bodies of everybody the lesson stands before her, though no first fight has them", () => {
+    const foes = steps().flatMap((step) => fightIn(lesson.run(step.state)).enemies.map((e) => e.enemy as string));
+    expect(bodiesOf(foes)).toContain("attendant");
+    expect([...new Set([...bodiesIn("a1_first_boots"), ...bodiesOf(LESSON_FOES)])].sort()).toEqual([...bodiesOf(foes)].sort());
   });
 
   it("has a foe on legs of its own only where his body was here as the fight began", () => {
