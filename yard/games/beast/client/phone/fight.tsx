@@ -33,6 +33,7 @@ import { signsLaid } from "../one-hand.tsx";
 import type { Feet } from "../one-hand.tsx";
 import type { Placed } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
+import { TAG_ABOVE } from "../skin.tsx";
 import { atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
@@ -561,17 +562,10 @@ export const READ_FACE_LEAST = 136;
 /** A raised face's most: the desk's reward card (views.tsx `CARD`). */
 export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 export const SHEET_PAD = 5;
-export const SHEET_TITLE_PX = 16;
-export const SHEET_RULES_PX = 13;
 /** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face, over what the card does to the bag at 12 (bag.tsx `bagStep`). */
 export const ACT_W = 180;
-
-/** A raised face's size in a sheet's room: as tall as the room lets it be, at the card's 1.4, up to the desk's card. */
-export function readFace(sheet: Pick<Rect, "h">): { readonly w: number; readonly h: number } {
-  const h = Math.min(READ_FACE_MOST.h, sheet.h - 2 * SHEET_PAD);
-  const w = Math.min(READ_FACE_MOST.w, Math.round(h / 1.4));
-  return { w, h: Math.round(w * 1.4) };
-}
+/** Between the card as it is and the card made better, where the arrow stands. */
+export const SHEET_BETWEEN = 36;
 
 /** The face of the card a finger is held on: the largest, and the room left over his plate for what the card adds there. */
 const HELD_FACE_H = 241, HELD_OVER_PLATE = 30, HELD_IN = 4;
@@ -597,45 +591,31 @@ export function pickedFace(l: Pick<PhoneFightLayout, "heroPlate" | "phone" | "si
 export type CardSheet = {
   readonly box: Rect;
   readonly face: Rect;
-  readonly words: Rect;
-  readonly rulesPx: number;
-  /** The card made better (the desk's raised face; `was` on Ruth's page): a tap puts its words in `words`, a tap on `face` puts them back. */
-  readonly peek: Rect;
+  /** The card made better, beside it; null for a card with none. */
+  readonly peek: Rect | null;
   readonly close: Rect;
   /** The way to the card's wiki page, under the close mark. */
   readonly page: Rect;
-  /** The page's action on the card (TAKE, BUY, MAKE BETTER), under its words; null where the sheet only reads. */
+  /** The page's action on the card (TAKE, BUY, MAKE BETTER), under them; null where the sheet only reads. */
   readonly act: Rect | null;
 };
 
 /**
  * A card's sheet in `room` (the whole box: the fight's hold on a card, a card on the reward, the shop, Ruth's page or a
- * drawer): its face at the left, its words beside it, its made-better face, the close mark at the top right where a
- * right thumb reaches, and the page's action on it under its words.
+ * drawer): the card as large as the room lets it be and, where it has one (`pair`), the card made better as large beside
+ * it; at the right the close mark, where a right thumb reaches, the way to the wiki and the page's action. The card says
+ * its words itself: they stood once more between the two, and both cards stood small for it (as asked, 2026-12-23).
  */
-export function phoneCardSheet(room: Rect, act = false): CardSheet {
-  const face = readFace(room);
-  const top = room.y + SHEET_PAD;
-  const close: Rect = { x: room.x + room.w - SIDE - TAP, y: top, w: TAP, h: TAP };
+export function phoneCardSheet(room: Rect, act = false, pair = true): CardSheet {
+  const top = room.y + TAG_ABOVE + 2, end = room.y + room.h - SHEET_PAD - 2, right = room.x + room.w - SIDE;
+  const close: Rect = { x: right - TAP, y: room.y + SHEET_PAD, w: TAP, h: TAP };
   const page: Rect = { ...close, y: close.y + TAP + GAP };
-  const peek: Rect = { x: close.x - GAP - face.w, y: top, w: face.w, h: face.h };
-  const f: Rect = { x: room.x + SIDE, y: top, w: face.w, h: face.h };
-  const wx = f.x + f.w + 2 * GAP;
-  const ww = peek.x - 2 * GAP - wx;
-  const a: Rect | null = act ? { x: wx + ww - Math.min(ACT_W, ww), y: top + face.h - TAP, w: Math.min(ACT_W, ww), h: TAP } : null;
-  const words: Rect = { x: wx, y: top, w: ww, h: face.h - (a === null ? 0 : TAP + GAP) };
-  return { box: room, face: f, words, rulesPx: SHEET_RULES_PX, peek, close, page, act: a };
-}
-
-/** The px a sheet's words set a card's words at, or null where they do not stand whole at 12: its name at 16, its kind's line at 11. */
-export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
-  const title = wrap(name, SHEET_TITLE_PX, words.w, "display");
-  if (!title.fits) return null;
-  for (const px of [SHEET_RULES_PX, RULES_LEAST]) {
-    const body = wrap(text, px, words.w);
-    if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + lineH(TEXT_LEAST) + 4 + body.lines * lineH(px) <= words.h) return px;
-  }
-  return null;
+  const a: Rect | null = act ? { x: right - ACT_W, y: end - TAP, w: ACT_W, h: TAP } : null;
+  const left = room.x + SIDE, across = (a ?? close).x - 2 * GAP - left;
+  const w = Math.floor(Math.min((across - SHEET_BETWEEN) / 2, (end - top) / 1.4)), h = Math.round(w * 1.4);
+  const both = pair ? 2 * w + SHEET_BETWEEN : w;
+  const face: Rect = { x: left + Math.round((across - both) / 2), y: top + Math.round((end - top - h) / 2), w, h };
+  return { box: room, face, peek: pair ? { ...face, x: face.x + w + SHEET_BETWEEN } : null, close, page, act: a };
 }
 
 /** The px the caption band sets a beat at (its lines run on, each speaker named before their line), or null past 11 px. */

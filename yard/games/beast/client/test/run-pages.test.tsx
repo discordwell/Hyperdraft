@@ -1460,7 +1460,7 @@ describe("the pages between fights", () => {
     for (const c of parts.cards) expect(nowOf(o, c.uid)!.title, String(c.uid)).toBe(o.run.deck.find((d) => d.uid === c.uid)!.name);
     const markup = renderPage(study);
     expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades, game.content.economy.studyUpgrades)}<`);
-    expect(markup.split("data-was=").length - 1).toBe(parts.cards.length);
+    expect(markup.split('data-card-zone="study"').length - 1).toBe(deckGroups(parts.cards.map((c) => ({ ...c.card, uid: c.uid }))).length);
     expect(markup).not.toContain(">DONE<");
   });
 
