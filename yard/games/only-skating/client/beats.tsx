@@ -385,7 +385,7 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   const who = FIG.foe(e.enemy), { list } = placeOf(cue), { by, hits } = swingIn(list), arrives: Beat = { beat: "arrive", who, from: "right" };
   const own = comesBy(e.def as string);
   // One that comes up out of the ground is on its way as long as another is that walks in, as far as the turn goes.
-  if (!by.includes(e.enemy)) return own === null ? [arrives] : [{ ...arrives, by: { ...own, waits: WALKS_IN, dark: true } }, { beat: "sound", ...BREAKS_UP }];
+  if (!by.includes(e.enemy)) return own === null ? [arrives] : [{ ...arrives, by: { ...own, waits: WALKS_IN, behind: true, dark: true } }, { beat: "sound", ...BREAKS_UP }];
   return [arrives, ...guardsHer(hits, at), { beat: "attack", who, at: [HERO], hits: 1, swing: "blow", weight: weightOf(who, at), raises: COMES.raises, overlaps: true, home: COMES.home }, hold(COMES.stepsIn, at.level)];
 }
 /**
