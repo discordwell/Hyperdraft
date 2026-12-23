@@ -5,6 +5,7 @@
 import type { CSSProperties } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { LIFT } from "../phone/layout.ts";
+import { SHEET } from "./pages.ts";
 
 export const scaled = (box: DesignBox): CSSProperties => ({ "--k": 1 / Math.min(1, box.scale) }) as CSSProperties;
 
@@ -249,7 +250,7 @@ const CSS = `
 [data-resting] :is(.shore, .road-moving) * { animation-play-state: paused !important; }
 [data-form="phone"] .shore-coast { overflow: hidden; }
 [data-form="phone"] .shore-page:not([data-wide]) { grid-template-columns: 118px minmax(0, 1fr) 118px; }
-[data-form="phone"] [data-region="drawer-deck"] { width: 86% !important; }
+[data-form="phone"] ${SHEET} { width: 86% !important; }
 [data-form="phone"] .shore { overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
 [data-form="phone"] .shore .stand-words span, [data-form="phone"] .shore .thing-words .asks, [data-form="phone"] .shore .ways-notes, [data-form="phone"] .shore .way span { font-size: 13px; }

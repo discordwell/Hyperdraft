@@ -21,7 +21,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { layerOf } from "../grid.tsx";
+import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { NOISE } from "../../mechanics/types.ts";
 import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
 import type { NightCard } from "../bunk.tsx";
@@ -167,6 +169,9 @@ const innerDiv = (markup: string, from: number): string => {
   throw new Error("an unclosed div");
 };
 
+/** How many blocks each card takes as a run begins with it, by its name. */
+const WIDE = new Map(Object.values(game.content.cards).map((c) => [c.name, cardWidth(c, cardData(game, c.id)!, courseTuning(game))] as const));
+
 const near = (a: Rect, b: Rect, what: string): void => {
   for (const k of ["x", "y", "w", "h"] as const) expect(Math.abs(a[k] - b[k]), `${what}: ${k} ${a[k]} against ${b[k]}`).toBeLessThanOrEqual(1);
 };
@@ -186,7 +191,7 @@ describe("the fight on a phone", () => {
       expect(tabs.filter((t) => !t.includes("data-tip-through")), "a press on a card while words are open is the card's (2026-12-23)").toEqual([]);
       expect(markup).not.toContain('data-peekable="');
       const names = tabs.map((t) => /aria-label="([^"]*)"/.exec(t)![1]!.replaceAll("&#x27;", "'"));
-      const slots = phoneHandSlots(l, names);
+      const slots = phoneHandSlots(l, names, names.map((x) => WIDE.get(x)!));
       tabs.forEach((t, i) => {
         near(boxOf(t), slots.slots[i]!, `${at(s)} tab ${i + 1}`);
         expect(Math.min(slots.slots[i]!.w, slots.slots[i]!.h)).toBeGreaterThanOrEqual(TAP);
