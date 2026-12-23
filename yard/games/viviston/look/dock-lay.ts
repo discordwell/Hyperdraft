@@ -2,6 +2,7 @@
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { STEP } from './beside.ts';
+import { BACK, FLANK } from './flank.ts';
 import type { Handed } from './parts.ts';
 import { outlineOf, partIn } from './parts.ts';
 import { lies } from './stand.ts';
@@ -11,7 +12,7 @@ const HIGH = { most: 268, least: 188, low: 150, lower: 42 } as const;
 /** The bar above; and all that stands under a hand but its sentence: the station, the name. */
 const BAR = 54, UNDER = 58;
 /** So far her arms reach up over the middle of her place, and so far she hangs under it, for her length. */
-export const OVER_HER = 0.075, UNDER_HER = 0.234;
+export const OVER_HER = FLANK.bays === undefined ? 0.075 : 0.069 - BACK, UNDER_HER = 0.234;
 /** The words stand clear of her arms: where they are long the hands of the station get smaller, and then she lies lower and is smaller, by as much as the longest need (asked for so, 2026-12-23). */
 export function clear(box: DesignBox, words: number): { readonly high: number; readonly stand: Stand } {
   const at = lies(box), { w, h } = box.size, others = BAR + 6 + UNDER + words + 8, long = (high: number): number => (h - 6 - others - high) / (OVER_HER + UNDER_HER), put = (high: number, w: number): { readonly high: number; readonly stand: Stand } => ({ high: Math.round(high), stand: { ...at, w, y: Math.max(Math.min(at.y + HIGH.lower, h - 6 - UNDER_HER * w), others + high + OVER_HER * w) } });
