@@ -1789,10 +1789,12 @@ export function withRise(op: CourseOp, rise: number): CourseOp {
     case "hitStanding":
     case "hitPerStatuses":
     case "cairnfall":
-    case "stone":
     case "robWalls":
     case "hitBack":
       return { ...op, size: up(op.size) };
+    // One that only stops a foe hits nobody (Cave-In).
+    case "stone":
+      return op.size.m === 0 && op.size.plus === 0 ? op : { ...op, size: up(op.size) };
     case "spendOre":
       return { ...op, then: op.then.map((o) => withRise(o, rise)) };
     default:
@@ -1801,7 +1803,7 @@ export function withRise(op: CourseOp, rise: number): CourseOp {
 }
 
 /** The ops whose one hit is a count's worth ("5 a Cairn"): the Rise is added once, after the count. */
-const COUNTED_HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["hitPer", "hitStatus", "hitGuard"]);
+export const COUNTED_HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["hitPer", "hitStatus", "hitGuard"]);
 
 /** Whether an op hits, so Wren's Rise is on its card. */
 const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withRise(op, 1) !== op;

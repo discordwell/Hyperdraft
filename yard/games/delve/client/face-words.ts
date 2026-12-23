@@ -8,7 +8,7 @@ import { faceWords } from "../mechanics/course/words.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
 import type { Struck } from "../mechanics/course/forecast.ts";
 import type { LaidCounts } from "./table.tsx";
-import { withRise } from "./table.tsx";
+import { COUNTED_HITS, withRise } from "./table.tsx";
 
 /** A card as it stands: at `tier`, of the metal `own`, with what Wren's Rise and her keepsakes add to a hit. Of a laid card, what it counts, the hits it deals and the Guard it gives in the Work as laid. */
 export type Stands = {
@@ -38,6 +38,8 @@ export function wordsNow(c: Stands): FaceWords {
 function standing(data: CourseCardData, { tier, t, own, counted, rise }: Stands): FaceWords {
   const printed = faceWords(data, tier, t, own);
   const now = counted === undefined ? printed : faceWords(data, tier, t, own, { ...counted, rise });
+  // A hit by a count has what is added to each hit once, however high it counts, so its rule can't hold it ("5 per light").
+  if (now === printed && rise > 0 && data.ops.some((op) => COUNTED_HITS.has(op.op)) && !data.ops.some((op) => op.op === "hit")) return { ...printed, rest: [...printed.rest, `Each hit does ${rise} more.`] };
   return now.first === printed.first || (printed.first === "" && /\b0\b/.test(now.first)) ? printed : now;
 }
 

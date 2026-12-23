@@ -60,6 +60,7 @@ class Knot {
   /** Of what a page asks for by a selector, a class alone (`.card-window`). */
   querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
   querySelectorAll() { return []; }
+  closest() { return null; }
   getClientRects() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
   addEventListener() {}

@@ -107,7 +107,7 @@ export const BAR = 36;
 export const PAD = 16;
 export const CARD = { w: 152, h: 212 } as const;
 /** A card offered after a fight, or on the first morning, on a desk: where one meets it for the first time, so it stands larger than any other and its words with it (as asked, 2026-12-23). `most`: across, with `least`'s shape. */
-export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188 } as const;
+export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188, words: 16.5 } as const;
 /** What a card offered `r` large is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
 export function offeredAt(r: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
   return { w: OFFERED.laid, h: Math.round((OFFERED.laid * r.h) / r.w) };
@@ -139,7 +139,7 @@ export function OfferedCard(props: { readonly takes?: readonly string[]; readonl
   return (
     <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
-        <Card face={f.face} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} />
+        <Card face={f.face} w={at.w} h={at.h} zone={ZONE.reward} tips kindWord={false} textLeast={at.w === OFFERED.laid ? OFFERED.words : undefined} />
       </ActionButton>
     </Peekable>
   );

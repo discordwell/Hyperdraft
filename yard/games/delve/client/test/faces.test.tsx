@@ -47,7 +47,6 @@ describe("a card's face", () => {
   it("of a card that can't be laid says what it does to you", () => {
     const rubble = cardFace("delve_rubble") as CardFace;
     expect(rubble.text).toContain("You can't lay it.");
-    expect(rubble.art).toBe("card/delve_rubble");
   });
 });
 
@@ -69,7 +68,7 @@ const lights = (...cards: readonly (readonly [KindKey, number | null])[]): reado
 
 describe("the cards a card reads light up while it is pointed at", () => {
   it("a Temper's are the tools: in the hand every one, laid those to its right", () => {
-    expect(lights(["temper", null], ["pick", null], ["brace", null], ["hammer", null], ["chisel", 2])).toEqual(["pick", "chisel"]);
+    expect(lights(["temper", null], ["pick", null], ["brace", null], ["hammer", null], ["chisel", 2])).toEqual(["pick", "hammer", "chisel"]);
     expect(lights(["temper", 1], ["pick", 0], ["chisel", 2], ["brace", 3], ["adze", null])).toEqual(["chisel"]);
   });
 

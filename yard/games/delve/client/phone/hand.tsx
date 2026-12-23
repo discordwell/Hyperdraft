@@ -117,8 +117,8 @@ function Tab(props: { /** Its name with the places a word may break at. */ reado
   );
 }
 
-/** How large a held card's face stands. */
-const HELD = { w: 164, h: 232, window: { w: 150, h: 104 } } as const;
+/** How large a held card's face stands: every card whole at 16 px, and no wider than the first tab's leaves beside the words of its hold. */
+const HELD = { w: 148, h: 232, window: { w: 138, h: 97 } } as const;
 
 /** Over the first fight's guide, whose ring round the first block was drawn across the words of the card held there (the shell's wiki/Tutorial.tsx `Ring`, at flight and 5; 2026-12-23). */
 const OVER_GUIDE = "calc(var(--z-flight) + 6)";

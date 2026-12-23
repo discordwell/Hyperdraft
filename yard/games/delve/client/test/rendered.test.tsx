@@ -1941,7 +1941,7 @@ describe("a card that hits for the ore dug this fight", () => {
     expect(t3.counted[three.uid]).toEqual({ oreBeyond: 4 });
     const o = engine.observe(three.s);
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
-    const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
+    const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid], null, t3.dealt[three.uid]);
     expect(laid.face.first).toBe(`Hit ${10 * per}`);
     expect(laid.said.line).toContain("So far you have dug 3 ore beyond the seam's own in this fight.");
     // The course draws it so.

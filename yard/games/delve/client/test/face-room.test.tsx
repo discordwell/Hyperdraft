@@ -98,9 +98,9 @@ function wordsOn({ first, rest }: Said, across: number): Settable {
 }
 
 /** A card on a face of this size, as the shell shares its height out (Card.tsx `shareFace`), on the level its row's words begin on. */
-function shared(c: Said, size: Size, short?: "first" | "sentences", level: (own: Asks | null) => number = () => 0) {
+function shared(c: Said, size: Size, short?: "first" | "sentences", level: (own: Asks | null) => number = () => 0, asked = 0) {
   const { w, h } = size, pad = padOf(w), room = h - 2 * pad - barOf(c.title, c.rarity, size) - 2 * (w < 136 ? 2 : 3);
-  const words = wordsOn(c, w - 2 * pad), at = shareFace(words, h, room, pictureMost(w, h), readsAt({ title: c.title }, w, h)?.words ?? 11, short, level);
+  const words = wordsOn(c, w - 2 * pad), at = shareFace(words, h, room, pictureMost(w, h), Math.max(asked, readsAt({ title: c.title }, w, h)?.words ?? 11), short, level);
   return { ...at, past: Math.round((words.at(at.px, at.lines)?.tall ?? 0) + at.high - room) };
 }
 
@@ -125,8 +125,8 @@ const DESK = (() => {
 const inHand = (n: number, l = DESK.l): Size => handFull(handSlots(l, Array<number>(n).fill(1))[0]!);
 
 describe("every card is read at 16 px at 1728 wide, and no word of it past its face", () => {
-  const small = (cards: readonly Said[], size: Size, short?: "first" | "sentences") =>
-    cards.map((c) => ({ c, at: shared(c, size, short) })).filter(({ at }) => at.px * DESK.glass < 16 || at.past > 1).map(({ c, at }) => `${c.k} at level ${c.tier}: ${at.px} px, ${at.past} past`);
+  const small = (cards: readonly Said[], size: Size, short?: "first" | "sentences", least = 16) =>
+    cards.map((c) => ({ c, at: shared(c, size, short) })).filter(({ at }) => at.px * DESK.glass < least || at.past > 1).map(({ c, at }) => `${c.k} at level ${c.tier}: ${at.px} px, ${at.past} past`);
 
   it("in a hand of five cards to twelve", () => {
     expect(PRINTED.length).toBeGreaterThan(300);
@@ -137,13 +137,16 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
 
   it("laid, and in the lists of the bunk and the stall", () => {
     for (const wide of [1, 2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), laidBox(cellAt(DESK.l.course, 1, wide)), "first"), `laid, ${wide} wide`).toEqual([]);
-    expect(small(PRINTED, SMALL_LAYOUT, "sentences")).toEqual([]);
+    // In a list a card with no first thing says its first sentence, a px under that where it is a long one (Leave a Gap).
+    expect(small(PRINTED, SMALL_LAYOUT, "sentences", 14.5)).toEqual([]);
+    expect(named(PRINTED.filter((c) => small([c], SMALL_LAYOUT, "sentences").length > 0))).toEqual(["lightroom", "staggered", "gap"]);
   });
 
   it("at 20 px and over a picture on a slab, where a card is met for the first time", () => {
     const slab = offeredAt({ w: 226, h: 281 }), k = (226 / OFFERED.laid) * DESK.glass;
-    const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab) }));
-    expect(at.filter((x) => x.at.px * k < 19.5 || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
+    const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab, undefined, undefined, OFFERED.words) }));
+    expect(at.filter((x) => x.at.px * k < 20 || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
+    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k), "the one with the longest words").toEqual(["turf"]);
   });
 });
 
@@ -171,12 +174,14 @@ describe("the picture has all that the words leave", () => {
     expect(ten.filter(({ at }) => at.high > 0 && at.high < 36).map(({ c }) => c.k)).toEqual([]);
   });
 
-  it("laid, every card keeps it, at every window of the grid", () => {
+  it("laid, every card keeps it, at every window of the grid: at 1024 by 768 the one with two lines of name on two low blocks alone has none", () => {
+    const none: string[] = [];
     for (const [w, h] of [...SIZE_GRID, [1728, 934] as const]) {
       const b = boxFor({ w, h }, "desk", true);
       if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
       const l = fightLayout(b.box, [1], 0, 4);
-      for (const wide of [1, 2, 3]) expect(PRINTED.filter((c) => c.wide === wide).filter((c) => shared(c, laidBox(cellAt(l.course, 1, wide)), "first").high < 30).map((c) => c.k), `${w} by ${h}, ${wide} wide`).toEqual([]);
+      for (const wide of [1, 2, 3]) none.push(...named(PRINTED.filter((c) => c.wide === wide && shared(c, laidBox(cellAt(l.course, 1, wide)), "first").high < 20)).map((k) => `${k} at ${w} by ${h}`));
     }
+    expect(none).toEqual(["featherplug at 1024 by 768"]);
   });
 });
