@@ -61,14 +61,20 @@ function comeDown(layer: HTMLElement, mon: HTMLElement, type: Type) {
   stand.animate([{ scale: '1' }, { scale: '1.05 .93', translate: '0 3%', offset: 0.3 }, { scale: '.985 1.025', offset: 0.62 }, { scale: '1' }], { duration: 300, delay: DOWN_MS, easing: 'ease-out' });
   const foot = { x: r.left + r.width / 2, y: r.bottom - r.height * 0.02 };
   ring(layer, foot, r.width * 1.7, COLOURS[type], DOWN_MS, 0.3);
+  dust(layer, foot, r.width, DOWN_MS);
+}
+
+/** Dust from under something as wide as `w` that comes down on the court at `foot`. */
+export function dust(layer: HTMLElement, foot: { x: number; y: number }, w: number, after: number) {
+  if (typeof layer.animate !== 'function') return;
   for (let i = 0; i < 8; i++) {
     const puff = document.createElement('i'), way = i % 2 ? 1 : -1, far = 0.35 + (i % 4) * 0.13;
     puff.className = 'pk-dust';
-    Object.assign(puff.style, { left: `${foot.x + way * r.width * 0.3}px`, top: `${foot.y}px`, width: `${r.width * (0.13 + (i % 3) * 0.05)}px` });
+    Object.assign(puff.style, { left: `${foot.x + way * w * 0.3}px`, top: `${foot.y}px`, width: `${w * (0.13 + (i % 3) * 0.05)}px` });
     layer.append(puff);
     const goes = puff.animate(
-      [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0.85 }, { transform: `translate(-50%, -50%) translate(${way * r.width * far}px, ${-r.height * 0.05 * (i % 3)}px) scale(1.25)`, opacity: 0 }],
-      { duration: 420 + (i % 3) * 70, delay: DOWN_MS, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'forwards' },
+      [{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 0.85 }, { transform: `translate(-50%, -50%) translate(${way * w * far}px, ${-w * 0.07 * (i % 3)}px) scale(1.25)`, opacity: 0 }],
+      { duration: 420 + (i % 3) * 70, delay: after, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'forwards' },
     );
     goes.onfinish = () => puff.remove();
     goes.oncancel = () => puff.remove();

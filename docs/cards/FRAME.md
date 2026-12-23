@@ -52,6 +52,19 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | `<Arrow from={id} to={id} />` | A lasting line between two things: who blocks whom, what a spell on the stack is aimed at. `good` makes it green. |
 | `<Choice moves>`, `<Sheet>` | Pick one of these moves, as cards or words; a panel. |
 
+## What moves by itself
+
+Every `Thing`, and every card of a `<Hand>`, has this without asking; a game that draws its own hand has it too, as soon as its cards are `Thing`s.
+
+- **A card in the hand** rises under the pointer and its neighbours make room. Taken up, it hangs on the pointer (`kit/carry.ts`): it lags, leans the way it is pulled, and throws a shadow that says how high it is. `.t-held` holds it: `data-aimed` while something will have it, `data-falls` once it is let go, `data-from` "hand" or "table". A card whose move asks for a target stays raised, and a line goes from it (`data-raised`). For a finger it hangs above the finger.
+- **Let go**: over its place it goes down there; not played it goes home, refused it shakes its head first. The thing itself has `data-carried` as long as it is with the pointer.
+- **It comes down** with a weight, and what stands beside it feels it. At that moment the thing sends **`t-lands`** (it bubbles; `detail`: `id`, `heavy` 0 to 1, `x`, `y` in the window): hang your dust, sparks or light on that. `heavy` is read off `cost`, `value`, `level` or `power`; the module's `heavy(card, id, board)` says better.
+- **Drawn cards** come from the element bound as `zone:<side>.deck` or `.library` (a `<Pile>` is), one after another, back first. The back is your `Face` without a card.
+- **What dies** lies there for a moment (`data-gone` on the thing itself, which the frame lays to rest), and then the gap closes.
+- **A blow** (a beat or a step of kind attack, strike or fight, from its `source` to its first target) draws back, drives, holds for a moment where the two touch, and goes home; who is struck is knocked away along it, as far as it was hard. `kit/strike.ts` has its times, and everything that comes of a blow falls on its contact: the hit is heard, the number flies off (larger for a great blow), what dies begins to fade, and who is struck sends **`t-blow`** (it bubbles; `detail`: `by`, `at`, `x`, `y`, the way of the blow `dx`, `dy`, `heavy` 0 to 1). Both have `--blow-x`, `--blow-y` and `--blow-heavy`, the striker `data-striking`, and the other `data-struck` from the contact on. `strike(source, target, { by, at, heavy, has })` from the kit does the same whenever you call it.
+- **Your own blows**: `data-own-blow` on your board's root, and the frame sends nobody at anybody. Say in the module when yours land, `lands: (beatOrStep, has) => ms`: the frame's sounds, numbers and deaths then wait for that moment.
+- **A thing you bring in yourself** has `data-own-way`: the frame leaves its way to you.
+
 ## Moves become touch by their fields
 
 - `source` is what is picked up; then `placement`, then each of `targets` in order, is asked for one at a time; then `modes` or `x`, if several moves are left, in a Choice.
