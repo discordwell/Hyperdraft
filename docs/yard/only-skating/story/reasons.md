@@ -69,6 +69,13 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The act ends at the camp** because it lies across the only road to the dome, with Nibs in it. She has won when the Cook is down: nobody
   is left to feed, so the camp wanders off.
 
+### Two of its kitchens
+
+- **The gravy engine:** it boils gravy where another would boil water, so one fire both pulls it and feeds them, and the camp is fed as far
+  as the rails go.
+- **The washing-up:** they eat, and nobody washes up. The next one along wants a clean plate, so with the pile down he has no reason to come.
+- **The motorway services** kept the biggest pot, because there it is the Cook's own.
+
 ## Act 3, the lord's dome
 
 - **Lord Alabaster** lifts every good place to skate out of the world so that nobody can spoil it. The Deep End was one of them.

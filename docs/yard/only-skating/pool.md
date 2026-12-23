@@ -289,7 +289,7 @@ A part that only does something beside something else you have is not offered to
 | **Pit Pass** | uncommon | When a foe hits you, it takes 4. When they close in, every foe takes four times the hit. | dealt anywhere | The ride's clock runs for them too, and much faster. Until then whoever hits her pays for it. |  |
 | **Swellbow** | common | Gain 20 Block when you wipe out, and on the turn after you are first hurt in a fight. | dealt anywhere | Falling on purpose is a wall, and the first hit of a fight is answered by one. | `wipeOut` |
 | **No Skating Sign** | common | You are only offered the kind you hold most of, and cards of no kind. | Old No's own | Every page is about what you already do most. |  |
-| **Heavy Wheels** | common | Your tricks have 4 more points, or 15 more if their printed cost is 2 or more. | the run list | Every trick lands a little harder; fewer, bigger ones much harder: the 540, the Madonna, the Laser Flip. |  |
+| **Heavy Wheels** | common | Your tricks have 2 more points, or 15 more if their printed cost is 2 or more. | the run list | Every trick lands a little harder; fewer, bigger ones much harder: the 540, the Madonna, the Laser Flip. |  |
 | **Kicker** | common | What carries on past a foe you fell is multiplied by 3. | dealt anywhere | Aim at the smallest first. |  |
 
 ### Landing 4
@@ -298,7 +298,7 @@ A part that only does something beside something else you have is not offered to
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
 | **Twin Tail** | boss | Your tricks that cost 0 happen twice. | any boss | A deck of free tricks, and the plain ones too with Razor Tail and Locals Only. |  |
-| **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 3 points for each symbol on the bar. | dealt anywhere, from Act 2 on | Decay pays. A landing with a full bar starts the next line. | `shed` |
+| **Sawdust** | common | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 2 points for each symbol on the bar. | dealt anywhere, from Act 2 on | Decay pays. A landing with a full bar starts the next line. | `shed` |
 | **Pro Model** | rare | Each fight starts with all your Styles in play. | dealt anywhere, from Act 2 on | Every Style she drafts is in play from the first turn, and none of them is ever a dead draw. |  |
 | **Crossed Ledger** | rare | Bailiffs you owe hit the other foes, not you, while any stand. Those on your side hit twice as hard. | dealt anywhere, while a debt is owed | Owe more, on purpose. Pay, and he hits twice as hard for her. |  |
 | **Worn-In Deck** | rare | On your first shuffle each turn, put two spins, two grinds, two hand tricks and two flips on the bar. | the run list, for a deck of 15 or fewer | A deck small enough to go round starts every bar full. | `shuffle` |
@@ -448,7 +448,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 **The multiplier**
 
 - What `mult` adds outlasts every ride. A landing clears it.
-- Training Wheels' limit of 4 is applied last, to the whole multiplier.
+- Training Wheels add 1 to the multiplier for each ride first. Their limit, 6 and 5 more for each ride, is applied last, to the whole of it.
 - Grip Tape Halo and Two-Tone Deck go through the one function that reads the bar for a landing. Decay reads the real bar, and Grip counts real hand tricks.
 - The Strongbox and The Cleaver add after the multiplier, as Trench Wheels do. The Cleaver gives nothing on the first landing, 10 on the second and 20 on the third.
 
@@ -480,27 +480,28 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Locals Only** takes the first kind the spot favours, the one its shape gives.
 - **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A copy out of the Chipper is a first card like any other to the Can of Worms: it eats the copy, and the deck loses only the card that was fed. A skipped card still pays nothing. The key is a part you chose.
 - **Bail Money** pays every time, as long as you hold 75. The rest of that turn cannot hurt her.
-- **The Provost's Whistle** puts a foe's move off, and the foe still shows it until she rides: she may land instead, and then he makes it.
+- **The Provost's Whistle** has blown before the first turn, so no foe has a move to show in it. On a line's second ride a foe still shows its move until she rides: she may land instead, and then it makes it.
 - **Sponsor's Sticker** asks nothing. With under 15 coin it takes nothing and gives nothing.
+- **Swellbow**'s Block for being hurt comes once a fight, as her next turn starts, so it stands against their next move.
 - **Loose Trucks'** fall is before the first turn, so that turn has the usual 3 energy.
 - **Pro Model**'s Style is in play before the first turn starts, so Vertigo pays on turn 1. The run's seed picks it.
 - **Long Ride Home** keeps the bar of the landing that won, as it lay there, and no points or cards. Closing in starts again. The multiplier takes the kept symbols, and Grip does not come with them.
 - **Double Set**, and a card that lands in the middle of a turn: a turn she has landed in is not one they close in on, and it does not count up.
 - **Blood Tape** never takes her last health: a card that would is not played. Block does not stop the price, and Knee Pads and Seeing Stars hear it.
-- **Bald Grip Tape** makes nobody fall: with no Grip to take, a ride that did not hurt takes nothing. A Grip spent in the middle of your turn draws at once.
+- **Bald Grip Tape** makes nobody fall: with no Grip to take, a ride takes 3 health and draws all the same. With 3 health or less it takes nothing, and a ride that hurt is a fall as without it. A Grip spent in the middle of your turn draws at once.
 - **Pit Pass** hits after they do, through the foes' Block, and also where the closing-in hit is held or goes into the line.
 - **Heavy Wheels** puts its points on every trick's face. A plain card under Locals Only is a trick, so it has them too.
 - **No Skating Sign** goes by the cards filed under each kind, Styles too. Where two tie for fewest it is the first of them, in the order spin, grind, hand tricks, flip, and the reward page says which.
-- **Crossed Ledger** sends a Bailiff's hit to the foe with the most health who is not a Bailiff. While he does, a small ledger stands beside his next hit and says who gets it.
-- **Kicker** doubles each time the landing carries on. The forecast and the blow use one function.
+- **Crossed Ledger** doubles the hits of a Bailiff she has paid. It sends the hit of one she owes to the foe with the most health who is not a Bailiff. While he does, a small ledger stands beside his next hit and says who gets it.
+- **Kicker** multiplies again each time the landing carries on. The forecast and the blow use one function.
 - **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
 - **Notched Deck** adds its point once a landing, to that very card and not to its copies, and the card's face says the new number. A card that is yours for one fight takes none.
 - **Hat on the Ground** pays as the last foe falls, and the page shows the coin then. The Undercity's double pay is fights' pay too, so it goes. It goes by how many times the landing could have won the whole fight, every foe from the health it came with: by what it had to spare, a run that lands in the thousands was paid thousands, and the shop had no question left to ask her.
-- **Unbending Plate** rounds up, so 1 Block stays 1.
+- **Unbending Plate** puts its 10 Block up before the first turn, and nothing is taken off her Block between turns.
 - **Bolt Cutters** draws a path to every stop of the next row, and keeps the ones you have walked.
 - **All-Nighter**: with nothing to choose, a Rest opens on the cards to fix.
-- **Sawdust** hears a symbol that decay takes and one that a card sells, each on its own.
+- **Sawdust** hears a symbol that decay takes and one that a card sells, each on its own. What it leaves on the next line counts the bar as it stood when she landed.
 
 ## Left out, and why
 

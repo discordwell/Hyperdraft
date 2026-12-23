@@ -16,7 +16,7 @@ import { CROWD_SOUNDS } from "../sounds.ts";
 const audio = client.audio as GameAudio<Shape>;
 
 const DECK = ["ollie", "kickflip", "three_sixty", "fifty_fifty", "nose_grab"] as const;
-type Asked = { readonly sound: string; readonly at: number };
+type Asked = { readonly sound: string; readonly at: number; readonly rate: number };
 
 /** Every sound a fight asks for as its turns are played, each action by the start of its key, and when. */
 async function askedIn(state: ReturnType<typeof fightOf>, wants: readonly string[]): Promise<readonly Asked[]> {
@@ -26,7 +26,7 @@ async function askedIn(state: ReturnType<typeof fightOf>, wants: readonly string
   store.settleNow();
   const asked: Asked[] = [];
   store.replayer.subscribe((d) => {
-    for (const b of d.beats) if (b.beat === "sound") asked.push({ sound: b.sound, at: d.at + (b.after ?? 0) });
+    for (const b of d.beats) if (b.beat === "sound") asked.push({ sound: b.sound, at: d.at + (b.after ?? 0), rate: b.rate ?? 1 });
   });
   for (const want of wants) {
     const key = store.getSnapshot().legal.map((l) => String(l.key)).find((k) => k.startsWith(want));
@@ -56,7 +56,7 @@ describe("the fight, heard", () => {
     for (const id of ["board.pop", "board.down", "line.note", "board.push", "foes.boots", "foe.comes.2", "land.breath"]) expect(names, id).toContain(id);
     // The way up ends as the blow lands.
     const rise = asked.find((a) => a.sound.startsWith("land.rise"))!, hit = asked.find((a) => a.sound.startsWith("land.hit"))!;
-    expect(Math.abs(rise.at + audio.sounds[rise.sound]!.ms - hit.at)).toBeLessThanOrEqual(20);
+    expect(Math.abs(rise.at + audio.sounds[rise.sound]!.ms / rise.rate - hit.at)).toBeLessThanOrEqual(20);
   });
 
   // He was heard to fall as the log took him off the board, half a second after he lay there.

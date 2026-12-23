@@ -24,6 +24,13 @@ const TOGETHER: readonly (readonly [PartKey | BlessingId | CardKey, PartKey | Bl
   ["pro_model", "too_easy"],
   ["sawdust", "push"],
   ["wood_chipper", "nine_hundred"],
+  ["sponsors_sticker", "triple_flip"],
+  ["flat_bar", "long_rail"],
+  ["pro_model", "red_mist"],
+  ["double_set", "broken_record"],
+  ["flat_bar", "double_flip"],
+  ["pro_model", "kinetic"],
+  ["double_set", "bolts"],
   ["patchwork_deck", "kitchen_sink"],
   ["swellbow", "loose_trucks"],
   // What the owner's local agent met at the first Stash, whole.

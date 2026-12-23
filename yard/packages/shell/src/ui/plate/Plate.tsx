@@ -66,7 +66,8 @@ export function Plate(props: {
     </>
   );
   const after = p.after === undefined ? null : <HpAfter figure={p.figure} after={p.after} u={u} />;
-  const statuses = <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
+  // On a phone an empty row is none: a narrow plate wrapped it under the health, and stood taller than its neighbours.
+  const statuses = phone && p.statuses.length === 0 ? null : <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
   // On a phone the box is short: the statuses stand in the health's row, after its bar, so a plate is one row in a
   // tap's height (a tap shows who it is), and wraps to a second only when its statuses leave the bar too short. On a
   // desk, under it.

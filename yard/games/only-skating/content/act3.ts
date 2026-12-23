@@ -18,7 +18,7 @@
 //   and a trait says it on him; no other hit of his grows. His Attendant comes in one at a time (T5 fixer).
 
 import type { ActionId, NonEmpty, Op } from "../../../packages/core/src/index.ts";
-import type { Later } from "./act1.ts";
+import type { Later, Orders } from "./act1.ts";
 import { LEVY, actPackOf } from "./act1.ts";
 import type { Foe } from "./act2.ts";
 import { block, calls, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
@@ -148,10 +148,14 @@ const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  */
 const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
-    const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
-    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
+    const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d] : [])))[0];
+    // A Trooper has his hand in her bag already.
+    const loots = first?.flags?.includes("loot") === true;
+    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
-const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }]]));
+/** The rooms whose place has a price of its own for a room cleared or a landing made (line/spots3.ts): nobody swings as he steps into them. */
+const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-review", "a3-famous"]);
+const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }]]));
 
 /** The worst each of them does, by the move's name. */
 const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", framer: "Hang It Up", lord: "Off the Floor, Please" };
@@ -175,7 +179,13 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
   "a3-boss": [{ foes: ["critic", "framer", "critic"] }, { foes: ["lord"], opensOn: AT_THEIR_WORST }],
 };
 
+/** What each of a room does first, where it isn't his own order from its start. */
+const ORDERS3: Orders = {
+  // One man reads his turn away and the other goes through her bag, so what comes on turn 1 is half of what comes on turn 2; the Mask begins with the lighter of his two.
+  "a3-blind": [[], "late", [foeDefOf(FOES3.find((f) => f.key === "seer")!).pattern.actions[1]!.id]],
+};
+
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
 export function act3(): ActPack {
-  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...comeIn(WAVES3), ...LATER3 });
+  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...comeIn(WAVES3), ...LATER3 }, ORDERS3);
 }

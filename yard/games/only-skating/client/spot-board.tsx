@@ -19,7 +19,8 @@ import { payWords, rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { HOLD } from "./beats.tsx";
-import { Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords } from "./line.tsx";
+import { Claim, EdgeWord, LAND, LINE_LOOK, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
+import { Num, WOULD_GO, WOULD_ON_PAPER, wouldCome } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
@@ -27,6 +28,7 @@ import { drawn as setDrawn } from "./skin/sets.ts";
 import { asked, play, run } from "./spot-play.ts";
 import { spotOf, spotOfFight } from "./spots.ts";
 import { clamp01, useSince } from "./sum.tsx";
+import type { EndNumbers, Numbers } from "./would.ts";
 
 // ---- what it pays, as pictures -----------------------------------------------------------------------------------------------
 
@@ -94,25 +96,34 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
-/** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at y 118. */
-const DESK = { from: 0.405, wide: 690, text: 20, line: 24 } as const;
+/** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes. */
+const DESK = { from: 0.405, wide: 690, text: 20, line: 24, foot: 118, chips: 90, edge: 16 } as const;
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 const CHAIN = 9;
 /** Up to so many pays stand in words beside the place's name; more of them stand as their marks, and the tip has the words. */
 const WORDED = 2;
 
-/** Where the board hangs: over the middle of the stage, in the same place in every fight. */
-export const boardAt = (w: number, phone: boolean): { readonly x: number; readonly w: number } => (phone ? { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right } : { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)) });
+/**
+ * Where the board hangs: over the middle of the stage, in the same place in every fight but one. A knight stands so high
+ * that the move over his head would be behind it: there it hangs left of him.
+ */
+export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = []): { readonly x: number; readonly w: number } {
+  if (phone) return { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right };
+  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)) };
+  const high = foes.filter((f) => f.intent.y < DESK.foot).map((f) => f.intent.x - DESK.chips);
+  return high.length === 0 ? at : { ...at, x: Math.max(DESK.edge, Math.min(at.x, ...high.map((x) => x - at.w))) };
+}
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another. */
 export const wouldDo = (turn: LineTurn | null): boolean => turn?.ends.some((e) => e.trick !== undefined) === true;
 
 /**
  * The board: the place's name with how far its thing is, the sentence and what it pays. Lit while the line would do it; dark once it can't be done
- * any more; taken up as it is done. `top`: what it hangs from.
+ * any more; taken up as it is done. `top`: what it hangs from. `then`: how it would stand with the card looked at: lit as
+ * that card makes the line do it, a kind it asks for had, or crossed out where the card spoils it.
  */
-export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place: string; readonly lit: boolean; readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly phone?: boolean }) {
+export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly foes?: FightLayout["foes"]; readonly phone?: boolean }) {
   const { trick, paid } = props;
   const p = props.phone === true;
   const look = p ? TOUCH : DESK;
@@ -121,13 +132,17 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const up = paid !== null && paid.to === null && row?.again !== true;
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
-  const r = boardAt(props.wide, p);
+  const r = boardAt(props.wide, p, props.foes);
+  const then = props.then ?? null;
   const gone = trick.state === "gone";
+  const spoilt = !gone && then?.state === "gone";
+  const lit = then === null ? props.lit : then.does === true || then.state === "done";
+  const note = then === null ? trick.note : then.note;
   /** How far the thing is, for a trick that takes more than one: "two left". */
   const stands =
-    trick.note === null ? null : (
-      <span data-words="line" data-spot-note="" style={{ color: "var(--hot)", whiteSpace: "nowrap" }}>
-        {trick.note}
+    note === null ? null : (
+      <span key={note} data-words="line" data-spot-note="" style={{ color: "var(--hot)", whiteSpace: "nowrap", ...(note === trick.note ? {} : wouldCome()) }}>
+        {note}
       </span>
     );
   /** The kinds of trick it asks for, in order, each lit once the line has it. */
@@ -135,7 +150,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
     trick.asks.length === 0 ? null : (
       <span data-spot-asks="" style={{ display: "inline-flex", alignItems: "center", gap: p ? 2 : 5, verticalAlign: "middle" }}>
         {trick.asks.map((a, i) => (
-          <span key={i} data-had={a.has} style={{ display: "inline-flex", color: a.has ? "var(--hot)" : undefined, opacity: a.has ? 1 : 0.6 }}>
+          <span key={i} data-had={a.has} style={{ display: "inline-flex", color: a.has ? "var(--hot)" : undefined, opacity: a.has ? 1 : 0.6, ...(!a.has && then?.asks[i] === true ? { ...wouldCome(), opacity: 1, boxShadow: "0 2px 0 var(--hot)" } : a.has && then?.asks[i] === false ? { opacity: 0.35 } : {}) }}>
             <Glyph name={a.kind} size={p ? 14 : 18} />
           </span>
         ))}
@@ -145,8 +160,8 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const had = (x: SpotPay): boolean => x.for !== undefined && trick.on.includes(KINDS.indexOf(x.for));
   const chain: CSSProperties = { position: "absolute", bottom: "100%", width: 0, height: CHAIN, borderLeft: "3px dotted var(--game-iron-edge)" };
   return (
-    <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN), width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
-      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: props.lit && !gone ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: props.lit && !gone ? "0 0 14px var(--hot)" : undefined, opacity: gone ? 0.45 : 1, pointerEvents: "auto", transition: "opacity 300ms, box-shadow 200ms" }}>
+    <div data-region="spot-board" data-spot-trick={trick.key} data-trick-state={trick.state} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: r.x, top: props.top + (p ? 0 : CHAIN), width: r.w, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)", transition: "transform 420ms ease-in 260ms", transform: up ? "translateY(-190%)" : undefined }}>
+      <div {...tip} role="note" aria-label={`${props.place}. ${trick.says}`} style={{ ...LINE_LOOK, position: "relative", boxSizing: "border-box", maxWidth: "100%", padding: p ? "2px 6px 3px" : "3px 14px 5px", borderRadius: p ? "0 0 6px 6px" : 6, borderColor: lit && !gone && !spoilt ? "var(--hot)" : "var(--game-iron-edge)", boxShadow: lit && !gone && !spoilt ? "0 0 14px var(--hot)" : undefined, opacity: gone || spoilt ? 0.45 : 1, pointerEvents: "auto", transition: then === null ? "opacity 300ms, box-shadow 200ms" : "opacity var(--would-ms, 0ms), box-shadow var(--would-ms, 0ms)" }}>
         {!p && <span aria-hidden="true" style={{ ...chain, left: 26 }} />}
         {!p && <span aria-hidden="true" style={{ ...chain, right: 26 }} />}
         <span style={{ display: "block", minWidth: 0 }}>
@@ -178,7 +193,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
               </span>
             </span>
           )}
-          <span data-words="line" style={{ fontSize: look.text, lineHeight: `${look.line}px`, textWrap: "balance" }}>
+          <span data-words="line" style={{ fontSize: look.text, lineHeight: `${look.line}px`, textWrap: "balance", ...(spoilt ? WOULD_GO : {}) }}>
             {trick.says}
           </span>
           {p && (
@@ -257,8 +272,13 @@ function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly 
   );
 }
 
-/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: at either lip of the Flyover's gap. */
+/** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, and at either lip of the Flyover's gap. */
 const CHALKED: Readonly<Record<string, readonly Share[]>> = {
+  "a1-bells": [
+    { x: 0.56, y: 0.21 },
+    { x: 0.724, y: 0.21 },
+    { x: 0.922, y: 0.21 },
+  ],
   "a2-gap": [
     { x: 0.272, y: 0.585 },
     { x: 0.447, y: 0.715 },
@@ -272,7 +292,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: 
     <>
       {props.trick.chalked.map((n, i) => {
         const to = CHALKED[props.trick.key]?.[i];
-        return to === undefined ? null : (
+        return to === undefined || n === null ? null : (
           <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: stage.x + to.x * stage.w, top: stage.y + to.y * stage.h, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: props.phone ? 17 : 40, lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
             {n}
           </span>
@@ -283,22 +303,23 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: 
 }
 
 /** What of the trick stands on the stage: the button on a thing she can land on, else chalk where the set has the thing. */
-export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean }) {
+export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
   // The ring stands on the thing, so it waits for the thing to be drawn.
   const id = spotOfFight(trick.key);
   const drawn = id !== null && setDrawn(id);
-  const p = props.phone === true ? { x: to.x, y: Math.max(to.y, UNDER_THE_LINE) } : to;
+  const hers = props.l.hero.plate;
+  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, UNDER_THE_LINE), to.x < hers.x + hers.w + MARK / 2 ? hers.y - MARK / 2 : Infinity) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
-  if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} {...(props.phone === true ? { phone: true } : {})} />;
+  if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
   if (!own || !drawn) return null;
-  const lit = props.live && wouldDo(props.turn);
+  const lit = props.live && (props.then?.spot == null ? wouldDo(props.turn) : props.then.spot.does === true || props.then.spot.state === "done");
   return (
     <>
       <ChalkedNumbers trick={trick} stage={props.l.stage} lit={lit} phone={props.phone === true} />
-      <ChalkMark at={p} lit={lit} size={props.phone === true ? 34 : 72} />
+      <ChalkMark at={p} lit={lit} size={props.phone === true ? MARK : 72} />
     </>
   );
 }
@@ -307,10 +328,13 @@ const THING = { w: 156, h: 76 } as const;
 const THING_TOUCH = { w: 104, h: 44 } as const;
 /** On a phone the line's counts run over the top of the stage to y 96: the button and the name of what it does stay under them. */
 const UNDER_THE_LINE = 136;
+/** The chalk ring's size on a phone. It stands clear over her plate, which covers the foot of the stage there. */
+const MARK = 34;
 
 /** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
-function ThingMark(props: { readonly end: End; readonly name: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean }) {
+function ThingMark(props: { readonly end: End; readonly name: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean; readonly then?: EndNumbers | null | undefined }) {
   const e = props.end;
+  const then = props.then == null ? undefined : written(props.then.deals ?? undefined);
   const p = props.phone === true;
   const size = p ? THING_TOUCH : THING;
   const rect: Rect = { x: Math.round(props.at.x - size.w / 2), y: Math.round(props.at.y - size.h / 2), w: size.w, h: size.h };
@@ -328,15 +352,13 @@ function ThingMark(props: { readonly end: End; readonly name: string; readonly a
       >
         <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: p ? 4 : 7, fontSize: p ? 12 : "var(--fs-md)", lineHeight: 1 }}>
           {LAND}
-          <span data-value-of={VALUE.landsThing} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }}>
-            {figure(e.deals ?? 0)}
-          </span>
+          <Num now={figure(e.deals ?? 0)} would={then} by={{ to: "over", size: 0.6 }} ink={WOULD_ON_PAPER} attrs={{ "data-value-of": VALUE.landsThing }} style={{ fontSize: p ? 15 : 26, lineHeight: 1 }} />
           each
         </span>
         <span className="display" style={{ fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1 }}>
           on {props.name}
         </span>
-        <LandHarm end={e} hp={props.hp} phone={p} />
+        <LandHarm end={e} hp={props.hp} phone={p} wide={rect.w} then={props.then} />
         {e.trick !== undefined && <EdgeWord word={e.trick.name} trick {...(p ? { phone: true } : {})} />}
         {claimsOf(e).map((s, i) => (
           <Claim key={i} says={s} />
@@ -353,7 +375,7 @@ const FLIES_MS = 560;
 const LEAVES_MS = 110;
 
 /** What the trick paid, on its way from the board to where it goes. */
-export function PayFlight(props: { readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly phone?: boolean }) {
+export function PayFlight(props: { readonly paid: Paid | null; readonly wide: number; readonly top: number; readonly foes?: FightLayout["foes"]; readonly phone?: boolean }) {
   const { paid } = props;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const t = useSince(paid);
@@ -374,7 +396,7 @@ export function PayFlight(props: { readonly paid: Paid | null; readonly wide: nu
   }, [when]);
   if (paid === null || t === null || t > HOLD.trick + 200) return null;
   const phone = props.phone === true;
-  const r = boardAt(props.wide, phone);
+  const r = boardAt(props.wide, phone, props.foes);
   const from: Point = { x: r.x + r.w * 0.75, y: props.top + (phone ? 40 : 62) };
   return (
     <div ref={here} aria-hidden="true" data-pay-flight="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>

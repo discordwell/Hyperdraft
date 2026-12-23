@@ -68,7 +68,7 @@ const atRests: readonly Offer[] =
 
 /** Who stands against her until a debt is paid: his health and his first hit, act by act. */
 const inActs = (of: (act: ActNo) => number): string => ACTS.map((act) => `${of(act)} in Act ${act}`).join(", ");
-const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).now.bailiff;
+const size = (act: ActNo) => debtPrice(game, "grind", act, 0, []).bailiff;
 
 const [under] = MAP.detours!;
 const fights = under!.road.filter((k) => k === "door" || k === "under").length;

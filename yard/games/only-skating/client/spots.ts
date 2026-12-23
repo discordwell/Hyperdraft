@@ -23,6 +23,8 @@ export type Spot = SetLevels & {
   readonly hour: string;
   /** How far across the foes of its fights stand, for the light behind each (up to three): three men's places where it does not say. */
   readonly lit?: readonly number[];
+  /** Something of the place hangs over each man who came in here, so whoever is left keeps his place when another goes. */
+  readonly keeps?: true;
   /** Where the sign of the spot's trick stands, on the thing the trick is done to. */
   readonly sign: Share;
   /** What moves here when the spot's trick is done, by the names spot-play.ts `play` takes: its set draws every one. */
@@ -60,7 +62,7 @@ export const SPOTS = {
   // Her own face in torn paper, four floors high, with a price.
   wanted: { in: "holy-ground", fights: ["a1-poster"], rides: "the curl of old posters at the wall's foot", hour: "street-light-drizzle", ...LEVELS["holy-ground"], sign: { x: 0.388, y: 0.33 }, moves: ["poster"] },
   // The great cracked bell in the open top of the tower, and the ramp of old bells down from it.
-  bells: { in: "holy-ground", fights: ["a1-bells"], rides: "the lip of a ramp of old bells", hour: "windy-dusk", hero: { x: 0.165, y: 0.588 }, floor: 0.733, perches: [{ x: 0.86, y: 0.676 }], sign: { x: 0.395, y: 0.3 }, moves: ["great-bell", "bell-1", "bell-2", "bell-3", "fall-1", "fall-2", "fall-3"] },
+  bells: { in: "holy-ground", fights: ["a1-bells"], rides: "the lip of a ramp of old bells", hour: "windy-dusk", hero: { x: 0.165, y: 0.588 }, floor: 0.733, perches: [{ x: 0.86, y: 0.676 }], keeps: true, sign: { x: 0.395, y: 0.3 }, moves: ["great-bell", "bell-1", "bell-2", "bell-3", "fall-1", "fall-2", "fall-3"] },
   // A gallows with a skateboard hanged on it.
   square: { in: "holy-ground", fights: ["a1-example"], rides: "the top beam of a row of stocks", hour: "grey-noon", ...LEVELS["holy-ground"], sign: { x: 0.385, y: 0.47 }, moves: [] },
   // Every shutter closed, a nightcap on the street lamp.
@@ -119,12 +121,12 @@ export const SPOTS = {
   gun: { in: "no-mans-land", fights: ["a2-air"], rides: "the barrel fallen flat beside it", hour: "still-blue", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.352, y: 0.34 }, moves: ["floater"] },
   // Burnt, and the man's harness empty.
   "gun-embers": { in: "no-mans-land", set: "gun", fights: ["a2-debt"], rides: "the barrel fallen flat beside it", hour: "embers", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.387, y: 0.24 }, moves: ["letters"] },
-  // A pot on a fire, and a ladle in it as big as a rowing boat.
-  spit: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the roasting spit", hour: "firelight", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.398, y: 0.46 }, moves: ["lid"] },
+  // The engine that brings the gravy up the line, and boils it in its tank on the way.
+  engine: { in: "no-mans-land", fights: ["a2-gravy"], rides: "the last rail of its line", hour: "railhead", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.372, y: 0.33 }, moves: ["lid"] },
   // Four shelves up into the dark, tinned men's boots on every one.
   larder: { in: "no-mans-land", fights: ["a2-larder"], rides: "the second shelf", hour: "cold-store", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.35, y: 0.4 }, moves: ["shelves"] },
-  // Three pots as big as houses.
-  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the lid of the nearest", hour: "steam-lamps", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.378, y: 0.38 }, moves: ["pots"] },
+  // An army's washing-up, stood up as high as a house.
+  pots: { in: "no-mans-land", fights: ["a2-pots"], rides: "the rim of the sink", hour: "steam-lamps", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.378, y: 0.38 }, moves: ["pots"] },
   // The road ending in the air, a lorry hanging off it.
   flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: 0.365, y: 0.66 }, moves: ["gap", "lorry"] },
   // One girder across a pit, and the pit looks back.

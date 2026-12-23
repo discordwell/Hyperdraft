@@ -211,13 +211,6 @@ function felled(uid: number, cue: EventCue, at: At): readonly Beat[] {
   return weight === "boss" ? [] : [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight }];
 }
 
-/** Whether the foe whose `defeated` this cue is went over on the blow that felled him: he lies there, and is only taken off the board. */
-export function felledAt(uid: number, cue: EventCue, at: At): boolean {
-  const { list, i } = placeOf(cue);
-  const j = list.slice(0, i).findLastIndex((x) => !isBlock(x) && x.e === "hit" && x.target.unit === "enemy" && x.target.uid === uid);
-  return j >= 0 && felled(uid, { ...cue, event: list[j] as Of<"hit"> }, at).some((b) => b.beat === "defeat");
-}
-
 /** Whether nothing more reaches foe `uid` between this event and its defeat. */
 function fells(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
