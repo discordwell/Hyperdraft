@@ -124,7 +124,7 @@ function Run(props: Dressed) {
   return (
     <>
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} />
-      <div data-region="run" style={at(body)}>
+      <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
         {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={stopsOpen(props.model.legal)} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w: body.w, h: body.h }} inside={l.map} level={levelOf(props.model.shell.settings.motion)} />}
         {layer.map !== undefined && l.key !== null && (
           <div style={{ ...at(l.key), pointerEvents: "none", display: "flex", alignItems: "flex-start", justifyContent: "flex-end" }}>
@@ -240,6 +240,26 @@ function Ending(props: Dressed) {
 
 // ---- the pages -------------------------------------------------------------------------------------------------------------
 
+/** Whether a page is on its way out: it still presents what it stood for, and the game is on another page already. */
+function leaves(m: Model): boolean {
+  if (m.shown === null || m.obs === null || m.shown === m.obs) return false;
+  const [now, next] = [route(m), route({ obs: m.obs, shown: null })];
+  return now.view !== next.view || (now.view === "service" && next.view === "service" && now.service !== next.service);
+}
+
+/**
+ * A stop's page goes as it stood. What may be done by then is the next page's: with no place of its own here, each of the
+ * ways on would get a button in the foot (stops.tsx `othersOf`) while the page turns.
+ */
+const stop = (V: (p: Props) => ReactNode) =>
+  function Stop(p: Props) {
+    const stood = useRef(p.model.legal);
+    if (leaves(p.model)) return <V {...p} model={{ ...p.model, legal: stood.current }} />;
+    stood.current = p.model.legal;
+    return <V {...p} />;
+  };
+const PAGES = { reward: stop(Reward), rest: stop(Rest), shop: stop(Shop), unknown: stop(Unknown), treasure: stop(Treasure) };
+
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const dressed = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
@@ -252,9 +272,9 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     run: dressed(Run),
     layer: layerOf,
     fight: Fight,
-    reward: Reward,
-    rest: Rest,
-    services: { [SERVICE.fence]: Shop, [SERVICE.unknown]: Unknown, [SERVICE.treasure]: Treasure },
+    reward: PAGES.reward,
+    rest: PAGES.rest,
+    services: { [SERVICE.fence]: PAGES.shop, [SERVICE.unknown]: PAGES.unknown, [SERVICE.treasure]: PAGES.treasure },
     ending: dressed(Ending),
     drawers: { [GANG_DRAWER]: GangDrawer, [MAP_DRAWER]: MapDrawer, [KEEPSAKE_DRAWER]: KeepsakesDrawer },
     route,

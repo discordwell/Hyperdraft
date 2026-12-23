@@ -69,6 +69,9 @@ const SHEET = [
   "@keyframes pelagic-stands-back{from{transform:scale(1.7)}}",
   each("out", OLD, "transform-origin:var(--her-x,50%) var(--her-y,50%);animation:pelagic-leaves var(--turn-ms) cubic-bezier(.3,.3,.3,1) both"),
   each("out", ' [data-region="run"]', "transform-origin:var(--her-in-x,50%) var(--her-in-y,50%);animation:pelagic-stands-back var(--turn-ms) cubic-bezier(.2,.7,.2,1) both"),
+  // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
+  each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
+  each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
 ].join("\n");
 
 /**
