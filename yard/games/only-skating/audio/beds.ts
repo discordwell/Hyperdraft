@@ -39,13 +39,21 @@ function round(s: Synth): Synth {
   return into(s, g);
 }
 
-/** Noise as long as the loop: one that came round again each second would be heard to. */
+const NOISE = new WeakMap<BaseAudioContext, AudioBuffer>();
+/** Noise as long as the loop: one that came round again each second would be heard to. Each that asks reads the same from a place of its own, for to draw it is all the work there is in an air. */
 function hiss(s: Synth): AudioBufferSourceNode {
-  const { ctx } = s, buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * ALL), ctx.sampleRate), d = buffer.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = s.rng() * 2 - 1;
+  const { ctx } = s, long = Math.ceil(ctx.sampleRate * ALL);
+  let buffer = NOISE.get(ctx);
+  if (buffer === undefined) {
+    buffer = ctx.createBuffer(1, long, ctx.sampleRate);
+    const d = buffer.getChannelData(0);
+    for (let i = 0; i < long; i++) d[i] = s.rng() * 2 - 1;
+    NOISE.set(ctx, buffer);
+  }
   const src = ctx.createBufferSource();
   src.buffer = buffer;
-  src.start(0);
+  src.loop = true;
+  src.start(0, s.between(0, ALL - 1));
   return src;
 }
 
@@ -163,10 +171,10 @@ const air = (id: string, loud: number, lay: (s: Synth) => void): AudioBed => ({
 });
 
 export const AIR = {
-  "air.city": air("air.city", 0.8, city),
-  "air.front": air("air.front", 0.8, front),
-  "air.halls": air("air.halls", 0.9, halls),
-  "air.drain": air("air.drain", 1, drain),
+  "air.city": air("air.city", 1.1, city),
+  "air.front": air("air.front", 1.1, front),
+  "air.halls": air("air.halls", 1.3, halls),
+  "air.drain": air("air.drain", 1.4, drain),
 } as const satisfies Readonly<Record<string, AudioBed>>;
 
 export type AirName = keyof typeof AIR;

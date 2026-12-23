@@ -213,6 +213,18 @@ describe("the fight's layout", () => {
     });
   }
 
+  // Regression (2026-12-23, three troopers and three Bailiffs at 1728 by 934): the first two plates came out 87 and 105
+  // wide, and their health's bars stuck out of them, one under the next.
+  it("gives each foe of a crowd a plate that holds three figures of health and its bar", () => {
+    const six = ["trooper", "trooper", "trooper", "bailiff_spin", "bailiff_grind", "bailiff_hands"].map((enemy, i) => ({ uid: i + 1, enemy }));
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    const l = layoutOf(b.box, six);
+    for (const f of l.foes) expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(128);
+    expect(l.foes[0]!.plate.x).toBeGreaterThanOrEqual(l.hero.plate.x + l.hero.plate.w + 12);
+    for (const [i, f] of l.foes.entries()) if (i > 0) expect(meet(l.foes[i - 1]!.plate, f.plate)).toBe(false);
+  });
+
   // T7 r5 (packet-vigil.md section 4): the composed screens stand Scuff 0.279 of the stage, a trooper 0.358, an Attendant
   // 0.483, a Bailiff 0.526, a Greedygut 0.586 and an Unbending Sentry 0.615; the stage's 3D cast is scaled by these heights.
   it("stands each party at its size of the composed screens, as shares of Scuff's", () => {
