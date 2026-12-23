@@ -71,12 +71,14 @@ const seen = (): Promise<Seen> =>
   });
 /** Waits until the page takes a press again and the ticket has come. */
 async function settled(): Promise<Seen> {
-  await page.waitForFunction(() => (window as unknown as { __yard: { ready?(): boolean } }).__yard.ready?.() !== false, undefined, { timeout: 60_000 }).catch(() => undefined);
-  await page.waitForFunction(() => document.querySelector('[data-control="end-turn"]:not([disabled]), [data-region="reward"], [data-region="ending"], [data-control="done-choosing"]') !== null, undefined, { timeout: 60_000 }).catch(() => undefined);
+  // What a press does begins a frame or two after it.
   await rest(300);
+  await page.waitForFunction(() => (window as unknown as { __yard: { idle(): boolean } }).__yard.idle(), undefined, { timeout: 120_000 }).catch(() => undefined);
+  await page.waitForFunction(() => document.querySelector('[data-control="end-turn"]:not([disabled]), [data-region="reward"], [data-region="ending"], [data-control="done-choosing"]') !== null, undefined, { timeout: 60_000 }).catch(() => undefined);
+  await rest(400);
   // The ticket has come, and all its light.
   await page.waitForFunction(() => document.querySelector("[data-lesson]")?.getAnimations().every((a) => a.playState === "finished") !== false, undefined, { timeout: 20_000 }).catch(() => undefined);
-  await rest(500);
+  await rest(200);
   return seen();
 }
 
