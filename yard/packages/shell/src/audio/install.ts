@@ -93,6 +93,7 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     // After the hooks: what a game notes of a page that went, its music knows.
     player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     player.setHush(audio.hush?.(page, obs, obs === null ? null : s.model) ?? 0);
+    player.setMuffled(audio.muffled?.(page, obs) ?? false);
     for (const a of turned === null ? [] : "sound" in turned ? [turned] : turned) player.onPage(a);
   };
   store.page.follow(follow);

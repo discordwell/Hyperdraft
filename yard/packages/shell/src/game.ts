@@ -1679,6 +1679,8 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * all. The quiet after a last blow lasts until the page says 0 again, and a blow meanwhile takes them no higher.
    */
   hush?(page: PageKind, obs: ObsOf<G> | null, model: ModelOf<G> | null): number;
+  /** Whether the page's beds are heard through a wall, their low part alone, read off the page as `hush` is: a fight's music from outside its door. Absent: never. */
+  muffled?(page: PageKind, obs: ObsOf<G> | null): boolean;
   /**
    * The sound of the player's own hand on the page; null for none. `over`: the mouse, or the keys' focus, comes to a thing
    * that can be pressed, once for each and never while a replay plays. `press`: a control pressed. `lift`: a card of the
