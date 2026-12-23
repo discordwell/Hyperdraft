@@ -9,11 +9,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/explain.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
-import { TIP_HAND_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import { TIP_LATER_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
 import type { Row } from "../../src/shared/ui/TipLayer.tsx";
-import { TipLayer, placeBeside, placeByRow, placeInRoom, placeTip } from "../../src/shared/ui/TipLayer.tsx";
+import { TipLayer, placeBeside, placeByOffers, placeByRow, placeInRoom, placeTip, placeUnderBars } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
-import { printedCard } from "../../src/shared/wiki/pages.ts";
+import { newOn, printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
 
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
@@ -69,11 +69,11 @@ describe("a word on a card that stands up under the mouse", () => {
     tips.unhover(word.id, mouse(50, 50));
     tips.hover(next);
     tips.moved(mouse(52, 51));
-    vi.advanceTimersByTime(TIP_HAND_MS);
+    vi.advanceTimersByTime(TIP_LATER_MS);
     expect(titles(tips)).toEqual(["Drink"]);
     tips.moved(mouse(80, 50));
     expect(titles(tips)).toEqual([]);
-    vi.advanceTimersByTime(TIP_HAND_MS);
+    vi.advanceTimersByTime(TIP_LATER_MS);
     expect(titles(tips)).toEqual(["Energy"]);
   });
 
@@ -83,7 +83,7 @@ describe("a word on a card that stands up under the mouse", () => {
     tips.hover(word);
     tips.moved(mouse(50, 50));
     tips.unhover(word.id, mouse(50, 70));
-    vi.advanceTimersByTime(TIP_HAND_MS);
+    vi.advanceTimersByTime(TIP_LATER_MS);
     expect(titles(tips)).toEqual([]);
   });
 });
@@ -252,6 +252,27 @@ describe("a card's held explanation", () => {
   });
 });
 
+describe("an offered card's explanation", () => {
+  // Regression (a reviewer's film, 2026-12-23): it said the card's whole face again, over the next card.
+  it("says only what is new to his deck, nothing where nothing is, and all of it once it is held", async () => {
+    await assets();
+    const { store } = s1();
+    const deck = [printedCard("jab")!];
+    const card = printedCard("duck")!;
+    const learnt = newOn(card, deck);
+    expect(newOn(card, [...deck, card])).toBeNull();
+    const draw = (only: readonly string[] | null, on: boolean) => {
+      pageTips.show(pageTips.id(), { ...cardWords(card), only }, el(), on);
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
+      pageTips.clear();
+      return html;
+    };
+    expect(draw(null, false)).not.toContain("data-definitions");
+    expect(draw(learnt, false)).not.toContain(`>${card.name}<`);
+    expect(draw(null, true)).toContain("data-definitions");
+  });
+});
+
 describe("what a press on the thing does", () => {
   // Regression (2026-12-22): an enemy held by a right click said "Press for its moves and its wiki page.", though the
   // press had been made and the page's own button stood under the words.
@@ -294,6 +315,35 @@ describe("where an explanation stands", () => {
     const faced = { ...full, foes: [{ x: 1200, y: 100, w: 120, h: 400 }, { x: 900, y: 200, w: 120, h: 420 }] };
     expect(at(2, faced)).toEqual(at(2, full));
     expect(at(7, faced)).toEqual({ x: 900 - 8 - 280, y: 640 - 8 - 180 });
+  });
+
+  // Regression (a reviewer's film, 2026-12-23): both lay on what is compared, the next offer and a man's bar.
+  it("stands an offer's words under it or at the row's nearer end, never on another offer", () => {
+    const wide = { w: 1728, h: 934 };
+    for (const n of [1, 2, 3, 5]) {
+      for (const h of [500, 760]) {
+        const offers = Array.from({ length: n }, (_, i) => ({ x: 864 - (n * 200 - 20) / 2 + i * 200, y: 100, w: 180, h }));
+        for (const one of offers) {
+          const others = offers.filter((o) => o !== one);
+          let size = { w: 0, h: 0 };
+          const p = placeByOffers(one, others, (w) => (size = { w: Math.min(w, 280), h: 160 }), wide);
+          const on = [one, ...others].filter((o) => p.x < o.x + o.w && o.x < p.x + size.w && p.y < o.y + o.h && o.y < p.y + size.h);
+          expect(on, `${n} offers ${h} high, at ${one.x}`).toEqual([]);
+          expect(p.x >= 8 && p.x + size.w <= wide.w - 8 && p.y >= 8 && p.y + size.h <= wide.h - 8).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("stands END TURN's words clear of everybody's bar, set wider where they reach up to one", () => {
+    const wide = { w: 1728, h: 934 };
+    const button = { x: 1500, y: 800, w: 200, h: 90 };
+    const bars = [{ x: 1300, y: 560, w: 260, h: 60 }];
+    for (const area of [30_000, 60_000, 90_000]) {
+      let size = { w: 0, h: 0 };
+      const p = placeUnderBars(button, bars, (w) => (size = { w, h: Math.ceil(area / w) }), wide);
+      expect(bars.some((o) => p.x < o.x + o.w && o.x < p.x + size.w && p.y < o.y + o.h && o.y < p.y + size.h), `${area}`).toBe(false);
+    }
   });
 
   it("stands a list card's word in the large card's place beside the list, under that card or over it", () => {

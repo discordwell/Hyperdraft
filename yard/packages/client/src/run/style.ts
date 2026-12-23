@@ -29,6 +29,15 @@ export const RUN_CSS = `
 .run-room { position: absolute; inset: 0; overflow: hidden; }
 .run-room > img { display: block; width: 100%; height: 100%; }
 .run-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 42%, transparent) 0 70%, color-mix(in srgb, var(--ink) 86%, transparent) 94%); }
+/* The fight just won lies under this page until it has come over it (shared/app/App.tsx useLiesUnder): only the light goes
+   down, and the stamp on its file is this page's own by now. */
+.fight { position: absolute; inset: 0; }
+.fight[data-under] { isolation: isolate; }
+.fight[data-under] [data-region="closed-stamp"] { visibility: hidden; }
+.fight[data-under] ~ .run-screen { background: none; }
+.fight[data-under] ~ .run-screen > .run-room > * { visibility: hidden; }
+.fight[data-under] ~ .run-screen > .run-room::after { animation: lamp-down calc(240ms * var(--pace)) linear; }
+@keyframes lamp-down { from { opacity: 0; } }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
 .typed { font-family: var(--font-type); line-height: 1.45; }
 .serif { font-family: var(--font-body); }

@@ -4,6 +4,7 @@
 // that slot, S stages it, Left and Right walk the hand, P plays.
 
 import { describe, expect, it } from "vitest";
+import { controlsAcross } from "../../src/encounter/HandCard.tsx";
 import { encounterKey } from "../../src/encounter/keys.ts";
 import { handPlaces } from "../../src/encounter/hand-places.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
@@ -22,6 +23,20 @@ describe("the hand", () => {
     expect(after.hand.map((h) => h.uid)).toEqual(enc(store).hand.map((h) => h.uid));
     expect(after.hand.map((h) => h.staged)).toEqual([false, true, false, false, false]);
     expect(after.layout.handCards).toEqual(before.layout.handCards);
+  });
+
+  // Regression (a reviewer's film, 2026-12-23): the first card's SPEND lay whole on the picture of the card beside it.
+  it("stands a chosen card's controls half on it, and at the row's ends within its own width", () => {
+    const row = { x: 200, w: 1200 };
+    const at = (x: number) => controlsAcross({ x, y: 600, w: 190, h: 265 }, row);
+    for (const x of [200, 400, 700, 1000, 1210]) {
+      const c = at(x);
+      expect([c.x >= row.x, c.x + c.w <= row.x + row.w], `card at ${x}`).toEqual([true, true]);
+      expect(c.x + c.w / 2, `card at ${x}`).toBe(x + 95);
+      // Each of the two reaches over the next card with less than half of itself.
+      expect(x - c.x, `card at ${x}`).toBeLessThan(c.w / 4);
+    }
+    expect([at(200), at(1210)]).toEqual([{ x: 200, w: 190 }, { x: 1210, w: 190 }]);
   });
 
   // Regression (2026-12-22): only the row knew that it held its places, so after a play the aim line and the tutorial's

@@ -9,10 +9,12 @@ import { dollars, goldBounds } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { HisThings } from "../shared/ui/His.tsx";
-import { artManifest } from "../shared/assets/resolve.ts";
+import { artManifest, plateKeyOf, plateOf } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
+import type { Frame } from "../shared/layout/screens.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { motionLevel, systemReduced } from "../stage/level.ts";
+import { PlaceAfter } from "../stage/SoftPlace.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
@@ -106,17 +108,30 @@ export function useAnim(): boolean {
   return motionLevel(s.motion, reduced) !== "off" && s.speed !== "instant";
 }
 
+/** Where a page stands: a painting; `after`: as the fight there left it, seen as it was fought in. */
+export type Room = { readonly art: string; readonly act: number; readonly after?: { readonly frame: Frame; readonly mirror: boolean } };
+
+/** The place of the fight just finished, or of whoever gives him something. */
+export function useRoom(frame: Frame): Room | undefined {
+  const { room, encounter, stage, obs } = useSnap();
+  const act = obs?.run.act ?? 1;
+  if (room === null) return undefined;
+  if (encounter === null || room !== plateKeyOf(encounter.case.id, act)) return { art: room, act };
+  const { plate, mirror } = stage?.place ?? encounter.stage.place;
+  return { art: plateOf(plate, encounter.case.id, act), act, after: { frame, mirror } };
+}
+
 /**
  * A run screen: his things at its edges (ui/His.tsx) and a body that fills the rest, on a flat sheet, in the painted place
  * `room`, its lights down, or before a picture of its own (`behind`). `over`: the run is over, and its page tells it all.
  */
-export function RunScreen(props: { readonly region: string; readonly over?: boolean; readonly behind?: ReactNode; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
+export function RunScreen(props: { readonly region: string; readonly over?: boolean; readonly behind?: ReactNode; readonly room?: Room | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const anim = useAnim();
   return (
     <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={props.style}>
       {props.room !== undefined && (
         <div className="run-room" data-room={props.room.art} aria-hidden="true">
-          <Art assetKey={props.room.art} act={props.room.act} fit="cover" />
+          {props.room.after === undefined ? <Art assetKey={props.room.art} act={props.room.act} fit="cover" /> : <PlaceAfter {...props.room.after} plateKey={props.room.art} act={props.room.act} />}
         </div>
       )}
       {props.behind}

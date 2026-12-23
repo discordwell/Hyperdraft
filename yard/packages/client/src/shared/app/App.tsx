@@ -17,7 +17,7 @@ import { useReady } from "../assets/ready.ts";
 import { rewardPictures } from "./fetch-ahead.ts";
 import { knowsCase, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import { undoes } from "./keys.ts";
-import { pageHeld, setPace } from "./pace.ts";
+import { paced, pageHeld, setPace } from "./pace.ts";
 import { speedFactor } from "../timeline/durations.ts";
 import { motionLevel } from "../../stage/level.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
@@ -72,16 +72,51 @@ export function Screen(props: { readonly frame: Frame }) {
   const fought = useRef(false);
   const onFight = inFight || (snap.screen === "reward" && fought.current && (run === null || !seen));
   fought.current = onFight;
+  const lies = useLiesUnder(onFight, snap.screen === "reward");
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
   const fight = useLater(FIGHT, onFight ? placeHere : !["title", "newRun"].includes(snap.screen));
   // The opening's pictures are known from the start; a run gone on with waits for the others to be.
   const unknown = onFight && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
   useLater(PICTURES, unknown);
-  if (onFight) return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
+  if (onFight && (fight === null || unknown)) return <ComingFight frame={frame} onHere={() => setPlaceHere(true)} />;
+  return (
+    <>
+      {(onFight || lies) && fight !== null && (
+        <div key="fight" className="fight" data-under={onFight ? undefined : "true"} aria-hidden={onFight ? undefined : true} inert={!onFight}>
+          <fight.EncounterScreen frame={frame} />
+        </div>
+      )}
+      {!onFight && <Page frame={frame} run={run} />}
+    </>
+  );
+}
+
+/** How long a page takes to come over the one before it, ms (run/style.ts `file-opens`, `from-below`). */
+const COMES_OVER = 240;
+
+/** Whether the fight just won still lies under the page of what it pays: until that page has come over it. */
+function useLiesUnder(onFight: boolean, paid: boolean): boolean {
+  const [was, setWas] = useState({ onFight, lies: false });
+  const now = was.onFight === onFight ? was : { onFight, lies: !onFight && paid && paced(1) > 0 };
+  if (now !== was) setWas(now);
+  useEffect(() => {
+    if (!now.lies) return;
+    const t = setTimeout(() => setWas((w) => ({ ...w, lies: false })), paced(COMES_OVER));
+    return () => clearTimeout(t);
+  }, [now.lies]);
+  return now.lies && paid;
+}
+
+/** Every page but the fight's own. */
+function Page(props: { readonly frame: Frame; readonly run: ReturnType<typeof BETWEEN.got> }) {
+  const snap = useSnap();
+  const { frame, run } = props;
   if (snap.screen === "title" || snap.screen === "newRun") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
+    case "encounter":
+      return null;
     case "board":
       return <run.Hub frame={frame} />;
     case "reward":

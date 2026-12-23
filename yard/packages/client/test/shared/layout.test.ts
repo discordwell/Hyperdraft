@@ -9,6 +9,7 @@
 // over its head, or beside a big one's, and over no face (ui-v2 D1; audit 5.3
 // C1: "Big enemies keep their size and their chips stay clear of every face").
 
+import { closedAt } from "../../src/shared/layout/closed.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { noir } from "@yard/content-noir";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
@@ -229,6 +230,10 @@ describe("the whole-picture stage", () => {
           // The sides: the picture is the box's width from its left edge. The foot: its bottom edge is on the screen.
           expect([l.picture.x, l.picture.w], at).toEqual([0, f.frame.size.w]);
           expect(l.picture.y + l.picture.h, at).toBeLessThanOrEqual(f.frame.size.h);
+          // A closed case lies on the table, whole, and on nobody. Regression (a reviewer's film, 2026-12-23): on his hat.
+          const { file } = closedAt(f.frame.size);
+          expect(file.y, at).toBeGreaterThan(l.augie.feet.y);
+          expect(file.y + file.h, at).toBeLessThanOrEqual(f.frame.size.h);
           // The plates still stand between the feet and the bottom band.
           for (const p of l.enemyPlates) {
             expect(p.y, at).toBeGreaterThan(l.augie.feet.y);

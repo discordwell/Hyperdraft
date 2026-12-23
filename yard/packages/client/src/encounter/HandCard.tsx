@@ -71,6 +71,20 @@ export function controlsAt(pressY: number | null, cardH: number): "top" | "foot"
   return pressY !== null && pressY > cardH / 2 ? "top" : "foot";
 }
 
+/** How far a selected card's controls reach past its two sides: they stand half on it, so its words and symbols stay to be read. */
+const PAST = 66;
+
+/**
+ * Across which stretch they stand. At an end of the row one side has no room for that: there they stay within the card's own
+ * width. Regression (a reviewer's film, 2026-12-23): held inside the row, the first card's SPEND lay whole on the picture of
+ * the card beside it, and read as that one's.
+ */
+export function controlsAcross(card: Rect, row: { readonly x: number; readonly w: number }): { readonly x: number; readonly w: number } {
+  const x = card.x - PAST;
+  const w = card.w + 2 * PAST;
+  return x >= row.x && x + w <= row.x + row.w ? { x, w } : { x: card.x, w: card.w };
+}
+
 /** A staged card's place in the hand: an empty dashed outline; pressing it returns the card, its tooltip says so. */
 function StagedPlace(props: { readonly uid: CardUid; readonly name: string; readonly rect: Rect; readonly aside: number; readonly index: number }) {
   const store = useStore();
@@ -162,8 +176,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   const middle = big.x + big.w / 2 - r.x;
   // How far under its place's foot it ends, once up.
   const below = big.y + big.h - r.y - r.h;
-  const ctlW = big.w + 132;
-  const ctlLeft = Math.min(Math.max(-(ctlW - r.w) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
+  const ctl = controlsAcross(big, m.layout.hand);
   const ctlTop = big.y - r.y + underName(laid) * RAISED_K;
   const stage = props.spendable && !choosing ? () => store.stage(uid as CardUid) : undefined;
   // Rules 167, 168, 81: this turn's draw as the engine rolled it, on the card (ui-v2 D18).
@@ -173,7 +186,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       ? { miss: face.miss, missPaid: m.enc.drinking.relief.missPaid, dead: face.deadSymbols, deadSpendsWild: m.enc.drinking.relief.deadSpendsWild, refused: face.refused }
       : undefined;
   const controls = controlsAt(pressY.current, r.h);
-  const row = { position: "absolute", left: ctlLeft, width: ctlW, display: "flex", gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 } as const;
+  const row = { position: "absolute", left: ctl.x - r.x, width: ctl.w, display: "flex", gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 } as const;
   const reason =
     control.kind !== "none" ? null : (
       <span className="paper small" data-cannot-play={uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>

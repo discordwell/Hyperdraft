@@ -15,7 +15,7 @@ import { useInputKind } from "../app/input.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
 import { skin } from "../theme/skin.ts";
 import { cardsLeft, pagesNow, printedCard, subscribePages } from "../wiki/pages.ts";
-import { TERMS, termPage, termsIn } from "../wiki/terms.ts";
+import { TERMS, cardTerms, termPage, termsIn } from "../wiki/terms.ts";
 import { Card } from "./card/Card.tsx";
 import { installCardCss } from "./card/style.ts";
 import { cardName, upgradeOf } from "./card/words.ts";
@@ -79,6 +79,8 @@ export function standsAt(card: Element): Box | null {
 }
 /** What a card of the hand is played at. */
 const FOES = "[data-enemy-hit], [data-enemy-uid], [data-intent-of]";
+/** Whose bar and statuses are read as a turn is weighed. */
+const BARS = "[data-enemy-uid], [data-region=player-plate]";
 
 /**
  * Where the words of a card of the hand stand, and how wide they are set: beside the row, at the end nearer to the card
@@ -103,6 +105,41 @@ export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Siz
   const onFoe = (at: At): boolean => row.foes.some((f) => meets({ ...at, ...tip }, f));
   const before = { ...over, x: inX(Math.min(...row.foes.map((f) => f.x)) - GAP - tip.w, tip.w) };
   return onFoe(over) && !onFoe(before) ? before : over;
+}
+
+/**
+ * Where the words of a thing stand that lies in a row of others to choose from (`others`), those of a word on it too: under
+ * it, no wider than it is, else at the row's end nearer to it that has the room, and never on another of them.
+ * Regression (a reviewer's film, 2026-12-23): they lay whole on the next card just as he compared the three.
+ */
+export function placeByOffers(one: Box, others: readonly Box[], sized: (maxWidth: number) => Size, room: Size): At {
+  const tip = sized(Math.min(WIDTH, one.w));
+  const at = { x: Math.max(GAP, Math.min(room.w - tip.w - GAP, one.x + (one.w - tip.w) / 2)), y: one.y + one.h + GAP };
+  if (at.y + tip.h <= room.h - GAP && !others.some((o) => meets({ ...at, ...tip }, o))) return at;
+  const left = Math.min(one.x, ...others.map((o) => o.x)) - GAP;
+  const right = Math.max(one.x + one.w, ...others.map((o) => o.x + o.w)) + GAP;
+  const ends = [
+    { room: left - GAP, x: (w: number) => left - w, far: one.x - left },
+    { room: room.w - GAP - right, x: () => right, far: right - one.x - one.w },
+  ].sort((a, b) => a.far - b.far);
+  const end = ends.find((e) => e.room >= ROW_COLUMN);
+  if (end === undefined) return { ...at, y: Math.max(GAP, Math.min(at.y, room.h - GAP - tip.h)) };
+  const beside = sized(Math.min(WIDTH, end.room));
+  return { x: end.x(beside.w), y: Math.max(GAP, Math.min(room.h - GAP - beside.h, one.y)) };
+}
+
+/**
+ * Where the words of END TURN stand: over it, set wider where they would else reach up to somebody's bar (`bars`), and
+ * where even that is not enough, left of it at the page's foot.
+ */
+export function placeUnderBars(button: Box, bars: readonly Box[], sized: (maxWidth: number) => Size, room: Size): At {
+  for (const w of [WIDTH, 1.4 * WIDTH, 1.8 * WIDTH]) {
+    const tip = sized(w);
+    const at = placeTip(button, tip, room);
+    if (!bars.some((b) => meets({ ...at, ...tip }, b))) return at;
+  }
+  const tip = sized(1.8 * WIDTH);
+  return { x: Math.max(GAP, button.x - GAP - tip.w), y: Math.max(GAP, Math.min(room.h - GAP, button.y + button.h) - tip.h) };
 }
 
 /**
@@ -161,7 +198,7 @@ const FACE = ".enc-card, .face";
  * The owner, 2026-12-06, BRIEF 5.9: "when I right-click on a card, I should be able to see the upgraded version or what it
  * would look like upgraded"; 2026-12-19: "right clicking on a card selection should show upgrades".
  */
-function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly string[]; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
+function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly string[]; readonly only: readonly string[] | null | undefined; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
   const store = useContext(StoreContext);
   const { now, up } = upgradeOf(props.face);
   const { w, h } = skin.card.wide;
@@ -171,9 +208,11 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
   const k = props.phone ? Math.min(PHONE_FACE, props.room / h) : Math.max(DESK_FACE, drawn === null ? 0 : Number.parseFloat(getComputedStyle(drawn).getPropertyValue("--face-k")) || 0);
   const shown = up ?? now;
   const marked = props.marks.map((id) => TERMS.byId.get(id)).filter((t): t is CompiledTerm => t !== undefined);
-  const words = [...new Set([...marked, ...termsOnce(`${now.type === "habit" ? "Habit. " : ""}${now.text}\n${shown.text}`)])];
+  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${shown.text}` })])];
+  const brief = props.only !== undefined && !props.held;
+  const words = brief ? all.filter((t) => props.only?.includes(t.id)) : all;
   const means = words.length > 0 && (
-    <div className="col" data-definitions="true" style={{ gap: 4, marginTop: 6 }}>
+    <div className="col" data-definitions="true" style={{ gap: 4, marginTop: brief ? 0 : 6 }}>
       {words.map((t) => (
         <div key={t.id} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
           <TipTerm text={t.name} term={t} className="display kw-name" /> <Words text={t.short} not={t.id} />
@@ -294,7 +333,9 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
       {words.title}
     </div>
   );
-  const said = [words.line, held ? "" : (words.press ?? "")].filter((x) => x !== "").join(" ");
+  // Beside others to compare it says what is new on this one, and not what its face says already.
+  const brief = words.only !== undefined && !held;
+  const said = brief ? "" : [words.line, held ? "" : (words.press ?? "")].filter((x) => x !== "").join(" ");
   const line = (said !== "" || words.key !== undefined) && (
     <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
       {words.story === true ? said : <Words text={said} not={termOf(anchor)} />}
@@ -351,9 +392,9 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
             )}
           </div>
         ) : (
-          title
+          !brief && title
         )}
-        {card !== undefined ? <CardPart face={card} marks={words.marks ?? []} held={held} anchor={anchor} phone={phone} room={props.height - 2 * GAP - PHONE.tap - 26} line={line} wiki={wiki} /> : line}
+        {card !== undefined ? <CardPart face={card} marks={words.marks ?? []} only={words.only} held={held} anchor={anchor} phone={phone} room={props.height - 2 * GAP - PHONE.tap - 26} line={line} wiki={wiki} /> : line}
         {words.math != null && (
           <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>
             <Words text={words.math} />
@@ -445,16 +486,27 @@ export function TipLayer(props: { readonly height: number }) {
         // A hand card's words, and those of a word on it, stand clear of the whole card.
         const held = phone || (root.words.card !== undefined && root.pinned) ? null : root.el.closest?.("[data-hand-uid]");
         const inRow = held?.parentElement ?? null;
+        const sized = (w: number): Size => {
+          el.style.maxWidth = `${Math.floor(w)}px`;
+          return { w: el.offsetWidth, h: el.offsetHeight };
+        };
+        const by = (at: At): void => void out.push({ id: o.id, box: { ...at, w: el.offsetWidth, h: el.offsetHeight } });
+        const all = (from: Element, what: string): Box[] => [...from.querySelectorAll(what)].map((f) => rel(f.getBoundingClientRect())).filter((f) => f.w > 0);
+        if (root.el.closest?.("[data-region=end-turn]") != null) {
+          by(placeUnderBars(rel(root.el.getBoundingClientRect()), all(host, BARS), sized, room));
+          continue;
+        }
+        const offers = root.words.card !== undefined && root.pinned ? null : root.el.closest?.("[data-region=options]");
+        const one = offers == null ? undefined : [...offers.children].find((c) => c.contains(root.el));
+        if (offers != null && one !== undefined) {
+          by(placeByOffers(rel(one.getBoundingClientRect()), [...offers.children].filter((c) => c !== one).map((c) => rel(c.getBoundingClientRect())), sized, room));
+          continue;
+        }
         if (held != null && inRow !== null) {
           const box = (el: Element | null): Box | null => (el === null ? null : rel(el.getBoundingClientRect()));
           const [from, to] = [box(inRow.querySelector("[data-region=left-column]")), box(inRow.querySelector("[data-region=clip]"))];
-          const row: Row = { cards: [...inRow.querySelectorAll("[data-hand-uid], [data-ghost-uid]")].map((c) => rel(c.getBoundingClientRect())), from: from === null ? 0 : from.x + from.w, to: to?.x ?? room.w, foes: [...host.querySelectorAll(FOES)].map((f) => rel(f.getBoundingClientRect())).filter((f) => f.w > 0) };
-          const sized = (w: number): Size => {
-            el.style.maxWidth = `${Math.floor(w)}px`;
-            return { w: el.offsetWidth, h: el.offsetHeight };
-          };
-          const p = placeByRow(standsAt(held) ?? rel((held.querySelector(".enc-lift") ?? held).getBoundingClientRect()), row, sized, room);
-          out.push({ id: o.id, box: { ...p, w: el.offsetWidth, h: el.offsetHeight } });
+          const row: Row = { cards: [...inRow.querySelectorAll("[data-hand-uid], [data-ghost-uid]")].map((c) => rel(c.getBoundingClientRect())), from: from === null ? 0 : from.x + from.w, to: to?.x ?? room.w, foes: all(host, FOES) };
+          by(placeByRow(standsAt(held) ?? rel((held.querySelector(".enc-lift") ?? held).getBoundingClientRect()), row, sized, room));
           continue;
         }
         const list = root.el.closest?.("[data-card-list]")?.parentElement;

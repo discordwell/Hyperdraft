@@ -21,7 +21,7 @@ import { intentChips, statusChips, tellChips } from "../../src/encounter/chips.t
 import { heartOf } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { assets, frameAt, render, tagsWith } from "./helpers.ts";
+import { assets, frameAt, render, tagsWith, s1 } from "./helpers.ts";
 
 function encOf(state: GameState, game = noir): EncounterView {
   const o = observe(game, state);
@@ -163,6 +163,19 @@ describe("an intent's chips", () => {
     const tag = heartOf(endTurnPlan(noir, s, "")!, encOf(s), model.enemyName)!;
     expect(tag.tip.line).toMatch(/^Goon: /);
     expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon"`);
+  });
+
+  // Regression (a reviewer's film, 2026-12-23): it told the turn after while the men were still striking for this one.
+  it("puts the heart tag away while the turn he ended plays itself out, and back with the new hand", async () => {
+    await assets();
+    const { store } = s1("normal");
+    const away = () => tagsWith(render(store), { class: "enc-heart" }).map((tag) => tag.includes('data-away="true"'));
+    expect(away()).toEqual([false]);
+    store.press(store.endTurnKey()!);
+    expect(store.getSnapshot().acting?.t).toBe("endTurn");
+    expect(away().includes(false)).toBe(false);
+    store.timeline.finish();
+    expect(away()).toEqual([false]);
   });
 
   it("draws every rat's bite as what it does, and the heart tag sums them with no Block", () => {
