@@ -33,12 +33,17 @@ function nextOf(es: EncSim, e: EnemyState, shown: ActionDef): ActionDef {
   return ahead.find((a) => a.name === shown.name) ?? shown;
 }
 
+/** What a hit of so many from him comes to, with what stands on him (a Bailiff's Dues). */
+export function comesTo(es: EncSim, e: EnemyState, n: number): number {
+  return computeHit(foeDeals(es, { src: "enemy", enemy: e.uid }, n), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+}
+
 /** What each hit of the move a foe has lost for this turn would be, or of the one he shows: null for one that is no hit. */
 export function wouldHit(es: EncSim, uid: EnemyUid): number | null {
   const e = enemyByUid(es, uid);
   if (e === null || e.intent === null) return null;
   const n = hitOf(actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty));
-  return n === null ? null : computeHit(foeDeals(es, { src: "enemy", enemy: uid }, n), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return n === null ? null : comesTo(es, e, n);
 }
 
 /** The foes whose shown hit will be harder the next time with nothing done about it: what each hit of it will be then, and whether it is every turn. */
