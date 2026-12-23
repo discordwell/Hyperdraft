@@ -25,9 +25,9 @@ const SIM_HP = 999;
 /**
  * One look at a pattern position: the action it showed, the action the
  * pattern itself gives there before rule 139's swaps (the opener, the cycle,
- * or the engine's pick), and the steps filled at that moment.
+ * or the engine's pick), and the steps filled at that moment. `ruled`: the game's own rule chose it over the pattern's.
  */
-export type Sighting = { readonly at: number; readonly action: ActionId; readonly base: ActionId | null; readonly filled: ReadonlySet<string> };
+export type Sighting = { readonly at: number; readonly action: ActionId; readonly base: ActionId | null; readonly filled: ReadonlySet<string>; readonly ruled?: true };
 
 /** One enemy's or one Scene's pattern as one fight showed it. */
 export type Track = {
@@ -137,13 +137,15 @@ function see(fight: Fight, state: GameState, enc: EncounterState, actor: IntentA
   }
   const at = cursor.taken - 1;
   const base = baseAction(pattern, cursor);
+  const last = track.shown[track.shown.length - 1];
+  // Steps only ever fill, so a look that changes nothing about the position adds nothing.
+  const fresh = last === undefined || last.at !== at || last.action !== intent.action || last.filled.size !== filled.size;
+  const ruled = fresh && e !== undefined && base !== null && base !== intent.action && mechFoeMove(encSim({ game: fight.game, state, log: createLog(false) }), e.uid, base) === intent.action;
   if (!track.actions.has(at)) {
     track.actions.set(at, intent.action);
-    if (e !== undefined && base !== null && base !== intent.action && mechFoeMove(encSim({ game: fight.game, state, log: createLog(false) }), e.uid, base) === intent.action) track.ruled?.add(at);
+    if (ruled) track.ruled?.add(at);
   }
-  // Steps only ever fill, so a look that changes nothing about the position adds nothing.
-  const last = track.shown[track.shown.length - 1];
-  if (last === undefined || last.at !== at || last.action !== intent.action || last.filled.size !== filled.size) track.shown.push({ at, action: intent.action, base, filled });
+  if (fresh) track.shown.push({ at, action: intent.action, base, filled, ...(ruled ? { ruled } : {}) });
 }
 
 /** Records what every actor shows after a step. */
@@ -321,9 +323,8 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let bad = 0;
       for (const t of tracks)
         for (const s of t.shown) {
-          // A move the fight's own rule chose is none of the swaps' (`Track.ruled`): Lot Thirty-One's two bidders swing in
-          // place of a bid once their bids are made, whether the lot is sold or not (2026-12-23).
-          if (s.base === null || t.ruled?.has(s.at) === true) continue;
+          // A move the game's own rule shows says nothing of the swap: at Lot Thirty-One they swing once their three bids are made.
+          if (s.base === null || s.ruled === true) continue;
           const live = (w: PatternSwap) => (w.when.swap === "flag" ? t.flags.has(w.when.flag) : w.when.swap === "piece" ? t.pieces.has(w.when.kind) : s.filled.has(w.when.step));
           const steps = claim.order.filter((w) => w.when.swap === "stepFilled" && live(w));
           const flagged = claim.order.filter((w) => w.when.swap !== "stepFilled" && live(w));
