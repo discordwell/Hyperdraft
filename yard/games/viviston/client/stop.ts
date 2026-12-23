@@ -2,10 +2,13 @@
 
 import { KINDS } from "../content/foes.ts";
 import type { SeenStop } from "../rules/observe.ts";
-import { BERTH, STOPS } from "./words.ts";
+import { BERTH, BERTH_LINE, STOPS } from "./words.ts";
 
 /** What a stop is called. */
-export const stopName = (kind: SeenStop["kind"], act: number): string => (kind === "boss" && act === 3 ? BERTH : STOPS[kind].name);
+const atBerth = (kind: SeenStop["kind"], act: number): boolean => kind === "boss" && act === 3;
+export const stopName = (kind: SeenStop["kind"], act: number): string => (atBerth(kind, act) ? BERTH : STOPS[kind].name);
+/** What one gets or risks there. */
+export const stopLine = (kind: SeenStop["kind"], act: number): string => (atBerth(kind, act) ? BERTH_LINE : STOPS[kind].line);
 
 /** Who stands there, each kind once and how many of it. */
 export function whoOf(foes: SeenStop["foes"]): readonly { readonly id: string; readonly n: number }[] {
