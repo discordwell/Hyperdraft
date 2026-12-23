@@ -62,6 +62,9 @@ async function pageOn(id: string, set: { readonly effects?: number; readonly spe
     const [from, at] = [world.started.length, world.now];
     does();
     await settled();
+    // What is told once the browser is done with a press.
+    await new Promise((done) => setTimeout(done, 0));
+    await settled();
     clock.advance(20);
     await settled();
     return world.started.slice(from).flatMap((s) => (s.heard && s.drawn !== null && "sound" in s.drawn && (s.at - at) * 1000 <= within ? [nameOf.get(s.drawn.sound) ?? "?"] : []));
@@ -188,9 +191,9 @@ describe("the player's hand", () => {
     for (const by of ["control", "keys"] as const) {
       const page = await pageOn("fight");
       const { key } = page.store.getSnapshot().legal.find((l) => l.key.startsWith("lay:"))!;
-      page.store.press(key);
-      page.store.settleNow();
       const its: Touched = { kind: "card", id: "1", zone: ZONE.hand };
+      await page.hears(() => page.touch("lift", its));
+      await page.hears(() => (page.store.press(key), page.store.settleNow()));
       expect(await page.hears(() => (by === "control" && page.press(control("undo")), page.store.undo(), page.touch("back", its))), by).toEqual(["hand.undo"]);
       // One lifted is put back all the same.
       expect(await page.hears(() => page.touch("lift", its))).toEqual(["hand.lift"]);
@@ -233,9 +236,9 @@ describe("the player's hand", () => {
     expect(await page.hears(opens(1))).toEqual(["hand.press"]);
     by("pointerdown", true);
     expect(await page.hears(() => tips.hide(1))).toEqual(["hand.press"]);
-    // A tap that goes on to do something is heard for that.
+    // One on what takes no press opens why, and is refused; one that goes on to do something is heard for that.
     by("pointerup");
-    await page.hears(opens(2));
+    expect(await page.hears(() => (opens(2)(), page.touch("refused", control("highball"))))).toEqual(["hand.no"]);
     by("pointerdown");
     expect(await page.hears(() => tips.hide(2))).toEqual([]);
     by("keydown");

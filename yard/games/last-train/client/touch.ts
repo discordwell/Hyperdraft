@@ -105,7 +105,8 @@ export function hearsThePage(): void {
     const now = open?.pinned === true ? open.id : null;
     if (now === held) return;
     held = now;
-    if (now !== null) return tell("words:open");
+    // Once the tap has said all it does: one on a thing that takes no press opens why, and is heard as refused.
+    if (now !== null) return void setTimeout(tell, 0, "words:open");
     // Shut by Escape, or by a press that does nothing else, which the page then takes for itself. A press that goes on is
     // heard for what it does, and words a turn of the page takes with it are not heard to go.
     const e = globalThis.event;
@@ -190,7 +191,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
   /** The step the page stands on, and the card the hand has lifted since. */
   let step = -1;
   let up: { readonly card: string; readonly step: number } | null = null;
-  /** The card lifted and not yet put back: one that comes back without it was sent home by an UNDO, which has been heard. */
+  /** The card lifted, until it is put back or a step is taken with it: one that comes back without it was sent home by an UNDO, which is heard for itself. */
   let lifted: string | null = null;
   let refused = Number.NEGATIVE_INFINITY;
   /** The page as it was last drawn, where that is known. */
@@ -235,7 +236,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
   return {
     touch: (what: Touch, on: Touched): Ask | null => {
       const opened = on.kind === "control" ? OPENED[on.id] : undefined;
-      const a = opened === undefined ? of(what, on) : alone(opened);
+      const a = opened === undefined ? of(what, on) : now() < refused ? null : alone(opened);
       if (opened === undefined && what !== "over" && what !== "down") up = what === "lift" && on.kind === "card" ? { card: on.id, step } : null;
       // What went down with a sound makes its change as the press is made.
       const did = a ?? (what === "press" && sinks(on, pressed(on)) ? pressed(on) : null);
@@ -248,6 +249,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
     page: (to: Model | null): Ask | null => {
       const from = last;
       last = to;
+      lifted = null;
       if (to !== null) step = to.shell.revision;
       return alone(from === null || to === null ? null : atOnce(from, to));
     },
@@ -258,6 +260,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
     model: (from: Model, to: Model): Ask | null => {
       last = to;
       step = to.shell.revision;
+      if (step !== from.shell.revision) lifted = null;
       // The press that turns the sound on was told while it was off: the first thing it lets through is its own answer.
       if (!from.shell.settings.sound && to.shell.settings.sound) return wander(PRESS);
       // Dragged out over the open field and let go there, a card that could be for either of two foes is put down in its
