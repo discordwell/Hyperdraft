@@ -330,7 +330,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       bib.scale.y = drop ? .57 : 1 - .177*k;
       bib.rotation.x = -.31*k;
     }
-    const [pelvis, bank, yaw, center, pitch, roll, left, right] = trick?.ride ?? ride(move, t, a, h);
+    const [[...pelvis], bank, yaw, center, pitch, roll, left, right] = trick?.ride ?? ride(move, t, a, h);
     const weight = bone ? 14 : sergeant ? 16 : levy ? 12 : devil ? 12 : 10;
     const stride = move === 'march' ? Math.sin(t*Math.PI*2) : 0;
     const hipY = perch ? 34 : dealer ? sit ? 44 : 55 : old ? 41 : brute ? 43 : bone ? 52 : 49;

@@ -4,7 +4,7 @@
 // new number comes in, so no two ever cross. Nothing else on the page moves for it. What the numbers are is would.ts's.
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { comesDown, pageRate } from "./pace.ts";
 import { SIGN_RED } from "./skin/palette.ts";
@@ -49,6 +49,9 @@ const aside = ({ to, size, gap = 0, ink }: Aside): CSSProperties => ({
   ...(ink === undefined ? {} : { color: ink }),
 });
 
+/** Whether what comes to stand on the page now is what it said of the card before (would.ts `useWould`): a number then is there at once and only comes down onto its place. */
+export const Foretold = createContext(false);
+
 /**
  * How a number takes its new value, in ms at Normal: `after` a wait, running up to it for `roll`, or coming down onto its
  * place from `slam` times its size. `fresh`: it comes down from so many times its size where there was none before.
@@ -59,15 +62,17 @@ export type Takes = { readonly after?: number; readonly roll?: number; readonly 
 /** What is written while a number is on its way to `now`. */
 function useTaken(now: string, takes: Takes | undefined, box: RefObject<HTMLElement | null>): string {
   const was = useRef(now);
+  const said = useContext(Foretold);
   const [on, setOn] = useState<string | null>(null);
   useLayoutEffect(() => {
-    if (takes?.fresh !== undefined) comesDown(box.current, takes.fresh, takes.after);
+    if (takes?.fresh !== undefined) comesDown(box.current, takes.fresh, said ? 0 : takes.after);
   }, []);
   useLayoutEffect(() => {
     const from = was.current;
     was.current = now;
     const k = takes === undefined || from === now ? 0 : pageRate();
     if (takes === undefined || k === 0) return;
+    if (said) return takes.slam === undefined ? undefined : comesDown(box.current, takes.slam);
     const { after = 0, slam, clicks } = takes;
     const [a, b] = [wholeIn(from), wholeIn(now)];
     const ups = clicks !== undefined && a !== null && b !== null && b > a ? b - a : 0;
@@ -104,16 +109,17 @@ export function Taking(props: { readonly now: string; readonly takes: Takes; rea
 /** A whole number as the page writes it, its sign aside; null for one written shorter. */
 const wholeIn = (text: string): number | null => (/^[+×−]?[\d,]+$/.test(text) ? Number(text.replace(/[^\d]/g, "")) : null);
 
-/** What was there `ms` at Normal ago: a thing drawn late takes all it says with it. `key` says whether it changed. */
+/** What was there `ms` at Normal ago: a thing drawn late takes all it says with it. `key` says whether it changed. What was said before is there at once. */
 export function useLater<T>(value: T, key: string, ms: number): T {
+  const said = useContext(Foretold);
   const [seen, setSeen] = useState({ key, value });
   useLayoutEffect(() => {
-    const wait = ms * pageRate();
+    const wait = said ? 0 : ms * pageRate();
     if (wait === 0) return setSeen({ key, value });
     const timer = setTimeout(() => setSeen({ key, value }), wait);
     return () => clearTimeout(timer);
   }, [key]);
-  return seen.key === key ? value : seen.value;
+  return said || seen.key === key ? value : seen.value;
 }
 
 /**

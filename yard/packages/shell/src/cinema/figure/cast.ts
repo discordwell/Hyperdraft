@@ -353,7 +353,7 @@ export function stand(figure: Figure, as: Stands): Cast {
         // His side to the one who plays as he goes.
         const turned = soft(clamp(Math.min(steps.at, steps.of - steps.at) * 1.6)), lean = stride.lean * (backs ? -0.35 : 1);
         round.rotation.y *= 1 + (flees ? -2.5 : backs ? 0.3 : 0.75) * turned;
-        up = body?.steps ? 0 : stride.up * as.height;
+        up = body?.steps ? 0 : stride.up * as.height * (backs ? 0.25 : 1);
         if (figure.clips.walk === undefined && body?.steps) {
           model.rotation.set(lean, 0.5 * stride.twist, 0);
           bones.turn("crown", X, -0.6 * lean);

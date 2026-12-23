@@ -28,10 +28,11 @@ export type Paint = number | T.Material;
 export const both = [-1, 1];
 export const v = (p: Pt) => new T.Vector3(...p);
 export const rgb = (hex: number) => new T.Color(hex).convertLinearToSRGB();
-export function canvas(w: number, h: number) {
+/** `read`: its pixels are read back, so it is painted where they are at hand: off the graphics card they come only once the card has done all it was given. */
+export function canvas(w: number, h: number, read = false) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  return c.getContext('2d')!;
+  return c.getContext('2d', { willReadFrequently: read })!;
 }
 
 // Seamless octaves of soot, scattered pits, and two families of scratches.

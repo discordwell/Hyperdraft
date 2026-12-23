@@ -60,6 +60,14 @@ export interface Cast {
   readonly strikes?:true;
   /** It answers a blow with its own body: the shell shoves it, and leaves its lean, its hop and its turn to it (`Told.struck`). */
   readonly answers?:true;
+  /** `false`: its blows trail no light and none grows behind it for them. Absent: they do. */
+  readonly trails?:false;
+  /**
+   * Where its Block takes a blow, before its middle and up from it, in its heights: a small light there, an arc turned
+   * to the blow and sparks off it to the sides, and none of a blow's light on the figure; a blow Block held in part has
+   * both. Absent: the blow's own light, in the guard's colour.
+   */
+  readonly ward?:readonly [before:number,up:number];
 }
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
@@ -118,14 +126,6 @@ export interface Cinema {
   blow?:number;
   /** One strong lamp and what goes with it (keyed.ts `keyed`), in place of the shell's own three lamps, the same everywhere or by the place; never on the title. */
   lit?:Lighting|((backdrop:string)=>Lighting);
-  /** Whose blows trail light: the hero's alone. Absent: everybody's. */
-  trails?:"hero";
-  /**
-   * Where Block takes a blow, before the figure's middle and up from it, in its heights: a small light there, an arc turned
-   * to the blow and sparks off it to the sides, and none of a blow's light on the figure; one that Block held in part has
-   * both. Absent: the blow's own light, in the guard's colour.
-   */
-  ward?:readonly [before:number,up:number];
 }
 
 /** Everything of it that lies on the graphics card. */
@@ -277,7 +277,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
-  const ward = style.ward && hero ? warded(style.ward,map,lit) : null;
+  const ward = model.ward ? warded(model.ward,map,lit) : null;
   if (ward) group.add(ward.root);
   const darken = dimmer(model.root);
   let lastLight = 1;
@@ -291,7 +291,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     }
     const direction = hero ? 1 : -1;
     const [across,up] = moves.animate(time,attack,bend,act,away,told);
-    if (style.trails === "hero" && !hero) attack = 0;
+    if (model.trails === false) attack = 0;
     if (ward) {
       ward.draw(across,up,guard,alpha);
       guard = 0;
@@ -348,8 +348,8 @@ function actor(key: string, style: Cinema, keyed: boolean) {
 /** How far round the blow the arc of a Block goes, and how many sparks fly off it, half to each side. */
 const WARD = { arc: 1.9, sparks: 22 } as const;
 
-/** What is seen where Block takes a blow (`Cinema.ward`): `draw` it for a figure standing `across` and `up` from its place, `power` 1 as it lands to 0. */
-function warded([before,high]: NonNullable<Cinema["ward"]>, map: THREE.Texture, lit: object) {
+/** What is seen where Block takes a blow (`Cast.ward`): `draw` it for a figure standing `across` and `up` from its place, `power` 1 as it lands to 0. */
+function warded([before,high]: NonNullable<Cast["ward"]>, map: THREE.Texture, lit: object) {
   const root = new THREE.Group();
   root.position.z = .62;
   const spot = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0xf4f1e2, transparent:true, depthWrite:false, ...lit}));

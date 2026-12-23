@@ -371,7 +371,7 @@ describe("a ride and their turn", () => {
   it("brings each of them after the one before without a wait for him to be home, and the last is home as her turn starts", () => {
     // The first turn has one strike and two take aim; on the second all three come.
     const { laid } = take(take(boots(), "endTurn:ride").state, "endTurn:ride");
-    const theirs = beatsOf(laid, "attack").filter((b) => b.who !== FIG.hero && b.with === undefined);
+    const theirs = beatsOf(laid, "attack").filter((b) => b.who !== FIG.hero && b.with !== BOOT);
     expect(theirs.length).toBeGreaterThan(1);
     expect(theirs.slice(0, -1).every((b) => b.overlaps === true)).toBe(true);
     const hers = laid.find((c) => c.beats.some((b) => b.beat === "turn" && b.who === FIG.hero))!, last = laid.findLast((c) => c.at < hers.at && c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;

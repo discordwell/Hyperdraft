@@ -182,15 +182,19 @@ function through(keys: readonly (readonly [number, Form])[], u: number): Ride {
   return next ? between(forms[form], forms[next[1]], smooth((u-t)/(next[0]-t))) : forms[form];
 }
 
-/** Where a hand holds the deck, and which hand it is. */
-const GRABS: Readonly<Record<Grab, { readonly hand: 'left' | 'right' | 'both'; readonly on: Pt; readonly pitch: number; readonly roll: number }>> = {
-  tail: { hand: 'left', on: [-35, 4, 0], pitch: .5, roll: -.1 },
-  nose: { hand: 'right', on: [35, 4, 0], pitch: -.42, roll: -.1 },
+/**
+ * Where a hand holds the deck, and which hand it is. The end that is held comes up to the hand, and she leans down over it
+ * (`over`, her hips, how far she leans and where the hand that is free is flung, where the curl of `grab` is not near enough): an arm
+ * has one length.
+ */
+const GRABS: Readonly<Record<Grab, { readonly hand: 'left' | 'right' | 'both'; readonly on: Pt; readonly pitch: number; readonly roll: number; readonly over?: readonly [hips: Pt, bank: number, free: Pt] }>> = {
+  tail: { hand: 'left', on: [-35, 4, 0], pitch: -.36, roll: -.1, over: [[-12, 37, 0], -.02, [28, 94, 0]] },
+  nose: { hand: 'right', on: [35, 4, 0], pitch: .3, roll: -.1, over: [[-9, 36, 0], -.7, [-30, 96, 0]] },
   toe: { hand: 'left', on: [-3, 1, 8], pitch: .12, roll: -.55 },
   heel: { hand: 'right', on: [5, 1, 8], pitch: .3, roll: -.5 },
   back: { hand: 'left', on: [-15, 1, -8], pitch: .38, roll: .5 },
   both: { hand: 'both', on: [0, 1, 8], pitch: .05, roll: -.5 },
-  foot: { hand: 'left', on: [-31, 4, 5], pitch: .62, roll: -.2 },
+  foot: { hand: 'left', on: [-31, 4, 5], pitch: -.12, roll: -.2, over: [[-18, 33, 0], .2, [18, 88, 0]] },
 };
 /** How the board sits on the rail: its pitch, roll, turn across it, and how high its middle is. */
 const GRINDS: Readonly<Record<Grind, { readonly pitch: number; readonly roll: number; readonly across: number; readonly y: number }>> = {
@@ -249,13 +253,16 @@ function inTheAir(t: Trick, u: number): Stance {
   // A board that both flips and is held flips first, and is caught by the hand.
   const f = past(w, .1, t.grab ? .5 : .84);
   const hold = t.grab ? GRABS[t.grab] : null, on = held(u, flipped ? .46 : .27, flipped ? .53 : .38, .64, .74);
-  if (hold) { ride[4] = mix(ride[4], hold.pitch, on); ride[5] = mix(ride[5], hold.roll, on); }
+  // Where the board has come half round under her, her hand is where it was, on the other end of it.
+  const about = Math.round(2*t.shove) % 2 === 0 ? 1 : -1, near = ([x, y, z]: Pt): Pt => [about*x, y, about*z];
+  if (hold) { ride[4] = mix(ride[4], hold.pitch, on); ride[5] = mix(ride[5], about*hold.roll, on); }
+  if (hold?.over) { const [hips, bank, free] = hold.over, its = hold.hand === 'left' ? 7 : 6; ride[0] = blend(ride[0], hips, on); ride[1] = mix(ride[1], bank, on); ride[its] = blend(ride[its], free, on); }
   if (flipped) { ride[5] += full*t.flips*f; ride[3][1] -= 5*held(w, .1, .3, .6, .84); }
   const loose = flipped ? held(w, .08, .24, t.grab ? .42 : .7, t.grab ? .56 : .9) : 0;
   return { ...REST, ride,
     at: [drift(u, .5), y], turn: -full*turned, shove: Math.PI*2*t.shove*f, loose, feet: ride[3][1]+27,
-    left: hold && hold.hand !== 'right' ? { on: hold.hand === 'both' ? [-13, 1, 8] : hold.on, w: on } : null,
-    right: hold && hold.hand !== 'left' ? { on: hold.hand === 'both' ? [15, 1, 8] : hold.on, w: on } : null,
+    left: hold && hold.hand !== 'right' ? { on: near(hold.hand === 'both' ? [-13, 1, 8] : hold.on), w: on } : null,
+    right: hold && hold.hand !== 'left' ? { on: near(hold.hand === 'both' ? [15, 1, 8] : hold.on), w: on } : null,
     swoosh: spun ? held(u, .16, .3, .7, .86) : 0, flick: flipped ? held(w, .06, .2, t.grab ? .4 : .7, t.grab ? .55 : .9) : 0,
     thud: u < DOWN ? 0 : 1-clamp((u-DOWN)/.2) };
 }

@@ -54,9 +54,11 @@ import { FightKerb, foeFigures } from "../kerb-fight.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
 import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, asksFirst, blockThen, landings, lineFace, offWords, skateEnd, tagsIn, written } from "../line.tsx";
 import type { N } from "../num.tsx";
-import { Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
+import { Foretold, Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, landsWith, useWould } from "../would.ts";
 import { herOf, holdsPart, stampOf } from "../fight.tsx";
+import { SCUFFED, Scuffed } from "../scuffed.tsx";
+import { Again, againAt } from "../again.tsx";
 import { HandStamp } from "../line.tsx";
 import { Asks, AsksElsewhere, debtOn } from "../asks.tsx";
 import { Carried, HerLight, inTheAir, teaches } from "../hand-moves.tsx";
@@ -337,7 +339,7 @@ export function PhoneFight(props: Props) {
   const over = useSyncExternalStore(drags.subscribe, dragOver, dragOver);
   // The card she looks at: the one carried, the one under her finger, or the one picked up.
   const looksAt = dragged ?? pressed ?? m.aim;
-  const would = useWould(m, looksAt, over);
+  const { would, said } = useWould(m, looksAt, over);
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   usePaceVars();
   const deal = useStore().deal();
@@ -375,6 +377,7 @@ export function PhoneFight(props: Props) {
   const takes = dragged === null && !blocked() ? freePlay(aimKeys) : null;
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
+  const again = choice === null ? againAt(m, held.hand, mech?.line ?? null) : null;
   const pick = (uid: number) => {
     const msg = tapPick(playsOf(m.legal, uid), aim, uid, feedOf(m.legal, uid) !== null);
     if (msg !== null) send({ kind: "local", msg });
@@ -421,7 +424,9 @@ export function PhoneFight(props: Props) {
   const onStone = l.foes.every((f) => f.plate.w - healthW(f, foes.find((e) => (e.uid as number) === f.uid)) >= SIGN.least);
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}>
+      <Foretold.Provider value={said}>
       <style>{WOULD_FRAMES}</style>
+      {mech !== null && Object.keys(mech.line.worn).length > 0 && <style>{SCUFFED}</style>}
       {crowd !== null && <ParkDark dark={darkOf(mech, enc.enemies)} rect={l.stage} />}
       <div data-drop={DROP.stage} aria-hidden="true" {...(stageLit ? { "data-drop-lit": "true" } : {})} style={{ ...at(l.stage), pointerEvents: "none" }} />
       <HerLight on={stageLit} hero={l.hero} />
@@ -454,7 +459,7 @@ export function PhoneFight(props: Props) {
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
-      {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} gets={getsNext(o, held.hand, heldUid, peekUid, m.shell.replayKind === "own")} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} />} />}
+      {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? null} gets={getsNext(o, held.hand, heldUid, peekUid, m.shell.replayKind === "own")} same={looksAt} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} />} />}
       {/* The bar's middle is the choice's while one waits. */}
       {trick !== null && choice === null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} phone />}
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
@@ -515,8 +520,11 @@ export function PhoneFight(props: Props) {
             const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
             const face = (
               <div {...(nameInSight(r, h.name) > 0 ? { "data-named": "" } : {})} style={{ display: "contents" }}>
-                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
+                <Scuffed counts={mech?.line.worn[String(h.uid)]} uid={h.uid}>
+                  <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
+                </Scuffed>
                 {stamp !== null && (nameInSight(r, h.name) > 0 ? <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.05)} /> : <HandStamp stamp={stamp} brief left={26} top={4} />)}
+                {again?.uid === h.uid && <Again says={again.says} send={send} style={{ left: 0, top: -PHONE.text - 1, padding: "0 5px", lineHeight: `${PHONE.text}px`, fontSize: PHONE.text }} />}
               </div>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));
@@ -547,7 +555,9 @@ export function PhoneFight(props: Props) {
       {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
       {peeked !== null && (
         <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: clamp(l.hand.x + peeked.slot.x, PHONE.edge, box.size.w - PHONE.edge - peekW), top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
-          <Card face={faceOf(peeked.card, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.card.playable} kindWord={false} />
+          <Scuffed counts={mech?.line.worn[String(peeked.card.uid)]} uid={peeked.card.uid}>
+            <Card face={faceOf(peeked.card, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.card.playable} kindWord={false} />
+          </Scuffed>
         </div>
       )}
       <DragLayer
@@ -558,10 +568,13 @@ export function PhoneFight(props: Props) {
         }}
         draw={(face, w, h) => (
           <Carried w={w} h={h} own={{ w, h }}>
-            <Card face={face} w={w} h={h} kindWord={false} />
+            <Scuffed counts={mech?.line.worn[String(inTheAir())]} uid={inTheAir() ?? 0}>
+              <Card face={face} w={w} h={h} kindWord={false} />
+            </Scuffed>
           </Carried>
         )}
       />
+      </Foretold.Provider>
     </div>
   );
 }

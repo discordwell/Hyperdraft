@@ -7,6 +7,15 @@ import { join } from "../shared.ts";
 import type { Figure } from "./read.ts";
 import { meshesOf } from "./read.ts";
 
+/**
+ * What is seen faces whoever sees it. Where a file's normals say of such a face that it looks away (the inside of a coat, a
+ * fold filled in as the figure was cut out), it is lit as it is seen: else the lamps behind him light it through his body.
+ */
+function facesTheEye(shader: { fragmentShader: string }): void {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+	{ vec3 eye = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition); normal = normalize(normal - 2. * min(0., dot(normal, eye)) * eye); }`);
+}
+
 /** What of a figure is no cloth of his: skin, and what he carries. */
 const BARE = /^(head|hand|fist|weapon)/i;
 
@@ -19,6 +28,7 @@ export function copyOf(figure: Figure, { tint, coat = tint, without = [] }: { re
     if (known !== undefined) return known;
     const it = m.clone();
     if (by !== undefined && "color" in it && it.color instanceof THREE.Color) it.color.multiply(new THREE.Color(by));
+    it.onBeforeCompile = facesTheEye;
     own.set(which, it);
     return it;
   };
