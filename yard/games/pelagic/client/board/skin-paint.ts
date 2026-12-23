@@ -908,8 +908,9 @@ export function breath(g: G, x: number, y: number, t: number, alpha: number): vo
 }
 
 /** A loss as it lands: its number leaves the one who takes it, and is gone. `t`: 0 to 1 of its flight; `px` its size. */
-export function loss(g: G, x: number, y: number, says: string, px: number, col: string, t: number): void {
-  const k = 0.7 + 0.5 * late(clamp(t * 5)) - 0.2 * smooth(0.2, 0.45, t);
+export function loss(g: G, x: number, y: number, says: string, px: number, col: string, t: number, struck = false): void {
+  // What a blow takes is there at once, larger than it stays; anything else comes up out of nothing.
+  const k = struck ? 1 + 0.45 * (1 - late(clamp(t * 5))) : 0.7 + 0.5 * late(clamp(t * 5)) - 0.2 * smooth(0.2, 0.45, t);
   g.save();
   g.globalAlpha *= 1 - smooth(0.68, 1, t);
   // Off one that lies at the top of the water it goes no higher than it can be read.

@@ -12,8 +12,9 @@ import { jawsOf } from "./boss.ts";
 import type { RingAt } from "./holdfast.ts";
 import { MIDDLE, ringAt } from "./holdfast.ts";
 import { bellyOf, tipOf } from "./skin-own.ts";
-import { atItsSide, crowded, fishSize, lies, struckAt } from "./stand.ts";
-import type { Scene } from "./scene.ts";
+import type { LaneWay } from "./stand.ts";
+import { atItsSide, byHunter, crowded, fishSize, hunterTag, lies, struckAt } from "./stand.ts";
+import type { LaneNow, Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
 /** A figure as its number needs to know it. */
@@ -103,7 +104,19 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
   return out;
 }
 
+/** Where the number of a strike stands on its way: at whoever throws it; and as it comes, before the head of it, until it lands and is what it took. */
+export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay, now: Pick<LaneNow, "came" | "stop" | "done"> | null = null): Pin {
+  const base = byHunter(w.lane.ref) ? hunterTag(b, m, w.lane) : 34;
+  const at = along(w.way, now === null ? base : Math.max(base, Math.min(now.came + 64, now.stop - 10)));
+  return { x: at.x, y: at.y, fade: now?.done === true ? 0 : 1 };
+}
+
 export function livePins(s: Scene): ReadonlyMap<string, Pin> {
+  const lanes = [...s.lanes].map(([ref, l]) => [`lane:${ref}`, tagOf(s.board, s.m, l.way, l)] as const);
+  return new Map([...lanes, ...figurePins(s)]);
+}
+
+function figurePins(s: Scene): ReadonlyMap<string, Pin> {
   return pins(
     s.board,
     s.m,
