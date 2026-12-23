@@ -25,17 +25,27 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * share of its height: the two are painted with their feet at different places, and this lays their bodies over each
  * other (measured off the finals). `rig`: the rig gear.ts drew by hand onto this very picture, for its wheels or its
  * horse. `wheels`: a machine's seen from a corner, which art/take_in.py does not find, by pose: its middle as shares of
- * the painted part's width and height, its radius as a share of the height, and how narrow it is seen. `mirrored`: it
- * stands ahead of the train and is painted with its back to it, so the stage draws it left for right. The other parts are
- * art/take-in.ts's alone, which takes what is of one picture away with that picture.
+ * the painted part's width and height, its radius as a share of the height, and how narrow it is seen. `round`: its
+ * pictures in the game face right, where all others face left. `strikes`: it runs before the train and strikes behind
+ * itself, so its blow's picture goes that way and not the way it runs. The other parts are art/take-in.ts's alone, which
+ * takes what is of one picture away with that picture.
  */
 export type Rig = "engine" | "town" | "model" | "horse";
-type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly mirrored?: boolean; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
 const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
 export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
 export const rigOf = (art: string): Rig | null => foeOf(art)?.rig ?? null;
-/** Whether the stage draws its pictures left for right where it faces the train that comes at it. */
-export const mirrored = (art: string): boolean => foeOf(art)?.mirrored === true;
+/**
+ * Which way a foe's picture in a pose faces, which is the way its blow goes: the stage draws it left for right where the
+ * other side is Daisy's. Null for one drawn as painted on either side of her: no foe, or one on its own feet that strikes
+ * behind itself, whose feet run the train's way until it strikes.
+ */
+export function paintedFacing(art: string, pose: string): "left" | "right" | null {
+  const foe = foeOf(art);
+  if (foe === undefined) return null;
+  if (foe.strikes !== undefined) return pose === "attack" ? foe.strikes : null;
+  return foe.round === true ? "right" : "left";
+}
 /** Whether a foe beside the train rolls on rails of its own. */
 export const onRails = (art: string): boolean => foeOf(art)?.rails === true || gaitOf(art) === "trolley";
 /** How high a trolley's deck stands over its rail, in stage px. */
@@ -43,6 +53,9 @@ export const TROLLEY_DECK = 11;
 
 type Jolt = { readonly at: number; readonly from: number; readonly size: number };
 type Kick = { readonly at: number; readonly size: number };
+/** One on his way up onto a carriage, and how far a carriage goes down as he lands on it (px on the page). */
+type Boarder = { readonly id: FigureId; readonly rides?: FigureId | undefined; readonly feet: { readonly x: number; readonly y: number } };
+const LANDS = 10;
 
 /** A blow down the line: a shove that comes back, dying away, over `u` seconds. */
 const shove = (u: number): number => (u < 0 ? 0 : Math.exp(-6.5 * u) * Math.sin(u * 15));
@@ -54,6 +67,10 @@ export class Ride {
   private readonly travel: Travel;
   private jolts: Jolt[] = [];
   private readonly kicks = new Map<FigureId, Kick>();
+  private readonly landed = new Map<FigureId, number>();
+  /** The foes on the ground, and those who have left it for a carriage and are not on it yet. */
+  private ground: ReadonlySet<FigureId> = new Set();
+  private readonly coming = new Set<FigureId>();
   private nextJolt = 2600;
 
   constructor(travel: Travel) {
@@ -69,6 +86,19 @@ export class Ride {
   kick(who: FigureId, index: number, size: number): void {
     this.kicks.set(who, { at: this.travel.clock, size });
     this.jolt(3.2, index);
+  }
+
+  /** Each frame, with where each figure is on its way to its place: a carriage goes down as one from the ground comes down on it. */
+  boards(figures: readonly Boarder[], where: (who: FigureId) => { readonly x: number; readonly y: number } | null): void {
+    for (const f of figures) {
+      if (f.rides === undefined) continue;
+      if (this.ground.has(f.id)) this.coming.add(f.id);
+      const at = this.coming.has(f.id) ? where(f.id) : null;
+      if (at === null || Math.hypot(at.x - f.feet.x, at.y - f.feet.y) > 1) continue;
+      this.coming.delete(f.id);
+      this.landed.set(f.rides, this.travel.clock);
+    }
+    this.ground = new Set(figures.filter((f) => f.rides === undefined).map((f) => f.id));
   }
 
   step(): void {
@@ -107,7 +137,10 @@ export class Ride {
       turn += 1.6 * DEG * shove(u);
       dx += k.size * 0.5 * shove(u);
     }
-    return { dx: dx * scale, dy: dy * scale, turn, breathes: false, value: 1 };
+    // `shove` is at its most, 0.56, 77 ms in.
+    const since = this.landed.get(who);
+    const down = since === undefined ? 0 : (LANDS / 0.56) * shove((clock - since) / 1000);
+    return { dx: dx * scale, dy: dy * scale + down, turn, breathes: false, value: 1 };
   }
 
   /** A foe keeping up, by its gait; null for one the shell moves as it is. */

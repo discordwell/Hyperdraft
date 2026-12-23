@@ -10,8 +10,9 @@
   take_in.py lay JOBS.json  each job {"from", "to", "degrees", "round"}: a painting turned about, or turned round
   take_in.py stands FINALS FOES.json OUT.json [--only [ID ...]]
                             finds in the finals the wheels of every carriage and of every foe that FOES.json has on
-                            wheels (or takes the ones that row sets by hand), and the boots of every one it has on a
-                            trolley, into OUT.json: for all, or for these and any that FOES.json now says otherwise
+                            wheels (or takes the ones that row sets by hand), the boots of every one it has on a
+                            trolley, and where every foe's feet are, into OUT.json: for all, or for these and any that
+                            FOES.json now says otherwise
   take_in.py sheet JOB.json OUT.png
                             {"finals", "stands", "sizes", "middles", "names"}: these finals as large as the
                             game draws them, on as few pages as they fit to look at, whose files it prints
@@ -331,9 +332,18 @@ def stand(job):
     return id, how, at, said
 
 
+def footing(job):
+    """(id, {pose: where the stage takes its feet to be, across})."""
+    finals, id = job
+    return id, {f.name.split(".")[2]: round(stance(picture(f))["feet"]) for f in sorted(finals.glob(f"char.{id}.*.webp"))}
+
+
 def stands(finals, foes, out, only):
     ways = json.loads(foes.read_text())
-    found = json.loads(out.read_text()) if out.exists() else {"wheels": {}, "boots": {}}
+    found = json.loads(out.read_text()) if out.exists() else {}
+    found = {part: found.get(part, {}) for part in ("wheels", "boots", "feet")}
+    feet = {id: at for id, at in found.pop("feet").items() if id in ways and only is not None and id not in only}
+    feet |= dict(each(footing, [(finals, id) for id in ways if id not in feet and (finals / f"char.{id}.idle.webp").exists()], 4))
     jobs = []
     for file in sorted(finals.glob("char.*.idle.webp")):
         id = file.name.split(".")[1]
@@ -352,6 +362,7 @@ def stands(finals, foes, out, only):
         found[how][id] = at
         for line in said:
             print(line)
+    found["feet"] = feet
     rows = lambda d: "{\n" + ",\n".join(f"    {json.dumps(k)}: {json.dumps(d[k])}" for k in sorted(d)) + "\n  }" if d else "{}"
     out.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {rows(v)}" for k, v in found.items()) + "\n}\n")
 

@@ -16,8 +16,8 @@
 // 2. cut out, scaled and written as WebP into the kept style's finals (tools/art/finals.ts). A pose the painter drew
 //    larger or smaller than the figure's rest is brought to its size: a carriage by its wheels, a figure by what is seen
 //    in both (take_in.py `fit`), and a struck machine is laid level where it would jump off its place;
-// 3. measured: its box into client/sizes.tsx (sizes.ts), the wheels that turn and the boots that stand on a trolley into
-//    client/rail/stands.json (take_in.py `stands`);
+// 3. measured: its box into client/sizes.tsx (sizes.ts), the wheels that turn, the boots that stand on a trolley and
+//    every foe's feet into client/rail/stands.json (take_in.py `stands`);
 // 4. a carriage's picture at work into style/poses.json, and a foe's way of keeping up with the train into
 //    client/rail/foes.json. That row is the hand's from then on; what it says of an older picture goes with it (`rowAfter`),
 //    as does where an older card had its middle (client/middles.json).
@@ -358,7 +358,7 @@ export type Foe = {
   readonly rails?: true;
   readonly round?: true;
   readonly rig?: string;
-  readonly mirrored?: true;
+  readonly strikes?: "right";
   readonly stretch?: number;
   readonly wheels?: Readonly<Record<string, unknown>>;
   readonly drawn?: Readonly<Record<string, number>>;
@@ -380,15 +380,15 @@ const KEEPS_UP: Readonly<Record<Like, Foe>> = {
 /**
  * A foe's row once its pictures are new. `other`: they take the place of another figure's, or of an older painting of it:
  * all that was drawn or measured by hand on that one goes, and the foe goes on as it did, but on wheels and rails of its
- * own where it is painted as a train; one the stage drew left for right is turned round. Else `poses` were painted again,
- * and only what was measured on them goes: all of it with the rest, which the others are measured against.
+ * own where it is painted as a train. Else `poses` were painted again, and only what was measured on them goes: all of
+ * it with the rest, which the others are measured against.
  */
 export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses: readonly string[]): Foe {
   if (row === undefined) return KEEPS_UP[like];
-  if (other) return { ...(like === "train" ? KEEPS_UP.train : { gait: row.gait, ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true || row.mirrored === true ? { round: true } : {}) };
+  if (other) return { ...(like === "train" ? KEEPS_UP.train : { gait: row.gait, ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
-    if (part === "stretch") return gone("attack") ? [] : [[part, v]];
+    if (part === "stretch" || part === "strikes") return gone("attack") ? [] : [[part, v]];
     if (part !== "drawn" && part !== "level" && part !== "wheels") return [[part, v]];
     const stay = Object.entries(v as object).filter(([pose]) => !gone(pose));
     return stay.length === 0 ? [] : [[part, Object.fromEntries(stay)]];

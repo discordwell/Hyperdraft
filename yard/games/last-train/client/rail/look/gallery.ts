@@ -4,6 +4,7 @@
 //
 //   cars:meltdown,crankshaft     these carriages behind one that was always there, at rest and then at work
 //   foe:auditor@aboard           a foe where it stands (ahead, alongside, aboard) beside the train: at rest, striking, struck
+//   foe:fence,sawyer@ahead       these foes there, in this order
 //
 // One page takes them all, one after another, so a hundred cost little more than ten. shots.ts takes the moments that must
 // come out the same twice.
@@ -40,10 +41,12 @@ function lookOf(name: string, uid: number): Look {
     const cars = [OLD, ...of.split(",")];
     return { name: file, spec: { cars, foes: [] }, who: cars.map((_, i) => `car:${i + 1}`), poses: ["attack"], clip: { x: 0, y: 90, width: 1728, height: 330 }, cols: 1 };
   }
-  const [kind, at] = of.split("@");
+  const [kinds = "", at] = of.split("@");
   const clip = CLIPS[at ?? ""];
-  if (what !== "foe" || clip === undefined) throw new Error(`${name}: not cars:<card>,... or foe:<foe>@ahead|alongside|aboard`);
-  return { name: file, spec: { cars: [OLD, "dining_car", "flywheel"], foes: [{ uid, kind, place: at === "aboard" ? { at, flatcar: 2 } : { at } }] }, who: [`e${uid}`], poses: ["attack", "hit"], clip, cols: 3 };
+  if (what !== "foe" || clip === undefined) throw new Error(`${name}: not cars:<card>,... or foe:<foe>,...@ahead|alongside|aboard`);
+  const foes = kinds.split(",").map((kind, i) => ({ uid: 100 * uid + i, kind, place: at === "aboard" ? { at, flatcar: 2 } : { at } }));
+  const wide = foes.length > 1 && at !== "aboard" ? { ...clip, x: 0, width: at === "ahead" ? 1100 : 1728 } : clip;
+  return { name: file, spec: { cars: [OLD, "dining_car", "flywheel"], foes }, who: foes.map((f) => `e${f.uid}`), poses: ["attack", "hit"], clip: wide, cols: 3 };
 }
 
 const looks = args.map((name, i) => lookOf(name, i + 1));

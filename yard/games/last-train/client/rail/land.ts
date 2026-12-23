@@ -4,7 +4,7 @@ import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { onRails } from "./ride.ts";
+import { TROLLEY_DECK, gaitOf, onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 
 const urls = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
@@ -163,14 +163,15 @@ function hash(n: number): number {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
 
-const DEPTH = 1.3;
+/** How much faster and larger the ground's foot goes by than the rail. */
+export const DEPTH = 1.3;
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
-const railed = new Map<string, boolean>();
+const railed = new Map<string, number | null>();
 
-/** `onRails`, kept: it is asked of every foe every frame. */
-function cachedRails(art: string): boolean {
+/** How far under a foe's feet the rail lies that it goes on, or null for one that goes on none; kept: it is asked of every foe every frame. */
+function railUnder(art: string): number | null {
   let on = railed.get(art);
-  if (on === undefined) railed.set(art, (on = onRails(art)));
+  if (on === undefined) railed.set(art, (on = onRails(art) ? (gaitOf(art) === "trolley" ? TROLLEY_DECK : 0) : null));
   return on;
 }
 
@@ -511,7 +512,8 @@ function sideTrack(track: ReturnType<typeof strip>) {
   return (g: Going): number => {
     let under = Number.POSITIVE_INFINITY;
     for (const f of g.standing) {
-      if (cachedRails(f.art) && f.y > g.rail + 40) under = Math.min(under, f.y);
+      const down = railUnder(f.art);
+      if (down !== null && f.y > g.rail + 40) under = Math.min(under, f.y + down);
     }
     const wanted = Number.isFinite(under);
     // It lies still under wheels that dip at its joints, and goes on by as it fades when the last has gone.
