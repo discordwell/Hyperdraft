@@ -15,7 +15,7 @@ import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
-import { game } from "../../content/index.ts";
+import { NAMED_CARDS } from "../../content/cards.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Shape } from "../shape.tsx";
 
@@ -24,8 +24,8 @@ const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManife
 type Win = { __yard: ShellHooks };
 const [W, H] = o.phone ? [844, 390] : [1728, 934];
 const COUNTS = o.n?.map(Number) ?? Array.from({ length: 12 }, (_, i) => i + 1);
-/** Every card one can hold, plain and practised: kin are the hunters' own and never in a hand. */
-const FACES = Object.values(game.cards).map((c) => c.id).filter((id) => !id.startsWith("kin") && (o.card === undefined || o.card.includes(id))).flatMap((id) => [id, `${id}+`]);
+/** Every card, plain and practised; a source has one face. */
+const FACES = Object.entries(NAMED_CARDS).filter(([id]) => o.card === undefined || o.card.includes(id)).flatMap(([id, c]) => (c.data["kind"] === "source" ? [id] : [id, `${id}+`]));
 
 const browser = await launch();
 const page = await (await browser.newContext(o.phone ? { viewport: { width: W, height: H }, hasTouch: true, isMobile: true } : { viewport: { width: W, height: H } })).newPage();
