@@ -148,7 +148,7 @@ export const HUB_CSS = `
 .ahead-name { background: color-mix(in srgb, var(--ink) 82%, transparent); padding: 3px 8px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-transform: uppercase; width: max-content; box-sizing: border-box; line-height: 1.2; text-align: right; }
 [data-form="phone"] .ahead-name { font-size: 11px; padding: 2px 5px; }
 .day-strip { position: absolute; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; background: color-mix(in srgb, var(--ink) 85%, transparent); padding: 6px; border: 2px solid var(--paper); }
-.day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 12px; }
+.day-strip span { height: 22px; border: 1px solid var(--paper); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 14.5px; }
 /* A phone's tap pad in the strip (CityMap.tsx DayStrip) is no day. */
 .day-strip > [data-tap-pad] { height: auto; border: 0; }
 .day-strip span[data-past="true"] { opacity: 0.45; text-decoration: line-through; }

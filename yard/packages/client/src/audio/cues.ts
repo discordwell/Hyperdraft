@@ -233,7 +233,6 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   piece: () => one("relic.set", { note: 0 }),
   pieceRefused: "silent",
   relicWorn: () => one("relic.tick"),
-  // Torn off the calendar where there is one.
   // The office tears the day's leaf and drops the day's pins as they are seen (run/hub/Office.tsx).
   day: "silent",
   leadArrived: "silent",

@@ -26,7 +26,7 @@ import { Fact } from "../parts.tsx";
 import { toldAtOnce, toldDayOff } from "../../shared/session/journal.ts";
 import { Receipt } from "../Reward.tsx";
 import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
-import { Backdrop, Face, speakerArt, useHold, useRow } from "./parts.tsx";
+import { Backdrop, Face, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
 import { harrow } from "./city.ts";
 import { containIn, italicRuns, onPicture } from "./places.ts";
 
@@ -257,7 +257,7 @@ export function Close(props: { readonly frame: Frame }) {
     <div
       data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
       data-typed={done ? "done" : "typing"} data-found={found ?? undefined} data-day-off={dayOff ? "true" : undefined}
-      onClick={() => (!done ? typing.finish() : goOn())}
+      onClick={goesOn(() => (!done ? typing.finish() : goOn()))}
     >
       {whole === null ? (
         <>
@@ -357,7 +357,7 @@ export function Walk(props: { readonly frame: Frame; readonly left?: boolean }) 
     return { x: on(a.x, b.x, c.x), y: on(a.y, b.y, c.y) };
   });
   return (
-    <div data-region="walk" data-hub="walk" data-walk={beat ? "beat" : "home"} data-left={left ? "true" : undefined} className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={() => store.goHub({ at: "office" })}>
+    <div data-region="walk" data-hub="walk" data-walk={beat ? "beat" : "home"} data-left={left ? "true" : undefined} className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={goesOn(() => store.goHub({ at: "office" }))}>
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <MapGround act={act} />

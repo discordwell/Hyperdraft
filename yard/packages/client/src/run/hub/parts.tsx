@@ -2,7 +2,7 @@
 // face, a hold timed on the client's one clock (so a test that holds the clock holds it too), and the box a picture
 // fits in.
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import type { CityThing, Passage } from "@yard/content-noir";
 import { noirCity } from "@yard/content-noir";
@@ -129,11 +129,16 @@ export function useHold(ms: number | null, done: () => void, key: unknown = null
   useEffect(() => {
     if (ms === null) return;
     const clock = store.clock;
-    const until = clock.now() + ms;
+    let left = ms;
+    let last = clock.now();
     let live = true;
     clock.loop(() => {
       if (!live) return false;
-      if (clock.now() < until) return true;
+      const now = clock.now();
+      // While he reads his deck beside it, the page waits.
+      if (store.getSnapshot().drawer === null) left -= now - last;
+      last = now;
+      if (left > 0) return true;
       live = false;
       fn.current();
       return false;
@@ -169,6 +174,11 @@ export function useRow(n: number, first: number, apart: number, on: (nth: number
     };
   }, [store, pace, n, first, apart, key]);
 }
+
+/** A press anywhere on a page that goes on for it, but the run bar's own: its deck opens over the page, which stays. */
+export const goesOn = (go: () => void) => (e: MouseEvent<HTMLElement>): void => {
+  if ((e.target as Element).closest('[data-region="run-bar"]') === null) go();
+};
 
 /** The mark in a picture's corner: it waits for him, and a press goes on. */
 export function GoOn() {

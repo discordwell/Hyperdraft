@@ -39,8 +39,12 @@ function placeOf(at: Landing): DOMRect | null {
 
 const PLACE: { readonly [L in Landing]: string } = { deck: "[data-control=deck]", purse: "[data-gold]", shelf: ".relic-shelf" };
 
+/** How much larger the page is drawn than it is laid out. */
+const zoomOf = (layer: HTMLElement): number => layer.getBoundingClientRect().width / layer.offsetWidth || 1;
+
 /** A picture of `el` as it stands, laid in `layer` where it stands: only its look, nothing that can be pressed or read. */
-function pictureOf(el: HTMLElement, layer: HTMLElement, zoom: number): HTMLElement {
+function pictureOf(el: HTMLElement, layer: HTMLElement): HTMLElement {
+  const zoom = zoomOf(layer);
   const copy = el.cloneNode(true) as HTMLElement;
   for (const x of [copy, ...copy.querySelectorAll("*")]) for (const a of [...x.attributes]) if (/^(data-(?!card|find|relic-face|tone|fact)|id$|role$|aria-label|tabindex)/.test(a.name)) x.removeAttribute(a.name);
   const r = el.getBoundingClientRect();
@@ -67,7 +71,7 @@ function pay(layer: HTMLElement, gold: number, to: HTMLElement): void {
   const coin = purse?.querySelector<SVGElement>("svg");
   if (purse === undefined || !coin) return;
   const o = layer.getBoundingClientRect();
-  const zoom = o.width / layer.offsetWidth || 1;
+  const zoom = zoomOf(layer);
   const [a, b] = [coin.getBoundingClientRect(), to.getBoundingClientRect()];
   const n = coinsOf(gold);
   const left = leaves("purse", -gold);
@@ -102,13 +106,12 @@ function pay(layer: HTMLElement, gold: number, to: HTMLElement): void {
 function burn(layer: HTMLElement): void {
   const card = document.querySelector<HTMLElement>("[data-region=remove-dialog] [data-selected] > *");
   const basket = document.querySelector(".remove-pic")?.getBoundingClientRect();
-  if (card !== null && basket !== undefined) fly(layer, card, basket, 0, () => undefined);
+  if (card !== null && basket !== undefined) fly(layer, pictureOf(card, layer), basket, 0, () => undefined);
 }
 
-/** Flies a picture of `from` in `layer` to the middle of `b`; `lands` as it lands, or as it is let go. It lies there until `stays` ms after it left. */
-function fly(layer: HTMLElement, from: HTMLElement, b: DOMRect, stays: number, lands: () => void): void {
-  const zoom = layer.getBoundingClientRect().width / layer.offsetWidth || 1;
-  const copy = pictureOf(from, layer, zoom);
+/** Flies `copy`, a picture in `layer`, to the middle of `b`; `lands` as it lands, or as it is let go. It lies there until `stays` ms after it left. */
+function fly(layer: HTMLElement, copy: HTMLElement, b: DOMRect, stays: number, lands: () => void): void {
+  const zoom = zoomOf(layer);
   const a = copy.getBoundingClientRect();
   const x = (b.left + b.width / 2 - a.left - a.width / 2) / zoom;
   const y = (b.top + b.height / 2 - a.top - a.height / 2) / zoom;
@@ -129,9 +132,14 @@ function fly(layer: HTMLElement, from: HTMLElement, b: DOMRect, stays: number, l
   flown.finished.then(end, end);
 }
 
+/** What the page shows of a thing he takes: where it shows it twice the one lying on top, the one he holds. */
+const lies = (what: string): HTMLElement | undefined => [...document.querySelectorAll<HTMLElement>("[data-flies]")].filter((el) => el.dataset["flies"] === what).at(-1);
+
 export function Flights() {
   const store = useStore();
   const layer = useRef<HTMLDivElement>(null);
+  /** What he is paying for: it stays where he held it until it is paid, and then goes. */
+  const paid = useRef<{ readonly what: string; readonly copy: HTMLElement } | null>(null);
   useEffect(
     () =>
       store.timeline.subscribe((d) => {
@@ -139,19 +147,26 @@ export function Flights() {
         const e = d.cue.event;
         if (e.e === "cardRemoved") return burn(layer.current);
         if (e.e === "gold" && e.delta < 0) {
-          const to = payeeOf(store.getSnapshot().acting);
-          return to === null ? undefined : pay(layer.current, -e.delta, to);
+          const a = store.getSnapshot().acting;
+          const to = payeeOf(a);
+          if (to !== null) pay(layer.current, -e.delta, to);
+          const what = a?.t === "buyCard" ? `card:${a.card}` : a?.t === "buyRelic" ? `relic:${a.relic}` : null;
+          const from = what === null ? undefined : lies(what);
+          paid.current?.copy.remove();
+          paid.current = what === null || from === undefined ? null : { what, copy: pictureOf(from, layer.current) };
+          return;
         }
         const flight = flightOf(e);
         if (flight === null) return;
-        // The one lying on top where the page shows it twice: the one he holds.
-        const from = [...document.querySelectorAll<HTMLElement>("[data-flies]")].filter((el) => el.dataset["flies"] === flight.what).at(-1);
+        const from = lies(flight.what);
         const to = placeOf(flight.to);
-        if (from === undefined || to === null) return;
+        const held = paid.current?.what === flight.what ? paid.current.copy : null;
+        paid.current = null;
+        if (to === null || (held === null && from === undefined)) return void held?.remove();
         // A relic has no place on the shelf until its event is over.
-        fly(layer.current, from, to, flight.to === "shelf" ? d.dur : 0, leaves(flight.to, 1));
+        fly(layer.current, held ?? pictureOf(from!, layer.current), to, flight.to === "shelf" ? d.dur : 0, leaves(flight.to, 1));
         // It has left: its place is empty until the page turns.
-        from.dataset["flown"] = "true";
+        if (from !== undefined) from.dataset["flown"] = "true";
       }),
     [store],
   );

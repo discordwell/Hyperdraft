@@ -68,7 +68,7 @@ function useWay(store: Store, page: { readonly current: HTMLElement | null }): r
         if (e.e === "leadGone" && e.why === "followed") {
           const from = cardOf(e.lead, at, page.current);
           setWay({ id: ++n.current, from });
-          if (from !== null) sound("place");
+          if (from !== null) sound("carry");
         } else if (e.e === "encounterStarted") setWay((w) => w ?? { id: ++n.current, from: null });
       }),
     [store],

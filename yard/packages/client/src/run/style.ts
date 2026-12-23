@@ -5,6 +5,7 @@
 
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
+import { FIRST, frontCss } from "./front.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -304,8 +305,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .flies { display: block; }
 .flights { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; }
 [data-flown], [data-bought] .ware > :not(.price) { visibility: hidden; }
+[data-bought] .ware { background: none; border-color: transparent; }
 .flying-coin { position: absolute; visibility: hidden; color: var(--spot); transform: translate(-50%, -50%) scale(1.4); filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--ink) 60%, transparent)); }
-.sold .stamp-big { transform: rotate(-9deg); font-size: calc(var(--fs-xl) * 1.5); }
+.sold .stamp-big { align-self: center; transform: rotate(-9deg); font-size: calc(var(--fs-xl) * 2); }
 .sold .stamp-big[data-falls="true"] { animation: sold-falls calc(110ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
 @keyframes sold-falls { from { scale: 1.8; } }
 [data-goes] > :not([data-taken]) { animation: drops-off calc(140ms * var(--pace)) var(--ease-in) calc(25ms * var(--nth, 0) * var(--pace)) forwards; }
@@ -545,12 +547,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 
 /* The title at a desk (TitlePage.tsx): its words on the picture itself, in the dark at its left. \`--k\`: how large they are
    on this page against 1728 by 934. Every row's letters begin under the name's, the yellow bar's a little inside it. */
-.front { position: absolute; inset: 0; }
-.front-shade { position: absolute; inset: 0 30% 0 0; }
-.front-name { position: absolute; left: calc(64px * var(--k)); top: calc(43px * var(--k)); display: flex; flex-direction: column; }
-.front-name .kicker { font-size: max(15px, calc(15px * var(--k))) !important; height: calc(39px * var(--k)); }
-.front-name h1 { font-size: calc(227px * var(--k)); line-height: 0.84; margin-left: -0.025em; }
-.front-name h1 span { display: block; }
+${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-room { position: absolute; left: 0; top: calc(470px * var(--k)); bottom: calc(60px * var(--k)); width: calc(700px * var(--k)); }
 .front-side { position: absolute; inset: 0; }
 .front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
@@ -565,7 +562,7 @@ button.front-choice, a.front-choice {
 }
 .front-choice[data-small] { font-size: max(17px, calc(26px * var(--k))); min-height: calc(40px * var(--k)); }
 .front-small .front-choice + .front-choice { margin-left: 0; }
-.front-choice[data-first] { width: calc(461px * var(--k)); min-height: calc(70px * var(--k)); padding: 0 calc(20px * var(--k)); margin-left: 0; font-size: calc(42px * var(--k)); background: var(--spot); color: var(--on-spot); --cut: var(--spot); }
+.front-choice[data-first] { width: calc(${FIRST.wide}px * var(--k)); min-height: calc(${FIRST.high}px * var(--k)); padding: 0 calc(20px * var(--k)); margin-left: 0; font-size: calc(42px * var(--k)); background: var(--spot); color: var(--on-spot); --cut: var(--spot); }
 .front-choice:not([data-first])::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--spot); transform: translateX(-101%); transition: transform calc(90ms * var(--pace)) var(--ease-out); }
 .front-choice:not([data-first]) { transition: color calc(90ms * var(--pace)) linear, translate calc(90ms * var(--pace)) var(--ease-out); }
 .front-choice:not([data-first]):is(:hover, :focus-visible) { color: var(--on-spot); filter: none; }
