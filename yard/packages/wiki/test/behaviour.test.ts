@@ -24,7 +24,7 @@ describe("enemy sentences", () => {
     expect(text(MUGGER)).toBe("Every turn: Swing: 4 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
       // An action is written out the first time a page names it and by name after (tune-fights, 2026-12-06).
-      "Always opens with Shakedown 10, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 3 Grit, then Shakedown.",
+      "Always opens with Shakedown 13, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 4 Grit, then Count the Money again. Once the step “The ledger” fills, Hesitate replaces Call the Boys.",
     );
   });
 
@@ -118,8 +118,7 @@ describe("how a foe picks its next move, its moves named only", () => {
   });
 
   it("reads an opening that ends as the round does as a part of the round, and a move that grows as one move", () => {
-    // Big Sal's content opens with Shakedown and ends its round on it.
-    expect(order(BIG_SAL)).toBe("Its moves go in order: Shakedown, then Call the Boys, then Count the Money, then round again.");
+    expect(said("S", "B C S")).toBe("Its moves go in order: S, then B, then C, then round again.");
     // Only Skating writes a hit that grows as an action a round: The Provost's opening is 27 moves long.
     expect(said("W P7 C W P9 C W P11 C", "W P13 C")).toBe("Its moves go in order: W, then P, then C, then round again.");
     expect(said("S P7 C P9 C", "P11 C")).toBe("It opens with S. After that its moves go in order: P, then C, then round again.");

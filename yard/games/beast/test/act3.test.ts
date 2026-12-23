@@ -380,7 +380,8 @@ describe("the Doorman's look into the bag", () => {
   });
 
   it("is said by him, with the number of cards he lets in", () => {
-    for (const k of ["gate_one", "gate_two"] as const) expect(ACT_THREE_THINGS[k].traits!.map((t) => t.says).filter((x) => x === '"Twenty-five cards, with my compliments. For each one over, every hit of mine lands 1 harder."'), k).toHaveLength(1);
+    // His second form's hover leaves it to his plate and his wiki page (2026-12-22).
+    for (const [k, on] of [["gate_one", "traits"], ["gate_two", "rules"]] as const) expect(ACT_THREE_THINGS[k][on]!.map((t) => t.says).filter((x) => x === '"Twenty-five cards, with my compliments. For each one over, every hit of mine lands 1 harder."'), k).toHaveLength(1);
     expect(FREE_CARDS).toBe(25);
   });
 });
@@ -534,7 +535,7 @@ describe("the Doorman's doors", () => {
     const { state, events } = putToWork(["help_me_out", "scaffolding", "night_shift"]);
     expect(events.flatMap((e) => (e.e === "mech" && e.ev === "keyHung" ? [e.n] : []))).toEqual([1, 2, 3]);
     expect(countNow(state)).toBe(0);
-    expect(renderObservation(observe(joined, state))).toContain("Ring of Keys: 3 on it, one for each card you have at work.");
+    expect(renderObservation(observe(joined, state))).toContain("Ring of Keys: 3 keys, one for each card you have at work.");
     let s = shutAndEnd(state, [ONE]).state;
     const counts: number[] = [], guests: number[] = [];
     for (let turn = 0; turn < 5; turn++) {

@@ -84,6 +84,8 @@ upgrades change what multiplies. The pool is as large as its jobs.
 
 - Codex and Opus each draw the same real frame, and he picks by eye. When Codex is out, Opus starts, Codex follows, and he sees both.
   Give Codex the job in a file and a short prompt; a long prompt drops its stream (and set `stream_idle_timeout_ms=1800000`).
+- **A new look starts with a handful of pictures.** If he is awake he sees them before the rest is painted: 34 ships of HOLD FAST were
+  painted before he had seen one, and he did not like them.
 - Before he plays, every foe of every game stands on one sheet. Two that could be swapped, and one is drawn again.
 - Each card's blow is its own: the figure goes there and does that thing.
 - The build does not wait for pictures. It starts on stand-ins, and they come as they are done.

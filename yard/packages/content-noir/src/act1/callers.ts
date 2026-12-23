@@ -50,7 +50,7 @@ export const act1Callers: readonly CallerDef[] = [
     ways: [
       way("trim", "A trim, and you say where", [gold(40)], [{ work: "remove" }]),
       way("trust", "\"Whatever you think\"", [], [{ cuts: "oldAndNew" }]),
-      way("shave", "Just a shave", [gold(10)], [{ heal: 8 }]),
+      way("shave", "Just a shave", [], [{ heal: 6 }]),
     ],
   }),
   caller({
@@ -75,6 +75,7 @@ export const act1Callers: readonly CallerDef[] = [
       way("arm", "A matching pair", [{ maxHp: 5 }], [{ work: "copy" }]),
       way("cover", "Cover up an old one", [{ maxHp: 3 }], [{ work: "remove" }]),
       way("anchor", "Just the anchor", [gold(25)], [{ maxHp: 4 }]),
+      way("no", "\"I faint at needles\"", [], [{ heal: 6 }]),
     ],
   }),
   caller({

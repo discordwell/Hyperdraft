@@ -35,7 +35,7 @@ export const nobodyMove: Fight = {
   kase: {
     id: NOBODY_MOVE, name: "Nobody Move", act: 2, tier: "elite", street: false,
     mech: says("Your hits on him land on Agnes. Shake him, and they land on him.", "Shake him to hit him"),
-    place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
+    place: { plate: "bg/case/nobody_move", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: PIKE }, says: "I'm calm. Do I look calm? I'm calm." },
     people: [],
     enemies: [slot(AGNES), slot(PIKE)],

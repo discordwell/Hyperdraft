@@ -38,7 +38,7 @@ export const undertakers: Fight = {
     id: CASE, name: "Two Undertakers", act: 1, tier: "normal", street: false,
     mech: says(`The one left standing pays you. Plumb, left: a card and a favor. Osgood, right: ${goldText(OSGOOD_PAYS)} gold.`, "Who is left pays you"),
     grows: GROWS,
-    place: { plate: "bg/case/a_clean_pair_of_hands", mirror: false, ways: [] },
+    place: { plate: "bg/case/two_undertakers", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: PLUMB }, says: "I had his father." },
     people: [],
     enemies: [slot(PLUMB), slot(OSGOOD)],

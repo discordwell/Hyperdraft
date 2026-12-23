@@ -45,6 +45,8 @@ export type WikiGame = {
   readonly pointers?: readonly string[];
   /** The game's drawings made in code, which fill the pictures no final fills (pictures.ts); none: those stay empty. */
   readonly draw?: Draw;
+  /** The pictures its wiki's data draws one by one, by the key a page names, each an SVG document (pack.ts `PackWikiData.drawings`). */
+  readonly drawings?: Readonly<Record<string, string>>;
 };
 
 export type BuildOptions = {
@@ -91,7 +93,7 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   checks.push(checkManual(model, manual, md));
   const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }), ...(opts.plan === undefined ? {} : { plan: opts.plan }) });
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
-  const art = fillPictures(files, game.finals ?? new Map(), game.draw);
+  const art = fillPictures(files, game.finals ?? new Map(), game.draw, game.drawings);
   files.set("manual.md", md);
   files.set("assets/site.css", model.look === null ? CSS : `${CSS}${lookCss(model.look)}`);
   files.set("assets/site.js", JS);
