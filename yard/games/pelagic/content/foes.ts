@@ -325,12 +325,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
     turns: [[grow(1)], [heavy(7)], [heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7), heavy(7)], [heavy(7), heavy(7), heavy(7), heavy(7)]],
     frenzy: [[heavy(7), heavy(7), heavy(7), heavy(7)]] },
-  // A small body each turn that she can spare, and small ones of his left alive for him, until he falls: then none of either.
+  // A small body each turn that she can spare, and small ones of his left alive for him, until he falls. Then none of his, two
+  // of hers a turn and more, and three guards: thick ones for his light strikes one turn, any at all for his heavy ones the next.
   "boss-3": { name: "Carmine", health: 100, how: "reach",
     own: { word: "smallest", risen: 2, says: "Each turn he eats the smallest creature and strikes with its power." },
     turns: [[grow(1)], [light(5), light(3)], [heavy(10), light(3)], [light(6), light(3)], [heavy(11), light(3)], [light(5), heavy(7), light(3)], [heavy(12), light(3)]],
     frenzy: [[light(5), heavy(8), light(3)]], second: { health: 115, each: 10 },
-    turned: { turns: [[heavy(5), heavy(5), heavy(5)]], frenzy: false } },
+    turned: { turns: [[light(5), light(5), light(5)], [heavy(6), heavy(6), heavy(6)]], frenzy: false } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------
