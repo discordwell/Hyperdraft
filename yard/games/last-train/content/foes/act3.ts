@@ -15,17 +15,17 @@ export const ACT3_FOES = {
   // the shot is Daisy's. grown: 64; 9, 11. small: 54; 7, 7
   outrider: {
     name: "Blue Outrider", role: "regular", hp: 74, data: { at: "alongside" },
-    cycle: [move("Ride Down", "gun", [hit(6)], 2), move("Out of the Blue", "gun", [onCar(12, "car:blue")], 2)],
+    cycle: [move("Ride Down", "club", [hit(6)], 2), move("Out of the Blue", "club", [onCar(12, "car:blue")], 2)],
   },
   // It shoots first, so on turn 1 one of the three goes for a carriage and two for her. grown: 64; 11, 9
   outrider_white: {
     name: "White Outrider", role: "regular", hp: 74, data: { at: "alongside" }, drawnAs: "outrider",
-    cycle: [move("Whitewash", "gun", [onCar(12, "car:white")], 2), move("Ride Down", "gun", [hit(6)], 2)],
+    cycle: [move("Whitewash", "club", [onCar(12, "car:white")], 2), move("Ride Down", "club", [hit(6)], 2)],
   },
   // grown: 64; 9, 11
   outrider_yellow: {
     name: "Yellow Outrider", role: "regular", hp: 74, data: { at: "alongside" }, drawnAs: "outrider",
-    cycle: [move("Ride Down", "gun", [hit(6)], 2), move("Yellow Streak", "gun", [onCar(12, "car:yellow")], 2)],
+    cycle: [move("Ride Down", "club", [hit(6)], 2), move("Yellow Streak", "club", [onCar(12, "car:yellow")], 2)],
   },
   // grown: 235; 13, 24, 16. small: 140; 7, 10
   tie_burner: {

@@ -88,10 +88,9 @@
   "brace": {
    "name": "Brace",
    "paint": "bone",
-   "coat": "band",
    "card": "On the open deck of a carriage of her moving train, Daisy holds the wall. Left of the middle stands a stack of two huge long plank crates, bone white, one on the other, strapped down to the deck by one broad deep plum strap, four fifths of the picture's height. Close behind it Daisy, on her four legs, has put her lowered head and her shoulder hard against the crates and leans on them with all her weight, her hind legs stretched far back and her hooves dug into the planks, her ears flat, her look level and unimpressed. On the other side of the crates, at the left, a foe's blow has just landed: one wide flat burst of lemon-white sparks. The crates have jumped a finger's breadth, and they hold. The tall pale block and the brown-and-white cow leaning on it make one solid wedge. Nobody else is in the picture. Behind it, quiet and softer than the subject, in a few large shapes in the night's own colours: the chimneys and pale furnace mouths of the Devil's steelworks going by, under an iron-blue night full of pale steam.",
-   "car": "A brace car: a flatcar carrying three tall braced plates standing on edge side by side, each crossed by one slate iron band with a round pale steel boss.",
-   "work": "the three plates swung out into a fan, lemon-white glints flashing off them"
+   "car": "A barricade car: a flatcar carrying a stack of two huge long plank crates, one exactly on the other, side-on, with one broad deep plum strap over the top of them and down to the deck; behind the stack, toward screen-right, one thick squared timber leans against it as a prop, slanting from the deck up to the edge of the upper crate. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The planks of both crates are freshly painted bone white, the colour of the cars that guard the train, with slate corner irons; the timber is bare ash-grey wood.",
+   "work": "a blow has struck the front of the stack, toward screen-left: one wide flat burst of lemon-white sparks stands against the ends of both crates, the upper crate has jumped back a little on the lower one, the plum strap is stretched tight, the timber prop bends like a bow and holds, and pale dust jumps out of every seam"
   },
   "branding_iron": {
    "name": "Branding Iron",
@@ -1064,6 +1063,18 @@
     "hit": "he has sat down hard with his own bucket upside down on his head, white paste running down over his nose, his short legs straight out in front of him, three blank sheets shaken loose in the air and the long brush falling away behind him"
    }
   },
+  "outrider": {
+   "name": "The Outrider",
+   "like": "horseman",
+   "wide": true,
+   "who": "The Outrider, one of the Devil's own riders, sent ahead of him to rope the carriages of a stolen train",
+   "look": "A lean imp leaning forward in the saddle of a long-legged pony. His slouch hat is low, two small horns standing up through it, two long pointed ears sticking out under it. Against her engine's smoke he has pulled his neckerchief up over his nose, and its two long ends fly out behind him like a pennant; his pony wears one tied over its own nose in just the same way. Between hat and kerchief only his narrow lemon-yellow eyes show. In one raised hand he swings a wide open loop of thick rope over his hat. It is read by its silhouette: a pony at full stretch, a rider leaning forward, a loop of rope above him and a kerchief flying behind. His skin is grey-green like dead grass, his hat, trousers and boots slate blue, his short waistcoat dusty sage green, his shirt sleeves bone white, the rope pale bone grey; the pony is bone white with a cocoa-brown neck, mane and tail and slate hooves; both kerchiefs and the saddle blanket are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "the pony at a flat gallop, long and low, all four hooves off the ground, the rider bent forward over its neck, the loop of rope open and level above his hat",
+    "attack": "the throw: the pony flat out, its neck stretched long, the rider standing in his stirrups and bent far over its head, his rope arm flung straight out toward screen-left; from his fist the thick rope runs ahead in one straight line, and at its end the loop, wide open and upright like a hoop, drops with a sharp lemon-white flash at its front edge; both kerchiefs stream straight back",
+    "hit": "the pony sits back hard on its haunches, fore legs braced stiff before it, its kerchief slipped down off a startled nose; the rider is thrown back in the saddle with his hat jumped off his horns, and his own loop has come down over him and pulled tight, both arms pinned to his sides, the loose end of the rope curling up in the air; over his kerchief his eyes are quite round"
+   }
+  },
   "ramrod": {
    "name": "The Ramrod",
    "like": "animal",
@@ -1166,6 +1177,17 @@
     "idle": "standing high on its six legs, the reel hanging level between them, one front foot lifted and feeling the way ahead",
     "attack": "the cast: reared up on its four back legs with its two front legs thrown wide, and out of the nozzle one thick wire shot straight out toward screen-left, taut as a rod, with three big barbs on it and a sharp lemon-white flash at its end",
     "hit": "it has tangled itself up in its own wire: big loose loops have sprung off the reel and round its knees, its legs are buckled and crossed, the reel is tilted back, and one foot kicks in the air"
+   }
+  },
+  "yard_bull": {
+   "name": "Yard Bull",
+   "like": "imp",
+   "who": "Yard Bull, the railway policeman of the Devil's stockyards, who shuts the gate before a stolen engine gets out",
+   "look": "A huge bull on two legs, nearly as broad as he is tall, stooped, his great head carried low in front of his chest. He has two big upswept horns set wide apart, a dark forelock, small angry lemon-yellow eyes, a broad muzzle, and through his nose one thick pale steel ring with a policeman's whistle hanging from it. He wears a short tight waistcoat with wide lapels, shirt sleeves rolled up over enormous forearms, a broad band round one upper arm, heavy gloves, and trousers tucked into short boots. In both fists, like a club, he holds an iron hand lantern by its long handle. It is read by its silhouette: two wide horns over a stooping mass, and a lantern. His hide is a cool cocoa brown, his muzzle soft greyish pink, his horns bone white; the waistcoat dusty sage green, the lapels, gloves, trousers and boots slate blue, the shirt bone white, the lantern's glass lemon-white; the lantern's hood, the armband and the cuffs of his boots are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "standing square across the way, feet planted wide and knees bent, head down, glowering from under his forelock, the lantern held low across his body in both fists",
+    "attack": "swinging the lantern as a gang swings a sledgehammer: both fists on the end of its long handle, his whole back turned into the blow, head down and horns foremost, one boot stamped forward; low at screen-left the lantern's iron hood strikes with a hard burst of lemon-white sparks, its glass whole and trailing one broad curved streak of light, and the whistle swings forward on its ring",
+    "hit": "knocked back on the heels of his boots, for once bolt upright: head flung back, horns to the sky, forelock on end, eyes round, one arm thrown wide and the lantern swung up behind his shoulder in the other fist; the breath bursts out through his nose in two short jets of pale steam, and the whistle on his ring stands straight out in it and shrills"
    }
   }
  },
@@ -1825,10 +1847,19 @@
    "card.full_freight": "fcff22939032",
    "card.get_off_my_train": "567c8e848039",
    "card.switchback": "5ffd2ecb2216",
+   "char.car_brace.attack": "f36fd304a620",
+   "char.car_brace.idle": "ede12806225e",
+   "char.outrider.attack": "15d85990d14d",
+   "char.outrider.hit": "875a913c7182",
+   "char.outrider.idle": "29cd46d04d21",
+   "char.yard_bull.attack": "ad3a2781a1d4",
+   "char.yard_bull.hit": "204189da14ff",
+   "char.yard_bull.idle": "5c84376b2aec",
    "relic.salvage_hook": "b6dbc1bef60c"
   }
  },
  "refused": {
+  "char.car_full_freight.attack": "4bf148f8de31",
   "char.cold_front.idle": "2b64018cb856"
  }
 }
