@@ -4,8 +4,10 @@ import { existsSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DECKS, start, FOES_OF } from './rules.mjs'
+import { DECKS, FOES_OF, legal, over, start, step, veiled } from './rules.mjs'
 import { FOES, fid } from './core.mjs'
+import { answer } from '../players/captain.mjs'
+import { REGULAR } from '../players/match.mjs'
 FOES_OF['one of each'] = Object.keys(FOES).map((kind, i) => [0, kind, 12 - 5 * (i % 5), i < 5 ? 6 : -7]); const every = start(1, 'one of each', 'hard', { deck: DECKS.first })
 const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
@@ -35,6 +37,10 @@ try {
   // A card may be meant for the whole of her and not for one bay: then the light goes up in none, and nothing falls over it. (23 December: pointing at such a place threw, and the page stood still.)
   const whole = await page.evaluate((s) => { const T = window.table; T.begin(s); try { T.scene.over([T.seen.me.at]); T.scene.over(null); return '' } catch (e) { return String(e) } }, start(5, 'match.headlong'))
   if (whole) throw new Error(`pointing at the whole of her: ${whole}`)
+  // Who has broken up stays broken when the turn is over, and the map gets to know where he lies. (23 December: he broke, and was whole again a moment later under the words that said he was beaten.)
+  let last = null, f = start(1, 'match.inout', 'regular'); f.him.lights = 2; for (let i = 0; i < 300 && !over(f); i++) { const has = (key) => legal(f).some((k) => k.key === key); if (!has('end')) { f = step(f, legal(f)[0].key).state; continue } for (const key of answer(veiled(f), undefined, REGULAR)) if (has(key)) f = step(f, key).state; if (!over(f)) { last = f; f = step(f, 'end').state } }
+  if (over(f) !== 'won' || f.him.lights > 0) throw new Error('the match that should break him does not'); const lies = await page.evaluate(async (s) => { const T = window.table, w = (ms) => new Promise((go) => setTimeout(go, ms)); T.begin(s); for (let i = 0; i < 400 && (T.busy || !T.keys().includes('end')); i++) await w(50); T.press('end'); for (let i = 0; i < 600 && !document.querySelector('.tb-panel:not([hidden]) .last'); i++) { T.scene.tick(0.04, false); await w(10) } return !!T.scene.seen().him }, last)
+  if (!lies) throw new Error('his wreck is gone when the match is over')
   // A fault in the picture or in his head never holds a match up. (23 December: a torpedo that his Destroyer let go had no place to be drawn at, and the page stood still until it was tapped.)
   const stuck = await page.evaluate(async ([s]) => { const T = window.table, sc = T.scene, own = sc.run, w = (ms) => new Promise((go) => setTimeout(go, ms)), ready = async (n) => { for (let i = 0; i < n && (T.busy || !T.keys().includes('end')); i++) await w(50); return !T.busy && T.keys().includes('end') }, out = []
     T.begin(s); if (!await ready(400)) return ['no turn begins']; sc.run = async () => { throw new Error('as if: the picture') }; T.press('end'); if (!await ready(200)) out.push('the picture failed and the turn never ended'); sc.run = own; if (T.state.turn !== s.turn + 1) out.push(`turn ${T.state.turn} after turn ${s.turn}`)
