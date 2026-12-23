@@ -167,7 +167,7 @@ export function ChartPage(props: Props) {
     const ways = lay(place.view, spots, between, ROOM[l.phone ? "phone" : "desk"]);
     // Where ships hang under a stop, no moon stands among them, and none behind Undo.
     const hang = l.phone ? 0.56 : 1;
-    const drawn = [{ x: 40, y: box.size.h - 20 }, ...ways.flatMap((x) => x.fall.points), ...[...spots.values()].flatMap((p) => [p, ...[-50, 0, 50].flatMap((x) => [46, 84].map((y) => ({ x: p.x + x * hang, y: p.y + y * hang })))])];
+    const drawn = [...[16, 40, 64].map((x) => ({ x, y: box.size.h - (l.phone ? 24 : 110) })), ...ways.flatMap((x) => x.fall.points), ...[...spots.values()].flatMap((p) => [p, ...[-50, 0, 50].flatMap((x) => [46, 84].map((y) => ({ x: p.x + x * hang, y: p.y + y * hang })))])];
     return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways };
   }, [seed, l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
