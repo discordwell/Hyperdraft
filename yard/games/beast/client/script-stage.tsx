@@ -332,11 +332,11 @@ export function GateSays(props: { readonly m: Pick<Model, "told">; readonly l: P
     });
   }, [store, says, still]);
   const since = still ? SPEAKS : ms - SWINGS - 60;
-  if (!says || since < 0) return null;
+  if (!says) return null;
   const cage = props.l.stood ?? props.l.cage;
   const x = Math.min(cage.x + cage.w * 1.45, props.l.stage.x + props.l.stage.w - props.w - 8);
   return (
-    <div style={{ position: "absolute", left: x, top: cage.y + cage.h * 0.1, width: props.w, display: "flex", justifyContent: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <div style={{ position: "absolute", left: x, top: cage.y + cage.h * 0.1, width: props.w, display: "flex", justifyContent: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)", ...(since < 0 ? { visibility: "hidden" } : {}) }}>
       <Bubble line={{ by: "doorman", text: UNLOCKED_SAYS }} since={since} px={props.px} from="left" onPress={() => {}} />
     </div>
   );
