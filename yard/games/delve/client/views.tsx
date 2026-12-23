@@ -1631,8 +1631,11 @@ export function route(m: Model): Route {
   switch (pageObs(m)?.inner.screen.view) {
     case "encounter":
       return { view: "fight" };
-    case "reward":
-      return { view: "reward" };
+    case "reward": {
+      // Its card, its keepsake and its way on are three pages to whoever turns them (turns.ts).
+      const screen = pageObs(m)?.inner.screen, part = screen?.view === "reward" ? screen.choice?.choice : undefined;
+      return { view: "reward", ...(part === undefined ? {} : { part }) };
+    }
     case "fence":
       return { view: "service", service: "fence" };
     case "over":
