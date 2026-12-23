@@ -149,6 +149,14 @@ class Live {
     this.told();
   }
 
+  /** The water the lesson has just let go of: who is in the next one too comes from where it was there. */
+  private was: Scene | null = null;
+  /** The next board is a water of its own, whatever hunt it says it is of (lesson/look.tsx). */
+  anew(): void {
+    this.was = this.scene;
+    this.scene = null;
+  }
+
   /** The page's board, laid for its stage: the scene takes it, and the stage draws. `atOnce`: a player who asked for no replays meets everyone in their places. */
   show(board: Board, m: Measure, may: May, put: Put, atOnce = false): void {
     this.put = put;
@@ -158,6 +166,8 @@ class Live {
       s = this.scene = new Scene(board, m, this.spots);
       s.settle();
       if (!atOnce && diving()) s.dive();
+      else if (!atOnce && this.was !== null) s.ebb(this.was);
+      this.was = null;
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
       else s.m = m;

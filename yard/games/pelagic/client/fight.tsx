@@ -40,10 +40,10 @@ import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
-import { GuideLook } from "./guide.tsx";
 import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
+import { LessonLook } from "./lesson/look.tsx";
 import { Looking } from "./looking.tsx";
 import { useAway } from "./offered.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
@@ -525,7 +525,7 @@ export function Fight(props: Props) {
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
       {card !== null && <PressThrough card={card} />}
-      <GuideLook />
+      <LessonLook free={held === null && card === null && !board.playing} />
       <Hand
         cards={cards}
         up={m.local.hand}

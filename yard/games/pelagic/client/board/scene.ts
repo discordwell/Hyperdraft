@@ -67,6 +67,9 @@ export function follow<T extends Moving>(o: T, key: keyof T & string, to: number
   o.v[key] = u;
 }
 
+/** How long the tide of the lesson takes to draw back (`Scene.ebb`), in seconds. */
+export const EBB = 0.6;
+
 export class Actor implements Moving {
   readonly id: FigureId;
   art: string;
@@ -641,6 +644,17 @@ export class Scene {
       const { x, y, rot } = a;
       Object.assign(a, { x: x + from.x, y: y + from.y, rot: rot + from.rot });
       this.glide(a, { x, y, rot }, secs, slows);
+    }
+  }
+
+  /** The tide draws back: everyone in their places again, each from where the turn that went wrong left it. */
+  ebb(was: Scene): void {
+    for (const a of this.actors.values()) {
+      const then = was.actor(a.id);
+      if (then === undefined) continue;
+      const { x, y, rot } = a;
+      Object.assign(a, { x: then.x, y: then.y, rot: then.rot, dead: then.dead, fade: then.gone ? 0 : then.fade });
+      this.glide(a, { x, y, rot }, EBB, (t) => 1 - (1 - t) ** 3);
     }
   }
 
