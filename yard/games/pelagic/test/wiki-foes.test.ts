@@ -102,7 +102,8 @@ describe("a hunter's page", () => {
       const frenzy = linesOf(key, "Turn by turn").find((l) => l.includes("frenzies"))!;
       const from = Number(/From turn (\d+)/.exec(frenzy)![1]);
       const heavy = /Every turn it makes a light strike for \d+ and a heavy strike for (\d+)( with Through)?, /.exec(frenzy);
-      if (heavy === null) continue;
+      // The Pram Bug's first strike makes the fry its Pram, so nobody guards the second.
+      if (heavy === null || key === "a2-phronima") continue;
       const w = new Alone({ hunt: key });
       const fry = new Water({ floor: ["fry"] }).s.followers;
       w.s.fall = 0;
@@ -115,7 +116,9 @@ describe("a hunter's page", () => {
       w.s.followers = fry;
       w.end([["fry", "g>h2"]]);
       const through = frenzy.includes("all its strikes have Through") || heavy[2] !== undefined;
-      expect([key, w.hurt]).toEqual([key, told(key, from) - (through ? 2 : Number(heavy[1]))]);
+      // Fangtooth's two strikes are each 1 stronger for the fry that stands there.
+      const crowds = key === "a2-fangtooth" ? 2 : 0;
+      expect([key, w.hurt]).toEqual([key, told(key, from) + crowds - (through ? 2 : Number(heavy[1]))]);
     }
   });
 
