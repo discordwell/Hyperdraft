@@ -45,6 +45,7 @@ export default defineGame<Scp>({
   tell,
   beat,
   cause,
+  ends: () => 1750, // until the crew is off with the box, or the water has closed over them (`data-won`)
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),

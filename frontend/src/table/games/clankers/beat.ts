@@ -37,6 +37,8 @@ export interface Blow {
   thrown?: string;
   /** One of several blows in a row on the same workshop: the how manieth, and of how many. */
   volley?: { nth: number; of: number };
+  /** Overtime: the press over the workshops does it. */
+  press?: boolean;
 }
 
 /** When the parts of a blow fall, in ms from its start. One clock for the figures, the pieces, the numbers and the sounds. */
@@ -74,7 +76,7 @@ export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
   const clock = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms);
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
-  return b.thrown || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
+  return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
 }
 
 const name = (board: Clankers, id: string | undefined): string => {
@@ -147,7 +149,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       let run = 0; // so many of these came right before it
       while (volley && (step.beats[nth - run - 1] as unknown as Told | undefined)?.what === 'workshop') run++;
       return {
-        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley.nth, volley.of) / PACED(run) : 1.25, volley, side: e.side, through: e.amount, thrown: wears,
+        kind: 'blow', source: by, targets: [board[e.side].core], set, lasts: volley ? volleyOf(volley.nth, volley.of) / PACED(run) : e.cause === 'overtime' ? 1.8 : 1.25, volley, press: e.cause === 'overtime' || undefined, side: e.side, through: e.amount, thrown: wears,
         says: e.goes_on ? `${e.amount} goes on into ${SHOP[e.side]}` : by ? `${name(board, by)} hits ${SHOP[e.side]} for ${e.amount}` : `${e.cause === 'overtime' ? 'Overtime' : e.cause} takes ${e.amount} off ${SHOP[e.side]}`,
       };
     }
