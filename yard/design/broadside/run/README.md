@@ -14,7 +14,7 @@
    `opens: { id: what }`, if it likes: what a fight begins with. The chart puts no two that begin alike at stops that follow each other, as long as there is another (2026-12-23).
 8. `hard: [{ id, part }]`: a hard fight and the part on its deck, seen on the chart from the first stop. One costs 4 of 12. `last: [id]`: who waits at the wall. That costs 7.
 9. `next: ['tailed', 'underWay', 'first', ...]`: the harder starts of `NEXT` in the table that the toy's `start` can make. For what is not here, the road puts the wheel over (`underWay`) or ends the first turn (`first`) by the toy's own keys; an answer that asks for anything else is not offered.
-10. `start(seed, fight, 'hard' | 'regular', { deck, parts, lights, of, taken, next })`: `of` is how many districts she has when all are at work, `lights` how many are (the fights still call them that at this door); `taken` lies in the first hand. And a card `petition`, which does nothing but lie in a hand.
+10. `start(seed, fight, 'hard' | 'regular', { deck, parts, lights, of, taken, next, at })`: `at` is the stop it stands at, so that a fight can grow on the way (2026-12-23); `of` is how many districts she has when all are at work, `lights` how many are (the fights still call them that at this door); `taken` lies in the first hand. And a card `petition`, which does nothing but lie in a hand.
 
 To count whole roads of a toy: `sailor.mjs` chooses at the stops, for any toy with `ROAD`, and the toy's own counter plays the fights. `../grid/shadow/count.mjs sail` does it for Her Shadow.
 
