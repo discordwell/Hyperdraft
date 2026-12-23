@@ -1,9 +1,8 @@
 // Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
 // All in dots of the picture, whose bow is on the right.
 import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
-import { BODY as FRAME } from './body/frame.ts';
-import { BODY as SPERM } from './body/sperm.ts';
-import type { Tones } from './hide.ts';
+import { BODY } from './body/sperm.ts';
+import type { Colour, Tones } from './hide.ts';
 
 export type Flank = {
   /** the picture, a file of `art/`: the openings in it are cut clean through */ picture: string; w: number; h: number;
@@ -13,7 +12,7 @@ export type Flank = {
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
   /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
   /** the skin an arm grows out of */ skin: readonly [number, number, number];
-  /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones;
+  /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones; /** the strip along her middle, where the pieces of her parts stand */ strip?: Colour;
   /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
   /** what is taken in goes in here */ hatch?: Room; /** the panes she looks out of */ eyes?: Painted['eyes'];
 };
@@ -32,11 +31,10 @@ const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body
   picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes,
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
-  tones: body.tones,
+  tones: body.tones, strip: body.tones.strip,
 }; };
-export const OPEN = opened(FRAME);
-/** The outline of a sperm whale without fins: a broad level strip from tail to head, five ribs that stand on it, an arm on top of each, open above, and her wounds at the feet of her ribs. This painting stands in for the one that is being made (asked for so, 2026-12-23). */
-export const WHALE = opened(SPERM);
+/** The outline of a sperm whale without fins: a broad level strip from tail to head, dark, with the pieces of all that joined her on it, five ribs over it with an arm on top of each, open above, and her wounds at the feet of her ribs. Her plan stands in for the painting that is being made on the same dots (asked for so, 2026-12-23). */
+export const WHALE = opened(BODY);
 /** A window as low as a phone's: there she still lies in the body she had (asked for so, 2026-12-23). */
 const phone = typeof innerHeight === 'number' && innerHeight < 500;
 /** THE ONE LINE TO CHANGE for another flank. */

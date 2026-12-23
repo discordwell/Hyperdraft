@@ -454,8 +454,11 @@ export class Stage {
       // On a new run she still has the containers of her last picture for a moment: tied to those, the others would lie on no rack of hers for the whole fight.
       if (hers.length === 0 || hers.length < her.boxes().length) return;
       // Each has the rack it was stacked in as the fight began, also one that is in a hand or gone when the page is opened: it changed its colour (asked for so, 2026-12-23).
-      const { stacks } = this.o.rules.crates, all = hers.map((_, i) => ({ id: `c${i}`, home: stacks[i % stacks.length] as number, i })).sort((a, b) => a.home - b.home || a.i - b.i);
-      all.forEach((q, i) => { this.berths.set(q.id, hers[i]!.id); this.paint(q.id); });
+      const { stacks } = this.o.rules.crates, open = her.stacks === true ? stacks.filter((b) => b < (v.bays ?? stacks.length)) : stacks, homeOf = (i: number): number => open[i % open.length] as number;
+      const all = hers.map((_, i) => ({ id: `c${i}`, home: homeOf(i), i })).sort((a, b) => a.home - b.home || a.i - b.i);
+      // In open bays the one that goes first is the last of its bay: that is the highest one, and what stands under her strip goes last (asked for so, 2026-12-23).
+      const theirs = her.stacks === true ? hers.map((q) => ({ ...q, home: homeOf(Number(q.id.slice("box:".length))) })).sort((a, b) => a.home - b.home || (Math.abs(a.y - b.y) > 4 * this.k ? b.y - a.y : a.x - b.x)) : hers;
+      all.forEach((q, i) => { this.berths.set(q.id, theirs[i]!.id); this.paint(q.id); });
     }
     for (const q of mine) if (!this.paints.has(q.id)) this.paint(q.id);
     // Asked for now, so that it is here when one is torn.
@@ -584,8 +587,8 @@ export class Stage {
   }
   /** How high the hand of one that is ready and has a part hangs: none is higher. */
   private tallest(): number { return (TALL + BEARS - LOWERS * this.close()) * this.k; }
-  /** Whether arms come out from under her. Where all of them stand on her ribs, each reaches down from there (asked for so, 2026-12-23). */
-  private fromBelow(): boolean { return this.stem(0, 1) === null || this.o.her.under(this.rib(2).x, true) !== null; }
+  /** Whether arms come out from under her. Where they stand on her ribs, each reaches down from there (asked for so, 2026-12-23). */
+  private fromBelow(): boolean { return this.stem(0, 1) === null; }
   /** A hand that holds something before a rib comes from under her (asked for so, 2026-12-23). */
   private guards(v: Fight, a: Hand): boolean { const q = this.trial && this.fromBelow() ? thingOf(v, a.on) : undefined; return q !== undefined && q.rib !== null && !this.drags(a.id) && !this.drags(q.id); }
   /** How far from the middle of what it holds a palm stands: the fingers are long, and a small ship must be seen. */
@@ -1185,7 +1188,7 @@ export class Stage {
     for (const f of v.foes) if (!this.felled.has(f.id)) test(f.id, this.radius(f.id) + 10 * this.z);
     // A ship is met on all of its hull.
     if (top === null && this.trial) for (const f of v.foes) if (!this.felled.has(f.id) && !but.includes(f.id) && !DRAWN.has(f.kind) && this.offPlates(f, at, [this.p(f.id)]) < 0) top = f.id;
-    for (let r = 0; r < RIBS; r++) if (v.wounds[r]!.n > 0) test(`w${r}`, 50 * this.z);
+    for (let r = 0; r < RIBS; r++) if (v.wounds[r]!.n > 0) test(`w${r}`, /* beside it stand pieces on her strip that are pointed at as well */ (this.grab === null && this.stem(0, 1) !== null ? 28 : 50) * this.z);
     if (v.deck !== undefined) { test("d", 34 * this.z, this.pile(true)); test("o", 34 * this.z, this.pile(false)); }
     for (const id of this.people()) test(id, 34 * this.z, this.o.her.place(`person:${id.slice(1)}`) ?? undefined);
     // "Goes out next turn" was pointed at, and nothing answered (2026-12-22).
