@@ -31,6 +31,8 @@ import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 export const SOUNDS = [
   // The hand
   "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
+  // SCP-106 behind a card of it, and the card that goes down with him and comes back
+  "rot.comes", "rot.takes", "rot.gives",
   // His scare, and what it does to a thing
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
@@ -262,9 +264,11 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   noBars: "bars.down", burns: "bars.broken",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
-  comesUp: "thing.found", tomorrow: "status.counted",
+  // SCP-106: behind another card of the hand, and down into the wall with one.
+  comesUp: "rot.comes", sinks: "rot.takes",
+  tomorrow: "status.counted",
   // A small mark, made.
-  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other", sinks: "status.other",
+  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
   ticks: "status.other", blots: "status.other", fills: "status.other",
 };
 

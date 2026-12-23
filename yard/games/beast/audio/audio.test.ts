@@ -190,8 +190,8 @@ describe("the cue table", () => {
     for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
-    // A forfeit as it lands on him (client/beats.tsx).
-    for (const s of ["dare.forfeit"] as const) played.add(s);
+    // A forfeit as it lands on him, and a card SCP-106 gives back (client/beats.tsx).
+    for (const s of ["dare.forfeit", "rot.gives"] as const) played.add(s);
     // A heavy blow's own tail, and Block as it gives way (client/beats.tsx).
     for (const s of ["blow.deep", "block.breaks"] as const) played.add(s);
     // Each kind of thing as it comes for him (client/beats.tsx `comesAs`).
@@ -274,7 +274,7 @@ describe("the mechanic's own sounds", () => {
   // card's play; the cage's bars and its door as a turn ends; the show's Hype and its trophies; a dare and what pays it;
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
-    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut"],
+    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "rot.comes", "rot.takes", "rot.gives", "ui.full", "ui.dud", "ui.press", "ui.over", "ui.shut"],
     "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
     "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],

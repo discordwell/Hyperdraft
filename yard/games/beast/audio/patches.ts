@@ -218,6 +218,20 @@ function flutter(s: Synth, at: number, span: number, count: number, peak = 1): v
   s.grains({ at, span, count, dur: [0.008, 0.025], freq: [1800, 5200], q: 1.2, db: [-20 + 20 * Math.log10(peak), -6 + 20 * Math.log10(peak)], accel: 0.8 });
 }
 
+/** Something thick and wet that gives way: low noise that wells up and thins out. */
+function ooze(s: Synth, at: number, dur: number, from: number, to: number, peak = 1): void {
+  const n = s.noise(at, dur + 0.02);
+  s.chain(n, s.filter("lowpass", s.vary(from, 0.06), 3.2, { to: s.vary(to, 0.06), at, until: at + dur }), s.swell(at, dur * 0.35, dur * 0.1, dur * 0.55, peak));
+}
+
+/** Bubbles that come up through it, each higher as it bursts, and smaller than the one before. */
+function bubbles(s: Synth, at: number, span: number, count: number, peak = 1): void {
+  for (let i = 0; i < count; i++) {
+    const f = s.vary(230 + 55 * i, 0.12);
+    s.tone({ type: "sine", freq: f, to: f * 1.9, at: at + (span * (i + s.rng() * 0.5)) / count, dur: 0.055, attack: 0.006, peak: peak * 0.86 ** i });
+  }
+}
+
 /** A camera's record beep: a short pure tone. */
 function beep(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   s.tone({ type: "square", freq: f, at, dur, attack: 0.001, peak: peak * 0.35 });
@@ -275,6 +289,33 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.grains({ at: 0, span: 0.22, count: 40, dur: [0.004, 0.012], freq: [600, 3800], q: 1.4, db: [-14, -2], accel: 0.9 });
     swish(s, 0.24, 0.12, 1400, 3400, 0.5);
     s.burst({ at: 0.36, dur: 0.02, type: "bandpass", freq: 1300, q: 1, attack: 0.0006, peak: 0.4 });
+  }),
+
+  // ---- SCP-106 and the hand (client/behind.tsx): wet rot, and what it eats hissing in it
+  // He comes up behind a card: the rot seeps out round it, and four fingers come down over its edge.
+  "rot.comes": fx(420, -7.5, (s) => {
+    ooze(s, 0, 0.3, 240, 420, 0.7);
+    for (let i = 0; i < 4; i++) {
+      const at = 0.09 + i * 0.042;
+      s.burst({ at, dur: 0.02, type: "bandpass", freq: s.vary(1250 - 90 * i, 0.05), q: 1.6, attack: 0.0006, peak: 0.9 });
+      s.tone({ type: "sine", freq: s.vary(330 - 22 * i, 0.04), to: 210, at, dur: 0.045, attack: 0.001, peak: 0.6 });
+    }
+  }),
+  // The card goes down into the hole in his chest: drawn in, swallowed as it gets there, and the bubbles after it.
+  "rot.takes": fx(820, -7.5, (s) => {
+    s.burst({ at: 0, dur: 0.17, type: "bandpass", freq: 1500, to: 300, q: 2.2, attack: 0.11, peak: 0.7 });
+    s.tone({ type: "sine", freq: s.vary(290, 0.04), to: 92, at: 0.12, dur: 0.2, attack: 0.012, peak: 1 });
+    ooze(s, 0.12, 0.42, 420, 170, 0.8);
+    bubbles(s, 0.32, 0.36, 5, 0.6);
+    s.grains({ at: 0.26, span: 0.5, count: 30, dur: [0.004, 0.014], freq: [2600, 6200], q: 1, db: [-30, -18], accel: 0.8 });
+  }),
+  // He runs into the cage and it comes back out of him: bubbles up from below, and it is spat.
+  "rot.gives": fx(460, -7, (s) => {
+    bubbles(s, 0, 0.17, 4, 0.7);
+    ooze(s, 0, 0.2, 170, 520, 0.7);
+    s.tone({ type: "sine", freq: s.vary(120, 0.04), to: 380, at: 0.19, dur: 0.09, attack: 0.008, peak: 1 });
+    s.burst({ at: 0.26, dur: 0.1, type: "bandpass", freq: 700, to: 2200, q: 1.1, attack: 0.002, peak: 0.9 });
+    s.grains({ at: 0.28, span: 0.14, count: 9, dur: [0.008, 0.02], freq: [400, 1500], q: 2, db: [-16, -7], accel: 0.8 });
   }),
 
   // ---- His scare, and what it does to a thing
@@ -738,6 +779,20 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.tone({ type: "sine", freq: 520, to: 260, at: 0, dur: 0.25, attack: 0.001, peak: 0.6 });
     thump(s, 0, 120, 0.1, 0.5);
   }, 1),
+  // Before that the lost dare's sign snaps in two (client/cage.tsx `Breaks`): its board cracks through, the paper on it tears after, and both halves drop.
+  "dare.snaps": fx(460, -2, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "highpass", freq: 1300, q: 0.7, attack: 0.0004, peak: 0.5 });
+    s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: s.vary(1150, 0.05), to: 620, q: 0.9, attack: 0.0006 });
+    s.modal(0.001, [
+      { f: s.vary(560, 0.04), decay: 0.11, amp: 0.6 },
+      { f: s.vary(1370, 0.04), decay: 0.06, amp: 0.4 },
+    ]);
+    s.grains({ at: 0.03, span: 0.13, count: 30, dur: [0.005, 0.014], freq: [1100, 4200], q: 1.3, db: [-9, -1], accel: 1.2 });
+    for (const [at, f, peak] of [[0.24, 390, 0.4], [0.3, 310, 0.3]] as const) {
+      s.burst({ at, dur: 0.03, type: "bandpass", freq: s.vary(1300, 0.08), q: 0.9, attack: 0.0008, peak });
+      s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 0.8, at: at + 0.001, dur: 0.06, attack: 0.001, peak });
+    }
+  }),
   // The Stunt Mat takes it: a soft landing and a spring.
   "dare.mat": fx(600, -4, (s) => {
     s.burst({ at: 0, dur: 0.08, type: "lowpass", freq: 600, q: 0.8, attack: 0.002 });
@@ -779,20 +834,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   "block.up": fx(220, -5, (s) => {
     s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 2400, to: 500, q: 1.4, attack: 0.004 });
     thump(s, 0.13, 160, 0.06, 0.4);
-  // Before that the lost dare's sign snaps in two (client/cage.tsx `Breaks`): its board cracks through, the paper on it tears after, and both halves drop.
-  "dare.snaps": fx(460, -2, (s) => {
-    s.burst({ at: 0, dur: 0.012, type: "highpass", freq: 1300, q: 0.7, attack: 0.0004, peak: 0.5 });
-    s.burst({ at: 0, dur: 0.07, type: "bandpass", freq: s.vary(1150, 0.05), to: 620, q: 0.9, attack: 0.0006 });
-    s.modal(0.001, [
-      { f: s.vary(560, 0.04), decay: 0.11, amp: 0.6 },
-      { f: s.vary(1370, 0.04), decay: 0.06, amp: 0.4 },
-    ]);
-    s.grains({ at: 0.03, span: 0.13, count: 30, dur: [0.005, 0.014], freq: [1100, 4200], q: 1.3, db: [-9, -1], accel: 1.2 });
-    for (const [at, f, peak] of [[0.24, 390, 0.4], [0.3, 310, 0.3]] as const) {
-      s.burst({ at, dur: 0.03, type: "bandpass", freq: s.vary(1300, 0.08), q: 0.9, attack: 0.0008, peak });
-      s.tone({ type: "triangle", freq: s.vary(f, 0.05), to: f * 0.8, at: at + 0.001, dur: 0.06, attack: 0.001, peak });
-    }
-  }),
   }),
   // He feels better: a warm chord that swells and settles.
   heal: fx(1000, -7, (s) => {
@@ -1108,7 +1149,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
   "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1,
 };
 

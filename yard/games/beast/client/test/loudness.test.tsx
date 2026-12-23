@@ -28,7 +28,7 @@ it("is as loud as every game's, and never over its peak", async () => {
 // a plain one, 1 the heaviest.
 it("keeps its ladder: a burst cage and the doors, the heaviest scare, every scare, what is won and the marks, the hand, and a lunge under its blow", async () => {
   const WON: readonly BeastSound[] = ["fight.won", "cash.register", "cash.double", "coins.in", "cell.head", "card.gain", "card.better", "trophy.take", "dare.won"];
-  const MARKS: readonly BeastSound[] = ["status.cornered", "status.star", "status.counted", "status.other", "thing.prized", "thing.found", "dare.snaps"];
+  const MARKS: readonly BeastSound[] = ["status.cornered", "status.star", "status.counted", "status.other", "thing.prized", "thing.found", "rot.comes", "rot.takes", "rot.gives", "dare.snaps"];
   const TOP: readonly BeastSound[] = ["door.burst", "door.boss"];
   const five = (sound: BeastSound): readonly SoundAsk[] => [0, 90, 180, 270, 360].map((after) => ({ sound, after }));
   const loud = await moments(AUDIO, {
