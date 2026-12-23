@@ -17,7 +17,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
-import type { SpotPay } from "../mechanics/types.ts";
+import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
@@ -140,10 +140,20 @@ export function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay
   return fallen;
 }
 
-/** The spot's trick as it is done (the line's `spotDone`), with what it pays; any other cue leaves it. */
+/** The spot's trick as it is done (the line's `spotDone`), with what it pays, or its thing as it moves (`spotMoved`); any other cue leaves it. */
 export function paidAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, paid: Paid | null): Paid | null {
   const e = d.cue.t === "event" ? d.cue.event : null;
-  return e === null || e.e !== "mech" || e.by !== LINE || e.ev !== LINE_EV.spotDone ? paid : { pays: (e.about?.own as unknown as readonly SpotPay[] | undefined) ?? [], replay: d.replay, at: d.at };
+  if (e === null || e.e !== "mech" || e.by !== LINE) return paid;
+  const when = { foe: (e.about?.foe as number | undefined) ?? null, replay: d.replay, at: d.at };
+  if (e.ev === LINE_EV.spotDone) {
+    const own = e.about?.own as unknown as SpotDone | undefined;
+    return { pays: own?.pays ?? [], thing: own?.thing ?? null, to: null, ...when };
+  }
+  if (e.ev === LINE_EV.spotMoved) {
+    const own = e.about?.own as unknown as SpotMoved | undefined;
+    return { pays: [], thing: own?.thing ?? null, to: own?.at ?? 0, ...when };
+  }
+  return paid;
 }
 
 /** The card a cue says did something (the line's `fired`), counted on so the same card twice lights twice; any other cue leaves it. */
