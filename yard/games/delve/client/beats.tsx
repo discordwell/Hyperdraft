@@ -281,7 +281,15 @@ const standsAt = (uid: number, at: At): number | undefined => at.view.row.find((
 const where = (n: number | undefined): { readonly n?: number } => (n === undefined ? {} : { n });
 
 /** Every sign a foe's act tells, in order. */
-const signsOf = (act: Block<DelveEvent>): readonly FoeSign[] => flat(act).flatMap((e) => (e.e === "mech" ? signIn(e) ?? [] : []));
+function signsOf(act: Block<DelveEvent>): readonly FoeSign[] {
+  const fled = new Set<number>();
+  return flat(act).flatMap((e) => {
+    // What one of The King's men drops as he flees is no part of the act he flees in (2026-12-23: The King, down, was heard to call for each).
+    if (e.e === "defeated" && e.how === "fled") fled.add(e.enemy as unknown as number);
+    const sign = e.e === "mech" ? signIn(e) : null;
+    return sign === null || fled.has(sign.foe) ? [] : [sign];
+  });
+}
 
 /**
  * What a foe's own rule has it do in its act before any blow (2026-12-22): a rock rolls to the block it faces, into what
