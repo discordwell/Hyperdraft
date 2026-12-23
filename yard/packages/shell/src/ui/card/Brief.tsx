@@ -36,7 +36,7 @@ export function BriefFace(props: { readonly face: CardFace; readonly w: number; 
   const low = h < LOW;
   const edge = low ? 3 : 4;
   const fonts = useFontsIn();
-  const key = `${f.title}|${w}|${h}|${fonts}`;
+  const key = `${f.title}|${f.upgraded}|${w}|${h}|${fonts}`;
   const [fit, setFit] = useState({ key: "", step: 0 });
   const now = fit.key === key ? fit.step : 0;
   const name = useRef<HTMLSpanElement>(null);

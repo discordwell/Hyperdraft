@@ -214,7 +214,10 @@ describe("the controls the turn offers", () => {
   });
 
   it("says who loses his turn by the ride, and that a landing leaves it to them", () => {
-    const s = edit(game, troopersWithALine(), (es) => void (es.run.relics = [part("provosts_whistle")]));
+    const s = edit(game, troopersWithALine(), (es) => {
+      es.run.relics = [part("provosts_whistle")];
+      lineIn(game, es.state).ridden = 1; // it is blown as a line rides on a second time
+    });
     const { ends } = turnOf(s)!;
     expect(ends.find((e) => e.kind === "ride")!.stops).toEqual(read(game, s).enc.enemies.map((e) => e.uid as number));
     expect(ends.filter((e) => e.kind === "land" && e.stops !== undefined)).toEqual([]);

@@ -46,7 +46,7 @@ function lies(m: EncounterModel, letters: number, size: number, file: { readonly
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
   const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
-  const beside: Lies[] = phone === true || band.x + file.w + wide > backdrop.w - band.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
+  const beside: Lies[] = phone === true || band.x + file.w + wide > m.layout.runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
   return [...under, ...beside].reduce((best, l) => (covers(l) < covers(best) - 1 ? l : best));
 }
 
@@ -131,7 +131,7 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   const now = (props.m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly left?: { readonly n: number; readonly of: number }; readonly dead?: readonly Sym[]; readonly pot?: Pot } | null | undefined;
   const left = now?.left;
   const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
-  if (says === null) return null;
+  if (says === null || says.short === "") return null;
   // A long one is set smaller, then in the narrow face of the labels, and keeps to its line, cut short where even those
   // do not fit (its tip has it whole): on two lines it pushed what the spend does under END TURN. (0.53 and 0.4: the
   // width of a letter in each face, in ems.)
@@ -262,7 +262,8 @@ function PaysList(props: { readonly m: EncounterModel; readonly under: boolean; 
 /** What the case pays if it closes as the room stands, for a case that pays by how it ends; every way is under the pointer. */
 export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const { m } = props;
-  const paying = listed(m) ? undefined : m.enc.paying;
+  // The things a case pays with stand in the list too, each with what it is worth (PaysList).
+  const paying = listed(m) || (thingsOf(m.enc) !== null && m.layout.phone !== true) ? undefined : m.enc.paying;
   const tip = useTip({ page: "t:case", title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
   if (paying === undefined) return m.layout.phone === true && m.enc.job !== undefined ? <span data-region="pays-now" role="note" className="enc-pays" style={{ fontSize: Math.max(13, 17 * m.layout.u) }}>{m.enc.job.says}</span> : null;
   const size = Math.max(16, 20 * m.layout.u);

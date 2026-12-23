@@ -36,10 +36,10 @@ const WORDS: readonly GameTerm[] = [
 /** The stops of the map. Their names are plain words, so a page marks "A fight" and not "Fight the man at her door". */
 const stop = (id: string, name: string, short: string, page: readonly string[] = []): GameTerm => word(id, name, short, page, { kind: "term", forms: [`${/^[AEIOU]/.test(name) ? "An" : "A"} ${name.toLowerCase()}`] });
 const STOPS: readonly GameTerm[] = [
-  stop("stop-fight", "Fight", "Pays gold and a card.", [`${gold(eco.gold.normal)} gold, and one card of ${eco.offerSize}, or none.`]),
-  stop("stop-hard", "Hard fight", "A harder fight. Pays more gold, a better card and a relic.", [`${gold(eco.gold.elite)} gold, one card of ${eco.offerSize} or none, and a relic. You do not choose the relic.`]),
+  stop("stop-fight", "Fight", "Pays pearls and a card.", [`${gold(eco.gold.normal)} pearls, and one card of ${eco.offerSize}, or none.`]),
+  stop("stop-hard", "Hard fight", "A harder fight. Pays more pearls, a better card and a relic.", [`${gold(eco.gold.elite)} pearls, one card of ${eco.offerSize} or none, and a relic. You do not choose the relic.`]),
   stop("stop-event", "Event", "Two or three things you may do. Each says what it costs and what it gives before you choose.", ["Walking on costs nothing."]),
-  stop("stop-shop", "Shop", "Cards, relics and jars for gold, and a card taken out of your deck.", [`One card is at half price. Taking a card out costs ${eco.removal.base} gold, and ${eco.removal.step} more each time you do it.`]),
+  stop("stop-shop", "Shop", "Cards, relics and jars for pearls, and a card taken out of your deck.", [`One card is at half price. Taking a card out costs ${eco.removal.base} pearls, and ${eco.removal.step} more each time you do it.`]),
   stop("stop-rest", "Rest", `Heal ${eco.restHeal / 100}% of your health, or upgrade a card.`),
   stop("stop-chest", "Oyster", "Three relics. It shuts on the first you take."),
 ];
