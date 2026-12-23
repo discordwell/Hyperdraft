@@ -12,6 +12,7 @@ import { MOMENT_TAG } from "../../../../packages/shell/src/page.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { FULL_LINKS, LANDS_MS, cues } from "../beats.tsx";
+import { HEAVY } from "../blow.ts";
 import { engine } from "../engine.tsx";
 import { frames, proposedKey } from "../facts.tsx";
 import { isHunter } from "../foes.ts";
@@ -185,6 +186,29 @@ describe("a turn's end", () => {
     expect(guards + reached).toBeGreaterThan(20);
   });
 
+  // Regression (2026-12-23): 2 and 8 on a guard were one sound, the same take at the same pitch and strength. Its event says no more than the guard had to lose.
+  it("tells a blow on a guard by how hard the strike is, and no two of a turn after one another the same", () => {
+    let heavy = 0;
+    for (const st of ends) {
+      const met = new Set<string>();
+      const heard = st.laid.flatMap((c) => {
+        if (c.cue.t !== "event" || c.cue.event.e !== "mech" || c.cue.event.ev !== "guard") return [];
+        const { ref, n } = (c.cue.event.about?.own as { strike: { ref: unknown; n: number } }).strike;
+        // Whoever stands behind the first gets what is left of it.
+        const first = !met.has(String(ref));
+        met.add(String(ref));
+        return c.beats.flatMap((b) => (b.beat === "sound" ? [{ n, first, b }] : []));
+      });
+      for (const [i, { n, first, b }] of heard.entries()) {
+        expect(b.instead).toBe(true);
+        if (first) expect(b.sound, `${st.key}: ${n}`).toBe(n >= HEAVY ? "guard.heavy" : "guard.holds");
+        if (first && n >= HEAVY) heavy++;
+        if (i > 0) expect([b.sound, b.rate, b.gain], st.key).not.toEqual([heard[i - 1]!.b.sound, heard[i - 1]!.b.rate, heard[i - 1]!.b.gain]);
+      }
+    }
+    expect(heavy).toBeGreaterThan(0);
+  });
+
   it("raises the health of one that feeds on hers as it has each of them down, and not before", () => {
     let fed = 0;
     for (const st of ends) {
@@ -220,7 +244,8 @@ describe("a turn's end", () => {
     }
     for (const st of walks) {
       const joins = eventsOf(st).flatMap((e) => (e.e === "mech" && e.ev === "join" ? [FIG.follower(e.about!.block!)] : []));
-      expect(own(st).filter((x) => x.b.move === "join").map((x) => x.b.who), st.key).toEqual(joins);
+      // One that has grown up is there already, and is seen to grow.
+      expect(own(st).filter((x) => x.b.move === "join" || x.b.move === "grown").map((x) => x.b.who), st.key).toEqual(joins);
     }
     expect(gone).toBeGreaterThan(5);
     expect(eaten).toBeGreaterThan(5);
@@ -229,7 +254,7 @@ describe("a turn's end", () => {
 });
 
 describe("a card played", () => {
-  it("leaves the hand as it is let go, and is seen once: a follower stands in the water at once, any other card makes one flight, a source's to its place over the cup", () => {
+  it("leaves the hand as it is let go, and is seen once: a follower stands in the water at once, and what a trick brings, any other card makes one flight, a source's to its place over the cup", () => {
     // Regression (the lead's film, 2026-12-23): Maren moved first, so a follower let go in the water stood there as a fish
     // while its card was back in its place in the hand, and the card then flew up a second time.
     const kinds = new Set<string>();
@@ -238,10 +263,11 @@ describe("a card played", () => {
       const { kind } = mechOf(st.before)!.fall.hand.find((x) => x.card === uid)!;
       const moves = st.laid.flatMap((c) => (c.cue.t === "event" && c.cue.event.e === "cardMoved" && (c.cue.event.card as number) === uid ? [{ at: c.at, ...c.cue.event }] : []));
       expect(moves[0], `${st.key} leaves the hand`).toMatchObject({ at: st.laid[0]!.at, from: "hand" });
-      // A follower whose card is spent (a young one) stands there and its card flies; a trick that wins the fight goes nowhere more.
+      // What it brings bursts out of it, and the card goes nowhere more; nor does a trick that wins the fight.
       const to = moves.at(-1)!.to;
-      const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid ? [{ at: st.laid[i]!.at, from: b.from }] : b.beat === "own" && b.move === "lays" && b.to?.startsWith(`${uid}|`) === true ? [{ at: st.laid[i]!.at, from: b.to.split("|")[1] }] : []));
-      expect(flights, `${st.key}, a ${kind}`).toEqual(to === "resolving" || (kind === "follower" && to === "exhausted") ? [] : [{ at: st.laid[0]!.at, from: ZONE.hand }]);
+      const brings = own(st).some((x) => x.i === 0 && x.b.move === "join");
+      const flights = beats(st.laid).flatMap(({ i, b }) => (b.beat === "card" && b.uid === uid && b.to !== ZONE.floor ? [{ at: st.laid[i]!.at, from: b.from }] : b.beat === "own" && b.move === "lays" && b.to?.startsWith(`${uid}|`) === true ? [{ at: st.laid[i]!.at, from: b.to.split("|")[1] }] : []));
+      expect(flights, `${st.key}, a ${kind}`).toEqual(to === "resolving" || kind === "follower" || brings ? [] : [{ at: st.laid[0]!.at, from: ZONE.hand }]);
       // It is there soon (ADDENDUM 149, point 4): a card flies as long as Maren's pose beside it, and that was 0.5 s.
       for (const c of st.laid) if (c.beats.some((b) => b.beat === "pose")) expect(c.dur, st.key).toBe(LANDS_MS);
       kinds.add(String(kind));

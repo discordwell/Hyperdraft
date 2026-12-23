@@ -34,7 +34,7 @@ const SPRAYS = ["spray.0", "spray.1", "spray.2", "spray.3", "spray.4"] as const 
 
 /** What is heard whatever else sounds. */
 const HEAVY: ReadonlySet<Cue> = new Set<One>([
-  "strike.heavy", "blow.heavy", "hit.heavy", "vent.big", "guard.dies", "maren.light", "maren.heavy", "ink.small", "ink.mid", "ink.big", "cloud.flash", "cloud.ghost", "cloud.scald", "cloud.plain",
+  "strike.heavy", "blow.heavy", "hit.heavy", "vent.big", "guard.heavy", "guard.dies", "maren.light", "maren.heavy", "ink.small", "ink.mid", "ink.big", "cloud.flash", "cloud.ghost", "cloud.scald", "cloud.plain",
   "stage.circles", "stage.hunts", "stage.frenzy", "second", "boss.sword", "boss.mad", "boss.dark", "boss.closes", "fight.start", "fight.won", "run.won", "run.lost", "act.down",
 ]);
 /** What she sets going herself: a chain starts from it, and it is no link of one. */

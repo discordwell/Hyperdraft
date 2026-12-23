@@ -6,7 +6,7 @@ import { describe, expect, test } from "vitest";
 import { renderPatch } from "../../../packages/client/tools/audio/render-sfx.ts";
 import type { SoundAsk } from "../../../packages/shell/src/game.ts";
 import { RATE } from "../../../packages/shell/src/audio/level.ts";
-import { LANDS_AT, heardComing, heardGoing, heardLanding, heardOnHer } from "../client/blow.ts";
+import { LANDS_AT, heardComing, heardGoing, heardLanding, heardOnGuard, heardOnHer } from "../client/blow.ts";
 import { WORKS, heardOf } from "../client/works.ts";
 import { conductor } from "./chain.ts";
 import type { PelagicSound } from "./cues.ts";
@@ -70,7 +70,10 @@ describe("the order of what is heard", () => {
   test("a blow on Maren is louder than the same blow on a hunter, and both than all else of a turn", async () => {
     const her = await Promise.all(EVERY.map((n) => asked(heardOnHer(n, 0))));
     const theirs = await Promise.all(EVERY.map((n) => asked(heardLanding([n])[0]!)));
-    for (const [i, n] of EVERY.entries()) expect(her[i]! - theirs[i]!, `a blow of ${n}`).toBeGreaterThan(1);
+    for (const [i, n] of EVERY.entries()) {
+      expect(her[i]! - theirs[i]!, `a blow of ${n}`).toBeGreaterThan(1);
+      expect(her[i]! - (await asked(heardOnGuard(n, 0))), `a blow of ${n} on a guard`).toBeGreaterThan(1);
+    }
     const rest = await Promise.all((["guard.dies", "sink.0", "leave", "join.big.0", "eat.big", "grown", "mana.0", "card.play", "turn.start", "turn.hunt"] as const).map(async (id) => [id, await strength(id)] as const));
     for (const [id, db] of rest) expect(Math.min(...theirs) - db, id).toBeGreaterThan(1);
   });
@@ -98,7 +101,7 @@ describe("the order of what is heard", () => {
 });
 
 describe("a blow", () => {
-  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes"].includes(id)), "hit.0", "hit.heavy", "guard.dies", "stung", "works.snap", "works.slap", "works.hiss", "end.blow"] as const satisfies readonly PelagicSound[];
+  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes"].includes(id)), "hit.0", "hit.heavy", "stung", "works.snap", "works.slap", "works.hiss", "end.blow"] as const satisfies readonly PelagicSound[];
 
   // The shell starts a sound 25 ms after its cue at the latest, and the picture's contact is held for longer than that.
   test("begins with its contact", async () => {
@@ -110,7 +113,7 @@ describe("a blow", () => {
 
   test("is louder than its own wind-up, whatever it takes", async () => {
     for (const n of EVERY) {
-      for (const nth of ["first", "next"] as const) expect(await asked(heardOnHer(n, 1)) - await asked(heardComing(n, nth, 400)), `${nth} of theirs, ${n}`).toBeGreaterThan(3);
+      for (const on of [heardOnHer, heardOnGuard]) for (const nth of ["first", "next"] as const) expect(await asked(on(n, 1)) - await asked(heardComing(n, nth, 400)), `${nth} of theirs, ${n}`).toBeGreaterThan(3);
       expect(await asked(heardLanding([n])[0]!) - await asked(heardGoing(n, 330)), `hers, ${n}`).toBeGreaterThan(3);
       for (const how of WORKS) {
         const lands = heardOf(how, n, true);
@@ -134,12 +137,14 @@ describe("a blow", () => {
       while (at > 0 && strongest(x.subarray(Math.max(0, at - RATE / 50), at), 20).db < most - 30) at -= RATE / 50;
       return at / RATE;
     };
-    for (const [less, more] of [["strike.light", "strike.mid"], ["strike.mid", "strike.heavy"], ["maren.light", "maren.heavy"], ["hit.0", "hit.heavy"], ["blow.light", "blow.heavy"], ["vent.small", "vent.big"]] as const) {
+    for (const [less, more] of [["strike.light", "strike.mid"], ["strike.mid", "strike.heavy"], ["maren.light", "maren.heavy"], ["hit.0", "hit.heavy"], ["blow.light", "blow.heavy"], ["guard.holds", "guard.heavy"], ["vent.small", "vent.big"]] as const) {
       expect(await low(more), `${more} is deeper than ${less}`).toBeGreaterThan(await low(less));
       expect(await lasts(more), `${more} lasts longer than ${less}`).toBeGreaterThan(1.2 * (await lasts(less)));
     }
-    expect(heardOnHer(6, 0).rate!).toBeLessThan(heardOnHer(1, 0).rate!);
-    expect(heardOnHer(14, 0).rate!).toBeLessThan(heardOnHer(7, 0).rate!);
+    for (const on of [heardOnHer, heardOnGuard]) {
+      expect(on(6, 0).rate!).toBeLessThan(on(1, 0).rate!);
+      expect(on(14, 0).rate!).toBeLessThan(on(7, 0).rate!);
+    }
   });
 
   test("is no copy of the one before it", () => {

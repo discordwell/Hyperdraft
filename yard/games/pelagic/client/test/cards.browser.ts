@@ -182,19 +182,20 @@ if (o.card === undefined || o.card.includes("none")) {
       if (await play(what, uid, [colour === undefined ? "maren" : `pearl:${colour}`], how)) await same(what, s, inkKey([{ card: uid, ...(colour === undefined ? {} : { colour }) }]));
     }
   for (const how of ["drag", "press"] as const) {
-    // Two over the limit: END TURN asks for them, one is given up in the place of one it had marked, and DONE ends the turn.
+    // Two over the limit: END TURN asks for them, two are raised one by one, and DONE ends the turn.
     const s = overLimit(engine, start);
-    const uid = fallView(engine, s).hand[1]!.card;
     await load(s);
     await button("end-turn");
-    const asked = await same("END TURN over the limit", s, "spend:open");
+    let q = await same("END TURN over the limit", s, "spend:open");
     await see(`spend-asked-${how}`);
-    if (how === "press") await press((await middle(`[data-hand-card="${uid}"]`, 0.4))!);
-    else await play("a card given up by a drag", uid, ["stage"], "drag");
-    const given = await same(`a card given up by ${how}`, asked, `spend:${uid}`);
+    for (const { card: uid } of fallView(engine, s).hand.slice(1, 1 + engine.observe(q).turn!.spend!.extra)) {
+      if (how === "press") await press((await middle(`[data-hand-card="${uid}"]`, 0.4))!);
+      else await play("a card given up by a drag", uid, ["stage"], "drag");
+      q = await same(`a card given up by ${how}`, q, `spend:${uid}`);
+    }
     await see(`spend-given-${how}`);
     await button("end-turn");
-    await same(`the turn ended, by ${how}`, given, engine.observe(given).turn!.end.key!);
+    await same(`the turn ended, by ${how}`, q, engine.observe(q).turn!.end.key!);
   }
 }
 await browser.close();

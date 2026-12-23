@@ -28,25 +28,37 @@ const idle = (then: () => void): (() => void) => {
   const due = requestIdleCallback(then);
   return () => cancelIdleCallback(due);
 };
-/** Makes these while the page is at rest, each between two frames, so that no frame has two to make. Ends with what it gives. */
-export function inTurn(things: readonly (() => void)[]): () => void {
-  const left = [...things];
+/** The rest is made while nobody has moved the pointer for so long, in ms: a drawing may take some frames' time, and she would see what she points at come late. */
+const STILL = 400;
+/** Makes these while the page is at rest, each between two frames, so that no frame has two to make; and then the `rest`, while she keeps still. Ends with what it gives. */
+export function inTurn(things: readonly (() => void)[], rest: readonly (() => void)[] = []): () => void {
+  const left = [...things, ...rest];
+  let moved = Number.NEGATIVE_INFINITY;
+  const moves = (): void => void (moved = performance.now());
   let end = (): void => {};
+  const soon = (ms: number): void => {
+    const due = setTimeout(() => (end = idle(next)), ms);
+    end = () => clearTimeout(due);
+  };
   const next = (): void => {
+    const still = performance.now() - moved;
+    if (left.length <= rest.length && still < STILL) return soon(STILL - still);
     left.shift()?.();
     if (left.length > 0) end = idle(next);
+    else window.removeEventListener("pointermove", moves);
   };
-  const due = setTimeout(() => (end = idle(next)), READY_AFTER);
+  window.addEventListener("pointermove", moves, { passive: true });
+  soon(READY_AFTER);
   return () => {
-    clearTimeout(due);
+    window.removeEventListener("pointermove", moves);
     end();
   };
 }
 
-/** Holds the hunt ready that she can go into from the slope: what its 3D is drawn on and with, its water, and the pictures of her cards. `toFoot`: the way to the act's boss is open. */
+/** Holds the hunt ready that she can go into from the slope: what its 3D is drawn on and with, its water, and the pictures of her cards; and then those of every other card, for wherever one is offered. `toFoot`: the way to the act's boss is open. */
 export function useHuntReady(o: PgObs | null, toFoot: boolean): void {
   const { it } = useLater(DEEP);
   const water = it === null || o === null ? null : it.nextWater(o, toFoot);
   const cards = [...new Set(o?.run.deck.map((c) => c.card as string))].join(" ");
-  useEffect(() => (it === null || water === null ? undefined : inTurn([...it.huntReady(water), ...cards.split(" ").map((card) => () => void it.cardWindow(card))])), [it, water, cards]);
+  useEffect(() => (it === null || water === null ? undefined : inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" ")), ...it.huntLearned], it.cardWindowsLeft())), [it, water, cards]);
 }

@@ -230,10 +230,10 @@ function inkWaits(m: Model, send: Send<Shape>): boolean {
   return true;
 }
 
-function EndTurnButton(props: { readonly actionKey: ActionKey | null; readonly reason: string | undefined; readonly spend: boolean; readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"] }) {
-  const tip = useTip({ title: "End turn", line: props.verdict !== null ? VERDICT[props.verdict].line : props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
+function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What she has to do before it takes a press. */ readonly first: string | null; readonly spend: boolean; readonly words: string; readonly phone: boolean; readonly verdict: Board["verdict"] }) {
+  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.verdict !== null ? VERDICT[props.verdict].line : props.spend ? END_TURN_LINE.spend : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} reason={props.reason} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
+    <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
       <EndTurnFace words={props.words} phone={props.phone} verdict={props.verdict} />
     </ActionButton>
   );
@@ -243,16 +243,23 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; readonly r
  * Why a card or a fish was refused, at the place it was, for a moment (board/live.ts `say`). It says the rule in a few
  * words; the head-shake and the card's own shake say the no.
  */
-function Said(props: { readonly l: FightLayout; readonly k: number; readonly phone: boolean; readonly width: number }) {
+function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly phone: boolean; readonly width: number }) {
   const w = useSyncExternalStore(live.subscribe, live.said, live.said);
   if (w === null) return null;
-  const { l } = props;
-  const x = w.on === "water" ? l.stage.x + w.x * props.k : w.x;
-  const y = Math.max(l.stage.y + 40, w.on === "water" ? l.stage.y + w.y * props.k : w.y);
+  const { l, u } = props;
+  const [px, py] = w.on === "water" ? [l.stage.x + w.x * u.k, l.stage.y + w.y * u.k] : [w.x, w.y];
   // Its middle over the place, and whole on the page: the half that would pass an edge leans in.
   const half = Math.min(props.width / 2 - 8, 6 + w.text.length * (props.phone ? 3.9 : 4.6));
+  const x = Math.max(half + 6, Math.min(props.width - half - 6, px));
+  const high = props.phone ? 30 : 38;
+  // Never over her health: under it where the fish was let go under it, on the feeding ground, else over it.
+  const life = lifeBox(u, { moves: true, doubt: false, marks: 0 });
+  const [left, middle] = [l.stage.x + lifeLeft(u, u.marenBar.x, life, true), l.stage.y + u.marenBar.y * u.k];
+  const [top, foot] = [middle - life.h / 2 - 6, middle + life.h / 2 + 6];
+  const over = x + half > left && x - half < left + life.w && py > top && py - high < foot;
+  const y = !over ? Math.max(l.stage.y + 40, py) : py > middle - high / 2 ? foot + high : top;
   return (
-    <div key={w.id} role="status" data-region="refused" style={{ position: "absolute", left: Math.max(half + 6, Math.min(props.width - half - 6, x)), top: y, transform: "translate(-50%, -100%)", zIndex: 95, pointerEvents: "none", whiteSpace: "nowrap", padding: props.phone ? "5px 10px" : "7px 13px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.phone ? 13 : 16, fontWeight: 700, lineHeight: 1.1 }}>
+    <div key={w.id} role="status" data-region="refused" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", zIndex: 95, pointerEvents: "none", whiteSpace: "nowrap", padding: props.phone ? "5px 10px" : "7px 13px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.phone ? 13 : 16, fontWeight: 700, lineHeight: 1.1 }}>
       {w.text}
     </div>
   );
@@ -439,7 +446,7 @@ function Hunt(props: Props) {
             DONE
           </ActionButton>
         ) : (
-          <EndTurnButton actionKey={end} reason={end === null ? (looking ? "Take one of the cards first." : (t?.end.why ?? "Not now.")) : undefined} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} verdict={board.playing ? null : board.verdict} />
+          <EndTurnButton actionKey={end} first={end !== null || board.playing ? null : looking ? "Take one of the cards first." : (t?.end.why ?? null)} spend={end !== null && (end as string) === KEY.spendOpen} words={endName} phone={phone} verdict={board.playing ? null : board.verdict} />
         )}
       </div>
 
@@ -474,9 +481,9 @@ function Hunt(props: Props) {
       />
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
-      {/* What the turn will draw past the hand's limit, those that go marked: the newest, but for what she picked. */}
-      {unseen > 0 && unseenAt !== undefined && <Backs n={unseen} going={t!.spend!.extra - t!.spend!.marked.length} face={faceOf(o.run.deck[0]!, -1)} x={unseenAt.x} room={unseenAt.w} hand={l.hand} card={{ w: unseenAt.w * BACK, h: unseenAt.h * BACK }} />}
-      <Said l={l} k={u.k} phone={phone} width={box.size.w} />
+      {/* What the turn will draw past the hand's limit, marked as many as go where she picks no more than she must. */}
+      {unseen > 0 && unseenAt !== undefined && <Backs n={unseen} going={t!.spend!.extra - t!.spend!.marked.length - t!.spend!.short} face={faceOf(o.run.deck[0]!, -1)} x={unseenAt.x} room={unseenAt.w} hand={l.hand} card={{ w: unseenAt.w * BACK, h: unseenAt.h * BACK }} />}
+      <Said l={l} u={u} phone={phone} width={box.size.w} />
     </div>
   );
 }

@@ -30,7 +30,7 @@ import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Composed, PgObs, PgState, Shape } from "./shape.tsx";
-import { COMPOSED, DEPTH_OF_ACT, FIG, VALUE, ZONE, composeTag, draftOf, mechOf, stingTaken } from "./shape.tsx";
+import { COMPOSED, DEPTH_OF_ACT, FIG, KEY, VALUE, ZONE, composeTag, draftOf, mechOf, stingTaken } from "./shape.tsx";
 import { orderOf, sameOrder } from "./turn.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
@@ -278,6 +278,15 @@ function withGuests(s: PgState, kinds: readonly string[]): PgState | null {
   return at;
 }
 
+/** What a player with no wish of its own presses in the open spend step: the newest card not named yet while DONE is shut, then DONE. Null where the step is not open. */
+export function spendKey(o: PgObs): ActionKey | null {
+  const t = o.turn;
+  if (t?.spend?.open !== true || o.screen.view !== "encounter") return null;
+  const { short, marked, comes } = t.spend;
+  const card = short === 0 ? undefined : [...o.screen.hand.map((h) => h.uid as number), ...comes].reverse().find((c) => c !== null && !marked.includes(c));
+  return card == null ? t.end.key : KEY.spend(card);
+}
+
 /** The fight waiting on Maren's turn with no choice open and no spend step, or null. */
 const onTurn = (o: PgObs) => (o.screen.view === "encounter" && o.screen.pending === null && o.turn !== null && o.turn.spend?.open !== true ? o.turn : null);
 
@@ -307,7 +316,7 @@ export function proposedKey(o: PgObs): ActionKey | null {
 
 /**
  * The fixed policy's key, whatever the page. In a fight: a scry's first answer; a choice's first pick, else done; in the
- * spend step its DONE; else a play with no foe, then one with a foe, then her fish where the fall proposes, then END TURN. On
+ * spend step the newest cards, then its DONE; else a play with no foe, then one with a foe, then her fish where the fall proposes, then END TURN. On
  * the board: the way to a stop of a kind not met yet, else the first way; at a Rest, rest (Study once); at an Unknown,
  * its first way. A reward's first card or keepsake; the cleaners left; Study finished. Null when the run is over.
  */
@@ -322,7 +331,7 @@ function policyKey(s: PgState, met: ReadonlySet<string>): ActionKey | null {
       if (sc.pending !== null) return first("chooseCard") ?? first("doneChoosing") ?? null;
       const t = o.turn;
       if (t === null) return legal[0]?.key ?? null;
-      if (t.spend?.open === true) return t.end.key;
+      if (t.spend?.open === true) return spendKey(o);
       // Her stones' colours come before anything else (the engine lists nothing beside them).
       const stones = legal.find((l) => l.key.startsWith(`mech:${FALL}:stones:`))?.key;
       if (stones !== undefined) return stones;
@@ -620,7 +629,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   if (fight !== undefined) {
     push("fight-hand-15", enter(withHand(fight.inner, 15)));
     push("fight-statuses", enter(withStatuses((out.find((f) => f.id === "fight-followers")?.save as PgState | undefined)?.inner ?? fight.inner)));
-    // The spend step: the hand two over its limit as END TURN is pressed, the newest marked to go.
+    // The spend step: the hand two over its limit as END TURN is pressed, none named yet.
     const limit = mechOf(engine.observe(fight))?.fall.handLimit ?? 0;
     const over = enter(withHand(fight.inner, limit + 2));
     push("fight-spend", go(over, engine.observe(over).turn?.end.key));
