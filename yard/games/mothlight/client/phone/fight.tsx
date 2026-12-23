@@ -16,6 +16,7 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
+import { Burnt } from "../burnt.tsx";
 import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
 import { Loss, outcomeOf, wonBy } from "../outcome.tsx";
@@ -246,6 +247,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
           })}
           {lost && <LostCard rect={slots.at(-1)!} over={slots.length} small />}
         </div>
+        <Burnt uids={m.burnt} o={o} x={l.piles.x} y={l.bandTop - 46} small />
         <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 5} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (

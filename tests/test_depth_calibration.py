@@ -10,7 +10,7 @@ the calibration — the failure modes the task spec calls out:
 
 - "someone bumped axis_diversity to 0.5 again" → caught by the per-gate
   ±0.05 drift check.
-- "rubric refactor accidentally tanked Bloomburrow" → caught by
+- "rubric refactor accidentally tanked a reference set" → caught by
   asserting the reference set still passes `gates_passing_min` gates.
 
 Run:
@@ -48,15 +48,6 @@ THRESHOLD_DRIFT_TOLERANCE = 0.05
 # file is caught at test time (the TOML and this table disagree by more
 # than the tolerance).
 EXPECTED_THRESHOLDS = {
-    "mtg": {
-        # Re-pinned 2026-05-14 post-trace-markers refactor: BLB's actual
-        # scores are axis=0.093 (not 0.10) and thin=0.882 (not 0.81).
-        # Gates floored honestly to track real scores.
-        "median_depth": 2.0,
-        "axis_diversity": 0.08,
-        "code_diversity": 0.40,
-        "thin_ratio": 0.90,
-    },
     "pokemon": {
         "median_depth": 2.0,
         "axis_diversity": 0.10,
@@ -133,7 +124,7 @@ def test_reference_set_still_passes_min_gates(engine):
     """The corpus's reference set must still clear `gates_passing_min` gates.
 
     Drift modes this catches:
-    - someone refactors the rubric and Bloomburrow drops to 1/4
+    - someone refactors the rubric and a set drops to 1/4
     - someone deletes Pokemon's BRV spice pack and BRV regresses
     - someone changes a threshold past the reference's score
     """
@@ -202,24 +193,23 @@ def test_reference_module_and_registry_resolvable(engine):
 
 
 # ---------------------------------------------------------------------------
-# Hot-swap test: a deliberate threshold bump in mtg.toml must fail the
+# Hot-swap test: a deliberate threshold bump in pokemon.toml must fail the
 # reference-drift check. This is the "did the drift test actually work?"
 # guard documented in the task spec.
 # ---------------------------------------------------------------------------
 
 
-def test_deliberate_regression_in_mtg_corpus_fails_drift(tmp_path, monkeypatch):
-    """Hot-swap mtg.toml to deliberately-too-strict thresholds in a temp
-    calibration dir; the reference set (Bloomburrow) must now fall below
+def test_deliberate_regression_in_a_corpus_fails_drift(tmp_path, monkeypatch):
+    """Hot-swap pokemon.toml to deliberately-too-strict thresholds in a temp
+    calibration dir; the reference set must now fall below
     the gate count.
 
     Picks a multi-gate bump (median + axis simultaneously) since the
-    loosened individual gates can each be cleared with one regression —
-    only a coordinated tightening reliably drops BLB to <3/4.
+    loosened individual gates can each be cleared with one regression.
     """
     from src.depth import report as depth_report
 
-    # Copy every existing TOML into a temp dir, then overwrite mtg.toml with
+    # Copy every existing TOML into a temp dir, then overwrite pokemon.toml with
     # deliberately too-strict thresholds.
     real_dir = depth_report._CALIBRATION_DIR
     fake_dir = tmp_path / "calibration"
@@ -227,29 +217,28 @@ def test_deliberate_regression_in_mtg_corpus_fails_drift(tmp_path, monkeypatch):
     for src in real_dir.glob("*.toml"):
         (fake_dir / src.name).write_text(src.read_text())
 
-    bumped = (fake_dir / "mtg.toml").read_text().replace(
+    bumped = (fake_dir / "pokemon.toml").read_text().replace(
         "median_depth = 2", "median_depth = 5"
     ).replace(
-        "axis_diversity = 0.08", "axis_diversity = 0.50"
+        "axis_diversity = 0.10", "axis_diversity = 0.50"
     )
-    (fake_dir / "mtg.toml").write_text(bumped)
+    (fake_dir / "pokemon.toml").write_text(bumped)
 
     monkeypatch.setattr(depth_report, "_CALIBRATION_DIR", fake_dir)
     depth_report.reset_calibration_cache()
 
-    corpus = depth_report.load_calibration("mtg")
+    corpus = depth_report.load_calibration("pokemon")
     assert corpus.median_depth == 5.0, "Hot-swap median didn't take"
     assert corpus.axis_diversity == 0.50, "Hot-swap axis didn't take"
 
-    # Re-score Bloomburrow; median 2.0 < 5 fails AND axis 0.093 < 0.50 fails,
+    # Re-score it: the median and the axis gate both fail,
     # so the reference set should now pass <gates_passing_min gates.
-    from src.cards.bloomburrow import BLOOMBURROW_CARDS
     report = depth_report.score_registry(
-        BLOOMBURROW_CARDS, engine="mtg", set_code="BLB",
+        _load_reference_registry(corpus), engine="pokemon", set_code=corpus.reference_set,
     )
     passing = sum(1 for v in report.health_checks.values() if v == "PASS")
     assert passing < corpus.gates_passing_min, (
-        f"Hot-swap should have dropped BLB below "
+        f"Hot-swap should have dropped it below "
         f"gates_passing_min={corpus.gates_passing_min}; got {passing} passes. "
         f"health={report.health_checks}"
     )

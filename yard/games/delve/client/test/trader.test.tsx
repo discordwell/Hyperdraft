@@ -21,12 +21,12 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveAction, DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packGrid, pressed, removalLine, stallLayout, stallOf, staysIn, tradeLine, waysToPay } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packGrid, pressed, removalLine, stallLayout, stallOf, staysIn, tradeLine, waysToPay, worthLine } from "../stall.tsx";
 import { TRADE } from "../trade.tsx";
 import { TAKE_OUT_WORDS } from "../takeout.tsx";
 import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
-import { BAR, stockLine } from "../views.tsx";
+import { BAR, ON_TAG, stockLine } from "../views.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
@@ -436,8 +436,26 @@ describe("a trade by presses", () => {
         const ware = page.slice(page.indexOf(`data-trade="${hers.card}"`));
         expect(/data-card-for-card="(\w+)"/.exec(ware)![1]).toBe(tag);
         const pack = page.slice(page.indexOf('data-zone="hand"'));
-        expect(count(pack, 'data-plus-gold="75"')).toBe(stall(s).pack.filter((c) => (c.worth?.gold ?? 0) > 0).length);
+        expect(count(pack, 'data-adds-gold="75"')).toBe(stall(s).pack.filter((c) => (c.worth?.gold ?? 0) > 0).length);
       }
+    }
+  });
+
+  // Regression (a fresh player, 2026-12-23): "+75" and a coin on their own starting cards read as what Tansy pays for them.
+  it("draws the gold she adds as a price: the coin before its number, the way it goes, and 'you add 75 gold' when pointed at", () => {
+    const starters = s0.pack.filter((c) => (c.worth?.gold ?? 0) > 0);
+    expect(starters.length).toBeGreaterThan(0);
+    for (const c of starters) expect(worthLine(c.worth)).toMatch(/you add 75 gold\.$/);
+    for (const draw of [pageOf, onPhone]) {
+      const page = draw(storeOf(base));
+      const chips = page.split('data-adds-gold="75"').slice(1).map((x) => x.slice(0, x.indexOf("<span>75</span>")));
+      expect(chips.length).toBeGreaterThan(starters.length);
+      // In a price's own inks (views.tsx `WarePrice`).
+      for (const chip of chips) expect(chip).toContain('data-glyph="gold"');
+      for (const chip of chips) expect(chip).toContain(`background:${ON_TAG.background};color:${ON_TAG.color}`);
+      const pack = page.slice(page.indexOf('data-zone="hand"')).split('data-adds-gold="75"').slice(1);
+      for (const x of pack) expect(x.slice(0, x.indexOf('data-glyph="gold"'))).toContain("←");
+      expect(page).not.toMatch(/\+75/);
     }
   });
 });

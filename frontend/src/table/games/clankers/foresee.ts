@@ -1,0 +1,76 @@
+/** What the board shows in chalk: what the move under the pointer would do, and how the fight goes as it stands. */
+import type { Preview } from '../../kit';
+import { isUnsure, type Who } from '../../types';
+import { struck } from './layout';
+import type { Attack, Clankers, Robot } from './types';
+
+export interface Foreseen {
+  /** The number a robot's body goes to; 0 and it breaks. */
+  body: ReadonlyMap<string, unknown>;
+  /** What its power goes to; in an attack, with what it hits. */
+  power: ReadonlyMap<string, unknown>;
+  /** Parts that come off. */
+  lost: ReadonlySet<string>;
+  shop: Partial<Record<Who, unknown>>;
+  /** The attack as it would stand. */
+  attack: Clankers['attack'];
+  /** When a workshop goes to its number, or under which condition, where that is not the move itself. */
+  if: Partial<Record<Who, string>>;
+}
+
+const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
+
+const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
+
+/** A match begun before 23 December 2026 may stand on a board that does not say it. */
+const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
+
+export function foresee(board: Clankers, preview: Preview | null, happening: boolean): Foreseen {
+  if (happening) return NOTHING;
+  const then = (preview?.board as Clankers | undefined) ?? board;
+  const body = new Map<string, unknown>(), power = new Map<string, unknown>(), lost = new Set<string>();
+  const shop: Foreseen['shop'] = {};
+  if (then !== board) {
+    const still = new Set(robotsOf(then));
+    for (const id of robotsOf(board)) {
+      const was = board.cards[id] as Robot, is = then.cards[id] as Robot | undefined;
+      if (!still.has(id) || !is || isUnsure(is)) {
+        if (!is && preview!.fate(id)?.kind === 'dies') { // one that climbs onto another is still a card: its part
+          body.set(id, 0);
+          was.parts.forEach((p) => lost.add(p));
+        }
+        continue;
+      }
+      if (is.body !== was.body) body.set(id, is.body);
+      if (is.power !== was.power) power.set(id, is.power);
+      if (Array.isArray(is.parts)) was.parts.forEach((p) => !is.parts.includes(p) && lost.add(p));
+    }
+    for (const who of ['you', 'foe'] as const) if (then[who].workshop !== board[who].workshop) shop[who] = then[who].workshop;
+  }
+  const attack = then.attack && !isUnsure(then.attack) ? then.attack : null;
+  if (attack) {
+    for (const lane of attack.lanes) {
+      for (const [id, after, off, hits] of [[lane.attacker, lane.attacker_body_after, lane.attacker_loses, lane.attacker_hits_for], [lane.blocker, lane.blocker_body_after, lane.blocker_loses, lane.blocker_hits_for]] as const) {
+        if (!id || typeof after !== 'number') continue;
+        if (typeof hits === 'number') {
+          if (hits === (board.cards[id] as Robot | undefined)?.power) power.delete(id);
+          else power.set(id, hits);
+        }
+        if (after !== (board.cards[id] as Robot | undefined)?.body) body.set(id, after);
+        off.forEach((p) => lost.add(p));
+      }
+    }
+    // Their attack is followed by the end of their turn, and what fires then is certain as well: one number for both.
+    const who = struck(attack), left = who === 'you' ? atTheEnd(attack) : attack.workshop_after;
+    if (left !== board[who].workshop) shop[who] = left;
+  }
+  // Whoever is sent cannot stand in the way afterwards: what that lets in is seen while they are sent, and at the end of the turn.
+  const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
+  const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'if nobody blocks' }
+    : attack?.by === 'foe' && atTheEnd(attack) !== attack.workshop_after ? { you: 'at turn’s end' } : {};
+  if (typeof back === 'number' && back < board.you.workshop && shop.you === undefined) {
+    shop.you = back;
+    conditions.you = 'if they all hit back';
+  }
+  return { body, power, lost, shop, attack, if: conditions };
+}

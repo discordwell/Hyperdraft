@@ -11,6 +11,7 @@ import { Dark } from "./dark.tsx";
 import { Quiet } from "./place.tsx";
 import { LastPage as Ending } from "./ending.tsx";
 import { Shop as Market } from "./shop.tsx";
+import { lightSale } from "./sale.ts";
 
 type Props = ViewProps<Shape>;
 export const obsOf = (props: Props): MothObs | null => props.model.shown ?? props.model.obs;
@@ -41,7 +42,7 @@ export function ChartOver(props: Props) {
 
 export function Shop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} /> : null;
+  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} light={lightSale(props.model.legal, o.lantern.lit)} /> : null;
 }
 
 export function LastPage(props: Props) {

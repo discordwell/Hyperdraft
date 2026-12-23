@@ -37,7 +37,7 @@ export const undertaker: Fight = {
     id: CASE, name: "The Undertaker", act: 3, tier: "elite", street: false,
     mech: saysOnHard(rule(HITS), rule(HITS_ON_HARD)),
     place: { plate: "bg/case/the_undertaker", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: CRALE }, says: "Forty-two long. Thank you, Mr. Sloane." },
+    opening: null,
     people: [],
     enemies: [slot(CRALE), slot(BEARER), slot(BEARER)],
     waves: [],
@@ -56,7 +56,7 @@ export const undertaker: Fight = {
   leads: [
     {
       def: { id: leadId("a3_55_the_undertaker"), act: 3, kind: "elite", title: "The Undertaker", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Crale and Sons buried nine of mine this month, Augie. I only sent them seven. And he never had any sons.",
+      says: "Crale and Sons buried nine of mine this month, Augie. I only sent them seven.",
       by: "bust/doc",
       pin: "bust/doc",
       story: { channel: "tag" },
@@ -65,7 +65,7 @@ export const undertaker: Fight = {
   spot: { district: "narrows", spot: [0.18, 0.8] },
   story: {
     speaker: "bust/doc", head: "bust/amos_crale", knows: ["morgue", "docks"],
-    cracked: ["The two extra were alive when he nailed them in. They're sitting in my kitchen."],
+    cracked: ["The other two were alive when he nailed them in."],
     hands: {},
   },
 };

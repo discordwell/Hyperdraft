@@ -27,6 +27,13 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
  */
 export const BED = { each: 4 };
 
+/**
+ * What a shop pays for each light in the lantern, which goes out. Less than the Oil Boat, which has to be found. A long
+ * streak paid only the player who was winning already, a relic cost more than most purses held, and a last shop met with
+ * 14 gold had one button (three guests, 2026-12-23): here light held back buys what gold cannot.
+ */
+export const SALE = { each: 15 };
+
 /** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
 export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4, 4: 4 };
 
@@ -44,6 +51,7 @@ export const road: MapRules = {
   unknown: "Dark water",
   rows: ROWS,
   width: [2, 4],
+  shared: true,
   spacing: {
     first: ["fight"],
     beforeLast: ["cove", "shop", "dark", "ambush"],

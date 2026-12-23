@@ -36,7 +36,7 @@ export const croupier: Fight = {
     id: CASE, name: "The Croupier", act: 3, tier: "elite", street: false,
     mech: saysOnHard(rule(AN_ENERGY), rule(AN_ENERGY_ON_HARD)),
     place: { plate: "bg/case/the_croupier", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ORR }, says: "Place your bets, Mr. Sloane. Oh. You already have." },
+    opening: null,
     people: [],
     enemies: [slot(ORR)],
     waves: [wave([slot(USHER)], 3), wave([slot(USHER)], 5)],
@@ -55,7 +55,7 @@ export const croupier: Fight = {
   leads: [
     {
       def: { id: leadId("a3_57_the_croupier"), act: 3, kind: "elite", title: "The Croupier", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "I put my shop on black up at the Athenaeum. It came up black. They told me that was red.",
+      says: "I put my shop on black. It came up black. They told me that was red.",
       by: "bust/cobbler",
       pin: "bust/cobbler",
       story: { channel: "phone" },
@@ -64,7 +64,7 @@ export const croupier: Fight = {
   spot: { district: "crown_hill", spot: [0.65, 0.16] },
   story: {
     speaker: "bust/cobbler", head: "bust/valentine_orr", knows: ["flats"],
-    cracked: ["I got the shop back. He even stamped the deed for me. It was my stamp."],
+    cracked: [],
     hands: {},
   },
 };

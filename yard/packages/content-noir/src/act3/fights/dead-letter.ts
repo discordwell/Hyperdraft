@@ -25,7 +25,7 @@ export const deadLetterOffice: Fight = {
     id: CASE, name: "Dead Letter Office", act: 3, tier: "normal", street: false,
     mech: says(`What you Exhaust comes back to your hand next turn. Each one makes Loom hit ${EACH} harder.`, "Exhausted cards come back", { rule: { id: "returned", who: LOOM, each: EACH, letter: cardId("burn_the_letter") } }),
     place: { plate: "bg/case/dead_letter_office", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: LOOM }, says: "This one's yours, Mr. Sloane. It keeps coming back." },
+    opening: null,
     people: [],
     enemies: [slot(LOOM), slot(SORTER)],
     waves: [wave([slot(SORTER)], 4)],
@@ -42,7 +42,7 @@ export const deadLetterOffice: Fight = {
   leads: [
     {
       def: { id: leadId("a3_68_dead_letter_office"), act: 3, kind: "pool", title: "Dead Letter Office", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "I wrote my brother in 1911. The letter came back yesterday, opened. He's been dead since 1909.",
+      says: "I wrote my brother in 1911. The letter came back yesterday, opened.",
       by: "bust/neighbor",
       story: { channel: "door", circles: ["flats"] },
     },
@@ -50,8 +50,7 @@ export const deadLetterOffice: Fight = {
   spot: { district: "narrows", spot: [0.42, 0.71] },
   story: {
     speaker: "bust/neighbor", knows: ["flats"],
-    cracked: ["There were nineteen more, all from him. I'm reading one a night."],
-    passed: ["The mail came this morning. It's all for you, Mr. Sloane."],
+    cracked: [],
     hands: {},
   },
 };

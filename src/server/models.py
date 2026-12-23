@@ -5,8 +5,13 @@ Data transfer objects for the REST API and WebSocket communication.
 """
 
 from pydantic import BaseModel, Field
-from typing import Optional, Any, Literal
+from typing import Annotated, Optional, Any, Literal
 from enum import Enum
+
+
+# What a visitor may send: a deck of any size, or a name of any length, was dealt, kept and sent to every watcher.
+Deck = Annotated[list[Annotated[str, Field(max_length=200)]], Field(max_length=250)]
+Name = Annotated[str, Field(max_length=200)]
 
 
 # =============================================================================
@@ -148,19 +153,19 @@ class CreateMatchRequest(BaseModel):
         default="mtg",
         description="Rules engine: 'mtg', 'hearthstone', 'pokemon', 'yugioh', 'minecraft', 'finance', 'depths', 'scp', 'cats', or 'clankers'"
     )
-    variant: Optional[str] = Field(default=None, description="Game variant (e.g. 'stormrift') — installs heroes/decks/modifiers")
-    hero_class: Optional[str] = Field(default=None, description="Hero class for variant (e.g. 'Pyromancer', 'Cryomancer')")
+    variant: Optional[Name] = Field(default=None, description="Game variant (e.g. 'stormrift') — installs heroes/decks/modifiers")
+    hero_class: Optional[Name] = Field(default=None, description="Hero class for variant (e.g. 'Pyromancer', 'Cryomancer')")
     ultra_agent: Optional[Literal["claude", "codex"]] = Field(
         default=None,
         description="External agent runner for human-vs-bot Ultra matches"
     )
-    ultra_model: Optional[str] = Field(default=None, description="Optional model passed to the external Ultra agent")
-    player_deck: list[str] = Field(default_factory=list, description="List of card names (custom deck)")
-    player_deck_id: Optional[str] = Field(default=None, description="Standard deck ID (e.g., 'mono_red_aggro')")
-    player_name: str = Field(default="Player", description="Human player name")
+    ultra_model: Optional[Name] = Field(default=None, description="Optional model passed to the external Ultra agent")
+    player_deck: Deck = Field(default_factory=list, description="List of card names (custom deck)")
+    player_deck_id: Optional[Name] = Field(default=None, description="Standard deck ID (e.g., 'mono_red_aggro')")
+    player_name: Name = Field(default="Player", description="Human player name")
     ai_difficulty: AIDifficulty = AIDifficulty.MEDIUM
-    ai_deck: list[str] = Field(default_factory=list, description="AI deck card names (optional)")
-    ai_deck_id: Optional[str] = Field(default=None, description="Standard deck ID for AI")
+    ai_deck: Deck = Field(default_factory=list, description="AI deck card names (optional)")
+    ai_deck_id: Optional[Name] = Field(default=None, description="Standard deck ID for AI")
 
 
 class PlayerActionRequest(BaseModel):
@@ -210,23 +215,23 @@ class PlayerActionRequest(BaseModel):
 
 class StartBotGameRequest(BaseModel):
     """Request to start a bot vs bot game."""
-    mode: str = Field(default="mtg", description="Game mode: 'mtg', 'hearthstone', 'pokemon', or 'yugioh'")
-    bot1_deck: list[str] = Field(default_factory=list)
-    bot2_deck: list[str] = Field(default_factory=list)
-    bot1_deck_id: Optional[str] = Field(default=None, description="Deck ID from /match/decks (e.g., mono_red_netdeck)")
-    bot2_deck_id: Optional[str] = Field(default=None, description="Deck ID from /match/decks (e.g., azorius_simulacrum_netdeck)")
+    mode: Name = Field(default="mtg", description="Game mode: 'mtg', 'hearthstone', 'pokemon', or 'yugioh'")
+    bot1_deck: Deck = Field(default_factory=list)
+    bot2_deck: Deck = Field(default_factory=list)
+    bot1_deck_id: Optional[Name] = Field(default=None, description="Deck ID from /match/decks (e.g., mono_red_netdeck)")
+    bot2_deck_id: Optional[Name] = Field(default=None, description="Deck ID from /match/decks (e.g., azorius_simulacrum_netdeck)")
     bot1_difficulty: AIDifficulty = AIDifficulty.MEDIUM
     bot2_difficulty: AIDifficulty = AIDifficulty.MEDIUM
     bot1_brain: BotBrain = BotBrain.HEURISTIC
     bot2_brain: BotBrain = BotBrain.HEURISTIC
-    bot1_model: Optional[str] = Field(default=None, description="Model id (for OpenAI/Ollama/Claude Code brains)")
-    bot2_model: Optional[str] = Field(default=None, description="Model id (for OpenAI/Ollama/Claude Code brains)")
-    bot1_name: Optional[str] = Field(default=None, description="Override display name for bot 1")
-    bot2_name: Optional[str] = Field(default=None, description="Override display name for bot 2")
+    bot1_model: Optional[Name] = Field(default=None, description="Model id (for OpenAI/Ollama/Claude Code brains)")
+    bot2_model: Optional[Name] = Field(default=None, description="Model id (for OpenAI/Ollama/Claude Code brains)")
+    bot1_name: Optional[Name] = Field(default=None, description="Override display name for bot 1")
+    bot2_name: Optional[Name] = Field(default=None, description="Override display name for bot 2")
     bot1_temperature: float = Field(default=0.2, ge=0.0, le=1.0)
     bot2_temperature: float = Field(default=0.2, ge=0.0, le=1.0)
     record_prompts: bool = Field(default=False, description="Store LLM prompts in replay frames (debug)")
-    max_replay_frames: int = Field(default=5000, ge=100, le=50000, description="Cap replay frames to avoid OOM")
+    max_replay_frames: int = Field(default=5000, ge=100, le=5000, description="Cap replay frames to avoid OOM")
     delay_ms: int = Field(default=1000, ge=0, le=5000, description="Delay between actions in ms")
 
 
@@ -552,7 +557,7 @@ class GameStateResponse(BaseModel):
     depths_combat: dict = Field(default_factory=dict)
     # Cats engine state — trick-taking + pile-building, symmetric per round.
     # The frontend reads `cats` as a single nested object so the cats.tsx page
-    # can project it through useCatsGame.ts without flattening into top-level
+    # can project it through games/catsView.ts without flattening into top-level
     # fields used by other engines.
     cats: Optional[dict] = Field(default=None, description="Nested cats engine state (phase/trick/piles/scores)")
     # Clankers engine state — multi-part assembly battler. The frontend reads

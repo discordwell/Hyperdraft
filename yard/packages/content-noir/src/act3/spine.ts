@@ -61,7 +61,7 @@ export const theCivicImprovementBall: CaseDef = {
   place: ballroom,
   // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served;
   // neither is Augie's or the late mayor's. Story v2 C8: he says both as the person at the lectern (the split's ruling 7).
-  opening: { who: { by: "person", person: ASHWORTH_PERSON }, says: "Ambrose Hale gave his whole life to this city." },
+  opening: null,
   // At 0.88, right of the footman's spot (0.77 in a row of two): at 0.84 the footman stood in front of the lectern and hid
   // half of Ashworth (the Her Mark 4c look, finding 7). Still before the gilt mirror he goes into. At 0.9 his line's box
   // crossed the mirror's arrivals whenever a spend staged Serve the papers full (pnpm gfx, staged).
@@ -78,7 +78,6 @@ export const theCivicImprovementBall: CaseDef = {
       startProgress: [{ flag: LAPEL_LAMP, amount: 1 }],
       startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],
       onFill: [call, rewrite(OUT_THE_SIDE_DOOR, rewritten("Back away from the mirror", [symbols(2, "book")]))],
-      line: { who: { by: "person", person: ASHWORTH_PERSON }, says: "Thank you, Mr. Sloane. I'll read every word." },
     })),
     {
       steps: [step(OUT_THE_SIDE_DOOR, "Out the side door", [symbols(2, "boot", "key")], { at: 0.3, pose: "book", subject: { thing: "the mirror", at: { x: 0.86, lift: 0.3 } } })],
@@ -117,7 +116,7 @@ export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
   mech: says("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest you keep burns", { rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS } }),
   place: readingRoom,
-  opening: { who: { by: "person", person: DOT }, says: "They've come to burn the books. Don't let them near the table." },
+  opening: null,
   people: [dotAtTheTable],
   // Rule 185: from day 5 another Lamplighter in the first wave and an Usher in the last; from day 9 a Tenant on turn 2.
   enemies: [cast(USHER, "the night porter"), slot(LAMPLIGHTER), later(LEAGUE_KNOWS, LAMPLIGHTER)],

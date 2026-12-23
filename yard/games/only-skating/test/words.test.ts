@@ -361,8 +361,8 @@ describe("the parts' words", () => {
     const words = PART_KEYS.slice(0, 14).map((k) => partWords(k, LINE_TUNING));
     expect(words).toEqual([
       "The second trick of a kind you play in a turn puts one more symbol of that kind on the bar.",
-      "When you ride on, nothing comes off the bar, and what you have most of gets one more.",
-      "Start each fight with 1 Grip for every three hand tricks in your deck.",
+      "When you ride on, nothing comes off the bar, and what you have most of gets one more. When you land, one of it stays.",
+      "Start each fight with 2 Grip, and 1 more for every three hand tricks in your deck.",
       "Gain 4 Block for each grind you put on the bar.",
       "Every landing deals a tenth more for each blessing you hold.",
       "Every trick adds 1 more to the line for each blessing you hold.",
@@ -370,10 +370,10 @@ describe("the parts' words", () => {
       "Your first trick each turn adds 6 more to the line for each energy of its printed cost.",
       "Gain 3 Block for each spin you put on the bar.",
       "Each turn, gain 1 Block for every card your deck is short of 20.",
-      "After you ride on, draw 3 more cards next turn.",
+      "Draw 3 more cards on the first turn of a fight, and after every ride.",
       "Gain 20 Block for each Ultimate you land.",
       "Gain 15 Block when you land three kinds, and 40 when you land all four.",
-      "Every landing deals 20 more for each ride on this line.",
+      "Every landing deals 10 more, and 20 more for each ride on this line.",
     ]);
     expect(workshopFaults(words.map((text, i) => ({ where: `relics.${PART_KEYS[i]}.says`, text })))).toEqual([]);
     for (const text of words) expect([text, text.match(GONE)?.[0] ?? null, stacked(text)]).toEqual([text, null, []]);
@@ -386,7 +386,7 @@ describe("the parts' words", () => {
       "The second trick of a kind you play in a turn puts two more symbols of that kind on the bar.",
       "Every landing deals a fifth more for each blessing you hold.",
       "Gain 3 Block for each grind you put on the bar.",
-      "Every landing deals 5 more for each ride on this line.",
+      "Every landing deals 10 more, and 5 more for each ride on this line.",
     ]);
   });
 

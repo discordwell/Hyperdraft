@@ -15,7 +15,7 @@ import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
+import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
@@ -327,11 +327,12 @@ export const NEVER_WORTH = -1000;
  * nothing of the board's own (a Berth's card). A stop's offers are listed only by the module the kind names, only
  * while the player stands there with its next row ahead (`stopActHere`), and only until one is taken (`MapState.acted`).
  * `opening` is false at the Fence and at a stop: the run's opening choice is a reward screen's, so a menu that reads
- * `opening` past the board reads both as any later screen (only-skating's stash offer).
+ * `opening` past the board reads both as any later screen (only-skating's stash offer). `choice`: what the reward screen
+ * offers now, for a menu that keeps off a page with no room for it (last-train's Berth, beside fittings).
  */
 export type HubAt =
   | { readonly screen: "board" }
-  | { readonly screen: "reward"; readonly opening: boolean }
+  | { readonly screen: "reward"; readonly opening: boolean; readonly choice?: RewardChoice["choice"] }
   | { readonly screen: "fence"; readonly opening: false }
   | { readonly screen: "stop"; readonly act: string; readonly stop: StopId; readonly opening: false };
 export const ON_BOARD: HubAt = { screen: "board" };
@@ -347,7 +348,8 @@ export function hubAtOf(state: GameState): HubAt | null {
   if (s.screen === "fence") return AT_FENCE;
   if (s.screen !== "reward") return null;
   const head = s.queue[0];
-  return { screen: "reward", opening: (head?.choice === "card" || head?.choice === "prizeRelic") && head.opening === true };
+  const opening = (head?.choice === "card" || head?.choice === "prizeRelic") && head.opening === true;
+  return { screen: "reward", opening, ...(head === undefined ? {} : { choice: head.choice }) };
 }
 
 /**
@@ -534,6 +536,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * changes nothing the second time. A module's own `hub` and `settings` set it right themselves, in their `apply`.
      */
     readonly settle?: (sim: Sim, r: R, after: RunStep) => R;
+    /**
+     * She has set out for the stop `to` (the last in `map.taken`), and nothing there has begun: moult's climb where no
+     * road leads costs health. It may change the run, not the map. Its run state is stored back.
+     */
+    readonly setsOut?: (sim: Sim, r: R, to: MapStop) => R;
     /**
      * A stop between fights made `made`, a double of `card`, in the deck: what the module keeps of a card by its uid (a
      * trick's own points, a card that costs nothing) the double has too. Its run state is stored back.
@@ -2353,6 +2360,17 @@ export function applyHub(sim: Sim, id: MechanicId, payload: string): void {
 export function doubledCard(sim: Sim, card: CardUid, made: CardUid): void {
   const run = sim.state.run;
   for (const m of modulesOf(sim.game)) if (m.run?.doubled !== undefined) run.mech = { ...(run.mech ?? {}), [m.id]: m.run.doubled(mechRunState(run, m), card, made) };
+}
+
+/** Tells each module that she has set out for `to` (`run.setsOut`), its run state stored back. */
+export function setOut(sim: Sim, to: MapStop): void {
+  const run = sim.state.run;
+  for (const m of modulesOf(sim.game)) {
+    const setsOut = m.run?.setsOut;
+    if (setsOut === undefined) continue;
+    const next = guardedAt(sim.game, run, null, m, "run.setsOut", () => setsOut(sim, mechRunState(run, m), to));
+    run.mech = { ...(run.mech ?? {}), [m.id]: next };
+  }
 }
 
 /** Asks each module to set right what follows the deck by itself (`run.settle`), its run state stored back. */

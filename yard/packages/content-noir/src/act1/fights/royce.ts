@@ -54,7 +54,7 @@ export const royce: BossFight = {
     id: CASE, name: "Captain Royce", act: 1, tier: "boss", street: false,
     mech: says("Every other turn he hands you a paper. Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end.", "Sign It, and he doesn't swing", { rule: { id: "signed", paper: STATEMENT, pen: SIGN_IT } }),
     place: { plate: "bg/case/captain_royce", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ROYCE }, says: "Sit down, Augie. You signed for me every Friday." },
+    opening: { who: { by: "enemy", enemy: ROYCE }, says: "The Ragman's dead, Augie, and I've got the girl. Sit down and sign." },
     people: [{ who: DOT, at: { x: 0.86, lift: 0.03 } }],
     enemies: [slot(ROYCE), slot(PATROLMAN)],
     waves: [wave([slot(PATROLMAN)], LAST_WAVE_TURN.boss)],
@@ -73,8 +73,8 @@ export const royce: BossFight = {
   },
   where: { district: "flats", spot: [0.26, 0.6] },
   close: {
-    speaker: "bust/augie", head: "bust/captain_royce",
-    cracked: ["He'd shot the Ragman at supper and put his book in with the lost property. \"The Hill staked him,\" he said. \"Her paper went back up.\" Dot walked out on her own feet. I took the book."],
+    speaker: "bust/captain_royce", head: "bust/captain_royce",
+    cracked: ["It was never the Ragman's money, Augie. Go up Crown Hill and ask for Ida Pruitt's paper."],
     knows: [],
   },
 };

@@ -3,12 +3,13 @@
 
 import type { ActionId, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Json, Mechanic, PatternDef, TraitDef } from "../../../packages/core/src/index.ts";
 import {
-  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, mechState, settle, staticsOf, toHandOrDiscard,
+  actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, faceOf, forecastTurn, handAtEndOfTurn, healEnemy, mechState, pluralOf, settle, staticsOf, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf, Rule } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
 import { THEIRS, lightIsTaken } from "./deals.ts";
 import type { Waiting } from "./road.ts";
+import { giveFirefly, isFirefly } from "./made.ts";
 
 /** Who comes after a boss that falls: `held` where you still hold energy as it falls, `spent` where you hold none. */
 export type Rise = readonly EnemyId[] | { readonly held: readonly EnemyId[]; readonly spent: readonly EnemyId[] };
@@ -20,6 +21,7 @@ export type Trait =
   | { readonly is: "shut"; readonly n: number }
   | { readonly is: "heavy"; readonly n: number }
   | { readonly is: "swells"; readonly n: number }
+  | { readonly is: "echoes" }
   | { readonly is: "spines"; readonly n: number }
   | { readonly is: "flinches"; readonly n: number }
   | { readonly is: "counts"; readonly every: number; readonly hit: number }
@@ -38,6 +40,7 @@ export type Trait =
   | { readonly is: "cornered"; readonly twice: Readonly<Record<ActionId, ActionId>> }
   | { readonly is: "asleep"; readonly action: ActionId }
   | { readonly is: "mends"; readonly n: number }
+  | { readonly is: "baits"; readonly n: number }
   | { readonly is: "last" }
   | { readonly is: "rings"; readonly n: number }
   | { readonly is: "eats"; readonly n: number }
@@ -104,6 +107,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   shut: { title: "Shut", says: (t) => `Takes half from the first ${t.n} cards you play each turn.` },
   heavy: { title: "Heavy", says: (t) => `Only the first ${t.n} hits each turn hurt it. Bleeding gets under it.` },
   swells: { title: "Swells", says: (t) => `Each hit from a card you play adds ${t.n} to its blow this turn.` },
+  echoes: { title: "Echoes", says: () => "Its blow gains half of the hardest hit a card gave it this turn." },
   spines: { title: "Spines", says: (t) => `Each hit from a card you play pricks you for ${t.n}.` },
   flinches: { title: "Flinches", says: (t) => `Loses its move if it loses ${t.n} health in your turn.` },
   counts: { title: "Counts", says: (t) => `Every ${t.every}th card you play, it hits you for ${t.hit}.` },
@@ -121,6 +125,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   cornered: { title: "Cornered", says: () => "At half its health or less, it strikes twice." },
   asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Bleeding does not wake it. Wakes once nobody else is awake." },
   mends: { title: "Mends", says: (t) => `Mends ${t.n} each time you play a card that costs nothing.` },
+  baits: { title: "Bait", says: (t) => `Each turn it puts a Firefly in your hand. Gains ${t.n} Flame for each Firefly you play.` },
   last: { title: "Last stand", says: () => "If a hit fells it, it still makes its move as your turn ends, and only then falls. Bleeding ends it at once." },
   rings: { title: "Rings", says: (t) => `As each turn of yours after the first starts, every foe gains ${t.n} Flame.` },
   eats: { title: "Eats Flame", says: (t) => `Each hit that hurts you takes ${t.n} of your Flame and burns with it.` },
@@ -132,7 +137,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   locks: { title: "Locks", says: (t) => `Locks the first and last card of your hand as your turn starts. Play ${t.n} others to open them.` },
   nails: { title: "Boards up", says: () => "When you gain Block, it nails as much onto itself. Its Block stays until you knock it off." },
   learns: { title: "Remembers", says: () => "Takes half from a card if one of that name has already hit it this turn." },
-  returns: { title: "Comes back", says: (t) => `${t.says} What comes strikes at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts it until your next hand.` },
+  returns: { title: "Comes back", says: (t) => `${t.says} What comes strikes at once if this falls on your turn, not if it bleeds out on its own. Until your next hand only Bleeding hurts it, and nothing you set for next turn does.` },
 };
 
 /** A trait in words, for the foe's page and the text game. */
@@ -356,7 +361,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
   if (ids.length === 0) return null;
   const said = [...new Set(ids)].map((id) => {
     const n = ids.filter((x) => x === id).length, more = es.enc.enemies.some((e) => e.enemy === id), has = `${healthOf(es, id)} health`;
-    return n === 1 ? `${more ? "another" : "the"} ${nameOf(es, id).replace(/^The /, "")} (${has})` : `${n} ${more ? "more " : ""}${nameOf(es, id)}s (${has} each)`;
+    return n === 1 ? `${more ? "another" : "the"} ${nameOf(es, id).replace(/^The /, "")} (${has})` : `${n} ${more ? "more " : ""}${pluralOf(nameOf(es, id))} (${has} each)`;
   });
   // Two of two readers took "the others leave" for the end of the fight, with who comes said apart from it (2026-12-22).
   const leader = es.enc.enemies.find((e) => traitOf(es, e, "leads") !== undefined), others = es.enc.enemies.length > 1;
@@ -366,7 +371,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
     const braces = [...new Set(ids.map((id) => braceOf(es, id)))];
     return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if ${bareWords(roomOf(es)?.bare)}. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
   }
-  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts what comes until your next hand.${opening(es, s, next!)}`;
+  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Until your next hand only Bleeding hurts what comes, and nothing you set for next turn does.${opening(es, s, next!)}`;
 }
 
 /**
@@ -433,7 +438,7 @@ function byEnergy(es: EncSim, e: EnemyState, ...ends: readonly [string, number][
 
 /** One a hit has felled, with its move still to make. */
 const downWords = "It is down. It makes this move as your turn ends, then falls. Bleeding on it ends it first.";
-const risingWords = "Only Bleeding hurts it until you draw your next hand. It makes its move all the same.";
+const risingWords = "Until you draw your next hand only Bleeding hurts it, and nothing you set for next turn does. It makes its move all the same.";
 function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const mine = read(es, s, e);
   const says = (t: Trait): string => traitDef(t, nameOf(es, e.enemy)).says;
@@ -455,6 +460,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return s.plays < t.n ? mark(t, t.n - s.plays) : [];
       case "swells":
         return mark(t, t.n * mine.hits);
+      case "echoes":
+        return mark(t, Math.floor(mine.n / 2));
       case "flinches":
         return mark(t, Math.max(0, t.n - (mine.from - e.hp)));
       case "counts": case "arms": case "heavy":
@@ -469,7 +476,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         const names = known(es, mine);
         return mark(t, Object.keys(mine.knows ?? {}).length, names === null ? says(t) : `${says(t)} So far: ${names}.`);
       }
-      case "spines": case "twin": case "eats": case "mourns": case "mends": case "rings":
+      case "spines": case "twin": case "eats": case "mourns": case "mends": case "rings": case "baits":
         return mark(t, t.n);
       case "dims":
         return mark(t, Math.floor(es.enc.player.statuses.grit / 2));
@@ -658,6 +665,7 @@ const mechanic: Mechanic<Fight & Json> = {
     for (const t of traitsOf(es, e.enemy)) {
       if ((t.is === "crust" || t.is === "arms" || t.is === "heavy") && mine.n > 0) mine.n -= 1;
       if (t.is === "asleep") mine.n = 1;
+      if (t.is === "echoes" && yours) mine.n = Math.max(mine.n, hit.amount);
       if (t.is === "learns" && yours && hit.source.src === "card") {
         const name = es.run.deck[hit.source.card]!.card, has = (mine.knows ??= {});
         if (!(name in has)) {
@@ -716,6 +724,7 @@ const mechanic: Mechanic<Fight & Json> = {
     let half = false;
     for (const t of traitsOf(es, e.enemy)) {
       if (t.is === "swells") n += t.n * read(es, s, e).hits;
+      if (t.is === "echoes") n += Math.floor(read(es, s, e).n / 2);
       if (t.is === "drinks") n += t.n * light(es, s);
       if (t.is === "tolls") n += t.n * left(es, s);
       if (t.is === "shoal") n += t.n * others(es, e).length;
@@ -773,7 +782,7 @@ const mechanic: Mechanic<Fight & Json> = {
         const mine = own(es, s, e);
         mine.hits = 0;
         mine.from = e.hp;
-        mine.n = (traitOf(es, e, "arms") ?? traitOf(es, e, "heavy"))?.n ?? mine.n;
+        mine.n = (traitOf(es, e, "arms") ?? traitOf(es, e, "heavy"))?.n ?? (traitOf(es, e, "echoes") === undefined ? mine.n : 0);
         if (still) mine.n = 1;
       }
       show(es, s);
@@ -788,6 +797,8 @@ const mechanic: Mechanic<Fight & Json> = {
       delete s.spark;
       s.rising = [];
       for (const e of es.enc.enemies) e.justIn = false;
+      // A moth goes to a light: nothing in the last coast stood against a hand of Fireflies, and three foes asked for the same empty lantern (three guests, 2026-12-23).
+      for (const e of es.enc.enemies) if (traitOf(es, e, "baits") !== undefined) giveFirefly(es);
       // Once the hand is whole, with what a Power or a relic drew into it as the turn began.
       lock(es, s);
     },
@@ -811,6 +822,10 @@ const mechanic: Mechanic<Fight & Json> = {
         if (t !== undefined && !s.rising.includes(e.uid)) healEnemy(es, e.uid, t.n);
       }
       s.free = free;
+      if (isFirefly(es, card)) for (const e of es.enc.enemies) {
+        const t = traitOf(es, e, "baits");
+        if (t !== undefined && !s.rising.includes(e.uid)) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", t.n, { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false });
+      }
       for (const { knows: has = {} } of Object.values(s.foes)) for (const name of Object.keys(has)) has[name as CardId] = null;
       for (const e of [...es.enc.enemies]) {
         const t = traitOf(es, e, "counts");

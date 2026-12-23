@@ -20,9 +20,12 @@ A build is a static site whose engine runs in the page, so serving it is serving
 - Its ask. ``POST /roguelike/<id>/ask`` answers a question about the game from the live version's ``wiki/ask.json``
   (ask.py).
 
-Pages and JSON are revalidated on every load, the hashed ``assets/`` kept for a year, and pictures and sounds shown from the browser's copy while it asks for a newer one (cache_headers.py). A page's
-ETag is its version: two builds' pages can be of one size and one second, and a browser must never be told that the
-one it holds is still the page. ``X-Game-Version`` names the version a file or an answer is of. Redirects are by path
+Pages, JSON and the scripts and style sheets that keep their names (the wiki's) are revalidated on every load, the
+hashed ``assets/`` kept for a year, and pictures and sounds shown from the browser's copy while it asks for a newer one
+(cache_headers.py). A script goes out as the copy the build pressed beside it (scripts/roguelike/build-yard.sh) to a
+browser that takes one. A page's ETag is its version: two builds' pages can be of one size and one second, and a browser
+must never be told that the one it holds is still the page. The pressed copy has a tag of its own, so no browser joins
+half of one to half of the other. ``X-Game-Version`` names the version a file or an answer is of. Redirects are by path
 alone: an absolute URL would say ``http://``, the scheme the server sees behind the TLS proxy.
 """
 
@@ -35,17 +38,19 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
-from starlette.responses import FileResponse, Response
+from starlette.responses import Response
 from starlette.routing import BaseRoute, Match
 from starlette.staticfiles import NotModifiedResponse
 from starlette.types import Receive, Scope, Send
 
 from .ask import AskSettings, mount_ask
-from .cache_headers import FOREVER, NO_CACHE, REVALIDATE, SHOW_THEN_ASK
+from .cache_headers import FOREVER, NO_CACHE, REVALIDATE, SHOW_THEN_ASK, pressed
 from .shelf import HASHED, NAME, PAGES, STYLE, VERSION_HEADER, Game, Shelf, Version
 
 IMAGE = re.compile(r"^(.*)\.(png|webp)$")
 ART_STATUS = re.compile(rf"art/({STYLE.pattern})/status\.json")
+# What runs or dresses a page: an old one under a new page is a broken page, so it is asked for before it is used.
+SCRIPTS = (".js", ".css", ".wasm")
 ADDRESS = re.compile(rf"/roguelike/({NAME.pattern})(?:/(.*))?", re.DOTALL)
 
 
@@ -73,14 +78,14 @@ def _to(path: str, request: Request) -> RedirectResponse:
 
 
 def _file(path: Path, name: str, version: Version, request: Request) -> Response:
-    response = FileResponse(path, stat_result=path.stat(), headers={VERSION_HEADER: version.version})
+    response = pressed(path, request.headers.get("accept-encoding", ""), {VERSION_HEADER: version.version})
     if name.startswith(HASHED):
         response.headers["Cache-Control"] = FOREVER
     elif name.endswith(PAGES):
         response.headers["Cache-Control"] = REVALIDATE
-        response.headers["ETag"] = f'"{version.version}"'
+        response.headers["ETag"] = f'"{version.version}{"-br" if "Content-Encoding" in response.headers else ""}"'
     else:
-        response.headers["Cache-Control"] = SHOW_THEN_ASK
+        response.headers["Cache-Control"] = REVALIDATE if name.endswith(SCRIPTS) else SHOW_THEN_ASK
     held = [tag.strip().removeprefix("W/") for tag in request.headers.get("if-none-match", "").split(",")]
     return NotModifiedResponse(response.headers) if response.headers["ETag"] in held else response
 
@@ -89,6 +94,9 @@ def answer(request: Request, game: Game, asked: str, name: str | None) -> Respon
     """The answer to ``/roguelike/<asked>/<name>`` (no ``name``: the address had no slash after the id)."""
     if request.method not in ("GET", "HEAD"):
         return Response(status_code=405, headers={"Allow": "GET, HEAD"})
+    # A browser never sends one: it reads the address first. Taken as a name, ``assets/../index.html`` was the page kept for a year.
+    if ".." in (name or "").split("/"):
+        return Response(status_code=404)
     # The page's asset URLs are relative, so it must be read from its folder's URL, slash and all.
     if asked != game.id or name is None:
         return _to(f"/roguelike/{game.id}/{name or ''}", request)

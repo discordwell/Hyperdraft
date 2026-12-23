@@ -3,7 +3,7 @@
 // fall's own functions and tables.
 
 import type { CardId, CaseTier, Game, MapStop, Mechanic, OfferPlace, RunState } from "../../../packages/core/src/index.ts";
-import { deckCards, initialRun, rewardCards, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, deckCards, initialRun, rewardCards, seed } from "../../../packages/core/src/index.ts";
 import { shareWords } from "../../../packages/wiki/src/plan/core.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import type { Held, Hidden, Pool } from "../../../packages/wiki/src/plan/plan.ts";
@@ -21,6 +21,7 @@ import { costWords, numberWord } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import type { Build, Colour, FightDeed } from "../mechanics/types.ts";
+import { marks } from "../skin/marks.ts";
 
 /** A run as it starts, its deck with this one card taken. */
 function startedWith(card: CardId | null): RunState {
@@ -158,6 +159,8 @@ export const own: OwnPlan = {
       hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}, 1 in ${unknownPool(act).length} each`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),
     },
   },
+  // Each kind's mark as the slope draws it (client/grid.tsx `mapGlyphs`), for one sign to mean one thing.
+  signs: { ...Object.fromEntries(Object.values(STOP).map((kind) => [kind, marks[`stop-${kind}`]])), [LAST_STOP]: marks["stop-last"] },
   taken: "What an Unknown gives is not counted.",
   deal: {
     game: quick(),

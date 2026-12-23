@@ -26,6 +26,7 @@ import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
+import { spotDrawn, spotMinds, spotPlayed } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
 
@@ -147,14 +148,17 @@ function printsNow(es: EncSim, s: LineState, card: CardUid): boolean {
 /** What is added to a play after all its card does, the trick again: by the Twin Tail, and by the board of one trick a turn. */
 const TWIN = "twin";
 const PONY = "pony";
+/** The place counts the cards she plays (spots.ts `spotPlayed`): heard once all a card does is done. */
+const PLACE = "place";
 /** A card that waited goes off once more for each turn it did; a trick that cost her nothing, under the Twin Tail, does what it does twice; and one trick a turn happens as often as its board says (core `playing`). */
 export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
   const effect = waited(s, card, once);
   const twin = cost <= 0 && holds(es, "twin_tail");
   const pony = isPony(es.game) && s.tricksThisTurn === 0;
-  if ((!twin && !pony) || !printsNow(es, s, card)) return effect;
   const again = (ev: string): Effect[number] => ({ op: "mech", id: LINE, ev, n: 1 });
-  return [...effect, ...(pony ? Array.from({ length: PONY_TIMES - 1 }, () => again(PONY)) : []), ...(twin ? [again(TWIN)] : [])];
+  const place = spotMinds(es, s) ? [again(PLACE)] : [];
+  if ((!twin && !pony) || !printsNow(es, s, card)) return place.length === 0 ? effect : [...effect, ...place];
+  return [...effect, ...(pony ? Array.from({ length: PONY_TIMES - 1 }, () => again(PONY)) : []), ...(twin ? [again(TWIN)] : []), ...place];
 }
 
 /**
@@ -172,6 +176,7 @@ export const lineCardOp: {
   apply: (es, s, ev, n, at) => {
     if (ev === "trick") return join(es, s, at.card, n);
     if (ev === "land") return void landMidTurn(es, s, null);
+    if (ev === PLACE) return spotPlayed(es, s);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
     if (ev === TWIN || ev === PONY) {
       if (ACTS.twice.apply(atNow(es, s, at.card), 1, { act: "twice", n: 1 }) && ev === TWIN) partDid(es, "twin_tail", 1);
@@ -268,13 +273,13 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardF
 }
 
 /**
- * The turn's draw: what a clause outside her turn owes it, Night Wheels' cards after a ride. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
+ * The turn's draw: what a clause outside her turn owes it, Night Wheels' cards on a fight's first turn and after a ride. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
  * the same turns, but the count's job is the hit (T5 r7, content.counts-explained found it changing the hand).
  */
 export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   for (const uid of s.next.back) if (es.enc.piles.discard.includes(uid as CardUid)) toHandOrDiscard(es, uid as CardUid);
   s.next.back = [];
-  const night = s.rode && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
+  const night = (s.rode || es.enc.turn === 1) && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
   partDid(es, "night_wheels", night);
   const owed = s.next.draw;
   s.next.draw = 0;
@@ -285,15 +290,16 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   return Math.max(0, chassis + night + thin + owed - fewer);
 }
 
-/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the sponsor's and Loose Trucks' every turn. */
+/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, the sponsor's and Loose Trucks' every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
+  spotDrawn(es, s);
   let delta = 0;
   const t = lineTuning(es.game);
   if (s.wipedOut) {
     delta -= Math.min(es.enc.player.energy, lineTuning(es.game).wipeOut.energy);
     s.wipedOut = false;
   }
-  if (s.rode && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
+  if ((s.rode || es.enc.turn === 1) && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
   if (s.sponsored) delta += t.parts.stickerEnergy;
   if (holds(es, "loose_trucks")) {
     delta += t.parts.looseEnergy;

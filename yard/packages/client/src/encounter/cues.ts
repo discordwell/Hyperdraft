@@ -87,6 +87,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   hunch: (e) => ({ fx: "wilds", label: `HUNCH +${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `BAD HAND +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
+  unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
   held: (e) => ({ fx: "held", added: e.added }),
   // The tile draws its own tick; this stamp only times its slam (fx.stampOf).

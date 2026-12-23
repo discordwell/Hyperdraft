@@ -239,16 +239,21 @@ function stillHere(content: Content, run: RunState): boolean {
   return has(content.cards, Object.values(run.deck).map((c) => c.card)) && has(content.relics, run.relics) && has(content.leads, leads) && has(content.cases, cases);
 }
 
-/** The state where this game can show it and take each of its legal actions, and counts right in all of them, else null. */
+/** The state where this game can show it and take each of its legal actions, and each of the next turn's first ones, and counts right in all of them, else null. */
 function playedOn(game: Game, state: GameState): GameState | null {
-  const plays = (s: GameState): boolean => counts(s) && counts(observe(game, s));
+  const shows = (s: GameState): boolean => counts(s) && counts(observe(game, s));
+  const after = (s: GameState, l: LegalAction): GameState | null => {
+    const r = step(game, s, l.action, { events: false });
+    return r.ok && shows(r.state) ? r.state : null;
+  };
+  const goesOn = (s: GameState): boolean => legalActions(game, s).every((l) => after(s, l) !== null);
   try {
     if (state.screen.screen === "encounter") showMovesGone(encSim({ game, state, log: createLog(false) }));
-    const took = (l: LegalAction): boolean => {
-      const r = step(game, state, l.action, { events: false });
-      return r.ok && plays(r.state);
-    };
-    return plays(state) && legalActions(game, state).every(took) ? state : null;
+    if (!shows(state) || !goesOn(state)) return null;
+    // A turn saved with nothing left to play breaks at the next one's first card (Only Skating's lead, 2026-12-23).
+    const end = legalActions(game, state).find((l) => l.action.t === "endTurn");
+    const next = end === undefined ? state : after(state, end);
+    return next !== null && (next === state || goesOn(next)) ? state : null;
   } catch {
     return null;
   }

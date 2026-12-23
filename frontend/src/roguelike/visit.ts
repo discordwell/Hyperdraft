@@ -3,6 +3,7 @@
  * localStorage and checked against the served build's save format. A blocked or missing store answers "nothing".
  */
 import { useEffect, useState } from 'react';
+import { useReturns } from '../shelf/returns';
 import type { Roguelike } from './games';
 
 function store(): Storage | null {
@@ -27,7 +28,12 @@ interface SaveFormat {
    * written at. Absent from a build older than the field.
    */
   retired?: string[];
+  /** The content hash of each named variant a run can be started on: a save of one continues too. */
+  variants?: Record<string, string>;
 }
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null;
+const areStrings = (x: unknown): boolean => x === undefined || (isObject(x) && Object.values(x).every((h) => typeof h === 'string'));
 
 function isSaveFormat(x: unknown): x is SaveFormat {
   const f = x as Partial<SaveFormat> | null;
@@ -36,31 +42,35 @@ function isSaveFormat(x: unknown): x is SaveFormat {
     typeof f.v === 'number' &&
     typeof f.schema === 'number' &&
     typeof f.contentHash === 'string' &&
-    (f.retired === undefined || (Array.isArray(f.retired) && f.retired.every((h) => typeof h === 'string')))
+    (f.retired === undefined || Array.isArray(f.retired)) &&
+    areStrings(f.retired) &&
+    areStrings(f.variants)
   );
+}
+
+/**
+ * The screen a saved run stands on; null when the state holds no run. The state is the run's own (`run`, `screen`), or,
+ * in a game that keeps things of its own beside the run (the row in the mine, what is laid on the train), one part of it is.
+ */
+function screenOf(state: unknown): unknown {
+  if (!isObject(state)) return null;
+  const run = [state, ...Object.values(state)].find((part) => isObject(part) && isObject(part.run) && isObject(part.screen));
+  return isObject(run) && isObject(run.screen) ? run.screen.screen : null;
 }
 
 /**
  * Whether the text saved under the format's key is a run the game will continue: written by this build (the game
  * refuses a save from another build, which every content change makes) or under a tuning the build lists as retired,
- * with a run that is not over.
+ * with a run that is not over. A run that was won is continued to its ending; only a build that does so writes `won`.
  */
 export function continuable(saved: string, format: SaveFormat): boolean {
   try {
-    const env = JSON.parse(saved) as {
-      v?: unknown;
-      schema?: unknown;
-      contentHash?: unknown;
-      state?: { run?: unknown; screen?: { screen?: unknown } };
-    } | null;
-    const thisBuild = env?.schema === format.schema && env.contentHash === format.contentHash;
-    const retired = typeof env?.contentHash === 'string' && (format.retired ?? []).includes(env.contentHash);
-    return (
-      env?.v === format.v &&
-      (thisBuild || retired) &&
-      env.state?.run != null &&
-      env.state.screen?.screen !== 'over'
-    );
+    const env: unknown = JSON.parse(saved);
+    if (!isObject(env) || env.v !== format.v || typeof env.contentHash !== 'string') return false;
+    const { retired = [], variants = {} } = format;
+    const thisBuild = env.schema === format.schema && [format.contentHash, ...Object.values(variants)].includes(env.contentHash);
+    const screen = screenOf(env.state);
+    return (thisBuild || retired.includes(env.contentHash)) && screen !== null && (screen !== 'over' || env.won === true);
   } catch {
     return false;
   }
@@ -84,15 +94,18 @@ export async function hasRunInProgress(game: Roguelike, signal?: AbortSignal): P
   }
 }
 
-/** The games on `games` with a run in progress, filled in once their builds answer (empty until then). */
+/** The games on `games` with a run in progress, each filled in once its build answers (none until then). */
 export function useRunsInProgress(games: readonly Roguelike[]): ReadonlySet<string> {
   const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set());
+  const returns = useReturns();
   useEffect(() => {
     const abort = new AbortController();
-    void Promise.all(games.map(async (g) => ((await hasRunInProgress(g, abort.signal)) ? g.id : null))).then((found) => {
-      if (!abort.signal.aborted) setIds(new Set(found.filter((id): id is string => id !== null)));
-    });
+    for (const g of games) {
+      void hasRunInProgress(g, abort.signal).then((running) => {
+        if (!abort.signal.aborted) setIds((was) => (was.has(g.id) === running ? was : new Set(running ? [...was, g.id] : [...was].filter((id) => id !== g.id))));
+      });
+    }
     return () => abort.abort();
-  }, [games]);
+  }, [games, returns]);
   return ids;
 }

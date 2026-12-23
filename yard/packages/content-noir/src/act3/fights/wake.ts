@@ -36,7 +36,7 @@ export const wake: Fight = {
     id: CASE, name: "The Wake for Augie Sloane", act: 3, tier: "normal", street: false,
     mech: says("Give a mourner his symbol, and your card comes back, free. Beat him, and the next one takes it.", "Another stands up every turn", { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
     place: { plate: "bg/case/the_wake_for_augie_sloane", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: ASHWORTH_PERSON }, says: "He asked questions. We shall all miss him." },
+    opening: null,
     people: [{ who: ASHWORTH_PERSON, at: { x: 0.075, lift: 0.06 }, figure: "person.ashworth_lectern" }],
     enemies: [slot(MOURNER), slot(MOURNER), slot(MOURNER), slot(MOURNER), slot(MOURNER)],
     waves: [],
@@ -46,7 +46,6 @@ export const wake: Fight = {
       step("serve_the_papers", "Serve the papers", [symbols(6, "boot", "lips")], {
         at: 0.2, pose: "lips", faces: "left", subject: { person: ASHWORTH_PERSON },
         startFrom: [{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }],
-        line: { who: { by: "person", person: ASHWORTH_PERSON }, says: "You look well, Mr. Sloane. We must do this again." },
       }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
@@ -56,7 +55,7 @@ export const wake: Fight = {
     {
       opens: true,
       def: { id: leadId("a3_50_the_wake_for_augie_sloane"), act: 3, kind: "pool", title: "The Wake for Augie Sloane", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [...BALL_EXHIBITS] },
-      says: "You're in the paper, mister. You're dead. Ashworth bought the flowers, and he's coming to look.",
+      says: "You're in the paper, mister. You're dead. Ashworth bought the flowers.",
       by: "bust/dot",
       story: { channel: "phone", circles: ["hill"] },
     },
@@ -64,8 +63,7 @@ export const wake: Fight = {
   spot: { district: "flats", spot: [0.38, 0.52] },
   story: {
     speaker: "bust/dot", knows: ["hill", "press"],
-    cracked: ["There's a correction in the late edition, mister. Page nine. They regret you're alive."],
-    passed: ["You beat up your own mourners, mister. It's a good headline."],
+    cracked: [],
     hands: {},
   },
 };

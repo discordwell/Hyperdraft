@@ -72,13 +72,12 @@ function pointed(rect: Rect, thing: Rect): Pick<TicketAt, "side" | "along"> {
 
 /**
  * The nearest place to one of the things a step speaks of where its ticket covers nothing the player needs: every place on
- * a grid over the page, by how far it stands off, what it would rather leave in sight, and its shape. Null: there is none.
+ * a grid over the page, by how far it stands off, what it would rather leave in sight, and its shape; of two as good, the
+ * one nearer `middle`. Null: there is none.
  */
-export function ticketAt(shapes: readonly TicketShape[], things: readonly Rect[], taken: Taken, size: Size, edge: number, step: number): TicketAt | null {
+export function ticketAt(shapes: readonly TicketShape[], things: readonly Rect[], middle: number, taken: Taken, size: Size, edge: number, step: number): TicketAt | null {
   let best: { readonly cost: number; readonly rect: Rect; readonly shape: TicketShape; readonly thing: Rect } | null = null;
   const never = [...taken.never, ...things.map((t) => grown(t, NIB + 1))];
-  // Of two places as good, the one nearer the middle of them all.
-  const middle = things.reduce((sum, t) => sum + t.x + t.w / 2, 0) / Math.max(1, things.length);
   shapes.forEach((shape, i) => {
     for (let y = edge; y + shape.h <= size.h - edge; y += step)
       for (let x = edge; x + shape.w <= size.w - edge; x += step) {
@@ -235,8 +234,8 @@ export type LessonSees = {
   /** The foes a card of the hand reaches, and the cards that can be played at one. */
   readonly foes: readonly { readonly uid: number; readonly rect: Rect }[];
   readonly cards: readonly number[];
-  /** The empty carriages, front to back. */
-  readonly free: readonly Rect[];
+  /** The empty carriages, front to back: the deck of each, and the room over it that a card is dropped in. */
+  readonly free: readonly { readonly deck: Rect; readonly room: Rect }[];
   readonly lever: LeverPlace;
   /** Where the number of Daisy's health after the turn stands. */
   readonly after: Rect;
@@ -244,16 +243,19 @@ export type LessonSees = {
 
 const NOTCH: { readonly [S in Step]?: Notch } = { end: "end", highball: "highball", wide: "wide" };
 
-/** The things on the page a step speaks of: its ticket stands beside one of them. */
-export function thingsOf(step: Step, see: LessonSees): readonly Rect[] {
+/** The things on the page a step speaks of: its ticket stands beside one of them. An empty carriage's is over all its room on a desk; a phone's sky is too low for that. */
+export function thingsOf(step: Step, see: LessonSees, phone: boolean): readonly Rect[] {
   const notch = NOTCH[step];
   if (notch !== undefined) return [notchRect(notch, see.lever)];
-  return step === "foe" ? see.foes.map((f) => f.rect) : step === "lay" ? see.free : [see.after];
+  return step === "foe" ? see.foes.map((f) => f.rect) : step === "lay" ? see.free.map((c) => (phone ? c.deck : c.room)) : [see.after];
 }
 
-/** Where the step's ticket stands on a page of this size. */
+/** Where the step's ticket stands on a page of this size: by the first of the empty carriages, by the foe nearest the middle of them all. */
 export function placeOf(step: Step, line: string, see: LessonSees, taken: Taken, size: Size, phone: boolean): TicketAt | null {
-  return ticketAt(shapesOf(line, phone ? DRESS.phone : DRESS.desk), thingsOf(step, see), taken, size, phone ? 6 : 14, phone ? 6 : 14);
+  const things = thingsOf(step, see, phone);
+  const by = step === "lay" ? things.slice(0, 1) : things;
+  const middle = by.reduce((sum, t) => sum + t.x + t.w / 2, 0) / Math.max(1, by.length);
+  return ticketAt(shapesOf(line, phone ? DRESS.phone : DRESS.desk), things, middle, taken, size, phone ? 6 : 14, phone ? 6 : 7);
 }
 
 type LessonProps = {
@@ -280,9 +282,9 @@ export function LessonOn(props: LessonProps) {
     if (step === null) return null;
     // It stands where it stood while that is still clear: a ticket that moved with every card would be read twice.
     const kept = stood !== null && stood.step === step && stood.line === line && stood.phone === phone ? stood.place : null;
-    const stays = kept !== null && kept.rect.x + kept.rect.w <= props.size.w && kept.rect.y + kept.rect.h <= props.size.h && ![...props.taken.never, ...thingsOf(step, see)].some((r) => meets(r, kept.rect));
+    const stays = kept !== null && kept.rect.x + kept.rect.w <= props.size.w && kept.rect.y + kept.rect.h <= props.size.h && ![...props.taken.never, ...thingsOf(step, see, phone)].some((r) => meets(r, kept.rect));
     return stays ? kept : placeOf(step, line, see, props.taken, props.size, phone);
-  }, [step, line, phone, JSON.stringify([props.size, props.taken, step === null ? null : thingsOf(step, see)])]);
+  }, [step, line, phone, JSON.stringify([props.size, props.taken, step === null ? null : thingsOf(step, see, phone)])]);
   const now: TicketNow | null = step === null || place === null ? null : { step, line, done: props.done, place, phone };
   // The one that stood goes as the next comes: kept while it is taken away.
   const [seen, setSeen] = useState<{ readonly step: Step | null; readonly going: (TicketNow & { readonly how: "punched" | "goes" }) | null }>({ step, going: null });
@@ -296,7 +298,7 @@ export function LessonOn(props: LessonProps) {
       {step === "foe" && <style>{ringed(see.cards.map((uid) => `[data-hand-card="${uid}"]`), 0, 8)}</style>}
       {step === "after" && <style>{`${NUMBER}{position:relative}${ringed([NUMBER], 4, 7)}`}</style>}
       {held === null && step === "foe" && see.foes.map((f) => <Pool key={f.uid} rect={f.rect} after={0} />)}
-      {held === null && step === "lay" && see.free.map((r, i) => <Deck key={i} rect={r} after={i * 170} />)}
+      {held === null && step === "lay" && see.free.map((c, i) => <Deck key={i} rect={c.deck} after={i * 170} />)}
       {notch !== undefined && <NotchLight notch={notch} lever={see.lever} />}
       {seen.going !== null && <LessonTicket key={`${seen.going.step} going`} {...seen.going} leaves={seen.going.how} held={false} givesWay={false} onSkip={() => undefined} onGone={() => setSeen((s) => ({ ...s, going: null }))} />}
       {now !== null && <LessonTicket key={now.step} {...now} leaves={null} held={held !== null} givesWay={over} onSkip={props.onSkip} onGone={() => undefined} />}

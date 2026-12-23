@@ -31,18 +31,18 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { FIND_SAID, Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, TrainAtRest, fittingsOf, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
-import { trainNow } from "../road.tsx";
+import { Lines, OPEN_REMOVAL, OfferedCard, Paid, PaidFittings, Plain, Price, RelicDim, RemovalDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, copyOf, foundAt, panelKey, payWords, wonSaid, TrainAtRest, fittingsOf, saidAt, trainBuilt, pilesOf, removalOf, sellsOf, shedHead, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
+import { trainWon } from "../road.tsx";
 import { AGAIN } from "../ran.ts";
-import { castName, closingOf, metBefore } from "../said.ts";
-import type { Shape } from "../shape.tsx";
+import { castName } from "../said.ts";
+import type { Shape, Won } from "../shape.tsx";
 import { START_LINK, StartLink } from "../start.tsx";
 import { CONTROL, ZONE, pageObs } from "../shape.tsx";
 import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties, useStaged } from "../title.tsx";
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
+import { BUTTON_PAD, ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFrame, phonePrizeWay, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout, phoneWays } from "./pages.tsx";
 import { FindPlace, findLayout } from "../find.tsx";
 
 type Props = ViewProps<Shape>;
@@ -293,10 +293,19 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
 // ---- the reward ------------------------------------------------------------------------------------------------------
 
 /** What a fight paid and healed, each a finger's size. */
-const PaidGold = (props: { readonly n: number }) => <Paid style={FINGER} glyph="gold" n={`+${props.n}`} tip={{ title: `Paid ${props.n}`, line: "The fight's pay, for the Cash Cow's shop." }} />;
+const PaidGold = (props: { readonly won: Won }) => <Paid style={FINGER} glyph="gold" {...payWords(props.won)} />;
 const PaidHeal = (props: { readonly n: number }) => <Paid style={FINGER} glyph="health" n={`+${props.n}`} tip={{ title: `Healed ${props.n}`, line: "Daisy's health, back after the fight." }} />;
 
-/** After a fight, on a phone: the heading and what it paid over the cards; its closing line and SKIP in the column. */
+/** What is said as a fight closes, in the column (pages.tsx `saidAt`). */
+const Closing = (props: { readonly lines: ReturnType<typeof saidAt>; readonly px: number }) =>
+  props.lines.map((l) => (
+    <p key={l.text} data-said="close" data-words="story" style={{ margin: 0, fontSize: props.px, lineHeight: 1.32 }}>
+      <span className="display">{l.by}: </span>
+      {l.text}
+    </p>
+  ));
+
+/** After a fight, on a phone: the heading and what it paid over the cards; SKIP in the column. */
 export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
@@ -307,25 +316,21 @@ export function PhoneReward(props: Props) {
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
   const berth = berthOf(m);
   const won = m.won ?? null;
-  const beaten = won === null ? undefined : Object.values(game.content.cases).find((c) => c.name === won.fight);
-  const close = beaten === undefined ? null : closingOf(beaten.id as string, metBefore(o, won!.fight));
   const paid = won === null ? 0 : (won.gold > 0 ? 1 : 0) + (won.heal > 0 ? 1 : 0);
   const set = berth.length === 0 && m.berthed !== undefined ? `${m.berthed.name} rides on carriage ${m.berthed.flatcar}` : "";
-  const L = phoneRewardLayout(props.box.size, { cards: choice.options.length, paid, ways: skip === null ? 0 : 1, berth: berth.length, close: close === null ? "" : `${close.by}: ${close.text}`, set });
+  const L = phoneRewardLayout(props.box.size, { cards: choice.options.length, paid, skip: skip !== null, berth: berth.length, set });
   const f = L.frame;
-  const way = (i: number) => L.parts.find((p) => p.name === `way ${i + 1}`)!.r;
   return (
     <>
       <div data-region="reward" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
-        {won !== null && (
-          <div data-region="haul" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
-              {won.fight}: beaten
-            </h2>
-            {won.gold > 0 && <PaidGold n={won.gold} />}
-            {won.heal > 0 && <PaidHeal n={won.heal} />}
-          </div>
-        )}
+        <div data-region="haul" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
+            {won === null ? foundAt(o) : `${won.fight}: beaten`}
+          </h2>
+          {won !== null && won.gold > 0 && <PaidGold won={won} />}
+          {won !== null && won.heal > 0 && <PaidHeal n={won.heal} />}
+          {won !== null && <PaidFittings won={won} o={o} style={FINGER} />}
+        </div>
         <Along past={0} zone={ZONE.reward} style={{ justifyContent: L.scrolls ? "flex-start" : "center" }}>
           {choice.options.map((c, i) => (
             <OfferedCard key={`${c.card}-${i}`} face={c} uid={1000 + i} actionKey={keyOf(c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />
@@ -340,16 +345,8 @@ export function PhoneReward(props: Props) {
           </p>
         </Abs>
       )}
-      {close !== null && (
-        <Abs r={L.closeBox} style={SCROLLS_DOWN}>
-          <p data-said="close" data-words="story" style={{ margin: 0, fontSize: 12, lineHeight: 1.32 }}>
-            <span className="display">{close.by}: </span>
-            {close.text}
-          </p>
-        </Abs>
-      )}
       {skip !== null && (
-        <Way r={way(0)} actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip">
+        <Way r={L.skip!} actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip">
           SKIP
         </Way>
       )}
@@ -363,7 +360,7 @@ const COLUMN_FADE = 28;
 
 /**
  * Where fittings are found, on a phone (find.tsx): the place over the whole page, the carriage with the fittings on it in
- * the content's column, and in the column at the right what the page is and who says it, over LEAVE.
+ * the content's column, and in the column at the right LEAVE, over what the page is.
  */
 function PhoneFind(props: Props) {
   const m = props.model;
@@ -374,42 +371,29 @@ function PhoneFind(props: Props) {
   const berth = berthOf(m);
   const spread = Math.max(bleed?.left ?? 0, bleed?.right ?? 0);
   const won = m.won ?? null;
-  const beaten = won === null ? undefined : Object.values(game.content.cases).find((c) => c.name === won.fight);
-  const close = won === null ? { by: FIND_SAID.by, text: FIND_SAID.line } : beaten === undefined ? null : closingOf(beaten.id as string, metBefore(o.inner, won.fight));
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const col = phoneFrame(size).column;
-  const { ways, top } = phoneWays(col, leave === null ? 0 : 1);
+  const { way, words } = phonePrizeWay(col, leave !== null);
   const l = findLayout({ w: col.x - GAP, h: size.h - BAR_H, bleed: spread, spread: size.w - col.x + GAP, n: found.length, head: 0, phone: true });
-  const words: Rect = { ...col, h: top - col.y };
   return (
     <>
       <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0 }}>
-        <FindPlace l={l} picture={backdropOf(o.inner.run.act)} train={trainNow(o)} found={found} finder={false} phone />
+        <FindPlace l={l} picture={backdropOf(o.inner.run.act)} train={trainWon(o, won)} found={found} phone />
         {/* The words' ground at the right, the land going under it with no hard edge. */}
         <div aria-hidden="true" style={{ position: "absolute", left: col.x - GAP - COLUMN_FADE, right: -spread, top: 0, bottom: 0, background: `linear-gradient(to right, transparent, color-mix(in srgb, var(--ground) 88%, transparent) ${COLUMN_FADE}px)` }} />
       </div>
       <Abs r={words} style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 6 }}>
         <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.2 }}>
-          {won === null ? FIND_SAID.title : `${won.fight}: beaten`}
+          {won === null ? foundAt(o.inner) : `${won.fight}: beaten`}
         </h2>
         {won !== null && (won.gold > 0 || won.heal > 0) && (
-          <div data-region="haul" style={{ display: "flex", gap: 8 }}>
-            {won.gold > 0 && <PaidGold n={won.gold} />}
+          <div data-region="haul" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {won.gold > 0 && <PaidGold won={won} />}
             {won.heal > 0 && <PaidHeal n={won.heal} />}
+            <PaidFittings won={won} o={o.inner} style={FINGER} />
           </div>
         )}
-        {close !== null && (
-          <p data-said={won === null ? "find" : "close"} data-words="story" style={{ margin: 0, fontSize: 13, lineHeight: 1.32 }}>
-            <span className="display">{close.by}: </span>
-            {close.text}
-          </p>
-        )}
-        {/* Who says so, where the column has the room under his words. */}
-        {won === null && berth.length === 0 && (
-          <span aria-hidden="true" data-stood="stoker" style={{ flex: "1 1 0", minHeight: 0, maxHeight: 150, marginTop: "auto" }}>
-            <Art artKey="char/stoker/idle" w={col.w} h={150} fit="contain" alt="" style={{ width: "100%", height: "100%", objectPosition: "bottom" }} />
-          </span>
-        )}
+        {won !== null && <Closing lines={saidAt(won)} px={13} />}
         {/* A Berth still waiting for its card is offered wherever the run stands. */}
         {berth.length > 0 ? <PhoneBerth berth={berth} o={o.inner} /> : m.berthed !== undefined && (
           <p data-region="berth-set" style={{ margin: 0, fontSize: 13, lineHeight: 1.32 }}>
@@ -418,7 +402,7 @@ function PhoneFind(props: Props) {
         )}
       </Abs>
       {leave !== null && (
-        <Way r={ways[0]!} actionKey={leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave">
+        <Way r={way!} actionKey={leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave">
           LEAVE
         </Way>
       )}
@@ -445,7 +429,7 @@ const CRATE_RELIC_W = 240;
 /** The removal's control in the column. */
 const REMOVE_PHONE: CSSProperties = { minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4, textAlign: "center" };
 
-/** The Cash Cow's shop on a phone: the crate in a row that scrolls sideways; her line, the removal and LEAVE in the column. */
+/** The Cash Cow's shop on a phone: the crate in a row that scrolls sideways; her picture, the removal and LEAVE in the column. */
 export function PhoneShop(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
@@ -455,9 +439,8 @@ export function PhoneShop(props: Props) {
   const leave = key("leaveFence", () => true);
   const removal = removalOf(m);
   const sells = sellsOf(m);
-  const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
   // The removal keeps its place while the scrip does not reach it, as on a desk.
-  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: !s.removalUsed, sells: sells.length > 0, line: said.map((x) => x.text).join(" ") });
+  const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: !s.removalUsed, sells: sells.length > 0 });
   const f = L.frame;
   const named = (n: string) => L.parts.find((p) => p.name === n)?.r;
   return (
@@ -488,16 +471,11 @@ export function PhoneShop(props: Props) {
             })}
           </Along>
       </div>
-      <Abs r={L.lineBox} region="shop-line" style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 4 }}>
-        {L.trader && <TraderPicture />}
-        {/* Her line at the size the column is laid out for (a caption's 20 px would not fit its width). */}
-        <p data-said="shop" style={{ margin: 0, fontSize: 12, lineHeight: 1.32 }}>
-          <span className="display" data-words="screen">
-            {castName("trader")}:{" "}
-          </span>
-          <span data-words="story">{bible(`shop/act-${o.run.act}`)}</span>
-        </p>
-      </Abs>
+      {L.trader !== null && (
+        <Abs r={L.trader}>
+          <TraderPicture />
+        </Abs>
+      )}
       {removal !== null ? <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} style={{ ...at(named("remove a card")!), ...REMOVE_PHONE }} /> : !s.removalUsed && <RemovalDim price={s.removalPrice} gold={o.run.gold} style={{ ...at(named("remove a card")!), ...REMOVE_PHONE }} />}
       {sells.length > 0 && <SellCard onOpen={() => props.send(OPEN_SALE)} style={{ ...at(named("sell a card")!), ...REMOVE_PHONE }} />}
       {leave !== null && (
@@ -566,7 +544,7 @@ export function PhoneEnding(props: Props) {
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
   const lines = won
-    ? (panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
+    ? [...(panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), wonSaid(o)]
     : [
         { by: castName("villain"), text: bible("loss/line") },
         { by: castName("player"), text: bible("loss/answer") },
@@ -612,7 +590,7 @@ export function PhoneEnding(props: Props) {
 export function PhoneRest(props: Props) {
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <PhoneRunBody model={props.model} size={props.box.size} drink={drinkOf(props.model)} />
+      <PhoneRunBody model={props.model} size={props.box.size} drink={props.model.rest?.heal ?? 0} />
       <TrainBar model={props.model} send={props.send} train />
     </div>
   );

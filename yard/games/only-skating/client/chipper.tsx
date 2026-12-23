@@ -26,6 +26,8 @@ const PART = "wood_chipper";
 const PICTURE = { open: "thing/chipper", shut: "thing/chipper_fed", high: 286 / 320, mouth: { x: 0.03, y: 0.45 } } as const;
 /** How wide it stands, as a share of her height. */
 const WIDE = 0.86;
+/** At rest it stands in the fight's own dark, as the people round it do: its picture is lit for a page. */
+const NIGHT = "saturate(.55) brightness(.62) contrast(1.1)";
 
 /** The act that feeds it this card now, or null: the card is not one it takes, or it has had its card. */
 export function feedOf(legal: readonly Legal<Shape>[], uid: number): ActionKey | null {
@@ -71,7 +73,7 @@ export function Chipper(props: { readonly view: ChipperView; readonly layout: Pi
       <div data-region="chipper" data-fed={view.fed} data-zone={ZONE.chipper} style={{ ...at(r), pointerEvents: "none", zIndex: lit || chew !== undefined ? "calc(var(--z-live) + 1)" : "var(--z-live)" }}>
         <style>{FRAMES}</style>
         <div key={chew?.k ?? "still"} style={{ transformOrigin: "50% 100%", animation: chew !== undefined ? "skate-chews 900ms ease-in-out" : view.fed ? undefined : "skate-chugs 260ms ease-in-out infinite" }}>
-          <div style={{ transformOrigin: "50% 100%", transform: over && lit ? "scale(1.14)" : undefined, transition: "transform 120ms", filter: lit ? "drop-shadow(0 0 7px var(--hot)) drop-shadow(0 0 2px var(--hot))" : "drop-shadow(0 3px 4px var(--shadow))" }}>
+          <div style={{ transformOrigin: "50% 100%", transform: over && lit ? "scale(1.14)" : undefined, transition: "transform 120ms", filter: lit ? "drop-shadow(0 0 7px var(--hot)) drop-shadow(0 0 2px var(--hot))" : `${NIGHT} drop-shadow(0 3px 4px var(--shadow))` }}>
             <Art artKey={view.fed ? PICTURE.shut : PICTURE.open} w={r.w} h={r.h} fit="contain" />
           </div>
         </div>

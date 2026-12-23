@@ -265,8 +265,8 @@ export const JOINTED_FALL_MS = 340;
  */
 const FALLEN_HOLD = 170;
 const FALLEN_DRAIN = 220;
-/** How long a painted man takes to run off his picture. */
-const RUN_MS = 1100;
+/** One who is paint, beaten: how soon he begins to run off his picture, and how long he takes. */
+const RUN = { from: 300, ms: 950 } as const;
 /** How long Augie settles on in a card's painting after its first beat: past the end of most plays, which cut it short. */
 const SETTLE_MS = 700;
 /** A hit of this much or more that gets through puts Augie on one knee, where his stagger is painted (art top-up 4). */
@@ -1224,7 +1224,9 @@ export class Director {
 
   /** How far Augie goes toward `v` before his blow on it, a figure's width short (ui-v2 section 9), in px as drawn; 0 for one behind him. */
   private approachTo(a: Rig, v: Rig): number {
-    return Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - (v.role === "swarm" ? 0.5 : 0.3) * v.height);
+    // Before the head of one who lies along the floor, and never standing on him.
+    const reach = mannerOf(v.id)?.goes === "hauls" ? 0.75 * (this.env.front?.(v.who, v.rest) ?? v.height) : (v.role === "swarm" ? 0.5 : 0.3) * v.height;
+    return Math.max(0, v.slot.final() - a.slot.final() - 0.3 * a.height - reach);
   }
 
   /**
@@ -2110,7 +2112,13 @@ export class Director {
       r.leaveAt = t + beat.reducedHold;
       return;
     }
-    if (how === "killed" && (falls || jointed) && !boss) {
+    if (how === "killed" && falls && !jointed && mannerOf(r.id) !== null) {
+      // One who is paint runs down off his own picture in his own colours: there is no man in him to go dark.
+      r.pose.cut(t, "defeat");
+      r.knock.set(t, r.knock.at(t));
+      r.drain.to(t + RUN.from, RUN.ms, 1, ease.in);
+      r.leaveAt = t + RUN.from + RUN.ms;
+    } else if (how === "killed" && (falls || jointed) && !boss) {
       const ms = jointed ? JOINTED_FALL_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
@@ -2119,12 +2127,7 @@ export class Director {
       // A body on its back is let through whole: the drain wipes from the top down, and lying it has no height to wipe.
       const ink = t + ms + FALLEN_HOLD;
       if (jointed) r.alpha.to(ink + 30, FALLEN_DRAIN, 0, ease.inOut);
-      else if (mannerOf(r.id) !== null) {
-        // One who is paint runs down off his own picture in his own colours: there is no man in him to go dark.
-        r.drain.to(t + 120, RUN_MS, 1, ease.in);
-        r.leaveAt = t + 120 + RUN_MS;
-        return;
-      } else {
+      else {
         r.ink.cut(ink, true);
         r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
       }

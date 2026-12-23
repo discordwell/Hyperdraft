@@ -16,7 +16,7 @@
 // The three roads (T3 rounds 5 and 6 with LN92's five changes; synthesis 2.4, 6.1, promises 25, 28 and 29) read their
 // counts from standing.ts, the one place the leaf and the words read them too. Where the document leaves a case open:
 //   - a card laid reads the Fold as it has fired, so one to the left of a Fold lying flat, or of one laid with it, gives the
-//     walls nothing, and a Fold laid next to a wall gives that wall what any card laid there would;
+//     walls nothing, and a Fold laid next to a wall mends it or has it hit as any card laid there would;
 //   - under `temperCopies` "add" (A3 r1 cap 4, as decided) every Temper to an edge's left lifts it and the lifts add, and
 //     each rings in a Work it lifts; under "largest" a Temper rings only when it lifts the edges higher than a Temper
 //     that fired before it this Work, so a second Temper changes nothing, the noise included;
@@ -45,7 +45,7 @@ import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges
 import type { FireCtx, HitGives, Placed, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, liftHit, liftsHits, rideFall, rideHit, ridesFall } from "./ops/index.ts";
-import { falls, gain as gainHealth, strikesOff } from "./ops/walls.ts";
+import { falls, foldHits, gain as gainHealth, strikesOff } from "./ops/walls.ts";
 import { idleAt, liftAfter, magnitudeAt, sizeAt, standingTier, stepsAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
@@ -151,7 +151,7 @@ export function faceOf(c: CourseState): number | null {
 }
 
 /** The Fold the walls mend by now: which it is, how much more a wall mends, whom it strikes, and the kind it counts. */
-type Fold = { readonly uid: number; readonly gives: number };
+type Fold = { readonly uid: number; readonly gives: number; readonly who: Extract<CourseOp, { readonly op: "foldMend" }>["who"] };
 
 /**
  * Fires the course once (2.3). Mutates `c` and acts through `port`. Things beside the course fire first, in the order
@@ -403,7 +403,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   };
 
   /**
-   * What a card laid next to a wall gives it now (promise 28): each Fold standing on the course, not flat, gives
+   * What a card laid next to a wall mends it by now, or has it hit for (promise 28): each Fold standing on the course, not flat, gives
    * `foldGives` times its own M at the tier it last fired at. Under `foldCopies` "add" (A3 r1 cap 5, as decided) what each
    * gives adds; under "largest" the largest counts alone, of two alike the one to the left. `firing`, a Fold lying flat
    * that fires now and so stands again, is read as standing. Null while no Fold stands.
@@ -416,22 +416,23 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       if (op === undefined || !(onCourse(f) || f === firing)) continue;
       const gives = foldGives(op, c, r.data, t) * magnitudeAt(t, standingTier(f));
       all += gives;
-      if (best === null || gives > best.gives) best = { uid: f.uid, gives };
+      if (best === null || gives > best.gives) best = { uid: f.uid, gives, who: op.who };
     }
     return best === null || t.foldCopies !== "add" ? best : { ...best, gives: all };
   };
 
   /**
-   * The hand lifts the walls (promise 28; 2026-12-22): while a Fold stands, a card Wren laid gives each wall standing next
-   * to it, on either side, what the Fold gives, each time it fires; the wall hits for it as for any health a card gives
-   * (ops/walls.ts `gain`), every foe where that card is the one after a Cast the Light. Every wall hit for its own fire's
-   * gain before, so three walls and nothing laid won fights.
+   * The hand and the walls (promise 28): while a Fold stands, each time a card Wren laid fires, the wall standing to its
+   * right is mended by what the Fold gives, and the wall to its left hits for it. So a block asks which, and a card between
+   * two walls does both (2026-12-23: a wall on either side was mended and hit for the same health, so nobody had to choose,
+   * and decks with a Fold lost next to nothing in Act 1).
    */
   const liftWalls = (b: number, end: number): void => {
     for (const w of c.built.filter((x) => isWall(r.data(x.card)) && onCourse(x) && (x.at + x.width === b || x.at === end + 1))) {
       const fold = foldNow();
       if (fold === null || port.over()) return;
-      gainHealth({ ...x, foes: (who, by) => x.foes(spreadAt(b, who), by) }, w, fold.gives);
+      if (w.at === end + 1) gainHealth(x, w, fold.gives);
+      else if (fold.who !== null) foldHits(x, w, fold.who, fold.gives);
     }
   };
 

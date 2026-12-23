@@ -36,7 +36,7 @@ import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, hasOwn
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { INTRO } from "../intro.ts";
 import type { Staging } from "../staged.tsx";
-import { Front, STAGINGS, actStaging, painted } from "../staged.tsx";
+import { Front, STAGINGS, painted, shopStaging } from "../staged.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
@@ -478,7 +478,7 @@ describe("the story's paintings", () => {
       const size = webpSize(readFileSync(join(FINALS_DIR, `${s.picture.replace("/", ".")}.webp`)))!;
       expect(front(s), s.picture).toMatch(new RegExp(`width:min\\(100cqw, calc\\(100cqh \\* ${String(size.w / size.h).slice(0, 5).replace(".", "\\.")}`));
     }
-    expect(front(actStaging("bg/steerworks/flats", { cars: [], bills: [], seated: [] }))).toContain("width:max(100cqw");
+    expect(front(shopStaging("bg/steerworks/flats", { cars: [], bills: [], seated: [] }))).toContain("width:max(100cqw");
   });
 });
 

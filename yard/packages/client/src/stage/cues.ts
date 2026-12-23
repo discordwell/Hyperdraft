@@ -65,6 +65,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   hunch: null,
   floor: null,
   placed: null,
+  unplaced: null,
   symbolsLost: null,
   held: null,
   stepFilled: null,

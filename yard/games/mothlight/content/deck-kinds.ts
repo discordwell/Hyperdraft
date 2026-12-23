@@ -43,7 +43,7 @@ const HALVES: readonly (readonly [readonly string[], readonly string[]])[] = [
   // Cards that cost nothing, and what counts them or their burning.
   [["ashmoths", "openjar", "swarm"], ["dance", "sunrise", "cinders", "boats"]],
   // What burns by itself, and what every card burned or drawn sets off.
-  [["tinder"], ["ashmoths", "everlamp", "chorus"]],
+  [["tinder"], ["ashmoths", "everlamp", "chorus", "boats"]],
   // The wick caught again and again, and what each catch gives.
   [["smoulder"], ["pilotlight", "everlamp"]],
   // Bleeding on everyone, and what strikes for it many times.

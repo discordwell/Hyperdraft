@@ -166,16 +166,16 @@ describe("a card's words, read from its acts", () => {
   });
 
   it("a card with no train data is left to the chassis, but Hard's junk, which the train lays as a dead carriage, says its lay", () => {
-    for (const c of Object.values(scaffold.content.cards)) expect([c.name, cardWords(game, c, 0)]).toEqual([c.name, c.id === game.content.hardJunk ? hardJunkWords(game, c) : null]);
+    for (const c of Object.values(scaffold.content.cards)) expect([c.name, cardWords(game, c, 0)]).toEqual([c.name, c.id === game.content.hardJunk ? hardJunkWords(game) : null]);
     // Regression (ask T7-ear-tag-words; early slice, verifier r2 finding 7): the Ear Tag's face named no lay, and a lay took the train's lay floor.
     const junk = Object.values(scaffold.content.cards).find((c) => c.id === game.content.hardJunk)!;
     expect(cardWords(game, junk, 0)).toContain(`lay it for ${TRAIN_TUNING.layFloor}`);
   });
 
-  it("the Ear Tag says that it never leaves the deck, that it can't be played, what its lay costs, and what it is", () => {
+  it("the Ear Tag says that it never leaves the deck, that it can't be played, and what its lay costs", () => {
     const tagged: Game = { ...game, words: { ...game.words, ...PACK_WORDS }, content: { ...game.content, cards: { ...game.content.cards, [EAR_TAG.id]: EAR_TAG }, hardJunk: EAR_TAG.id } } as Game;
     const text = cardTextAt({ game: tagged, combat: null }, EAR_TAG, 0);
-    expect(text).toBe("It never leaves your deck. Can't be played; lay it for 1 as a dead carriage. Your lot number from the yards.");
+    expect(text).toBe("It never leaves your deck. Can't be played; lay it for 1 as a dead carriage.");
     // Read as the early slice's verifier read it (r1 finding 9): no workshop words; and as A1's verifier read it (finding
     // 10, L102): nothing of how it came to be in the deck.
     expect(text).not.toMatch(/nothing takes it out|puts it in your deck|Hard's price/);

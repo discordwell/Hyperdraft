@@ -70,7 +70,7 @@ export const clientWantsToGo: Fight = {
   leads: [
     {
       def: { id: leadId("a3_65_the_client_wants_to_go"), act: 3, kind: "pool", title: "The Client Wants to Go", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Mr. Caspar Lund requires a man for one evening. Some gentlemen are calling. See that nobody makes a fuss. Ninety dollars.",
+      says: "Mr. Caspar Lund requires a man for one evening. Some gentlemen are calling for him.",
       by: "bust/night_man",
       story: { channel: "door", circles: ["lantern"] },
     },
@@ -78,9 +78,8 @@ export const clientWantsToGo: Fight = {
   spot: { district: "lantern_row", spot: [0.58, 0.48] },
   story: {
     speaker: "bust/night_man", knows: ["lantern"],
-    cracked: ["Mr. Lund is taking breakfast. He asks what one does after that."],
-    passed: ["The elevator is out of order, sir. There's a gentleman in it."],
-    swap: [{ when: [{ cond: "flag", flag: LUND_WENT, set: true }], then: { cracked: ["Mr. Lund has gone out, sir. The rooms are to let."] } }],
+    cracked: [],
+    swap: [{ when: [{ cond: "flag", flag: LUND_WENT, set: true }], then: { cracked: [] } }],
     hands: {},
   },
 };

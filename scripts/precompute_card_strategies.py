@@ -43,7 +43,6 @@ from src.ai.layers.types import CardStrategy
 from src.ai.research.netdeck_usage import build_netdeck_usage, format_usage_context
 from src.ai.research.scryfall import ScryfallClient
 from src.cards import ALL_CARDS
-from src.cards.set_registry import get_cards_in_set, get_set_info
 
 
 def _load_dotenv_if_present(path: Path) -> None:
@@ -106,7 +105,6 @@ async def _generate_one(
     netdeck_total: int,
     force: bool,
     extra_context_map: Optional[dict[str, list[str]]] = None,
-    global_context: Optional[list[str]] = None,
 ) -> tuple[str, bool, Optional[str]]:
     """
     Returns: (card_name, did_write, error)
@@ -123,8 +121,6 @@ async def _generate_one(
 
     extra_context: list[str] = []
 
-    if global_context:
-        extra_context.extend(global_context)
 
     # Local "web-derived" context from our netdeck corpus.
     if netdeck_usage_map is not None and netdeck_total > 0:
@@ -234,23 +230,7 @@ async def main_async(args) -> int:
         except Exception as e:
             print(f"Failed to read --extra-context-json: {e}", file=sys.stderr)
 
-    # Build card list.
-    global_context: list[str] = []
-
-    if args.set_code:
-        set_info = get_set_info(args.set_code)
-        set_cards = get_cards_in_set(args.set_code)
-        if not set_cards:
-            print(f"Unknown or empty set code: {args.set_code}", file=sys.stderr)
-            return 2
-
-        names = sorted(set_cards.keys())
-        if set_info and set_info.set_type:
-            global_context.append(f"Set context: {set_info.name} ({set_info.code}), {set_info.set_type}.")
-            if set_info.set_type == "standard":
-                global_context.append("Format context: Standard Constructed (not Limited).")
-    else:
-        names = sorted(ALL_CARDS.keys())
+    names = sorted(ALL_CARDS)
 
     if args.shuffle:
         rng = random.Random(args.seed)
@@ -278,7 +258,6 @@ async def main_async(args) -> int:
                 netdeck_total=netdeck_total,
                 force=args.force,
                 extra_context_map=extra_context_map,
-                global_context=global_context,
             )
             if err:
                 failed += 1
@@ -310,7 +289,6 @@ def main(argv: list[str]) -> int:
     p.add_argument("--provider", choices=["ollama", "openai", "claude_code"], default=None)
     p.add_argument("--model", default=None, help="Provider model name override")
     p.add_argument("--workers", type=int, default=6, help="Concurrent workers (default: 6)")
-    p.add_argument("--set-code", default=None, help="Restrict to a set code (e.g., MKM, OTJ, BIG)")
     p.add_argument("--limit", type=int, default=0, help="Only process first N cards (default: all)")
     p.add_argument("--offset", type=int, default=0, help="Skip first N cards (default: 0)")
     p.add_argument("--shuffle", action="store_true", help="Shuffle card order (helps parallel runs)")
