@@ -29,6 +29,7 @@ import type { DeckCard, DeckView } from "../mechanics/fall/home.ts";
 import { bodyWord } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
+import { carriedBack } from "./carried.ts";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 
@@ -132,7 +133,7 @@ const CSS = `
   [data-row="down"] [data-moves]:hover { transform: translateY(-5px); }
 }
 [data-row][data-lit] { outline: var(--stroke) dashed var(--line); outline-offset: -3px; }
-@keyframes pg-no { 0%, 100% { translate: 0 0; } 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
+@keyframes pg-needs { from { color: var(--game-hurt); } }
 @keyframes pg-come { from { opacity: 0; scale: .3; } 60% { scale: 1.25; } to { opacity: 1; scale: 1; } }
 @keyframes pg-home { from { opacity: 0; translate: 0 -26px; } to { opacity: 1; translate: 0 0; } }
 @keyframes pg-hangs { from { opacity: 0; transform: scale(.3, .1); } to { opacity: 1; transform: none; } }
@@ -259,7 +260,10 @@ function Rows(props: Page) {
   const spare = deck.down - deck.least;
   const why = (c: Entry): string => (c.stands === "always" ? DECK_WORDS.always(c.face.name) : o.gang === null ? DECK_WORDS.later : DECK_WORDS.cannot(c.face.name, o.run.act, deck.least));
 
-  const refuse = (uid: number): void => setNo((x) => ({ uid, n: (x?.n ?? 0) + 1 }));
+  const refuse = (uid: number): void => {
+    setNo((x) => ({ uid, n: (x?.n ?? 0) + 1 }));
+    if (levelOf(m.shell.settings.motion) !== "off") carriedBack(root.current?.querySelector(`[data-deck-card="${uid}"]`) ?? null, { x: 0, y: rows.home.some((c) => c.uid === uid) ? 1 : -1 });
+  };
   useEffect(() => {
     if (no === null) return;
     const t = setTimeout(() => setNo(null), 2600);
@@ -373,7 +377,7 @@ function Rows(props: Page) {
         "down",
         <>
           <span>{DECK_WORDS.cards(deck.down)}</span>
-          <span key={no?.n ?? 0} data-words="least" style={no === null ? undefined : { animation: "pg-no .35s" }}>
+          <span key={no?.n ?? 0} data-words="least" style={no === null ? undefined : { animation: "pg-needs .6s" }}>
             {DECK_WORDS.needs(o.run.act, deck.least, spare)}
           </span>
           <span style={{ flex: 1 }} />
@@ -445,7 +449,7 @@ function Mine(props: {
       onFocus={props.onFocus}
       style={{ width: lay.card.w, opacity: props.lifted ? 0.3 : 1, touchAction: phone ? (props.slides ? "pan-x" : "none") : undefined }}
     >
-      <span key={no?.n ?? 0} style={{ display: "block", ...(no === null ? {} : { animation: "pg-no .35s" }) }}>
+      <span style={{ display: "block" }}>
         {k === null ? (
           <UiButton tip={tip} attrs={attrs} label={name} onClick={props.onNo}>
             {face}

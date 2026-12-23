@@ -19,6 +19,7 @@ import type { Dress } from "./dress.tsx";
 import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
+import { useCarriedBack } from "./carried.ts";
 import { useHoming } from "./homing.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
@@ -228,6 +229,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  */
 export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode }) {
   useHoming();
+  useCarriedBack();
   const o = pageObs(props.m);
   if (o === null) return null;
   const dress = props.dress === undefined ? DRESS : props.dress;

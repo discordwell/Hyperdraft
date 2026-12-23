@@ -344,7 +344,13 @@ class Live {
       h.side = now.side;
     }
     if (h.refused !== null) {
-      if (h.no === 0) h.no = 1;
+      if (h.no === 0) {
+        h.no = 1;
+        // What carries it: a few bubbles that go the same way past it.
+        const d = Math.hypot(s.m.maren.x - h.x, s.m.maren.y - h.y) || 1;
+        const [ux, uy] = [(s.m.maren.x - h.x) / d, (s.m.maren.y - h.y) / d];
+        if (!s.calm) for (const i of [-2, -1, 0, 1, 2]) s.bits.push({ kind: "bubble", x: h.x - ux * 46 - uy * i * 15, y: h.y - uy * 46 + ux * i * 15, vx: ux * (230 + 40 * (i % 2)), vy: uy * (230 + 40 * (i % 2)), r: 4 + (i & 1) * 2, life: 0.5, age: 0 });
+      }
     } else h.no = 0;
     if (h.does !== did || (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards))) this.told();
     this.draw();
