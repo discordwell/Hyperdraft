@@ -188,7 +188,7 @@ describe("the fight on a phone", () => {
       const box = phoneBox(w, h);
       for (const foes of [[{ uid: 1, enemy: "velvet" }, { uid: 2, enemy: "rails_bailiff" }, { uid: 3, enemy: "rails_bailiff" }, { uid: 4, enemy: "bailiff_flip" }], [{ uid: 1, enemy: "pay_wagon" }, { uid: 2, enemy: "bailiff_spin" }]]) {
         const l = phoneLayoutOf(box, foes, foes[0]!.enemy === "velvet" ? "last-park" : "holy-ground");
-        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.bar);
+        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
       }
     }
   });
@@ -200,7 +200,7 @@ describe("the fight on a phone", () => {
     for (const [w, h] of PHONE_GRID) {
       const l = phoneLayoutOf(phoneBox(w, h), [{ uid: 1, enemy: "receiver" }], "last-park");
       expect(l.hero.height * DRAWN_SHARE, `Scuff beside the Receiver at ${w}x${h}`).toBeGreaterThanOrEqual(h / 14);
-      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.bar);
+      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
     }
   });
 
@@ -216,8 +216,8 @@ describe("the fight on a phone", () => {
       const at = skateAt(l);
       // "Skate with her" with its glyph is about 205 px wide (measured in the build at 844 by 390).
       expect(at.x + 205, `${w}x${h}`).toBeLessThanOrEqual(Math.min(...l.foes.map((f) => f.plate.x)));
-      expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(l.line.y + l.line.h);
-      expect(at.y + PHONE.tap, `${w}x${h}`).toBeLessThanOrEqual(l.hero.plate.y);
+      expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      expect(at.y + PHONE.tap, `${w}x${h}`).toBeLessThanOrEqual(l.line.y);
     }
   });
 

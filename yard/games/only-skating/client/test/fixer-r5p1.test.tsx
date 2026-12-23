@@ -110,7 +110,7 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
   it("gives each foe's plate its wiki page, and hers her health's", () => {
     expect(enc).not.toBeNull();
     for (const e of enc!.enemies) expect(foePlate(e, enc!, null, mechOf(o), o.gods).page).toBe(`e:${e.enemy}`);
-    expect(heroPlate(o, enc!, null, mechOf(o), o.gods).page).toBe(`t:${TERM.health}`);
+    expect(heroPlate(o, enc!, null, mechOf(o)).page).toBe(`t:${TERM.health}`);
   });
 
   it("stands an anchor over each figure on the stage, its page the plate's, under its plate", () => {
@@ -143,7 +143,7 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
   });
 
   it("draws the bar's health and coin with those titles, the act and the map key's stops anchoring their terms", () => {
-    const html = pageOf(frameOf("run").save as GameState, desk());
+    const html = pageOf(frameOf("run").save as GameState, desk(1440, 900));
     expect(html).toMatch(/data-tip="Health \d+"/);
     expect(html).toMatch(/data-tip="Coin \d+"/);
     expect(tagsWith(html, "data-region").find((t) => t.includes('data-region="act"'))).toContain(`data-term="${TERM.act}"`);
