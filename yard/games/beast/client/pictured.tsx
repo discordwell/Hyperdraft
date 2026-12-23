@@ -1,12 +1,18 @@
 // A card with its picture (skin/stills.ts draws it): the shell's card, asking for the picture as it is first shown and
 // drawn again when it is there. Most are drawn before their card is shown (cards-next.ts). One that is late stands on its
-// ground until it comes (art.tsx `pictureGround`), the words laid out round it from the first; a card wears its sign only
-// where the page draws no 3D.
+// ground with its sign large on it until it comes, and then the picture fades in over them, the words laid out round it
+// from the first; a card wears its sign alone only where the page draws no 3D.
 
 import type { ComponentProps, CSSProperties } from "react";
+import { useRef } from "react";
+import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { ART_STEPS, GLYPH_WINDOW, NARROW_UNDER, Card as Plain, windowHeight } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { pictureGround } from "./art.tsx";
+import { glyphs } from "./glyphs.tsx";
+import type { GlyphName } from "./shape.tsx";
 import { keyOf } from "./skin/acts.ts";
+import { PALETTE } from "./skin/palette.ts";
 import { drawnPicture, pictureComes, pictureOf } from "./skin/pictures.ts";
 import { shots } from "./skin/site.tsx";
 
@@ -45,8 +51,28 @@ export function useCardPicture(card: string | null): string | null {
   return card !== null && pictureComes(card) ? pictureOf(card) : null;
 }
 
+/**
+ * What a picture that comes late fades in over, in ms (2026-12-23, as asked: "the ground with its sign, 120 ms in, the
+ * card's height never moves"), and the names in a card's style that say it is waited for and that it has come late.
+ */
+const FADES = 120, WAITS = "--picture-waits", CAME = "--picture-came", UNDER = "--picture-under";
+/** The ground of a card's picture as the window's own background, cut as the picture is, and the card's sign large on it. */
+const under = (card: string, glyph: string | null): string => {
+  const sign = glyph === null ? "" : `url("${svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="${PALETTE.ink}">${glyphs[glyph as GlyphName].svg}</svg>`)}") 50% 50% / auto 72% no-repeat, `;
+  return `${sign}url("${svgUrl(pictureGround(keyOf(card))({ w: 240, h: 120 }))}") 50% 38% / cover`;
+};
+const LATE_CSS = `.card[style*="${UNDER}"] .card-window { background: var(${UNDER}); } .card[style*="${WAITS}"] .card-window > img[data-art^="act/"] { visibility: hidden; } .card[style*="${CAME}"] .card-window > img[data-art^="act/"] { animation: picture-in ${FADES}ms ease-out; } @keyframes picture-in { from { opacity: 0; } }`;
+if (typeof document !== "undefined") document.head.appendChild(Object.assign(document.createElement("style"), { id: "beast-picture-late", textContent: LATE_CSS }));
+
+/** What a card's style says while its picture is late: nothing for one that was there as the card was first drawn. */
+function useLate(card: string | null, glyph: string | null): CSSProperties {
+  const waits = useStill(shots, card === null ? null : keyOf(card)) === "waiting", seen = useRef<{ readonly card: string | null; readonly late: boolean } | null>(null);
+  if (seen.current?.card !== card) seen.current = { card, late: waits };
+  return card === null || !seen.current!.late ? {} : ({ [UNDER]: under(card, glyph), [waits ? WAITS : CAME]: 1 } as CSSProperties);
+}
+
 export function Card(props: ComponentProps<typeof Plain>) {
-  const { face, w, h } = props;
-  const art = useCardPicture(props.faceDown === true ? null : (face.id ?? null));
-  return <Plain {...props} face={{ ...face, art }} style={{ ...props.style, [bareFrom(w, h)]: 1 } as CSSProperties} />;
+  const { face, w, h } = props, card = props.faceDown === true ? null : (face.id ?? null);
+  const art = useCardPicture(card), late = useLate(card, face.glyph);
+  return <Plain {...props} face={{ ...face, art }} style={{ ...props.style, ...late, [bareFrom(w, h)]: 1 } as CSSProperties} />;
 }

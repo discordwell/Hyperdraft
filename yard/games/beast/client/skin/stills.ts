@@ -6,8 +6,9 @@ import { actNamed } from "./acts.ts";
 import { makeCast } from "./cast.ts";
 import { ROOM, type Room } from "./places.ts";
 import { Piece, gloss, ink, navy, steel, white } from "./kit.ts";
+import { callHelper, composed } from "./compose-away.ts";
 import { MOTIONS } from "./motions.ts";
-import { GROUNDS, HIGH, TAU, WIDE, darken, drawMarks, type Pen } from "./paint.ts";
+import { HIGH, WIDE } from "./paint.ts";
 import { pictureQueue, type Pictures } from "./queue.ts";
 import { shotOf, type Put, type Shot } from "./shots.ts";
 
@@ -15,8 +16,6 @@ import { shotOf, type Put, type Shot } from "./shots.ts";
 // They are drawn a piece of the work in each moment the queue gives (queue.ts), on a canvas of its own, and kept for the page's life.
 // The canvas is kept too: a browser makes one only once the graphics card is done with all it was given, so each new one
 // is a wait in the middle of a fight. Where the page draws no 3D nothing is drawn and the card keeps its sign.
-
-const { sin, cos } = Math;
 
 // ---- what is in it ---------------------------------------------------------------------------------------------------------
 
@@ -49,14 +48,7 @@ type Studio = {
   readonly gasp: THREE.Object3D;
   readonly crowd: THREE.Group;
   readonly cage: THREE.Group;
-  /** The picture as it is put together, the line round them, and they. */
-  readonly pen: Pen;
-  readonly edge: Pen;
-  readonly them: Pen;
 };
-
-/** A sheet kept in memory and not on the graphics card, so that nothing drawn on it has to be waited for. */
-const sheet = (): Pen => { const canvas = document.createElement("canvas"); canvas.width = WIDE; canvas.height = HIGH; return canvas.getContext("2d", { willReadFrequently: true })!; };
 
 /** Where the thing stands for his act, in his heights from his place, and a room with nothing else in his way. */
 const AIM = { across: .8, up: 0, tall: .6 };
@@ -104,43 +96,6 @@ function pose(set: Studio, card: string, shot: Shot): 1 | -1 {
   return face;
 }
 
-/**
- * Puts what was read back from the plate on a sheet. It is asked for and comes some frames later: a canvas copied at once
- * waits for all the graphics card has to do, the fight's own frames too (seconds, where the card is a program). The
- * plate's rows run upward, and its colours have their share of the edge's clear in them.
- */
-function unpack(them: Pen, from: Uint8Array): void {
-  const image = them.createImageData(WIDE, HIGH), to = image.data, row = WIDE * 4;
-  for (let y = 0; y < HIGH; y++) to.set(from.subarray((HIGH - 1 - y) * row, (HIGH - y) * row), y * row);
-  for (let at = 3; at < to.length; at += 4) {
-    const share = to[at]!;
-    if (share === 0 || share === 255) continue;
-    const whole = (255 / share) ** (1 / 2.2);
-    for (let k = at - 3; k < at; k++) to[k] = to[k]! * whole;
-  }
-  them.putImageData(image, 0, 0);
-}
-
-/** Puts the picture together: the ground, a line round everything on it, everything on it, and what is before it. */
-function compose(set: Studio, shot: Shot, face: 1 | -1): void {
-  const { pen, edge } = set, from = set.them.canvas, ground = GROUNDS[shot.kind];
-  const x = (across: number): number => (face > 0 ? across : 1 - across) * WIDE;
-  edge.globalCompositeOperation = "source-over";
-  edge.clearRect(0, 0, WIDE, HIGH);
-  for (let k = 0; k < 16; k++) edge.drawImage(from, cos((k / 16) * TAU) * 5, sin((k / 16) * TAU) * 5, WIDE, HIGH);
-  edge.globalCompositeOperation = "source-in";
-  edge.fillStyle = ground.edge;
-  edge.fillRect(0, 0, WIDE, HIGH);
-  const first = shot.things[0] ?? [.8, .5];
-  ground.behind(pen, shot, x(shot.face[0]), [x(first[0]), first[1] * HIGH]);
-  drawMarks(pen, shot.marks, true, face);
-  pen.drawImage(edge.canvas, 0, 0);
-  pen.drawImage(from, 0, 0, WIDE, HIGH);
-  if (shot.dark) darken(pen, x(shot.face[0]), shot.face[1] * HIGH);
-  ground.before?.(pen);
-  drawMarks(pen, shot.marks, false, face);
-}
-
 /** Does a piece of the work and marks on the page's timeline what it took (`still:canvas`, `still:pose`). */
 function timed<T>(what: string, work: () => T): T {
   const start = performance.now(), made = work();
@@ -149,6 +104,7 @@ function timed<T>(what: string, work: () => T): T {
 }
 
 async function open(idle: () => Promise<void>): Promise<Studio> {
+  callHelper();
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });
@@ -176,13 +132,17 @@ async function open(idle: () => Promise<void>): Promise<Studio> {
     const plate = new THREE.WebGLRenderTarget(WIDE, HIGH, { samples: 4, colorSpace: THREE.SRGBColorSpace });
     // Set before the shaders are made: they are made for where they draw.
     renderer.setRenderTarget(plate);
-    return { renderer, plate, scene, him, thing, lids, gasp, crowd, cage, camera: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60), pen: sheet(), edge: sheet(), them: sheet() };
+    return { renderer, plate, scene, him, thing, lids, gasp, crowd, cage, camera: new THREE.OrthographicCamera(0, 1, 0, -1, .01, 60) };
   });
   await renderer.compileAsync(set.scene, set.camera);
   return set;
 }
 
-/** Draws one card's picture in two pieces, between them its way back from the graphics card; others are drawn meanwhile. */
+/**
+ * Draws one card's picture: he is stood and drawn here, and what the graphics card made of him is put together beside the
+ * page (compose-away.ts). It is asked for and comes back some frames later, others being drawn meanwhile: a canvas copied at
+ * once waits for all the card has to do, the fight's own frames too (seconds, where the card is a program).
+ */
 async function draw(set: Studio, card: string, shot: Shot, idle: () => Promise<void>): Promise<string> {
   await idle();
   const face = timed("pose", () => pose(set, card, shot));
@@ -193,18 +153,10 @@ async function draw(set: Studio, card: string, shot: Shot, idle: () => Promise<v
     // Asked for in the same piece: what is drawn on the plate next comes after it in the graphics card's own queue.
     return set.renderer.readRenderTargetPixelsAsync(set.plate, 0, 0, WIDE, HIGH, new Uint8Array(WIDE * HIGH * 4));
   });
-  const pixels = (await coming) as Uint8Array;
+  const pixels = (await coming) as Uint8Array<ArrayBuffer>;
   if (set.renderer.getContext().isContextLost()) throw new Error("the browser took the canvas back");
-  await idle();
-  const picture = timed("compose", () => {
-    unpack(set.them, pixels);
-    compose(set, shot, face);
-    return new Promise<Blob | null>((then) => set.pen.canvas.toBlob(then, "image/webp", .92));
-  });
-  const blob = await picture;
-  if (blob === null) throw new Error("the canvas gave no picture");
   // Decoded before a card has it, so its window is never empty for a frame.
-  const url = URL.createObjectURL(blob), image = new Image();
+  const url = URL.createObjectURL(await composed({ card, shot, face, pixels }, idle)), image = new Image();
   image.src = url;
   await image.decode();
   return url;
