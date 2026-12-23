@@ -5,18 +5,18 @@ import { dots } from './dots.js'
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 /** In pixels of a page that was made for: the line under the strip, the beam, where the plates begin, how high the name and the thing stand on them; how wide a plate is at most, and one that takes nothing; between two, between two lots, at the edge of the page; how many pixels one of the board is. */
-const DESK = { how: 69, beam: 152, top: 176, head: 40, thing: 168, wide: 300, slim: 150, gap: 16, apart: 52, edge: 40, u: 4.1, foot: 34 }, PHONE = { how: 39, beam: 82, top: 96, low: 60, head: 29, thing: 82, wide: 214, slim: 118, gap: 8, apart: 8, edge: 12, u: 1.8, foot: 14 }
+const DESK = { how: 69, beam: 152, top: 176, head: 40, thing: 168, wide: 300, slim: 150, gap: 16, apart: 52, edge: 40, u: 4.1, foot: 34, won: 126, side: 18, aft: { x: 58, y: 540, w: 96, step: 74 } }, PHONE = { how: 39, beam: 82, top: 96, low: 60, head: 29, thing: 82, wide: 214, slim: 118, gap: 8, apart: 8, edge: 12, u: 1.8, foot: 14, aft: { x: 36, y: 302, w: 56, step: 34 } }
 
-/** lots: [[slim or not, ...], ...]. k: how much smaller the page is than it was made for. at: the only lot that is on the page, on a phone; the others hang beside it, further along the beam. low: the eye has gone down to her, and all that hangs is higher on the page. less: so much of the thing gives way to the words. */
-export function hung(lots, { W, H, k, phone, at = null, low = false, less = 0 }) {
-  const m = Object.fromEntries(Object.entries(phone ? PHONE : DESK).map(([n, q]) => [n, q * k])), cols = [], spans = [], size = 1 - less / m.thing; m.thing -= less; if (low) { m.beam -= m.low; m.top -= m.low }
+/** lots: [[slim or not, ...], ...]. k: how much smaller the page is than it was made for. at: the only lot that is on the page, on a phone; the others hang beside it, further along the beam. low: the eye has gone down to her, and all that hangs is higher on the page. less: so much of the thing gives way to the words. prizes: how many ships were taken: as many claws at the left end of the beam as have room there beside all else, or one for all of them, or none; the others lie behind her (aft). */
+export function hung(lots, { W, H, k, phone, at = null, low = false, less = 0, prizes = 0 }) {
+  const m = Object.fromEntries(Object.entries(phone ? PHONE : DESK).map(([n, q]) => [n, n === 'aft' ? { x: q.x * k, y: q.y * k, w: q.w * k, step: q.step * k } : q * k])), cols = [], spans = [], size = 1 - less / m.thing; m.thing -= less; if (low) { m.beam -= m.low; m.top -= m.low }
   const row = (which) => {
     const all = which.flatMap((l) => lots[l]), thin = all.filter(Boolean).length, free = W - 2 * m.edge - (all.length - which.length) * m.gap - (which.length - 1) * m.apart, wide = Math.min(m.wide, (free - thin * m.slim) / Math.max(1, all.length - thin)), long = (all.length - thin) * wide + thin * m.slim + W - 2 * m.edge - free; let x = (W - long) / 2
     for (const l of which) { const from = x; cols[l] = lots[l].map((slim) => { const q = { x, w: slim ? m.slim : wide }; x += q.w + m.gap; return q }); spans[l] = [from, x - m.gap]; x += m.apart - m.gap }
   }
   if (at === null) row(lots.map((_, l) => l)); else for (const l of lots.keys()) { row([l]); for (const q of cols[l]) q.x += (l - at) * W; spans[l] = spans[l].map((x) => x + (l - at) * W) }
-  const here = at === null ? spans : [spans[at]], ends = [here[0][0] - m.foot, here.at(-1)[1] + m.foot]
-  return { ...m, W, H, size, mid: [W / 2, m.top + m.head + m.thing / 2], cols, spans, xs: cols.flat().map((q) => q.x + q.w / 2), feet: ends, backs: cols.flat().map((q) => [q.x, m.top, q.w, m.head + m.thing]) }
+  const here = at === null ? spans : [spans[at]], long = (n) => n * m.won + (n - 1) * m.gap, claws = phone ? 0 : [prizes, 1].find((n) => n && m.side + long(n) + 1.5 * m.gap <= here[0][0]) ?? 0, won = Array.from({ length: claws }, (_, i) => { const x = m.side + i * (m.won + m.gap); return { x, w: m.won, back: [x, m.top, m.won, m.head + m.thing] } }), ends = [(won[0]?.x ?? here[0][0]) - m.foot, here.at(-1)[1] + m.foot]
+  return { ...m, W, H, size, won, mid: [W / 2, m.top + m.head + m.thing / 2], cols, spans, xs: cols.flat().map((q) => q.x + q.w / 2), feet: ends, backs: cols.flat().map((q) => [q.x, m.top, q.w, m.head + m.thing]) }
 }
 
 /** What stands on a card's plate: name, cost, its sentence, where it goes, and of what kind it is. */
