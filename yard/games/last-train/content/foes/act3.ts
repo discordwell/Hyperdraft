@@ -80,7 +80,7 @@ export const ACT3_FOES = {
   // In the smoke: what they mean to do is hidden until something hits them. The third move goes for the middle carriage, which
   // no other foe of the act does. grown: 370; 26, 20, 34. small: 250; 16, 11, 19
   drover: {
-    name: "The Drovers", role: "elite", hp: 470, data: { at: "alongside", smoke: true },
+    name: "The Drovers", role: "elite", hp: 515, data: { at: "alongside", smoke: true },
     cycle: [move("Stampede", "club", [hit(28)], 3), move("Turn the Herd", "club", [drag(1), hit(21)], 3), move("Cut One Out", "reach", [onCar(34, "car:middle")], 3)],
   },
   // grown: 185; 18, 15, 25
@@ -95,8 +95,8 @@ export const ACT3_FOES = {
   },
   // grown: 225; 18, 14, 24
   hangmans_widow: {
-    name: "The Hangman's Widow", role: "elite", hp: 275, data: { at: "alongside" },
-    cycle: [move("In Full Mourning", "club", [hit(17)], 3), move("Dab a Dry Eye", "club", [block(12), hit(14)], 3), move("Till Death", "club", [hit(24)], 3)],
+    name: "The Hangman's Widow", role: "elite", hp: 300, data: { at: "alongside" },
+    cycle: [move("In Full Mourning", "club", [hit(18)], 3), move("Dab a Dry Eye", "club", [block(12), hit(15)], 3), move("Till Death", "club", [hit(26)], 3)],
   },
   // grown: 60; 9
   her_hook: {
@@ -106,18 +106,18 @@ export const ACT3_FOES = {
   // ---- the boss ----
   // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
-    name: "The Devil Himself", role: "boss", hp: 320, data: { at: "alongside", role: "devil", then: { foe: "devil_aboard", hp: 310, strength: 6 } },
+    name: "The Devil Himself", role: "boss", hp: 380, data: { at: "alongside", role: "devil", then: { foe: "devil_aboard", hp: 370, strength: 6 } },
     cycle: [
-      move("Ride", "reach", [hit(30)], 3),
-      move("Hand on the Brake", "reach", [drag(1), hit(22)], 3),
-      move("Reach", "reach", [word("pull"), hit(25)], 3),
-      move("Sixty Miles an Hour", "reach", [hit(17, 2)], 3),
+      move("Ride", "reach", [hit(32)], 3),
+      move("Hand on the Brake", "reach", [drag(1), hit(24)], 3),
+      move("Reach", "reach", [word("pull"), hit(27)], 3),
+      move("Sixty Miles an Hour", "reach", [hit(18, 2)], 3),
     ],
   },
   // On the train, walking up it: every carriage between him and the cab is a move more before he has the brake, which is
   // the fight. Its health is the first half's to say (`then`). grown: 210; 22, 14 twice, and 40 for the brake
   devil_aboard: {
-    name: "The Devil, Aboard", role: "boss", hp: 310, data: { at: "aboard", clings: true },
-    cycle: [move("Mind the Step", "club", [word("kick", 40), hit(24)], 4), move("Tickets, Please", "reach", [word("kick", 40), hit(15, 2)], 4)],
+    name: "The Devil, Aboard", role: "boss", hp: 370, data: { at: "aboard", clings: true },
+    cycle: [move("Mind the Step", "club", [word("kick", 40), hit(26)], 4), move("Tickets, Please", "reach", [word("kick", 40), hit(16, 2)], 4)],
   },
 } as const satisfies FoeRows;
