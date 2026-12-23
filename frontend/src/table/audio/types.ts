@@ -21,7 +21,7 @@ export interface Room {
   seconds: number;
   /** Drawn this much longer; what rings past the end is laid over the beginning. `air` and `hum` cross over in it. Default 3. */
   tail?: number;
-  /** As a voice's, on the same scale: a room stands at -20 to -28. */
+  /** As a voice's, on the same scale: a room stands at -14 (one hears where one is) to -20 (hardly there). */
   level: number;
   /** In two channels: `s.from(pan, …)` puts things to the left and right. */
   draw(s: Synth): void;
@@ -38,11 +38,12 @@ export interface Cue {
 /**
  * The sounds the frame makes by itself. A game's voice of the same name takes that sound's place everywhere; every one may be
  * missing. `graze`, `hit` and `slam` are one blow in three weights and `hurt` is what falls on the person: a game that has
- * only `hit` is heard with it in all four, softer and louder.
+ * only `hit` is heard with it in all four, softer and louder. `down` is the frame's own only where `play` is: a game with a `play`
+ * of its own says what touching the table sounds like, or it is not heard.
  */
 export const FRAME = [
   'press', 'over', 'lift', 'aim', 'drop', 'back', 'refuse', // the hand: a button; the pointer comes onto a card; it is taken up; held over a place that takes it; let go there; it goes home unplayed; it may not
-  'play', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
+  'play', 'down', 'draw', 'hit', 'graze', 'slam', 'hurt', 'blocked', 'block', 'heal', 'fall', // the table: a card is played, it touches the table (the frame's `t-lands`, louder for a heavy one), one is drawn, blows, a blow stopped, a guard put up, life given back, something dies
   'end', 'turn', 'theirs', 'deal', 'begin', 'win', 'loss', // the match: you end your turn, yours begins, theirs begins, the opening hand, the start, the end
 ] as const;
 export type FrameVoice = (typeof FRAME)[number];
