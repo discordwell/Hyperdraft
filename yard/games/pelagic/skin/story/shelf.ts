@@ -91,7 +91,7 @@ export const shelf = {
   'intro_3': () => {
     const r = sequence(447), [X,Y] = [560,440]
     // By quarters round her, each with its red apart: the ones nearest him answer first.
-    const quarters = ([[1240,700,900],[900,0,1080],[-20,480,1000],[-20,0,1000]] as const).map(([x,y,w],i) => ({ box: [x,y,w,560] as Box, late: [140,260,430,560][i]!, all: '', red: '' }))
+    const quarters = ([[900,460,1080],[860,-20,1120],[-20,460,1120],[-20,-20,1080]] as const).map(([x,y,w],i) => ({ box: [x,y,w,y < 0 ? 680 : 580] as Box, late: [140,260,430,560][i]!, all: '', red: '' }))
     for (let i=0; i<560; i++) {
       const u = r(), d = 1+2.1*u**.8, a = 2*PI*r(), x = X+470*d*cos(a), y = Y+330*d*sin(a)
       if (x < -60 || x > 2020 || y < -50 || y > 1050) continue

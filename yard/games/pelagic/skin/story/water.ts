@@ -13,8 +13,10 @@ export function shafts(x: number, spread: number, { lean = 420, down = 700, colo
       const u = Math.round(x+((i+.5*half+.3*r())/4-.5)*spread), w = Math.round(18+80*r())
       d += `M${u} -60h${w}L${u+w*2-lean} ${down}H${u-lean}Z`
     }
-    return moves(gradient('shaft',[color+'b0',color+'40',color+'00']) + path(d,'url(#shaft)'),box,
-      { ms: 5200, from: 5200*half, back: true, ease: 'ease-in-out', about: [x,-600], steps: [{ seen: .12*seen, turn: -.9 },{ seen, turn: .9 }] })
+    const sheet = moves(gradient('shaft',[color+'b0',color+'40',color+'00']) + `<g opacity="${seen}">${path(d,'url(#shaft)')}</g>`,box,
+      { ms: 5200, from: 5200*half, back: true, ease: 'ease-in-out', about: [x,-600], steps: [{ seen: .12, turn: -.9 },{ seen: 1, turn: .9 }] })
+    // A still picture has the light of one moment.
+    return half ? { ...sheet, only: true } : sheet
   })
 }
 
