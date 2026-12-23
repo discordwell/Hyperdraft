@@ -210,8 +210,10 @@ function underHer(piece: string, { w, h }: Rect): Point | undefined {
   return { x: x * k, y: Math.min(h - 30, h / 2 + (y + high * 0.6 - frame.h / 2) * k) };
 }
 
+/** On a phone what says that more is below lies across the whole page, the line's room too, and has no edge. */
+const MORE_ACROSS = `[data-scroll-more] { margin-left: -${PHONE_LINE_W}px; padding-left: ${PHONE_LINE_W}px; border: none !important; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 80%, transparent) 40%) !important; }`;
 /** On a phone the arrow to what lies below stands left of the sand and not under it. */
-const MORE_BY_SAND = "[data-scroll-more] { justify-content: flex-start !important; padding-left: 22px; }";
+const MORE_BY_SAND = `[data-scroll-more] { justify-content: flex-start !important; padding-left: ${PHONE_LINE_W + 22}px; }`;
 
 /**
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
@@ -243,7 +245,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
             {props.children}
           </div>
         </div>
-        {sand > 0 && <style>{MORE_BY_SAND}</style>}
+        {props.box.form === "phone" && <style>{MORE_ACROSS + (sand > 0 ? MORE_BY_SAND : "")}</style>}
         <ScrollMore list={list} name={props.region} />
       </div>
       {l.foot !== null && (

@@ -26,7 +26,7 @@ import { LINE_W, PHONE_LINE_W } from "./frame.ts";
 import { Ground, Heaps } from "./ground.tsx";
 import { comesOut } from "./homing.tsx";
 import type { Out } from "./lying.tsx";
-import { Things } from "./lying.tsx";
+import { Things, besideLine } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { SaidLine } from "./said.tsx";
 import type { PlateSize } from "./plate.tsx";
@@ -157,7 +157,7 @@ export function Won(props: ViewProps<Shape>) {
   const up = row === null || !known || from.x - 0.4 * lain.h * u.k > row.x + n * (row.size.w + row.gap) ? 0 : Math.round(Math.max(0, Math.min(0.55 * animalH, row.y - from.y + 0.3 * lain.h * u.k)));
   /** How far over a card the top of its animal is. */
   const over = animalH + ANIMAL[phone ? "phone" : "desk"].over + up;
-  const middle = (i: number): Point => (row !== null ? { x: row.x + (i + 0.5) * row.size.w + i * row.gap, y: row.y } : things !== null ? { x: box.size.w / 2 + (i - (n - 1) / 2) * (things.w + things.gap), y: things.line - things.pic / 2 } : from);
+  const middle = (i: number): Point => (row !== null ? { x: row.x + (i + 0.5) * row.size.w + i * row.gap, y: row.y } : things !== null ? { x: (besideLine(box) + box.size.w) / 2 + (i - (n - 1) / 2) * (things.w + things.gap), y: things.line - things.pic / 2 } : from);
   const stirs = cards !== null && row === null ? [] : [...Array(n).keys()].map((i) => ({ at: when.at(i) + (row === null ? 0 : 0.6 * OUT.comes * when.factor), ...(row === null ? from : { x: middle(i).x, y: row.y - over + 0.5 * animalH }) })).sort((a, b) => a.at - b.at);
   useEffect(() => comesOut(m, store.clock, from, stirs), [part]);
 
@@ -247,7 +247,7 @@ export function rowAt(box: DesignBox, l: StopLayout, bandTop: number, n: number,
   const { w, h } = box.size, phone = box.form === "phone";
   const size = facesFor(box, l, n, { under: phone ? 0 : 0.18 * h }), gap = l.gap;
   const wide = n * (size.w + gap) - gap;
-  const from = phone ? PHONE_LINE_W : 0;
+  const from = besideLine(box);
   if (wide > w - from - 2 * (l.pad + l.side)) return null;
   const middle = from + (w - from - wide) / 2;
   if (phone) return { x: middle, y: bandTop + STANDS.phone - size.h, size, gap };
@@ -267,8 +267,8 @@ function herAt(row: Row, u: Measure, phone: boolean, stage: Rect): number {
 
 /** On a phone the plates of the keepsakes reach into her place: she keeps left of them, or, where they fill the page, over the first. */
 function besideThings(d: ReturnType<typeof thingsAt>, n: number, box: DesignBox, u: Measure, stage: Rect): Point {
-  const free = (box.size.w - n * (d.w + d.gap) + d.gap) / 2, room = 0.5 * HER_W;
-  return { x: ((free >= HER_W ? free / 2 : room) - stage.x) / u.k, y: free >= HER_W ? u.maren.y : Math.min(u.maren.y, (d.line - 0.46 * HER_W - stage.y) / u.k) };
+  const from = besideLine(box), free = (box.size.w - from - n * (d.w + d.gap) + d.gap) / 2, room = 0.5 * HER_W;
+  return { x: (from + (free >= HER_W ? free / 2 : room) - stage.x) / u.k, y: free >= HER_W ? u.maren.y : Math.min(u.maren.y, (d.line - 0.46 * HER_W - stage.y) / u.k) };
 }
 /** How wide she is on a phone, in the page's px. */
 const HER_W = 112;
@@ -276,7 +276,7 @@ const HER_W = 112;
 /** Where `n` keepsakes lie: on a desk in the sand before the one that left them; on a phone, whose sand is low, over it. */
 function thingsAt(box: DesignBox, l: StopLayout, bandTop: number, n: number): { readonly w: number; readonly gap: number; readonly pic: number; readonly line: number } {
   const phone = box.form === "phone", most = phone ? 280 : isWide(box) ? 390 : 320;
-  const w = Math.min(most, Math.floor((box.size.w - 2 * l.pad - (n - 1) * l.gap) / Math.max(1, n)));
+  const w = Math.min(most, Math.floor((box.size.w - besideLine(box) - 2 * l.pad - (n - 1) * l.gap) / Math.max(1, n)));
   const pic = phone ? 62 : Math.round(Math.min(0.48 * (box.size.h - bandTop), 0.5 * w));
   return { w, gap: l.gap, pic, line: phone ? bandTop - 116 : Math.min(bandTop + 12 + pic, box.size.h - PLATE_H - 12) };
 }

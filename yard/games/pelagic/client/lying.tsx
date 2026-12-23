@@ -12,6 +12,7 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { crest } from "../skin/stops/frame.ts";
 import { RunBar, lostNow } from "./bar.tsx";
+import { PHONE_LINE_W } from "./frame.ts";
 import { Place } from "./place.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, THING, pageObs } from "./shape.tsx";
@@ -44,12 +45,15 @@ export function lying(box: DesignBox, window: { readonly w: number; readonly h: 
 }
 
 /** Keepsakes in a row, each the button that takes it. `each`: what the i-th's own element hears. */
+/** Where what a page offers begins, on a phone right of the sounding line; a desk's page has it in its middle, clear of the line as it is. */
+export const besideLine = (box: DesignBox): number => (box.form === "phone" ? PHONE_LINE_W : 0);
+
 export function Things(props: { readonly offers: readonly KeepsakeOffer[]; readonly lies: Lies; readonly box: DesignBox; readonly out?: Out; readonly each?: (i: number) => HTMLAttributes<HTMLElement> }) {
   const { lies: d } = props;
   return (
     <>
       <style>{DRESS}</style>
-      <div data-region="options" className="row" style={{ position: "absolute", left: 0, right: 0, top: d.line - d.pic, gap: d.gap, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
+      <div data-region="options" className="row" style={{ position: "absolute", left: besideLine(props.box), right: 0, top: d.line - d.pic, gap: d.gap, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
         {props.offers.map((r, i) => (
           <Thing key={r.relic} r={r} w={d.w} pic={d.pic} box={props.box} out={props.out?.(i) ?? null} hears={props.each?.(i)} />
         ))}
@@ -66,11 +70,11 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
   const phone = box.form === "phone";
   return (
     <>
-      <div data-region={props.region} style={{ position: "absolute", left: l.body.x, top: l.body.y, width: window.w, height: window.h, overflow: "hidden" }}>
+      <div data-region={props.region} style={{ position: "absolute", left: 0, top: l.body.y, width: box.size.w, height: window.h, overflow: "hidden" }}>
         <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-          <Place art={props.art} w={window.w} h={window.h} level={levelOf(props.m.shell.settings.motion)} lit lost={lostNow(props.m)} />
+          <Place art={props.art} w={box.size.w} h={window.h} level={levelOf(props.m.shell.settings.motion)} lit lost={lostNow(props.m)} />
         </div>
-        <div className="col" style={{ position: "absolute", left: 0, right: 0, top: phone ? 4 : 14, alignItems: "center", padding: `0 ${PHONE.edge}px`, pointerEvents: "none" }}>
+        <div className="col" style={{ position: "absolute", left: l.body.x, right: 0, top: phone ? 4 : 14, alignItems: "center", padding: `0 ${PHONE.edge}px`, pointerEvents: "none" }}>
           <span className="plate" style={{ pointerEvents: "auto", padding: phone ? "0 14px" : "4px 22px" }}>{props.title}</span>
         </div>
         <Things offers={offers} lies={lying(box, window, offers.length)} box={box} />

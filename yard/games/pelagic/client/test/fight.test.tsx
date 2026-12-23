@@ -532,9 +532,9 @@ describe("what the page says of a card it will not play, and of the page's own w
       const u = measureOf(l.stage, true);
       const rest = restOf(boardOf(m)!, u, new Map());
       const { w: pw } = phonePeek(l);
-      for (const [id, p] of rest.figures) if (id.startsWith("e")) expect((p.x - p.w / 2) * u.k, `${id} at ${w}x${h}`).toBeGreaterThan(4 + pw);
+      for (const [id, p] of rest.figures) if (id.startsWith("e")) expect((p.x - p.w / 2) * u.k, `${id} at ${w}x${h}`).toBeGreaterThan(52 + pw);
       const html = drawnWith(store, box);
-      expect(/data-peek=""[^>]*style="[^"]*/.exec(html)?.[0]).toMatch(/left:4px[\s\S]*pointer-events:auto/);
+      expect(/data-peek=""[^>]*style="[^"]*/.exec(html)?.[0]).toMatch(/left:52px[\s\S]*pointer-events:auto/);
     }
   });
 
