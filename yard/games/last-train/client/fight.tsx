@@ -1071,7 +1071,7 @@ export function Fight(props: Props) {
             {laidHeld !== null && f.coupled === null && f.marked === null && (laidHeld.to.to !== "carriage" || laidHeld.to.flatcar === f.flatcar) && <span data-laid-mark="" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)" }}>{markFor(DROP.flatcar(f.flatcar), laidHeld.to.to === "carriage")}</span>}
             {gone !== null && <GoneMark at={gone} now={alight} chip={raised} length={spot.drop.w} clear={plates} />}
             {alight && <PlainFire car={spot.box} />}
-            <StruckSigns signs={struckAt.filter((s) => s.flatcar === f.flatcar)} car={spot.box} u={phone === null ? 1 : PHONE.u} />
+            <StruckSigns signs={struckAt.filter((s) => s.flatcar === f.flatcar)} car={spot.box} card={phone !== null && spot.chip.y > l.rail ? spot.chip : null} u={phone === null ? 1 : PHONE.u} />
             {top !== null && <CowsMark n={f.coupled?.cows ?? 0} chip={raised} />}
             {turn !== null && top !== null && (details || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork chips={workOf(turn.cars, heldAt === f.flatcar ? heldUid! : top.uid)} over={raised} gap={10} under={phone !== null} />}
             {turn !== null && top === null && heldAt === f.flatcar && <CarriageWork chips={workOf(turn.cars, heldUid!)} over={raised} gap={10} under={phone !== null} />}
