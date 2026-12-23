@@ -227,7 +227,7 @@ const written = (html: string) =>
   new Map([...html.matchAll(/data-value-of="([^"]+)"[^>]*>([^<]*)<\/span>(?:<span aria-hidden="true" data-would="([^"]*)")?/g)].map((m) => [m[1]!, { is: m[2]!, would: m[3] }]));
 
 /** The numbers a card's play can change that the page writes one by one. */
-const CARD_CHANGES = (name: string): boolean => [valueField.hp(FIG.hero), VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.closing, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
+const CARD_CHANGES = (name: string): boolean => [valueField.hp(FIG.hero), VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
 
 describe.each([
   { form: "the desk", phone: false },
@@ -243,8 +243,8 @@ describe.each([
         const looked = await page(state, phone, card);
         const comes = written(await page(after(state, p!.key), phone, null));
         for (const [name, { is, would }] of written(looked)) {
-          // On a phone a count of nothing has no cell on the kerb until a card would add to it.
-          expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is ?? (phone ? "0" : undefined));
+          // A count of nothing isn't on the kerb until a card would add to it.
+          expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is ?? "0");
           const then = comes.get(name)?.is;
           // On a phone the sum is one cell, told in one piece.
           if (!CARD_CHANGES(name) || then === undefined || would === UNSURE || (phone && (name === VALUE.line || name === VALUE.linePlain))) continue;

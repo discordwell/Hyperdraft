@@ -24,7 +24,10 @@ export const mustRide = (es: EncSim, s: LineState): boolean => playsDeal(es.game
 export function rideGrows(game: Game, s: LineState): void {
   const n = rideTimes(game);
   if (n === 1) return;
-  for (const c of s.cards) c.points *= n;
+  for (const c of s.cards) {
+    c.points *= n;
+    if (c.into !== undefined) c.into *= n;
+  }
   s.trickPoints *= n;
   s.plainPoints *= n;
 }

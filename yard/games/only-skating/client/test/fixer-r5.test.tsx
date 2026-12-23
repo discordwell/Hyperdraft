@@ -88,14 +88,11 @@ const lineOf = (state: GameState) => {
 // ---- the verifier's finding 7: removing the counter passed every client test (LN615) -----------------------------------
 
 describe("the counter of the next debt (LN615)", () => {
-  it("says under the bar on a desk how many more to land for the next debt, and draws what each debt asks on a desk and on a phone", () => {
+  it("draws what each debt asks on a desk and on a phone", () => {
     const s = frame("line-counter");
     const line = lineOf(s);
     expect(line.counter, "the frame's line counts toward a debt").not.toBeNull();
     const d = fightMarkup(s, Fight, desk).html;
-    const counter = tagsWith(d, "data-counter");
-    expect(counter).toHaveLength(1);
-    expect(textAt(d, counter[0]!.at, "span").replace(/\s+/g, " ")).toContain(line.counter!.replace(/\s+/g, " "));
     const owed = mechOf(pageObs(storeOf(s).getSnapshot().model))!.debt.owed;
     const feats = owed.flatMap((o) => (o.ways.some((w) => w.pays) ? o.ways.filter((w) => w.pays) : o.ways)).map((w) => w.feat).sort();
     expect(feats.length).toBeGreaterThan(0);

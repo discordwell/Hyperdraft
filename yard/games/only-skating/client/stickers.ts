@@ -102,6 +102,13 @@ ${CARD}[data-upgraded] .card-text { background: var(--card); border-radius: 0 0 
 ${CARD} .card-window { order: 0; border: none; border-radius: 0 !important; margin-bottom: 0 !important; background: var(--game-ink); }
 ${CARD} .card-window img { width: 100% !important; height: 100% !important; object-fit: cover; object-position: 50% 40%; }
 ${CARD} .card-bar { order: 1; position: relative; padding: 0.8cqw 3cqw !important; gap: 3.4cqw !important; border-radius: 0 !important; background: var(--game-ink); color: var(--game-bone); }
+/* What it adds stands at the strip's end, and the name keeps clear of it. */
+${CARD}:has(> [data-card-points]) .card-bar { padding-right: calc(4.5cqw + var(--points, 0px)) !important; }
+${CARD} > [data-card-points] { right: 5cqw; z-index: 2; }
+${CARD}[data-upgraded] > [data-card-points] { right: 7cqw; }
+/* One with no words is its picture down to its name. */
+${CARD}:not(:has(> [data-card-marks])) .card-window:has(~ .card-text > div:empty) { flex: 1 1 0 !important; height: auto !important; }
+${CARD} .card-text:has(> div:empty) { flex: none !important; padding: 0 0 2cqw !important; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
 /* A term is as large as the words round it, on a card and on a strip of tape. */
@@ -114,13 +121,14 @@ ${CARD} .card-also { z-index: 2; background: var(--game-ink); color: var(--game-
 ${CARD} .card-bar::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 100cqw; background: inherit; }
 /* One with no room for its rule, in a fan or on a phone, has its picture all the same, and on the cream what it gives, as signs. */
 ${SPINE} .card-window { visibility: visible !important; height: 46% !important; }
-${SPINE} > :is([data-spine-picture], [data-card-signs]) { display: none; }
+${SPINE} > :is([data-spine-picture], [data-card-signs], [data-card-points]) { display: none; }
 ${SPINE} > [data-card-marks] { left: 3cqw !important; top: calc(46% + 28px) !important; bottom: 2cqw !important; z-index: 2; flex-flow: row wrap !important; place-content: center !important; gap: 1px 7px !important; color: var(--on-card); }
 /* One whose name is in sight is seen whole, and what it gives stands across it. A phone's is lower, and so is its picture. */
 [data-named] > ${SPINE} > [data-card-marks] { width: auto !important; right: 3cqw !important; }
 [data-form="phone"] ${SPINE} .card-window { height: 34% !important; }
 [data-form="phone"] ${SPINE} > [data-card-marks] { top: calc(34% + 26px) !important; bottom: 1cqw !important; gap: 0 8px !important; }
-/* A kind's sign on cream is its ink, darker. */
+/* A kind's sign on cream is its ink, darker, and so is the number of a trick, the first there is. */
+${SPINE}:has(> [data-card-points="line"]) > [data-card-marks] > :first-child .display { color: ${STICKER.ink.spin}; }
 ${KINDS.map((k) => `${CARD} [data-card-marks] [data-glyph="${k}"] path { fill: ${STICKER.ink[k]}; }`).join("\n")}
 /* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */
 @media (hover: hover) {
