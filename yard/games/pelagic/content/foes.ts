@@ -295,9 +295,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // From then on she squeezes, and an arm that is still free comes too: a sixth, a seventh and an eighth are there to be had.
   "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
     own: { word: "clasp", at: 5, most: 8, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
-    turns: [[grow(1)], [light(5), light(4)], [heavy(12), light(4), light(2)], [light(6), light(5), light(4)], [heavy(14), light(5), light(4)], [light(8), light(6), light(5)], [heavy(16), light(6), light(5)]],
-    frenzy: [[light(9), heavy(15), light(7)]],
-    turned: { turns: [[squeeze(4), light(3)], [squeeze(6), light(5)], [squeeze(9), light(7)], [squeeze(12), light(8)], [squeeze(16), light(9)]], frenzy: true } },
+    turns: [[grow(1)], [light(4), light(3)], [heavy(11), light(3)], [light(5), light(5), light(3)], [heavy(13), light(4), light(3)], [light(7), light(5), light(4)], [heavy(15), light(5), light(4)]],
+    frenzy: [[light(8), heavy(14), light(6)]],
+    turned: { turns: [[squeeze(3), light(3)], [squeeze(5), light(5)], [squeeze(8), light(6)], [squeeze(11), light(7)], [squeeze(15), light(8)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes and who eats, turn about: what struck it last turn is worth half of what a fresh one is until it has eaten.
   "a3-first-slime": { name: "Hagfish Knot", health: 104,
