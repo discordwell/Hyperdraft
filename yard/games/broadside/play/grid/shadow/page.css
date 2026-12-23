@@ -79,3 +79,5 @@
 .tag.able{min-width:30px;height:28px;padding:0 8px;border-radius:15px;border:2px solid #fff;box-sizing:border-box;background:#8ff0c8;color:#06231a;font:700 22px/24px "Barlow Condensed";text-align:center;z-index:3}.tag.able.long{font-size:18px;border-radius:6px}.tag.able i{font-style:normal;font-size:17px}
 .tb .tb-end em.idle{color:#8d0f1e}
 .phone .tag.idling s{border-width:2px}.phone .tag.own strong{font-size:13px;padding:2px 5px}.phone .tag.able{min-width:22px;height:20px;padding:0 5px;border-width:1px;font-size:16px;line-height:18px}.phone .tag.able.long,.phone .tag.able i{font-size:13px}
+/* While a card or a ship is taken up no label takes a press from what is lit under it, and "×2" is away until the reach is. (A fresh player, 2026-12-23: a press meant for a lit square hit it, and an order was spent.) */
+.carrying .tag button{pointer-events:none}.carrying .tag.work button{display:none}.carrying :is(.tb-left,.tb-right){pointer-events:none}.carrying :is(.tb-left,.tb-right) button{pointer-events:auto}
