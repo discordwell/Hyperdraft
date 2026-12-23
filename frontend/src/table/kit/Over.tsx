@@ -1,16 +1,18 @@
 /** What the frame draws over a board: the held card, the line to what it is aimed at, the opponent's move as it is announced, and notes. */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { POINTER, usePlay } from '../here';
+import { POINTER, usePlay, type Play } from '../here';
 import { aboutOf } from '../module';
 import type { Step } from '../types';
 import { played as playedOf } from '../beats';
 import { TABLE, refusalOf, thing } from './acting';
-import { clearOf } from './clear';
+import { clearOf, covered, type Box } from './clear';
+import { GONE, UNSEEN, zonesOf } from './compare';
+import { goesFar, wayOf, LATE_MS, type Point, type Way } from './drift';
 import { follow, lean, type Carried } from './carry';
 import { within } from './flies';
 import { awayBy, copyOf, still } from './motion';
 import { CardBack } from './face';
-import { comesFrom, comesUp } from './shown';
+import { asPlayed, comesFrom, comesUp, type Up } from './shown';
 import { Words } from './Words';
 
 /** The middle of the side of a box that faces a point: a line that ends there leaves what is inside to be read. */
@@ -205,20 +207,64 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
   return <Line quiet sure good={good} from={at(from)} to={at(to)} />;
 }
 
-/** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it. */
-export function standClear(box: HTMLElement, about: DOMRect[]) {
+/** Where a thing held up over the table may be: under the strip, and never over your hand. */
+function roomFor(box: HTMLElement, height: number): Box {
+  const table = box.closest('.t-table'), strip = table?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
+  const hand = table?.querySelector('.t-play [data-hand]')?.getBoundingClientRect(), foot = hand?.width && hand.top > window.innerHeight * 0.6 ? hand.top : window.innerHeight;
+  return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };
+}
+
+/** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it, and then over as little as may be of the `rest` of the table. Where it stands then, with its words. */
+export function standClear(box: HTMLElement, about: DOMRect[], rest: DOMRect[] = []): Box {
   const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
   for (const { a } of comes) a.currentTime = 1e5;
   Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
+  delete box.dataset.beside;
   const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width); // its words may be wider than it is, or hang out of its face, or a game hides them
   if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
-  const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
-  const table = box.closest('.t-table'), strip = table?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
-  const hand = table?.querySelector('.t-play [data-hand]')?.getBoundingClientRect(), foot = hand?.width && hand.top > window.innerHeight * 0.6 ? hand.top : window.innerHeight; // and never over your hand
-  const to = clearOf(home, about, { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(home.height, foot - strip - 14) });
-  if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
+  const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top }, room = roomFor(box, home.height);
+  let to: Box = home;
+  if (covered(home, about)) {
+    // Where only its words lie over it, they go beside the card, and it stands where their others do.
+    const [face, words] = parts, beside = () => {
+      box.dataset.beside = '';
+      const w = box.children[1].getBoundingClientRect();
+      return !covered(w, about) && w.left >= room.left && w.right <= room.left + room.width;
+    };
+    if (words && !covered(face, about) && beside()) to = { left: face.left, top: face.top, width: face.width, height: face.height }; // a rect cannot be spread
+    else {
+      delete box.dataset.beside;
+      to = clearOf(home, about, room, rest);
+      if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
+    }
+  }
   for (const { a, at } of comes) a.currentTime = at;
+  return to;
+}
+
+/** What a card held up is for: where a beat of it says (`toward`), else where it will lie, else whom it is aimed at, else whom what it does is `about`, else its pile, else whoever plays it; and where nothing says it, the middle of their side. */
+export function goalOf({ el, board }: Pick<Play, 'el' | 'board'>, step: Step, id: string, about: readonly DOMRect[], toward: string[] = []): Point {
+  const seen = (keys: string[]) => keys.flatMap((key) => el(key)?.getBoundingClientRect() ?? []).filter((r) => r.width);
+  const mean = (rects: readonly DOMRect[]) => ({ x: rects.reduce((sum, r) => sum + middle(r).x, 0) / rects.length, y: rects.reduce((sum, r) => sum + middle(r).y, 0) / rects.length });
+  const zone = zonesOf(step.board).get(id), now = zonesOf(board), pile = zone !== undefined && (UNSEEN.test(zone) || GONE.test(zone) || !!el(`zone:${zone}`)?.closest('.t-pile')), lies = zone !== undefined && zone !== now.get(id) && !pile; // a game may call its pile what it likes
+  const ways = [
+    () => seen(toward),
+    () => (step.source === id && step.placement !== null ? seen([placeOf(step)]) : []),
+    () => (lies ? seen([`zone:${zone}`]) : []),
+    () => (lies ? seen([...now].filter(([, at]) => at === zone).map(([other]) => thing(other))) : []), // beside whoever stands there already
+    () => seen(step.targets.filter((at) => at !== id).map(thing)),
+    () => about,
+    () => seen([thing(id)]), // it lies there and is used: it goes back
+    () => (!lies && zone !== undefined ? seen([`zone:${zone}`]) : []),
+    () => (step.by === null ? [] : seen([thing(step.by)])), // it works for whoever plays it
+  ];
+  for (const way of ways) {
+    const rects = way();
+    if (rects.length) return mean(rects);
+  }
+  const all = el('zone:board')?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  return { x: all.left + all.width / 2, y: all.top + all.height * (step.by === 'you' ? 0.62 : 0.38) };
 }
 
 const WAY_MS = 360; // a card out of their hand to where it is read, at the most
@@ -229,24 +275,37 @@ export function Announce() {
   const play = usePlay(), { table, board, game, el } = play;
   const { coming, beats, beat, shows } = table;
   const card = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null);
+  const up = useRef<Up | null>(null);
   // What it is aimed at, now and in all that comes of it, is seen beside the card and not under it.
   useLayoutEffect(() => {
-    const held = box.current;
-    if (!held || !coming || !shows) return;
-    const inside = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat).flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
+    const held = box.current, face = card.current;
+    if (!held || !face || !coming || !shows) return;
+    const told = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat), toward = told.flatMap((b) => b.beat.toward ?? []);
+    const inside = told.flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
     const about = [...new Set([...coming.targets, ...inside])].filter((at) => at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
-    const stand = () => standClear(held, about.map((e) => e.getBoundingClientRect()).filter((r) => r.width));
-    stand();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(stand); // it grows once its picture is there
-    watch.observe(held);
-    return () => watch.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coming, shows?.id]);
-  useLayoutEffect(() => {
-    if (!coming || !shows || !box.current || !card.current || el('zone:board')?.querySelector('[data-own-shown]')) return;
-    const from = comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', card.current.offsetWidth);
-    return comesUp({ box: box.current, face: card.current, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)));
+    const others = play.keys().flatMap((key) => (key.startsWith('thing:') && key !== thing(shows.id) ? el(key) ?? [] : [])).filter((e) => !about.includes(e) && !e.closest('[data-hand]'));
+    // It stands clear, and from there it goes on toward what it is for, over none of them.
+    let last = '';
+    const stand = (): Way => {
+      const seen = (all: HTMLElement[]) => all.map((e) => e.getBoundingClientRect()).filter((r) => r.width), rects = seen(about), home = standClear(held, rects, seen(others)), wide = face.offsetWidth;
+      last = `${held.offsetWidth} ${held.scrollHeight}`;
+      const goal = goalOf(play, coming, shows.id, rects, toward);
+      held.dataset.goal = `${Math.round(goal.x)} ${Math.round(goal.y)}`; // and there it goes in the end (motion.tsx), if its thing comes to lie nowhere
+      return wayOf(home, goal, rects, roomFor(held, home.height), goesFar(wide, table.upMs));
+    };
+    const way = stand();
+    const from = el('zone:board')?.querySelector('[data-own-shown]') ? null : comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', face.offsetWidth);
+    up.current = comesUp({ box: held, face, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)), { way, ms: table.upMs + LATE_MS, as: game.drifts ?? 'slides' });
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { // it grows once its picture is there
+      if (last === `${held.offsetWidth} ${held.scrollHeight}`) return;
+      up.current?.again(stand);
+    });
+    watch?.observe(held);
+    return () => {
+      watch?.disconnect();
+      up.current?.ends();
+      up.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coming, shows?.id]);
   // With the pointer on it, it stays. One that comes up under a pointer that lies still does not: nobody has asked for it.
@@ -261,7 +320,9 @@ export function Announce() {
         const r = part?.getBoundingClientRect();
         return !!r?.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
       });
-      if (is !== on) table.keep(on = is);
+      if (is === on) return;
+      table.keep(on = is);
+      up.current?.holds(on);
     };
     const all = ['pointermove', 'pointerdown', 'pointerup', 'pointercancel'] as const;
     for (const type of all) window.addEventListener(type, look, true);
@@ -273,12 +334,12 @@ export function Announce() {
   }, [coming?.n, shows?.id]);
   if (!coming) return null;
   const id = coming.source;
-  const face = shows ? coming.board.cards[shows.id] ?? board.cards[shows.id] : undefined;
+  const { card: face, board: then } = shows ? asPlayed(shows.id, board, coming.board) : { card: undefined, board };
   const { Face } = game;
   const held = shows && (face || !el(thing(shows.id))) ? shows : null; // one nobody may know is held up as its back, unless it stands there
   const played = held?.id === id;
   const own = coming.by === 'you' && !table.page?.watch && played; // your own card: you know what it says
-  const about = held && face && !own ? aboutOf(game, face, held.id, coming.board) : undefined;
+  const about = held && face && !own ? aboutOf(game, face, held.id, then) : undefined;
   const text = about?.announced === undefined ? about?.text : about.announced;
   const spots = beat ? (beat.targets ?? []).map(thing)
     : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import type { MagicBoard } from '../../magic';
+import { outOf, type Card, type MagicBoard } from '../../magic';
 import { burst, ring, wool, type Bit, type Bits } from '../../magic/bits';
 import { jolts } from '../../magic/felt';
 import { INK, LAND } from './cloth/dye';
@@ -12,7 +12,9 @@ import { manaOf } from './cut';
 import { FOLDS, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
 import { coloursOf } from './threads';
 
-const WEAVES = 320, SETTLES = 200, ROWS = 14, GOES = 170;
+const WEAVES = 320, SETTLES = 200, ROWS = 14, GOES = 170, SPUN = 260;
+/** ms from getting up until a land stands: as long as the frame slides it. */
+const RISES = 290;
 
 /** The shuttle, back and forth over the row that is being woven. */
 const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number): Bit => ({
@@ -62,13 +64,13 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     // What happens at once was never seen to lie on the table: until then it is where it was let go of.
     up.current = { board, seen: false, cards: new Map([...(seen ? [] : cards), ...comes.flatMap(([id, by]) => { const card = had.has(id) ? null : lifted(id, el(`thing:${id}`) ?? null, by); return card ? [[id, card] as const] : []; })]) };
   }
-  const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; others: Set<string>; active: string } | null>(null);
+  const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; others: Set<string>; active: string; board: MagicBoard } | null>(null);
 
   useLayoutEffect(() => {
     const drawn = up.current;
     requestAnimationFrame(() => setTimeout(() => (drawn.seen = true)));
     const creatures = new Set([...board.you.creatures, ...board.foe.creatures]), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
-    was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active };
+    was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active, board };
     const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
     const spells = laid.current;
@@ -80,9 +82,19 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
 
     let nth = 0;
     for (const id of creatures) {
-      // A land that begins to fight has been there all along.
-      if (before.creatures.has(id) || before.lands.has(id)) continue;
-      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), power = Number(card(id)?.power ?? 1), from = up.current.cards.get(id) ?? spells.get(id), after = nth++ * 130 + (from && !still() ? GOES : 0);
+      if (before.creatures.has(id)) continue;
+      // A land that begins to fight has been there all along: it gets up out of its tree (the frame brings it) and sets its foot down.
+      if (before.lands.has(id)) {
+        const r = el(`thing:${id}`)?.getBoundingClientRect(), x = r ? r.left + r.width / 2 - home.left : 0;
+        say('rise', { pan: pan(x) });
+        if (!r || still()) continue;
+        el(`thing:${id}`)!.querySelector<HTMLElement>('.ty-lift')?.animate([{ transform: 'none' }, { transform: 'translateY(-7px) scale(.98, 1.04)', offset: 0.42, easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'scale(1.09, .9)', offset: 0.56 }, { transform: 'scale(.98, 1.03)', offset: 0.8 }, { transform: 'none' }], { duration: RISES / 0.56, composite: 'add' });
+        const colours = [...LAND[manaOf(card(id))[0] ?? 'C'].leaf, '#8a6a4a'], y = r.top - home.top + r.height * 0.97;
+        bits.current?.add([ring(x, y, r.width * 0.7, '#f3e8cc', RISES), ...[-1, 1].flatMap((side) => burst(wool, { x: x + side * r.width * 0.3, y, dx: side, dy: -0.4, n: 8, speed: 330, colours, after: RISES, size: 0.8, wide: 0.6, lives: 520 }))]);
+        jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), 0, 1, 2, RISES);
+        continue;
+      }
+      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), power = Number(card(id)?.power ?? 1), from = up.current.cards.get(id) ?? spells.get(id), out = from || !step ? null : outOf(id, step, before.board, board), maker = out && !still() ? el(out)?.getBoundingClientRect() ?? spells.get(out.slice(6))?.rect : undefined, /* a spell is gone by now */ after = nth++ * 130 + (still() ? 0 : from ? GOES : maker?.width ? SPUN - 60 : 0);
       if (!thing) continue;
       const late = (after + WEAVES + 40) / 1000;
       if (!still()) stop(thing); // it does not slide in, it is woven where it stands
@@ -91,6 +103,11 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       say('beater', { after: late, pan: pan(x + r.width / 2), gain: Math.min(3, power * 0.7 - 2) });
       if (still()) continue;
       if (from) becomes(from, own.current!, home, r);
+      // What nobody played is woven of a thread that runs there from where it was: its pile, or who made it.
+      else if (maker?.width) {
+        const mx = maker.left + maker.width / 2 - home.left, my = maker.top + maker.height / 2 - home.top, way = { dx: x + r.width / 2 - mx, dy: y + r.height * 0.97 - my, high: 40 };
+        for (const [i, colour] of [...new Set(coloursOf(on))].slice(0, 3).entries()) bits.current?.add([{ ...sewn(mx + (i - 1) * 7, my, way, SPUN, colour, 6), after: after - SPUN + 60 + i * 24 }]);
+      }
       const time = { duration: WEAVES, delay: after, easing: `steps(${ROWS})`, fill: 'backwards' as const };
       on?.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], time);
       thing.querySelector<HTMLElement>('.ty-lift')?.animate([
@@ -119,18 +136,13 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       if (before.lands.has(id) || before.creatures.has(id)) continue;
       const thing = el(`thing:${id}`), r = thing?.getBoundingClientRect(), from = up.current.cards.get(id), after = (from ? FOLDS - 50 : 210) + opened++ * 90;
       if (!thing || !r) continue;
-      const x = r.left + r.width / 2 - home.left, y = r.top + r.height / 2 - home.top, dye = manaOf(card(id))[0] ?? 'C';
       if (from) {
         const way = folds(from, own.current!, home, r);
-        bits.current?.add([sewn(from.rect.left + from.rect.width / 2 - home.left, from.rect.top + from.rect.height / 2 - home.top, way, FOLDS, LAND[dye].petals[0])]);
+        bits.current?.add([sewn(from.rect.left + from.rect.width / 2 - home.left, from.rect.top + from.rect.height / 2 - home.top, way, FOLDS, LAND[manaOf(card(id))[0] ?? 'C'].petals[0])]);
         thing.dataset.ownWay = ''; // the card goes there, and the frame has nothing to bring
         setTimeout(() => delete thing.dataset.ownWay, FOLDS);
       }
-      say('bloom', { after: after / 1000, pan: pan(x) });
-      if (still()) continue;
-      thing.querySelector<HTMLElement>('svg')?.animate([{ transform: 'rotate(-150deg) scale(.4)' }, { transform: 'rotate(14deg) scale(2.1)', offset: 0.5 }], { duration: 460, delay: after, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)', composite: 'replace' });
-      bits.current?.add([ring(x, y + 16, 60, LAND[dye].petals[0], after + 170), ...burst(wool, { x, y, n: 14, speed: 330, colours: LAND[dye].bloom, after: after + 170, size: 0.7, falls: 420, lives: 700 })]);
-      sways(table, (r) => x + home.left > r.left && x + home.left < r.right, after + 60, 2.2);
+      opens(thing, after, bits.current, table, card(id));
     }
 
     if (before.active !== board.active && !still()) {
@@ -179,6 +191,22 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     timer = setTimeout(breath, 3000);
     return () => clearTimeout(timer);
   }, [own, yours]);
+}
+
+/** A blossom opens on its tree. */
+export function opens(thing: HTMLElement, after: number, bits: Bits | null, table: HTMLElement, land: Card | undefined): void {
+  const home = table.getBoundingClientRect(), r = thing.getBoundingClientRect(), x = r.left + r.width / 2 - home.left, y = r.top + r.height / 2 - home.top, dye = LAND[manaOf(land)[0] ?? 'C'];
+  say('bloom', { after: after / 1000, pan: (x / (home.width || 1)) * 1.2 - 0.6 });
+  if (still()) return;
+  thing.querySelector<HTMLElement>('svg')?.animate([{ transform: 'rotate(-150deg) scale(.4)' }, { transform: 'rotate(14deg) scale(2.1)', offset: 0.5 }], { duration: 460, delay: after, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)', composite: 'replace' });
+  // One that comes tapped shows its flower, and closes.
+  if (thing.dataset.tapped !== undefined) {
+    const shows = { duration: 760, delay: after, easing: 'ease-in-out' };
+    thing.querySelector('svg')?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, {}], shows);
+    thing.querySelector('.ty-petals')?.animate([{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: 0.7 }, {}], shows);
+  }
+  bits?.add([ring(x, y + 16, 60, dye.petals[0], after + 170), ...burst(wool, { x, y, n: 14, speed: 330, colours: dye.bloom, after: after + 170, size: 0.7, falls: 420, lives: 700 })]);
+  sways(table, (tree) => x + home.left > tree.left && x + home.left < tree.right, after + 60, 2.2);
 }
 
 /** The trees give: two at most of those `where` says, or all with what flies, which rises and sinks. */

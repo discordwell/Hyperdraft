@@ -277,10 +277,11 @@ class House:
         self.tell("visits", cat=cat, side=side, place=place)
         return cat
 
-    def score_more(self, side: int, points: int, cat: Optional[int] = None) -> None:
+    def score_more(self, side: int, points: int, cat: Optional[int] = None, among: bool = False) -> None:
+        """Points for what ``cat`` did; ``among``: for each who lies where the trick is about."""
         self.bonus[side] += points
         if points and self.events is not None:
-            self.tell("points", side=side, points=points, cat=cat)
+            self.tell("points", side=side, points=points, cat=cat, among=among)
 
 
 # ── What a house is worth ───────────────────────────────────────────────────

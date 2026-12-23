@@ -48,7 +48,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
   const find = (id: string) => after.cards[id] ?? board.cards[id];
   const place = placeNumber(shown.place), thieves = sideOf(board, 'thieves');
   const card = find(shown.shows!), heat = useRef(board.cells[place - 1]?.heat ?? board.run?.heat ?? 1).current;
-  const k = useRef(part(table.beatMs, 'reveal')).current;
+  const k = useRef(part(table.beatMs * (shown.holds ?? 1), 'reveal')).current;
   const from = useRef(onBoard(s, inside ? doorway(s) : s.house.places[place])).current;
   const before = useRef(board[shown.outcome === 'stolen' ? thieves : sideOf(board, 'guards')].score).current;
   const head = HEAD[shown.outcome], points = shown.outcome === 'stolen' || shown.outcome === 'locked', burns = shown.burned.length > 0;
@@ -123,7 +123,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
 
 /** The edge of the fire that goes down a card, and what flies up from it. */
 const EMBERS = [[12, -26, 0], [34, 18, 0.3], [55, -8, 0.12], [73, 30, 0.42], [90, -16, 0.22]];
-const Fire = () => <i className="scp-fire" aria-hidden>{EMBERS.map(([x, dx, at], i) => <i key={i} style={{ '--x': x, '--dx': dx, '--at': at } as CSSProperties} />)}</i>;
+export const Fire = () => <i className="scp-fire" aria-hidden>{EMBERS.map(([x, dx, at], i) => <i key={i} style={{ '--x': x, '--dx': dx, '--at': at } as CSSProperties} />)}</i>;
 
 /** Cards that burn, or that are shown, outside a break-in's end. */
 export function Spread({ cards, burning }: { cards: string[]; burning: boolean }) {
