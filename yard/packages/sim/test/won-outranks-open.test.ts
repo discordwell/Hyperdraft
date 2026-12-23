@@ -5,8 +5,10 @@
 // D build on extra loose, Hard.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
+import type { Game, GameState } from "@yard/core";
 import { legalAction, observe, step } from "@yard/core";
+import { evaluate } from "../src/eval.ts";
+import { simIn } from "../src/model.ts";
 import { EVAL_WEIGHTS, applyOverrides, fightState, loadGame, makeBot, mix, NOIR, parseFlags, publicModel, underTheWin } from "../src/index.ts";
 
 /** break-unlucky's run D (dev seed 1000619, extra loose), as it left Act 1's day 11. */
@@ -30,6 +32,17 @@ describe("a won encounter outranks every open state of it (the fight tool's stal
     for (let i = 1; i < bent.length; i++) expect(bent[i]!).toBeGreaterThan(bent[i - 1]!);
     // Grit 228 at 2 a stack, and past where doubles can tell values apart: never at the win.
     expect([...bent, underTheWin(2000, win), underTheWin(1e9, win)].every((v) => v <= win - 1)).toBe(true);
+  });
+
+  // 2026-12-23, the Beast's Machine Room: the cage states no worth for a won fight, and was worth 1645 with the fight open and
+  // 4.5 with it won. The strongest player stood behind 741 bars and ended 95 turns without a card, where one card won.
+  it("an open fight stays under a win however much its modules make of what stands in it, where they state no worth for a won one", async () => {
+    const noir = await loadGame(NOIR);
+    const { wonValue: _none, ...defining } = noir.rules.mechanics.defining;
+    const { risk: _off, ...mechanics } = noir.rules.mechanics;
+    const game: Game = { ...noir, rules: { ...noir.rules, mechanics: { ...mechanics, defining: { ...defining, value: (es) => (es.enc.outcome === null ? 1645 : 4.5) } } } };
+    const open = simIn(game, fightState(game, { seed: 1, difficulty: "hard", build: RUN_D, hp: 56, day: 11, caseId: "the_ledger_cage" }));
+    expect(evaluate(open)).toBeLessThan(evaluate({ ...open, enc: { ...open.enc, outcome: "victory" } }));
   });
 
   it("the expert spends the key that closes the Ledger Cage, though Lead Pipe's Grit keeps growing", async () => {
