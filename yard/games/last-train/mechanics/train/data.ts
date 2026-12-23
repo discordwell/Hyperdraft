@@ -93,8 +93,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   calls: [OTHER, "a foe and a health of 1 or more"],
   then: [OTHER, "a foe and a health of 1 or more"],
   keeps: [(x) => typeof x === "string", "a foe"],
-  clings: [(x) => x === true, "true"],
-  pace: [(x) => x === "each" || x === "slow", "each or slow"],
+  twice: [(x) => x === true, "true"],
 };
 
 /** Why a foe's train data does not parse, or null. */

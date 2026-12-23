@@ -156,7 +156,7 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
  *   foe stands (the Devil, aboard), with what that foe starts with. One a fight.
  * - `keeps`: the foe its `hook` takes carriages for: it holds what it took until it falls, and that foe has Strength for
  *   each held (`hangmanStep`). A foe with the part `hook` holds what it took for the `hangman`, and says no `keeps`.
- * - `clings`: while it stands on a carriage, a card from the hand can't fell it, only leave it at 1 health.
+ * - `twice`: a turn that ends with no Highball and no Wide open thrown in it, it moves twice (foes.ts `movesAgain`).
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -171,8 +171,7 @@ export type FoeData = {
   readonly calls?: { readonly foe: string; readonly hp: number; readonly hard?: number };
   readonly then?: { readonly foe: string; readonly hp: number; readonly hard?: number; readonly strength?: number };
   readonly keeps?: string;
-  readonly clings?: true;
-  readonly pace?: "each" | "slow";
+  readonly twice?: true;
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
@@ -680,8 +679,8 @@ export type TrainPort = {
   readonly uses: (word: Hears | StandingName) => boolean;
   /** Whether the fight is over (won or lost): every act stops. */
   readonly over: () => boolean;
-  /** A hit on a foe, by a card or a fitting (the log credits it). `spares`: it can't fell it, only leave it at 1 health. Returns the health it took. */
-  readonly hit: (foe: number, n: number, by: By, attack: boolean, spares?: boolean) => number;
+  /** A hit on a foe, by a card or a fitting (the log credits it). Returns the health it took. */
+  readonly hit: (foe: number, n: number, by: By, attack: boolean) => number;
   readonly gainBlock: (n: number) => void;
   readonly loseBlock: (n: number) => void;
   /** Draws up to n cards. */

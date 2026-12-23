@@ -78,14 +78,12 @@ function sendOff(ctx: TrainCtx, helpers: readonly FoeView[]): void {
   ctx.port.sendOff(helpers.map((f) => f.uid));
 }
 
-/** Whether a foe that keeps `pace` moves again now: once more for each Highball of the turn, whoever threw it. Asked once after each of its moves. */
+/** Whether a foe that moves `twice` moves again now: once, in a turn nobody threw the lever in. Asked after each of its moves. */
 export function movesAgain(ctx: TrainCtx, foe: number): boolean {
-  const pace = foeOwn(ctx, foe)?.pace;
-  if (pace === undefined) return false;
   const { used, highballed } = ctx.s.turn;
-  const key = `pace:${foe}`;
-  if ((used[key] ?? 0) >= (pace === "each" ? highballed : highballed > 0 ? 0 : 1)) return false;
-  used[key] = (used[key] ?? 0) + 1;
+  const key = `twice:${foe}`;
+  if (foeOwn(ctx, foe)?.twice !== true || highballed > 0 || used[key] !== undefined) return false;
+  used[key] = 1;
   return true;
 }
 

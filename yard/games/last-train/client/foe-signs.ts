@@ -88,13 +88,12 @@ export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readon
   }));
 
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "clings" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
   pricks: { glyph: "pricks", title: "Pricks" },
-  clings: { glyph: "clings", title: "Clings on" },
-  pace: { glyph: "clings", title: "Keeps pace" },
+  twice: { glyph: "twice", title: "Moves twice" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },

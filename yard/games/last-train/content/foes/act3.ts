@@ -107,7 +107,7 @@ export const ACT3_FOES = {
   // ---- the boss ----
   // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
-    name: "The Devil Himself", role: "boss", hp: 410, data: { at: "alongside", role: "devil", then: { foe: "devil_aboard", hp: 400, strength: 6 } },
+    name: "The Devil Himself", role: "boss", hp: 410, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 400, strength: 6 } },
     cycle: [
       move("Ride", "reach", [hit(33)], 3),
       move("Hand on the Brake", "reach", [drag(1), hit(25)], 3),
@@ -118,7 +118,7 @@ export const ACT3_FOES = {
   // On the train, walking up it: every carriage between him and the cab is a move more before he has the brake, which is
   // the fight. Its health is the first half's to say (`then`). grown: 210; 22, 14 twice, and 40 for the brake
   devil_aboard: {
-    name: "The Devil, Aboard", role: "boss", hp: 400, data: { at: "aboard", clings: true },
+    name: "The Devil, Aboard", role: "boss", hp: 400, data: { at: "aboard", twice: true },
     cycle: [move("Mind the Step", "club", [word("kick", 40), hit(27)], 4), move("Tickets, Please", "reach", [word("kick", 40), hit(17, 2)], 4)],
   },
 } as const satisfies FoeRows;

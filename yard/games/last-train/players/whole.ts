@@ -8,8 +8,9 @@
 //   node games/last-train/players/whole.ts --openings openings/ --act 3 [--foes 3:hp=80,grow=200] [--give ash_pan,ram] [--till 3] [--runs 40] [--from 0]
 //   node games/last-train/players/whole.ts --read rows.jsonl [--read more.jsonl] [--cards] [--fights]
 //
-// --keep also writes each run as it stands on Act 1's fifth day and as Acts 2 and 3 open, if it comes so far; --openings
-// plays on from those of one act, so a change is read on the same trains again and again, without what came before.
+// --keep also writes each run as it stands on Act 1's fifth day, as Acts 2 and 3 open and before each act's boss ("3b"), if
+// it comes so far; --openings plays on from those of one act, so a change is read on the same trains again and again,
+// without what came before, and --one ends a run with its first fight.
 // --give puts these fittings and cards on every train as it opens, and --till 3 ends a run as Act 3 begins.
 // One row a run goes to --out, and --read prints the same of rows already played. --cards and --fights add a line for each.
 // --shy goes round Act 1's hard fights where there is a way, and --sign takes those of the Devil's offers.
@@ -20,7 +21,7 @@ import { cpus } from "node:os";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import type { Action, Game, GameState, Json } from "../../../packages/core/src/index.ts";
-import { deckCards, legalAction, newRun, observe, seed, step, withNamedTuning } from "../../../packages/core/src/index.ts";
+import { caseDef, deckCards, legalAction, newRun, observe, seed, step, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
 import { CARD_KEYS, FIGHTS } from "../content/keys.ts";
@@ -43,7 +44,7 @@ const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     runs: { type: "string", default: "40" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "greedy" }, tuning: { type: "string", default: "as-decided" }, regular: { type: "boolean", default: false },
-    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, keep: { type: "string" }, openings: { type: "string" }, give: { type: "string", default: "" }, till: { type: "string", default: "4" }, act: { type: "string", default: "3" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
+    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, keep: { type: "string" }, openings: { type: "string" }, give: { type: "string", default: "" }, till: { type: "string", default: "4" }, one: { type: "boolean", default: false }, act: { type: "string", default: "3" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
   },
 });
 
@@ -90,7 +91,7 @@ function playNth(game: Game, n: number): Row {
       const { record: r, end } = playFight(seat, s, { tag: "whole", deck: o.tuning, player: o.bot, seed: n }, { probe: false });
       fights.push({ fight: r.fight, act: r.act, tier: r.tier, won: r.won, capped: r.capped, hpStart: r.hpStart, hpEnd: r.hpEnd, acts: r.acts, turns: r.turns, flatcars: r.flatcars, deck: held(s) });
       s = end;
-      if (r.capped) break;
+      if (r.capped || o.one) break;
     } else {
       const obs = observe(game, s);
       const signed = obs.legal.find((l) => l.action.t === "mech" && signs.has(l.action.payload));
@@ -104,6 +105,7 @@ function playNth(game: Game, n: number): Row {
       }
       const r = step(game, s, action);
       if (!r.ok) throw new Error(`${key} was refused`);
+      if (o.keep !== undefined && r.state.screen.screen === "encounter" && caseDef(game.content, r.state.screen.enc.caseId).tier === "boss") writeFileSync(openingOf(o.keep, `${s.run.act}b`, n), JSON.stringify(s));
       s = r.state;
     }
     const more = s.run.gold - money;
@@ -171,7 +173,7 @@ if (isMainThread) {
   else {
     if (o.keep !== undefined) mkdirSync(o.keep, { recursive: true });
     const wanted = (n: number): boolean => n >= Number(o.from) && n < Number(o.from) + Number(o.runs);
-    const kept = o.openings === undefined ? null : readdirSync(o.openings).flatMap((f) => (f.startsWith(`${o.act}-`) ? [Number(f.slice(2, -".json".length))] : []));
+    const kept = o.openings === undefined ? null : readdirSync(o.openings).flatMap((f) => (f.startsWith(`${o.act}-`) ? [Number(f.slice(o.act.length + 1, -".json".length))] : []));
     const ns = (kept ?? Array.from({ length: Number(o.runs) }, (_, i) => Number(o.from) + i)).filter(wanted).sort((a, b) => a - b);
     let at = 0;
     const rows: Row[] = [];

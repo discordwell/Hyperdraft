@@ -6,6 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { block, hit, move, word } from "../content/foes/rows.ts";
 import type { Act, FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/types.ts";
 import { boardsAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
+import { turnAhead } from "../mechanics/train/forecast.ts";
 import { foeTraitsSay, foeWordRow } from "../mechanics/train/foe-words/table.ts";
 import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked } from "../mechanics/train/foes.ts";
 import { carHit, hitLanded, hitWords } from "../mechanics/train/hits.ts";
@@ -660,38 +661,45 @@ describe("a foe whose hook keeps carriages for another (Her Hook)", () => {
   });
 });
 
-// ---- a foe a card can't fell -----------------------------------------------------------------------------------------
+// ---- a foe that moves twice -----------------------------------------------------------------------------------------
 
-describe("a foe that clings to the carriage it stands on (the Devil, aboard)", () => {
-  const game = gameWith(
-    { headbutt: { cost: 0, played: [{ do: "hit", n: 40 }], coupled: [{ do: "hit", n: 1 }] }, buckshot: { cost: 0, played: [{ do: "hit", n: 40, to: "all" }] } },
-    {},
-    gameOfFoes({ rider: { name: "Rider", role: "boss", hp: 60, data: { at: "aboard", clings: true }, first: move("Climb", null, [word("board:rear")]), cycle: [move("Hit", "fist", [hit(5)])] } }),
-  );
-  const start = fightWith(game, { foes: "second", hand: ["headbutt", "headbutt"], cars: ["headbutt", "brace"], draw: ["headbutt", "headbutt", "buckshot"] });
-  const hp = (at: GameState): number => seen(game, at).enemies[0]!.hp;
-  const butts = (at: GameState): number[] => seen(game, at).hand.filter((h) => h.name === "Headbutt").map((h) => h.uid as number);
-  const foe = seen(game, start.s).enemies[0]!.uid as number;
+describe("a foe that moves twice in a turn without a Highball (the Devil)", () => {
+  const cycle = [move("Ride", "club", [hit(5)], 2), move("Reach", "reach", [hit(9)]), move("Rest", null, [block(3)])] as const;
+  const rows = { rider: { name: "Rider", role: "boss", hp: 90, data: { at: "alongside", twice: true }, cycle: [...cycle] }, walker: { name: "Walker", role: "boss", hp: 90, data: { at: "alongside" }, cycle: [move("Kick", "club", [hit(1)])] } } as const;
+  const fielding = (room: readonly (keyof typeof rows)[]) => gameWith({ headbutt: { cost: 0, played: [{ do: "highball" }], coupled: [{ do: "hit", n: 1 }] } }, {}, gameOfFoes(rows, room));
+  const [game, pair] = [fielding(["rider"]), fielding(["rider", "walker"])];
+  const start = (g = game) => fightWith(g, { foes: "second", hand: ["headbutt", "brace"], cars: ["headbutt", "headbutt"], draw: ["brace", "brace", "brace", "brace", "brace"] }).s;
+  const shows = (s: GameState): string | undefined => seen(game, s).enemies[0]!.intent?.name;
+  const lost = (from: GameState, to: GameState): number => from.run.hp - to.run.hp;
 
-  it("is left at 1 health by any card played, past its Block and Flagged too, and felled by a carriage", () => {
-    const on = endTurn(start.s, "", game).state;
-    expect(hp(on)).toBe(59);
-    const flagged = edit(on, (es) => void ((es.enc.enemies[0]!.statuses as Record<string, number>)["exposed"] = 2), game);
-    const [a, b] = butts(flagged);
-    const one = play(flagged, a!, foe, game).state;
-    expect(hp(one)).toBe(1);
-    expect(hp(play(one, b!, foe, game).state)).toBe(1);
-    const all = seen(game, one).hand.find((h) => h.name === "Buckshot")!.uid as number;
-    expect(hp(play(one, all, null, game).state)).toBe(1);
-    const [ended, pulled] = [endTurn(one, "", game), endTurn(one, ":hb", game)];
-    expect([ended, pulled].map((x) => x.state.screen.screen)).not.toContain("encounter");
-    // The turn's pass comes after the foes have moved, and a Highball's before.
-    expect([ended, pulled].map((x) => x.events.some((b) => b.block === "enemyTurn"))).toEqual([true, false]);
+  it("makes its next move too as the turn ends, with the Strength of the first, and once where the train runs", () => {
+    const s = start();
+    expect(shows(s)).toBe("Ride");
+    const [ended, pulled, wide] = ["", ":hb", ":wo"].map((p) => endTurn(s, p, game).state);
+    expect([lost(s, ended!), shows(ended!)]).toEqual([5 + 9 + 2, "Rest"]);
+    expect([pulled!, wide!].map((x) => [lost(s, x), shows(x)])).toEqual([[5, "Reach"], [5, "Reach"]]);
   });
 
-  it("falls to a card while it stands on none", () => {
-    const [a, b] = butts(start.s);
-    expect(play(play(start.s, a!, foe, game).state, b!, foe, game).state.screen.screen).not.toBe("encounter");
+  it("moves once where a card made the Highball, and twice again the next turn", () => {
+    const s = start();
+    const butt = seen(game, s).hand.find((h) => h.name === "Headbutt")!.uid as number;
+    const one = endTurn(play(s, butt, null, game).state, "", game).state;
+    expect([lost(s, one), shows(one)]).toEqual([5, "Reach"]);
+    expect(shows(endTurn(one, "", game).state)).toBe("Ride");
+  });
+
+  it("is told before it is chosen: both moves at END TURN with their numbers, one at HIGHBALL and WIDE OPEN", () => {
+    const s = start(pair);
+    const [end, highball, wide] = ["", ":hb", ":wo"].map((p) => turnAhead(pair, s, p)!);
+    const [rider, walker] = seen(pair, s).enemies.map((e) => e.uid as number);
+    expect(end!.acts.map((a) => [a.foe, a.move?.name ?? null, a.hits.map((h) => h.amount)])).toEqual([[rider, null, [5]], [rider, "Reach", [11]], [walker, null, [1]]]);
+    expect(end!.acts[1]!.move!.parts).toEqual([expect.objectContaining({ part: "hit", perHit: 11 })]);
+    for (const a of [highball!, wide!]) expect(a.acts.map((x) => x.foe)).toEqual([rider, walker]);
+    expect(end!.daisy.n).toBe(endTurn(s, "", pair).state.run.hp);
+  });
+
+  it("says so on its badge", () => {
+    expect(foeTraitsSay({ at: "alongside", twice: true }, () => "")).toEqual(["A turn you don't Highball or go Wide open, it moves twice."]);
   });
 });
 
