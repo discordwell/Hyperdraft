@@ -37,6 +37,8 @@ export function boxOf(el: Element, deep = 3): Box | null {
   const inside = deep ? around([...el.children].flatMap((c) => boxOf(c, deep - 1) ?? [])) : null;
   return inside ?? (big && saidOf(el) ? { left, top, width, height } : null);
 }
+/** With what hangs out of it, as the number does under a pile. */
+export const wholeOf = (el: Element): Box | null => around([boxOf(el), ...[...el.children].map((c) => (vast(c) || !shows(c) ? null : boxOf(c, 1)))].filter((b) => b !== null));
 export const within = (b: Box, x: number, y: number, edge = EDGE.mouse): boolean => x >= b.left - edge && x <= b.left + b.width + edge && y >= b.top - edge && y <= b.top + b.height + edge;
 const shows = (el: Element): boolean => el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
 

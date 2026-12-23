@@ -120,9 +120,9 @@ export function Build({ run, does, show }: PartProps<Settled>) {
       <div ref={root} className="dr-car dr-build-in">
         <PeopleDefs />
         <Cloth at={COLOURS.map((c) => deck.lands[c] ?? 0).join()} />
-        <Lands lands={deck.lands} coming={coming} phone={phone} change={still ? undefined : land} />
+        <Lands lands={deck.lands} coming={coming} phone={!!phone} change={still ? undefined : land} />
         <Four run={run} next={foe} />
-        {phone ? <>{count}<Two deck={deck.spells} rest={rest} cards={run.cards} /></>
+        {phone ? <>{count}<Two deck={deck.spells} rest={rest} cards={run.cards} side={phone === 'side'} /></>
           : <><Deck deck={deck} cards={run.cards} count={count} /><Rest names={rest} cards={run.cards} /></>}
         {run.prize && (
           <div className="dr-prize"><div data-card={run.prize} data-glide={run.prize} role="button" tabIndex={0} aria-label={run.prize}><MagicFace id={run.prize} card={run.cards[run.prize]} size="hand" /></div><span><b>{run.prize}</b> starts in your hand</span></div>
@@ -190,19 +190,21 @@ function useOver(place: 'deck' | 'rest', names: readonly string[]): string | nul
 }
 
 /** px: a line may be so high, and stands so far from the next; the heads of the two lists. */
-const LINE = { least: 21.5, most: 34, gap: 2 }, HEADS = { deck: 25, rest: 25 };
-/** On a phone: the deck and under it what stays out, a line for each card, two beside each other. All of it is in sight where that leaves a finger room. */
-function Two({ deck, rest, cards }: { deck: readonly string[]; rest: readonly string[]; cards: Record<string, PackCard> }) {
+const LINE = { least: 21.5, side: 26, most: 34, gap: 2 }, HEADS = { deck: 25, rest: 25 };
+const NAME = 165; // px: a line less wide than that leaves no room for its name
+/** On a phone: the deck and under it (on its side: beside it) what stays out, a line for each card. All of it is in sight where that leaves a finger room; else it is pushed up. */
+function Two({ deck, rest, cards, side }: { deck: readonly string[]; rest: readonly string[]; cards: Record<string, PackCard>; side: boolean }) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const over = useOver('deck', deck), out = useOver('rest', rest);
   const [ours, others] = useMemo(() => [[...deck, ...(over ? [over] : [])].sort(byCost(cards)), [...rest].sort(bySight(cards))], [deck, rest, over, cards]);
-  const rows = Math.max(1, Math.ceil(ours.length / 2)) + Math.max(1, Math.ceil(others.length / 2));
-  const high = Math.max(LINE.least, Math.min(LINE.most, Math.floor(((room.h - HEADS.deck - HEADS.rest) / rows - LINE.gap) * 10) / 10));
+  const columns = side && room.w < 4 * NAME ? 1 : 2, tall = (all: string[]) => Math.max(1, Math.ceil(all.length / columns));
+  const [rows, heads] = side ? [Math.max(tall(ours), tall(others)), Math.max(HEADS.deck, HEADS.rest)] : [tall(ours) + tall(others), HEADS.deck + HEADS.rest];
+  const high = Math.max(side ? LINE.side : LINE.least, Math.min(LINE.most, Math.floor(((room.h - heads) / rows - LINE.gap) * 10) / 10));
   return (
     <div ref={own} className="dr-two" style={{ '--line': `${high}px`, '--between': `${LINE.gap}px`, '--head-deck': `${HEADS.deck}px`, '--head-rest': `${HEADS.rest}px` } as CSSProperties}>
-      <section data-drop="deck" data-over={over ? '' : undefined}><Curve names={ours} cards={cards} /><Lines names={ours} cards={cards} columns={2} ghost={over} /></section>
-      <section data-drop="rest" data-over={out ? '' : undefined}><h3>Not in it: <b>{rest.length}</b></h3><Lines names={others} cards={cards} columns={2} /></section>
+      <section data-drop="deck" data-over={over ? '' : undefined}><Curve names={ours} cards={cards} /><Lines names={ours} cards={cards} columns={columns} ghost={over} /></section>
+      <section data-drop="rest" data-over={out ? '' : undefined}><h3>Not in it: <b>{rest.length}</b></h3><Lines names={others} cards={cards} columns={columns} /></section>
     </div>
   );
 }

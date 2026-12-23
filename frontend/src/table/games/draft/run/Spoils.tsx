@@ -26,7 +26,8 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   const own = useRef<HTMLDivElement>(null);
   const room = useRoom(own);
   const phone = usePhone();
-  const size = phone ? { width: (room.w - 32) / 3, across: 3 } : fit(cards.length, room.w, room.h, 10, 240);
+  const across = phone === 'side' ? 4 : 3;
+  const size = phone ? { width: (room.w - 16 - 8 * (across - 1)) / across, across } : fit(cards.length, room.w, room.h, 10, 240);
   useGlide(root, held ?? '', () => ({ how: 'over', at: seatOf(root.current), opens: true }), run.cards);
   useEffect(() => { if (held) say('ready', { after: 0.35 }); }, [held]);
   // What is left of their deck goes back to them, and the card that was taken goes on with you.
@@ -59,7 +60,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
             )))}
           </div>
         </div>
-        <Yours run={run} held={held} phone={phone}>
+        <Yours run={run} held={held} phone={!!phone}>
           {watch ? <Theirs>Choosing</Theirs> : (
             <>
               <button type="button" className="dr-go" data-small="" disabled={busy} onClick={() => void take(null)}><Disc /><span>Take none</span></button>
