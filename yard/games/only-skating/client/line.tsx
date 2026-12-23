@@ -216,7 +216,6 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits
       {first > 0 && (
         <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
           <Glyph name="hit" size={props.short === true ? 14 : 18} /> {first}
-          {nextSwing > 0 && props.short !== true && " as they come"}
         </span>
       )}
     </span>

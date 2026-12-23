@@ -73,7 +73,8 @@ same. In Act 1 the acts at work are the same in both, and size is what differs (
 
 **Always right**
 
-- *Land.* She rides on 12, 7 and 6 turns of a hundred in Acts 1, 2 and 3. The wager the game is named for is seldom one.
+- *Land.* She rides on 12, 7 and 6 turns of a hundred in Acts 1, 2 and 3, and the same player forbidden to ride at all
+  (`careful~lands`) won 12 of 17 of the same runs, for 13. The question the game asks every turn has one answer.
 - *Two more cards*, nearly wherever they are offered (Thin Soles 19 of 23, More 15 of 21).
 - *Déjà Vu* (17 of 17; alone +12, the best card), *Come At Me* (11 of 11, +8), *Long Rail* (10 of 10, +8).
 - *Take a card*: 661 of 719 rewards. Little in a run asks for fewer.
@@ -98,16 +99,17 @@ and 3 do punishes riding, which she does on one turn in sixteen.
 Weight is from 1 to 5. Only the first is in the game.
 
 1. **Whoever steps into a cleared room of Act 3 swings as he comes in** (5; done, `content/act3.ts` `swingsIn`). His first hit, on
-   the Block she lands with; the screen says it a turn ahead. Clearing a room now has a price, and a turn spent all on points has
-   one. 66 fights of 37 decks that runs brought to Act 3, with and without: 5.9 health a fight before, 8.4 after (2.5 more, give or
-   take 0.6); 18 cost more, none less; 5 and 6 of them lost. Next: the same in Act 2, at its level.
+   the Block she lands with; the sign of who is next in and the landing's words say it before. Clearing a room now has a price,
+   and so has a turn spent all on points. 66 fights of 37 decks that runs brought to Act 3, with and without: 5.9 health a
+   fight before, 8.4 after (2.5 more, give or take 0.6); 18 cost more, none less; 5 and 6 of them lost. Next: the same in
+   Act 2, at its level.
 2. **A second room for the Huntsman and for Act 1's boss and hard fights, on Hard** (5; `content/act2.ts` `WAVES2`, `content/act1.ts`
    `ACT1_WAVES`). They fall by turn 2 in 61 to 89 of 100; Suet, with two rooms, in 28. Before any more health.
 3. **A foe of Act 3 takes the Block she has left** (4; the Picture Framer's *Straighten It*: `collect`, the Receiver's word, and
    `keepers` in `SAID_BY`, `mechanics/line/foes.ts`). He hangs her wall on himself. A wall that stays is then something to spend.
 4. **Riding on keeps the energy she has not spent** (4; one line in `mechanics/line/ride.ts` `rideOn`, `s.next.energy`). Tried on 23
    of the same runs: she rides on 19 turns of a hundred in Act 1 for 13 before, 12 for 7 in Act 2, 6 for 5 in Act 3; 18 won for 19. The
-   wager is a wager in two acts and nobody is stronger for it. Not on *Hold It*, where riding is always right already.
+   wager is a wager in two acts, and no more runs are won. Not on *Hold It*, where riding is always right already.
 5. **Finders Keepers begins its wait again with each fight** (4; `mechanics/line/company.ts` `companyOpens`). The wait grows from fight
    to fight without end, and a person who had it called the run decided on day 3 of Act 2.
 6. **Someone takes a card or an energy from her** (3; a new foe's word beside `rope`, on `s.next.draw` or `s.next.energy`, for a foe of
