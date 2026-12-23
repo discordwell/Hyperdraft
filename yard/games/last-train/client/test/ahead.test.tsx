@@ -252,6 +252,9 @@ describe("the turn the page shows", () => {
     const chip = enemyPlate(screen.enemies[0]!, null, false, [], client.engine.observe(s).fight!.end).intent!.chips[0]!;
     expect([chip.glyph, chip.n]).toEqual(["pull", TRAIN_TUNING.wreck]);
     expect(chip.tip).toContain(`Carriage 1 takes ${TRAIN_TUNING.wreck} damage of it and isn't destroyed yet.`);
+    // On the page the number stands on that carriage, once.
+    const signs = page(storeOf(s)).flatMap((e) => (e.attrs["data-chip-n"] === String(TRAIN_TUNING.wreck) ? [e.attrs["data-chip-glyph"]] : []));
+    expect(signs).toEqual(["hit"]);
   });
 
   // Regression (played, 2026-12-22): "no. 3 6", carriage 3 taking 6 of a hit, read as 36.

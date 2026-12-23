@@ -67,8 +67,10 @@ export function struckOf(a: TurnAhead | null, standing: ReadonlyMap<number, numb
  */
 export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(chips: readonly C[], a: TurnAhead | null, foe: number, aboard: ReadonlySet<number>): readonly C[] {
   // Those of its first move, which is the one its plate shows.
-  let lands = a?.acts.find((x) => x.foe === foe)?.hits.filter((h) => h.struck !== null && aboard.has(h.struck)).length ?? 0;
+  const act = a?.acts.find((x) => x.foe === foe);
+  let lands = act?.hits.filter((h) => h.struck !== null && aboard.has(h.struck)).length ?? 0;
   return chips.map((c) => {
+    if (act != null && act.wears !== null && isTakes(c.glyph)) return { ...c, n: null };
     if (c.glyph !== "car-hit" || lands < c.times) return c;
     lands -= c.times;
     return { ...c, n: null, times: 1 };
@@ -88,8 +90,8 @@ export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly
 
 /** A torn card's two halves: the left keeps the jagged edge the right one has lost. */
 const EDGE_AT = [[54, 0], [44, 14], [57, 30], [43, 47], [58, 63], [45, 80], [53, 100]] as const;
-const edge = (dx: number): string => EDGE_AT.map(([x, y]) => `${x + dx}% ${y}%`).join(", ");
+const EDGE = EDGE_AT.map(([x, y]) => `${x}% ${y}%`).join(", ");
 export const TORN = {
-  left: { clipPath: `polygon(-20% -20%, 54% -20%, ${edge(0)}, 53% 120%, -20% 120%)`, transform: "translate(-3%, 1%) rotate(-5deg)", transformOrigin: "20% 100%" },
-  right: { clipPath: `polygon(120% -20%, 54% -20%, ${edge(0)}, 53% 120%, 120% 120%)`, transform: "translate(5%, 2%) rotate(7deg)", transformOrigin: "80% 100%" },
+  left: { clipPath: `polygon(-20% -20%, 54% -20%, ${EDGE}, 53% 120%, -20% 120%)`, transform: "translate(-3%, 1%) rotate(-5deg)", transformOrigin: "20% 100%" },
+  right: { clipPath: `polygon(120% -20%, 54% -20%, ${EDGE}, 53% 120%, 120% 120%)`, transform: "translate(5%, 2%) rotate(7deg)", transformOrigin: "80% 100%" },
 } as const;
