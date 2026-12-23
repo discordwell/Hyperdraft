@@ -9,7 +9,7 @@ import type { Shown } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { moves } from './act';
 import type { Bout } from './fight';
-import { HOP_UP, downScene, hopMs, outOfBasket, overHedge, unveilScene, waveOf } from './scene';
+import { HOP_UP, betterScene, downScene, hopMs, outOfBasket, overHedge, unveilScene, waveOf } from './scene';
 import { Cat, Drawing, bodyOf, tagAt } from './Drawn';
 import { edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
@@ -42,9 +42,10 @@ export interface Spot extends Seat {
   idle?: boolean;
   /** In the hand: how it leans away from the one that is up, or into the place of the one that is gone; -1 to 1. */
   aside?: number;
-  /** In the hand: which from the left; and when a number that has changed is turned over, ms from now. */
+  /** In the hand: which from the left; when a number that has changed is turned over, ms from now; and where the couch does more for it than before, how many cats are told so before it. */
   nth?: number;
   turns?: number;
+  better?: number;
 }
 
 /** A name that needs smaller letters for its line. */
@@ -118,7 +119,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
     out.push({
       id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
       pose: lost && !raised ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark,
-      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: numberOf(mark, card, null), won: mark?.wins === true, nth: i, turns: hopMs(i, n, better) + HOP_UP,
+      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: numberOf(mark, card, null), won: mark?.wins === true, nth: i, turns: hopMs(i, n, better) + HOP_UP, better: better > 0 ? n - 1 - i : undefined,
       aside: up >= 0 && i !== up ? 1 / (i - up) : goes >= 0 && i !== goes ? -0.6 / (i - goes) : 0,
     });
   });
@@ -143,15 +144,19 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
 }
 
 /** The number on a cat's collar, as it is shown. In the hand one that has changed stays until its cat hops (`turnScene`), and is turned over then: `way`, upwards or downwards. */
-function useTurned({ where, tag = null, turns = 0, ghost }: Spot): { tag: Spot['tag']; way?: 'up' | 'down' } {
-  const { table } = usePlay<CatsBoard>(), now = where === 'hand' && !ghost ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now });
+function useTurned({ id, where, tag = null, turns = 0, better, ghost }: Spot, at: Layout): { tag: Spot['tag']; way?: 'up' | 'down' } {
+  const { table, el } = usePlay<CatsBoard>(), now = where === 'hand' && !ghost ? tag : null, [shown, show] = useState<{ tag: Spot['tag']; way?: 'up' | 'down' }>({ tag: now });
   useEffect(() => {
     if (shown.tag === now) return;
     if (now === null || shown.tag == null || table.lookingBack || still()) {
       show({ tag: now });
       return;
     }
-    const timer = setTimeout(() => show({ tag: now, way: parseInt(String(now), 10) < parseInt(String(shown.tag), 10) ? 'down' : 'up' }), turns);
+    const timer = setTimeout(() => {
+      const way = parseInt(String(now), 10) < parseInt(String(shown.tag), 10) ? 'down' : 'up', cat = el(`thing:${id}`);
+      show({ tag: now, way });
+      if (way === 'up' && better !== undefined && cat) betterScene(cat, better, at);
+    }, turns);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now]);
@@ -231,7 +236,7 @@ export function Stander({ spot, at, bout, struck, order, waits, stands, veiled }
     whisk(!still());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.covered]);
-  const [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1), { tag, way } = useTurned(spot);
+  const [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1), { tag, way } = useTurned(spot, at);
   return (
     <Thing
       id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined}

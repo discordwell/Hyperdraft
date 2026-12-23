@@ -156,7 +156,7 @@ export const hopMs = (i: number, n: number, better: number): number => (better >
 const RISES = [0, 2, 4, 7, 9, 12, 14, 16];
 
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
-export function turnScene(room: Element | null, yours: boolean, better: number, at: Layout): void {
+export function turnScene(room: Element | null, yours: boolean, better: number): void {
   say(yours ? 'turn' : 'theirs', { after: yours ? 0.18 : 0.32, gain: yours && better > 0 ? -5 : 0 }); // theirs once your cat has jumped
   if (!yours) {
     room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: 'translateY(-26%)', offset: 0.4 }, { transform: 'none' }], 380, { delay: 300 + i * 55, easing: 'ease-in-out' }));
@@ -166,12 +166,15 @@ export function turnScene(room: Element | null, yours: boolean, better: number, 
   hand.forEach((cat, i) => {
     const after = hopMs(i, hand.length, better);
     moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], HOP_MS, { delay: after });
-    if (better <= 0) return;
-    const tag = cat.querySelector<HTMLElement>('.cats-tag'), x = cat.offsetLeft + cat.offsetWidth / 2, y = cat.offsetTop + (cat.querySelector<HTMLElement>('.cats-act')?.offsetTop ?? 0) + (tag?.offsetTop ?? 0);
-    burst(layerOf(room), { shape: 'spark', n: 5, ink: ['#fff6d8', '#ffd978', '#ffc93c'], x, y: y - 14 * at.k * at.s, way: -90, wide: 230, far: 74 * Math.max(0.6, at.k * at.s), sinks: 8, size: 0.42 * Math.max(0.6, at.k * at.s), ms: 420, after: after + HOP_UP - 20 });
-    say('better', { after: (after + HOP_UP) / 1000, pitch: RISES[Math.min(RISES.length - 1, hand.length - 1 - i)], pan: panOf(x, at) });
   });
   if (better < 0) say('worse', { after: HOP_UP / 1000 });
+}
+
+/** The couch does more for this cat now: the number on its collar has just gone up. `nth`: after how many others. */
+export function betterScene(cat: HTMLElement, nth: number, at: Layout): void {
+  const act = cat.querySelector<HTMLElement>('.cats-act'), tag = cat.querySelector<HTMLElement>('.cats-tag'), px = Math.max(0.6, at.k * at.s), x = cat.offsetLeft + cat.offsetWidth / 2;
+  burst(layerOf(cat.closest('.cats')), { shape: 'spark', n: 6, ink: ['#fff6d8', '#ffd978', '#ffc93c'], x, y: cat.offsetTop + (act?.offsetTop ?? 0) + (tag?.offsetTop ?? 0), way: -90, wide: 230, far: 80 * px, sinks: 8, size: 0.44 * px, ms: 440 });
+  say('better', { pitch: RISES[Math.min(RISES.length - 1, nth)], pan: panOf(x, at) });
 }
 
 const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];

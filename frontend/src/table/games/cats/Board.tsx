@@ -111,7 +111,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
   const better = useBetter(table, board);
-  useTurns(table, board, better, at, fx);
+  useTurns(table, board, better, fx);
   const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
   useScenes(at, board, table, beat, hold ? over : null, fx, wakes);
   const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0, better), leading = board.phase === 'lead' && hold !== null;
@@ -189,11 +189,11 @@ function useBetter({ yours, lookingBack }: BoardProps<CatsBoard>['table'], { pha
 }
 
 /** When the turn goes from one house to the other, those whose it is stir. */
-function useTurns({ yours, thinking }: BoardProps<CatsBoard>['table'], { phase }: CatsBoard, better: number, at: Layout, fx: React.RefObject<HTMLElement>) {
+function useTurns({ yours, thinking }: BoardProps<CatsBoard>['table'], { phase }: CatsBoard, better: number, fx: React.RefObject<HTMLElement>) {
   const was = useRef<'you' | 'foe' | null>(null), now = yours && (phase === 'lead' || phase === 'answer') ? 'you' : thinking ? 'foe' : null;
   useEffect(() => {
     if (!now || was.current === now) return;
-    if (was.current) turnScene(fx.current?.closest('.cats') ?? null, now === 'you', better, at);
+    if (was.current) turnScene(fx.current?.closest('.cats') ?? null, now === 'you', better);
     was.current = now;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, fx]);
