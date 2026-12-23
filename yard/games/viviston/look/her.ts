@@ -260,7 +260,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Her belly under this rib. */
   const belly = (rib: number): Place | undefined => { const { x } = F.wounds[rib]!, y = F.bays?.at[rib]!.belly; return y === undefined ? undefined : { x, y, r: 6 }; };
   /** `arm:2/5`: where the third of five arms leaves her over her back, and `under:2/5` where it does so under her. */
-  const footOf = (i: number, many: number, low_ = false): Place => { const x = footAt(i, many, low_ ? 'under' : 'back') * F.w; return { x, y: low_ ? (low[Math.round(x)] ?? F.h) : back(x / F.w)[1], r: 26 }; };
+  /** Where she is open her arms stand on the posts between her bays, as cranes do; else they are spread evenly (asked for so, 2026-12-23). */
+  const posts = F.bays?.roots.above ?? [];
+  const footOf = (i: number, many: number, low_ = false): Place => { if (!low_ && allOpen && many <= posts.length) return { ...posts[Math.floor(((i + 0.5) * posts.length) / many)]!, r: 26 }; const x = footAt(i, many, low_ ? 'under' : 'back') * F.w; return { x, y: low_ ? (low[Math.round(x)] ?? F.h) : back(x / F.w)[1], r: 26 }; };
   const stem = (id: string): Place => { const [what, at] = id.split(':') as [string, string], [i, many] = at.split('/').map(Number) as [number, number]; return footOf(i, many, what === 'under'); };
   const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : id.startsWith('hatch:') ? (() => { const h = hatches.find((q) => q.id === id); return h === undefined ? undefined : took(h.room); })() : id.startsWith('seat:') ? (F.bays === undefined ? undefined : took(seatAt(F.bays, Number(id.slice(5))))) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : id.startsWith('bleeds:') ? bleeds(Number(id.slice(7))) : id.startsWith('blows:') ? blows(Number(id.slice(6))) : id.startsWith('front:') ? front(Number(id.slice(6))) : id.startsWith('belly:') ? belly(Number(id.slice(6))) : /^(arm|under):.*\//.test(id) ? stem(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; const wide = s.half === undefined ? {} : { wide: 2 * s.half[0] * k, high: 2 * s.half[1] * k }; if (level) return { ...at, r: s.r * k, ...wide }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s, ...wide }; };
   /** Her cargo on its way, on sheets of its own before her: they go with her as she heaves. */
@@ -271,9 +273,9 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       const q = parts.find((o) => o.id === id), p = !seen() ? undefined : id.startsWith('box:') ? standing(bays).get(Number(id.slice(4))) : q?.seat === undefined ? undefined : { ...seatAt(bays, q.seat), deck: true }; if (p === undefined) return null;
       return { x: ox + p.x * k, y: oy + p.y * k, wide: p.wide * k, high: p.high * k, deck: p.deck, deep: id.startsWith('box:') ? 0 : FOOT * p.high * k };
     },
-    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = restOf('back', i, among); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
+    arm: ([i, among]) => { if (!seen()) return null; const p = footOf(i, among), rests = restOf('back', i, among, false); return { root: { x: ox + p.x * k, y: oy + p.y * k }, rests: { x: ox + (p.x + rests.x * F.w) * k, y: oy + (p.y + rests.y * F.w) * k }, palm: palmOf(among) * F.w * k }; },
     look: (id) => { if (!id.startsWith('box:')) { const q = parts.find((o) => o.id === id); return q?.what === undefined ? null : { piece: pieceOf(q.what), twin: twinOf(q) }; } const paint = boxPaint(Number(id.slice(4)), racks); return { picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint }; }, dot: () => k,
-    opens: (id) => { const p = places.get(id), h = p === undefined ? undefined : hatchAt(hatches, p), till = performance.now() + 200; if (h !== undefined && (busy.get(h.id) ?? 0) < till) busy.set(h.id, till); },
+    back: (x) => oy + back((x - ox) / k / F.w)[1] * k,
     sinks: (id, how) => { const { [id]: was, ...others } = sinks; if (how === null && was === undefined) return; if (how !== null) fresh.add(id); sinks = how === null ? others : { ...others, [id]: how }; void anew(); },
   }).then((it) => { sheets.push(...it.sheets); return it; }));
   return {
