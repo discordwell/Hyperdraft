@@ -81,6 +81,13 @@ export const PARTS = {
   bowTugs: {}, // once a fight the wheel answers this turn, for all three orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn
+  // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
+  gundeck: { bays: [1, 4], reach: 1 }, // bays: a loaded gun lies in each when a fight begins. reach: every gun of hers reaches so much further
+  plates: { armor: 1 }, // armor: so much more on both her sides, in every fight
+  rack: { every: 3 }, // every so many turns a mine lies right behind her
+  patrol: { ship: 'fighters', bay: 1, fuel: 1 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more
+  escort: { ship: 'corvette', bay: 4 },
+  rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
 /** from: the act a thing can first be met in, 1 where nothing is said. Of a pair that breaks the game the first half lies in act 1 and the second later, so that it is found and not dealt: every flight here, what makes them work twice or come home at once there. */
 for (const [id, from] of Object.entries({ again: 2, aboard: 2, rerun: 2, destroyer: 2, long: 2, over: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }
