@@ -22,6 +22,14 @@ interface Carried {
 }
 /** What the person has just moved: where it was let go, null where it was only pressed. It flies from there, and comes down with its weight. */
 const moved = new Map<string, DOMRect | null>();
+/** It goes to the next page of the run as what was taken here: it flies to its place there, and comes down with its weight. */
+export function takeAlong(name: string): void {
+  moved.set(name, null);
+  requestAnimationFrame(() => moved.delete(name));
+}
+/** Where everything lay on the page of the run that is just gone: on the next one it goes from there. */
+let left: { stood: Map<string, DOMRect>; at: number } | null = null;
+const NEXT_MS = 1000; // a slow machine takes its time to draw it
 const Carry = createContext<Carried | null>(null);
 /** What is being carried, and over what. */
 export const useCarried = () => useContext(Carry);
@@ -286,7 +294,12 @@ function Reading({ card, at, pinned, onClose }: { card: PackCard; at: HTMLElemen
 
 /** How cards come that were not there before: `out` of the packet they were in, `over` the table from the hand of a neighbour (both
  * from `at`), or laid `down` one after the other. */
-export interface Coming { how: 'out' | 'over' | 'down'; at?: DOMRect | null }
+export interface Coming {
+  how: 'out' | 'over' | 'down';
+  at?: DOMRect | null;
+  /** The page begins with it. What is the person's own lies there already. */
+  opens?: boolean;
+}
 
 /**
  * Whatever is marked `data-glide` slides from where it stood to where it stands whenever `at` changes. What the person moved
@@ -296,11 +309,18 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
   const stood = useRef<Map<string, DOMRect> | null>(null), sliced = useRef(new Set<string>());
   const source = useRef(coming);
   source.current = coming;
+  const before = useRef<Map<string, DOMRect> | null>(null);
+  useLayoutEffect(() => {
+    if (left && performance.now() - left.at < NEXT_MS) before.current = left.stood;
+    left = null;
+    return () => { if (stood.current) left = { stood: stood.current, at: performance.now() }; };
+  }, []);
   const [measured, measure] = useState(''); // for what `at` it has been looked at twice
   const covered = useCovered();
   useLayoutEffect(() => {
     const page = root.current;
-    if (page && covered) page.dataset.covered = source.current()?.how === 'down' ? 'lays' : '';
+    const begins = (of: Coming | null) => of?.how === 'down' || !!of?.opens;
+    if (page && covered) page.dataset.covered = begins(source.current()) ? 'lays' : '';
     if (covered) return;
     delete page?.dataset.covered;
     const all = [...root.current?.querySelectorAll<HTMLElement>('[data-glide]') ?? []];
@@ -316,10 +336,10 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
       running.forEach((a) => a.cancel());
       const to = el.getBoundingClientRect(), letGo = moved.get(key);
       now.set(key, to);
-      const was = letGo ?? midway ?? stood.current?.get(key);
+      const was = letGo ?? midway ?? (stood.current ?? before.current)?.get(key);
       if (!to.width) return;
       if (!was) {
-        if (stood.current || start?.how === 'down') fresh.push([el, to]); // a page that is opened in the middle of it stands as it is
+        if ((stood.current || before.current || begins(start)) && !(start?.opens && el.matches('.dr-slice'))) fresh.push([el, to]); // a page that is opened in the middle of it stands as it is
         return;
       }
       const [dx, dy] = [was.left + was.width / 2 - to.left - to.width / 2, was.top + was.height / 2 - to.top - to.height / 2], s = was.width / to.width;
@@ -345,6 +365,7 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
       if (el.matches('.dr-slice') && !sliced.current.has(key)) closes(el, slides, to, 300);
     });
     stood.current = now;
+    before.current = null;
     sliced.current = new Set(all.flatMap((el) => (el.matches('.dr-slice') ? [el.dataset.glide!] : [])));
     if (slid > 9 && !fresh.length && !flew) say('spread', { gain: -4 });
     if (fresh.length && start) comes(fresh, start, quiet);
