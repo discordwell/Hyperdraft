@@ -926,8 +926,7 @@ export function loss(g: G, x: number, y: number, says: string, px: number, col: 
   const k = struck ? 1 + 0.45 * (1 - late(clamp(t * 5))) : 0.7 + 0.5 * late(clamp(t * 5)) - 0.2 * smooth(0.2, 0.45, t);
   g.save();
   g.globalAlpha *= 1 - smooth(0.68, 1, t);
-  // Off one that lies at the top of the water it goes no higher than it can be read.
-  g.translate(x, Math.max(px * 0.8, y - 58 * late(clamp(t * 1.2))));
+  g.translate(x, y);
   g.scale(k, k);
   g.font = `800 ${px}px ui-rounded, system-ui, sans-serif`;
   g.textAlign = "center";
