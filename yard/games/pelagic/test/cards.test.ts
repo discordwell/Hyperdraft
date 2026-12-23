@@ -11,6 +11,7 @@ import { NAMED_KEEPSAKES, SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { sliceCards } from "../content/pool.ts";
 import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { joinsHunt } from "../mechanics/fall/foes.ts";
 import { has } from "../mechanics/fall/floor.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
 import { actWord, countSaid } from "../mechanics/fall/words.ts";
@@ -1352,6 +1353,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ hand: ["black-swallower"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }), { floor: ["black-swallower 4/5"], kin: ["kin-isopod-1 1/4"], food: 0, paid: 4 }],
       [{ hand: ["black-swallower"] }, (w) => w.cast("black-swallower"), { floor: ["black-swallower 2/3"] }],
       [{ hand: ["black-swallower", "sinking"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }).cast("sinking", { name: ["black-swallower"] }), { floor: ["fry 1/1", "fry 1/1"], kin: ["kin-squid-1 2/2"] }],
+      // Six more have come since: what it had inside finds no place on the hunt's side.
+      [{ hand: ["black-swallower", "sinking"], kin: ["kin-isopod-1"] }, (w) => { w.cast("black-swallower", { at: "kin-isopod-1" }); for (let i = 0; i < 6; i++) joinsHunt(w.es, w.s, "kin-squid-1"); w.cast("sinking", { name: ["black-swallower"] }); }, { kin: Array.from({ length: 6 }, () => "kin-squid-1 2/2") }],
       [{ hand: ["black-swallower", "undertow"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }).cast("undertow", { name: ["black-swallower"] }), { hand: ["black-swallower"], kin: ["kin-squid-1 2/2"] }],
     ],
     // When it joins, it swallows a kin of any size and grows by its power. When it leaves, the kin joins you.

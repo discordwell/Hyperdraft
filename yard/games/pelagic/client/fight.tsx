@@ -14,19 +14,19 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deckSaid } from "../mechanics/fall/words.ts";
 import type { ActionKey, Legal, Rect, Send, Views, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandCard as OneCard } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
-import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
-import { COLOUR_WORD } from "../mechanics/types.ts";
-import { cup, endTurnShell } from "../skin/ui.ts";
+import { endTurnShell } from "../skin/ui.ts";
 import { PHONE_MATH, RunBar } from "./bar.tsx";
 import { actKey, riseKey } from "./board/act.ts";
 import { armSlot } from "./board/ink/painter.ts";
@@ -36,26 +36,34 @@ import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { homes, kinSize, lowKin } from "./board/stand.ts";
+import { homes, kinSize } from "./board/stand.ts";
 import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
+import { CHIP, Count } from "./count.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
-import { GuideLook } from "./guide.tsx";
-import { Backs, HandLook, PhoneLook, cardsOf, heldOver, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, PhoneLook, PressThrough, cardsOf, heldOver, isSmall, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
+import { LessonLook, useFirst } from "./lesson/look.tsx";
+import { hadItsTurn } from "./lesson/waters.ts";
+import { Looking } from "./looking.tsx";
+import { AskLook, paceOf, useAway } from "./offered.tsx";
+import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
+import { Sources, sourceName, sourcesAt } from "./pool.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
-import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
+import { DROP, CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
-import { StoneToken, StonesChoice } from "./stones.tsx";
+import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { HAND_WORDS, TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
+import { lesson } from "./ends.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -67,25 +75,6 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 }
 
 // ---- small parts ---------------------------------------------------------------------------------------------------------
-
-/**
- * A mark and a number, its words in a tooltip; a number not known yet is left blank, never 0. `quiet`: a part of a
- * larger anchor of words (a phone's sources and mana, one anchor a finger can find), drawn with no tooltip of its own.
- * On a phone an anchor is never smaller than a tap (`PHONE.tap`, LN4011): its box grows round what it draws.
- */
-function Count(props: { readonly glyph?: GlyphName; readonly n: number | null; readonly title: string; readonly line: string; readonly said?: string; readonly field?: string; readonly zone?: string; readonly thing?: string; readonly size: number; readonly quiet?: boolean; readonly style?: CSSProperties; readonly children?: ReactNode }) {
-  // Its page rides on its tooltip (LN2094); a quiet part of a larger anchor carries none, its anchor's is the one.
-  const tip = useTip({ title: props.title, line: props.line }, props.thing === undefined ? {} : { page: props.thing });
-  const phone = useForm() === "phone";
-  const room: CSSProperties = phone && props.quiet !== true ? { minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center", boxSizing: "border-box" } : {};
-  return (
-    <span {...(props.quiet === true ? {} : tip)} data-zone={props.zone} role="img" aria-label={props.said ?? (props.n === null ? props.title : `${props.title} ${props.n}`)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.size, lineHeight: 1, ...room, ...props.style }}>
-      {props.glyph !== undefined && <Glyph name={props.glyph} size={Math.round(props.size * 1.15)} />}
-      {props.children}
-      {props.n === null ? null : <span data-value-of={props.field}>{props.n}</span>}
-    </span>
-  );
-}
 
 /** Which pile a pile is: the cards still to draw, the cards played and spent, the cards laid on the floor (`out`). */
 type PileKind = "unseen" | "spent" | "out";
@@ -148,112 +137,10 @@ function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly 
   );
 }
 
-const CHIP: CSSProperties = { background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 8 };
-
 // ---- the right column ------------------------------------------------------------------------------------------------------
 
-const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
-
-const word = (c: string): string => `${c[0]!.toUpperCase()}${c.slice(1)}`;
-
-/** The mana's words: all she may spend now, and what each colour holds. */
-export function manaLine(fall: Pick<FallView, "manaNow" | "mana">): string {
-  const each = [...COLOURS.filter((c) => fall.mana[c] > 0).map((c) => `${fall.mana[c]} ${c}`), ...(fall.mana.any > 0 ? [`${fall.mana.any} of any colour`] : [])];
-  // No "seam" (the module's word for a two-colour source, which no player is told; the first-timer's reading).
-  return `${fall.manaNow} to spend now, from your sources; a source of two colours gives either.${each.length === 0 ? "" : ` In the pool: ${each.join(", ")}.`}`;
-}
-
-/** The skin's shell cup (skin/ui.ts `cup`), the mana's ground (L61). */
-const CUP_SVG = cup();
 /** END TURN's whorled shell roundel (skin/ui.ts `endTurnShell`, L61). */
 const SHELL_SVG = endTurnShell();
-
-/**
- * The mana as the packet draws it (L61; packet-lime-mat.md sections 3 and 5, the table's "Mana" row): lit beads in a
- * shell's cup, all she may spend now as the big number in it, each colour's bead under that with its count and a pearl for
- * mana of any colour with the amount beside it. With a play in the hand the number says what it leaves.
- */
-function ManaCup(props: { readonly fall: FallView; readonly then: number | null; readonly w: number; readonly h: number; readonly quiet: boolean }) {
-  const { fall } = props;
-  const pool = COLOURS.filter((c) => fall.mana[c] > 0);
-  const then = props.then === null || props.then === fall.manaNow ? null : props.then;
-  // On a phone the two numbers of a held card stand past the cup's sides, as large as its text is anywhere.
-  const big = Math.max(props.quiet && then !== null ? PHONE.text : 0, Math.round(Math.min(props.h * 0.36, 30) * (then === null ? 1 : 0.8)));
-  const bead = Math.max(PHONE.text, Math.round(props.h * 0.2));
-  return (
-    <div data-region="mana" style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
-      <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={props.w} height={props.h} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP_SVG }} />
-      <span className="row" style={{ position: "absolute", left: "8%", right: "8%", top: "21%", justifyContent: "center", alignItems: "center", gap: 3, flexWrap: "nowrap", fontSize: big, lineHeight: 1, color: "var(--game-glow)" }}>
-        <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, ...(then === null ? {} : { color: "var(--paper)", fontSize: props.quiet ? big : Math.round(big * 0.8) }) }} />
-        {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap" }}>→ {then}</span>}
-      </span>
-      {/* On a phone the cup is as small as its number: each colour stands beside it. */}
-      <div className={props.quiet ? "col" : "row"} style={{ position: "absolute", ...(props.quiet ? { left: "100%", bottom: -3, gap: 0, lineHeight: 1 } : { left: "4%", right: "4%", top: "57%", gap: pool.length + (fall.mana.any > 0 ? 1 : 0) > 3 ? 3 : 6 }), justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
-        {pool.map((c) => (
-          <Count key={c} glyph={c} n={fall.mana[c]} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 }} />
-        ))}
-        {fall.mana.any > 0 && <Count glyph="generic" n={fall.mana.any} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 }} />}
-      </div>
-    </div>
-  );
-}
-
-/** How the sources' tokens lie over the mana's cup: their places in `rect`, and the cup's height. */
-function sourcesAt(rect: Rect, n: number, size: number, phone: boolean): { readonly tokens: readonly Rect[]; readonly cupH: number } {
-  // On a phone they stand in one row, one over another past what it holds, so none lies on the water over it.
-  const perRow = phone ? Math.max(1, n) : Math.max(1, Math.floor((rect.w + 3) / (size + 3)));
-  const rows = Math.ceil(n / perRow);
-  const step = size + (phone && n > 1 ? Math.min(3, (rect.w - n * size) / (n - 1)) : 3);
-  const cupH = Math.max(phone ? 28 : 36, Math.min(Math.round(rect.w * 0.6), rect.h - rows * (size + 3) - 4));
-  const top = rect.y + rect.h - cupH - 4 - rows * (size + 3) + 3;
-  return { cupH, tokens: Array.from({ length: n }, (_, i): Rect => {
-    const row = Math.floor(i / perRow);
-    const wide = step * (Math.min(perRow, n - row * perRow) - 1) + size;
-    return { x: rect.x + (rect.w - wide) / 2 + (i % perRow) * step, y: top + row * (size + 3), w: size, h: size };
-  }) };
-}
-
-/** A source's name, as a player says it (the cold read read "Source drift"). */
-const sourceName = (colours: readonly Colour[]): string => `${colours.map((c) => COLOUR_WORD[c]).join(" or ")} source`;
-
-/**
- * The sources laid, each a round token of its colours (a rested one dim), over the mana's cup. On a phone the sources
- * and the mana are one anchor of words a finger finds (LN4011: each token and each count was under a tap), its line
- * saying each source and the pool; on a desk each part has its own.
- */
-function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly size: number; readonly laid: ReturnType<typeof sourcesAt>; /** What is left to spend after the play she holds. */ readonly then: number | null }) {
-  const { fall, rect, size } = props;
-  const phone = useForm() === "phone";
-  const stones = fall.stones.colours ?? [];
-  const { tokens, cupH } = props.laid;
-  const laid = fall.sources.length === 0 ? "No source laid." : `${fall.sources.length} ${fall.sources.length === 1 ? "source" : "sources"} laid: ${fall.sources.map((s) => `${s.colours.join(" or ")}${s.rested ? " (spent)" : ""}`).join(", ")}.`;
-  const tip = useTip({ title: "Sources and mana", line: `${laid}${stones.length === 0 ? "" : ` ${stones.length === 1 ? "Stone" : "Stones"}: ${stones.map((c) => COLOUR_WORD[c]).join(", ")}.`} ${manaLine(fall)}` }, { page: THING.term(TERM.source) });
-  const cupW = Math.min(rect.w, Math.round(cupH * (phone ? 1.4 : 1.75)));
-  const inside = (r: Rect): Rect => ({ ...r, x: r.x - rect.x, y: r.y - rect.y });
-  return (
-    <div {...(phone ? tip : {})} data-zone={ZONE.sources} style={at(rect)}>
-      {fall.sources.map((s, i) => <div key={s.card} style={at(inside(tokens[i]!))}><SourceToken card={s.card} colours={s.colours} rested={s.rested} size={size} quiet={phone} /></div>)}
-      {stones.map((c, i) => <div key={`stone-${i}`} style={at(inside(tokens[fall.sources.length + i]!))}><StoneToken colour={c} size={size} quiet={phone} /></div>)}
-      <div style={{ position: "absolute", left: (rect.w - cupW) / 2, bottom: 0 }}>
-        <ManaCup fall={fall} then={props.then} w={cupW} h={cupH} quiet={phone} />
-      </div>
-    </div>
-  );
-}
-
-/** A source laid: a round token of its colours. `quiet`: a part of the phone's one anchor, no card a finger presses. */
-function SourceToken(props: { readonly card: number; readonly colours: readonly Colour[]; readonly rested: boolean; readonly size: number; readonly quiet: boolean }) {
-  const name = sourceName(props.colours);
-  const tip = useTip({ title: name, line: `It gives one ${props.colours.map((c) => COLOUR_WORD[c]).join(" or ")} mana a turn${props.rested ? "; spent this turn" : ""}.` }, { page: THING.term(TERM.source) });
-  const card = props.quiet ? {} : { "data-card-uid": props.card, "data-card-zone": ZONE.sources };
-  return (
-    <span {...(props.quiet ? {} : tip)} {...card} role="img" aria-label={name} data-rested={props.rested ? "" : undefined} style={{ ...CHIP, width: props.size, height: props.size, borderRadius: props.size / 2, display: "flex", alignItems: "center", justifyContent: "center", opacity: props.rested ? 0.45 : 1, boxSizing: "border-box" }}>
-      {props.colours.map((c) => (
-        <Glyph key={c} name={c} size={Math.round(props.size * (props.colours.length > 1 ? 0.45 : 0.7))} />
-      ))}
-    </span>
-  );
-}
 
 /** MATH: the working of every number, on the water, on or off (the owner, 2026-12-21: "if we have a detailed combat overlay, there should be a toggle for it"). */
 function MathToggle(props: { /** Null: in a phone's bar, among its marks. */ readonly rect: Rect | null }) {
@@ -371,17 +258,39 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
   );
 }
 
+/** As Maren falls every number, mark and card goes out: what is left is the water, and those in it. */
+const LOST = `[data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
+
+/** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
+  useFirst(props.model);
+  const said = useStore().lesson();
+  useLayoutEffect(() => void (lesson.on = said !== null), [said]);
+  const page = <Hunt {...props} />;
+  const kept = useRef(page);
+  if (said === null || !hadItsTurn(props.model)) kept.current = page;
+  return (
+    <>
+      {kept.current}
+      {said !== null && <LessonLook m={props.model} box={props.box} said={said} />}
+    </>
+  );
+}
+
+function Hunt(props: Props) {
   const { model: m, send, box } = props;
   const card = useCardHeld(m);
   const held = useHeld();
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
-  useEnterFrom(l?.stage ?? null, box.form === "phone");
+  useEnterFrom(l?.stage ?? null, box.form === "phone", waits(card));
   const hands = presentedHand(m);
-  const board = boardOf(m, held);
+  const seen = boardOf(m, held);
+  const waiter = useWaiter(card, card === null ? null : (hands?.hand.find((x) => x.uid === card.now.uid)?.card ?? null), l?.stage ?? null, l === null ? 1 : measureOf(l.stage, box.form === "phone").k, m.shell.settings);
+  const board = seen === null ? null : withWaiter(seen, waiter);
   const riser = useRiser(m, board);
+  const away = useAway();
   // A hand too long for its room scrolls to its end while one that may rise is held, and once its card has come: there it lies.
   const rose = useRef<number | null>(null);
   const row = handRow(m);
@@ -392,6 +301,7 @@ export function Fight(props: Props) {
   }, [riser?.id, newest]);
   if (o === null || enc === null || l === null || hands === null || board === null) return null;
   const { fall } = mechOf(o)!;
+  const purse = purseOf(m, fall);
   const z = sizesOf(box);
   const phone = box.form === "phone";
   const tap = phone ? PHONE.tap : 40;
@@ -411,7 +321,7 @@ export function Fight(props: Props) {
   /** The spent pile's cards that the held card can take. */
   const spentCards = plays === null ? [] : plays.view.aims.cards.filter((uid) => cardOfHand(uid) === null).flatMap((uid) => { const c = o.run.deck.find((x) => (x.uid as number) === uid); return c === undefined ? [] : [{ uid, face: c }]; });
   const spentIn = spentRow(l.hand, clearWater(l.stage, board, u), phone ? { w: 78, h: 110 } : z.card, spentCards.length);
-  const sources = sourcesAt(l.sources, fall.sources.length + (fall.stones.colours ?? []).length, phone ? 16 : 28, phone);
+  const sources = sourcesAt(l.sources, purse.sources.length + purse.stones.n, phone ? 16 : 28, phone);
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
@@ -425,8 +335,7 @@ export function Fight(props: Props) {
     send({ kind: "act", key: inkKey(arms) });
   };
   const pending = enc.pending;
-  // A look the engine waits on: the shell's shared panel shows its cards and takes her pick (packages/shell ui/Sort.tsx;
-  // Pelagic's words for it are index.tsx `sort`). Nothing of it is drawn here: the page under it rests.
+  // A look the engine waits on stands in the water (looking.tsx): the page under it rests.
   const looking = pending !== null && pending.choice === "scryPlace";
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
 
@@ -442,10 +351,18 @@ export function Fight(props: Props) {
     ...cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
+  // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
+  // which go is seen at a glance, and a press puts one back.
+  const stood = slots.map((s, i) => {
+    const c = cards[i];
+    // A held card's light lies over the water down to the hand: under that the marked ones keep.
+    const by = c?.picked === true ? (phone ? 12 : 34) : c !== undefined && card?.now.marked.includes(cardPlace(c.uid)) === true ? (phone ? 2 : 14) : 0;
+    return by === 0 ? s : { ...s, y: s.y - by };
+  });
   const last = slots[row.length - 1];
   const unseenAt = slots[cards.length];
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
-  const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40, w: 210 };
+  const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40 - (phone ? 0 : 30), w: 210 };
   /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
   const back: CSSProperties = phone ? { left: ask.x + (ask.w - 84) / 2, width: 84, top: ask.y - tap - 6 } : { left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2 };
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
@@ -468,8 +385,8 @@ export function Fight(props: Props) {
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
   const piles = (
     <div data-region="piles" className={phone ? "row" : "col"} style={{ ...(l.piles === null ? {} : at(l.piles)), gap: phone ? 4 : 12, alignItems: phone ? "center" : "flex-start", flexWrap: "nowrap" }}>
-      <Pile kind="unseen" zone={ZONE.draw} n={hands.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
-      <Pile kind="spent" zone={ZONE.discard} n={hands.discard} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
+      <Pile kind="unseen" zone={ZONE.draw} n={hands.draw === null ? null : hands.draw - away.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
+      <Pile kind="spent" zone={ZONE.discard} n={hands.discard === null ? null : hands.discard - away.spent} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
       <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...CHIP, padding: "2px 6px" }}>
         <span aria-hidden="true">≤</span>
@@ -480,20 +397,25 @@ export function Fight(props: Props) {
   );
 
   return (
-    <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
+    <div data-region="fight" {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
+      <style>{LOST}</style>
       <RunBar m={m} box={box} send={send} {...(phone ? { middle: piles } : {})} />
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
-      {/* While a look waits, its panel stands over the water: what lies under it takes no press (inert) until she picks. */}
+      {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         {!phone && floorMarks(cornerSize, corner)}
       </div>
-      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
-      {spentCards.length > 0 && <SpentRow cards={spentCards} row={spentIn} />}
+      <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
+      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
+      <SpentRow m={m} cards={spentCards} row={spentIn} />
       {l.math !== null && <MathToggle rect={l.math} />}
-      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={phone || (board.kin.length > 0 && lowKin(board)) ? { x: l.stage.x + l.stage.w * 0.61, y: l.bandTop, w: 0, h: 0 } : { ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
+      <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} onDone={(key) => send({ kind: "act", key })} />
+      <AskLook settings={m.shell.settings} />
+      <RingsCome settings={m.shell.settings} />
+      <Asked card={card} board={board} stage={l.stage} u={u} phone={phone} settings={m.shell.settings} onBack={() => send({ kind: "local", msg: { t: "drop" } })} />
       {spending && (
         <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", ...back, minHeight: tap, minWidth: tap, zIndex: "var(--z-live)" }}>
           BACK
@@ -501,7 +423,7 @@ export function Fight(props: Props) {
       )}
 
       {/* ---- the right column */}
-      <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall.manaNow ?? null} />
+      <Sources fall={purse} rect={l.sources} size={phone ? 16 : 28} laid={sources} then={after?.fall.manaNow ?? null} telling={m.shell.replayKind !== null} turn={enc.turn} pace={paceOf(m.shell.settings)} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} given={m.local.laid > 0 ? (hands.hand.find((x) => x.uid === m.local.arms.at(-1)?.card)?.name ?? null) : null} />
       <div
@@ -522,15 +444,14 @@ export function Fight(props: Props) {
 
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
-      <HandLook card={card} phone={phone} />
-      <GuideLook />
+      {card !== null && <PressThrough card={card} />}
       <Hand
         cards={cards}
         up={m.local.hand}
         onUp={(uid) => send({ kind: "local", msg: uid === null ? { t: "drop" } : { t: "hand", card: uid } })}
         onGive={give}
         row={l.hand}
-        spots={slots}
+        spots={stood}
         table={{ rect: l.stage, says: "the water", ...(idle ? { line: "Nothing would change now. Press the water to play it all the same." } : {}) }}
         places={placesOf({
           board, u, stage: l.stage, fall, held: card, given: m.local.arms.length, planning: t !== null && !looking, pool: l.sources,
@@ -538,18 +459,16 @@ export function Fight(props: Props) {
           spent: spentCards.map((c, i) => ({ uid: c.uid, name: c.face.name, rect: spentAt(spentIn, i) })),
         })}
         ring={ringOf(card)}
+        {...layerOf(card)}
         heldOver={heldOver(card, phone, armSlot(fall.ink.takes, u, m.local.arms.length).h * u.k)}
         // Her fish have the number keys.
         digits={false}
         askAt={ask}
         {...(choice !== null ? { ask: `${choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} ${choice.remaining}` } : spending && t.spend !== null ? { ask: `SPEND ${t.spend.extra} ${t.spend.extra === 1 ? "CARD" : "CARDS"}` } : {})}
-        draw={(c, s, on) => {
-          const own = { face: c.face, w: s.w, h: s.h, zone: ZONE.hand, playable: on.playable, selected: on.up || on.picked, says: c.says };
-          // The words shrink to leave room for its picture: at the shared hand's least of 14 px Beaked Whale has none, and in a
-          // window 800 high half the cards have none.
-          return s.narrow && !phone ? <NarrowFace {...own} inSight={s.inSight} /> : <Card {...own} kindWord={false} brief={phone} tips={!phone} />;
-        }}
-        {...(phone ? { ghost: { w: 80, h: 104 }, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : {})}
+        // 2026-12-23, from a film of a hand (232 of 335 faces stood at 11 px in a hand of seven): the picture gives its height
+        // before the words go under 14. A size or two less still saves half a picture (the shell's `fitText`).
+        least={HAND_WORDS}
+        {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : isSmall(card) ? { draw: () => undefined } : {})}
       />
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}

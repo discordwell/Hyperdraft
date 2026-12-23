@@ -14,3 +14,7 @@ it("answers only steps its case has, each in seven words and 56 letters at the m
   });
   expect(wrong).toEqual([]);
 });
+
+it("leaves at most four lines on a case's receipt", () => {
+  expect(Object.entries(found).filter(([, steps]) => Object.keys(steps).length > 4)).toEqual([]);
+});

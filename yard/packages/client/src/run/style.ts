@@ -184,11 +184,11 @@ export const RUN_CSS = `
 
 /* A thing to take or buy is its own button (screen R4): the card or the relic itself, its price on its foot. */
 button.ware, span.ware { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px; margin: 0; background: transparent; color: var(--paper); border: var(--stroke-hair) solid transparent; border-radius: var(--radius); text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); min-width: 0; min-height: 0; }
-button.ware:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
+button.ware:hover:not(:disabled, [aria-disabled="true"]) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
 /* What you cannot afford is drawn dark and grey, not see-through, so the shop's painting does not show through it (hub look, defect 12). */
-span.ware[data-cannot="true"] > :first-child { filter: grayscale(0.7) brightness(0.55); }
-span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.ware[data-cannot="true"] > :first-child { filter: grayscale(0.7) brightness(0.55); }
+.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .relic-face { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; flex: 1; padding: 14px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); text-align: left; }
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
 .reward-grid .relic-offer .emblem { width: 150px; height: 150px; }
@@ -212,6 +212,10 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
+/* Pressed for all the same: the price shakes its head once, and says what he is short. */
+.price[data-asked] { animation: shakes-no calc(240ms * var(--pace)) ease-out; }
+@keyframes shakes-no { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -4px 0; } 88% { translate: 2px 0; } }
+.price .short-by { margin-left: 6px; white-space: nowrap; color: var(--paper); }
 .sold { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(212px * var(--face-k, 1) + 34px); border: var(--stroke) dashed var(--line); border-radius: var(--radius); }
 .sold-relic { height: 100%; min-height: 160px; }
 .sold .fact { --cut: var(--ink); }
