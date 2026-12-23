@@ -124,8 +124,9 @@ export function touched(id: string): boolean {
   return heard;
 }
 
-/** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard. */
-export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean } = {}): void {
+/** Lets a sound be heard: a voice of the game whose page this is, or one of the frame's. What is not there in time is not heard.
+ * `picture`: however soon it is, it counts from the first picture of what is set moving now. */
+export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, picture = false, ...cue }: Omit<Cue, 'voice'> & { theirs?: boolean; picture?: boolean } = {}): void {
   if (touch) {
     const one = { touch, heard() {
       clearTimeout(late);
@@ -140,8 +141,8 @@ export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, 
   }
   said++;
   if (!soundOn() || document.hidden) return;
-  if ((cue.after ?? 0) < SOON) player?.play({ voice, ...cue }, theirs);
-  else fromItsPicture(cue.after!, (after) => player?.play({ voice, ...cue, after }, theirs));
+  if (!picture && (cue.after ?? 0) < SOON) player?.play({ voice, ...cue }, theirs);
+  else fromItsPicture(cue.after ?? 0, (after) => player?.play({ voice, ...cue, after }, theirs));
 }
 
 /** It will be said in a moment: it is drawn by then, however short the person has been here. */
