@@ -162,8 +162,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     if (guest) return; const now = goes?.to ?? eye; if (calm && holds(now) && now.far < nearest().far * 1.3) return
     airy = calm ? 1.05 : 1; nears(s)
   }
-  /** How this board shows her, for the map (chart.js): where she is on the page, how far off, how steeply it is looked at, and which way she lies there. */
-  const seen = () => { const p = on.get('me'); return { x: px([p.at0.x, p.at0.z])[0], y: px([p.at0.x, p.at0.z])[1], far: eye.far, pitch, turn: wrap(p.at0.turn - eye.a) } }
+  /** How this board shows her, for the map (chart.js): where she is on the page, how far off, how steeply it is looked at, and which way she lies there. him: he has broken up, where his wreck is from her, and how it broke. */
+  const seen = () => { const p = on.get('me'), q = on.get('him'), e = q?.wreck && q.end, dx = e && q.at0.x - p.at0.x, dz = e && q.at0.z - p.at0.z, c = Math.cos(eye.a), n = Math.sin(eye.a); return { him: e ? { x: dx * c + dz * n, z: dz * c - dx * n, turn: wrap(q.at0.turn - eye.a), end: { x: e.at.x, z: e.at.z, way: e.way } } : null, x: px([p.at0.x, p.at0.z])[0], y: px([p.at0.x, p.at0.z])[1], far: eye.far, pitch, turn: wrap(p.at0.turn - eye.a) } }
   /** How a fight will lie: which way she does in the picture, and where he is from her. me, him: { at, face } as rules.see has them. */
   function lies(me, him) { const a = face(me.face), h = heads(a), [x, z] = flat(me.at), at = (b) => { const [u, w] = flat(b.at), c = Math.cos(h), n = Math.sin(h); return { x: (u - x) * c + (w - z) * n, z: (w - z) * c - (u - x) * n, turn: wrap(face(b.face) - h) } }; return { turn: wrap(a - h), him: him?.at ? at(him) : null } }
   /** A fight has begun that the map has led into: the eye stands where the map has left it, as `seen` says it, and in s seconds it is where this fight wants it. */
@@ -221,7 +221,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const her = on.get('me'), round = (h, p) => { const c = Math.cos(h.turn), n = Math.sin(h.turn), x = p.x - h.x, z = p.z - h.z; return { x: x * c + z * n, z: z * c - x * n, turn: p.turn - h.turn } }, was = glide && her && B.open ? new Map([...on].map(([id, p]) => [id, round(her.at0, p.at0)])) : null
     const stay = new Set(bodies.map((b) => b.id))
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
-    for (const b of bodies) { const p = put(b); cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, glide > 0) }
+    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, glide > 0) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = q; aboard(p) }
     const me = on.get('me'); if (me && (eye.new || glide)) me.late = null // somebody wanted to see the end: she lies there
     if (eye.new) { comes = null; blows.done(); ridges.done(); hurt.clear(); for (const p of on.values()) if (ship.has(p.kind)) ship.stands(p) }
@@ -233,7 +233,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
   /** What is on its way to her, and in how many turns: [{ id, by, kind, in, cells, at }], as a toy's `see` gives it in `falls` (README.md). */
   /** ice pressed up, on these cells; left: those of them where it still stands when the turn is over */
-  const heaps = (cells, left, way) => ridges.stand(cells.map(flat), left?.map(flat), way) // way: which way it moves at the end of the turn
+  const heaps = (cells, left, way, wrecks = []) => { ridges.flights(wrecks.map((w) => ({ ...w, at: flat(w.at) }))); ridges.stand(cells.map(flat), left?.map(flat), way) } // way: which way it moves at the end of the turn; wrecks: which of them are flights that ran dry, { at, kind, mine }
   /** the dark mass of act 3, on its middle; null: there is none */
   const mass = (at) => massAt(space, at && flat(at), S)
   const falls = (list = []) => blows.coming(list.map((q) => { const p = on.get(q.by); return { ...q, at: flat(q.at), pts: q.cells.map(flat), from: p ? [p.at0.x, p.at0.z] : null } }))
@@ -292,7 +292,13 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       const along = (s, from = 0.1) => { for (const w of a.with ?? []) if (on.has(w.id)) carry(w.id, w.to, s * from, s) }
       const other = big && ['move', 'turn'].includes(a.do) ? both(list, i) : -1; let goes = null; if (other > 0 && !gone.has(list[other])) { gone.add(list[other]); goes = one(other, list[other]) } // both great ships go together, space by space
       if (big && a.do === 'side') { const q = list[i + 1]; if (q?.do === 'side' && q.id !== a.id && ship.has(on.get(q.id)?.kind) && !gone.has(q)) { gone.add(q); goes = one(i + 1, q) } } // the guns of both great ships go off at once
-      if (a.do === 'move' && p) {
+      const bends = (b, q = on.get(b?.id)) => b?.do === 'turn' && q?.boat && /torpedo/i.test(q.kind)
+      const spent = p?.boat && (a.do === 'move' ? a.does.find((d) => d.why === 'spent' && d.id === a.id) : a.do === 'gone' && a.why === 'spent' ? a : null), way = p && [Math.cos(p.at0.turn), Math.sin(p.at0.turn)], ice = spent && ridges.next(a.to ? flat(a.to) : [p.at0.x, p.at0.z], way)
+      if (ice) { // its way ends in rubble: it goes into it without a stop, and the block breaks the way it went
+        const done = new Promise((is) => { go(p, 'bores', { to: [ice[0] - way[0] * 20, ice[1] - way[1] * 20], done: is }, -1); void wait(1.2).then(is) }).then(() => { if (!live()) return; say('gone', spent); ridges.bored(ice, way); if (on.get(a.id) === p) { drop(p); on.delete(a.id) } }); if (small(a, list) || list[i + 1]?.do === 'gone') await wait(0.1); else { await done; await wait(0.12) }
+      } else if (a.do === 'move' && p?.boat && !a.does.length && list.slice(i + 1).some((b) => b.id === a.id && bends(b))) { go(p, 'comes', { to: flat(a.to) }, -1); await wait(small(a, list) ? 0.07 : 0.3) } // the mass turns it at the end of the turn: until then it is not quite there
+      else if (bends(a)) { go(p, 'bend', { turn: face(a.face) }, -1); await wait(bends(list[i + 1]) ? 0.12 : 0.6) }
+      else if (a.do === 'move' && p) {
         const w = p.side === 'you' && WEIGHT[p.is], s = big ? (B.open ? 0.8 + 0.45 * a.n : 1.1 + 0.6 * a.n) : w ? (w[0] + w[1] * a.n) * (a.sent ? 1 : 0.5) : 0.24 + 0.08 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
         if (big) { for (const q of beside(list, i, p.side)) { gone.add(q); carry(q.id, q.to, s * 0.08, s) } }
         if (on1 || (B.open && !big)) go(p, 'move', { to: [x, z] }, s); else { if (big) sound('deep', p); carry(a.id, a.to, 0, s) }
@@ -333,7 +339,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         does(takes ? boats.PASS : 0.32); await wait(takes ? (more ? 0.4 : 0.62) : more ? beat : a.how === 'hit' ? 0.4 : 0.3)
       }
       else if (a.do === 'home' && p) { const { x, z, turn } = on.get(p.side === 'them' && on.has('him') ? 'him' : 'me').at0, c = Math.cos(turn), n = Math.sin(turn), u = (p.at0.x - x) * c + (p.at0.z - z) * n, o = (p.at0.z - z) * c - (p.at0.x - x) * n, v = Math.sign(o) * S * 0.7; go(p, 'move', { to: [x + u * c - v * n, z + u * n + v * c] }, 0.4); if (p.side === 'you') sound('home', p, 0.3); void wait(0.36).then(() => { if (on.get(a.id) === p && live()) { drop(p); on.delete(a.id) } }); await wait(list[i + 1]?.do === 'home' ? 0.12 : 0.36) }
-      else if (a.do === 'fuel' && p) { say('gone', { id: a.id, why: 'fuel' }); go(p, 'spent', {}); const off = wait(0.3).then(() => { if (live()) { drop(p); on.delete(a.id) } }); if (list[i + 1]?.do !== 'fuel') await off; else await wait(0.08) }
+      else if (a.do === 'fuel' && p) { say('gone', { id: a.id, why: 'fuel' }); on.delete(a.id); if (p.boat) boats.dries(p, flat(a.at)); else drop(p); await wait(list[i + 1]?.do === 'fuel' ? 0.12 : 0.5) } // it goes on lying down while the bays open
       else if (a.do === 'ram' && p) { // it goes in, stands, and falls back to where it lies; the other one is pushed as it is struck
         const q = on.get(a.to), two = a.by === 'both', IN = 0.3, BACK = 0.55, deep = S * (two ? 0.4 : 0.75), [mine, other = 0] = a.swings ?? [0]
         const lunge = (r, by) => { const { x, z, turn } = r.at0, c = by ? 0 : Math.cos(turn) * deep, n = by ? 0 : Math.sin(turn) * deep; loose.add({ p: r, a: [x, z], b: [x, z], t0: clock, t1: clock + IN + BACK, turn: [turn, face(by) * 0.4], ease: (u) => { const s = Math.max(0, Math.min(1, u)) * (IN + BACK); return s < IN ? (s / IN) ** 2 : 1 - slowly((s - IN) / BACK) }, arc: (e) => [x + c * e, z + n * e] }) }
@@ -388,7 +394,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   return {
     cards: { ...cards, ...Object.fromEntries(['draw', 'above'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, shapes: (great) => ship.shapes(great === 'me' ? 'her' : ship.shipOf(great)), lend: (make, { dead = false } = {}) => { home(); const h = on.get('me'); ship.swings(h, 0); if (h?.at0.hurt > 0.999 && !dead) { h.wreck = false; ship.pose(h, { hurt: 0, sunk: false }) } /* another run: she lives */; return guest = make({ R, cam, ...seenBy, her: on.get('me'), him: on.get('him') }) }, home,
     /** What stands here now goes over into what will be set next, by one way of the eye round her: called before that is set. The picture as it is now is given back. */
-    flies(seconds, begins, ends) { const last = shot(); flies = { ...flight(cam, on.get('me').at0, calm ? 0 : seconds), begins, ends }; return last }, lands, get flying() { return !!flies },
+    flies(seconds, begins, ends) { const last = shot(); flies = { ...flight(eyed(), on.get('me').at0, calm ? 0 : seconds), begins, ends }; return last }, lands, get flying() { return !!flies },
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { voice.cut(); eye.new = !!(B?.open || B?.turns) },
     lift, cast: ship.cast,
@@ -402,6 +408,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     mood: (id, o) => { const p = on.get(id); if (p?.boat) boats.mood(p, o) }, // what of it changes besides its place: ../pieces/models.js, NAMES
+    broken: (id) => !!on.get(id)?.end, // does it lie there in pieces? For held.check.mjs
     plates: (id) => ship.platesOn(on.get(id)), // how many are seen on its bow, and the next:
     great: (id) => ship.has(on.get(id)?.kind), // is it drawn as a great ship? For shadow/open.check.mjs
     arrived, cellUnder, cellOf: (id) => { const p = on.get(id); return p ? cellAt([p.at0.x, p.at0.z]) : null }, where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },

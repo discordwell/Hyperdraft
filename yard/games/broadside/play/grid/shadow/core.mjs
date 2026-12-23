@@ -65,8 +65,11 @@ export const fromMass = (s, x, y) => Math.max(0, Math.abs(x - s.mass[0]) - 1) + 
 export const blocked = (s, x, y) => inRubble(s, x, y) || inMass(s, x, y)
 /** The cells of rubble `turns` turns on, as things stand. In act 2 it moves: `drift` is the space it goes at the end of every turn. */
 export const rubbleIn = (s, turns) => { if (!s.drift || !turns || !s.rubble.length) return s.rubble; const [dx, dy] = s.drift, out = []; for (const n of s.rubble) { const x = n % W + dx * turns, y = Math.floor(n / W) + dy * turns; if (IN(x, y)) out.push(y * W + x) } return out }
+/** A flight that has run dry lies there as a block of it. Which it was is only for the eye: `wrecks` [{ n: its cell, kind, mine }], and it goes and breaks as its block does. */
+export const wreck = (s, n, kind) => { s.rubble.push(n); s.wrecks = [...(s.wrecks ?? []), { n, kind, mine: !s.chair }] }
+const wrecks = (s, dx = 0, dy = 0) => { if (s.wrecks) s.wrecks = s.wrecks.map((w) => ({ ...w, n: IN(w.n % W + dx, Math.floor(w.n / W) + dy) ? w.n + dy * W + dx : -1 })).filter((w) => s.rubble.includes(w.n)) }
 /** These cells of it are gone, and whoever hid in them goes along with its great ship again. */
-export function breaks(s, gone) { if (!s.rubble.some(gone)) return; s.rubble = s.rubble.filter((n) => !gone(n)); uncovered(s) }
+export function breaks(s, gone) { if (!s.rubble.some(gone)) return; s.rubble = s.rubble.filter((n) => !gone(n)); wrecks(s); uncovered(s) }
 export const uncovered = (s) => { for (const list of [s, s.him ?? { ships: [] }]) for (const p of list.ships) if (p.on === 'here' && !inRubble(s, p.x, p.y)) list === s ? restand(s, p) : them(s, () => restand(s, p)) }
 /** A swing sweeps bow and stern sideways: rubble in the way hits the bay that comes against it, past armor. nums: the cells swept. Straight on, her bow breaks it and she feels nothing. */
 export function scrapes(s, nums, by) {
@@ -396,7 +399,7 @@ function bends(s) {
 /** The rubble of act 2 moves, when everybody has gone and before the bays open. At a great ship it breaks. Whoever hides in it goes with it, a small foe before it is moved along, a torpedo it comes over breaks up in it. Whoever goes along with a great ship lets it pass. */
 function drifts(s) {
   if (!s.drift || !s.rubble.length) return
-  const [dx, dy] = s.drift, hers = lying(s).lies, his = s.him && lying(s.him).lies, was = s.rubble; s.rubble = rubbleIn(s, 1).filter((n) => !hers[n] && !his?.[n]); say({ t: 'drift', way: [dx, dy] })
+  const [dx, dy] = s.drift, hers = lying(s).lies, his = s.him && lying(s.him).lies, was = s.rubble; s.rubble = rubbleIn(s, 1).filter((n) => !hers[n] && !his?.[n]); wrecks(s, dx, dy); say({ t: 'drift', way: [dx, dy] })
   for (const p of s.torps.slice()) if (p.kind === 'torpedo' && inRubble(s, p.x, p.y)) sunk(s, p, 'spent')
   carried(s, was); them(s, () => carried(s, was))
   const push = (f) => { // whoever stands behind it goes first
@@ -430,5 +433,6 @@ export function follow(s) {
   if (s.foes.some((f) => FOES[f.kind].go && atRim(f, wideOf(f))) || [...s.ships, ...(s.him?.ships ?? [])].some((p) => atRim(p, 1))) apart(s)
   const goes = (list) => list.map((n) => ({ x: n % W, y: Math.floor(n / W) })).filter(in1).map(({ x, y }) => (y + dy) * W + x + dx)
   s.wake = goes(s.wake); s.rubble = goes(s.rubble); if (s.mass) s.mass = [s.mass[0] + dx, s.mass[1] + dy]; if (s.rubble.length) for (const f of s.foes) for (const [x, y] of cellsOf(f)) s.rubble = s.rubble.filter((n) => n !== y * W + x) // whoever came along at the rim
+  wrecks(s, dx, dy)
   uncovered(s)
 }

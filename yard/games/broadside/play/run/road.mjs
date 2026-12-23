@@ -218,7 +218,7 @@ export function road(toy) {
   /** The fight is over: what is left of her, what is cut out of the wrecks, and what lies there to choose from. Where he or she has got away (`away`) there is steel and nothing to choose. his: what is left of him: more than none after a match that was won, and he has given up. */
   function fought(s) {
     const v = toy.see(s.fight), left = v.me.hull, how = toy.over(s.fight), won = how === 'won', id = s.fighting, { kind, trade } = stopAt(s), pays = { fight: FIGHT, captain: CAPTAIN, end: END }[kind], before = s.hull
-    s.log = [...s.log, { act: s.act, at: s.at, id, kind, before, left: how === 'lost' ? 0 : left, match: s.match, ...(how === 'away' ? { away: 1 } : {}) }]; s.want = {}; s.here = null; s.fight = null; s.match = null
+    s.log = [...s.log, { act: s.act, at: s.at, id, kind, before, left: how === 'lost' ? 0 : left, match: s.match, ...(how === 'away' ? { away: 1 } : won && v.him?.hull <= 0 ? { broke: 1 } : {}) }]; s.want = {}; s.here = null; s.fight = null; s.match = null
     for (const ship of v.lost ?? []) { s.deck = without(s.deck, ship); s.wrecked = [...s.wrecked, ship] }
     if (how === 'lost') { s.hull = 0; s.place = 'end'; s.end = 'lost'; return }
     const jammed = left <= s.of * JAM.at && before > s.of * JAM.at ? JAM.brings : 0, steel = pays.steel, brings = { left, steel, jammed, lost: v.lost ?? [], ...(won ? {} : { away: 1 }), ...(v.him ? { his: [v.him.hull, v.him.hullMax] } : {}) }, die = lots(s, 'won')

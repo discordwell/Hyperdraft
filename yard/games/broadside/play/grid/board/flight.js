@@ -17,7 +17,7 @@ export function flight(cam, her, seconds) {
   return {
     over: (clock) => t0 !== null && clock - t0 >= seconds,
     seen(cam, her, clock) {
-      eye.near = cam.near; eye.far = cam.far; eye.aspect = cam.aspect; t0 ??= clock; const k = slowly((clock - t0) / seconds), to = stands(cam), c = Math.cos(her.turn), n = Math.sin(her.turn), far = from.far * (to.far / from.far) ** k, late = k ** 2.5 // it comes round her first, and only then looks to where it is going: so all of her stays in the picture, on a phone too
+      eye.near = cam.near; eye.far = cam.far; eye.aspect = cam.aspect; t0 ??= clock; const k = slowly((clock - t0) / seconds), to = stands(cam), c = Math.cos(her.turn), n = Math.sin(her.turn), far = from.far * (to.far / from.far) ** k * (1 + 0.24 * Math.sin(Math.PI * k)), late = k ** 2.5 // it comes round her first, a little farther off, and only then looks to where it is going: so all of her stays in the picture, on a phone too
       const X = her.x + far * mix((own.ahead * c - own.abeam * n) / from.far, (to.at.x - her.x) / to.far, late), Z = her.z + far * mix((own.ahead * n + own.abeam * c) / from.far, (to.at.z - her.z) / to.far, late), high = mix(from.high, to.high, k), side = own.side - her.turn, a = side + wrap(to.side - side) * k
       eye.position.set(X + Math.sin(a) * Math.cos(high) * far, Math.sin(high) * far, Z + Math.cos(a) * Math.cos(high) * far); eye.up.copy(UP); eye.lookAt(X, 0, Z); eye.updateMatrixWorld(true)
       eye.projectionMatrix.fromArray(from.lens.map((v, i) => mix(v, to.lens[i], k))); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()

@@ -51,7 +51,7 @@ check: try {
   /** The run as it is saved, and as the page has it. */
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('yard.broadside.save')).state), mine = () => T(() => JSON.parse(JSON.stringify(window.table.road.state)))
   const agree = async (when) => { const [a, b] = [JSON.stringify(await saved()), JSON.stringify(await mine())]; must(a === b, `the page and the saved run differ ${when}`) }
-  const rest = () => frame().waitForFunction(() => !window.table.busy, null, { timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
+  const rest = () => frame().waitForFunction(() => !window.table.busy && !window.table.scene.flying, null, { timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
 
   if (process.argv.includes('--speed')) { await speed({ page, address, phone, shot }, { slow: +(arg('--slow') ?? 4), net: +(arg('--net') ?? 0), reads: +(arg('--reads') ?? 0) }); if (errors.length) throw new Error(errors.join('\n')); break check }
   await page.goto(address); await title('new-hard').waitFor()
@@ -63,7 +63,7 @@ check: try {
     must(!errors.length, errors.join('\n')); writeFileSync(join(import.meta.dirname, '../client/title.webp'), Buffer.from(webp, 'base64')); console.log(`client/title.webp is taken, ${Math.round(webp.length * 0.75 / 1024)} KB: build again`); break check
   }
   const apart = await page.evaluate(async (two) => { const [a, b] = await Promise.all(two.map(async (d) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob()), c = Object.assign(document.createElement('canvas'), { width: 432, height: Math.round(432 * i.height / i.width) }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data })); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(...[0, 1, 2].map((k) => Math.abs(a[i + k] - b[i + k]))) > 32) n++; return 400 * n / a.length }, [live, await alone('picture')])
-  console.log(`the picture behind the title differs from the game's in ${apart.toFixed(2)} of 100 points`); must(apart < 0.6, 'the picture behind the title is another one than the game draws: take it anew with --title, and build')
+  console.log(`the picture behind the title differs from the game's in ${apart.toFixed(2)} of 100 points`); must(apart < 1.5 /* two machines draw the same page 0.7 apart; another ship on it is 17 */, 'the picture behind the title is another one than the game draws: take it anew with --title, and build')
   await T(() => { window.requestAnimationFrame = window.halted; window.requestAnimationFrame(window.next) })
   await press(title(begins)); await there(); await page.waitForTimeout(2500); await shot('first')
   const over = async () => { must(!errors.length, errors.join('\n')) }
@@ -118,6 +118,8 @@ check: try {
   for (let i = 0; i < 40 && (await saved()).place === 'fight'; i++) { await T(() => { const t = window.table; if (t.keys().includes('fire')) t.press('fire'); t.press('end') }); await page.waitForTimeout(150); await T(() => window.table.skip()); await rest(); await page.waitForTimeout(150) }
   const after = await saved(); must(after.place !== 'fight', 'the fight never ended'); // the picture holds on the ship that breaks, and after a match its last page waits for Go on
   for (let i = 0; i < 80 && JSON.stringify(await saved()) !== JSON.stringify(await mine()); i++) { const on = game().locator('[data-do=on]'); if (await on.isVisible().catch(() => false)) await press(on); await page.waitForTimeout(250) }
+  // (23 December: while the eye went from her wreck to the last page, Menu was pressed and nobody answered.)
+  if (after.end) { await drawer(); await press(page.locator('[data-control=drawer-close]')); await page.locator('[data-control=to-title]').waitFor({ state: 'detached' }) }
   await page.waitForTimeout(1000); await shot('after-the-fight'); await agree('after the fight')
   must(await T((end) => (end ? !document.querySelector('.tb-panel').hidden : [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), !!after.end), 'nothing came after the fight'); console.log(`after the fight: ${after.end ? 'the run is over' : `stop ${after.at}, ${after.hull} hull`}`)
   await drawer(); await shot('menu'); await press(title('to-title')); await title(after.end ? 'new-hard' : 'continue').waitFor()
