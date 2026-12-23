@@ -17,12 +17,13 @@ import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { beastsIn } from "../mechanics/beasts.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
+import type { ThingView } from "../mechanics/things.ts";
 import { BLOW, blowSaid } from "../mechanics/words.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { NextShell } from "./stage/NextShell.tsx";
-import { CAST_AT, grown } from "./stage/told.ts";
-import { fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
+import { CAST_AT, grown, inPit, pitOf } from "./stage/told.ts";
+import { backBy, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
 import { phoneLayout } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
@@ -44,6 +45,8 @@ export type Layout = {
   /** Everywhere a card may be let go over the table: from the bar down to the hand's band, the plates among it. */
   readonly ground: Rect;
   readonly figures: readonly Placed[];
+  /** The floor of the picture, from the top of the page: under her feet, wherever she stands over it. */
+  readonly floor: number;
   /** Her Shell, her limbs and the moult's control: behind her, away from the foes. */
   readonly shell: Rect;
   /** The three places for jars, one over the other: at the hand's left. */
@@ -88,6 +91,8 @@ const PLATE_LEAST = 132, PLATE_FOUR = 200;
 const GAP = 10;
 /** The painted border at the leaf's right edge, and a hair of ground before it. */
 const EDGE = 48;
+/** What of the leaf is left beside the frame. */
+const RIM = 20;
 /** How far figures in a row may stand before one another before all of them are made smaller, shares of their width. */
 const LAPS = [0.95, 0.82] as const;
 /** In a row too long for the page, the least one that stands upright is drawn at. */
@@ -135,8 +140,9 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 50 },
     intent: { x: Math.round(x - sign * height), y: Math.max(win.y + UNDER.intent, ground + deep - height * rises - 12) },
   });
+  const steps = pitOf(foes), slope = steps === null ? null : inPit(steps, false);
   // What is in the shell she shed stands over its empty collar, where one sees whose number it is.
-  const collar = ground - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(win.x + w * 0.255 + x * she - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
+  const collar = ground - (slope?.up ?? 0) * she - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(win.x + w * 0.255 + (x + (slope?.on ?? 0)) * she - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
   const from = win.x + w * 0.41, room = win.x + w - EDGE - from;
   // Everyone the fight began with has a place, and keeps it; more come in between, and the fallen give theirs up only for want of room.
   const alive = foes.map((e): Foe => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
@@ -174,14 +180,16 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), -deep(i), [e.before * k, (e.wide - e.before) * k], [x, x + slot], risesOf(e.enemy), signOf(e.enemy)));
     x += slot + GAP;
   });
-  // The jars lie on the leaf where a long row ends: every plate is before them, a little out from under its beast rather than over the next.
-  const jars = win.x + w - END_COLUMN + 8, plates = sized.map((e) => placed.get(e.uid)!.plate), asked = plates.reduce((n, r) => n + r.w + GAP, -GAP);
-  const thin = Math.min(1, (jars - (from - GAP) - GAP * (plates.length - 1)) / Math.max(1, asked - GAP * (plates.length - 1)));
-  sized.reduceRight((to, e, i) => {
-    const pw = Math.round(plates[i]!.w * thin), px = Math.min(plates[i]!.x, to - pw), p = placed.get(e.uid)!;
+  // Nothing of them goes past the frame's outer edge: the row stands so much further to the left.
+  const back = backBy(sized.map((e) => ({ enemy: e.enemy, x: placed.get(e.uid)!.feet.x, height: placed.get(e.uid)!.height })), win.x + w - RIM);
+  if (back > 0) for (const [uid, p] of placed) placed.set(uid, { ...p, feet: { ...p.feet, x: p.feet.x - back }, plate: { ...p.plate, x: Math.max(from - GAP, p.plate.x - back) }, intent: { ...p.intent, x: p.intent.x - back } });
+  // The jars lie on the leaf where a long row ends, in the middle of their column. A plate that would reach them gets thinner under its own beast first, and only then gives way to the left.
+  const rack: Rect = { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.plate + 6, w: 212, h: 178 };
+  sized.reduceRight((to, e) => {
+    const p = placed.get(e.uid)!, mid = p.plate.x + p.plate.w / 2, pw = Math.round(Math.min(p.plate.w, Math.max(PLATE_LEAST, (to - mid) * 2))), px = Math.round(Math.min(mid - pw / 2, to - pw));
     placed.set(e.uid, { ...p, plate: { ...p.plate, x: px, w: pw } });
     return px - GAP;
-  }, jars);
+  }, rack.x + rack.w / 2 - 34);
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (inSuit(e.enemy, all)) placed.set(e.uid, lordAt(enemyId(e.uid), e.enemy, placed.get(suit.uid)!, onKnees(foes)));
   return {
@@ -191,11 +199,12 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 6, w: w - HAND_X - END_COLUMN, h: HAND_LAY.h },
     counters: { x: win.x + 22, y: win.y + win.h - 96, w: 218, h: 86 },
-    rack: { x: win.x + w - END_COLUMN + 14, y: ground + UNDER.plate + 6, w: 212, h: 178 },
+    rack,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
+    floor: ground,
     cast: { lies: above(CAST_AT.lies), stands: above(CAST_AT.stands) },
     shell: { x: win.x + 22, y: ground + UNDER.plate - 2, w: 218, h: 160 },
-    figures: [place(HERO, win.x + w * 0.255, she, PLATE_W), ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
+    figures: [slope === null ? place(HERO, win.x + w * 0.255, she, PLATE_W) : { ...place(HERO, win.x + w * 0.255 + slope.on * she, she, PLATE_W, -slope.up * she), plate: place(HERO, win.x + w * 0.255, she, PLATE_W).plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
 }
 
@@ -347,6 +356,8 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
   if (i === null || hit === undefined || hit.n === null || hits.length > 1 || enc === null || enc.incoming.unknown.length > 0) return i;
   const she = viewOf(enc), total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, 0);
   if (total === hit.n * hit.times || she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid))) return i;
+  // Behind the Hinge none of it reaches her as long as she keeps the energy: the blow stands as it is, for it is what she decides on.
+  if ((she as Partial<ThingView>).door === "shuts") return { ...i, chips: i.chips.map((c) => (c === hit ? { ...hit, tip: `${hit.tip} It does not reach you if you end your turn now.` } : c)) };
   // Hits that will find nobody: she slips them, or an empty shell takes them. The rest land whole.
   const away = Math.min(hit.times, she.slip + she.decoys), each = [hit.n, Math.floor(hit.n / 2)];
   for (let m = 1; m <= away; m++) {
@@ -363,9 +374,9 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
-/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number. */
-export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
-  const loses = Math.min(hp, coming(enc.incoming).afterBlock);
+/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him (`dear`: that what he is about to do costs him with it), and pointing at it says the number. */
+export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false, dear?: number): PlateModel {
+  const loses = Math.min(hp, dear ?? coming(enc.incoming).afterBlock);
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
   return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc))], intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }
