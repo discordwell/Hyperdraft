@@ -194,7 +194,8 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   each cloth: 6 to 7 turns. Then 1,700, 2,400 and 3,400 with both Attendants back at every call and 20 for his own blow:
   7 to 10 turns, and half of the runs ended there. With every blow at once that was 64 in a turn, which is a whole run's
   health; now it is 58 at the most beside the marks, and it is said a turn ahead.
-- **Counted as built**, on Hard, from his door, by a player who plays each turn out in full before choosing:
+- **Counted** on Hard with a mark costing her 1, 2 and 3 on the three floors, dearer than it is now, from his door, by a
+  player who plays each turn out in full before choosing:
 
   | Deck at his door | Fights | Turns | Health it costs | Lost |
   |---|---|---|---|---|

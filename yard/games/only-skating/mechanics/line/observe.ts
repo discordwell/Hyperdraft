@@ -147,9 +147,17 @@ function sumWords(l: Landing): string {
   return after.join(". ");
 }
 
+/** A landing her turn goes on after leaves out what the place does as the turn ends: Ride on says that, with whatever she does in between. */
+function asOf(landing: Landing, goesOn: boolean): Landing {
+  if (!goesOn || landing.trick?.later !== true) return landing;
+  const { trick: _, ...now } = landing;
+  return now;
+}
+
 /** The Land button's price on one foe (promise 3): "17 × 1.5 = 25. The Kick lets one go." */
 export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
-  const landing = landingOf(es, s, foe);
+  const goesOn = landsFree(es, s);
+  const landing = asOf(landingOf(es, s, foe), goesOn);
   const { settled } = settlementNow(es, s);
   const owed = new Map(featsInput(es, s.bar).debts.map((d) => [d.id, d.god] as const));
   const words: string[] = [`${sumWords(landing)}.`];
@@ -159,7 +167,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   const brings = heldUp(es)?.uid === target?.uid && target !== undefined;
   if (brings) words.push(`What's in her comes out${mechKeptBlock(es) > 0 ? ", and takes the Block you keep" : ""}.`);
-  else if (target !== undefined && !landing.fells.includes(foe)) words.push(...stillStands(es, s, target, landing.deals));
+  else if (target !== undefined && !landing.fells.includes(foe)) words.push(...stillStands(es, s, target, landing));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
   if (hand !== null) words.push(handWords(hand));
@@ -174,7 +182,6 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
     const [from, to] = [cardName(es, again.first), cardName(es, again.last)];
     words.push(`Beats the one before: ${from === to ? `${to} is free` : `${from} turns into a free ${to}`}.`);
   }
-  const goesOn = landsFree(es, s);
   const all = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
   const cleared = all || landing.endsFight;
   if (landing.endsFight && !all) words.push("Whoever is left goes home.");
@@ -192,7 +199,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
 export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   const on = landsOnThing(es, s);
   if (on === null) return null;
-  const landing = landingOf(es, s, null, on);
+  const goesOn = landsFree(es, s);
+  const landing = asOf(landingOf(es, s, null, on), goesOn);
   const { settled } = settlementNow(es, s);
   const owed = new Map(featsInput(es, s.bar).debts.map((d) => [d.id, d.god] as const));
   const words: string[] = [`${sumWords(landing)}.`];
@@ -206,7 +214,6 @@ export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   if (hand !== null) words.push(handWords(hand));
   const gone = letGoWords(es, settled, (id) => owed.get(id) ?? null);
   if (gone !== "") words.push(gone);
-  const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }) };
 }
@@ -223,13 +230,14 @@ function fallenWords(es: EncSim, s: LineState, landing: Landing): string[] {
   });
 }
 
-/** What a landing of `deals` leaves of the foe it is on, one it does not fell: what the foe makes of it, and what comes back. */
-function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): string[] {
+/** What a landing leaves of the foe it is on, one it does not fell: what the foe makes of it, where he stands once the place is through with him too (it has said so if he goes down), and what comes back. */
+function stillStands(es: EncSim, s: LineState, foe: EnemyState, { deals, trick }: Landing): string[] {
   const name = capitalize(foeName(es, foe));
   if (shrugsOff(es, foe.uid, deals)) return [`${name} is not impressed.`];
   const left = standsAt(es, s, foe.uid, deals);
   const back = spitsBack(es, foe.uid, foe.hp - left);
-  return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), isVelvet(es, foe.uid) && left <= lineTuning(es.game).velvetFloor ? `${name} stops at ${left}, and nothing carries on past her.` : `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
+  const stands = left - (trick?.takes?.foe === foe.uid ? trick.takes.n : 0);
+  return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), ...(isVelvet(es, foe.uid) && left <= lineTuning(es.game).velvetFloor ? [`${name} stops at ${left}, and nothing carries on past her.`] : stands > 0 ? [`${name} stands at ${stands}.`] : []), ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
 /** What a wave's blow as it steps in (core `WaveDef.onIn`) comes to with these of it here. */
