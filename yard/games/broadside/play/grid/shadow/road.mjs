@@ -36,7 +36,6 @@ const act1 = {
     carrier: { name: 'The Carrier', foes: [[0, 'carrier', 11, -8], [0, S, 9, -6], [0, F, 8, -4], [0, G, 9, 4], [2, G, 9, -5], [4, R, 10, 7], [6, G, 9, 4]] },
   },
 }
-// Until the matches come in, the hard ones and the end of act 1 stand in these acts too.
 const act2 = {
   kinds: [{ // small craft
     raid: { name: 'Raid', foes: [[0, F, 9, -6], [0, B, 8, -5], [0, G, 9, 4], [1, F, 9, 6], [1, B, 8, 5], [2, G, 9, -5], [3, F, 9, 6], [3, G, 9, 4]] },
@@ -59,7 +58,10 @@ const act3 = {
   }],
 }
 const list = (o = {}) => Object.entries(o).map(([id, f]) => ({ id: `road.${id}`, ridge: [], ...f }))
-export const ACTS = [act1, act2, act3].map((a) => ({ first: list(a.first), kinds: a.kinds.map(list), hard: list((a.hard ? a : act1).hard), end: list((a.end ? a : act1).end) }))
-export const FIGHTS = [...new Map(ACTS.flatMap((a) => Object.values(a).flat(9)).map((f) => [f.id, f])).values()]
-/** The matches, act by act; whoever `stays` is the end of it. They come into ACTS when the rules play the second chair. */
-export const MATCHES = CAPTAINS.map((l) => l.map(({ id, name, foes = [], ...captain }) => ({ id: `match.${id}`, name, foes, ridge: [], captain: { name, ...captain } })))
+/** The matches: a captain in the other chair, by the same rules (../../../duel.md). part: the first of his own, and what the map shows. */
+export const MATCHES = CAPTAINS.flatMap((l, act) => l.map(({ id, name, foes = [], ...captain }) => ({ id: `match.${id}`, act, name, part: captain.parts[0], foes, ridge: [], captain: { name, ...captain } })))
+/** In every act the hard ones and the end are matches. */
+export const ACTS = [act1, act2, act3].map((a, act) => ({ first: list(a.first), kinds: a.kinds.map(list), hard: MATCHES.filter((m) => m.act === act && !m.captain.stays), end: MATCHES.filter((m) => m.act === act && m.captain.stays) }))
+/** The hard ones and the end of act 1 without a captain: in the menu, and for the counts. */
+export const OTHERS = [...list(act1.hard), ...list(act1.end)]
+export const FIGHTS = [...ACTS.flatMap((a) => [...a.first, ...a.kinds.flat()]), ...OTHERS]

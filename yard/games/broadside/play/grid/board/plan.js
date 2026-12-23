@@ -25,7 +25,7 @@ export function plan(t, f) {
   for (const [id, to] of after) if (to.ship) {
     const q = body.get(id), from = q?.at ?? v.me.bays?.find((b) => b.holds === 'out' && b.card && to.kind === String(b.card).replace(/2$/, '') && !taken.has(b.bay) && taken.add(b.bay))?.at
     if (from && same(from, to.at)) continue
-    ghost(to.kind, to.at, to.face, HERS, 0.6); if (from) low.line(short(at(from), at(to.at), 14), 1.8, HERS, 0.5, { dash: 7 })
+    const tone = to.mine ? HERS : THEIRS; ghost(to.kind, to.at, to.face, tone, 0.6); if (from) low.line(short(at(from), at(to.at), 14), 1.8, tone, 0.5, { dash: 7 })
   }
   taken.clear()
 
@@ -33,14 +33,14 @@ export function plan(t, f) {
   for (const q of ships) {
     if (q.cell) for (const w of [q.work ?? []].flat()) { const foe = body.get(w.to); if (!foe) continue
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
-    arrow(a, b, 4.5, HERS, 0.95, { y: 1.1 }); if (w.n) t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, w.n, 'work') }
+    const theirs = q.mine === false; arrow(a, b, 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (w.n) t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, w.n, `work${theirs ? ' theirs' : ''}`) }
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
   // what they shoot, at whom, and what stands in the way
   const lands = new Map(), add = (c, e) => { const k = String(c); if (!lands.has(k)) lands.set(k, { c, all: [] }); lands.get(k).all.push(e) }
   for (const s of turn.shots) {
-    if (s.guns) { for (const l of s.lines) if (l.cells.length) { const [a, b] = [at(l.from), at(l.cells.at(-1))]; low.line([a, b], 5, GOLD, 0.8, { y: 0.9 }) } for (const h of s.hits) if (h.cell && h.n) t.tag(at(h.cell), 6, h.n, 'work gun'); continue }
+    if (s.guns) { for (const l of s.lines) if (l.cells.length) { const [a, b] = [at(l.from), at(l.cells.at(-1))]; low.line([a, b], 5, s.by === 'him' ? HARM : GOLD, 0.8, { y: 0.9 }) } for (const h of s.hits) if (h.cell && h.n) t.tag(at(h.cell), 6, h.n, 'work gun'); continue }
     if (s.mine) continue // the line of a ship of hers is there already
     const l = s.lines[0], from = body.get(s.by), hits = s.hits.filter((h) => h.to === 'me' || String(h.to)[0] === 's'), end = l.at ?? l.cells.at(-1); if (!from || !end) continue
     const met = hits[0] ? hits[0].to : turn.gone.find((g) => ships.some((q) => q.id === g.id) && same(body.get(g.id).at, end))?.id, on = met === 'me' ? high : low, k = met ? 0.95 : 0.35
@@ -55,7 +55,7 @@ export function plan(t, f) {
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
     const pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = q.hull < q.of ? `<b>${q.hull} of ${q.of}</b>` : '', gone = q.ends === 'lost' || q.ends === 'fuel'
-    const html = `${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? '<em>no fuel</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${hurt}${gone && q.ends === 'fuel' ? '' : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}`)
+    const html = `${q.hit ? `<em>−${q.hit}</em>` : ''}${q.ends === 'fuel' ? '<em>no fuel</em>' : ''}${gone ? '<em class="x">✕</em>' : ''}${hurt}${gone && q.ends === 'fuel' ? '' : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
   }
 
   // where each torpedo runs, and where it arrives
