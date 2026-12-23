@@ -40,6 +40,36 @@ export function loadFaces(fonts: FontFaceSet, faces: readonly string[]): Promise
 const nameOf = (f: Pick<FontFace, "family" | "weight" | "style" | "unicodeRange">): string =>
   [f.family.replace(/["']/g, ""), ({ normal: "400", bold: "700" } as Readonly<Record<string, string>>)[f.weight] ?? f.weight, f.style, f.unicodeRange].join(" ");
 
+/** A sheet's rules; none of one whose rules the page may not read (an extension's). */
+function rulesOf(sheet: CSSStyleSheet): readonly CSSRule[] {
+  try {
+    return [...sheet.cssRules];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Takes out of each sheet the faces a sheet before it declares: the first of a name is the one that has loaded (as
+ * `withPageFaces`). For the sheets a game's modules put in as they are read, before the page is painted again.
+ */
+export function facesOnce(sheets: Iterable<CSSStyleSheet>): void {
+  const had = new Set<string>();
+  for (const sheet of sheets) {
+    const own: string[] = [];
+    const rules = rulesOf(sheet);
+    // From its last rule, so that each stands where it was counted as another goes.
+    for (let i = rules.length - 1; i >= 0; i--) {
+      const rule = rules[i]!;
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      const name = ["font-family", "font-weight", "font-style", "unicode-range"].map((x) => rule.style.getPropertyValue(x).replace(/["']/g, "")).join(" ");
+      if (had.has(name)) sheet.deleteRule(i);
+      else own.push(name);
+    }
+    for (const name of own) had.add(name);
+  }
+}
+
 /**
  * The page's faces as a skin adds to them. One the page has by its own rule already (the title that stands before the
  * script: node/early.ts) goes in no second time: a face declared anew has yet to come, and every word on the page was gone

@@ -62,6 +62,17 @@ function useStill(card: string | undefined, at: { readonly w: number; readonly h
   };
 }
 
+/**
+ * Has the pictures of `cards` drawn at about the size they will be asked for, once there is time. Regression (a hand by finger, 2026-12-23):
+ * a phone's tabs show no picture, so the first press on a card showed its face with an empty window.
+ */
+export function useStillsAhead(cards: readonly string[], w: number, h: number): void {
+  const px = usePixels(), all = cards.join(" ");
+  useEffect(() => {
+    if (all !== "") for (const id of new Set(all.split(" "))) if (stillOf(`card/${id}`) === null) askStill(stillKey(id, stillSize(w * px, h * px)), "later");
+  }, [all, w, h, px]);
+}
+
 /** `ahead`: the ids of the cards that may come to this one's place, a space between them, pictured once the page's own are. */
 export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?: string }) {
   const { ahead, ...card } = props, at = useRef<HTMLSpanElement>(null);

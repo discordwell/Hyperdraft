@@ -39,6 +39,7 @@ export const audio: GameAudio<Shape> = {
   bed,
   soon,
   touch,
+  blow: { sound: "blow.body" },
   // A fight begun has its own. What lies over a page as it comes is drawn at once with it, and only the page is asked for a
   // sound: the first picture of the story as a new run opens; and between two acts and at the end the first of theirs, under
   // which a map is not seen to grow, nor heard to, till the last of them is gone (`over`).

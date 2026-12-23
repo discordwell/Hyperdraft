@@ -225,7 +225,7 @@ type Better = { readonly x: number; readonly y: number; readonly since: number }
 
 /**
  * The better place `at` as it is waited for at `now`, or null once it has been the best one long enough to go there.
- * Regression (Delve!, 2026-12-23): the guide stood in four places within half a second as the first hand was dealt, one
+ * Regression (from play, 2026-12-23): the guide stood in four places within half a second as the first hand was dealt, one
  * for each card in the air.
  */
 export function waitsFor(better: Better | null, at: { readonly x: number; readonly y: number }, now: number): Better | null {
