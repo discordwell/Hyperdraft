@@ -13,7 +13,6 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
 import { PEOPLE } from "../../content/people.ts";
-import { stallSays } from "../../content/story.ts";
 import { faceOf } from "../table.tsx";
 import { Deal } from "./face.tsx";
 import { pilesOf } from "./deck.tsx";
@@ -66,7 +65,7 @@ export function Shop(props: Props) {
       <div inert={open} style={{ display: "contents" }}>
         <Page {...props} region="fence" picture={inAct("shop", props.model)} className="m-shop">
           {PLATES[`page/shop-${o.run.act}`] === undefined && <Figures of={person("pask")} room={phone ? { w: 0, h: 0 } : { w: 540 * u, h: 850 * u }} />}
-          <Heading line={<span data-words="story">{stallSays(o.run)}</span>}>{DEALER.name}</Heading>
+          <Heading>{DEALER.name}</Heading>
           <div className="m-wares">
           <Deal
               zone="shop"

@@ -57,7 +57,8 @@ function SceneOver(props: Props) {
   const pictures = scenePictures(pageObs(props.model));
   const at = Math.min(props.model.scene, pictures.length - 1);
   const shown = pictures[at];
-  return shown === undefined ? null : <Scene box={props.box} shown={shown} at={at} of={pictures.length} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
+  const past = (n: number): void => { for (let k = 0; k < n; k++) props.send({ kind: "local", msg: { t: "scene" } }); };
+  return shown === undefined ? null : <Scene box={props.box} shown={shown} at={at} of={pictures.length} onGo={() => past(1)} onSkip={() => past(pictures.length - at)} />;
 }
 
 /** Where the model says the page is: the presented observation's screen. */

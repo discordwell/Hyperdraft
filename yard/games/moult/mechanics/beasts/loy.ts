@@ -41,7 +41,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   up.e.maxHp = maxOf(a, next);
   // The rest of the blow that broke it is lost.
   Object.assign(up.mine, { n: rest, done: mine });
-  say(up, "shellBroken", loy.at, `${running ? "Loy runs past that one." : "It breaks, and Loy falls out of it."}${inCast ? "" : ` “${SAYS.runs[loy.at - 1] ?? ""}”`}`);
+  say(up, "shellBroken", loy.at, running ? "Loy runs past that one." : "It breaks, and Loy falls out of it.");
 }
 
 /** The Shell in the cast he would take: the biggest she has left, as long as one lies there. */
@@ -59,9 +59,7 @@ function dresses(a: At): void {
   if (cast > 0) becomes(a.es, e, into, cast);
   else becomes(a.es, e, into, e.hp, maxOf(a, into));
   e.cursor.taken = 0;
-  // He asks once, and does it again without asking.
-  say(a.anew(e), "pullsOn", loy.at, cast > 0 ? `Loy gets into the shell you left.${loy.asked ? "" : ` “${SAYS.hers}”`}` : "Loy is in the next one.");
-  if (cast > 0) loy.asked = true;
+  say(a.anew(e), "pullsOn", loy.at, cast > 0 ? "Loy gets into the shell you left." : into === SHELLS.hers ? `Loy gets into your old shell. “${SAYS.hers}”` : "Loy is in the next one.");
 }
 
 /** The shells after the one he wears or runs for. */

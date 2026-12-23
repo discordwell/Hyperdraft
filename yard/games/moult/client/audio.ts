@@ -19,5 +19,6 @@ export const audio: GameAudio<Shape> = {
   soon,
   // A fight begun and a fight ended have their own.
   page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : { sound: "page" }),
-  over: (from, to) => (from === null && to === null ? null : { sound: "corner" }),
+  // From one picture of the story to the next is a leaf turned.
+  over: (from, to) => (from === null && to === null ? null : { sound: /^(scene|intro):/.test(from ?? "") ? "page" : "corner" }),
 };
