@@ -250,8 +250,8 @@ function blockByNight(): string {
   return out;
 }
 
-const dimmed = (id: string, [r, g, b]: Pt3): string => `<filter id="${id}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="${r} 0 0 0 0 0 ${g} 0 0 .012 0 0 ${b} 0 .035 0 0 0 1 0"/></filter>`;
-type Pt3 = readonly [number, number, number];
+/** A drawing in another light: every colour of it times `light`. A filter did it with a black line at its foot on a phone. */
+const inLight = (drawing: string, light: string, { w, h }: { readonly w: number; readonly h: number }): string => `<g style="isolation:isolate">${drawing}<path d="${box(-4, -4, w + 8, h + 8)}" fill="${light}" style="mix-blend-mode:multiply"/></g>`;
 /** His lamp with nothing in it. */
 const lampOff = (): string => inked("M566 20H1274C1286 24 1284 48 1270 59H572C556 52 552 28 566 20Z", "#7fa99a", 5);
 const cellByNight = (painting: string, size: { readonly w: number; readonly h: number }): string => laid(painting, size) + lampOff() + blockByNight() + holding();
@@ -260,12 +260,12 @@ const doorLight = (ink: string): string => flat(poly([[146, 884], [378, 838], [6
 
 /** That night ("After you." from the Doorman, holding the cell door open from the inside; "Oh, I'm not going anywhere."). */
 export const notGoing: Drawn = (painting, size) =>
-  `<defs>${dimmed("night", [0.52, 0.66, 0.8])}</defs><g filter="url(#night)">${cellByNight(painting, size)}</g>${doorLight("#c4f4d644")}`;
+  inLight(cellByNight(painting, size), "#89abd3", size) + doorLight("#c4f4d644");
 
 /** Later ("He's still waiting."): the same with the light gone but for the block's, and their eyes. */
 export const stillWaiting: Drawn = (painting, size) => {
   const eyes = `${ellipse(1076, 211, 17, 18)}${ellipse(1107, 203, 14, 16)}M1001 238C1056 262 1118 244 1162 207C1168 232 1152 258 1112 271C1064 287 1014 270 1001 238Z`;
-  return `<defs>${dimmed("late", [0.1, 0.17, 0.25])}${dimmed("shine", [0.78, 0.9, 0.96])}<clipPath id="eyes"><path d="${eyes}"/></clipPath></defs><rect width="${size.w}" height="${size.h}" fill="#02131f"/><g filter="url(#late)">${cellByNight(painting, size)}</g>${doorLight("#c4f4d62e")}<g filter="url(#shine)"><g clip-path="url(#eyes)">${laid(painting, size)}</g></g><g transform="translate(119 120) scale(.86)">${flat("M406 189C412 175 430 172 440 181C439 191 430 199 418 199C411 198 407 194 406 189Z", "#86f6f4")}${flat("M377 177C380 172 385 175 386 183C386 191 384 196 382 197C379 194 377 186 377 177Z", "#86f6f4")}${stroke("M396 222C404 248 446 252 464 216", "#5f9fae", 4.6)}</g>`;
+  return `<defs><clipPath id="eyes"><path d="${eyes}"/></clipPath></defs>${inLight(cellByNight(painting, size), "#1e3046", size)}${doorLight("#c4f4d62e")}<g clip-path="url(#eyes)">${inLight(laid(painting, size), "#c7e6f5", size)}</g><g transform="translate(119 120) scale(.86)">${flat("M406 189C412 175 430 172 440 181C439 191 430 199 418 199C411 198 407 194 406 189Z", "#86f6f4")}${flat("M377 177C380 172 385 175 386 183C386 191 384 196 382 197C379 194 377 186 377 177Z", "#86f6f4")}${stroke("M396 222C404 248 446 252 464 216", "#5f9fae", 4.6)}</g>`;
 };
 
 // ---- his page -----------------------------------------------------------------------------------------------------------
