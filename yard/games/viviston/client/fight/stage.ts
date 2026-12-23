@@ -745,7 +745,7 @@ export class Stage {
     if (this.gone) return;
     this.frame = requestAnimationFrame(this.loop);
     // The clock is the real one, so that a slow window shows fewer pictures and not a slower fight.
-    const past = Math.max(0.001, t / 1000 - this.last), dt = Math.min(0.5, past); this.sat += Math.min(3, past); this.last = t / 1000; this.now += dt;
+    const past = Math.max(0.001, t / 1000 - this.last), dt = Math.min(0.5, this.turns(past)); this.sat += Math.min(3, past); this.last = t / 1000; this.now += dt;
     if (!this.open || this.shown === null || this.view === null || document.hidden) return;
     // She is there first; where she cannot be drawn at all, the fight begins without her.
     const coming = this.o.her.coming();
@@ -781,6 +781,12 @@ export class Stage {
     this.draw(v);
     pace.drew();
   };
+  /** So many seconds of the fight are in this picture. A turn that plays faster, because the player has it so or has pressed to go on, takes everything on the board along: its blows came in long after their wounds (2026-12-23). */
+  private turns(past: number): number {
+    const t = this.playing === null ? null : (this.shown?.clock() ?? null), was = this.clocked; this.clocked = t;
+    return t === null || was === null || t - was < 1300 * past ? past : (t - was) / 1000;
+  }
+  private clocked: number | null = null;
   /** The page has gone on to this state: what was playing is over, also when not one picture of it was drawn (a hidden window). */
   private settle(s: Shown): void {
     if (this.playing?.begun === true) this.playing.rest(this, this.view as Fight);
