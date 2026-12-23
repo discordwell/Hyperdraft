@@ -9,7 +9,7 @@ import { AudioPlayer, browserWorld } from "../../../../packages/shell/src/audio/
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
 import type { Sound } from "./index.ts";
-import { SAID, SOUND, begin, tell } from "./index.ts";
+import { SAID, SOUND, begin, hand, tell } from "./index.ts";
 import { mix } from "./kit.ts";
 import { blowOf } from "./strikes.ts";
 import type { People } from "../peoples.ts";
@@ -43,11 +43,13 @@ if (typeof window !== "undefined") {
 export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate">;
 /** And whose ship it is that she feels (client/peoples.ts); the Melk when it is not said. */
 export type Whose = How & { readonly whose?: People };
-/** Says it. */
-export function say(sound: Sound, how: How = {}): void {
+/** Says it. The music, which the shell plays, gives way by `dip`. */
+export function say(sound: Sound, { dip = 0, ...how }: How = {}): void {
   if (mouth === null || document.hidden) return;
-  mouth.setSettings(settings());
+  const set = settings();
+  mouth.setSettings(set);
   mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how }], 0);
+  if (dip > 0 && set.effects > 0) hand?.sink(dip, how.after);
 }
 
 // ---------------------------------------------------------------------------
@@ -187,6 +189,11 @@ export const sound = {
   day: (how?: How): void => say("day", how),
   choice: (how?: How): void => say("choice", how),
   no: (how?: How): void => say("no", how),
+  // The music.
+  /** It is over, gone within so many ms, and does not begin again while the page is the same. The next page's begins as ever. */
+  still: (over = 500): void => hand?.end(over),
+  /** What ended it was taken back. */
+  again: (): void => hand?.again(),
   /** The act was skipped: what sounds stops (the heart goes on). */
   hush: (): void => mouth?.skip(),
 } as const;

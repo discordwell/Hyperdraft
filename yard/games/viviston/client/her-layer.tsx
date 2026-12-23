@@ -24,15 +24,13 @@ export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElem
   return { water, sheet, hold, her, front };
 }
 
-/** Looked at close, one length of hers takes this many of the page's own pixels at the most: some twice what it takes when she stands there whole. */
-const NEAREST = 100;
+/** She is never cut off (asked for so, 2026-12-23): what is pointed at brings her this much nearer, and no nearer than her whole height has room for. */
+const LEAN = 1.14;
 /** Where she stands: the middle of the place and her length, in the page's own pixels. */
 export type Stand = {
   readonly x: number;
   readonly y: number;
   readonly w: number;
-  /** How large a part is when it is looked at close; 1 is ordinary. */
-  readonly near?: number;
   /** She is seen between these two heights only: what is written above and below never lies on her. */
   readonly band?: readonly [top: number, bottom: number];
 };
@@ -43,6 +41,12 @@ const risen = (view: Stand, far = 0): Stand => {
   if (view.band === undefined) return view;
   const up = made.rise(far), w = Math.min(view.w, (view.band[1] - view.band[0]) / (made.high + up));
   return { ...view, w, y: view.y + up * w };
+};
+/** Nearer by as much as her place still holds. In a band as low as she is that is nothing, and only the part says it. */
+const nearer = (box: DesignBox, view: Stand, far = 0): Stand => {
+  if (view.band === undefined) return view;
+  const half = Math.min(view.y - view.band[0], view.band[1] - view.y), side = Math.min(view.x, box.size.w - view.x);
+  return { ...view, w: Math.max(view.w, Math.min(view.w * LEAN, (2 * half) / (made.high + 2 * made.rise(far)), 2 * side)) };
 };
 
 export const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,26 +68,24 @@ export const her = (): Living | null => ship;
 
 /** Hurt past this a part is built anew as a scar (`ship/index.ts`), so what is only out of sight stays just under it. */
 const HIDDEN = 0.97;
-type Wish = { readonly key: string; readonly parts: Part[]; readonly then: () => void };
 let told = "";
 let growing = false;
-let next: Wish | null = null;
-/** Grows her into these parts, then does `then`. Only the newest wish waits: what was pointed at in passing is never grown. */
-function show(parts: Part[], then: () => void): void {
-  const wish: Wish = { key: JSON.stringify(parts), parts, then };
-  if (growing) return void (next = wish);
-  if (wish.key === told) return then();
+let next: Part[] | null = null;
+/** Grows her into these parts. Only the newest wish waits: what was pointed at in passing is never grown. */
+function show(parts: Part[]): void {
+  if (growing) return void (next = parts);
+  const key = JSON.stringify(parts);
+  if (key === told) return;
   const it = theShip();
   if (it === null) return;
-  told = wish.key;
+  told = key;
   growing = true;
   void it.tell({ parts }).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
     growing = false;
     under().her.dataset["here"] = "true";
     const later = next;
     next = null;
-    if (later === null) then();
-    else show(later.parts, later.then);
+    if (later !== null) show(later);
   });
 }
 const look = (view: View): void => {
@@ -123,25 +125,35 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const soft = 14 * box.scale, out = 2 * box.scale;
     el.style.setProperty("--band-top", `${Math.round(top === undefined ? -100 : shown[0])}px`);
     el.style.setProperty("--band-foot", `${Math.round(bottom === undefined ? innerHeight + 100 : shown[1])}px`);
-    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent calc(var(--band-top) - ${out}px), #000 calc(var(--band-top) + ${soft}px), #000 calc(var(--band-foot) - ${soft}px), transparent calc(var(--band-foot) + ${out}px))`;
+    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent calc(var(--band-top) - ${out}px), #000 calc(var(--band-top) + ${soft}px), #000 calc(var(--band-foot) - ${soft}px), transparent calc(var(--band-foot) + ${out}px)), radial-gradient(circle at var(--lit-x) var(--lit-y), #000 calc(var(--lit-r) * 1.3), rgb(0 0 0 / calc(1 - var(--dusk))) calc(var(--lit-r) * 3))`;
   }, [away, top, bottom, box]);
   useLayoutEffect(() => {
     if (away) return;
-    let live = true;
     const wait = setTimeout(() => {
       const it = maybe === null ? null : withMaybe(body, maybe);
       const parts = it?.parts ?? partsOf(body);
-      // Who goes home is shown on all of her: near by there would be only what hangs round it. So is who comes aboard, who leaves a small sign on her or none.
-      const close = it !== null && preview && maybe?.is !== "home" && maybe?.is !== "person";
-      // The eye goes to her place at once, but to a part only when it is there to be looked at.
-      if (!close) standAt(box, view);
-      show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })), () => {
-        if (!live || !close) return;
-        look({ is: "close", part: it.look, near: view.near ?? 0.6, most: NEAREST * box.scale, at: inWindow(box, view) });
-      });
+      standAt(box, it !== null && preview ? nearer(box, view, far) : view);
+      show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
     }, maybe === null ? 0 : 90);
-    return () => { live = false; clearTimeout(wait); };
+    return () => clearTimeout(wait);
   }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  // The light lies on the part that is pointed at, and the rest of her stands in dusk: whole as she is, it would be too small to be found.
+  const part = maybe !== null ? withMaybe(body, maybe).look : lit;
+  useEffect(() => {
+    if (away || !preview || part === null || view.band === undefined) return;
+    const { style } = under().her;
+    let frame = 0, last: Mark = { x: 0, y: 0, r: 0 };
+    const follow = (): void => {
+      frame = requestAnimationFrame(follow);
+      const at = placeOf(part);
+      if (at === null || Math.hypot(at.x - last.x, at.y - last.y) < 2) return;
+      last = at;
+      for (const [name, px] of [["--lit-x", at.x], ["--lit-y", at.y], ["--lit-r", Math.max(at.r, 34 * box.scale)]] as const) style.setProperty(name, `${Math.round(px)}px`);
+      style.setProperty("--dusk", "0.42");
+    };
+    follow();
+    return () => { cancelAnimationFrame(frame); style.setProperty("--dusk", "0"); };
+  }, [part, away, preview, view.band === undefined, box]);
   const open = wounds.join();
   useEffect(() => { if (!away) void ship?.tell({ wounds: { ...wounds } }); }, [open, away]);
   return null;
@@ -171,10 +183,9 @@ export function useTouch(on: boolean): void {
 /** Whether a tendon goes up from here: its own edge is free, with no word over it and no row of cards above (it came out in pieces between two rows: players five and six, 2026-12-22), and the place is near enough that it does not lie across her. The part is lit in any case. */
 const reaches = (el: Element, r: DOMRect, x: number): boolean => el.querySelector(".hf-tag") === null && Math.abs(x - (r.left + r.right) / 2) < innerWidth * 0.22 && ![...(el.closest(".hf-many")?.querySelectorAll(".hf-take") ?? [])].some((q) => q !== el && q.getBoundingClientRect().bottom <= r.top + 12);
 /**
- * The tendon from what is pointed at to its place on her. It lies behind everything that is written, and ends where she
- * is seen: `band`, the heights between which that is, in the page's own pixels.
+ * The tendon from what is pointed at to its place on her. It lies behind everything that is written.
  */
-export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?: Stand["band"] }): ReactNode {
+export function Tendon({ box }: { readonly box: DesignBox }): ReactNode {
   const { el, maybe, lit } = usePoint();
   const path = useRef<SVGPathElement>(null);
   const shade = useRef<SVGPathElement>(null);
@@ -185,11 +196,7 @@ export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?:
     const t0 = performance.now();
     const draw = (): void => {
       frame = requestAnimationFrame(draw);
-      const found = part === null ? null : placeOf(part);
-      // Of a part looked at close, the place where it is rooted may be out of the picture: then its middle is meant.
-      const [top, bottom] = (band ?? [0, box.size.h]).map((y) => y * box.scale + box.offset.y) as [number, number];
-      const edge = (bottom - top) * 0.1;
-      const at = found === null || (found.y >= top + edge && found.y <= bottom - edge) ? found : { ...found, x: Math.max(innerWidth * 0.2, Math.min(innerWidth * 0.8, found.x)), y: (top + bottom) / 2 };
+      const at = part === null ? null : placeOf(part);
       const r = el.getBoundingClientRect();
       if (at === null || !el.isConnected || (at.y < r.top && !reaches(el, r, at.x))) return void [path, shade].forEach((p) => p.current?.setAttribute("d", ""));
       const grown = Math.min(1, (performance.now() - t0) / 260);
@@ -201,7 +208,7 @@ export function Tendon({ box, band }: { readonly box: DesignBox; readonly band?:
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [el, part, band?.[0], band?.[1], box]);
+  }, [el, part, box]);
   if (el === null || part === null) return null;
   // The page is drawn larger or smaller than the window: the tendon is reckoned in the window's pixels.
   return <svg className="hf-tendon" aria-hidden="true"><g transform={`scale(${1 / box.scale}) translate(${-box.offset.x} ${-box.offset.y})`}><path ref={shade} className="shade" /><path ref={path} className="cord" /></g></svg>;

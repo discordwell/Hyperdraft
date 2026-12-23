@@ -49,14 +49,14 @@ describe("the first fight's guide", () => {
   // Filmed 2026-12-23: the ring stood round Cocoon, which goes on the sea, beside "Drag a card onto a foe."
   it("points at a card that goes where its words say", () => {
     const at = (s: GameState): readonly [unknown, string] => { const { at: a, says } = tutorial[0]!, now = seen(s); return [typeof a === "function" ? a(now) : a, says(now)]; };
-    expect(at(fight(["fold", "beam", "fold", "beam", "fold"], { room: "1_shore" }))).toEqual(['[data-hand-card="2"]', "Drag a card onto a foe."]);
-    expect(at(first())).toEqual(["[data-hand-card]", "Drag a card onto the sea."]);
+    expect(at(fight(["fold", "beam", "fold", "beam", "fold"], { room: "1_shore" }))).toEqual(['[data-hand-card="2"], .ph-slot:has([data-card-uid="2"])', "Drag a card onto a foe."]);
+    expect(at(first())).toEqual(["[data-hand-card], .ph-slot", "Drag a card onto the sea."]);
   });
 
   // Filmed 2026-12-23: as the last foe fell the guide said "None left. Next turn, stop at 1 energy."
   it("is silent once the fight is won", () => {
     const s = fight(["beam", "beam", "beam", "beam", "beam"], { room: "1_shore" });
-    for (const e of Object.values((s.screen as { enc: { enemies: Record<string, { hp: number; block: number }> } }).enc.enemies)) Object.assign(e, { hp: 1, block: 0 });
+    for (const e of Object.values((s.screen as unknown as { enc: { enemies: Record<string, { hp: number; block: number }> } }).enc.enemies)) Object.assign(e, { hp: 1, block: 0 });
     let won = s, key: string | null = null;
     while (won.screen.screen === "encounter") { key = engine.legal(engine.observe(won)).find((l) => l.key.startsWith("play:"))!.key; won = play(won, key); }
     expect(tutorial.map((t) => t.when!(seen(won, key)))).toEqual(tutorial.map(() => false));

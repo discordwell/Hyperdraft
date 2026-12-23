@@ -54,6 +54,7 @@ import { IntroPanel } from "./Intro.tsx";
 import { WikiLayer } from "../wiki/Layer.tsx";
 import { wiki } from "../wiki/store.ts";
 import { TutorialLayer } from "../wiki/Tutorial.tsx";
+import { LessonLayer } from "../lesson/lesson.tsx";
 
 // A right click during a drag is the drag's, and no hover opens an explanation over a card being dragged (ui/Tip.tsx).
 setDragging(() => drags.get() !== null);
@@ -194,6 +195,10 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   const { Stage } = useParts();
   // A stage that goes says nothing more of who stands where.
   useEffect(() => () => store.setPresent(null), [store]);
+  useLayoutEffect(() => {
+    store.scene = props.scene;
+    return () => void (store.scene = null);
+  }, [store, props.scene]);
   if (Stage === null) return null;
   const skin = store.skin;
   return (
@@ -511,6 +516,7 @@ export function App() {
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
       <TutorialLayer page={kind} covered={inert.page || waits} />
+      <LessonLayer page={kind} covered={inert.page || waits} />
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}

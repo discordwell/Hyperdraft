@@ -4,14 +4,13 @@
 
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView, GameEvent, Observation } from "../../../packages/core/src/index.ts";
+import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Cue, Rect } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
-import { plainFace } from "./phone/face.tsx";
 import { Rest, restFace } from "./phone/hand.tsx";
 import type { HandCard } from "./table.tsx";
-import { encounterOf, faceOf } from "./table.tsx";
+import { faceOf } from "./table.tsx";
 
 export type PlayedCard = { readonly uid: number; readonly to: "discard" | "exhausted" | "habits" | "draw" };
 
@@ -51,12 +50,18 @@ function useDrop(): () => { readonly x: number; readonly y: number } | null {
   return () => (performance.now() - last.current.at < JUST ? designPoint(last.current.x, last.current.y) : null);
 }
 
-type Flight = { readonly n: number; readonly card: PlayedCard; readonly from: Rect };
+/** A card of the hand where it stands, saying what it says there. */
+export type Stand = { readonly held: HandCard; readonly at: Rect };
+/** Where each card of a hand stands, by its uid: the `i`th in the `i`th place, of a hand laid from `x`, `y`. */
+export const standsOf = (hand: readonly HandCard[], places: readonly Rect[], { x, y }: { readonly x: number; readonly y: number }): ReadonlyMap<number, Stand> =>
+  new Map(hand.map((held, i) => [held.uid, { held, at: { x: x + places[i]!.x, y: y + places[i]!.y, w: places[i]!.w, h: places[i]!.h } }]));
 
-/** `stands`: where each card of the hand stands now. `lamp`: Pip's lantern. `pace`: 0 for no moves (pace.ts). */
-export function Played(props: { readonly played: PlayedCard | null; readonly o: Observation; readonly stands: ReadonlyMap<number, Rect>; readonly lamp: { readonly x: number; readonly y: number }; readonly pace: number; readonly small?: boolean }) {
+type Flight = { readonly n: number; readonly card: PlayedCard; readonly from: Rect; readonly held: HandCard };
+
+/** `stands`: where each card of the hand stands now, and its face there, which it keeps: let go of, "Deal 20 damage." read "Deal 4 damage, 3 more for each energy left." (filmed 2026-12-23). `lamp`: Pip's lantern. `pace`: 0 for no moves (pace.ts). */
+export function Played(props: { readonly played: PlayedCard | null; readonly stands: ReadonlyMap<number, Stand>; readonly lamp: { readonly x: number; readonly y: number }; readonly pace: number; readonly small?: boolean }) {
   const { played, pace } = props;
-  const stood = useRef(new Map<number, Rect>()), last = useRef<PlayedCard | null>(null), made = useRef(0);
+  const stood = useRef(new Map<number, Stand>()), last = useRef<PlayedCard | null>(null), made = useRef(0);
   const [flights, set] = useState<readonly Flight[]>([]);
   const dropped = useDrop();
   useLayoutEffect(() => {
@@ -64,18 +69,17 @@ export function Played(props: { readonly played: PlayedCard | null; readonly o: 
       last.current = played;
       const from = played === null ? undefined : stood.current.get(played.uid);
       if (played !== null && from !== undefined && pace > 0) {
-        const at = dropped();
-        set((all) => [...all, { n: ++made.current, card: played, from: at === null ? from : { ...from, x: at.x - from.w / 2, y: at.y - from.h / 2 } }]);
+        const drop = dropped(), { held, at } = from;
+        set((all) => [...all, { n: ++made.current, card: played, held, from: drop === null ? at : { ...at, x: drop.x - at.w / 2, y: drop.y - at.h / 2 } }]);
       }
     }
     for (const [uid, r] of props.stands) stood.current.set(uid, r);
   });
-  return flights.map((f) => <Flying key={f.n} {...f} o={props.o} lamp={props.lamp} pace={pace} small={props.small === true} onOver={() => set((all) => all.filter((x) => x.n !== f.n))} />);
+  return flights.map((f) => <Flying key={f.n} {...f} lamp={props.lamp} pace={pace} small={props.small === true} onOver={() => set((all) => all.filter((x) => x.n !== f.n))} />);
 }
 
-function Flying({ card, from, o, lamp, pace, small, onOver }: Flight & { readonly o: Observation; readonly lamp: { readonly x: number; readonly y: number }; readonly pace: number; readonly small: boolean; readonly onOver: () => void }) {
+function Flying({ card, from, held, lamp, pace, small, onOver }: Flight & { readonly lamp: { readonly x: number; readonly y: number }; readonly pace: number; readonly small: boolean; readonly onOver: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const enc = encounterOf(o), found = [...o.run.deck, ...(enc?.hand ?? []), ...(enc?.exhausted ?? []), ...(enc?.discard ?? [])].find((c) => (c.uid as number) === card.uid);
   useLayoutEffect(() => {
     const el = box.current;
     if (el === null || typeof el.animate !== "function") return onOver();
@@ -94,11 +98,10 @@ function Flying({ card, from, o, lamp, pace, small, onOver }: Flight & { readonl
     void run.finished.then(() => { if (!over) onOver(); }, () => {});
     return () => { over = true; };
   }, []);
-  if (found === undefined) return null;
-  const held: HandCard = { ...(found as unknown as CardFaceView), uid: card.uid, playable: true }, { w, h } = from;
+  const { w, h } = from;
   return (
     <div ref={box} aria-hidden="true" className="played" data-burns={card.to === "exhausted" ? "" : undefined} style={{ position: "absolute", left: from.x, top: from.y, width: w, height: h, zIndex: "var(--z-flight)", pointerEvents: "none", "--burns": `${BURNS_MS * pace}ms` } as CSSProperties}>
-      {small ? <><Card face={restFace(held)} w={w} h={h} zone="played" kindWord={false} spine /><Rest card={held} width={w} live /></> : <Card face={plainFace(faceOf(held))} w={w} h={h} zone="played" />}
+      {small ? <div className="ph-slot" style={{ inset: 0 }}><Card face={restFace(held)} w={w} h={h} zone="played" kindWord={false} spine /><Rest card={held} width={w} live /></div> : <Card face={faceOf(held)} w={w} h={h} zone="played" kindWord={false} />}
     </div>
   );
 }
