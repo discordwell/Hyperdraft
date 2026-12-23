@@ -1,6 +1,6 @@
 // The finds that are painted in her hand, hand and thing in one picture, and the hands she grows, each a whole one of its own (`arm-`). A find that has none yet is held as it was, between the two layers of a hand (`holds.ts`).
 import type { Painted } from '../client/hold-hand.ts';
-import { url } from './art.ts';
+import { has, url } from './art.ts';
 
 /** Which picture each part has, by what it does (asked for so, 2026-12-23). Some are named here before they are painted. */
 const PICTURE: Readonly<Record<string, string>> = {
@@ -45,3 +45,5 @@ const PAINTED: Readonly<Record<string, Painted>> = {
 };
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
 export function partIn(find: string): { readonly hand: Painted; readonly src: string } | null { const name = PICTURE[find] ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
+/** The same find without the hand it is painted in, as it drifts in a wreck field (`loose-`); null: there it is seen in that hand (asked for so, 2026-12-23). */
+export function looseOf(find: string): string | null { const name = `loose-${PICTURE[find] ?? ''}`; return has(name) ? url(name) : null; }
