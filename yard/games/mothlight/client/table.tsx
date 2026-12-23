@@ -259,6 +259,12 @@ export const upgradeShown = new WeakSet<CardFace>();
 
 const upgrades = new WeakMap<CardFace, NonNullable<CardFaceView["upgrade"]>>();
 
+/** `face`, a copy of `of`, becomes what that does. */
+export function becomesAs(face: CardFace, of: CardFace): void {
+  const up = upgrades.get(of);
+  if (up !== undefined) upgrades.set(face, up);
+}
+
 /** What a card becomes, for the explanation a right click holds open: none for one upgraded already, nothing said of junk. */
 export function upgradesOf(face: CardFace): readonly CardFace[] | null {
   if (face.kind === "junk" || upgradeShown.has(face)) return null;
