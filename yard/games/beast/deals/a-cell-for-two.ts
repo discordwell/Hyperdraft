@@ -7,7 +7,7 @@ import { trophyId } from "../content/keys.ts";
 
 export const A_CELL_FOR_TWO: DealFile = {
   name: "A Cell for Two",
-  face: "Nan's dating show. Heads in the cage pair off as they run in, and a pair pushes only its panic. Whoever's left over pushes twice as hard.",
+  face: "A dating show. Heads in the cage pair off as they run in, and a pair pushes only its panic. Whoever's left over pushes twice as hard.",
   sets: {},
   // It makes a Special Guest three heads, so the one card that is a date for a thing on its own stops being one.
   leaves: (["collector_shelf"] as const).map(trophyId),

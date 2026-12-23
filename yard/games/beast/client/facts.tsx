@@ -283,9 +283,9 @@ export const AIM_TAG = "aim";
 export const EXAMPLE_TAG = "example:11";
 /** The tag of a fight frame whose room holds fallen staff (LN203 to LN208). */
 export const FALLEN_TAG = "fallen";
-/** `removing`: his deck opened over Nan's hatch, as a press on her take-out offer opens it (LN539, slice.tsx `removing`). */
+/** `removing`: his deck opened over the Shop, as a press on its take-out offer opens it (LN539, slice.tsx `removing`). */
 export const REMOVING_TAG = "removing";
-/** The frame of his deck opened over Nan's hatch. */
+/** The frame of his deck opened over the Shop. */
 export const FRAME_TAKE_OUT = "shop-take-out";
 
 /**
@@ -646,7 +646,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     make();
   };
   /**
-   * Nan's hatch, and his deck opened over it for her take-out where his prize money covers it (LN539: the deck is drawn
+   * The Shop, and his deck opened over it for its take-out where his prize money covers it (LN539: the deck is drawn
    * only once her offer is pressed), so the looks see both.
    */
   const shopFrames = (s: S) => {
@@ -865,7 +865,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   // The run on the plan wins Act 1's boss room: the act is not the last, so the room offers three trophies or none
   // (`boss-trophies`), and the step that takes one ends the act (`seam-1-2`). Acts 2 and 3 are walked from their starts
   // (acts.ts `atAct`) on a run that has walked past no Hard room (`laterRuns`): Act 2 to its
-  // end (its plan, Nan's hatch, a Rest room with Ruth held, the Director, `seam-2-3`), Act 3 to the front gate, whose
+  // end (its plan, the Shop, a Rest room with Ruth held, the Director, `seam-2-3`), Act 3 to the front gate, whose
   // fight then gives Day One and the end card. Each act is played once (the G2 architect: "Never play a whole act
   // twice").
 
@@ -961,7 +961,7 @@ export function script(variant: string | null = null): { readonly frames: readon
         for (const x of mark.seen) seen.add(x);
       }
     });
-  // Act 2 from its start (acts.ts `atAct`), walked to its end: its plan, Nan's hatch in Act 2, a Rest room while
+  // Act 2 from its start (acts.ts `atAct`), walked to its end: its plan, the Shop in Act 2, a Rest room while
   // Ruth is held, the Director's room, and the step that ends the act (`seam-2-3`).
   laterRuns("Act 2", (base) => {
     const director = BOSSES_LATER.cases.director as string;
@@ -977,7 +977,7 @@ export function script(variant: string | null = null): { readonly frames: readon
         const study = keysOf(s, "offDuty").find((k) => k.endsWith(":study"));
         if (study !== undefined && ruthHeld(o)) once(FRAME.studyHeld, () => push(FRAME.studyHeld, pastScenes(press(s, study))));
       },
-      // Nan's hatch until it is framed, a Rest room while he is hurt, and no Hard room: an act is a long walk for the
+      // The Shop until it is framed, a Rest room while he is hurt, and no Hard room: an act is a long walk for the
       // frames' player.
       (x) => {
         const hurt = hurtBy(x, 70);
@@ -1599,7 +1599,7 @@ export const frames: FrameSource<Shape> = {
   // began the act, before the pictures are gone on from; `deck-raised` turns the deck drawer's toggle on; `history` puts
   // on the page the history a device that played the frames' finished runs keeps, and `video:<n>` opens one of its
   // videos; `raised:<uid>` opens the raised face of the card drawn under that uid (raised.tsx `openRaised`, the page's
-  // own and no slice's), and a frame without it shuts any left open; `removing` opens his deck over Nan's hatch (LN539).
+  // own and no slice's), and a frame without it shuts any left open; `removing` opens his deck over the Shop (LN539).
   place: (tags, send) => {
     const raised = tagOf(tags, RAISED_TAG);
     openRaised(raised === undefined ? null : Number(raised));

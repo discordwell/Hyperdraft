@@ -282,6 +282,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     calls: real.calls,
     cardName: real.cardName,
     hand: real.hand,
+    deck: real.deck,
     take: () => touch(true),
     remake: () => (touch(true), true),
     give: (cards) => touch(cards.length > 0),
@@ -426,6 +427,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     calls: (round, pool) => rollFrom(es.run, rngKeys.calls(es.enc.key, round), pool, String)!,
     cardName,
     hand: () => es.enc.piles.hand.flatMap((h) => cardInfo(es, h.uid) ?? []),
+    deck: () => [...es.enc.piles.hand.map((h) => h.uid), ...es.enc.piles.window, ...es.enc.piles.unseen, ...es.enc.piles.discard].flatMap((uid) => cardInfo(es, uid) ?? []),
     take: (uid) => toExhausted(es, uid as CardUid),
     remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
     give: (cards) => {

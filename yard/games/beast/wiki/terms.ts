@@ -1057,14 +1057,14 @@ export const terms: GameTerms = {
       page: [`At a Rest stop, Read makes as many as ${readMakes} cards better, in place of resting.`],
       rules: [],
     }),
-    // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the hatch does.
+    // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the Shop does.
     row({
       id: T.shop,
       name: "Shop",
       kind: "term",
       forms: ["Shop", "shop"],
-      short: "Nan's hatch: buy a tray of two things, or pay to take a card out of your deck.",
-      page: ["The Shop sells trays for prize money, two things on each: a trophy or one of Nan's own cards, and a card with it. You buy a tray whole or not at all.", "The Shop takes one card a visit out of your deck, for prize money, and the price rises each time."],
+      short: "SCP-261, a vending machine in the corridor: buy a tray of two things, or pay to take a card out of your deck.",
+      page: ["The Shop is SCP-261, a vending machine that gives something else each time. It sells trays for prize money, two things on each: a trophy or a card only it sells, and a card with it. You buy a tray whole or not at all.", "The Shop takes one card a visit out of your deck, for prize money, and the price rises each time."],
       rules: [],
     }),
     // The run round the fights: the map's signs, trophies, the two settings and a room's bonus. Nothing here names the last
