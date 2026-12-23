@@ -5,10 +5,11 @@ newer than what is here: python3 games/put-it-down/art/take_set.py ../art-runs/y
 What is cut out and stands on the board goes through take_in.py instead. A key's window is 186 px wide in the hand, so a picture that was
 painted from far away is taken closer: the box is x, y, width of 16 by 9 in the painted 1672 by 941. A name behind
 it is the one painting the box is for: another of the same key is taken whole."""
+import json
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 KEYS = {
@@ -25,8 +26,32 @@ RARER = {
 # there on of its width, so that the faces stand in that middle and what is on the board (at its right) stands before nobody.
 PAGES = {"places/shop": ("bg.shop", 0.04, 0.74), "places/rest": "bg.rest", "places/won": "bg.won", "places/lost": "bg.lost", "places/offer": ("bg.offer", 0.04, 0.9, 0.14)}
 STOPS = {"places/narrow-door": ("stop.door", 0, 0.76), "places/blind-tuner": "stop.tuner", "places/soup": "stop.soup", "stops/wedding": "stop.wedding", "stops/dentist": ("stop.dentist", 0.02, 0.88), "stops/exam": "stop.exam", "stops/card-players": ("stop.cards", 0, 0.82), "stops/echo": "stop.echo", "stops/basket": "stop.basket"}
+# What stands on the lid and came cut out already, and how high it stands there. It is kept at six times that, for where it is offered.
+LID = {"lid/oil-tin": ("relic.oil", 46), "lid/sack-of-rice": ("relic.rice", 48), "lid/spare-webbing": ("relic.webbing", 58), "lid/rubber-gloves": ("relic.gloves", 24), "lid/lent-watch": ("relic.watch", 36)}
+
+
+def lid(sets):
+    file = HERE / "sizes.json"
+    sizes = json.loads(file.read_text())
+    for stem, (name, high) in LID.items():
+        come = sorted(sets.glob(f"{stem}-????????.png"), key=lambda p: p.stat().st_mtime)
+        out = HERE / f"{name}.webp"
+        if not come or (out.exists() and "--again" not in sys.argv and out.stat().st_mtime > come[-1].stat().st_mtime):
+            continue
+        im = Image.open(come[-1]).convert("RGBA")
+        # Without the glow round it and the crumbs at its edge.
+        im.putalpha(im.getchannel("A").point(lambda a: max(0, min(255, (a - 150) * 3))).filter(ImageFilter.MedianFilter(7)))
+        im = im.crop(im.getchannel("A").getbbox())
+        wide = round(high * im.width / im.height)
+        im.resize((wide * 6, high * 6), Image.LANCZOS).save(out, quality=88, method=6)
+        sizes[name] = {"w": wide, "h": high}
+        print(name, wide, high)
+    file.write_text(json.dumps(dict(sorted(sizes.items())), indent=1) + "\n")
+
+
 def main():
     sets = Path(sys.argv[1]) / "sets"
+    lid(sets)
     jobs = [(f"{of}/{k}", f"card.{v if isinstance(v, str) else v[0]}", None if isinstance(v, str) else v[1], 640) for of, them in (("keys", KEYS), ("keys2", RARER)) for k, v in them.items()]
     jobs += [(k, v if isinstance(v, str) else v[0], None if isinstance(v, str) else v[1:], wide) for them, wide in ((PAGES, 1920), (STOPS, 1600)) for k, v in them.items()]
     for stem, name, box, wide in jobs:

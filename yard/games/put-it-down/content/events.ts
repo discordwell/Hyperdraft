@@ -57,6 +57,22 @@ export const EVENTS: Readonly<Record<string, Story>> = {
       { id: "lift", price: [{ v: "hurt", n: 2 }], gain: [{ v: "card", id: "through" }] },
     ],
   },
+  echo: {
+    says: "Every tone goes down thirty floors and comes back twice.",
+    named: { twice: "Play one down and wait", look: "Look down" },
+    choices: [
+      { id: "twice", price: [{ v: "pay", n: 30 }], gain: [{ v: "copy", n: 1 }] },
+      { id: "look", price: [{ v: "hurt", n: 3 }], gain: [{ v: "card", id: "longway" }] },
+    ],
+  },
+  basket: {
+    says: "Two coins, a list, and a loaf from yesterday. She can't see who you are.",
+    named: { shop: "Go down for what is on it", loaf: "Eat the loaf" },
+    choices: [
+      { id: "shop", price: [{ v: "pay", n: 45 }], gain: [{ v: "heal", n: 3 }, { v: "upgrade", n: 1 }] },
+      { id: "loaf", price: [{ v: "card", id: "stuck" }], gain: [{ v: "heal", n: 6 }] },
+    ],
+  },
   soup: {
     says: "Two bowls stand on the step.",
     named: { eat: "Sit down and eat", watch: "Drink it standing" },

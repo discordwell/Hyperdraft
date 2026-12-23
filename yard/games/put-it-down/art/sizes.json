@@ -286,9 +286,21 @@
   "w": 99,
   "h": 112
  },
+ "relic.gloves": {
+  "w": 75,
+  "h": 24
+ },
  "relic.ladder": {
   "w": 84,
   "h": 94
+ },
+ "relic.oil": {
+  "w": 66,
+  "h": 46
+ },
+ "relic.rice": {
+  "w": 96,
+  "h": 48
  },
  "relic.sewing": {
   "w": 81,
@@ -301,5 +313,13 @@
  "relic.thermos": {
   "w": 26,
   "h": 92
+ },
+ "relic.watch": {
+  "w": 29,
+  "h": 36
+ },
+ "relic.webbing": {
+  "w": 41,
+  "h": 58
  }
 }

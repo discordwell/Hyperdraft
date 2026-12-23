@@ -43,7 +43,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   longway: "Long Way Down", rock: "To and Fro", round: "Round Again", near: "Near Enough", second: "Just for a Second", worn: "Already Scratched",
   grip: "New Grip", stuck: "Stuck Key",
   oil: "Oil Tin", cage: "Birdcage", rice: "Sack of Rice", webbing: "Spare Webbing", gloves: "Rubber Gloves", watch: "A Lent Watch", skate: "Skateboard", bowl: "Goldfish Bowl", cake: "The Cake", thermos: "Thermos",
-  door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two", wedding: "The Wedding", exam: "The Examination", dentist: "The Dentist", cards: "The Last Trick",
+  door: "The Narrow Door", tuner: "The Blind Tuner", soup: "Soup for Two", wedding: "The Wedding", exam: "The Examination", dentist: "The Dentist", cards: "The Last Trick", echo: "The Echo", basket: "The Basket",
 };
 export const GROUP_NAMES: Readonly<Record<string, string>> = { lunch: "Lunch", recital: "She Used to Play", rules: "House Rules", hours: "Quiet Hours", running: "No Running", noon: "Not Before Noon", moving: "Also Moving", shore: "Shore Leave", party: "It Would Look So Nice Here", meeting: "The House Meeting", night: "Night Shift", lift: "The Lift" };
 /** The kinds of stop on the map, and what each holds. */

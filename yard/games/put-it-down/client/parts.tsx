@@ -14,7 +14,7 @@ import { ThingHeld, thingPage } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { MORNING, TURN_MINUTES } from "../content/index.ts";
+import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
 import { LIP, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
 import { WAY, rungs, words } from "../content/words.ts";
 import type { Ev } from "../fight/beam.ts";
@@ -128,9 +128,10 @@ export const Behind = (props: { readonly picture: string; readonly w: number; re
   <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: props.pale === true ? 0.55 : 1 }}><Art artKey={props.picture} w={props.w} h={props.h} /></div>
 );
 
-/** What a thing or a card takes, on the front edge of its key. `late`: there is no time left for it. */
+const HALF = book.shop?.price.sale ?? 1;
+/** What a thing or a card takes, on the front edge of its key; the one that takes half says what it took before. `late`: there is no time left for it. */
 export const Price = (props: { readonly n: number; readonly sale?: boolean; readonly late?: boolean }) => (
-  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--pid-price, 20px)", lineHeight: 1, color: INK.lacquer, whiteSpace: "nowrap" }}><Glyph name="gold" size={useForm() === "phone" ? 14 : 20} />{props.n}{props.late === true ? `, ${LIP.late}` : props.sale === true ? `, ${LIP.half}` : ""}</span>
+  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--pid-price, 20px)", lineHeight: 1, color: INK.lacquer, whiteSpace: "nowrap" }}><Glyph name="gold" size={useForm() === "phone" ? 14 : 20} />{props.sale === true && <s style={{ opacity: 0.6, fontWeight: 400 }}>{Math.round(props.n / HALF)}</s>}{props.n}{props.late === true ? `, ${LIP.late}` : ""}</span>
 );
 
 /** A card among the keys: as wide as two of them and risen over them. */

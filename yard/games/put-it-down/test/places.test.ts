@@ -91,6 +91,6 @@ test("every trade at every stop can be made by whoever has its price, and gives 
       const to = after(from, `choose:${choice.id}`);
       const [pays, gives] = [new Set<string>(choice.price.map((u) => u.v)), new Set<string>(choice.gain.map((u) => u.v))];
       expect.soft({ id: `${id}:${choice.id}`, minutes: to.gold < from.gold, rungs: to.health < from.health, more: to.health > from.health, keys: to.deck.length > from.deck.length, things: to.artifacts.length > from.artifacts.length, asks: to.asks.length > 0 })
-        .toEqual({ id: `${id}:${choice.id}`, minutes: pays.has("pay"), rungs: pays.has("hurt"), more: gives.has("heal"), keys: gives.has("card") || pays.has("card"), things: gives.has("gain"), asks: ["upgrade", "remove", "artifact"].some((v) => gives.has(v)) });
+        .toEqual({ id: `${id}:${choice.id}`, minutes: pays.has("pay"), rungs: pays.has("hurt"), more: gives.has("heal"), keys: gives.has("card") || pays.has("card"), things: gives.has("gain"), asks: ["upgrade", "remove", "copy", "artifact"].some((v) => gives.has(v)) });
     }
 });

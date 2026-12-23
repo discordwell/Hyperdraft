@@ -13,7 +13,7 @@ export const RESTS: Readonly<Record<string, string>> = { down: "Put it down", tu
 export const minutes = (n: number): string => (n === 1 ? "1 minute" : `${n} minutes`);
 export const tillNoon = (n: number): string => (n === 0 ? "It is noon" : `${minutes(n)} till noon`);
 /** On the lip of a key that is on sale, and of one there is no time left for. */
-export const LIP = { half: "half", late: "no time" } as const;
+export const LIP = { late: "no time" } as const;
 
 /** The house: its floors, how many of them are an act, and the floor that a row of an act's chart is. */
 export const FLOORS = 40;

@@ -56,6 +56,8 @@ const SHAPES: Readonly<Record<string, string>> = {
   "stop/exam": fill("M0 0h100v100H0Z", INK.band) + fill("M8 60h84v18H8Z", INK.ivory) + fill("M18 60h8v11h-8ZM34 60h8v11h-8ZM58 60h8v11h-8ZM74 60h8v11h-8Z", INK.lacquer) + fill("M34 24h32v22H34Z", INK.linen),
   "stop/dentist": fill("M0 0h100v100H0Z", INK.lacquer) + dot(50, 34, 24, INK.skin) + dot(50, 14, 9, INK.ivory) + fill("M8 70h84v18H8Z", INK.ivory),
   "stop/cards": fill("M0 0h100v100H0Z", INK.band) + fill("M14 26h72v52H14Z", INK.lacquer) + fill("M30 40h12v18H30ZM46 46h12v18H46ZM62 40h12v18H62Z", INK.ivory),
+  "stop/echo": fill("M0 0h100v100H0Z", INK.lacquer) + line("M10 10h80v80H10ZM26 26h48v48H26ZM40 40h20v20H40Z", INK.ivory, 4),
+  "stop/basket": fill("M0 0h100v100H0Z", INK.sky) + line("M50 0v40M26 60Q50 18 74 60", INK.brass, 4) + fill("M22 56h56l-8 32H30Z", INK.ochre),
   "stop/soup": fill("M0 0h100v100H0Z", INK.slab) + fill("M8 56h38q-2 24-19 24T8 56ZM54 56h38q-2 24-19 24T54 56Z", INK.ivory) + line("M20 46q-6-8 0-14M30 46q-6-8 0-14M66 46q-6-8 0-14M76 46q-6-8 0-14", INK.ivory, 3),
 };
 
