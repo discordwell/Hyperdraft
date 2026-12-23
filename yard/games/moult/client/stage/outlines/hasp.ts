@@ -369,7 +369,7 @@ export const robberCrab = (p: Pen): void => {
   // The great split back behind, and the head end before it.
   p.mass(-28, 78, -22, 95, 0, 101, 22, 95, 28, 78, 20, 60, -20, 60);
   p.gap(() => { p.whip(-13, 100, 1.2, -17, 80, 1.3, -11, 60, 1.2); p.whip(13, 100, 1.2, 17, 80, 1.3, 11, 60, 1.2); p.limb(0, 102, 1.2, 0, 74, 1.2); });
-  for (const s of [-1, 1]) p.over(() => leg(s, 14, 48, 10, 44, 50, 9, 58, 18, 6, 58, 0, 1.6));
+  for (const s of [-1, 1]) p.over(() => (s < 0 ? leg(s, 14, 48, 10, 44, 50, 9, 56, 24, 6) : leg(s, 14, 48, 10, 44, 50, 9, 58, 18, 6, 58, 0, 1.6)));
   p.over(() => p.mass(-22, 50, -20, 66, -7, 74, 0, 80, 7, 74, 20, 66, 22, 50, 12, 36, -12, 36));
   for (const s of [-1, 1]) { p.limb(s * 5, 70, 2.4, s * 9, 82, 2); p.round(s * 9.6, 84, 2.6, 3.6, -s * 0.3); p.whip(s * 8, 68, 1.6, s * 26, 88, 1.2, s * 44, 112, 0.8); }
   // The claws: the left as big as its body.
