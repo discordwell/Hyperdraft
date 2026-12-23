@@ -3,7 +3,7 @@
  * blinds run up one after another, and the words stand on the glass with your own country going by; after a loss they come down, a
  * letter on each. The guard's green disc is the way on.
  */
-import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { EndingProps } from '../../module';
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
@@ -12,7 +12,7 @@ import { Die, Disc, Lamp, Pane, Person } from './car';
 import { faceOf } from './match';
 import './ending.css';
 
-const EACH = 60; // ms from one blind to the next
+const EACH = 60, ALL = 420; // ms from one blind to the next, and for all of them
 
 /** The countries your lands lie in, the one with the most of them first. */
 function countriesOf(board: MagicBoard): Colour[] {
@@ -32,12 +32,12 @@ function Windows({ words, won, seen, countries }: { words: string; won: boolean;
     const timer = setTimeout(() => {
       say('pane', { gain: -5, pan: (moved / n - 0.5) * 0.8 });
       setMoved(moved + 1);
-    }, moved ? EACH : 40);
+    }, moved ? Math.min(EACH, ALL / n) : 40);
     return () => clearTimeout(timer);
   }, [moved, n]);
   let at = 0;
   return (
-    <h2 className="dc-end-words" aria-label={words} style={{ '--n': n + (all.length - 1) * 0.4, '--longest': Math.max(...all.map((w) => w.length)) } as CSSProperties}>
+    <h2 className="dc-end-words" aria-label={words} style={{ '--n': n + (all.length - 1) * 0.4, '--longest': Math.max(...all.map((w) => w.length)), '--lines': all.length } as CSSProperties}>
       {all.map((word, i) => (
         <span key={i} className="dc-end-word" data-panes="" aria-hidden>
           {[...word].map((letter, j) => {
@@ -51,11 +51,13 @@ function Windows({ words, won, seen, countries }: { words: string; won: boolean;
 }
 
 export function Ending({ won, words, cause, told, did, record, again, decks, back, seen, board, table }: EndingProps<MagicBoard>) {
-  const { decks: played } = table.page!, card = did?.card.name && did.card.art ? did : null;
+  const { decks: played } = table.page!, card = did?.card.name && did.card.art ? did : null, disc = useRef<HTMLSpanElement>(null);
+  // "Again against Claude the Great" is much for a disc.
+  useLayoutEffect(() => { disc.current!.toggleAttribute('data-long', disc.current!.textContent!.length > 20); });
   return (
     <div className="dc-ending">
       <div className="dc-end" data-mood={won === null ? 'none' : won ? 'won' : 'lost'}>
-        <div className="dc-end-wall">
+        <div className="dc-end-wall" data-long={words.indexOf(' ') > 3 ? '' : undefined}>
           {won === false ? <span className="dc-end-who"><Die tone="you">{board.you.life}</Die><Lamp /></span>
             : <span className="dc-end-who"><span className="dc-end-head"><Person name={faceOf(played.foe.name, played.foe.id)} flip /></span><Die tone="foe">{board.foe.life}</Die></span>}
           <Windows words={words} won={!!won} seen={seen} countries={countriesOf(board)} />
@@ -63,7 +65,7 @@ export function Ending({ won, words, cause, told, did, record, again, decks, bac
         <div className="dc-end-foot">
           {card && <span className="dc-end-did"><MagicFace id={card.id} card={card.card} size="hand" /></span>}
           <div className="dc-end-why"><p>{cause}</p>{told && <p>{told}</p>}{record}</div>
-          <span className="dc-end-go"><Disc green />{again}</span>
+          <span className="dc-end-go" ref={disc}><Disc green />{again}</span>
           <span className="dc-end-small">{decks}{back}</span>
         </div>
       </div>
