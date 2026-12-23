@@ -30,11 +30,12 @@ export function plan(t, f) {
   }
   taken.clear()
 
-  // what each does to its foe
+  // what each does to its foe. late: the match is over before she has it (the lead, 2026-12-23: what comes to nothing is seen beforehand)
+  const late = (w) => w.how === 'board' && t.seen.left != null && w.of - w.n > t.seen.left - 1
   for (const q of ships) {
     if (q.cell) for (const w of [q.work ?? []].flat()) { const foe = body.get(w.to); if (!foe) continue
     const near = foe.cells.map(at).sort((a, b) => Math.hypot(a[0] - at(q.cell)[0], a[1] - at(q.cell)[1]) - Math.hypot(b[0] - at(q.cell)[0], b[1] - at(q.cell)[1]))[0], [a, b] = short(at(q.cell), near, 10)
-    const theirs = q.mine === false; arrow(a, b, 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, ['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n}` : 'no room to push' : w.how === 'board' ? 'boards' : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */, `work${theirs ? ' theirs' : ''}`) }
+    const theirs = q.mine === false; arrow(a, b, 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, ['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n}` : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */, `work${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
@@ -73,6 +74,12 @@ export function track(t, q) {
     const a = sc.face(q.face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
   }
   const last = met ?? q.run.at(-1), n = last.in; low.tip(at(from), sc.face(q.face), 17, color, 1, 1)
-  if (met) t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.meets === 'me' ? '−' : ''}${met.n}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`)
+  if (!met) return
+  // A great ship: this turn its armor says what becomes of it, there; for a later one the armor on the side it comes to stands beside the number, so that one sees when it comes to nothing. (The lead, 2026-12-23: "what is swallowed without a trace".)
+  const great = met.meets === 'me' ? t.seen.me : met.meets === 'him' ? t.seen.him : null, stops = great?.armor?.[sideFrom(great, q.face, sc.g.dirs)].armor
+  if (great?.armor && n === 1) return
+  t.tag(at(from), met.meets === 'me' ? sc.UP : 4, `${met.n}${stops ? `<s>${stops}</s>` : ''}${n > 1 ? `<i>in ${n}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`)
 }
+/** Which side of a great ship something comes to that goes this way, as she lies now. */
+const sideFrom = ({ facing: [a, b] }, face, dirs) => { const [u, v] = dirs[face], ahead = -(u * a + v * b); return ahead > 0.5 ? 'bow' : ahead < -0.5 ? 'stern' : u * b - v * a > 0 ? 'starboard' : 'port' }
 const taken = new Set()

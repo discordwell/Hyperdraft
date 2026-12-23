@@ -378,6 +378,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     sound: (name, later) => sound(name, on.get('me'), later),
     field, open, hold, lean, dies,
     get aside() { return aside }, deck, resize, settle, arm, parts, seat: ship.seat, run, tick, px, flat, poly, face, low, high,
+    /** a plate comes off the bow of this great ship, and so many are left: the slab is the look hand's (ship.sheds), the sound its name in ../pieces/sound.js */
+    sheds: (id, left) => { const p = on.get(id); if (p) { ship.sheds?.(p, left); sound('plate', p) } },
     hear, voice, UP, S,
     rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
