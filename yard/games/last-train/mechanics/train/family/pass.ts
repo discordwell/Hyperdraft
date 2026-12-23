@@ -138,7 +138,7 @@ function activateSays(a: ActOf<"activate">, w: Saying, prev: { readonly do: stri
   if (w.place === null && prev?.do === "destroy" && (a.who === "others" || a.who === "all")) return alone(`every other carriage activates${often(a.times)}`);
   // A card played has the carriages do it, each its own: "Your front carriage activates.", "Every carriage with a cow
   // aboard activates twice." The owner's Double Shift, played, activates the one at the back.
-  if (w.face === "played" && a.who !== "rear") return alone(`${a.who === "all" && prev === null ? "every carriage on your train" : carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")}${often(a.times)}`);
+  if (w.face === "played" && a.who !== "rear") return alone(`${carriagesOf(a.who, w)} ${does(a.who, "activates", "activate")}${often(a.times)}`);
   // 2026-12-13, LN217: the owner's Dead Man's Switch, "activate every other carriage."
   return clause(`activate ${carriagesOf(a.who, w)}${often(a.times)}`);
 }
@@ -327,7 +327,7 @@ export const PASS: Family<
     },
     cars: {
       reads: (ctx) => Object.keys(loadedCars(ctx)).length,
-      each: "carriage on your train",
+      each: "loaded carriage",
       asks: (least) => `if your train has ${numberWord(least)} or more loaded carriages`,
       mean: 3,
       found: 0.6,
@@ -382,10 +382,10 @@ export const PASS: Family<
     tuned: { stack: "any", says: tunedSays, worth: (a) => (howMany(a.who) * ONE_MORE) / 2 },
     boxcars: {
       stack: "add",
-      says: (a) => (a.n === 1 ? alone("an empty boxcar rides at the back in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} empty boxcars ride at the back in every fight`, "they do nothing, and they take a hit like any carriage")),
+      says: (a) => (a.n === 1 ? alone("a boxcar rides behind your carriages in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} boxcars ride behind your carriages in every fight`, "they do nothing, and they take a hit like any carriage")),
       worth: (a) => a.n * 1.5,
     },
     noWideOpen: { stack: "any", says: () => alone("you can't go Wide open"), worth: () => -2 },
-    dragSlips: { stack: "add", says: (a) => alone(a.n === 1 ? "the first Drag each fight doesn't stick" : `the first ${a.n} Drag each fight don't stick`), worth: (a) => a.n / 2 },
+    dragSlips: { stack: "add", says: (a) => alone(a.n === 1 ? "the first Drag each fight does nothing" : `the first ${a.n} Drag each fight do nothing`), worth: (a) => a.n / 2 },
   },
 };

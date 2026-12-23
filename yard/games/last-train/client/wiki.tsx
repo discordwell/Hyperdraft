@@ -8,7 +8,7 @@
 // (LN216, LN217, 2026-12-13).
 
 import type { CSSProperties, ReactNode } from "react";
-import type { CardDef, CardFaceView, EnemyView } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardFaceView, EnemyDef, EnemyView } from "../../../packages/core/src/index.ts";
 import { topTier, wordsOf } from "../../../packages/core/src/index.ts";
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -24,6 +24,8 @@ import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { terms } from "../wiki/terms.ts";
+import type { SignName } from "./foe-signs.ts";
+import { SIGN_SAYS, moveSigns } from "./foe-signs.ts";
 import { pressed } from "./phone/rect.tsx";
 import type { FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
@@ -69,23 +71,22 @@ export function CarriageCard(props: { readonly uid: number; readonly kind: strin
 
 // ---- pages ---------------------------------------------------------------------------------------------------------
 
-const FOES = game.content.enemies as Readonly<Record<string, { readonly name: string; readonly acts: readonly number[] } | undefined>>;
+const FOES = game.content.enemies as Readonly<Record<string, EnemyDef | undefined>>;
 
-/** The act whose foes the wiki keeps to itself (packages/wiki/src/ask.ts `hiddenAct`): the last of several. */
-const HIDDEN_ACT = game.content.acts.length > 1 ? Math.max(...game.content.acts.map((a) => a.act)) : 0;
+/** A foe's wiki page by its kind (`e:<kind>`); null for a kind the pack lacks. The shell gives no way to a page still held back (packages/shell/src/wiki/pages.ts `hasPage`). */
+export const foePage = (kind: string): string | null => (FOES[kind] === undefined ? null : `e:${kind}`);
 
-/** A foe's wiki page by its kind (`e:<kind>`); null for a kind the pack lacks and for a foe first met in the last act, which the wiki leaves out. */
-export function foePage(kind: string): string | null {
+/** The signs of each of a foe's moves, for its page: the ones the fight draws over it. */
+export function foeSigns(kind: string): ReturnType<typeof moveSigns> {
   const def = FOES[kind];
-  if (def === undefined) return null;
-  return def.acts.length > 0 && Math.min(...def.acts) === HIDDEN_ACT ? null : `e:${kind}`;
+  return def === undefined ? [] : moveSigns(game.content, def);
 }
 
 /** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
 export const trophyPage = (fitting: string): string | null => (fitting in game.content.relics ? `r:${fitting}` : null);
 
 /** Where a stop of the road is explained, by its kind on the chart: the wiki names no happening. */
-export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:map");
+export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:unknown");
 
 /** Where each kind of stop on the chart is explained, by the word the chart says for it. */
 function stopPages(): Readonly<Record<string, string>> {
@@ -109,13 +110,37 @@ function stopPages(): Readonly<Record<string, string>> {
   return { ...Object.fromEntries(pages), ...(map === undefined ? {} : { [map.last.word]: "t:boss" }) };
 }
 
+/** The page of each sign of a foe's move, by what the sign is called. */
+function signPages(): Readonly<Record<string, string>> {
+  const pages: Readonly<Record<SignName, string>> = {
+    hit: "t:intent",
+    "car-hit": "u:train.car-hit",
+    guard: "t:block",
+    drag: "t:drag",
+    board: "t:aboard",
+    hook: "t:hook",
+    pull: "t:knocked-loose",
+    tip: "t:knocked-loose",
+    cut: "t:knocked-loose",
+    kick: "t:knocked-loose",
+    light: "t:alight",
+    build: "t:model",
+    freeze: "t:sit-out",
+    turn: "t:back-carriage",
+    rob: "t:money",
+    halve: "t:heat",
+    arrive: "t:intent",
+  };
+  return Object.fromEntries(Object.entries(pages).map(([sign, page]) => [SIGN_SAYS[sign as SignName].title, page]));
+}
+
 /**
  * The page of a tooltip whose title says no term or thing by its name: the title up to its colon or its number. The
  * parts of a foe's intent go by their glyphs' names (glyphs.tsx).
  */
 const TITLED: Readonly<Record<string, string>> = {
   ...stopPages(),
-  ...(game.content.map?.unknown === undefined ? {} : { [game.content.map.unknown]: "t:map" }),
+  ...(game.content.map?.unknown === undefined ? {} : { [game.content.map.unknown]: "t:unknown" }),
   [wordsOf(game).hero ?? ""]: "t:health",
   "End turn": "t:end-of-turn",
   "The lever": "t:end-of-turn",
@@ -125,32 +150,19 @@ const TITLED: Readonly<Record<string, string>> = {
   "Remove a card": "t:shop",
   "Remove it": "t:shop",
   "Sell a card": "t:shop",
-  "What you owe": "t:map",
+  "What you owe": "t:bill-of-sale",
   "A carriage picked up": "t:pick-up",
   "No room for a carriage": "t:pick-up",
   Hidden: "t:smoke",
-  Hit: "t:intent",
-  "Hits a carriage": "u:train.car-hit",
   "Rides on carriage": "t:berth",
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
-  Arrives: "t:intent",
   "Left behind": "t:intent",
-  Boards: "t:aboard",
-  Hook: "t:hook",
-  Pull: "t:intent",
-  Builds: "t:model",
-  "Freezes a carriage": "t:intent",
-  "Turns the train": "t:intent",
-  "Takes money": "t:intent",
-  "Halves your Heat": "t:heat",
-  "Tips a carriage": "t:intent",
-  "Cuts a carriage off": "t:intent",
-  "Kicks a carriage off": "t:intent",
   Junk: "t:intent",
+  ...signPages(),
 };
 
-/** What a title can name: the game's terms, then its cards, fittings and foes, each with its page (null: the wiki keeps it to itself). */
+/** What a title can name: the game's terms, then its cards, fittings and foes, each with its page. */
 type Named = { readonly matchers: readonly RegExp[]; readonly page: string | null };
 const thing = (name: string, page: string | null): Named => ({ matchers: nameMatchers(name), page });
 const NAMED: readonly Named[] = [
@@ -163,7 +175,7 @@ const NAMED: readonly Named[] = [
 /**
  * The wiki page of a thing on the game's screens by its tooltip's title: what `TITLED` says of it, else the first card,
  * fitting, foe or term the title names ("Carriage 3: empty" is the carriage's, "Put Brace on carriage 2" is Brace's). Null
- * for a title that names none, and for one that names a foe the wiki keeps to itself.
+ * for a title that names none.
  */
 export function thingPage(title: string): string | null {
   const titled = TITLED[title.replace(/(?:: .*| -?\d+)$/, "")];

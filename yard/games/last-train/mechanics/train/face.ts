@@ -55,6 +55,12 @@ export function shareSaid({ of, bps }: Share): string {
   return bps % 10000 === 0 ? `${times(bps / 10000)} ${whole}` : `${bps / 100}% of ${whole}`;
 }
 
+/** A whole share of things counted, as so many for each: "3", "carriage with a cow aboard". Null for a share of an amount ("half of your Block"). */
+export function shareForEach({ of, bps }: Share): { readonly n: number; readonly each: string } | null {
+  const { whole, each } = tallyRow(of);
+  return whole === undefined && typeof each === "string" && bps % 10000 === 0 ? { n: bps / 10000, each } : null;
+}
+
 /** A count with what the cows add to each number it prints. */
 export const withCows = (c: Count, w: Saying): Count => ({ ...c, n: c.n + w.cows, ...(c.plus === undefined ? {} : { plus: c.plus + w.cows }) });
 
@@ -69,7 +75,7 @@ export function plain(a: Act | undefined, w: Saying): { readonly say: string; re
     case "block":
       return a.equal !== undefined ? null : { say: p.clause, short: `gain ${a.n + w.cows}`, n: a.n + w.cows };
     case "heat":
-      return { say: p.clause, short: `${w.face === "coupled" ? "generate" : "gain"} ${a.n}`, n: a.n };
+      return { say: p.clause, short: `generate ${a.n}`, n: a.n };
     default:
       return null;
   }
