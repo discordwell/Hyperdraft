@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Beat, Step } from '../../types';
 import { played } from '../../beats';
 import { patched } from '../../kit/compare';
-import { beat } from './beat';
+import { beat, leaves } from './beat';
 import { castOf } from './cast';
 import { clockOf } from './strike';
 import type { DuelBoard } from './types';
@@ -120,4 +120,7 @@ it('lets you go on at once after your own card is laid, unless something else is
   expect(told('you', 'm', 'you', [gives, land], {}).map((b) => b.what)).toEqual(['heal']);
   expect(told('you', 'm', 'you', [land, gives], {}).map((b) => b.what)).toEqual(['land', 'heal']);
   expect(told('you', null, 'you', [land], {}, [{ card: 's', by: 'you', targets: [], undone: false }]).map((b) => b.what)).toEqual(['land']);
+  // What they do begins when it lies there; that they only let it come takes no time at all.
+  const step = (by: string, ...beats: Record<string, unknown>[]) => ({ by, kind: beats.length ? 'summon' : 'pass', beats, board: { cards: { m: {} } } }) as unknown as Step<DuelBoard>, none = { chain: [] } as unknown as DuelBoard;
+  expect([[land], [gives]].map((own) => [step('foe', gives), step('foe'), step('you', land), undefined].map((next) => leaves(step('you', ...own), none, next) > 0))).toEqual([[true, false, false, true], [false, false, false, false]]);
 });

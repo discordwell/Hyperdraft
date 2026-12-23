@@ -41,6 +41,8 @@ const SWALLOWS = 1.35, POINTED = 0.75;
 
 /** One of 2500 and more (towers.ts): it is seen a little longer before it falls, and what it did to the court is seen before anything else begins. */
 const TOWERS = 1.2, QUAKES = { you: 1.5, foe: 2.2 };
+/** Those that a card makes hop out of it one close after the other. */
+const MADE = 0.65;
 
 /** A card that takes something goes there itself first (cast.ts). */
 const CASTS = 1.2, CASTS_PLAIN = 0.9;
@@ -121,6 +123,16 @@ export function inSight(all: readonly Happened[]): readonly Happened[] {
   return out;
 }
 
+/** They had something face-down and let your card come: that is told by a mark on what lies there, and nobody waits for it. */
+export const letGo = (step: Step<DuelBoard> | undefined): boolean => step?.by === 'foe' && step.kind === 'pass' && !step.beats.length;
+
+/** Your own last card still falls while the court is yours again: nothing of theirs begins, and no turn is called, before it lies there. */
+export function leaves({ by, beats, board }: Step<DuelBoard>, before: DuelBoard, next?: Step<DuelBoard>): number {
+  const last = beats[beats.length - 1] as unknown as Happened | undefined;
+  if (by !== 'you' || next?.by === 'you' || letGo(next) || before.chain.length || !last || !['land', 'lay'].includes(last.what)) return 0;
+  return great(board.cards[last.card!]) ? 0.5 : 0.3;
+}
+
 export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step<DuelBoard>): Beat | null {
   const all = inSight(step.beats as unknown as Happened[]), at = step.beats.indexOf(sent as unknown as Beat), after = step.board;
   const b = all[at], id = b.card ?? null, who = b.who ?? 'you';
@@ -142,7 +154,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
   switch (b.what) {
     case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' }, { lasts: 0.6 });
     case 'comes': return isShown(b, step) ? show({}, { shows: id!, ...(great(after.cards[id!]) ? { lasts: TOWERS } : {}) }) : null;
-    case 'land': return free ? null : show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), { ...held, ...(great(after.cards[id!]) ? { lasts: QUAKES[who] } : {}) });
+    case 'land': return free ? null : show(comes(id!, who, 'monsters', { stands: b.stands }, board, after), { ...held, ...(great(after.cards[id!]) ? { lasts: QUAKES[who] } : all[at - 1]?.what === 'comes' && all[at - 1].from === null ? { lasts: MADE } : {}) });
     case 'lay': return free ? null : show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after), held);
     case 'play': case 'answer': {
       const card = after.cards[id!] ?? board.cards[id!], up = id === step.source && b.what === 'play';

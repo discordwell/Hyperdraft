@@ -27,11 +27,14 @@ const FLOOR = ['#efe3cb', '#cbb893', '#a48f6c', '#6f5f52'];
 export function towers(block: HTMLElement, body: HTMLElement, from: DOMRect | null, s: number, air: number): void {
   const at = block.getBoundingClientRect(), top = body.querySelector<HTMLElement>('.yg-top')?.getBoundingClientRect(), court = block.closest('.yg-court');
   if (!court || !at.width || typeof body.animate !== 'function') return;
-  const wide = top?.width || at.width, x = from ? from.left + from.width / 2 - at.left - at.width / 2 : 0, y = from ? from.top + from.height / 2 - at.top - at.height / 2 : -20 * s, tall = top?.height || at.height, high = Math.max(6, Math.min(118 * s, at.top - court.getBoundingClientRect().top - tall * (UP - 1) / 2 - 8)), ms = air + SETTLES, part = air / ms;
+  const wide = top?.width || at.width, x = from ? from.left + from.width / 2 - at.left - at.width / 2 : 0, y = from ? from.top + from.height / 2 - at.top - at.height / 2 : -20 * s, ms = air + SETTLES, part = air / ms;
+  // Up there it is larger, and still all of it inside the court.
+  const wall = court.getBoundingClientRect(), wider = (at.width * (UP - 1)) / 2 + 12 * s, aside = Math.max(0, wall.left + wider - at.left) - Math.max(0, at.right + wider - wall.right);
+  const room = at.top - wall.top - (at.height * (UP - 1)) / 2, high = Math.max(0, Math.min(118 * s, room - 10 * s));
   const pose = (dx: number, dy: number, sx: number, sy = sx) => ({ translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px`, scale: `${sx.toFixed(3)} ${sy.toFixed(3)}` });
   fromNow(block.animate([{ zIndex: 40 }, { zIndex: 40 }], { duration: ms }));
   fromNow(body.animate([
-    { ...pose(x, y, from ? from.width / wide : 1.03), easing: 'cubic-bezier(.25, .1, .3, 1)' }, { ...pose(0, -high, UP - 0.03), offset: part * OVER, easing: 'ease-in-out' }, { ...pose(0, -high, UP), offset: part * DOWN, easing: 'cubic-bezier(.7, 0, 1, .7)' },
+    { ...pose(x, y, from ? from.width / wide : 1.03), easing: 'cubic-bezier(.25, .1, .3, 1)' }, { ...pose(aside, -high, UP - 0.03), offset: part * OVER, easing: 'ease-in-out' }, { ...pose(0, -high, UP), offset: part * DOWN, easing: 'cubic-bezier(.7, 0, 1, .7)' },
     { ...pose(0, 0, 1), offset: part, easing: 'ease-out' }, { ...pose(0, 3 * s, 1.075, 0.89), offset: part + (1 - part) * 0.22, easing: 'ease-in-out' }, { ...pose(0, -2 * s, 0.988, 1.022), offset: part + (1 - part) * 0.6 }, pose(0, 0, 1),
   ], { duration: ms }));
   // Its shadow is on the floor before it is, and grows darker as it falls.
