@@ -22,7 +22,7 @@ export interface CardGame {
 const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'Polish: glass, stone and fire are heard', at: '2026-12-23T07:22:00Z' } },
+    news: { said: 'Polish: your first hand is let down card by card', at: '2026-12-23T07:46:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Polish: hear the loom, the shears and the fire.', at: '2026-12-23T07:45:00Z' } },
@@ -47,7 +47,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Polish: doors give way, and you hear them', at: '2026-12-23T07:32:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Polish: robots walk and land hard', at: '2026-12-23T07:40:00Z' } },
+    news: { said: 'New: a first lesson on the table; robots land hard', at: '2026-12-23T07:50:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Polish: Traders land limp, then fill with air', at: '2026-12-23T07:51:00Z' } },
 ];
