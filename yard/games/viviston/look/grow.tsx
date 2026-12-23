@@ -1,0 +1,112 @@
+// What shall we grow, or take of what somebody gives: the hands themselves come up out of her back side by side, still small, each with what it is and faintly how large it becomes. One of them
+// is pulled out, and lies down along her back; or the empty one is pressed back in, and it is none of them (asked for so, 2026-12-23). What can be had is the old page's (`client/pages.tsx`).
+import type { ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CardOffer } from '../rules/types.ts';
+import { Does, Grip } from '../client/card.tsx';
+import type { PartFace } from '../client/face.ts';
+import { faceOf } from '../client/face.ts';
+import { lettersIn } from '../client/fit.ts';
+import type { Spot } from '../client/fight/arms-types.ts';
+import { her, under } from '../client/her-layer.tsx';
+import type { AskOf, Props } from '../client/parts.tsx';
+import { Choice, Page, isPhone } from '../client/parts.tsx';
+import { joins } from '../client/pages.tsx';
+import type { Will } from '../client/point.ts';
+import { PARTS, WHY } from '../client/words.ts';
+import { pictureOf } from './station.tsx';
+import { url } from './art.ts';
+import type { InHand } from './hands.tsx';
+import { Hands } from './hands.tsx';
+import { EMPTY } from './holds.ts';
+import { partIn } from './parts.ts';
+import type { Pulled } from './pull.ts';
+import { usePull } from './pull.ts';
+import type { InRow } from './row.ts';
+import { rowOf } from './row.ts';
+import { full } from './drift.tsx';
+import { standsOf } from './stand.ts';
+
+/** How large a hand is before it is pulled out, and then; and the empty one, that goes back in. */
+const GROWS = { desk: [0.64, 1], phone: [0.6, 0.84] } as const, NONE = [0.56, 0.1] as const;
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+/** So long, in ms, until a hand that was pulled out lies along her back. */
+const LIES = 950, OUT = 380;
+
+export function GrowPage(props: Props) {
+  const { box, model, send } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'parts' ? (obs.page as AskOf<'parts'>) : null;
+  const root = useRef<HTMLDivElement>(null), phone = isPhone(box), cards = page?.cards ?? [], n = cards.length + 1, row = rowOf(box, n, n), stand = standsOf(box), [small, large] = GROWS[phone ? 'phone' : 'desk'];
+  const will: Will = page === null ? {} : joins(page.take.overboard), rises = (large - small) * (row[0]?.thing.h ?? 0) * 1.36 * box.scale;
+  const all: Readonly<Record<string, Pulled>> = { ...Object.fromEntries(cards.map((c) => [c.id, { open: page?.take.open === true, way: () => ({ x: 0, y: -rises }), tells: { will, card: c, maybe: { is: 'card', card: c } } } satisfies Pulled])), none: { open: true, way: () => ({ x: 0, y: rises }), tells: {} } };
+  const pulled = usePull(props, root, all, { takes: (id) => (id === 'none' ? 320 : LIES) }), { held, near, far } = pulled, taken = held?.is === 'done' && held.id !== 'none' ? held.id : null, lies = useLater(taken !== null, OUT);
+  if (page === null || obs === null) return null;
+  const back = stand.y - 0.026 * stand.w;
+  const hands: readonly InHand[] = [...cards, null].map((c, i): InHand => {
+    const id = c?.id ?? 'none', { thing, arm } = row[i]!, own = c === null ? null : partIn(c.id), [a, b] = c === null ? NONE : [small, large], grows = taken !== null && taken !== id ? 0.1 : mix(a, b, far(id)), by = c === null || own !== null ? null : pictureOf(c);
+    // Out it lies down over her back, with the others.
+    const at = lies && taken === id ? { ...thing, x: thing.x + 0.04 * stand.w, y: back - 0.02 * stand.w } : thing;
+    return { id, thing: at, arm, whole: c === null ? EMPTY : own, looks: by === null ? null : <img src={by.src} alt="" draggable={false} data-round={by.round} />, find: c?.id ?? null, grows, ...(c === null || taken !== null ? {} : { becomes: b / grows }), ...(lies && taken === id ? { waits: true } : {}) };
+  });
+  const tip = (c: CardOffer | null): number => { const { thing } = row[0]!, hand = c === null ? EMPTY.hand : (partIn(c.id)?.hand ?? EMPTY.hand), s = (thing.h * 1.5) / hand.h; return thing.y + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * (c === null ? NONE[0] : large); };
+  return (
+    <Page {...props} at="parts" bare stand={stand} rest={box.size.h * 0.42} without="touch">
+      <Far on={page.from === 'grow'} />
+      <h1 className="lk-unseen">{PARTS[page.from]}</h1>
+      <Hands things={hands} arms={n} box={box} root={root} near={near} />
+      <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
+        {[...cards, null].map((c, i) => {
+          const id = c?.id ?? 'none', at = row[i]!, is = held?.id === id ? held.is : null, can = c === null ? { open: true, why: null } as const : page.take, face = c === null ? null : faceOf(c);
+          return (
+            <Over key={id} id={id} at={at} over={tip(c) - 4} down={back} open={can.open} is={is} grips={pulled.grips(id)}>
+              {c === null || face === null
+                ? <Choice k="none" className="hf-part" control="none" style={{ height: '100%' }}><Words name={PARTS.none} w={at.all.w} high={0} phone={phone} over={tip(c) - 4} down={back} /></Choice>
+                : <Choice k={`take:${c.id}`} className="hf-part" control="take" can={can} quiet maybe={{ is: 'card', card: c }} will={will} card={c} send={send} style={{ height: '100%' }}>
+                  <Words face={face} name={face.name} w={at.all.w} high={tip(c) - 4 - (at.all.y - at.all.h / 2)} phone={phone} over={tip(c) - 4} down={back}>
+                    {!can.open && can.why !== null ? <small className="lk-why" data-why={can.why}>{WHY[can.why]}</small> : page.take.overboard && near === id && <small className="lk-why">{full(obs.containers)}</small>}
+                  </Words>
+                  <span className="lk-grip" style={{ left: phone ? 2 : 14, bottom: phone ? 30 : 74 }}><Grip face={face} size={phone ? 22 : 40} /></span>
+                </Choice>}
+            </Over>
+          );
+        })}
+      </div>
+      {!page.take.overboard && <Rack on={near !== null && near !== 'none'} rack={obs.racks.all - obs.racks.parts - 1} box={box} phone={phone}>{TAKES(obs.racks.free - 1)}</Rack>}
+    </Page>
+  );
+}
+/** What a rack says that will be taken: there alone it stands, and nowhere over the page (asked for so, 2026-12-23). */
+const TAKES = (left: number): string => `This rack, for good. ${left === 1 ? 'One stays' : `${left === 0 ? 'None' : left} ${left === 0 ? 'stays' : 'stay'}`} free.`;
+
+/** True so many ms after `on`. */
+export function useLater(on: boolean, ms: number): boolean {
+  const [is, set] = useState(false);
+  useEffect(() => { if (!on) { set(false); return; } const t = setTimeout(() => set(true), ms); return () => clearTimeout(t); }, [on, ms]);
+  return on && is;
+}
+/** The dust and the moon of the drift, far behind her: what grows there grows in the drift. */
+export function Far({ on }: { readonly on: boolean }) {
+  useLayoutEffect(() => { if (!on) return; const im = Object.assign(new Image(), { className: 'lk-cloud', src: url('drift'), draggable: false }); under().hold.prepend(im); return () => im.remove(); }, [on]);
+  return null;
+}
+/** All that is pressed and pulled for one hand: from its words down to her back. */
+export function Over({ id, at: { all }, down, open, is, grips, children }: { readonly id: string; readonly at: InRow; readonly over: number; readonly down: number; readonly open: boolean; readonly is: string | null; readonly grips: (e: React.PointerEvent<HTMLElement>) => void; readonly children: ReactNode }) {
+  const top = all.y - all.h / 2;
+  return <span className="hf-thing-at" data-solid="" data-deed={id} data-can={open} {...(is === null ? {} : { 'data-is': is })} style={{ left: all.x - all.w / 2, top, width: all.w, height: down - top }} onPointerDown={grips} onDragStart={(e) => e.preventDefault()}>{children}</span>;
+}
+/** What a hand is called and what it does, right over it, in the largest letters that have room there. */
+export function Words({ face, name, w, high, phone, over, down, children }: { readonly face?: PartFace; readonly name: string; readonly w: number; readonly high: number; readonly phone: boolean; readonly over: number; readonly down: number; readonly children?: ReactNode }) {
+  const [least, most] = phone ? [9.5, 12] : [15.4, 18], size = face === undefined ? most : lettersIn(face, w - 6, high, least, most, true, 1.4) || least;
+  return <span className="hf-hold-told" style={{ fontSize: size, bottom: down - over }}><b>{name}</b>{face !== undefined && face.way !== null && <i>{face.way}</i>}{face !== undefined && <span><Does face={face} /></span>}{children}</span>;
+}
+/** A line under the rack of hers that will be used, and that bay is lit. */
+export function Rack({ on, rack, box, phone, children }: { readonly on: boolean; readonly rack: number; readonly box: Props['box']; readonly phone: boolean; readonly children: ReactNode }) {
+  const el = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    let frame = 0, at: Spot | null = null;
+    const draw = (): void => { frame = requestAnimationFrame(draw); const p = her()?.place(`rack:${rack}`) ?? null; if (p === null || el.current === null) return; at = p; el.current.style.transform = `translate(${((p.x - box.offset.x) / box.scale).toFixed(1)}px, ${((p.y - box.offset.y) / box.scale).toFixed(1)}px)`; };
+    draw(); const p = her()?.place(`rack:${rack}`) ?? at; if (p !== null) void her()?.tell({ lamps: [{ x: p.x, on: on ? 0.8 : 0 }] });
+    return () => cancelAnimationFrame(frame);
+  }, [on, rack, box]);
+  useEffect(() => () => { void her()?.tell({ lamps: [] }); }, []);
+  return <p ref={el} className="lk-rack" data-on={on} aria-hidden={!on} style={{ fontSize: phone ? 12 : 18 }}><span>{children}</span></p>;
+}

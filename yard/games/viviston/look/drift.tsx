@@ -2,8 +2,7 @@
 // it becomes: one is laid on her flank and stays there while the day goes by, one that has a part of hers is pulled up until that is larger, one that is still small until it is an arm
 // (asked for so, 2026-12-23). What can be done, and what it costs, is the old page's (`client/found.tsx`).
 import type { PointerEvent as Pointed, ReactNode, RefObject } from 'react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ActionKey } from '../../../packages/shell/src/game.ts';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { Can, Observation } from '../rules/observe.ts';
 import type { Reach, Spot } from '../client/fight/arms-types.ts';
 import { calm, her, under } from '../client/her-layer.tsx';
@@ -11,13 +10,14 @@ import { Mark } from '../client/marks.tsx';
 import type { PageOf, Props } from '../client/parts.tsx';
 import { Choice, Go, Page, daysWill, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
-import { point, usePoint } from '../client/point.ts';
 import { QUIET, WHY, days } from '../client/words.ts';
-import { clamp, has, url } from './art.ts';
+import { has, url } from './art.ts';
 import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
 import { EMPTY } from './holds.ts';
 import { partIn } from './parts.ts';
+import type { Held } from './pull.ts';
+import { usePull } from './pull.ts';
 import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
 import { standsOf } from './stand.ts';
@@ -28,8 +28,6 @@ type Deed = (typeof DEEDS)[number];
 
 /** How large each hand is as it stands there, and when it has become what stands behind it. */
 const LARGE = { desk: { further: [0.76, 1], grow: [0.42, 0.92] }, phone: { further: [0.68, 0.88], grow: [0.4, 0.8] } } as const;
-/** From where on a pull is meant; how far a press lifts it; and how long, in ms, it takes from there until it is done, and a hand stays on her flank. */
-const MEANT = 0.66, LIFTS = 0.34, DONE = 320, STAYS = 1700;
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** The part of hers that she shows, the first that is painted in a hand and has not grown further yet; an empty hand, where none is. */
@@ -56,64 +54,37 @@ function useStill(down: number, near: boolean, ghost: RefObject<HTMLElement | nu
   }, [ghost]);
 }
 
-/** What is done with which hand: pulled so far, lifted by a press, or done. */
-type Held = { readonly deed: Deed; readonly far: number; readonly is: 'pulled' | 'lifted' | 'done'; /** What it cost and gave: that stands there until the hand is lifted again. */ readonly was?: { readonly days: number; readonly blood: number } };
-
 export function DriftPage(props: Props) {
   const { box, model, send } = props, { obs } = model, page = obs !== null && 'at' in obs.page && obs.page.at === 'quiet' ? (obs.page as Quiet) : null;
-  const [held, hold] = useState<Held | null>(null), root = useRef<HTMLDivElement>(null), ghost = useRef<HTMLImageElement>(null), pointed = nearIn(usePoint().el), near = held?.deed ?? pointed, phone = isPhone(box), grown = LARGE[phone ? 'phone' : 'desk'], after = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const far = (deed: Deed): number => (held?.deed !== deed ? 0 : held.is === 'done' ? 1 : held.far), still = useStill(far('heal'), near === 'heal', ghost);
-  useEffect(() => () => after.current.forEach(clearTimeout), []);
-  // A press anywhere else puts back what one press has lifted.
-  useEffect(() => { if (held?.is !== 'lifted') return; const back = (e: PointerEvent): void => { if (!(e.target instanceof Element && e.target.closest(`[data-deed="${held.deed}"]`) !== null)) { hold(null); point.leave(); } }; addEventListener('pointerdown', back, true); return () => removeEventListener('pointerdown', back, true); }, [held]);
+  const root = useRef<HTMLDivElement>(null), ghost = useRef<HTMLImageElement>(null), phone = isPhone(box), grown = LARGE[phone ? 'phone' : 'desk'], row = rowOf(box, 3, 3);
+  // What lying still cost and gave stands there until the hand is lifted again.
+  const [paid, pays] = useState<{ readonly days: number; readonly blood: number } | null>(null);
+  const will = obs === null || page === null ? {} : daysWill(obs, page.days, page.after), wills: Readonly<Record<Deed, Will>> = { heal: { ...will, ...(page === null ? {} : { blood: page.heal.to }) }, further: will, grow: will };
+  /** Down for the one, up for the others, by as much as its fingers rise. */
+  const way = (deed: Deed) => (): Spot => { if (deed !== 'heal') return { x: 0, y: -(grown[deed][1] - grown[deed][0]) * row[1]!.thing.h * 1.36 * box.scale }; const at = flankOf(); return at === null ? { x: 0, y: 1 } : { x: 0, y: at.on.y - at.over.y }; };
+  const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), tells: { will: wills[d] } }])), { done: () => pays(page === null ? null : { days: page.days, blood: page.heal.n }) });
+  const { held, near, far, grips } = pulled, still = useStill(far('heal'), near === 'heal', ghost), was = (deed: Deed): typeof paid => (held?.id === deed && held.is === 'done' ? paid : null);
   if (page === null || obs === null) return null;
-  const row = rowOf(box, 3, 3), stand = standsOf(box), part = shows(obs), will = daysWill(obs, page.days, page.after), wills: Readonly<Record<Deed, Will>> = { heal: { ...will, blood: page.heal.to }, further: will, grow: will };
+  const stand = standsOf(box), part = shows(obs);
   const said: Readonly<Record<Deed, ReactNode>> = {
-    heal: <span className="lk-good"><Mark name="blood" size={phone ? 13 : 20} />{QUIET.heal.gives(held?.deed === 'heal' && held.was !== undefined ? held.was.blood : page.heal.n)}</span>,
-    further: SAYS.further, grow: <>{SAYS.grow(page.grow.n)}{page.grow.open && page.grow.overboard && <small className="lk-why">{SAYS.full(obs.containers)}</small>}</>,
+    heal: <span className="lk-good"><Mark name="blood" size={phone ? 13 : 20} />{QUIET.heal.gives(was('heal')?.blood ?? page.heal.n)}</span>,
+    further: SAYS.further, grow: <>{SAYS.grow(page.grow.n)}{page.grow.open && page.grow.overboard && <small className="lk-why">{full(obs.containers)}</small>}</>,
   };
   // Where each block ends: over the arm that bends over her back, and over what the others become. And how far down one can press for it.
   const { y, w: long } = stand, back = y - 0.026 * long, lane = 0.1134 * long, tip = (deed: 'further' | 'grow', { hand }: NonNullable<InHand['whole']>): number => { const { thing } = row[1]!, s = (thing.h * 1.5) / hand.h; return thing.y + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grown[deed][1]; };
   const tips = Math.min(tip('further', part), tip('grow', EMPTY)) - 4, overs: Readonly<Record<Deed, number>> = { heal: back - 0.9 * lane, further: tips, grow: tips }, downs: Readonly<Record<Deed, number>> = { heal: back + 1.6 * lane, further: back, grow: back };
-  const does = (deed: Deed): void => {
-    const key = root.current?.querySelector<HTMLElement>(`[data-control="${deed}"]`)?.dataset['actionKey']; if (key === undefined) return;
-    hold({ deed, far: 1, is: 'done', was: { days: page.days, blood: page.heal.n } });
-    after.current.push(setTimeout(() => { point.leave(); send({ kind: 'act', key: key as ActionKey }); }, calm() ? 0 : DONE), setTimeout(() => hold((was) => (was?.is === 'done' ? null : was)), calm() ? 0 : DONE + STAYS));
-  };
-  const lifts = (deed: Deed): void => { if (held?.is === 'lifted' && held.deed === deed) return does(deed); if (held?.is === 'done') return; hold({ deed, far: LIFTS, is: 'lifted' }); point.at({ will: wills[deed], el: root.current?.querySelector<HTMLElement>(`[data-deed="${deed}"] .hf-choice`) ?? null }); };
-  /** How far a finger goes until the hand under it is what it becomes, on the screen: down for the one, up for the others. */
-  const way = (deed: Deed): number => { if (deed !== 'heal') return -(grown[deed][1] - grown[deed][0]) * row[1]!.thing.h * 1.36 * box.scale; const at = flankOf(); return at === null ? 1 : at.on.y - at.over.y; };
-  const pulls = (deed: Deed) => (e: Pointed<HTMLElement>): void => {
-    if (e.button !== 0 || model.shell.busy || held?.is === 'done' || !page[deed].open) return;
-    const el = e.currentTarget, id = e.pointerId, from = { x: e.clientX, y: e.clientY }, begins = far(deed), long = way(deed); let up = false, share = begins;
-    const move = (m: PointerEvent): void => {
-      if (m.pointerId !== id) return; if (!up && Math.hypot(m.clientX - from.x, m.clientY - from.y) < 9) return;
-      if (!up) { up = true; el.setPointerCapture(id); }
-      // A captured pointer has left what it was over: what it would leave stays on the bar all the same.
-      if (point.get().will !== wills[deed]) point.at({ will: wills[deed], el: el.querySelector<HTMLElement>('.hf-choice') });
-      share = clamp(begins + (m.clientY - from.y) / long); hold({ deed, far: Math.round(share * 60) / 60, is: 'pulled' });
-    };
-    const end = (m: PointerEvent): void => {
-      if (m.pointerId !== id) return; for (const [name, f] of ENDS) removeEventListener(name, f); if (!up) return;
-      // The press that ends a pull is none of its own.
-      addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true));
-      if (m.type === 'pointerup' && share >= MEANT) return does(deed); hold(null); point.leave();
-    };
-    const ENDS = [['pointermove', move], ['pointerup', end], ['pointercancel', end]] as const; for (const [name, f] of ENDS) addEventListener(name, f);
-  };
-  const hand = (deed: 'further' | 'grow', at: InRow, whole: NonNullable<InHand['whole']>): InHand => { const [a, b] = grown[deed], grows = mix(a, b, far(deed)); return { id: deed, thing: at.thing, arm: at.arm, whole, looks: null, find: null, grows, becomes: b / grows, breathes: deed === 'grow' && held?.deed !== deed }; };
+  const hand = (deed: 'further' | 'grow', at: InRow, whole: NonNullable<InHand['whole']>): InHand => { const [a, b] = grown[deed], grows = mix(a, b, far(deed)); return { id: deed, thing: at.thing, arm: at.arm, whole, looks: null, find: null, grows, becomes: b / grows, breathes: deed === 'grow' && held?.id !== deed }; };
   return (
     <Page {...props} at="quiet" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
       <Cloud ghost={ghost} />
       <h1 className="lk-unseen">{QUIET.title}</h1>
       <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)]} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
-      <div ref={root} className="hf-hold lk-rise" onClickCapture={(e) => { const deed = nearIn(e.target instanceof Element ? e.target.closest<HTMLElement>('[data-deed]') : null); if (deed === null || !page[deed].open) return; e.preventDefault(); e.stopPropagation(); lifts(deed); }}>
-        {DEEDS.map((deed, i) => <Rises key={deed} deed={deed} at={row[i]!} can={page[deed]} will={wills[deed]} days={(held?.deed === deed ? held.was?.days : undefined) ?? page.days} is={held?.deed === deed ? held.is : null} phone={phone} title={SAYS.title[deed]} over={overs[deed]} down={downs[deed]} pulls={pulls(deed)}>{said[deed]}</Rises>)}
+      <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
+        {DEEDS.map((deed, i) => <Rises key={deed} deed={deed} at={row[i]!} can={page[deed]} will={wills[deed]} days={was(deed)?.days ?? page.days} is={held?.id === deed ? held.is : null} phone={phone} title={SAYS.title[deed]} over={overs[deed]} down={downs[deed]} pulls={grips(deed)}>{said[deed]}</Rises>)}
       </div>
     </Page>
   );
 }
-const stop = (e: Event): void => { e.preventDefault(); e.stopPropagation(); };
 /** Two folds of dust, one far behind her and all of her hands, one before her, over her belly: they go by very slowly, one against the other (asked for so, 2026-12-23). Until they are painted the picture of the stop is there, small. And before her, faintly, the hand as it is to lie on her. */
 function Cloud({ ghost }: { readonly ghost: RefObject<HTMLImageElement | null> }) {
   useLayoutEffect(() => {
@@ -122,13 +93,12 @@ function Cloud({ ghost }: { readonly ghost: RefObject<HTMLImageElement | null> }
   }, [ghost]);
   return null;
 }
-/** Which of the hands this is, or has in it. */
-const nearIn = (el: HTMLElement | null): Deed | null => { const of = el?.querySelector<HTMLElement>('[data-control]')?.dataset['control']; return DEEDS.find((d) => d === of) ?? null; };
+/** These very words (asked for so, 2026-12-23); where no container is left it is a part that goes. */
+export const full = (containers: number): string => `No rack is free. One ${containers > 0 ? 'container' : 'part'} is cut loose for it; you say which.`;
 /** These very words, for "Grow further" and "Grow" were not told apart (asked for so, 2026-12-23). */
 const SAYS = {
   title: { heal: QUIET.heal.title, further: 'One hand stronger', grow: 'A new hand' },
   further: 'One of the hands we have, in one of two ways.', grow: (n: number): string => `One of ${n} to choose from.`,
-  full: (containers: number): string => `No rack is free. One ${containers > 0 ? 'container' : 'part'} is cut loose for it; you say which.`,
 } as const;
 
 /** What a hand stands for. All that is said of it is one block, right over it, and does not move with it (asked for so, 2026-12-23): what it is, what comes of it, and the days it takes, light by light. */

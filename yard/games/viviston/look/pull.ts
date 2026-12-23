@@ -1,0 +1,66 @@
+// What her hands do on a quiet page: each is pulled to what it becomes (asked for so, 2026-12-23). A click and a key do the same in two steps: the first lifts it a little, and nothing is
+// paid by that; the second does it. A press anywhere else puts it back.
+import type { MouseEvent, PointerEvent as Pointed, RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ActionKey } from '../../../packages/shell/src/game.ts';
+import type { Spot } from '../client/fight/arms-types.ts';
+import { calm } from '../client/her-layer.tsx';
+import type { Props } from '../client/parts.tsx';
+import type { Pointing } from '../client/point.ts';
+import { point, usePoint } from '../client/point.ts';
+import { clamp } from './art.ts';
+
+/** `far`: how far it is on its way, 0 to 1. */
+export type Held = { readonly id: string; readonly far: number; readonly is: 'pulled' | 'lifted' | 'done' };
+/** One that can be pulled: how far and which way on the screen until it is what it becomes, and what is told of it while it is pulled. */
+export type Pulled = { readonly open: boolean; readonly way: () => Spot; readonly tells: Partial<Pointing> };
+
+/** From where on a pull is meant; how far a press lifts it; and how long, in ms, it takes from there until it is done, and it stays as it became if the page does. */
+const MEANT = 0.66, LIFTS = 0.34, DONE = 320, STAYS = 1700;
+const stop = (e: Event): void => { e.preventDefault(); e.stopPropagation(); };
+
+/** `root`: the page's own element, in which each has an element with its id as `data-deed`, and in that the button that does it. */
+export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: RefObject<HTMLElement | null>, all: Readonly<Record<string, Pulled>>, { done, takes = () => DONE }: { /** It is done, and not sent yet. */ readonly done?: (id: string) => void; /** So long, in ms, it goes on until it is sent. A press meanwhile passes over that. */ readonly takes?: (id: string) => number } = {}) {
+  const [held, hold] = useState<Held | null>(null), later = useRef<ReturnType<typeof setTimeout>[]>([]), el = usePoint().el;
+  const pointed = el?.closest<HTMLElement>('[data-deed]')?.dataset['deed'] ?? null, near = held?.id ?? (pointed !== null && pointed in all ? pointed : null);
+  const far = (id: string): number => (held?.id !== id ? 0 : held.is === 'done' ? 1 : held.far), its = (id: string): HTMLElement | null => root.current?.querySelector<HTMLElement>(`[data-deed="${CSS.escape(id)}"]`) ?? null;
+  const tells = (id: string): void => point.at({ ...all[id]?.tells, el: its(id)?.querySelector<HTMLElement>('.hf-choice') ?? null });
+  useEffect(() => () => later.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    if (held?.is !== 'lifted') return;
+    const back = (e: PointerEvent): void => { if (e.target instanceof Element && e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] === held.id) return; hold(null); point.leave(); };
+    addEventListener('pointerdown', back, true); return () => removeEventListener('pointerdown', back, true);
+  }, [held]);
+  const does = (id: string): void => {
+    const key = its(id)?.querySelector<HTMLElement>('[data-action-key]')?.dataset['actionKey']; if (key === undefined) return;
+    done?.(id); hold({ id, far: 1, is: 'done' });
+    const ms = calm() ? 0 : takes(id), goes = (): void => { if (sent) return; sent = true; removeEventListener('pointerdown', goes, true); removeEventListener('keydown', goes, true); clearTimeout(t); point.leave(); send({ kind: 'act', key: key as ActionKey }); }; let sent = false;
+    const t = setTimeout(goes, ms); addEventListener('pointerdown', goes, true); addEventListener('keydown', goes, true);
+    later.current.push(t, setTimeout(() => hold((was) => (was?.is === 'done' ? null : was)), calm() ? 0 : ms + STAYS));
+  };
+  const lifts = (id: string): void => { if (held?.is === 'done') return; if (held?.is === 'lifted' && held.id === id) return does(id); hold({ id, far: LIFTS, is: 'lifted' }); tells(id); };
+  return {
+    held, near, far,
+    /** For the element of one: it is pulled from there. */
+    grips: (id: string) => (e: Pointed<HTMLElement>): void => {
+      const one = all[id]; if (e.button !== 0 || model.shell.busy || held?.is === 'done' || one?.open !== true) return;
+      const el = e.currentTarget, finger = e.pointerId, from = { x: e.clientX, y: e.clientY }, begins = far(id), { x, y } = one.way(); let up = false, share = begins;
+      const move = (m: PointerEvent): void => {
+        const by = { x: m.clientX - from.x, y: m.clientY - from.y }; if (m.pointerId !== finger || (!up && Math.hypot(by.x, by.y) < 9)) return;
+        if (!up) { up = true; el.setPointerCapture(finger); }
+        // A captured pointer has left what it was over: what it would come to stays on the bar all the same.
+        if (point.get().el === null) tells(id);
+        share = clamp(begins + (by.x * x + by.y * y) / (x * x + y * y)); hold({ id, far: Math.round(share * 60) / 60, is: 'pulled' });
+      };
+      const end = (m: PointerEvent): void => {
+        if (m.pointerId !== finger) return; for (const [name, f] of ENDS) removeEventListener(name, f); if (!up) return;
+        // The press that ends a pull is none of its own.
+        addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true));
+        if (m.type === 'pointerup' && share >= MEANT) return does(id); hold(null); point.leave();
+      };
+      const ENDS = [['pointermove', move], ['pointerup', end], ['pointercancel', end]] as const; for (const [name, f] of ENDS) addEventListener(name, f);
+    },
+    /** For the page's own element: a click on one lifts it, or does it. */
+    catches: (e: MouseEvent): void => { const id = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] : undefined; if (id === undefined || all[id]?.open !== true) return; e.preventDefault(); e.stopPropagation(); lifts(id); },
+  };
+}

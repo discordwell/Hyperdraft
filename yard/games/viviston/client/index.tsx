@@ -32,6 +32,7 @@ import { DockPage } from "../look/dock.tsx";
 import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
 import { LOOK_DRIFT_CSS } from "../look/drift-css.ts";
 import { DriftPage } from "../look/drift.tsx";
+import { GrowPage } from "../look/grow.tsx";
 import { FOUND_CSS } from "./found-css.ts";
 import { GraveyardPage, QuietPage } from "./found.tsx";
 import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
@@ -108,7 +109,7 @@ function route({ obs }: Model): Route {
 const Reward: View<Shape> = (props) => {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;
-  return page.ask === "wrecks" ? (wanted && props.box.form !== "phone" ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
+  return page.ask === "wrecks" ? (wanted && props.box.form !== "phone" ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
 };
 
 const glyphs: GlyphSet = {};
