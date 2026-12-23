@@ -95,7 +95,7 @@ import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CLERKS_IN, ComesBack, CutStamp, OVER_IT, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
-import { CHALK, Loud, PALETTE, TAG_ABOVE, TAG_OVER, loudOf, withoutLoud } from "./skin.tsx";
+import { CHALK, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, useRead, withoutLoud } from "./skin.tsx";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { inFront } from "./skin/front.ts";
@@ -404,8 +404,9 @@ function Camera(props: { readonly r: Rect }) {
 
 /** What a card held or pointed at would make a number (`PlayPreview`): drawn after it, dashed, and never read as the number. */
 export function Ghost(props: { readonly n: number; readonly style?: CSSProperties }) {
+  const least = useRead()(0);
   return (
-    <span data-preview="" style={{ fontSize: "0.8em", padding: "0 3px", border: `1.5px dashed ${CHALK}`, borderRadius: 4, color: "inherit", ...props.style }}>
+    <span data-preview="" style={{ fontSize: `max(0.8em, ${least}px)`, padding: "0 3px", border: `1.5px dashed ${CHALK}`, borderRadius: 4, color: "inherit", ...props.style }}>
       →{props.n}
     </span>
   );
@@ -821,7 +822,7 @@ export type FaceMark = CardNumber | { readonly loud: number } | { readonly copie
 /** A chip's width on a face, whole or small: a number's glyph, what it writes and what it counts; the Loud chip's; the copies'. */
 function chipWidth(x: FaceMark, small: boolean): number {
   const whole = "loud" in x ? (x.loud <= 0 ? 26 : 30 + String(x.loud).length * 11) : "copies" in x ? 22 + String(x.copies).length * 11 : 28 + chipNumber(x).length * 10 + (x.per !== undefined ? 15 : 0);
-  return small ? Math.round(whole * 0.8) : whole;
+  return small ? Math.round(whole * 0.85) : whole;
 }
 
 /**
@@ -929,7 +930,7 @@ export function FaceNumbers(props: { readonly marks: NonNullable<ReturnType<type
 export function Copies(props: { readonly n: number; readonly small?: boolean }) {
   const small = props.small === true;
   return (
-    <span className="display" data-copies-chip={props.n} aria-label={`${props.n} copies`} style={{ display: "inline-flex", alignItems: "center", height: small ? CHIP_H.small : CHIP_H.whole, padding: small ? "0 5px" : "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
+    <span className="display" data-copies-chip={props.n} aria-label={`${props.n} copies`} style={{ display: "inline-flex", alignItems: "center", height: small ? CHIP_H.small : CHIP_H.whole, padding: small ? "0 5px" : "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: small ? READ : 17, lineHeight: 1 }}>
       ×{props.n}
     </span>
   );
@@ -939,7 +940,7 @@ export function Copies(props: { readonly n: number; readonly small?: boolean }) 
 function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) {
   const { x, small } = props;
   return (
-    <span data-card-number={x.glyph} data-now={x.now} data-fresh={x.fresh} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: x.fresh ? FRESH_GROUND : "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
+    <span data-card-number={x.glyph} data-now={x.now} data-fresh={x.fresh} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: x.fresh ? FRESH_GROUND : "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? READ : 17, lineHeight: 1 }}>
       <Glyph name={x.glyph} size={small ? 13 : 16} />
       {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
       {x.per !== undefined && <Glyph name={x.per} size={small ? 11 : 13} />}
@@ -1255,7 +1256,7 @@ function goToPlace(step: -1 | 0 | 1): void {
 /** The number that picks a card, on its top edge while the player plays by the keys (as the shell's hand has it). */
 function KeyOf(props: { readonly n: string; readonly at: number }) {
   return (
-    <span data-hand-key={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.at - 11, top: -13, width: 22, height: 22, display: "grid", placeItems: "center", borderRadius: 11, background: "var(--ink)", color: "var(--paper)", border: "1.5px solid var(--paper)", fontSize: 14, lineHeight: 1, pointerEvents: "none" }}>
+    <span data-hand-key={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.at - 11, top: -13, width: 22, height: 22, display: "grid", placeItems: "center", borderRadius: 11, background: "var(--ink)", color: "var(--paper)", border: "1.5px solid var(--paper)", fontSize: READ, lineHeight: 1, pointerEvents: "none" }}>
       {props.n}
     </span>
   );
@@ -2009,6 +2010,7 @@ export function CardBox(props: { readonly cards: readonly HandCard[]; readonly n
   const n = props.cards.length;
   const s = props.spot;
   const next = props.next;
+  const read = useRead();
   const tip = useSaid({
     title: n === 0 ? "The box" : `${PILE_TIPS.box.title}: ${n}`,
     line: `${n === 0 ? PILE_TIPS.box.open : `${props.cards.map((c) => c.name).join(", ")}. ${PILE_TIPS.box.line}`}${next === null ? "" : ` Your next hand: ${next} cards.`}`,
@@ -2030,12 +2032,12 @@ export function CardBox(props: { readonly cards: readonly HandCard[]; readonly n
       ))}
       <DrawnBox svg={look.cardBox({ w: s.w, h: front })} w={s.w} h={front} style={{ position: "absolute", left: 0, bottom: 0, zIndex: 1 }} />
       {n > 0 && (
-        <span data-value-of={VALUE.box} className="display" style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(front * 0.1), zIndex: 2, textAlign: "center", lineHeight: 1, fontSize: Math.max(13, Math.round(s.w * 0.29)), color: "var(--on-chip)", pointerEvents: "none" }}>
+        <span data-value-of={VALUE.box} className="display" style={{ position: "absolute", left: 0, right: 0, bottom: Math.round(front * 0.1), zIndex: 2, textAlign: "center", lineHeight: 1, fontSize: read(Math.max(13, Math.round(s.w * 0.29))), color: "var(--on-chip)", pointerEvents: "none" }}>
           {n}
         </span>
       )}
       {next !== null && (
-        <span className="display" style={{ position: "absolute", right: 0, bottom: n > 0 ? s.h + 3 : front + 5, zIndex: 2, padding: "2px 7px", borderRadius: 10, lineHeight: 1, fontSize: 13, whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" }}>
+        <span className="display" style={{ position: "absolute", right: 0, bottom: n > 0 ? s.h + 3 : front + 5, zIndex: 2, padding: "2px 7px", borderRadius: 10, lineHeight: 1, fontSize: read(13), whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" }}>
           NEXT HAND <span data-value-of={VALUE.nextHand}>{next}</span>
         </span>
       )}
@@ -2677,7 +2679,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} waits={awaited(m, enc.case.id as string, things)} free={one ? 0 : freeNow(held.hand, toPlay)} lit={nothingLeft(held.hand, m.shell.replayKind === "other")} box={l.ends} send={send} disabled={false} />
       )}
       {/* At END TURN's right hand, a disc of its make (asked 2026-12-23: "UNDO beside it"; it stood far off in the corner, small and grey). */}
-      <UndoButton style={{ ...at(l.undo), fontSize: 15.5, letterSpacing: 0, padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
+      <UndoButton style={{ ...at(l.undo), fontSize: READ, letterSpacing: 0, padding: 0, minHeight: 0, borderRadius: "50%", background: INKS.steel, color: "var(--chip)", border: "3px solid var(--chip)" }} />
       <DragLayer
         // Over a thing it is seen through, so the thing it is about to be played on stands behind it (2026-12-23).
         draw={(f, w, h) => <Card face={f} w={w} h={h} />}
