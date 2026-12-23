@@ -39,7 +39,8 @@ import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
-import { INK, RUN } from "./skin.tsx";
+import { INK } from "./skin.tsx";
+import { BOARD, stoneOn } from "./blocks.ts";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
@@ -890,7 +891,7 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
   const over = on === null ? OPENING_OVER.px : ON_GROUND.over;
   const lead = on === null ? 1 : ON_GROUND.lead;
   return (
-    <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: on === null ? `${OPENING_PAD.y}px 0` : `${ON_GROUND.pad.y}px ${ON_GROUND.pad.x}px`, textAlign: "center", background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: on === null ? "nowrap" : "normal", ...(stands ? {} : { visibility: "hidden" }) }}>
+    <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: on === null ? `${OPENING_PAD.y}px 0` : `${ON_GROUND.pad.y}px ${ON_GROUND.pad.x}px`, textAlign: "center", ...BOARD, pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: on === null ? "nowrap" : "normal", ...(stands ? {} : { visibility: "hidden" }) }}>
       {props.opening.over !== null && <span style={{ fontSize: over, lineHeight: lead }}>{props.opening.over}</span>}
       <span style={{ fontSize: b.px, lineHeight: lead }}>{props.opening.title}</span>
     </div>
@@ -1394,7 +1395,7 @@ export function Fight(props: Props) {
     bare.current = true;
     // Regression (a film of an act's first fight, 2026-12-23): the page had no ground under the stage for 200 ms, only the bar's own flat slab, and then all of it in one frame.
     return (
-      <div data-region="fight" style={FIGHT}>
+      <div data-region="fight" {...stoneOn(m)} style={FIGHT}>
         <CutFace place={ground} l={l} />
         {bar}
         <HandBand place={ground} l={l} />
@@ -1540,7 +1541,7 @@ export function Fight(props: Props) {
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
-    <div data-region="fight" data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? FIGHT : { ...FIGHT, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }}>
+    <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? FIGHT : { ...FIGHT, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }}>
       {bare.current && <style>{COMES_CSS}</style>}
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={(m.aim ?? m.peek ?? null) !== null}>

@@ -537,14 +537,14 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept
   const cols = listCols(picks.length + kept.length, room.w, pane);
   return (
     <div data-region="night-list" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", padding: PAD, boxSizing: "border-box", background: "color-mix(in srgb, var(--ground) 60%, transparent)" }}>
-      <div className="col" style={{ alignItems: "center", gap: 18, padding: `18px ${LIST.pad}px`, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", borderRadius: "var(--radius-card)" }}>
+      <div className="col" style={{ alignItems: "center", gap: 18, ...ON_SLAB, padding: `18px ${LIST.pad}px` }}>
         <h2 className="display" style={{ margin: "0 8px", alignSelf: "flex-start", fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
           {LIST_LINE}
         </h2>
         <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "center" }}>
           <div data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${SMALL.w}px)`, columnGap: LIST.gap, rowGap: [...picks, ...kept].some((p) => p.alike > 1) ? ALIKE_H + 6 : LIST.gap, padding: `8px 8px ${ALIKE_H + 4}px`, maxHeight: Math.max(SMALL.h + ALIKE_H + 12, room.h - 200), overflowY: "auto", overflowX: "hidden" }}>
             {picks.map((p) => (
-              <span key={p.key} onPointerEnter={() => setOver(p.key)} onFocus={() => setOver(p.key)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: p === at ? "3px solid var(--hot)" : undefined, outlineOffset: 2 }}>
+              <span key={p.key} onPointerEnter={() => setOver(p.key)} onFocus={() => setOver(p.key)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: p === at ? "3px solid var(--game-ink-lamp)" : undefined, outlineOffset: 2 }}>
                 {/* The pane's faces are the picked card's once one is picked: another's words stand by itself. */}
                 <NightPick pick={p} picked={p === held} o={o} size={SMALL} send={props.send} {...(held === null || p === held ? { tipBy: () => faces.current } : {})} />
               </span>

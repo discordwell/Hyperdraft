@@ -37,6 +37,8 @@ import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { Den } from "./den.tsx";
+import { OVER_ROW } from "./plan.ts";
+import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
@@ -46,6 +48,7 @@ import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
 import type { MarksSide } from "./phone/course.tsx";
 import { isPhone } from "./phone/fight.tsx";
+import { WorkLamp, nothingToLay } from "./work-lamp.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
@@ -941,17 +944,14 @@ export const workPressed = (): void => tips.clear();
 /** Work, at the course's far end: enabled exactly while it is legal; W presses it too. */
 /**
  * Work's own look, a block of the voxel world (L61: the control a player touches most is drawn in the game's own
- * character, and keeps its plain word): Wren's mustard face with the keyline round it, the block's deeper side under it,
- * and the course's glyph beside the word. Regression (G2 r1 p1, looker-rules 10): Work was the same mustard button as
+ * character, and keeps its plain word): Wren's mustard face with the keyline round it and the block's deeper side under it,
+ * as every button's now (blocks.ts), and the course's glyph beside the word. Regression (G2 r1 p1, looker-rules 10): Work was the same mustard button as
  * Skip, Leave and Continue, larger and nothing else.
  */
 export const WORK_LOOK: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  border: "var(--stroke) solid var(--game-ink-key)",
-  borderRadius: 0,
-  boxShadow: "inset 0 -7px 0 var(--game-ink-work-deep), 0 3px 0 var(--game-ink-key)",
 };
 
 /** Work's word at its widest, as a share of its type's size: its four capitals in the display face. */
@@ -969,6 +969,7 @@ export function workFace(w: number, h: number, phone: boolean): { readonly glyph
 }
 
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
+  const legal = useSnap().legal.some((x) => x.key === KEY.work);
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   // Work's page in the wiki is its term's (a hold's explanation goes there; its click is the Work's).
@@ -977,6 +978,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
     <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
+      <WorkLamp lit={legal && nothingToLay(props.turn)} room={props.l.work.y - props.l.course.y} />
       <Glyph name="work" size={face.glyph} />
       WORK
     </ActionButton>
@@ -1005,6 +1007,12 @@ export function scalesOnBlocks(course: CourseView, row: readonly Laid[], turn: P
     if (s !== undefined) out.set(x.at, { uid: x.uid, scale: s, tier: tiers.length === 0 ? undefined : Math.max(...tiers) });
   }
   return out;
+}
+
+/** An empty picture over the tops of the blocks: the stage draws the dust off them here as the last of a row lands (skin/theatre.tsx `dust`). */
+function RowDust({ l }: { readonly l: FightLayout }) {
+  const cell = unitOf(l.stage), wide = Math.ceil(l.stage.w / cell);
+  return <canvas data-row-dust="" aria-hidden="true" width={wide} height={OVER_ROW.high} style={{ position: "absolute", left: l.stage.x, top: cellAt(l.course, 0).y - OVER_ROW.up * cell, width: wide * cell, height: OVER_ROW.high * cell, imageRendering: "pixelated", pointerEvents: "none", zIndex: 5 }} />;
 }
 
 /** What a hand is given of the course: how a laid card is picked up, and what the pointer stands over with a card picked. */
@@ -1260,6 +1268,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
               </div>
             );
           })}
+      <RowDust l={l} />
       {noise !== null && l.den.w > 0 && <Den m={m} o={o} l={l} place={course.place} />}
       </CourseWindow>
       <Beside m={m} o={o} l={l} pl={course.place} firing={besideFiring} />

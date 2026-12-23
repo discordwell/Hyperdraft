@@ -16,6 +16,7 @@ import { flat, surface } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { COURSE_UP } from "./pieces.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
+import { OVER_ROW, rowOf } from "../plan.ts";
 import { FightStage } from "./stage.ts";
 import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
 import { DARK } from "./nights.ts";
@@ -335,8 +336,21 @@ export function Theatre(props: StageProps) {
     let gpu = batch(gl);
     const { clock, replay, table } = latest.current;
     const stage = new FightStage(clock, replay, table, latest.current.scene);
-    let active = true, shown = "";
+    let active = true, shown = "", dusty = false;
     let facts: StageProbe;
+    /** What jumps off the blocks, on the page's picture over them (course.tsx), and that picture empty again after it. */
+    function dust() {
+      if (!stage.dusty() && !dusty) return;
+      const over = document.querySelector<HTMLCanvasElement>("canvas[data-row-dust]")?.getContext("2d") ?? null, { scene } = latest.current, unit = unitOf(scene.rect), top = rowOf(scene)-OVER_ROW.up*unit;
+      dusty = stage.dusty();
+      if (over === null) return;
+      over.clearRect(0, 0, over.canvas.width, over.canvas.height);
+      over.imageSmoothingEnabled = false;
+      if (dusty) stage.dust((image, x, y, w, h, alpha = 1) => {
+        over.globalAlpha = alpha;
+        over.drawImage(image, x/unit, (y-top)/unit, w/unit, h/unit);
+      });
+    }
     function draw() {
       end.drew();
       const p = latest.current, { w, h } = p.scene.rect;
@@ -351,6 +365,7 @@ export function Theatre(props: StageProps) {
         over.drawImage(image, x/unit, y/unit, w/unit, h/unit);
       });
       gpu.flush();
+      dust();
       carry();
       facts = drawn.facts;
       const her = facts.figures.find(f => f.id === HERO);
@@ -480,7 +495,7 @@ export function nameStyle(w: number, h: number, phone: boolean): string {
 }
 
 /** The one large button of the title: the first of them, a block of WORK's yellow, and the others smaller (2026-12-23, as asked). */
-const FIRST = ".mine-title [data-region=title]>.col>button:first-child", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
+export const FIRST = ".mine-title [data-region=title]>.col>button:first-child", OTHERS = ".mine-title [data-region=title]>.col>button:not(:first-child)";
 export const firstStyle = (phone: boolean): string => `
   ${FIRST}{min-height:${phone ? 48 : 74}px;background:${I.work}!important;color:${I.key}!important;border:3px solid ${I.key}!important;box-shadow:inset 0 -${phone ? 5 : 9}px 0 ${I.workDeep},0 4px 0 ${I.key};font-size:${phone ? 17 : 26}px!important;font-weight:800;letter-spacing:.08em;padding-bottom:${phone ? 5 : 9}px!important}
   ${FIRST}:hover,${FIRST}:focus-visible{background:${I.flame}!important}

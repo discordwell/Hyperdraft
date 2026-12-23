@@ -508,7 +508,7 @@ export type SoundOutcome =
 /** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
 export type SoundLog = {
   readonly sound: string;
-  readonly from: "event" | "beat" | "page" | "touch";
+  readonly from: "event" | "beat" | "page" | "touch" | "far";
   readonly outcome: SoundOutcome;
   readonly bus: "effects" | "ui" | null;
   readonly replay: number;

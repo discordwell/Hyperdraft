@@ -178,7 +178,7 @@ export type EffectsOptions = {
   /** How long a card played flies to where it acts, ms at Normal (ui/hand/way.ts `HandMoves.plays`). Absent: none flies. */
   readonly plays?: () => number;
   /** A game's own numbers (`GameClient.numbers`), and the page drawn now, which one that outlives its replay stands on. */
-  readonly numbers?: Pick<NumberLook, "stands" | "place">;
+  readonly numbers?: Pick<NumberLook, "stands" | "place" | "then">;
   readonly page?: () => string | null;
 };
 
@@ -474,7 +474,12 @@ export class Effects {
         const still = this.level() === "off";
         const pace = this.replay.progress()?.factor ?? 1;
         const from = t0 + (still || b.beat !== "hit" ? 0 : (b.after ?? 0) * pace);
-        if (this.numbers !== undefined) return this.own(this.numbers, { who: b.who, of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y } }, from, dur, still, pace);
+        if (this.numbers !== undefined) {
+          const at = { x: plate.x + plate.w / 2, y: plate.y }, held = b.beat === "hit" ? (b.held ?? (blocked ? n : 0)) : 0;
+          if (held > 0) this.own(this.numbers, { who: b.who, of: "blocked", n: held, at }, from, dur, still, pace);
+          if (!blocked) this.own(this.numbers, { who: b.who, of: b.beat, n, at }, from + (held > 0 && !still ? (this.numbers.then ?? 0) * pace : 0), dur, still, pace);
+          return;
+        }
         this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
         return;
       }

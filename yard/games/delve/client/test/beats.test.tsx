@@ -265,8 +265,8 @@ describe("delve's cue table", () => {
     const guarded: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 8, attack: true, absorbed: 3 };
     const both: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 8, attack: true, absorbed: 3, taken: 5 };
     expect(beatsAt([endTurn(walled)], walled, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null }]);
-    expect(beatsAt([endTurn(guarded)], guarded, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 5, blocked: false, by: null }]);
-    expect(beatsAt([endTurn(both)], both, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null }]);
+    expect(beatsAt([endTurn(guarded)], guarded, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 5, blocked: false, by: null, held: 3 }]);
+    expect(beatsAt([endTurn(both)], both, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 8, blocked: true, by: null, held: 3 }]);
   });
 
   // A foe the step fells is gone from the newest observation, so the template's lookup gave a boss a man's fall, and the

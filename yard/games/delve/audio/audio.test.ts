@@ -23,7 +23,7 @@ import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
 import { MINERS, drawMiners, strokesOf, type MinersId } from "./miners.ts";
-import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, fireSound, minersFor, pageSound, soundOf, touchSound } from "./cues.ts";
+import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, farSound, fireSound, minersFor, pageSound, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -189,17 +189,35 @@ describe("the cue table", () => {
     for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     // Asked for by the client's own beats, as what is paid at a stall gets where it goes (client/stall-times.ts).
     for (const s of ["stall.slot", "stall.coin", "stall.mill"] as const) played.add(s);
-    for (const what of ["over", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
+    for (const what of ["over", "down", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
+    // Nobody asks for the night's (client/audio.ts `far`).
+    for (const act of [1, 2, 3]) for (let n = 0; n < 4; n++) played.add(farSound("run", { act, boss: false }, n)!);
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
     expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });
 
   test("a press is heard by what it does where that has a sound of its own, and as a press where it has none", () => {
-    for (const id of ["takeCard:pick", "takeRelic:lantern", "travel:s4", "lay:3@0", "work"]) expect(touchSound("press", { kind: "control", id }), id).toBeNull();
-    for (const id of ["start", "new-run", "skipCard", "leave"]) expect(touchSound("press", { kind: "control", id }), id).toBe("ui.press");
+    for (const id of ["takeCard:pick", "travel:s4", "lay:3@0"]) expect(touchSound("down", { kind: "control", id }), id).toBeNull();
+    for (const id of ["start", "new-run", "skipCard", "leave", "work"]) expect(touchSound("down", { kind: "control", id }), id).toBe("ui.press");
+  });
+
+  test("one of the King's miners knocks now and then on the map, and on no other page", () => {
+    for (const act of [1, 2, 3]) {
+      const over = (page: PageKind, at = {}) => Array.from({ length: 12 }, (_, n) => farSound(page, { act, boss: false, ...at }, n)), map = over("run");
+      expect(map.filter((s) => s === "far.knock")).toHaveLength(4);
+      expect(new Set(map)).toEqual(new Set([...over("reward"), "far.knock"]));
+      for (const page of ["title", "newRun", "reward", "rest"] as const) expect(over(page), page).not.toContain("far.knock");
+      expect(over("service", { event: true })).toEqual(over("reward"));
+    }
+  });
+
+  // 2026-12-23: in a fight only the King's miners are heard, for they stop after the last blow; at a stall only the harp.
+  test("something is heard far off on the title, the map, a reward and at the bunk, and nothing in a fight or at a stall", () => {
+    for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
+    for (const page of ["fight", "service", "ending"] as const) for (const act of [1, 2, 3]) expect(farSound(page, { act, boss: false }, 0), page).toBeNull();
   });
 
   test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {
@@ -233,6 +251,7 @@ describe("the mechanic's own sounds", () => {
     "a Work": ["fire.wood", "fire.stone", "fire.metal", "course.dug", "course.quiet", "course.rang", "course.loosed", "course.walled", "course.built", "course.nothing", "course.beside", "course.shied", "course.stoned", "course.flat", "course.broke", "hit.foe", "hit.guarded"],
     "between fights": ["forge.raise", "card.gain", "keepsake.take", "kit.take", "ore.pay"],
     "a fight won": ["gold.lands", "ore.lands", "card.laid"],
+    "far off": ["far.owl", "far.drip", "far.stone", "far.knock"],
     "the stall": ["stall.lift", "stall.slot", "stall.coin", "stall.mill", "card.gain", "keepsake.take"],
   };
   for (const [group, ids] of Object.entries(NEIGHBOURS))

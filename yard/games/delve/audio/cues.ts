@@ -44,6 +44,8 @@ export const SOUNDS = [
   "walk.step", "page.in", "page.out",
   // A night at the bunk, asked for by its own beats (client/nights.ts)
   "night.bed", "night.lamp", "night.burn",
+  // The night, far off, which nobody asks for (2026-12-23, as asked: "Every 8 to 15 s one far sound: owl, drip, stone")
+  "far.owl", "far.drip", "far.stone", "far.knock",
   // The interface
   "ui.full", "ui.press",
 ] as const;
@@ -362,8 +364,26 @@ export function pageSound(from: PageKind, to: PageKind): DelveSound | null {
   return to === "run" ? "page.out" : "page.in";
 }
 
+/** One far sound in so long, in ms. */
+export const FAR_EVERY = [8000, 15000] as const;
+/** What is heard far off, one after another, by act: the owl over the meadow, drips down the stair, stones in the hall. The title and the bunk stand on the meadow. */
+const FAR: Readonly<Record<number, readonly DelveSound[]>> = {
+  1: ["far.owl", "far.stone", "far.owl", "far.drip"],
+  2: ["far.drip", "far.stone", "far.drip", "far.owl"],
+  3: ["far.stone", "far.drip", "far.stone", "far.drip"],
+};
+/** Every so many far sounds on the map is one of the King's miners (2026-12-23, as asked: "On the map one knocks now and then"), so it never falls with another. */
+const KNOCKS = 3;
+/** The `n`th far sound of a page; null where none is heard: in a fight, where the King's miners are heard and then stop, at a stall, whose harp plays, and once a run has ended. */
+export function farSound(page: PageKind, at: BedAt, n: number): DelveSound | null {
+  if (page === "fight" || (page === "service" && at.event !== true) || page === "ending") return null;
+  if (page === "run" && n % KNOCKS === KNOCKS - 1) return "far.knock";
+  const heard = FAR[page === "rest" ? 1 : at.act ?? 1]!;
+  return heard[n % heard.length]!;
+}
+
 /** The presses that are heard by what they do: a card or a keepsake taken, bought or traded, a stop walked to, a Work. */
-const HEARD = /^(takeCard|takeRelic|buy\w*|tradeCard|removeCard|travel|lay|lift|move|work)\b/;
+const HEARD = /^(takeCard|buy\w*|tradeCard|removeCard|travel|lay|lift|move)\b/;
 
 /** What stands on a stall's cart and can be taken: a card by the zone it lies in, a keepsake by its action. */
 const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop" : on.id.startsWith("buyRelic:"));
@@ -377,8 +397,11 @@ const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop
 export function touchSound(what: Touch, on: Touched): DelveSound | null {
   const card = on.kind === "card";
   switch (what) {
-    case "press":
+    // A button knocks as it goes down (client/blocks.ts), Work too (2026-12-23, as asked: "down 4 px on the press, with a knock").
+    case "down":
       return !card && !HEARD.test(on.id) ? "ui.press" : null;
+    case "press":
+      return null;
     case "over":
       // A card a reward offers comes up under the pointer as one of the hand does; a ware of the stall knocks on its shelf.
       return isWare(on) ? "stall.lift" : card || /^takeCard\b/.test(on.id) ? "card.over" : null;

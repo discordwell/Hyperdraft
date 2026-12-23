@@ -9,6 +9,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { cues } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
+import type { Pt } from "../board/measure.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
@@ -32,7 +33,7 @@ export function modelOf(s: PgState): Model {
 export type Told = { readonly key: ActionKey; readonly before: PgState; readonly after: PgState };
 
 /** Plays a step in the water as the stage does, a frame at a time; `each` sees every frame, `plays` every beat. Then what stands there is held to the board. */
-export function tell(t: Told, speed: number, each: (s: Scene, b: Board) => void = () => {}, plays: (b: Beat) => void = () => {}): { readonly s: Scene; readonly b: Board } | null {
+export function tell(t: Told, speed: number, each: (s: Scene, b: Board) => void = () => {}, plays: (b: Beat) => void = () => {}, letGo: Pt | null = null): { readonly s: Scene; readonly b: Board } | null {
   const m = modelOf(t.before);
   const was = boardOf(m);
   const now = boardOf(modelOf(t.after));
@@ -45,6 +46,8 @@ export function tell(t: Told, speed: number, each: (s: Scene, b: Board) => void 
   s.settle();
   let on = true;
   s.telling = () => on;
+  // Where the card was let go over the water, as the page says it (hand.tsx `useEnterFrom`).
+  s.enterFrom = letGo;
   const ends = t.key.startsWith("endTurn");
   /** The board as the page draws it once `view` is told. */
   const shown = (view: Model["view"]): Board => boardOf({ ...m, obs: after, shown: before, view, shell: { ...m.shell, replayKind: "own" } })!;
