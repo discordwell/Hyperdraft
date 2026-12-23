@@ -28,6 +28,8 @@ export type Figure = { readonly map: THREE.Texture; /** Its size, px of the pain
 
 /** As dark as the ink is and nothing else in the paintings. */
 const INK = 46;
+/** The scenes' ink, for the line laid round a figure. */
+const OUTLINE = [42, 18, 49] as const;
 const luma = (d: Uint8ClampedArray, p: number): number => d[p]! * 0.3 + d[p + 1]! * 0.59 + d[p + 2]! * 0.11;
 
 const canvasOf = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => {
@@ -184,11 +186,16 @@ export async function cutOut(cut: Cut, by: number, nudges: readonly Nudge[] = []
   lpen.drawImage(image, x0, y0, w, h, 0, 0, W, H);
   lpen.filter = "none";
   crisp(lpen, W, H, Math.round(by * 5));
+  // What was drawn together stands in steps now, one of its pixels each: they are smoothed.
+  const [even, evpen] = canvasOf(W, H);
+  evpen.filter = `blur(${(by * 0.24).toFixed(2)}px)`;
+  evpen.drawImage(large, 0, 0);
+  lpen.drawImage(even, 0, 0);
   if (cut.turn !== undefined) turned(lpen, cut.turn, by, x0, y0);
   over(lpen, by);
   const [edge, epen] = canvasOf(W, H);
   epen.imageSmoothingQuality = "high";
-  epen.filter = `blur(${(by * 1.1).toFixed(1)}px)`;
+  epen.filter = `blur(${(by * 1.9).toFixed(1)}px)`;
   epen.drawImage(mask, 0, 0, W, H);
   const a = epen.getImageData(0, 0, W, H).data;
   const page = lpen.getImageData(0, 0, W, H);
@@ -197,7 +204,11 @@ export async function cutOut(cut: Cut, by: number, nudges: readonly Nudge[] = []
     // Her tag is lemon by any light.
     const [r, , b] = [page.data[p * 4]!, 0, page.data[p * 4 + 2]!];
     if (r < b * 1.75) for (let i = 0; i < 3; i++) page.data[p * 4 + i] = page.data[p * 4 + i]! * tint[i]!;
-    page.data[p * 4 + 3] = a[p * 4 + 3]! > 140 ? 255 : 0;
+    const inside = a[p * 4 + 3]! / 255;
+    page.data[p * 4 + 3] = inside > 0.5 ? 255 : 0;
+    // Its outermost line is laid anew: in the painting it is a pixel or two wide and stepped.
+    const line = Math.min(1, Math.max(0, (0.8 - inside) / 0.12));
+    for (let i = 0; i < 3; i++) page.data[p * 4 + i] = page.data[p * 4 + i]! * (1 - line) + OUTLINE[i]! * line;
   }
   for (const n of nudges) nudge(page, n, by, x0, y0);
   lpen.putImageData(page, 0, 0);

@@ -131,6 +131,26 @@ export function slab(c: Vec, half: Vec, round: number, turn: Vec = [0, 0, 0], so
   };
 }
 
+/** Everything that lies inside a line drawn from in front and nearer to us than `z`: what hair leaves free of a face. */
+export function before(line: readonly (readonly [x: number, y: number])[], z: number): Solid {
+  return {
+    d: (x, y, at) => {
+      let [least, inside] = [Infinity, false];
+      for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
+        const [[ax, ay], [bx, by]] = [line[j]!, line[i]!];
+        const [ex, ey] = [bx - ax, by - ay];
+        const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
+        least = Math.min(least, Math.hypot(x - ax - ex * t, y - ay - ey * t));
+        if (ay > y !== by > y && x < ax + ((y - ay) / ey) * ex) inside = !inside;
+      }
+      return Math.max(inside ? -least : least, z - at);
+    },
+    lo: [-9, -9, z],
+    hi: [9, 9, 9],
+    soft: SOFT,
+  };
+}
+
 /** The same solid, thicker all round by `by`: a coat over what wears it. */
 export const over = (s: Solid, by: number): Solid => ({ ...s, d: (x, y, z) => s.d(x, y, z) - by, lo: [s.lo[0] - by, s.lo[1] - by, s.lo[2] - by], hi: [s.hi[0] + by, s.hi[1] + by, s.hi[2] + by] });
 

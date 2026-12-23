@@ -33,6 +33,8 @@ export type Paint = {
   readonly glow?: number;
   /** How heavy its line is; 0 draws none. */
   readonly ink?: number;
+  /** Its folds draw no line: a face, which has its lines already. */
+  readonly smooth?: boolean;
   readonly rim?: number;
   /** How much its colour is broken, as grass or dust is. */
   readonly grain?: number;
@@ -181,7 +183,7 @@ export class Stage {
         uInk: { value: paint.ink ?? 1 },
         uRim: { value: paint.rim ?? 1 },
         uGrain: { value: paint.grain ?? 0 },
-        uId: { value: this.#things * 256 + this.#part },
+        uId: { value: this.#things * 256 + this.#part + (paint.smooth === true ? 0.5 : 0) },
       },
     });
     return new THREE.Mesh(shape, material);

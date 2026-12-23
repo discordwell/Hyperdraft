@@ -146,7 +146,7 @@ export function tufts(stage: Stage, count: number, where: (roll: () => number) =
     s.setAttribute("position", new THREE.BufferAttribute(new Float32Array(g.pos), 3));
     s.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(g.normal), 3));
     s.setAttribute("uv", new THREE.BufferAttribute(new Float32Array((g.pos.length / 3) * 2), 2));
-    stage.put(s, colors[i]!, [0, 0, 0], { ink: 0.16, rim: 0 });
+    stage.put(s, colors[i]!, [0, 0, 0], { ink: 0, rim: 0 });
   });
 }
 

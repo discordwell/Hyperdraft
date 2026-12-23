@@ -10,7 +10,7 @@ export type Drawn = {
   readonly over: number;
   /** Painted colour, and in the fourth place half the weight of its line. */
   readonly color: Uint8Array;
-  /** Thing and part as one number, which way it is turned as it is seen (x, y), and how far off it is. */
+  /** Thing and part as one number (and a half more where its folds draw no line), which way it is turned as it is seen (x, y), and how far off it is. */
   readonly data: Float32Array;
   readonly ink: string;
   readonly haze: { readonly color: string; readonly near: number; readonly far: number; readonly most: number };
@@ -18,7 +18,7 @@ export type Drawn = {
 };
 
 /** Half the width of the lines, px of the finished picture: round a thing, between its parts, along a fold. */
-const LINE = { thing: 2.5, part: 1.5, fold: 1.05 } as const;
+const LINE = { thing: 2.4, part: 1.15, fold: 0.85 } as const;
 /** A thing so many metres off has a line of the width above; it thins further away, and nearer it grows no more than this. */
 const AT = 6;
 const NEAREST = 1.45;
@@ -67,12 +67,15 @@ export function finish(d: Drawn): HTMLCanvasElement {
         const least = Math.min(za, zb);
         const k = a >> 8 !== b >> 8 ? 3 : a !== b ? 2 : 0;
         // A fold: one part before itself, or turned sharply.
-        const fold = k === 0 && a !== 0 && (Math.abs(za - zb) > 0.035 * least || (data[p * 4 + 1]! - data[q * 4 + 1]!) ** 2 + (data[p * 4 + 2]! - data[q * 4 + 2]!) ** 2 > 0.3) ? 1 : 0;
+        const fold = k === 0 && a !== 0 && a % 1 === 0 && (Math.abs(za - zb) > 0.035 * least || (data[p * 4 + 1]! - data[q * 4 + 1]!) ** 2 + (data[p * 4 + 2]! - data[q * 4 + 2]!) ** 2 > 0.3) ? 1 : 0;
         if (Math.max(k, fold) > kind) [kind, near] = [Math.max(k, fold), za <= zb ? p : q];
       }
       if (kind === 0) continue;
       const weight = color[near * 4 + 3]! / 127.5;
       if (weight === 0) continue;
+      // What has no line has none either where it stands on or lies in something: a blade in the ground, a seed in a bun.
+      const other = near === p ? (Math.abs(data[(p + 1) * 4]! - data[p * 4]!) > 0 ? p + 1 : p + w) : p;
+      if (color[other * 4 + 3]! === 0 && Math.abs(data[other * 4 + 3]! - data[near * 4 + 3]!) < 0.03 * data[near * 4 + 3]!) continue;
       const off = data[near * 4 + 3]!;
       // Heavier where the shape is turned down and to the right, away from the night's light.
       const under = 1 + 0.3 * (data[near * 4 + 1]! * 0.4 - data[near * 4 + 2]! * 0.8);

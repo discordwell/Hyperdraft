@@ -15,11 +15,11 @@ import { DAISY_NEAR, chewing } from "./kit/figures.ts";
 export const WORDS = {
   // 2026-12-23, the owner's wording.
   banner: "UnitedHealth Company BBQ",
-  stickers: ["Doug", "Ask me!", "Brenda"],
+  stickers: ["Ask me!", "Brenda"],
 } as const;
 
-/** In the picture her jaw is to one side. Two more stills of her muzzle alone, her jaw to the other side and at rest, for the page to lay over the picture so that she chews: where that part is, as shares of the picture. */
-export const MOVES = { name: "chew", at: { x: 0.2, y: 0.69, w: 0.17, h: 0.115 }, frames: [-1, 0] } as const;
+/** In the picture her jaw is to one side. Two more stills of her muzzle and the stalk alone, her jaw to the other side and at rest, for the page to lay over the picture so that she chews: where that part is, as shares of the picture. */
+export const MOVES = { name: "chew", at: { x: 0.2, y: 0.69, w: 0.17, h: 0.17 }, frames: [-1, 0] } as const;
 
 /** `jaw`: to which side it is, in the picture or in one of `MOVES.frames`. */
 export async function bbq(jaw: -1 | 0 | 1 = 1): Promise<HTMLCanvasElement> {
@@ -114,7 +114,7 @@ export async function bbq(jaw: -1 | 0 | 1 = 1): Promise<HTMLCanvasElement> {
   });
   // Nobody notices her, but for one with her mouth full, who has been looking a moment too long.
   person(stage, {
-    at: spot(0.735, 6.9), turn: -0.12, tall: 1.62, hips: 1.08, shoulders: 0.86, leans: -0.025, skin: "#c98f77", hair: { color: "#4b3350", cut: "bob" }, shirt: "#e8b9cf", long: true, trousers: "#54507c", vest: "#6b74b8", sticker: sticker(WORDS.stickers[2]),
+    at: spot(0.735, 6.9), turn: -0.12, tall: 1.62, hips: 1.08, shoulders: 0.86, leans: -0.025, skin: "#c98f77", hair: { color: "#4b3350", cut: "bob" }, shirt: "#e8b9cf", long: true, trousers: "#54507c", vest: "#6b74b8", sticker: sticker(WORDS.stickers[1]),
     right: { elbow: [-0.27, 1.12, 0.1], wrist: [-0.12, 1.24, 0.22], thumb: [0.2, 1, 0.1], bent: 0.7 }, left: { elbow: [0.27, 1.1, 0.06], wrist: [0.17, 1.05, 0.26], thumb: [0.7, 0.3, 0.4], bent: 0.25 },
     head: [-0.4, 0.02, -0.04], face: { eyes: 0.8, look: [-0.9, 0], brows: [0.6, 0.9, -0.2], mouth: "full", jaw: 0.92, nose: 0.85, lips: "#b5566e" },
     holds: (add) => {
@@ -124,7 +124,7 @@ export async function bbq(jaw: -1 | 0 | 1 = 1): Promise<HTMLCanvasElement> {
     },
   });
   person(stage, {
-    at: spot(0.838, 6.6), turn: 0.22, tall: 1.76, belly: 0.06, shoulders: 1.05, leans: 0.02, skin: "#ecc0aa", hair: { color: "#b9afc0", cut: "bald" }, shirt: "#e9e4f2", long: true, trousers: "#7d7698", vest: "#4d5b8c", sticker: sticker(WORDS.stickers[1]),
+    at: spot(0.838, 6.6), turn: 0.22, tall: 1.76, belly: 0.06, shoulders: 1.05, leans: 0.02, skin: "#ecc0aa", hair: { color: "#b9afc0", cut: "bald" }, shirt: "#e9e4f2", long: true, trousers: "#7d7698", vest: "#4d5b8c", sticker: sticker(WORDS.stickers[0]),
     lanyard: "#e57fa5", right: { elbow: [-0.31, 1.11, 0.08], wrist: [-0.19, 1.06, 0.27], thumb: [-0.7, 0.3, 0.4], bent: 0.25 }, left: { elbow: [0.35, 1.13, 0.05], wrist: [0.3, 1.33, 0.2], thumb: [-0.3, 0.2, 1], bent: 0.3 },
     head: [0.12, -0.02, -0.06], face: { eyes: 0.35, look: [0.8, 0], brows: [0.4, 0.8, -0.1], mouth: "smug", glasses: true, long: 1.2, nose: 1.25 },
     holds: (add) => {
@@ -134,7 +134,7 @@ export async function bbq(jaw: -1 | 0 | 1 = 1): Promise<HTMLCanvasElement> {
     },
   });
   person(stage, {
-    at: spot(0.94, 7.3), turn: 0.45, tall: 1.72, shoulders: 1.02, leans: -0.03, skin: "#b57c62", hair: { color: "#352640", cut: "visor", hat: "#d7e27a" }, shirt: "#a9d3c5", trousers: "#a99a8c",
+    at: spot(0.94, 7.3), turn: 0.45, tall: 1.72, shoulders: 1.02, leans: -0.03, skin: "#b57c62", hair: { color: "#352640", cut: "short" }, shirt: "#a9d3c5", trousers: "#a99a8c",
     lanyard: "#6b74b8", right: { elbow: [-0.37, 1.24, 0.1], wrist: [-0.22, 1.47, 0.1], thumb: [0.2, 0.3, 1], bent: 0.7 }, left: { elbow: [0.35, 1.12, 0.12], wrist: [0.3, 1.3, 0.3], thumb: [-1, 0, 0.3], bent: 0.75 },
     head: [0.1, 0.0, 0.1], face: { eyes: 0.3, look: [0.7, 0.3], brows: [0.3, 0.3, 0.7], mouth: "talks", jaw: 1.08, nose: 1.1 }, holds: (add) => void add(block(0.022, 0.17, 0.085, 0.008).rotateZ(-0.12).rotateX(-0.25).translate(-0.17, 1.6, 0.1), "#4a4672", { gloss: 1 }),
   });
@@ -149,13 +149,15 @@ export async function bbq(jaw: -1 | 0 | 1 = 1): Promise<HTMLCanvasElement> {
   const plate = (x: number, d: number, s: number): void => {
     stage.thing();
     stage.put(new THREE.CylinderGeometry(0.17 * s, 0.115 * s, 0.025, 40), "#fbf8ff", [x, 0.757, -d]);
-    stage.put(new THREE.CylinderGeometry(0.115 * s, 0.115 * s, 0.004, 40), "#e4ddf0", [x, 0.772, -d], { ink: 0.6 });
+    stage.put(new THREE.CylinderGeometry(0.135 * s, 0.135 * s, 0.004, 40), "#e2daef", [x, 0.7695, -d], { ink: 0 });
   };
   const [ux] = stage.spot(0.5, 0, 3.5);
   plate(ux, 3.6, 1.25);
   burger(stage, [ux, 0.775, -3.6], 1.5);
   plate(ux + 0.75, 3.8, 1);
-  stage.put(skin([limb([[-0.1, 0, 0, 0.026], [0, 0.012, 0.02, 0.03], [0.1, 0, 0, 0.026]])], 0.007), "#a8584f", [ux + 0.75, 0.8, -3.8]);
+  for (const [y, z] of [[0.03, -0.032], [0.022, 0.034]] as const) stage.put(skin([limb([[-0.095, y, z, 0.026], [0.095, y, z, 0.026]])], 0.006), "#dfae7c", [ux + 0.75, 0.775, -3.8]);
+  stage.put(skin([limb([[-0.128, 0.05, 0, 0.022], [0, 0.056, 0, 0.026], [0.128, 0.05, 0, 0.022]])], 0.005), "#a8504c", [ux + 0.75, 0.775, -3.8]);
+  stage.put(skin([limb(Array.from({ length: 11 }, (_, i) => [-0.1 + i * 0.02, 0.083 - ((i - 5) / 5) ** 2 * 0.003, (i % 2) * 0.02 - 0.006, 0.0055] as const), 0.004)], 0.0028), "#ece27a", [ux + 0.75, 0.775, -3.8], { ink: 0.45 });
   stage.thing();
   for (const [x, c] of [[0.42, "#c8385f"], [0.52, "#e5dc62"]] as const) {
     stage.put(skin([limb([[0, 0.04, 0, 0.04], [0, 0.15, 0, 0.036]], 0.02), limb([[0, 0.17, 0, 0.022], [0, 0.23, 0, 0.007]], 0.01)], 0.006), c, [ux + x, 0.74, -3.95]);
@@ -177,24 +179,13 @@ export async function bbq(jaw: -1 | 0 | 1 = 1): Promise<HTMLCanvasElement> {
   const near = 2.5;
   const wide = stage.width(near) * 0.385;
   const [dx, dy, dz] = stage.spot(0, 1.0, near);
-  stand(stage, daisy, [dx - 0.012, dy - 0.02, dz], (wide * daisy.h) / daisy.w, [0, 1]);
-  // She chews: a stalk in the corner of her mouth, that goes with her jaw, and the marks of it.
-  const mouth = (x: number, y: number) => stage.spot(0.285 + x + jaw * -0.0035, 0.757 + y + Math.abs(jaw) * 0.003, near - 0.04);
-  const stalk = [[-0.01, -0.001, 0.0042], [0.012, 0.01, 0.0042], [0.036, 0.014, 0.0038], [0.058, 0.008 + jaw * 0.006, 0.0034]].map(([x, y, r]) => [...mouth(x!, y!), r!] as const);
+  stand(stage, daisy, [dx - 0.022, dy - 0.034, dz], (wide * daisy.h) / daisy.w, [0, 1]);
+  // She chews: a stalk in the corner of her mouth, that goes with her jaw.
+  const mouth = (x: number, y: number) => stage.spot(0.281 + x + jaw * -0.0035, 0.757 + y + Math.abs(jaw) * 0.003, near - 0.04);
+  const stalk = [[-0.01, -0.001, 0.0044], [0.008, 0.008, 0.0044], [0.026, 0.022, 0.004], [0.04, 0.042 + jaw * 0.006, 0.0034]].map(([x, y, r]) => [...mouth(x!, y!), r!] as const);
   stage.thing();
   stage.put(skin([limb(stalk, 0.004)], 0.0024), "#b9cf6a", [0, 0, 0], { ink: 0.5, rim: 0 });
-  stage.put(skin([[0.058, 0.004], [0.065, -0.004], [0.069, 0.009], [0.075, -0.002]].map(([x, y]) => ball(mouth(x!, y! + jaw * 0.007), [0.0085, 0.0062, 0.005], 0.003)), 0.0022), "#d7dc80", [0, 0, 0], { ink: 0.5, rim: 0 });
-  const [cx, cy, cz] = stage.spot(0.322, 0.7, near - 0.05);
-  stage.put(new THREE.PlaneGeometry(0.09, 0.12), "#ffffff", [cx, cy, cz], { glow: 1, ink: 0, map: drawing(0.09, 0.12, (pen) => {
-    pen.strokeStyle = "#e9eb8d";
-    pen.lineCap = "round";
-    for (const [x, r, w] of [[0.004, 0.036, 0.0052], [0.028, 0.048, 0.0044]] as const) {
-      pen.lineWidth = w;
-      pen.beginPath();
-      pen.arc(x - r + 0.02, 0.06, r, -0.62, 0.62);
-      pen.stroke();
-    }
-  }, 3000) });
+  stage.put(skin([[0.039, 0.042], [0.044, 0.049], [0.0405, 0.055], [0.0462, 0.061], [0.0428, 0.067], [0.0472, 0.074]].map(([x, y]) => ball(mouth(x!, y! + jaw * 0.007), [0.0068, 0.0085, 0.005], 0.003)), 0.0022), "#d7dc80", [0, 0, 0], { ink: 0.5, rim: 0 });
   return stage.draw();
 }
 
@@ -233,7 +224,7 @@ function burger(stage: Stage, at: readonly [number, number, number], s: number):
   put(skin([ball([0, 0.09, 0], [0.105, 0.072, 0.105])], 0.005, [slab([0, 0.038, 0], [0.2, 0.05, 0.2], 0.003)]), "#dfae7c", 0);
   for (let i = 0; i < 12; i++) {
     const [a, r] = [i * 2.4, 0.02 + (i % 4) * 0.018];
-    put(skin([ball([Math.cos(a) * r, 0.09 + 0.072 * Math.sqrt(1 - (r / 0.105) ** 2), Math.sin(a) * r], [0.0065, 0.003, 0.0045])], 0.002), "#f7ecd2", 0, { ink: 0.3 });
+    put(skin([ball([Math.cos(a) * r, 0.09 + 0.072 * Math.sqrt(1 - (r / 0.105) ** 2), Math.sin(a) * r], [0.0065, 0.003, 0.0045])], 0.002), "#f7ecd2", 0, { ink: 0 });
   }
   put(pipe([[0.01, 0.13, 0], [0.016, 0.2, 0]], 0.004), "#c9b7a0", 0, { ink: 0.5 });
   const tag = new THREE.Shape();
