@@ -120,20 +120,20 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "upgrade":
     case "copyCard":
     case "letGo":
-      await page.locator(pickSel(key)).click();
-      await pressKey(page, key);
+      await pickAndDo(page, key);
       return;
     case "removeCard": {
       if (await visible(page, "[data-region=study]")) {
-        await page.locator(pickSel(key)).click();
-        await pressKey(page, key);
+        await pickAndDo(page, key);
         return;
       }
       // At the Fence the deck opens in a dialog. Where a gift takes a card out, the deck is the screen and each card is
       // its own button.
       if (await visible(page, "[data-open=remove]")) {
+        const tile = `[data-region=remove-dialog] [data-card-uid="${action.card}"]`;
         await page.locator("[data-open=remove]").click();
-        await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
+        if (!(await visible(page, tile))) return actItself(page, key);
+        await page.locator(tile).click();
       }
       await pressKey(page, key);
       return;
@@ -179,6 +179,19 @@ export async function perform(page: Page, key: string, action: Action): Promise<
 
 /** A card of the deck to pick up; the press that works on it is on the card picked up. */
 const pickSel = (key: string): string => `[data-pick-up="${key.replace(/["\\]/g, "\\$&")}"]`;
+
+/** Picks up the card of the list that `key` works on and presses what works on it. */
+async function pickAndDo(page: Page, key: string): Promise<void> {
+  if (!(await visible(page, pickSel(key)))) return actItself(page, key);
+  await page.locator(pickSel(key)).click();
+  await pressKey(page, key);
+}
+
+/** Equal cards stand in a list once, for one of them: what a run does with another of them goes to the page by its key. */
+async function actItself(page: Page, key: string): Promise<void> {
+  const done = await page.evaluate((k) => (window as unknown as { __yard: { act(key: string): Promise<{ readonly ok: boolean }> } }).__yard.act(k), key);
+  expect(done.ok, `the page takes ${key}`).toBe(true);
+}
 const lookSel = (key: string): string => `[data-look-key="${key.replace(/["\\]/g, "\\$&")}"]`;
 
 /** Goes to a day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) and opens its look. */

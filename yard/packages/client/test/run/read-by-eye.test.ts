@@ -286,20 +286,23 @@ describe("an elite's reward", () => {
 
 describe("Study", () => {
   // The lead, 2026-12-22, for a player whose one press upgraded the card beside the one he meant.
-  it("shows each card once, its upgrade marked on it; a press picks it up large beside what it is now, and only the second upgrades it", async () => {
+  it("shows equal cards once with their count, the upgrade marked on each; a press picks one up large beside what it is now, and only the second upgrades it", async () => {
     await assets();
     const { store, obs } = at("study", (o) => o.screen.view === "study");
     if (obs.screen.view !== "study") throw new Error("not in Study");
     const markup = render(store);
     expect(markup).not.toContain('data-action-key="upgrade:');
-    for (const up of obs.screen.upgrades) {
-      const key = legalOf(obs, "upgrade").find((l) => l.action.card === up.uid)!.key;
-      const slot = markup.slice(markup.indexOf(`data-card-uid="${up.uid}"`));
-      const one = slot.slice(0, slot.indexOf("study-slot", 20) > 0 ? slot.indexOf("study-slot", 20) : slot.length);
-      expect(one, up.name).toContain(`data-pick-up="${key.replace(/"/g, "&quot;")}"`);
-      expect(/data-up="(new|cost|symbol)"/.test(one), `${up.name}: its change is marked`).toBe(true);
-    }
-    expect(markup.split('class="study-slot"').length - 1).toBe(obs.screen.upgrades.length);
+    const keys = legalOf(obs, "upgrade");
+    const said = new Map(obs.screen.upgrades.map((u) => [u.uid, JSON.stringify([u.name, u.text, u.cost, u.symbols])] as const));
+    const slots = markup.slice(0, markup.indexOf('data-region="beside"')).split('class="study-slot"').slice(1);
+    const shown = slots.map((one) => {
+      const uid = keys.find((l) => one.includes(`data-pick-up="${l.key.replace(/"/g, "&quot;")}"`))!.action.card;
+      expect(/data-up="(new|cost|symbol)"/.test(one), `${uid}: its change is marked`).toBe(true);
+      const [says, all] = [said.get(uid)!, [...said.values()].filter((x) => x === said.get(uid)).length];
+      expect(tagsWith(one, { "data-many": String(all) }), `${uid}: how many it stands for`).toHaveLength(all > 1 ? 1 : 0);
+      return says;
+    });
+    expect([...shown].sort()).toEqual([...new Set(said.values())].sort());
     const first = legalOf(obs, "upgrade")[0]!.key;
     store.pickUp(first);
     expect(store.getSnapshot().obs).toEqual(obs);
@@ -310,6 +313,9 @@ describe("Study", () => {
     expect(render(store)).not.toContain('data-region="picked-up"');
   });
 });
+
+/** One of each: a deck's cards that say the same stand in a list once. */
+const oneOfEach = <T extends { readonly name: string; readonly upgraded: boolean }>(cards: readonly T[]): readonly T[] => cards.filter((c, i) => cards.findIndex((d) => d.name === c.name && d.upgraded === c.upgraded) === i);
 
 /** The `data-card-uid` of each Study slot drawn, in order. */
 const slotUids = (markup: string): number[] => [...markup.matchAll(/class="study-slot" data-card-uid="(\d+)"/g)].map((m) => Number(m[1]));
@@ -325,9 +331,10 @@ describe("a day off looked at first", () => {
     if (look.screen.view !== "study") throw new Error("no Study look");
     store.askDayOff("study");
     const before = slotUids(render(store));
-    expect(before).toEqual(obs.run.deck.filter((c) => look.screen.view === "study" && look.screen.upgrades.some((u) => u.uid === c.uid)).map((c) => c.uid));
-    // The second card of the list, upgraded from the look: the day taken, the list unmoved.
-    const pick = before[1]!;
+    const open = obs.run.deck.filter((c) => look.screen.view === "study" && look.screen.upgrades.some((u) => u.uid === c.uid));
+    expect(before).toEqual(oneOfEach(open).map((c) => c.uid));
+    // A card of which there is one, upgraded from the look: the day taken, the list unmoved.
+    const pick = open.find((c, i) => i > 0 && open.filter((d) => d.name === c.name).length === 1)!.uid as number;
     expect(store.takeDayOff(legalOf(look, "upgrade").find((l) => l.action.card === pick)!.key)).toBeNull();
     const markup = render(store);
     expect(markup).toContain('data-day-mark="taken"');
@@ -362,7 +369,7 @@ describe("a day off looked at first", () => {
       expect(look, what).toContain('data-day-mark="closed"');
       expect(look, what).not.toContain("data-look-key=");
       expect(look, what).not.toContain("data-action-key=");
-      if (what === "study" && closed.screen.view === "study") expect(slotUids(look)).toHaveLength(closed.screen.upgrades.length);
+      if (what === "study" && closed.screen.view === "study") expect(slotUids(look)).toHaveLength(oneOfEach(closed.screen.upgrades).length);
       if (what === "fence" && closed.screen.view === "fence") for (const c of closed.screen.cards) expect(look, c.card.card).toContain(`data-offer="${c.card.card}"`);
       store.askDayOff(null);
     }

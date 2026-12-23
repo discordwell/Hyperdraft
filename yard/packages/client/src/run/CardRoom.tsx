@@ -41,6 +41,9 @@ export function Many(props: { readonly n: number }) {
   );
 }
 
+/** The page's size where a list is rendered outside an app (a test): the parts then draw as on the desk. */
+const DESK = { w: 1440, h: 900 } as const;
+
 /** The large card's room: its share of the page's width, and the most of its height. */
 const BESIDE = { one: 0.2, two: 0.32, high: 0.62 } as const;
 
@@ -51,7 +54,7 @@ const BESIDE = { one: 0.2, two: 0.32, high: 0.62 } as const;
 export function CardRoom(props: { readonly cards: readonly Listed[]; readonly act: number; readonly held?: string | null | undefined; readonly label?: string | undefined; readonly foot?: ReactNode; readonly children: ReactNode }) {
   const frame = useFrameNow();
   const [on, setOn] = useState<string | null>(null);
-  if (frame === null || frame.form === "phone") return <div className="card-room-list">{props.children}</div>;
+  if (frame?.form === "phone") return <div className="card-room-list">{props.children}</div>;
   const at = (e: PointerEvent | FocusEvent) => {
     const id = (e.target as Element).closest<HTMLElement>("[data-listed]")?.dataset["listed"];
     if (id !== undefined) setOn(id);
@@ -59,9 +62,10 @@ export function CardRoom(props: { readonly cards: readonly Listed[]; readonly ac
   const held = props.held ?? null;
   const shown = props.cards.find((c) => c.id === (held ?? on)) ?? props.cards[0];
   const two = props.cards.some((c) => c.up !== undefined);
-  const w = frame.size.w * (two ? BESIDE.two : BESIDE.one);
+  const size = frame?.size ?? DESK;
+  const w = size.w * (two ? BESIDE.two : BESIDE.one);
   const face = skin.card.wide;
-  const k = Math.min((w - (two ? 32 + 40 : 32)) / ((two ? 2 : 1) * face.w), (frame.size.h * BESIDE.high) / face.h);
+  const k = Math.min((w - (two ? 32 + 40 : 32)) / ((two ? 2 : 1) * face.w), (size.h * BESIDE.high) / face.h);
   return (
     <div className="card-room" style={{ ["--list-k" as string]: LIST_K } as CSSProperties}>
       <div className="card-room-list" data-card-list="" onPointerOver={at} onFocus={at}>

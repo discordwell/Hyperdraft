@@ -15,7 +15,7 @@ import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { enemyShare } from "../../src/shared/layout/figures.ts";
 import { describe, expect, it } from "vitest";
 import type { ChipSlot, EncounterLayout } from "../../src/shared/layout/encounter.ts";
-import { HAND_CARD_LEAST, CHIP_H, HEAD, MAX_TOP_CUT, PAYS, RAIL, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
+import { CHIP_H, HEAD, MAX_TOP_CUT, PAYS, RAIL, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameFor, frameOf, overlaps, right } from "../../src/shared/layout/screens.ts";
 
@@ -90,12 +90,13 @@ describe("the encounter layout", () => {
                   problems.push(`${at}: ${p}`);
                 for (const r of l.handCards) if (r.x < l.hand.x - 0.5 || r.x + r.w > l.hand.x + l.hand.w + 0.5) problems.push(`${at}: a card leaves the hand row`);
                 // Regression (the owner's screen, 1728 by 934, whose box is 1440 by 900): from six cards on each covered
-                // the next one's words. None covers another, and each is wide enough for its words.
-                const step = hand === 1 ? l.card.w : l.handCards[1]!.x - l.handCards[0]!.x;
-                if (w === 1440 && step < l.handCards[0]!.w) problems.push(`${at}: a card covers another`);
-                if (l.handCards[0]!.w < HAND_CARD_LEAST) problems.push(`${at}: a card ${l.handCards[0]!.w} wide`);
-                // Where a narrow window lays them on each other, the middle of a card and of its SPEND band is still its own.
-                if (step < l.handCards[0]!.w * 0.6) problems.push(`${at}: a card shows ${step} px`);
+                // the next one's words. None covers another, all are as wide as each other, and the row has the room for
+                // the one that stands up: it is larger than any lies, and beside it none is covered either.
+                const [first, step] = [l.handCards[0]!, hand === 1 ? l.card.w : l.handCards[1]!.x - l.handCards[0]!.x];
+                if (step < first.w) problems.push(`${at}: a card covers another`);
+                if (l.handCards.some((r) => Math.abs(r.w - first.w) > 0.01)) problems.push(`${at}: a card is narrower than its neighbour`);
+                if (l.raisedW < 1.15 * first.w) problems.push(`${at}: the card that stands up is ${l.raisedW} wide, one that lies ${first.w}`);
+                if (hand * step + l.raisedW - first.w > l.hand.w + 6.5) problems.push(`${at}: no room beside the card that stands up`);
                 // Up to six keep a plate readable at a glance; seven to nine take their slots (narrower, never on each other).
                 if (enemies <= 6) for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
                 // Every enemy keeps its chips and plate inside its own slot.
