@@ -58,9 +58,10 @@ const arm = async (foes: readonly string[], until?: number): Promise<void> => { 
 export const armsOpen = async (): Promise<void> => {
   try { await inSlices(gritting()); await cardFree(); arms.open(); await cardFree(); arms.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
 };
-/** And that of the shields alone. The two things they are drawn with are begun and given a moment: a worker that asks whether the card is free takes it longer than they do. */
-export const coversOpen = async (): Promise<void> => {
-  try { await inSlices(gritting()); covers.open(); await new Promise((done) => setTimeout(done, 400)); covers.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
+/** Those that the new look still takes from here, the ships and the shields, one after the other with a moment between: the card takes hold of a canvas in one piece, and as a fight opened the page stood still for that (measured 2026-12-23: a second and a half). So it is done while the chart is read. */
+export const drawingsOpen = async (): Promise<void> => {
+  const moment = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+  try { await inSlices(gritting()); hulls.open(); await moment(120); hulls.have(); await moment(120); covers.open(); /* a worker that asks whether the card is free takes it longer than the shields do */ await moment(400); covers.have(); } catch (e) { console.warn("nothing painted can be brought", e); }
 };
 /** Brings them in good time: her own hands first, then the ships in the order given. */
 export const ahead = async (cast: Cast): Promise<void> => {
