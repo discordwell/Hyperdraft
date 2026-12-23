@@ -8,7 +8,7 @@ import { TAU, clamp, lerp, smooth } from "../measure.ts";
 import type { Act } from "../../../skin/palette.ts";
 import { p as C } from "../../../skin/palette.ts";
 import { sign } from "../skin-paint.ts";
-import { EYES, IN_INK, PAD, ghostly } from "../skin-cloud.ts";
+import { eyesOf, IN_INK, PAD, ghostly } from "../skin-cloud.ts";
 
 type G = CanvasRenderingContext2D;
 type Box = Pt & { readonly w: number; readonly h: number; readonly rot: number };
@@ -65,7 +65,7 @@ function emblem(g: G, act: Act, c: Colour, at: Pt, r: number, clock: number, alp
       g.globalAlpha = alpha;
       g.drawImage(s, (-s.width * k) / 2, (-s.height * k) / 2 + r * 0.03, s.width * k, s.height * k);
       const own = { w: 300 * k, h: (s.height - 2 * PAD) * k };
-      for (const [x, y, q] of EYES) {
+      for (const [x, y, q] of eyesOf()) {
         g.fillStyle = "#fffbe6";
         g.beginPath();
         g.ellipse(x * own.w, y * own.h + r * 0.03, q * own.h * 1.15, q * own.h * 0.95, 0, 0, TAU);

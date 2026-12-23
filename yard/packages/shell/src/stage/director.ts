@@ -11,7 +11,7 @@
 // the stage up with the replay. The owner, 2026-12-07 (BRIEF 5.16): figures idle lightly, react when hit, and move when
 // they attack.
 
-import type { Beat, FallHow, FigureId, OwnMove, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
+import type { Away, Beat, FallHow, FigureId, OwnMove, StageFigure, StageScene, StageTable, Swing, WayOut, Weight } from "../game.ts";
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
@@ -134,6 +134,9 @@ const SLACK = 1.25;
  * stride's length walking, `bob` its lift by class (px at 1440 wide; lively half as high again), `squash` its landing.
  */
 export const STRIDE = { ms: 150, bob: { small: 5, medium: 9, heavy: 8, boss: 7 } as Readonly<Record<Weight, number>>, squash: 0.025 } as const;
+
+/** A figure drawn less than this share of the size it was has gone up the floor (`put`). */
+const FAR_OFF = 0.7;
 
 /** A slot's target moving less than this (px at 1440 wide) is a re-layout's hair, not a new place to slide to. */
 const HAIR_PX = 3;
@@ -616,6 +619,8 @@ export class Director {
   enters = false;
   /** The figures that have come into their places and stood there since (`present`), each with the place it stands in. */
   private readonly standing = new Map<FigureId, number>();
+  /** The fighters on their way from one place in the fight to another (`away`), each with how far that was from its new one as it set out. */
+  private readonly walking = new Map<FigureId, { readonly x: number; readonly y: number }>();
   /** Light unless the player chose lively; off is `reduced`. */
   level: "light" | "lively" = "light";
   /** The stage punches under way: the picture shakes `dx` px toward a blow and `dy` down, and settles. */
@@ -800,7 +805,7 @@ export class Director {
       }
       return;
     }
-    const was = r.art;
+    const was = r.art, fought = r.kind === "fighter";
     this.name(r, f);
     if (r.kind !== "fighter") {
       // A waiting figure (or a bystander) joins the fight: into the light and to full colour.
@@ -817,11 +822,15 @@ export class Director {
     }
     if (!playing) this.turnTo(r, f.turned === true, t);
     const swaps = r.art !== was;
+    // One that goes a long way up the floor grows smaller on the way there, and not before its first step.
+    if (!rolls(r) && !swaps && r.slot.final() !== x && r.leaveAt === null && f.height < FAR_OFF * r.height && !this.reduced && !this.snapped && this.swapAt(t) === null)
+      r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(t, Math.max(beat.slide, walkMs(Math.abs(r.slot.final() - x), this.width)), 1, ease.inOut);
     if (r.slot.final() !== x && r.leaveAt === null) {
       // It moved: a walk to the new place in strides once a fallen figure has drained away. After a snap it is
       // already where it ends; in a cut's hold it changes place unseen.
       const shift = Math.abs(r.slot.final() - x);
       const swap = this.swapAt(t);
+      if (fought && swap === null && (this.standing.has(f.id) || this.walking.has(f.id))) this.walking.set(f.id, { x: r.slot.at(t) - x, y: r.feetY + r.dy.at(t) - y });
       if (this.reduced || this.snapped) r.slot.place(x);
       else if (swap !== null) r.slot.set(swap, x);
       // A hair's shift (the page laying the stage out again) ends the move under way there, or lands at once: never a
@@ -2182,6 +2191,21 @@ export class Director {
       if (r.slot.still(t) && Math.abs(r.slot.at(t) - r.slot.final()) < 0.5 && r.alpha.at(t) > 0.99) this.standing.set(r.who, r.slot.final());
     }
     return [...this.standing.keys()].sort();
+  }
+
+  /**
+   * How far each fighter on its way from one place in the fight to another still is from it at `t`: the page has its parts
+   * there already, and takes them along with it (game.ts `StageProps.onAway`).
+   */
+  away(t: number): ReadonlyMap<FigureId, Away> {
+    const out = new Map<FigureId, Away>();
+    for (const [who, from] of this.walking) {
+      const r = this.rigs.get(who);
+      const x = r === undefined ? 0 : r.slot.at(t) - r.slot.final(), y = r === undefined ? 0 : r.dy.at(t);
+      if (r === undefined || r.leaveAt !== null || (r.slot.still(t) && Math.abs(x) < 0.5)) this.walking.delete(who);
+      else out.set(who, { x, y, left: Math.max(0, Math.min(1, Math.abs(from.x) >= Math.abs(from.y) ? x / from.x : y / from.y)) });
+    }
+    return out;
   }
 
   /**

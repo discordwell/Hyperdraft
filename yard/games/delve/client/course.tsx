@@ -482,7 +482,10 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipW
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
   const short = o.turn?.idle.find((x) => x.uid === uid && x.why === "short");
   const unpaid = short?.why === "short" ? ` Your pack holds ${short.held}, so it does nothing this Work.` : "";
-  return { title: said.title, line: `${said.line}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.` };
+  // Its sign counts the blows of every fire (2026-12-23: a Hammer that Forge Bellows fire twice shows 5 ×4 beside "for 5, twice").
+  const fires = fireMarks(o.turn?.fires ?? []).get(uid)?.times ?? 0;
+  const again = fires > 1 ? ` This Work fires it ${fires} times.` : "";
+  return { title: said.title, line: `${said.line}${again}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.` };
 }
 
 /**

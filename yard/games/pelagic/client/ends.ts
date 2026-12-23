@@ -28,6 +28,8 @@ export const LANDS = 0.76;
 
 /** Of Maren's own end: the same two, and all is still once she lies there, for as long as is left of it (the owner's list, 2026-12-23: "800 ms of stillness"). */
 export const HERS = { holds: 0.07, lands: 0.6, still: 0.68 } as const;
+/** The dark all goes into then: the water (board/skin-paint.ts `dim`), the hand's floor, and what the ending comes out of (turns.ts). */
+export const DARK_WATER = "rgb(14 48 46)";
 /** Whether she falls in the first lesson, where the water is drawn back at once (lesson/look.tsx): it takes half the time there. */
 export const lesson = { on: false };
 /** What is heard of it: the blow, and one long fall. The music stands back for all of it. */

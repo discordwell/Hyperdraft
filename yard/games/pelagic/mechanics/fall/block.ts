@@ -296,7 +296,7 @@ export function turnText(es: EncSim, s: FallState, uid: EnemyUid, orders: readon
   const lands = shownStrikes(at).filter((x) => x.foe === uid && x.hidden !== true).map((x) => x.amount);
   if (lands.length === 0 && holdsStrike(a)) return null;
   let i = 0;
-  return actionText({ game: es.game, combat: null }, { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: lands[i++]! } : op)) }, "enemy");
+  return actionText({ game: es.game, combat: null }, { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: lands[i++]!, sized: true } : op)) }, "enemy");
 }
 const holdsStrike = (a: ActionDef): boolean => a.effect.some((op) => op.op === "attack");
 
@@ -409,7 +409,7 @@ export function hitsFoe(es: EncSim, s: FallState, f: Follower, foe: EnemyState, 
   const own = { who: { f: f.id }, foe: { e: foe.uid }, cause } as const;
   const kin = isKin(es, foe);
   hurtFrom(foe, cause);
-  const lost = foeTakes(es, s, foe.uid, n, FALL_SOURCE, { told: (told) => tell(es, s, FALL_EV.blow, told, own) });
+  const lost = foeTakes(es, s, foe.uid, n, FALL_SOURCE, { cause, told: (told) => tell(es, s, FALL_EV.blow, told, own) });
   if (lost <= 0) return [];
   if (!kin && es.enc.outcome !== null) s.flags[LAST_BLOW] = f.id;
   return [{ what: "hurts", n: lost, ...own, ...(kin ? { blocked: true } : {}) }, ...(kin && foe.hp <= 0 ? [{ what: "kills", n: lost, ...own } as const] : [])];
@@ -448,7 +448,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     const at = ownGoesAt(es, s);
     const hunter = theHunter(es);
     if (at.him && hunter !== null) {
-      foeTakes(es, s, hunter, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.blood, lost, { who: { e: e.uid }, foe: { e: hunter }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) }) });
+      foeTakes(es, s, hunter, n, FALL_SOURCE, { cause: foeCause(es, e.uid), told: (lost) => tell(es, s, FALL_EV.blood, lost, { who: { e: e.uid }, foe: { e: hunter }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) }) });
       if (es.enc.outcome !== null) return { pass: 0, block: true, amount: 0 };
     } else if (!at.her) tell(es, s, FALL_EV.circles, 0, { foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) });
     if (!at.her) return { pass: 0, block: true, amount: 0 };
