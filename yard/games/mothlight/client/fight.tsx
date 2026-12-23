@@ -154,6 +154,15 @@ export function endingOf(m: Props["model"], enc: EncounterView, goes: readonly s
   return { ...said, glows: then === null && turnSaid(here).wick.lit, would: said.cost.short !== now.cost.short || said.wick.short !== now.wick.short };
 }
 
+/** Nothing but ending this turn is left to do. */
+export function nothingLeft(m: Pick<Props["model"], "obs" | "legal">, enc: EncounterView): boolean {
+  const is = encounterOf(m.obs);
+  return is?.turn === enc.turn && is.pending === null && !m.legal.some((l) => l.action.t === "play");
+}
+
+/** How the button that ends the turn shows it. A lamp that is lit is no card's word: it burns where ending now lights the wick, and where nothing else is left to do. */
+export const endShows = ({ glows, would }: Ending, action: ActionKey | null, ready: boolean): Readonly<Record<string, string>> => ({ ...(glows && action !== null ? { "data-lit": "" } : {}), ...(ready && action !== null ? { "data-ready": "" } : {}), ...(would ? { "data-would": "" } : {}) });
+
 /** A press on End turn while it says what the card held would leave: it lays the card back, and the turn goes on. */
 export const laysBack = (says: Pick<Ending, "would">, drop: () => void) => (e: Pick<MouseEvent, "preventDefault" | "stopPropagation">): void => {
   if (!says.would) return;
@@ -176,10 +185,10 @@ export function Ends(props: { readonly m: Props["model"]; readonly enc: Encounte
   );
 }
 
-function EndTurn({ says: { cost, wick, glows, would }, rule, action, dress }: { readonly says: Ending; readonly rule: WickView | null; readonly action: ActionKey | null; readonly dress: Dress | null }) {
+function EndTurn({ says, says: { cost, wick }, rule, action, ready, dress }: { readonly says: Ending; readonly ready: boolean; readonly rule: WickView | null; readonly action: ActionKey | null; readonly dress: Dress | null }) {
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
-    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={{ ...(glows && action !== null ? { "data-lit": "" } : {}), ...(would ? { "data-would": "" } : {}) }}>
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="turn-ends" attrs={endShows(says, action, ready)}>
       {dress?.endTurn}
       <b>End turn</b>
       <small data-region="turn-cost">{cost.short}</small>
@@ -279,7 +288,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" className="turn-ends">
               <b>Done</b>
             </ActionButton>
-          ) : choice !== null ? null : <Ends m={m} enc={enc} goes={goes} drop={() => send({ kind: "local", msg: { t: "drop" } })}>{(says) => <EndTurn says={says} rule={wickOf(enc)} action={end} dress={dress} />}</Ends>}
+          ) : choice !== null ? null : <Ends m={m} enc={enc} goes={goes} drop={() => send({ kind: "local", msg: { t: "drop" } })}>{(says) => <EndTurn says={says} rule={wickOf(enc)} action={end} ready={nothingLeft(m, enc)} dress={dress} />}</Ends>}
         </div>
       </div>
       {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}

@@ -17,7 +17,7 @@ import { OVER_FINGER, refusals } from "../../../../packages/shell/src/ui/refused
 import { Aim } from "../aim.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import type { Ending } from "../fight.tsx";
-import { Ends, WickWords, costSays, endTurnKey, wickSaid } from "../fight.tsx";
+import { Ends, endShows, WickWords, costSays, endTurnKey, nothingLeft, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
 import { Lights, SINKS, Swell } from "../afloat.tsx";
 import { Burnt } from "../burnt.tsx";
@@ -67,11 +67,11 @@ function Stake({ o, enc, l, would }: { readonly o: MothObs; readonly enc: Encoun
   );
 }
 
-function EndTurn({ says: { cost, wick, glows, would }, enc, action, l }: { readonly says: Ending; readonly enc: Encounter; readonly action: ActionKey | null; readonly l: PhoneFight }) {
+function EndTurn({ says, says: { cost, wick }, enc, action, ready, l }: { readonly says: Ending; readonly ready: boolean; readonly enc: Encounter; readonly action: ActionKey | null; readonly l: PhoneFight }) {
   const rule = wickOf(enc);
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
-    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={{ ...(l.end.h < 56 ? { "data-tight": "" } : {}), ...(glows && action !== null ? { "data-lit": "" } : {}), ...(would ? { "data-would": "" } : {}) }}>
+    <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={{ ...(l.end.h < 56 ? { "data-tight": "" } : {}), ...endShows(says, action, ready) }}>
       <b>End turn</b>
       <span data-region="turn-cost" data-falls={cost.short === "You will fall" ? "" : undefined}>{cost.short}</span>
       <small data-lit={wick.lit ? "" : undefined} data-out={wick.out ? "" : undefined}><WickWords wick={wick} rule={rule} /></small>
@@ -241,7 +241,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         {choice === null ? (
           <>
             <Stake o={o} enc={enc} l={l} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} />
-            <Ends m={m} enc={enc} goes={would} drop={() => { setRead(null); send({ kind: "local", msg: { t: "drop" } }); }}>{(says) => <EndTurn says={says} enc={enc} action={endTurnKey(m.legal)} l={l} />}</Ends>
+            <Ends m={m} enc={enc} goes={would} drop={() => { setRead(null); send({ kind: "local", msg: { t: "drop" } }); }}>{(says) => <EndTurn says={says} enc={enc} action={endTurnKey(m.legal)} ready={nothingLeft(m, enc)} l={l} />}</Ends>
           </>
         ) : (
           <Choosing left={choice.remaining} top={choice.choice === "topdeck"} upTo={choice.own?.ev === "burnUpTo"} choose={held === null ? null : chosen(held.uid)} done={m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null} l={l} />
