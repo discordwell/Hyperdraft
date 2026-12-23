@@ -30,7 +30,7 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
-import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { PIECE } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
@@ -1479,8 +1479,8 @@ describe("a plate's tooltip (LN158)", () => {
     let lines = 0;
     for (const e of enc.enemies) {
       const tip = foePlate(e, null, false).tip!;
-      expect(tip).toBe(foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves).line);
-      expect(tip).toBe(foeSaid(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves).line);
+      expect(tip).toBe(foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line);
+      expect(tip).toBe(foeSaid(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line);
       // Its moves in order, lit or in the dark (the first fight holds a foe in the dark).
       if (e.moves !== undefined) {
         lines++;
@@ -1616,7 +1616,9 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
 
   // Regression (G2 r1 p1, looker-rules 6): on the Menders' opening turn a hidden foe's hover said "You can't see what it
   // will do from where you stand." and then "Next is Hammer.", and its chip "Its next move is hidden.", while the pack
-  // marks the first move all the same (content firstMoveShown, LN94).
+  // marks the first move all the same (content firstMoveShown, LN94). Regression (a fresh player, 2026-12-23): over the
+  // Shield-bearer stood a closed eye alone, and his tip said both what Set the Shield does and "In the dark you can't see
+  // what it does."
   it("says a foe in the dark whose next move the pack marks by that move, and never that it cannot be seen", () => {
     const o = engine.observe(scripted("hall-elders"));
     if (o.inner.screen.view !== "encounter") throw new Error("no fight");
@@ -1624,12 +1626,18 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
     expect(marked.length).toBeGreaterThan(0);
     for (const e of marked) {
       const plate = foePlate(e, null, false);
-      const next = nextOf(e.moves)!;
+      const next = nextInDark(e.enemy, e.moves)!;
       expect(plate.tip, e.name).not.toContain(UNREAD_LINE);
       expect(plate.tip, e.name).toContain(darkNextLine(next));
-      expect((plate.tip ?? "").split(`Next is ${next}`).length - 1, e.name).toBe(1);
-      expect(plate.intent, e.name).toEqual({ chips: [{ glyph: "unread", n: null, times: 1, tip: darkNextLine(next) }], unread: false });
+      expect((plate.tip ?? "").split(`Next is ${next.name}`).length - 1, e.name).toBe(1);
+      expect(next.hits, e.name).toBe(true);
+      expect(plate.tip, e.name).not.toContain("can't see what");
+      expect(plate.intent, e.name).toEqual({ chips: ["hit", "unread"].map((glyph) => ({ glyph, n: null, times: 1, tip: darkNextLine(next) })), unread: false });
     }
+    // One whose next move is no hit has nothing the dark hides: the Horn-blower calls.
+    const horn = "delve_hornblower" as (typeof marked)[number]["enemy"];
+    const calls = nextInDark(horn, { ...marked[0]!.moves!, opener: [], then: { kind: "cycle", order: ["Sound the Horn"] }, next: 0 })!;
+    expect([calls.hits, darkNextLine(calls)]).toEqual([false, "Next is Sound the Horn."]);
     // A foe in the dark with no move marked still says it cannot be seen.
     const { next: _next, ...unmarked } = marked[0]!.moves!;
     const bare = { ...marked[0]!, moves: unmarked };
