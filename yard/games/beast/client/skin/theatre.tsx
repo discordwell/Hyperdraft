@@ -15,6 +15,7 @@ import { makeWorld } from "./world.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
+export { Corridor } from "./corridor.tsx";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
 export const cast = (key: string) => {

@@ -145,7 +145,7 @@ export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, 
 export const isPairing = (m: ThingMark): boolean => m.id === "paired" || m.id === "leftOver";
 
 /** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `pair`: how it then pairs off in the cage. `works`: the card a machine then has in it, and what it will make of it (`Works`). `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
-export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; /** It ran in and walked straight out of a door so many bars short (mechanics/cage/foes/guard.ts). */ readonly walks?: number; readonly pair?: ThingMark; readonly works?: Works; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
 
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
@@ -176,6 +176,8 @@ export type PlayPreview = {
   readonly chalk: number;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
+  /** The things a door shuts on in the middle of the turn, as this play is done. */
+  readonly shutsIn: readonly number[];
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];
@@ -331,7 +333,15 @@ export type Local = {
   readonly video?: number | null;
   /** His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19); absent: shut. */
   readonly removing?: boolean;
+  /** The room just won, behind the pages of what it pays; absent: none (a reload, or a stop since). */
+  readonly won?: WonRoom;
 };
+
+/**
+ * The last a fight's page showed as it was won (slice.tsx `wonAfter`): its observation, the one it was won to, and what
+ * the replay had folded and told by then. The pages of what the fight pays stand over that room (room-behind.tsx).
+ */
+export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told">;
 
 /** The signs of a machine that has worked on a card of his. */
 export const MADE_SIGNS = ["refines", "doubles", "wrecks", "halves", "leaves"] as const satisfies readonly FoeSign["kind"][];
@@ -425,6 +435,8 @@ export type Model = {
   readonly video?: number | null;
   /** A5: his deck open over Nan's hatch for her take-out (`Local.removing`). */
   readonly removing?: boolean;
+  /** The room just won (`Local.won`). */
+  readonly won?: WonRoom | null;
 };
 
 /** A place of the run layer: a stop of the Site's plan, as the page's facts carry it. */
@@ -644,7 +656,8 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
   follows: "runs",
-  cutsBars: "cut",
+  shutsDoor: "shut",
+  walksOut: "burst",
   noBars: "block",
   stepsOut: "burst",
   walksIn: "push",
@@ -887,6 +900,8 @@ export type Look = {
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight by its case id and, at the gate, where he is in the fight. */
   backdrop(caseId: string, stage?: GateStage): string;
+  /** The corridor of an act's floor, by the act: what stands behind a stop with no place of its own. */
+  corridor(act: number): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
   cage: (size: Size, bent?: CageBent) => string;
   /** The open cage's gate by itself, as it flies off. */

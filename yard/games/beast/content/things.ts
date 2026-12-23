@@ -3,10 +3,10 @@
 // its `mech.cage` (types.ts `ThingData`). Its push is the simulation's: its weight times `WMUL` (0.6), rounded, about a
 // third of its nerve (2.1). Its moves are the simulation's hits, v0.5's less a fifth, in order, cycling.
 //
-// 2026-12-22: what each common thing asks of him is a rule of its own, in mechanics/cage/foes. The night guard's cut of the
-// bars was his second move's until then. The Grey Man counts (12.4): his data's `counts` is 1, and the cage writes the count, at each
-// turn's start, for every move of the turn before, a move a prize took included (LN249; types.ts `ThingData`). So no
-// move of his carries a count operation, which core's `hesitate` would skip with the move.
+// 2026-12-22: what each common thing asks of him is a rule of its own, in mechanics/cage/foes. The Grey Man counts
+// (12.4): his data's `counts` is 1, and the cage writes the count, at each turn's start, for every move of the turn
+// before, a move a prize took included (LN249; types.ts `ThingData`). So no move of his carries a count operation,
+// which core's `hesitate` would skip with the move.
 //
 // None of the eight hides by its own data: a room's hiders are its case's (content/fights.ts). None is the Doorman or
 // SCP-3125: those and their words (`open`, `forget`) are A4's. Round 1's pen numbers and the Counting Man's v0.5 ramp
@@ -39,10 +39,12 @@ export type Thing = {
   /** What it does where its room has it wait on turn one (`windUp`): the name of the turn it winds up, and of the blow after it. */
   readonly winds?: readonly [name: string, blow: string];
   /**
-   * It waits turn one out and then keeps its own order (`waitIds`): true for one that hides in some room, by the name it
-   * winds up with (`winds`); a name of its own for one that does so in every room (SCP-173).
+   * It can wait turn one out and then keep its own order (`waitIds`), where a room has it: true for one that hides in some
+   * room, by the name it winds up with (`winds`); a name of its own for one that never winds up.
    */
   readonly waits?: true | string;
+  /** It waits so in every room (SCP-173). */
+  readonly late?: true;
   /** A room has it strike a turn after the thing before it, so it winds up for two turns (`windUpIds` `long`). */
   readonly long?: true;
   readonly role: "regular" | "elite" | "boss";
@@ -63,7 +65,7 @@ export const THINGS: Readonly<Record<ThingKey, Thing>> = {
   guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Roll Up His Sleeves", "Baton and Net"], long: true },
   hands: { name: "Drain Hands", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Grab", "reach", 3, 2), move("Pull Under", "reach", 7)], winds: ["Feel for You", "Grab and Pull"], long: true },
   // Its push is low for what his cards add to it (mechanics/cage/foes/rats.ts; 2026-12-22).
-  rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)] },
+  rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 2, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)], waits: "Come Out of the Walls" },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, push: 11, cls: "keter", moves: [move("Stare", "reach", 8), move("Blink", "reach", 5), move("Glare", "reach", 11)] },
   monitor: { name: "The Hall Monitor", role: "elite", nerve: 34, push: 13, cls: "keter", moves: [move("Patrol", "fist", 11), move("Hall Pass", "fist", 6), move("Detention", "fist", 14)] },
   grey: {

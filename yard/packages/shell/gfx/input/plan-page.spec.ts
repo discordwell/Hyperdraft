@@ -84,6 +84,22 @@ test("what stands over a list is of what he has found in it, along the way he ha
   expect(none).toMatchObject({ shown: false, rows: [], top });
 });
 
+test("a press on the map moves the ring at once, and the chances of the new way follow", async ({ page }) => {
+  const got = await page.goto(`${SUBPATH}plan.html`);
+  test.skip(got?.ok() !== true, "the game has no page to plan a run from");
+  // Read inside the press's own turn, before the page could draw anything or work anything out.
+  const pressed = await page.evaluate(() => {
+    const ringed = (): string => [...document.querySelectorAll<HTMLElement>('.pl-cell[aria-pressed="true"]')].map((c) => `${c.dataset["act"]}.${c.dataset["stop"]} ${c.dataset["at"]}`).join();
+    const before = ringed();
+    document.querySelector<HTMLElement>('.pl-cell[data-at][aria-pressed="false"]')!.click();
+    return { moved: ringed() !== before, waits: document.querySelector<HTMLElement>(".pl-bars")!.dataset["old"] !== undefined };
+  });
+  expect(pressed).toEqual({ moved: true, waits: true });
+  await expect(page.locator(".pl-bars[data-old]")).toHaveCount(0);
+  const { bars, stops } = await page.evaluate(() => ({ bars: document.querySelectorAll(".pl-bars li").length, stops: document.querySelectorAll('.pl-cell[aria-pressed="true"]').length }));
+  expect(bars, "a bar for each stop of the way he set").toBe(stops);
+});
+
 test("what a way pays in all is of the way he has set", async ({ page }) => {
   const got = await page.goto(`${SUBPATH}plan.html`);
   test.skip(got?.ok() !== true, "the game has no page to plan a run from");

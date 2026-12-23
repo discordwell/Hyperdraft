@@ -110,6 +110,12 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   return hp + Math.min(4, readers) * 0.9 * Math.min(burned.length, 12);
 }
 
+/** What Sea Wall deals as the next turn starts, with so much Block left. */
+export function thrown(es: EncSim, block: number): number {
+  const walls = es.enc.piles.habits.map((uid) => es.run.deck[uid]!).filter((c) => c.card === "moth_wall").reduce((n, c) => n + 1 + Math.min(1, c.tier), 0);
+  return walls === 0 ? 0 : FOE * 0.9 * es.enc.enemies.reduce((n, e) => n + Math.min(e.hp, walls * block), 0);
+}
+
 /** The cards a fight still has to play: in hand, to draw and to draw again. */
 const cardsLeft = ({ piles }: EncSim["enc"]): CardUid[] => [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid), ...piles.discard];
 /** Whether every card that can hurt a foe, by damage or by Bleeding, has burned this fight. */

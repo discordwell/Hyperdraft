@@ -17,7 +17,7 @@ import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
 import { HAND_WIDEST, faceFor, faceOf, playedGame } from "./table.tsx";
-import { SmallCard, smallLayout } from "./views.tsx";
+import { SmallCard, SMALL_LAYOUT } from "./views.tsx";
 
 /** What each of the two says: over the deck, under the card picked, and on the button that takes it. */
 export const TAKE_OUT_WORDS = {
@@ -86,7 +86,7 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
   const f = faceOf(card, uidOf(card), props.o.inner);
   const tip = useSaid(f.said);
   // With Names on, a face is laid out no narrower than the hand's widest and drawn smaller, as every small card is.
-  const layout = names && at.w < HAND_WIDEST ? smallLayout(true) : at;
+  const layout = names && at.w < HAND_WIDEST ? SMALL_LAYOUT : at;
   const leaves = key === null || at.large ? {} : saysAttrs({ what: "leaves", of: `card:${uidOf(card)}`, n: null, on: [key as unknown as string] });
   return (
     // A button's letters stand wider than a card's, and its rules would take a line more from the picture.
