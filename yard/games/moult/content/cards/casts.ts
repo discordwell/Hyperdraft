@@ -1,7 +1,7 @@
 // The cards that use the shell she has left behind.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { atLeast, card, comesBack, cracked, does, draw, energy, hit, just, kill, lasts, own, rule, scale, when } from "./kit.ts";
+import { atLeast, card, comesBack, cracked, does, draw, heal, hit, just, kill, lasts, own, rule, scale, when } from "./kit.ts";
 
 const lies = { needs: () => ({ is: atLeast(own("cast"), 1), why: "You have no cast." }) };
 
@@ -10,7 +10,7 @@ export const castCards: CardDef[] = [
   card("worry", "He Can Have That", "common", 1, (up) => [does(up ? "baitHurt" : "bait", 1, true)], ["This turn a foe goes for your cast instead of you, and eats it all.", "This turn a foe goes for your cast instead of you, eats it all, and takes half of what was in it as damage%castHalf."], lies),
   card("clout", "Clout Him With It", "common", 1, (up) => [hit(scale(own(up ? "cast" : "castThirds"), 5))], ["Deal =0 damage, 1 more for every 3 Shell in your cast%0.", "Deal =0 damage, 1 more for every Shell in your cast%0."]),
   card("drag", "Drag One Over", "common", 1, (up) => [does(up ? "dragAll" : "drag", 9)], ["Stand a dead beast's shell in front of you, with #0 Shell in it.", "Stand a dead beast's shell in front of you, with #0 Shell in it, and what is in your cast as well%cast."]),
-  card("eat", "Eat the Cast", "uncommon", 0, (up) => [energy(just(own("castTens"))), ...(up ? [draw(just(own("castTens")))] : []), does("eat")], ["Gain 1 energy for every 10 Shell in your cast%0. Eat it.", "Gain 1 energy and draw a card for every 10 Shell in your cast%0. Eat it."], lies),
+  card("eat", "Eat the Cast", "uncommon", 0, (up) => [heal(just(own(up ? "castThirds" : "castFours"))), does("eat")], ["Heal 1 for every 4 Shell in your cast%0. Eat it.", "Heal 1 for every 3 Shell in your cast%0. Eat it."], { ...lies, gone: true }),
   card("tryon", "Try His On", "uncommon", 1, (up) => [hit(8), when(kill, does("tryOn", up ? 2 : 1))], ["Deal #0 damage. If that kills it, its shell is your cast, with 1 Shell for each health it started with.", "Deal #0 damage. If that kills it, its shell is your cast, with 2 Shell for each health it started with."]),
   card("stand", "Stand It Up", "uncommon", (up) => (up ? 0 : 1), () => [does("stand")], "Your cast stands in front of you with all its Shell%lying.", { needs: () => ({ is: atLeast(own("lying"), 1), why: "No cast lies behind you." }) }),
   card("topple", "Topple", "uncommon", 1, (up) => [does("topple", up ? 2 : 1)], ["Push your cast over. Every foe takes the Shell in it as damage%0.", "Push your cast over. Every foe takes twice the Shell in it as damage%0."], { type: "attack", ...lies }),

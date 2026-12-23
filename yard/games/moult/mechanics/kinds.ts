@@ -21,6 +21,8 @@ export type Does =
   | "holds" | "holdsAtMost" | "straps"
   /** She loses n Shell; all of it (`dropped` is what went). No moult: no Might. */
   | "strip" | "stripAll"
+  /** She takes off all her Shell until her turn ends. */
+  | "hang"
   /** What the card made her lose is her cast now. */
   | "dropCast"
   /** n Shell, or 9 where it finds her Soft (Buckram). */
@@ -109,8 +111,8 @@ export type Does =
 export type CountOf =
   /** Might she has; what her shell holds; what it could still take. */
   | "might" | "holds" | "room"
-  /** Shell shed: this turn; in the last moult; in the biggest of the fight; in the whole fight. Shell lost to the card being played, for every 5 of it, and half as much again. */
-  | "shedNow" | "shedLast" | "shedMost" | "shedFight" | "dropped" | "droppedFives" | "droppedHalfAgain"
+  /** Shell shed: this turn; in the last moult; in the biggest of the fight; in the whole fight. Shell lost to the card being played, for every 5 of it. */
+  | "shedNow" | "shedLast" | "shedMost" | "shedFight" | "dropped" | "droppedFives"
   /** Cards for a stretch: 1 for every 3 Shell shed this turn; the same with what was knocked off her. */
   | "stretch" | "stretchFar"
   /** The Shell knocked off her since her last turn; the Shell and the health. */
@@ -121,8 +123,8 @@ export type CountOf =
   | "moultsNow" | "moults" | "moulted"
   /** Limbs she lacks; has; has lost in the whole fight. 1 where she lacked one before the one just lost. */
   | "limbsLost" | "limbsLeft" | "limbsFight" | "already"
-  /** The Shell in her cast, the one lying there or else the one standing; 1 for every 10 of it; half of it; in the one that lies, the one that stands, both; 1 where there is a cast. */
-  | "cast" | "castTens" | "castHalf" | "lying" | "standing" | "casts" | "anyCast"
+  /** The Shell in her cast, the one lying there or else the one standing; 1 for every 4 of it; half of it; in the one that lies, the one that stands, both; 1 where there is a cast. */
+  | "cast" | "castFours" | "castHalf" | "lying" | "standing" | "casts" | "anyCast"
   /** 1 while she has no Shell; 1 while she has some. */
   | "soft" | "shelled"
   /** Hits of the next blows that will miss; limbs holding on to foes. */
@@ -186,8 +188,10 @@ export type Rule =
   | "barely"
   /** A moult costs her n energy. */
   | "dear"
-  /** Shell they break gives her 1 Might for every n, and a moult gives none. */
+  /** A moult gives her no Might. */
   | "broken"
+  /** Foes' hits give her 1 Might for every n Shell they break. */
+  | "breaks"
   /** She can moult as often as she likes: each past the turn's own costs her n health. */
   | "often"
   /** A moult grows her n more limbs, for the rest of the fight. */

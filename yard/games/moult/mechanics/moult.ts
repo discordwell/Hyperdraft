@@ -57,6 +57,8 @@ export type Fight = {
   oil: boolean; wedge: 0 | 1 | 2;
   /** Shell the card being played has cost her. */
   dropped: number; stuffed: number;
+  /** Shell she has taken off until her turn ends. */
+  hung: number;
   /** Limbs past four: until the next moult; for the fight. */
   sprouts: number; grown: number;
   /** This turn: hits that will take a limb and not health; hits go past her Shell; what a card costs more, and how often it was played. */
@@ -388,6 +390,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   },
   strip: (es, s, n) => void (s.dropped += loseBlock(es, PLAYER, n)),
   stripAll: (es, s) => void (s.dropped += loseBlock(es, PLAYER, es.enc.player.block)),
+  hang(es, s) { s.hung += loseBlock(es, PLAYER, es.enc.player.block); },
   dropCast: (es, s) => layCast(es, s, s.dropped),
   buckram: (es, _s, n) => addBlock(es, PLAYER, soft(es) ? 9 : n, SELF.source),
   slip: (_es, s, n) => void (s.slip += n),
@@ -570,7 +573,6 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   shedFight: (_es, s) => s.shedFight,
   dropped: (_es, s) => s.dropped,
   droppedFives: (_es, s) => Math.floor(s.dropped / 5),
-  droppedHalfAgain: (_es, s) => Math.floor(1.5 * s.dropped),
   stretch: (_es, s) => Math.floor(s.shedNow / 3),
   stretchFar: (_es, s) => Math.floor((s.shedNow + s.knocked) / 3),
   knocked: (_es, s) => s.knocked,
@@ -586,7 +588,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   cast: (_es, s) => castOf(s),
   lying: (_es, s) => s.cast,
   casts: (_es, s) => s.cast + (s.stand?.hp ?? 0),
-  castTens: (_es, s) => Math.floor(castOf(s) / 10),
+  castFours: (_es, s) => Math.floor(castOf(s) / 4),
   castHalf: (_es, s) => Math.floor(castOf(s) / 2),
   standing: (_es, s) => s.stand?.hp ?? 0,
   anyCast: (_es, s) => (s.cast > 0 || s.stand !== null ? 1 : 0),
@@ -777,7 +779,7 @@ const mechanic: Mechanic<Fight & Json> = {
       shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
       cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], grips: [], held: [], elbows: [], smelt: [], busy: [],
       again: 0, twice: 0, milk: [], softAttacks: 0, swings: 1, ending: false, staying: false, carry: 0,
-      oil: false, wedge: 0, dropped: 0, stuffed: 0, sprouts: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
+      oil: false, wedge: 0, dropped: 0, stuffed: 0, hung: 0, sprouts: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
       counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: 0, boundless: false, pastFull: false, hp: es.run.hp, brokenBy: 0,
       price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null,
     } satisfies Fight as unknown as Fight & Json;
@@ -914,7 +916,7 @@ const mechanic: Mechanic<Fight & Json> = {
     if (absorbed > 0 && soft(es)) later(es, s, "broken", absorbed, foe);
     if (lost > 0) later(es, s, "hurt", lost, foe);
     readHealth(es, s, foe);
-    const per = Math.min(...rules(es, "broken"));
+    const per = Math.min(...rules(es, "breaks"));
     if (absorbed > 0 && Number.isFinite(per)) {
       s.brokenBy += absorbed;
       const might = worth(es, s.brokenBy, per);
@@ -1019,6 +1021,8 @@ const mechanic: Mechanic<Fight & Json> = {
       }
       if (soft(es)) for (const { more, times } of s.counts) s.early = { more: s.early.more + more, times: s.early.times * times };
       s.counts = [];
+      if (s.hung > 0) addBlock(es, PLAYER, s.hung);
+      s.hung = 0;
       for (const { foe, n, might } of [...s.grips]) {
         if (es.enc.outcome !== null) return;
         const to = enemyByUid(es, foe);
