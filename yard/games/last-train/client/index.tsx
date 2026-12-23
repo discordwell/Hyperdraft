@@ -34,6 +34,7 @@ import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./stop.tsx";
 import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
+import { turn } from "./turn.tsx";
 import { views } from "./views.tsx";
 import { cardFace, foeSigns, thingPage, upgradesFor, why } from "./wiki.tsx";
 import { BLOCK_WORDS, KINDS, LESSON_AGAIN } from "./words.tsx";
@@ -68,6 +69,7 @@ export const client: GameClient<Shape> = {
   art,
   glyphs,
   views,
+  turn,
   slice,
   cues,
   stage,

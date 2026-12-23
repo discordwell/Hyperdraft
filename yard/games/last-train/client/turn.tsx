@@ -1,0 +1,72 @@
+// How one page gives way to the next where the page that goes is a picture over the one that comes (packages/shell/src/
+// app/turn.ts keeps it, and says when). A fight that is over goes off the land it was fought on: the hand and the ground under
+// it down, the lever down and out, and the land stays. The chart opens at the stop she has rolled to, and the fight or the
+// stop is seen through it. Every page that gives way to the chart goes in pieces of its own (going.ts), so there is no
+// picture of it: the shell cuts there.
+
+/** How long each takes, in ms at Normal. */
+export const TURNS = { won: 420, opens: 420 } as const;
+
+/** The pages that are the act's chart, by the names the shell gives a page (its route and its part). */
+const CHART: ReadonlySet<string> = new Set(["run", "rest"]);
+/** The pages a stop opens, from the chart. */
+const stops = (page: string): boolean => page === "run:stop" || page === "reward" || page.startsWith("service:");
+
+/** The turn from one page to another, for `GameClient.turn`: its time, null for a cut, undefined for the shell's own fade. */
+export function turn(from: string, to: string): { readonly ms: number } | null | undefined {
+  if (from === "fight" && (to === "reward" || to === "ending")) return { ms: TURNS.won };
+  if (CHART.has(to)) return CHART.has(from) || from === "reward" || stops(from) ? null : undefined;
+  if (CHART.has(from) && (to === "fight" || stops(to))) {
+    she();
+    return { ms: TURNS.opens };
+  }
+  return undefined;
+}
+
+/** Says for the sheet where her engine stands, in the window's px and in the page's own: the chart opens there. */
+function she(): void {
+  if (typeof document === "undefined") return;
+  const r = document.querySelector("[data-engine]")?.getBoundingClientRect();
+  const app = document.querySelector<HTMLElement>('[data-region="app"]');
+  const [x, y] = r === undefined ? [innerWidth / 2, innerHeight / 2] : [r.left + r.width / 2, r.top + r.height / 2];
+  const a = app?.getBoundingClientRect() ?? { left: 0, top: 0, width: innerWidth };
+  const k = app === null || app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
+  const root = document.documentElement.style;
+  for (const [name, px] of [["--she-x", x], ["--she-y", y], ["--she-in-x", (x - a.left) / k], ["--she-in-y", (y - a.top) / k]] as const) root.setProperty(name, `${Math.round(px)}px`);
+}
+
+const from = (page: string, to: string): string => `html[data-turn-from="${page}"][data-turn-to${to}]`;
+const over = (what: string): string => ['="reward"', '="ending"'].map((to) => from("fight", to) + what).join(", ");
+/** The chart going, on each page it is on, to each page of `to`. */
+const chart = (to: readonly string[], what: string): string => [...CHART].flatMap((page) => to.map((t) => from(page, t) + what)).join(",\n");
+const STOPS = ['="run:stop"', '="reward"', '^="service:"'];
+const FIGHT = ['="fight"'];
+/** What of the fight goes its own way, each by a name of its own while the shell takes its picture. */
+const PIECES = { ground: '[data-region="band"]', hand: '[data-zone="hand"]', lever: '[data-region="lever"]' } as const;
+
+/** A picture with a hole in it that opens round a place: what comes is seen through it. */
+const opensAt = (x: string, y: string): string => {
+  const hole = `radial-gradient(circle at ${x} ${y}, transparent var(--hole), black calc(var(--hole) + 1.5px))`;
+  return `{ animation: lt-hole var(--turn-ms) cubic-bezier(.5, 0, .75, .4) both; -webkit-mask-image: ${hole}; mask-image: ${hole} }`;
+};
+
+const CSS = `
+@property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes lt-out { 20%, to { opacity: 0 } }
+@keyframes lt-gone { from, to { opacity: 0 } }
+@keyframes lt-ground { 60%, to { translate: 0 105% } }
+@keyframes lt-hand { 50%, to { translate: 0 110% } }
+@keyframes lt-lever { 65%, to { translate: 10% 60% } }
+@keyframes lt-hole { from { --hole: 0px } to { --hole: 130vmax } }
+${Object.entries(PIECES).map(([name, on]) => `${over(` ${on}`)} { view-transition-name: lt-${name} }`).join("\n")}
+/* The lever hangs from a point: a picture is taken of what has a size, so it is the whole page's while one is. */
+${over(` ${PIECES.lever}`)} { width: 100%; height: 100% }
+${over("::view-transition-old(root)")} { animation: lt-out var(--turn-ms) ease-out both }
+${Object.keys(PIECES).map((name) => `${over(`::view-transition-old(lt-${name})`)} { animation: lt-${name} var(--turn-ms) cubic-bezier(.5, 0, .9, .6) both }`).join("\n")}
+${chart(STOPS, "::view-transition-old(root)")} ${opensAt("var(--she-x, 50%)", "var(--she-y, 50%)")}
+${chart(FIGHT, ' [data-part="chart"]')} { view-transition-name: lt-chart }
+${chart(FIGHT, "::view-transition-old(root)")} { animation: lt-gone var(--turn-ms) both }
+${chart(FIGHT, "::view-transition-old(lt-chart)")} ${opensAt("var(--she-in-x, 50%)", "var(--she-in-y, 50%)")}
+`;
+
+if (typeof document !== "undefined") document.head.append(Object.assign(document.createElement("style"), { id: "last-train-turns", textContent: CSS }));
