@@ -27,7 +27,7 @@ import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
 import { away, awayWords } from "./away.ts";
-import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, lineAtDoor, lineUp, markOut, seatRails, sendOff, sizeHits, sizePlaced, waitsFirst, walkIn } from "./bailiff.ts";
+import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, lineAtDoor, lineUp, markOut, seatRails, sendOff, sizeHits, waitsFirst, walkIn } from "./bailiff.ts";
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
@@ -85,7 +85,6 @@ export function debtInit(es: EncSim): DebtState {
     said: [],
   };
   // Promise 44: a debt's Bailiff comes to every fight until it goes. Promise 28 follows: none outlives the run.
-  sizePlaced(es);
   for (const debt of s.owed.slice(0, atTheDoor(es.game, es.run.act))) bringBailiff(es, s, debt);
   lineAtDoor(es, s);
   seatRails(es, s);

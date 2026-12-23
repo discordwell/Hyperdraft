@@ -10,7 +10,7 @@
 // - The Oathless hand her *Sign Here* through the debt's `sign`, and every hit of theirs is 3 harder for each debt she
 //   owes through the hit word `oath` (2.12; types.ts `HitFlag`).
 // - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. They have come about no debt of
-//   hers. The debt sizes each by the act, his hook doubling each turn he stands (mechanics/debt/bailiff.ts `sizePlaced`),
+//   hers. Each has the health the debt's numbers give a room's own (content/act1.ts `caseDefOf`), and the debt his hook, doubling each turn he stands (mechanics/debt/bailiff.ts `firstHitOf`),
 //   and what felling one pays is the place's to say (mechanics/line/spots3.ts).
 // - Lord Alabaster (the Scab's buyer, 2.12) is a fight about his floor, which the simulation has not: his numbers and
 //   what a mark does are mechanics/line/spots-bosses.ts's.
@@ -153,9 +153,9 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * STEPS_IN * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
 /** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
-const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-ditch", "a3-review", "a3-rewrite", "a3-lost"]);
+const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-ditch", "a3-rewrite", "a3-lost"]);
 /** The rooms whose place has a price for every landing or for a trick of the turn: only whoever comes last swings as he steps into them. */
-const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-famous"]);
+const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-review", "a3-famous"]);
 const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
   Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
 

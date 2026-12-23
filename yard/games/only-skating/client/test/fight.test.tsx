@@ -46,6 +46,7 @@ import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } fro
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
+import { stands } from "../hand-moves.tsx";
 import { BAR_H, END_W, SCUFF_SHARE, intentOf, layoutOf, placeIn, saidRect, scaleOf, slotsOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, tricksOf, uidOf } from "./pack.tsx";
@@ -180,9 +181,16 @@ describe("the fight's layout", () => {
       for (const r of hand) expect(r.x >= l.hand.x - 0.5 && r.x + r.w <= l.hand.x + l.hand.w + 0.5, `a card in the hand at ${name}`).toBe(true);
       // Each intent's row (a chip's height over its anchor) stands under the run bar.
       for (const f of l.foes) expect(f.intent.y - 36, `foe ${f.uid}'s intent at ${name}`).toBeGreaterThanOrEqual(BAR_H);
-      // The sticker's column holds UNDO (a press's least, 44, and its frame) and the sticker, 20 from the edge.
+      // The sticker's column holds UNDO, 56 wide, and the sticker, 20 from the edge, with room between it and the last card.
       expect(l.endColumn.w).toBe(END_W);
-      expect(END_W).toBeGreaterThanOrEqual(20 + STICKER_W + 12 + 48);
+      expect(END_W).toBeGreaterThanOrEqual(20 + STICKER_W + 12 + 56 + 8);
+      // Regression (2026-12-23, a stranger at 1024 by 768): the last card, large under the pointer, lay on UNDO.
+      hand.forEach((r, i) => {
+        const end = { room: l.hand.x + l.hand.w - r.x - r.w, w: r.w };
+        const look = stands({ from: 0, up: false, spine: false, away: false, end });
+        const by = Number(/scale\(([\d.]+)\)/.exec(String(look.transform))![1]) - 1;
+        expect((r.w - Number.parseInt(String(look.transformOrigin))) * by, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(end.room + 1);
+      });
       // The line sits under her feet.
       expect(l.line.x).toBeLessThan(l.hero.feet.x);
       expect(l.line.x + l.line.w).toBeGreaterThan(l.hero.feet.x);
@@ -607,6 +615,19 @@ describe("a landing mark", () => {
     });
     expect(engine.legal(engine.observe(spent)).some((l) => l.key.startsWith("play:"))).toBe(false);
     expect(tagsWith(page(spent), "data-ready")).toHaveLength(tagsWith(page(spent), "data-land").length);
+  });
+
+  // Regression (2026-12-23, a fresh player): with nothing left to play RIDE ON glowed in the colour of a good landing over "21 -> 0".
+  it("never lights an end of the turn that takes all the health she has", () => {
+    const at = (hp: number): string => page(edit(game, troopersWithALine(), (es) => {
+      es.enc.player.energy = 0;
+      es.enc.player.block = 0;
+      es.run.hp = hp;
+    }));
+    const ride = (markup: string): string => tagsWith(markup, "data-action-key").find((t) => t.value === "endTurn:ride")!.tag;
+    expect(ride(at(60))).toContain("background:var(--hot)");
+    expect(ride(at(1))).not.toContain("--hot");
+    expect(tagsWith(at(1), "data-ready")).toEqual([]);
   });
 
   // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.

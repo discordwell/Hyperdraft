@@ -255,27 +255,44 @@ const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "sh
 const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
 const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
 
+type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">;
+const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+/** What she has to meet first: what they do as they step in, where they do something. */
+const meetsFirst = (l: NextLine): number => (l.nextSwing > 0 ? l.nextSwing : l.nextDoes !== null ? 0 : (l.nextHits ?? 0));
+const thenWords = (l: NextLine): string => `Then ${l.nextThen.length === 1 ? lotNames(l.nextThen[0]!) : `${l.nextThen.length} more lots`}`;
+
+/**
+ * Whether who steps in stands on a desk by name, or as on a phone by how many. `room`: what the page's top leaves right of
+ * the place's sign; `low`: a foe so tall stands under it that its second row lay over what he is about to do. Regression
+ * (2026-12-23, a stranger at 1024 by 768): in 24 of 31 fights it lay over the end of the sign, and hid what the trick pays.
+ */
+export function nextShort(l: NextLine, room: number, low: boolean): boolean {
+  const NEXT = { sides: 16, letter: 6.1, then: 7.1, mark: 30, digit: 8.5 } as const;
+  const hits = meetsFirst(l);
+  const row = NEXT.sides + `Next in: ${lotNames(l.next)}`.length * NEXT.letter + (hits > 0 ? NEXT.mark + `${l.nextNoHit ? "−" : ""}${hits}`.length * NEXT.digit : 0) + (l.nextDoes === null ? 0 : NEXT.mark + `${l.nextDoes.n}`.length * NEXT.digit);
+  const under = l.nextThen.length === 0 ? 0 : NEXT.sides + thenWords(l).length * NEXT.then;
+  return Math.max(row, under) > room || (low && under > 0);
+}
+
 /**
  * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
  * them, so she knows it before she spends a huge one on what stands now. Under it, who comes after those: how long the
- * road is. `short`, on a phone: how many, and who they are a tap away; three names lay across what each foe is about to do.
+ * road is. `short`, on a phone and where the names have no room (`nextShort`): how many, "3+3", and who they are a tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">; readonly style: CSSProperties; readonly short?: true }) {
+export function NextIn(props: { readonly line: NextLine; readonly style: CSSProperties; readonly short?: boolean }) {
   const { next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes } = props.line;
-  const names = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
-  const who = names(next);
+  const who = lotNames(next);
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
   const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null ? "." : ", and they do nothing the turn they come.";
   const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(names).join("; then ")}.`}` }));
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
   if (next.length === 0) return null;
-  // What she has to meet first: what they do as they step in, where they do something.
-  const first = nextSwing > 0 ? nextSwing : nextDoes !== null ? 0 : (nextHits ?? 0);
+  const first = meetsFirst(props.line);
   const size = props.short === true ? 16 : 22;
   const much = nextDoes === null || !COUNTED_DEEDS.has(nextDoes.does) ? 0 : nextDoes.n * (EACH_DEEDS.has(nextDoes.does) ? next.reduce((n, x) => n + x.n, 0) : 1);
   return (
     <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
-      Next in: {props.short === true ? `${heads([next])}${nextThen.length === 0 ? "" : `, then ${heads(nextThen)}`}` : who}
+      Next in: {props.short === true ? `${heads([next])}${nextThen.length === 0 ? "" : `+${heads(nextThen)}`}` : who}
       {first > 0 && (
         <span data-next-hits={first} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
           <Glyph name={nextNoHit ? "health" : "hit"} size={size} /> {nextNoHit && props.short !== true ? `−${first}` : first}
@@ -290,7 +307,7 @@ export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextThen
       )}
       {props.short !== true && nextThen.length > 0 && (
         <span data-next-then={nextThen.length} style={{ display: "block", marginTop: 3, fontSize: 16, textAlign: "right", opacity: 0.8 }}>
-          Then {nextThen.length === 1 ? names(nextThen[0]!) : `${nextThen.length} more lots`}
+          {thenWords(props.line)}
         </span>
       )}
     </span>
@@ -989,7 +1006,8 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts). It goes along with it, as its plate and its intent do.
   const arrived = useAlong(FIG.foe(e.foe ?? 0));
   const phone = props.phone === true;
-  const lit = props.ready === true || props.ringed === true;
+  const fatal = endsHer(e.after, props.hp ?? null), ready = props.ready === true && !fatal;
+  const lit = ready || props.ringed === true;
   const crack = phone ? LETS_GO_PHONE : 22;
   const also = alsoFall(e);
   const twice = e.took.some((x) => x.uid === e.foe && x.twice === true);
@@ -1026,10 +1044,10 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
       actionKey={e.key}
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
-      attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
-      style={{ ...at({ ...props.rect, y: props.rect.y - more, h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
+      attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(ready ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
+      style={{ ...at({ ...props.rect, y: props.rect.y - more, h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : fatal ? WORSE_INK : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(ready ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
-      {props.ready === true && <style>{PULSE}</style>}
+      {ready && <style>{PULSE}</style>}
       <span ref={props.mark} hidden />
       <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1, ...both }}>
         {size.word && <span style={steps ? { opacity: 0 } : {}}>{LAND}</span>}
@@ -1093,7 +1111,7 @@ export function LandComes(props: { readonly then: EndNumbers | null; readonly re
   const sign = (x: N): ReactNode => (x === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : x);
   const end = { goesOn: then.goesOn === true, wins: then.wins === true, after: sureAfter(then.after), ...(then.own === UNSURE || then.own === 0 ? {} : { own: then.own }) };
   return (
-    <span aria-hidden="true" data-would-land="" className="display" style={{ ...at(rect), boxSizing: "border-box", borderRadius: 10, background: "var(--game-iron)", color: "var(--paper)", border: `2px dashed ${WOULD_INK}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, zIndex: "var(--z-live)", pointerEvents: "none", animation: wouldCome().animation }}>
+    <span aria-hidden="true" data-would-land="" data-tip-clear="" className="display" style={{ ...at(rect), boxSizing: "border-box", borderRadius: 10, background: "var(--game-iron)", color: "var(--paper)", border: `2px dashed ${WOULD_INK}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, zIndex: "var(--z-live)", pointerEvents: "none", animation: wouldCome().animation }}>
       <span style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)" }}>
         {size.word && <span>{LAND}</span>}
         <span style={{ fontSize: size.deals, color: WOULD_INK }}>{then.deals === UNSURE ? sign(UNSURE) : dealt(deals, phone)}</span>
@@ -1191,6 +1209,9 @@ export function rideBadges(end: Pick<End, "after"> | null): readonly GlyphName[]
   return [...(end.after.wipeOut ? (["wipeout"] as const) : []), ...(end.after.grip > 0 ? (["grip"] as const) : []), ...(end.after.held > 0 ? (["held"] as const) : [])];
 }
 
+/** Whether an end of the turn takes all the health she has: what does that never stands in the colour of what she wants, however little else is left to do. */
+const endsHer = (a: End["after"], hp: number | null): boolean => a !== null && hp !== null && hp > 0 && (a.takes >= hp || a.bail !== undefined);
+
 /** What a wipe-out is of an end's price, and the price without it; one that takes all she has, or that Bail Money pays, is said whole. */
 const whole_ = (a: End["after"], hp: number | null): boolean => a === null || a.bail !== undefined || (hp !== null && a.takes >= hp);
 const wipeIn = (a: End["after"], hp: number | null): number => (whole_(a, hp) ? 0 : (a!.wipe ?? 0));
@@ -1208,11 +1229,15 @@ const KEPT_BADGES: readonly GlyphName[] = ["closing", "wipeout", "grip", "held"]
  * Why she cannot ride, in two or three words drawn over the sticker while it is off (Whistled, or the pack's own
  * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100).
  */
-export function offWords(line: Pick<LineView, "marks"> | null, choosing = false): string {
+export function offWords(line: (Pick<LineView, "marks"> & Partial<Pick<LineView, "crowd">>) | null, choosing = false): string {
   if (choosing) return "Finish choosing first";
+  if (asksFirst(line)) return "Answer them first";
   if (line?.marks.whistled === true) return "Whistled: land the line";
   return "Can't ride: land the line";
 }
+
+/** Whether somebody waits for her answer before anything else is done (the last fight's crowd). */
+export const asksFirst = (line: Partial<Pick<LineView, "crowd">> | null): boolean => (line?.crowd?.asks ?? null) !== null;
 
 /** How a turn with a line open ends while she cannot ride: the line landed on one of them. */
 export const LAND_TO_END = `Drag your line onto one of them, or press ${LAND} at its feet, to end your turn.`;
@@ -1234,7 +1259,7 @@ const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_
  * While the turn she ended plays out (`playing`) it says nothing of what comes after, whether that is her next turn or
  * the fight won: it is drawn quiet, without a number, and with no turn to come it is a picture of itself alone.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; /** What the ride would come to with the card looked at (`LandMark`). */ readonly then?: EndNumbers | null | undefined; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
+export function Sticker(props: { readonly turn: LineTurn | null; /** What the ride would come to with the card looked at (`LandMark`). */ readonly then?: EndNumbers | null | undefined; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; /** Somebody waits for her answer (`asksFirst`). */ readonly asked?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
@@ -1242,10 +1267,11 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
   const over = props.over === true && key === null;
   const quiet = over || props.playing === true;
   const why = props.turn?.noRide ?? "You can't ride now.";
-  const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
+  const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.asked === true ? why : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const hp = props.hp ?? null;
   const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
-  const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && (end.after.takes >= hp || end.after.bail !== undefined) ? ` ${afterLine(end, hp)}` : "";
+  const fatal = end !== null && endsHer(end.after, hp);
+  const goesDown = end !== null && fatal ? ` ${afterLine(end, hp)}` : "";
   const line = off ?? (end === null ? "Ends your turn." : `${end.words}${trick === null || end.words.includes(trick) ? "" : ` ${trick} covers it.`}${goesDown}`);
   const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" });
   const takes = end?.after?.takes ?? null;
@@ -1270,8 +1296,8 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
   }, priced?.stops === undefined ? 0 : 21);
   // What it took until now steps aside to the left, where the bolts are.
   const moves = priced === null ? {} : harmMoves(harmOf(hits, hp, priced.own), thenHits === undefined ? null : harmOf(thenHits, hp, thenOwn), 15, 18, STICKER_W - 20, besideHarm);
-  const lit = off === null && !quiet && props.ready !== false;
-  const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-base) solid var(--game-iron-edge)" }) };
+  const lit = off === null && !quiet && !fatal && props.ready !== false;
+  const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: fatal && !quiet ? `2px solid ${WORSE_INK}` : "var(--stroke-base) solid var(--game-iron-edge)" }) };
   const body = (
     <>
       {/* The kicktail's two truck bolts. */}
@@ -1284,7 +1310,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
         {RIDE_ON}
       </span>
       {priced !== null && (
-        <span className="display" data-ride-takes={takes ?? "unknown"} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", lineHeight: 1, ...moves }}>
+        <span className="display" data-ride-takes={takes ?? "unknown"} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", lineHeight: 1, ...(fatal ? { color: WORSE_INK } : {}), ...moves }}>
           <Harm after={hits} own={priced.own} thenOwn={thenOwn} hp={hp} glyph={15} {...(lit ? { ink: ON_LIT } : {})} then={thenHits} />
           {priced.stops !== undefined && <Glyph name="waits" size={17} />}
           {KEPT_BADGES.filter((g) => badges.includes(g) || thenBadges.includes(g)).map((g) => (

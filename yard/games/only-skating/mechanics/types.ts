@@ -309,15 +309,23 @@ export type Lot = readonly { readonly name: string; readonly n: number }[];
 /** The trick as a screen reads it, its sentence and its exact rule at the run's difficulty: how far along each thing on the stage is as the page rests, 0 to 1, by its name there, and what stands now in a few words, or null. */
 export type SpotTrickView = {
   readonly key: string;
+  /** What is here: a `trick` to go for; a `place` that does what it does by itself, with nothing to be done to it; or only the `foes`, who say it themselves. */
+  readonly here: "trick" | "place" | "foes";
   readonly state: SpotNow["state"];
   readonly n: number;
   readonly on: readonly number[];
   readonly things: Readonly<Record<string, number>>;
   readonly note: string | null;
+  /** What the note says is bad news: past what the trick asks for, or what the next step costs her. */
+  readonly noteBad: boolean;
+  /** The place has turned the line to her good already, by its own count. */
+  readonly good: boolean;
   readonly says: string;
   readonly rule: string;
   /** It can't be done any more, and what `says` says goes on all the same. */
   readonly still: boolean;
+  /** What it would pay her now; nothing where it is `still`. */
+  readonly pays: readonly SpotPay[];
   /** The rule's numbers that stand chalked on the place, null for one that is off it. */
   readonly chalked: readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each. */
@@ -337,7 +345,7 @@ export type SpotSign = { readonly foe: number; readonly does: "plate"; readonly 
 export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame" | "fee" | "hush" | "heckle" | "grab"; readonly n: number; readonly kind?: Kind; readonly card?: number; readonly asks: string; readonly says: string };
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
-export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string };
+export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string; /** Where the thing is left, 0 to 1. */ readonly rests: number };
 /** What its `spotMoved` carries: how far along the row's own thing is now, or the `thing` that moves whole. */
 export type SpotMoved = { readonly at: number; readonly thing?: string };
 

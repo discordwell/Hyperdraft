@@ -532,7 +532,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-to-call",
       q: "Which kind should I call for the crowd?",
-      a: "The one your deck has most of. It stands first in what you can call. End your turn without a word and they pick that one for you.",
+      a: "The one your deck has most of. It stands first in what you can call. They wait until you answer: no card is played and no turn ends before that.",
       also: [
         "What should I call?", "What should I tell the crowd?", "What do I tell the crowd?", "Which kind should I call?", "Which should I call?", "What should I pick for the crowd?", "Which kind should I tell the crowd?", "What do I say to the crowd?", "What should I say to the crowd?", "What if I don't answer the crowd?", "What happens if I don't call?",
         "What do I answer the crowd?", "Which kind should I pick for the crowd?", "What's the best call for the crowd?",

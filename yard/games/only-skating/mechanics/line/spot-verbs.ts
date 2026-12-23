@@ -6,7 +6,7 @@ import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, 
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
-import { bailiffsStanding } from "../state.ts";
+import { bailiffsStanding, debtsOwed } from "../state.ts";
 import type { ActMark, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
@@ -44,12 +44,18 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
 /** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `up`: he stands at the first of them already, and would only be back at it if he fell again now. */
 export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly up?: boolean };
 
+/** What stands now, where it is no good to her: past what the trick asks for, or what the next step costs. */
+export type BadNews = { readonly bad: string };
+export const bad = (says: string): BadNews => ({ bad: says });
+
 export type SpotRow = {
   readonly says: Says;
   readonly rule: Says;
   readonly name: string;
   readonly thing: string;
   readonly pays: readonly SpotPay[];
+  /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
+  readonly paysNow?: (at: SpotAt) => readonly SpotPay[];
   /** Nobody else comes once it is done. The sentence says so: it is what the trick does, never a pay beside it. */
   readonly alone?: true;
   /** It pays one of them and not all: which, `does` says. */
@@ -57,6 +63,8 @@ export type SpotRow = {
   readonly allFight?: true;
   readonly again?: true;
   readonly place?: true;
+  /** Everything it says is what those who stand here do, and each of them says it of himself: no sign hangs over them. */
+  readonly foes?: true;
   readonly boss?: FoeKey;
   /** A hard fight's: the spot keeps its bonus by kind beside it. */
   readonly hard?: true;
@@ -114,8 +122,8 @@ export type SpotRow = {
   readonly landCosts?: (at: SpotAt, landing: Landing) => SpotBlow | null;
   /** What each of those who step into the cleared room does to her as he comes, in place of what the act has them do (content/act3.ts `swingsIn`): after this landing, or as the line stands where it is null. */
   readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow;
-  /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`. */
-  readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival;
+  /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`; null for one who only hits. */
+  readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival | null;
   /** A landing here stops at the one it is on, whatever is left of it. */
   readonly stopsAtOne?: true;
   /** The kind of trick whose next one scores nothing here, or null. */
@@ -129,13 +137,19 @@ export type SpotRow = {
   /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;
-  readonly note?: (at: SpotAt) => string | null;
+  /** Where the thing is left once the trick is done, 0 to 1; all the way, where the row doesn't say. */
+  readonly rests?: (at: SpotAt) => number;
+  readonly note?: (at: SpotAt) => string | BadNews | null;
+  /** Whether the place has turned the line to her good, for one that does it by its own count and not as the turn ends. */
+  readonly good?: (at: SpotAt) => boolean;
   /** The rule's own numbers that stand chalked on the place, left to right (client/spot-board.tsx has where), null for one that is off it. */
   readonly chalked?: (at: SpotAt) => readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each; and whom the thing on the stage is at now. */
   readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
   readonly who?: (at: SpotAt) => number | null;
   readonly worth?: (at: SpotAt) => number;
+  /** The health of those it has still to bring in, each as he comes. The test player owes it from the first turn, so that having one come costs it nothing. */
+  readonly brings?: (at: SpotAt) => number;
 };
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
@@ -152,6 +166,13 @@ type Paying = {
   readonly short?: string;
   readonly gives?: (es: EncSim, s: LineState) => void;
 };
+
+/** What somebody pays who came for what she owes: so many of her oldest debts go with him, and `coin` for each she hasn't got. */
+export function paysDebts(es: EncSim, n: number, coin: number): { readonly debts: number; readonly pays: readonly SpotPay[] } {
+  const debts = Math.min(n, debtsOwed(es).length);
+  const gone: readonly SpotPay[] = debts === 0 ? [] : [{ pays: "here", says: debts === 1 ? "your oldest debt let go" : `your ${numberWord(debts)} oldest debts let go` }];
+  return { debts, pays: n === debts ? gone : [...gone, { pays: "coin", n: (n - debts) * coin }] };
+}
 
 /** What the act's next hard fight has more of for a tip: parts to pick from. */
 export const TIP_PARTS = 1;
