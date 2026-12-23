@@ -17,8 +17,8 @@ const LEVEL = {
   'far goes': -3.5, 'far turns': 4, 'far shot': 3.9, 'far gun': -3.8, 'far hit': 0, 'far stopped': 6.6, 'far held': 4.8, 'far in': 1.7, 'far lost': 2.6, 'far breaks': 1.1,
   'lies gun': -2.2, 'lies again': -1.9, 'lies torpedo': 1.5, 'lies ship': 3.6, lid: -4.2, 'leaves flight': 0, 'leaves ship': -1.8, 'leaves torpedo': -6.8, home: -0.5, mends: -6.4,
   aims: -4, 'gun 1': -2.3, 'gun 2': -3.9, 'gun 3': -7.8,
-  'knock shots': 1, 'knock gun': 2.4, 'knock torpedo': -0.9, 'knock ice': -12.2, held: -5.2, 'out shots': -7.3, 'out gun': -7.7, 'out torpedo': -7.1, 'out ice': -12.2, 'out ram': -5.9,
-  'strip hers': -3.5, 'strip his': 2.7, ice: -5.7, crush: -2.7, board: -0.5, holds: -7.9, ram: -5.9, won: 0.1, lost: 0.4,
+  'knock shots': 1, 'knock gun': 2.4, 'knock torpedo': -0.9, 'knock ice': -12.2, held: -5.1, 'out shots': -7.3, 'out gun': -7.7, 'out torpedo': -7.1, 'out ice': -12.2, 'out ram': -5.9,
+  'strip hers': -3.5, 'strip his': 2.7, ice: -5.7, crush: -2.7, board: -0.5, holds: -8.7, ram: -5.9, won: -0.1, lost: 0,
 }
 /** what else decides which row it is */
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), knock: (p, by = 'gun') => by, out: (p, n, first, step, by = 'gun') => by }
