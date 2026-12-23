@@ -14,7 +14,8 @@ import { FIG } from "../shape.tsx";
 import { FIGHTS } from "../../content/keys.ts";
 import type { Goes } from "../../skin/goes.ts";
 import { beatenAt } from "../beaten-at.ts";
-import { HERS, HOLDS, LANDS, OWN_END, goesOf, huntOf } from "../ends.ts";
+import { HERS, OWN_END, TOUCHES, goesOf, hard, huntOf, partsOf } from "../ends.ts";
+import { weightOf } from "../foes.ts";
 import { comingOf } from "../looms.ts";
 import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
@@ -30,7 +31,7 @@ import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, sli
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
-import { LIES, laidAt } from "./end.ts";
+import { LIES, laidAt, lampOf } from "./end.ts";
 import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
@@ -47,6 +48,7 @@ import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, 
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
+import { lainOn } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
 import { MAREN, atItsSide, atTheTop, attackers, atTable, beside, bites, buried, byHunter, carried, landsAt, crowded, den, dives, falls, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
 
@@ -272,6 +274,7 @@ export class Scene {
   spot: Cast["spot"] = () => null;
   /** What of a body the water shows (cast.ts `slice`). */
   slice: Cast["slice"] = () => null;
+  box: Cast["box"] = () => null;
   /** What moves of the rules of the Bottom's hunts (bottom.ts). */
   readonly bottom: BottomNow = newBottom();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
@@ -2186,9 +2189,11 @@ export class Scene {
     a.tween = null;
     const lies = LIES[goes];
     const its = OWN_END[this.board.hunter?.foe.enemy as string];
-    const to = { x: a.x + lies.on, y: goes === "up" ? 26 : this.m.food.y - a.h * (its?.each === undefined ? lies.high : 0.1), rot: lies.rot + (its?.lean ?? 0) };
-    const [hold, lands] = this.calm ? [0, 0] : [secs * HOLDS, secs * LANDS];
-    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }) };
+    // One felled close to her stays where it is: it does not plough on into her.
+    const to = { x: Math.max(a.x + lies.on, Math.min(a.x - 40, 0.64 * this.m.W)), y: goes === "up" ? 26 : this.m.food.y - a.h * (its?.each === undefined ? lies.high : 0.1), rot: lies.rot + (its?.lean ?? 0) };
+    const part = partsOf(weightOf(this.board.hunter?.foe.enemy as string));
+    const [hold, lands] = this.calm ? [0, 0] : [secs * part.holds, secs * part.lands];
+    a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}) };
     // The number of the blow is the one there is to read: what came before it here makes way.
     const last = this.drops.findLast((d) => d.good && d.age < 0.3);
     if (last !== undefined) {
@@ -2198,7 +2203,14 @@ export class Scene {
       this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
     }
     const { m } = this, hunt = huntOf(this.board.hunter!.foe.enemy as string), one = FIGHTS.find((f) => f.key === hunt)?.tier === "normal";
-    goesDown({ now: () => ({ x: a.x / m.W, y: a.y / m.H, long: a.w / m.W }), then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one) });
+    const lain = lainOn(a.art, hunt);
+    goesDown({
+      now: () => {
+        const q = lain === null ? null : this.box(a.id);
+        return q === null ? { x: a.x / m.W, y: a.y / m.H, long: a.w / m.W } : { x: (q.l + q.r) / 2 / m.W, y: (q.t + q.b) / 2 / m.H, long: (q.r - q.l) / m.W };
+      },
+      then: (w, h) => beatenAt(hunt, { w, h }, m.phone, m.phone && one, lain),
+    });
     if (this.board.hunter?.fate?.word === "clasp") {
       letGo(this, a);
       this.parts();
@@ -2222,18 +2234,20 @@ export class Scene {
       if (!own) for (const k of this.board.kin) if (!this.past.dead.has(k.fig)) this.after(secs * (0.16 + 0.1 * this.rand()), () => this.die(k.fig, true));
     });
     for (let i = 1; i < 9; i++) this.after(hold + (lands - hold) * (i / 9), () => this.fizz(a.x, a.y - a.h * 0.1, goes === "sleeps" ? 9 : 5));
-    this.after(lands, () => this.lies(a, goes));
+    this.after(goes === "ploughs" ? hold + (lands - hold) * TOUCHES : lands, () => this.lies(a, goes));
   }
 
   /** It is on the bed, with what it weighs. */
   private lies(a: Actor, goes: Goes): void {
     if (this.calm) return;
+    const q = this.box(a.id);
+    if (q !== null && a.end !== null) a.end.middle = (q.l + q.r) / 2 - a.x;
     const y = this.m.food.y + 6;
-    const hard = goes === "over" || goes === "folds";
-    if (hard) this.mood.quake = Math.max(this.mood.quake, 0.7);
+    const heavy = hard(goes);
+    if (heavy) this.mood.quake = Math.max(this.mood.quake, 0.7);
     // What lies on the bed jumps with it.
-    if (hard) for (const p of this.pearls) if (!p.gone && p.by === null) p.v["y"] = -160 - 160 * this.rand();
-    this.fizz(a.x, y - 20, hard ? 16 : 8);
+    if (heavy) for (const p of this.pearls) if (!p.gone && p.by === null) p.v["y"] = -160 - 160 * this.rand();
+    this.fizz(a.x, y - 20, heavy ? 16 : 8);
     // Her own are glad of it.
     for (const f of this.board.fish) {
       const c = this.actor(f.fig);
@@ -2289,7 +2303,7 @@ export class Scene {
     a.tween = null;
     const [hold, lands] = this.calm ? [0, 0] : [secs * HERS.holds, secs * HERS.lands];
     const to = { x: a.x + 34, y: this.m.food.y - a.h * 0.6, rot: -0.5 };
-    a.end = { goes: "slack", at: this.clock, hold, secs: lands, rest: Math.min(0.4, secs - lands), from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, hers: true };
+    a.end = { goes: "slack", at: this.clock, hold, secs: lands, rest: Math.min(0.4, secs - lands), from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * 0.5, seed: a.seed, hers: true };
     if (this.calm) return;
     this.boss.hush = this.clock + hold;
     const down = lands - hold;
@@ -2781,6 +2795,12 @@ export class Scene {
     follow(a, "s", 1, 13, dt, 0.7);
     if (a.count !== null) {
       const n = OWN_END[this.board.hunter?.foe.enemy as string]?.n;
+      if (end.dark !== undefined) {
+        // Her lamp is as bright as what is left of it.
+        a.count.n = a.count.then = this.calm ? 0 : Math.max(Math.min(this.counts().n, 5 * (1 - smooth(0, end.hold, this.clock - end.at))), 5 * Math.min(1, lampOf(end, this.clock).lamp));
+        a.beat += dt * l.beat;
+        return;
+      }
       // What it wore of its rule goes from it on the way down.
       const [to, w] = n !== undefined && this.clock > end.at + end.hold ? [n, 4 / Math.max(0.1, end.secs)] : [this.counts().n, 4.5];
       follow(a.count, "n", to, w, dt);

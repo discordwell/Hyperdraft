@@ -982,12 +982,14 @@ function waits(plan: Map<number, Beat[]>): Map<number, Beat[]> {
   return plan;
 }
 
-/** The blow that fells the hunter, or Maren, holds nothing of its own: the end begins as it lands. */
+/** The blow that fells the hunter, or Maren, holds nothing of its own: the end begins as it lands. Its kin make off within that end (board/scene.ts `felled`), not one after another once it is over. */
 function last(plan: Map<number, Beat[]>): Map<number, Beat[]> {
   const row = [...plan].sort(([a], [b]) => a - b).flatMap(([i, beats]) => beats.map((b, j) => ({ i, j, b })));
   const falls = row.findIndex(({ b }) => b.beat === "own" && (b.move === "fell" || b.move === "lost"));
   const blow = row.slice(0, Math.max(0, falls)).findLast(({ b }) => b.beat === "own" && BLOWS.includes(b.move));
   if (blow !== undefined && blow.b.beat === "own") plan.get(blow.i)![blow.j] = { ...blow.b, ms: 0 };
+  const fell = row[falls];
+  if (fell !== undefined) for (const [i, beats] of plan) if (i > fell.i) plan.set(i, beats.filter((b) => b.beat !== "defeat"));
   return plan;
 }
 
