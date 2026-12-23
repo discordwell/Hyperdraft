@@ -673,6 +673,13 @@ export class Stage {
       const low = off.flatMap((o) => { const q = at.get(o.id) as Spot, r = this.bulk(o), near = r + this.bulk(f), dx = p.x - q.x; return o === f || (o.rib !== null && moved(o)) ? [] : this.great(o) ? (dx > -near ? [q.y + (dx < near ? 1 : /* its hull goes up from there */ -0.2) * r] : []) : Math.abs(dx) < near + 20 * this.k ? [q.y + r + 34 * this.k] : []; });
       at.set(f.id, { x: p.x, y: Math.min(p.y, Math.max(p.y - 84 * this.k, ...low.map((y) => y + this.bulk(f) + 26 * this.k))) });
     }
+    // No ship lies on the name of a hand that rests under it, with its hull or with the words under it: it hangs so much higher, as far as there is room for what stands over it (asked for so, 2026-12-23).
+    if (this.trial) for (const f of off) {
+      if ((f.rib !== null && moved(f)) || this.great(f)) continue;
+      const p = at.get(f.id) as Spot, r = this.bulk(f), bow = this.keel(f), words = rules.caught(v, f) ? -Infinity : p.y + r + (this.lowName() + 14) * this.z;
+      const short = this.called.map((q) => { const top = q.y - q.r - 6 * this.z, dx = q.x - p.x, hull = Math.abs(dx) > Math.abs(bow.x) + q.half ? -Infinity : p.y + Math.max(...[-1, 1].map((e) => (Math.max(-1, Math.min(1, (dx + e * q.half) / bow.x)) * bow.y))) + 0.3 * r; return Math.max(hull, Math.abs(dx) < q.half + 62 * this.z ? words : -Infinity) - top; });
+      at.set(f.id, { x: p.x, y: p.y - Math.max(0, Math.min(Math.max(...short, 0), p.y - this.bar - r - 29 * this.z)) });
+    }
     // While a hand is up nothing that could take it moves.
     if (this.grab !== null) for (const f of off) { const p = this.still.get(f.id); if (p !== undefined && !moved(f) && f.id !== this.grab.id && at.has(f.id)) at.set(f.id, { ...p }); }
     // The ship on the cable is hauled in with it.
