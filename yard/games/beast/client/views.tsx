@@ -1335,7 +1335,7 @@ function Study(props: Dressed) {
 export const studyLeft = (o: Observation): number => (o.screen.view === "study" ? o.screen.left : 0);
 
 /** How many the page makes in all: the pack's (economy `studyUpgrades`), or more where a trophy gave more; the one a room paid. */
-export const studyAll = (o: Observation): number => (o.screen.view === "study" && o.screen.paid === true ? studyLeft(o) : Math.max(studyLeft(o), studyCount(o)));
+export const studyAll = (o: Observation): number => (o.screen.view === "study" && (o.screen.paid === true || workOf(o) !== "upgrade") ? studyLeft(o) : Math.max(studyLeft(o), studyCount(o)));
 
 /** `studyAll` as the page opened: one that a room paid says only how many are left. */
 export function useStudyAll(o: Observation | null): number {
