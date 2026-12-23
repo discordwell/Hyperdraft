@@ -481,7 +481,7 @@ export function promptPlace(l: Pick<FightLayout, "stage">, phone: boolean): CSSP
  * itself, the shell's spoken name; the slice's p1 fixer, 2026-12-20), or, past the hand's limit, that the cards over it
  * are spent first.
  */
-export const END_TURN_LINE = { end: "Your followers act on their orders, then the hunt takes its turn.", spend: "You hold more cards than your hand's limit: pick the ones to spend first." } as const;
+export const END_TURN_LINE = { end: "Your followers act on their orders, then the hunt takes its turn.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first." } as const;
 
 /**
  * END TURN with an ink half given: the cards come back to the hand and the water says what it still needed, so that the
@@ -527,15 +527,18 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
   );
 }
 
-/** Cards still to come, face down, one over another at the hand's end. */
-function Backs(props: { readonly n: number; readonly face: PgFace; readonly x: number; /** The hand's own width. */ readonly w: number; readonly foot: number; readonly card: { readonly w: number; readonly h: number } }) {
-  const { card } = props;
+/**
+ * Cards still to come, face down, one over another at the hand's end. `room`: how wide they may lie; `going`: how many of
+ * them, the newest, are marked to go as the turn ends.
+ */
+function Backs(props: { readonly n: number; readonly going?: number; readonly room?: number; readonly face: PgFace; readonly x: number; /** The hand's own width. */ readonly w: number; readonly foot: number; readonly card: { readonly w: number; readonly h: number } }) {
+  const { card, going = 0 } = props;
   const shown = Math.min(props.n, 5);
-  const step = card.w * 0.34;
+  const step = Math.min(card.w * 0.34, props.room === undefined || shown < 2 ? Number.POSITIVE_INFINITY : (props.room - card.w) / (shown - 1));
   return (
-    <div role="img" aria-label={`${props.n} ${props.n === 1 ? "card" : "cards"} to draw or look at`} data-draws={props.n} style={{ position: "absolute", left: Math.max(0, Math.min(props.x, props.w - card.w - (shown - 1) * step)), top: props.foot - card.h, zIndex: 40, pointerEvents: "none" }}>
+    <div role="img" aria-label={`${props.n} ${props.n === 1 ? "card" : "cards"} to draw or look at${going === 0 ? "" : `, ${going} to spend`}`} data-draws={props.n} data-going={going} style={{ position: "absolute", left: Math.max(0, Math.min(props.x, props.w - card.w - (shown - 1) * step)), top: props.foot - card.h, zIndex: 40, pointerEvents: "none" }}>
       {Array.from({ length: shown }, (_, i) => (
-        <div key={i} style={{ position: "absolute", left: i * step, top: 0, transform: `rotate(${(i - (shown - 1) / 2) * 4}deg)`, transformOrigin: "50% 120%", borderRadius: 7, outline: "2px solid var(--line)", outlineOffset: -1 }}>
+        <div key={i} style={{ position: "absolute", left: i * step, top: 0, transform: `rotate(${(i - (shown - 1) / 2) * 4}deg)`, transformOrigin: "50% 120%", borderRadius: 7, ...(i >= shown - going ? { outline: "4px solid var(--game-glow)", outlineOffset: 1 } : { outline: "2px solid var(--line)", outlineOffset: -1 }) }}>
           <Card face={props.face} w={card.w} h={card.h} faceDown tips={false} />
         </div>
       ))}
@@ -746,7 +749,10 @@ export function Fight(props: Props) {
   /** Whether Maren takes a card as ink now: then a card no play takes can be lifted too. */
   const inks = t !== null && armsOut(fall, m.local.arms.length) > 0;
   // The last place is empty while one that may rise is held: its card would lie there (water.tsx `RiseSlot`).
-  const slots = slotsOf(box, l, row.length + (riser === null ? 0 : 1));
+  /** The cards the turn itself will draw to a hand that must then give some up. */
+  const comes = t?.spend?.open === true ? t.spend.comes.length : 0;
+  const slots = slotsOf(box, l, row.length + (riser === null && comes === 0 ? 0 : 1));
+  const comesAt = slots[row.length];
   const peekUid = peek ?? aim;
   const peekAt = peekUid === null ? -1 : row.findIndex((x) => x.uid === peekUid);
   // A card laid too small for its words shows its whole face when it is pointed at or picked.
@@ -950,6 +956,8 @@ export function Fight(props: Props) {
         {/* The room of the card a held riser would be, which the row scrolls to. */}
         {riser !== null && <span aria-hidden="true" style={{ position: "absolute", left: handEnd - 1, top: 0, width: 1, height: 1 }} />}
         {/* What the play she holds would draw or look at: a back for each, for nobody knows them. */}
+        {/* What the turn will draw past the hand's limit, those that go marked: the newest, but for what she picked. */}
+        {comes > 0 && comesAt !== undefined && row[0] !== undefined && <Backs n={comes} going={t!.spend!.extra - t!.spend!.marked.filter((uid) => row.some((h) => h.uid === uid)).length} face={faceOf(row[0], row[0].uid)} x={comesAt.x} room={comesAt.w} w={handEnd} foot={comesAt.y + comesAt.h} card={{ w: comesAt.w * 0.62, h: comesAt.h * 0.62 }} />}
         {after !== null && after.unknown.draws > 0 && row[0] !== undefined && !handScrolls && <Backs n={after.unknown.draws} face={faceOf(row[0], row[0].uid)} x={handEnd + 8} w={l.hand.w} foot={slots[0]!.y + slots[0]!.h} card={{ w: slots[0]!.w * 0.62, h: slots[0]!.h * 0.62 }} />}
         {!phone && peeked !== null && <Peek card={peeked.card} view={viewOf(peeked.card.uid)} at={{ x: Math.max(0, Math.min(l.hand.w - z.card.w, peeked.slot.x)), y: peeked.slot.y - z.card.h * PEEK_LIFT }} size={z.card} />}
       </div>
