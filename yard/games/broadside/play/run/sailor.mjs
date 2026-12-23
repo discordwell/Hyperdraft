@@ -1,7 +1,7 @@
 // Who sails a run when runs are counted: it chooses at the stops, and whoever counts plays the fights between them. Any toy with ROAD can use it (../grid/shadow/count.mjs, `sail`).
 //   const sails = sailor(R, toy, 1); s = sails(s)     from a stop to the next one or into a fight, with one of the three kinds of card, 0 to 2, or one of the plans of ../grid/players/plans.mjs by its name;
 //   sails.keys(s): the same as the keys that do it
-//   'best' by what each card and part was worth in matches (VALUES of plans.mjs), the best chooser there is; 'knows' the plan its deck is furthest on the way to, 'any' whatever lies there, 'none' no card at all
+//   'best' by what each card and part was worth in matches (VALUES of plans.mjs), the best chooser there is; 'lean' the same, but a thick deck costs something, so it refuses and strikes off; 'knows' the plan its deck is furthest on the way to, 'any' whatever lies there, 'none' no card at all
 // It is a sensible player and no perfect one. It takes cards of its kind, mends when she is hurt, buys a part when it can, and picks its way by what is left of her. It never looks further into a wreck and never turns her off a way.
 import { ways } from './chart.mjs'
 import { ACTS, WRECK, YARD } from './table.mjs'
@@ -14,14 +14,17 @@ const STOP = { fight: [-1, 0.2], captain: [-2.5, 0.5], signal: [0, 0.1], yard: [
 /** The matches of an act on a way like most, its end among them. What a card, a part or steel is worth is what it is worth in one match, times all that lie ahead: a part bought early pays in ten of them, and at the last stop steel is worth nothing. (The lead, 2026-12-23: he never bought a part and ended with 300 steel.) */
 const MATCHES = ACTS.map(({ captains: { least, most } }) => (least + most) / 2 + 1)
 const lying = (s) => MATCHES.slice(s.act + 1).reduce((n, m) => n + m, 0) + Math.max(1, MATCHES[s.act] * (1 - s.at / (ACTS[s.act].rows + 1)))
+/** A deck is thick from so many cards on, and each more takes so much from the others in every match. 105 matches each, the same decks and seeds (count.mjs wear, 23 December 2026): with 12 cards one struck off cost 1.7 hull and four more saved 2.2; from 17 on neither cost nor saved anything. */
+const THICK = { from: 16, each: 0.3 }
 const LAST = 8, SAFE = 5 // what the end of an act costs her, and what she wants to have left at any fight on the way
 
 export function sailor(R, toy, plan) {
   const T = toy.ROAD, first = toy.VOYAGE?.deck ?? Object.values(toy.DECKS)[0]
   let left = lying({ act: 0, at: 0 })
+  const lean = plan === 'lean'; if (lean) plan = 'best'
   const named = (deck) => (plan === 'knows' ? suits(deck.map(R.plain)) : PLANS[plan] ? plan : null)
   const card = (id, by) => { if (id === 'jammed') return left * WORTH.jammed; const itself = left * (VALUES[id] ?? VALUES[R.plain(id)] ?? 0); if (plan === 'best') return itself; const [kind, how] = T.cards[R.plain(id)] ?? []; if (by) return itself + 0.4 * left * cardFor(by, R.plain(id)); return (kind === undefined ? 0 : kind === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + (R.plain(id) !== id ? WORTH.refitted : 0) }
-  const cards = (deck, by) => deck.reduce((n, id) => n + card(id, by), 0) - first.reduce((n, id) => n + card(id, by), 0)
+  const cards = (deck, by) => deck.reduce((n, id) => n + card(id, by), 0) - first.reduce((n, id) => n + card(id, by), 0) - (lean ? left * THICK.each * Math.max(0, deck.length - THICK.from) : 0)
   const part = (id, by) => left * (plan === 'best' ? Math.max(0.1, VALUES[id] ?? 0) : by && partFor(by, id) ? partFor(by, id) / 5 : WORTH.part[R.PARTS[id]]), rich = (steel) => left * WORTH.steel * (1 - Math.exp(-steel / WORTH.much))
   /** What a wreck costs and brings: what lies in it stands on the map. She leaves it there when it is not worth its hull to her as she is. */
   const sunk = (t, stop, hull) => { const q = R.lies(t, stop), by = named(t.deck), v = q.steel ? rich(t.steel + q.steel) - rich(t.steel) : q.part ? part(q.part, by) : card(q.card, by), n = q.steel ? 0 : WRECK.looks[0]; return q.steel || (hull - n >= SAFE && v > n) ? [-n, v] : [0, 0] }
