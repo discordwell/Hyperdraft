@@ -117,7 +117,7 @@ test('home again it is whole and in the hand; without fuel it is lost, and out o
   const out = lays(t, 'fighters', 4); assert.equal(out.orders, t.orders - 1); assert.equal(ship(out, 'fighters').fuel, CARDS.fighters.fuel, 'and out again on the other side in the same turn, with full fuel') // the lead, 2026-12-23: "That is deploying"
   t = press(t, 'end'); assert.ok(has(t), 'not played, it lies in the next hand'); t = press(t, 'end'); assert.ok(!has(t) || t.deck.length + t.pile.length === 0)
   const old = rules.now(s); Object.assign(old.ships[0], { bay: 1 }); old.bays[1] = { card: 'fighters', what: 'home', hull: 1, ship: old.ships[0].id }; t = rules.whole(old); assert.ok(has(t) && !t.ships.length && !t.bays[1], 'a save of the build in which it lay in the bay until the turn ended')
-  t = press(s, 'end', 'end'); assert.equal(ship(t, 'fighters').fuel, 1); assert.equal(ship(t, 'fighters').ends, 'fuel'); t = press(t, 'end'); assert.deepEqual(rules.see(t).gone, ['fighters']); assert.ok(![...t.hand.map((c) => c.id), ...t.deck, ...t.pile].includes('fighters'))
+  t = press(s, 'end', 'end'); assert.equal(ship(t, 'fighters').fuel, 1); assert.equal(ship(t, 'fighters').ends, 'fuel'); assert.match(ship(t, 'fighters').dry, /for this fight only/); t = press(t, 'end'); assert.deepEqual(rules.see(t).gone, ['fighters']); assert.ok(![...t.hand.map((c) => c.id), ...t.deck, ...t.pile].includes('fighters'))
 })
 
 test('far astern nobody is pushed into anybody by the rim of the board', () => { // 22 December: two Freighters lay in the same place
