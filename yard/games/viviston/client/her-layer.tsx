@@ -11,17 +11,17 @@ import { tendon } from "./shapes.ts";
 import type { Her as Living, Mark, Part, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
-/** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, and her. */
-export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement } {
+/** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
+export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement; readonly front: HTMLElement } {
   let at = document.getElementById("hf-under");
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";
-    for (const name of ["water", "sheet", "hold", "her"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
+    for (const name of ["water", "sheet", "hold", "her", "front"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
     document.body.prepend(at);
   }
-  const [water, sheet, hold, her] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-  return { water, sheet, hold, her };
+  const [water, sheet, hold, her, front] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  return { water, sheet, hold, her, front };
 }
 
 /** Looked at close, one length of hers takes this many of the page's own pixels at the most: some twice what it takes when she stands there whole. */
@@ -45,7 +45,7 @@ const risen = (view: Stand, far = 0): Stand => {
   return { ...view, w, y: view.y + up * w };
 };
 
-const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ship: Living | null = null;
 let seen = "";
 /** The heights of the window between which she is seen. */

@@ -27,6 +27,10 @@ export type Told = {
   readonly view?: View;
   /** Something struck her there just now, this hard: 0 to 1.4. */
   readonly struck?: { readonly at: Spot; readonly how: number };
+  /** She beats her tail, once. */
+  readonly beats?: true;
+  /** A hand has one of her containers: how far out of its rack, 0 to 1, and rolled how far, in turns. It stays as it was told last. */
+  readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
 };
 
 /** What she answers. She moves, so it is asked again for every picture. */

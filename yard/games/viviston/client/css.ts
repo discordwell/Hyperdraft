@@ -7,6 +7,7 @@ const T = (ink: string, share: number): string => `color-mix(in srgb, var(--game
 export const CSS = `
 #hf-under, #hf-under > div { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 #hf-under { background: var(--game-deep); }
+#hf-under .hff-arms { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hf-water { background: linear-gradient(180deg, #33494a 0%, #56706d 45%, #1a2b2a 100%); }
 .hf-water[data-act="2"] { background: linear-gradient(180deg, #131d25 0%, #37505a 45%, #101b20 100%); }
 .hf-water[data-act="3"] { background: linear-gradient(180deg, #101820 0%, #2b3a40 48%, #0c1716 100%); }

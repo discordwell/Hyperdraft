@@ -1,0 +1,111 @@
+// On the title her hands hang out of her as they do in a fight, and the nearest goes after the pointer (`greets.ts`).
+// The arms are the fight's (`fight/arms.ts`), before her and under the page's words. They take no clicks.
+
+import type { ReactNode } from "react";
+import { useEffect } from "react";
+import type { Reach } from "./fight/arms-types.ts";
+import type { Clear, Room, Root, Said } from "./greets.ts";
+import { Hands } from "./greets.ts";
+import { calm as still, her, placeOf, under } from "./her-layer.tsx";
+import { pace as turning } from "./move/pace.ts";
+import { body } from "./ship.ts";
+import { sound } from "./sound/mouth.ts";
+import { ahead } from "../ship-painted/ahead.ts";
+import { pace } from "../ship/watch.ts";
+
+/** What is the player's own, and what lies over the page. */
+const THEIRS = 'button, a, input, [role="dialog"], [data-solid], [data-region^="drawer-"]';
+/** So near to a button the hand goes home, in the window's pixels. */
+const APART = 28;
+
+const heard: Readonly<Record<Said, () => void>> = {
+  reach: () => sound.arm({ gain: -14, rate: 1.25 }),
+  shut: () => sound.grip({ gain: -3 }),
+  open: () => sound.letGo({ gain: -9 }),
+  turn: () => { sound.leaves({ gain: -9 }); sound.rack({ gain: -9, after: 1450 }); },
+  beat: () => { void her()?.tell({ beats: true }); sound.groan({ gain: -10, after: 250 }); },
+};
+
+/** `long`: how long she is, in the window's pixels. `boxes`: how many racks she has. */
+export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly string[]; readonly long: number; readonly racks: number }): ReactNode {
+  useEffect(() => {
+    const host = under().front, arms = body.arms(host), calm = still(), k = long / 1624;
+    const hands = new Hands(kinds.length, Math.random, (what) => heard[what]());
+    let room: Room = { k, above: [], below: [] }, size = "", frame = 0, last = 0, moved = -1e6, here = false, folded = false;
+    let at: { x: number; y: number } | null = null, down = false, theirs = false;
+
+    /** Where the page's words and buttons are: read when they may have changed, never while something moves. */
+    const read = (): void => {
+      const of = (css: string): Clear[] => [...document.querySelectorAll<HTMLElement>(css)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map(({ left, right, top, bottom }) => ({ left, right, top, bottom }));
+      room = { k, above: of(".hf-name, .hf-hook, .hf-corner"), below: of(".hf-ways") };
+    };
+    const beside = (x: number, y: number): boolean => room.below.some((c) => x > c.left - APART && x < c.right + APART && y > c.top - APART && y < c.bottom + APART);
+    const move = (e: PointerEvent): void => {
+      if (e.pointerType !== "mouse" && !down) return;
+      theirs = e.target instanceof Element && e.target.closest(THEIRS) !== null;
+      at = { x: e.clientX, y: e.clientY }; moved = performance.now();
+    };
+    const press = (e: PointerEvent): void => {
+      read();
+      if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest(THEIRS) !== null) return;
+      at = { x: e.clientX, y: e.clientY }; down = true; theirs = false; moved = performance.now();
+    };
+    const lift = (e: PointerEvent): void => { if (!down) return; down = false; moved = performance.now(); if (e.pointerType !== "mouse") away(); };
+    const away = (): void => { at = null; };
+
+    const roots: (Root | null)[] = kinds.map(() => null), seats = kinds.map((): number | null => null);
+    const boxes = Array.from({ length: racks }, (_, i) => `box:${i}`);
+    const where = (): { id: string; at: { x: number; y: number } }[] => boxes.flatMap((id) => { const p = placeOf(id); return p === null ? [] : [{ id, at: p }]; });
+    let drawn: readonly Reach[] = [];
+    const told = { box: "", out: 0, roll: 0 };
+    const draw = (t: number): void => {
+      frame = requestAnimationFrame(draw);
+      const ship = her();
+      if (ship === null) return;
+      // Told before she is seen: these are her arms here.
+      if (!folded) { folded = true; void ship.tell({ hang: false }); }
+      if (ship.coming() || !here) return;
+      const [w, h, dots] = [innerWidth, innerHeight, Math.min(pace.ratio(), 2)], as = `${w}x${h}x${dots}`;
+      if (size !== as) { size = as; arms.size(w, h, dots); read(); }
+      const dt = last === 0 ? 0 : Math.min(0.05, (t - last) / 1000); last = t;
+      for (let i = 0; i < kinds.length; i++) {
+        const seat = placeOf(`arm:${i}`)?.x; if (seat === undefined) continue;
+        const x = (seats[i] = seats[i] === null ? seat : seats[i]! + (seat - seats[i]!) * 0.08), side = ship.under(x); roots[i] = side === null ? null : { x: side.x, y: side.y, nx: side.nx, ny: side.ny, tone: side.tone };
+      }
+      const free = at !== null && !theirs && !calm && (down || !beside(at.x, at.y)) ? at : null;
+      hands.step(t / 1000, dt, roots, room, { at: free, down, quiet: calm ? 0 : (performance.now() - moved) / 1000 }, where);
+      const it = hands.handled;
+      if (it !== null) { Object.assign(told, it); void ship.tell({ handled: told }); } else if (told.box !== "") { void ship.tell({ handled: { box: told.box, out: 0, roll: 0 } }); told.box = ""; }
+      const list: Reach[] = [];
+      for (const q of hands.all) {
+        const r = roots[q.i]; if (r == null || q.out <= 0) continue;
+        const kind = kinds[q.i]!, px = hands.size(q, k);
+        list.push({ id: `greet${q.i}`, looks: "plain", metal: false, ...(kind === "plain" ? {} : { arm: kind }), root: r, out: { x: r.nx, y: r.ny }, tone: r.tone, palm: { x: q.x, y: q.y }, on: q.on ? { x: q.onX, y: q.onY, r: px } : null, size: px, shut: q.shut, tremble: 0.3 * q.strain, tired: 0, limp: 0, lit: 0 });
+      }
+      // Whoever is nearest to us is drawn last.
+      list.sort((a, b) => a.size - b.size);
+      arms.draw(list, t / 1000, calm);
+      drawn = list;
+      pace.drew();
+    };
+    /** What was drawn last, as a picture that goes with the page's words. The arms themselves are wanted at once by whoever comes next, and that may be a fight. */
+    const fades = (): void => {
+      const from = host.querySelector("canvas"), last = document.createElement("canvas"), k = calm ? 0 : turning();
+      if (from === null || drawn.length === 0 || k === 0 || document.hidden) return;
+      arms.draw(drawn, performance.now() / 1000, calm);
+      last.width = from.width; last.height = from.height; last.className = "hff-arms"; last.getContext("2d")?.drawImage(from, 0, 0);
+      host.append(last);
+      last.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * k, easing: "ease-in", fill: "forwards" }).finished.then(() => last.remove(), () => last.remove());
+    };
+    addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", press, true); addEventListener("pointerup", lift, true); addEventListener("pointercancel", lift, true); document.documentElement.addEventListener("pointerleave", away);
+    void ahead({ hands: ["plain"], foes: [] }).then(() => { here = true; });
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      removeEventListener("pointermove", move); removeEventListener("pointerdown", press, true); removeEventListener("pointerup", lift, true); removeEventListener("pointercancel", lift, true); document.documentElement.removeEventListener("pointerleave", away);
+      if (told.box !== "") void her()?.tell({ handled: { box: told.box, out: 0, roll: 0 } });
+      fades(); arms.dispose(); void her()?.tell({ hang: true });
+    };
+  }, [kinds.join(), long, racks]);
+  return null;
+}
