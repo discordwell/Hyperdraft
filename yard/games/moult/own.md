@@ -1,5 +1,14 @@
 # What this game does its own way
 
+**His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets these
+words, with `client/pictures/book/hero/idle.webp` beside them, and nothing else of this page:
+
+> (12-22) Since we still have plenty of claude credit, while you work on that, I would also like you to make me a more "traditional" roguelike
+> deckbuilder on the new model. Claude's choice; just don't use the same tired AI tropes of dreams and light.
+
+> (12-23) Moult--go ahead and make it a completed thing. The hyper-realistic artstyle looks kinda ugly, though if you have a unified aesthetic
+> that's fine.
+
 **Its one tension, in a sentence a player would say:** my shell stays on from turn to turn and it is what keeps me alive, but the only
 way I hit harder is to throw all of it away. Do I climb out now, or after this blow?
 
