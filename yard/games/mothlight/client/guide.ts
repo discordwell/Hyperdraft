@@ -25,13 +25,16 @@ const thrown = (s: Seen): string | null => (s.obs?.legal ?? []).map((l) => /^pla
 /** The words wait until the hand is dealt, and while a card is held: the stage says where it goes then. A fight that is won asks nothing. */
 const when = (s: Seen): boolean => ((e) => e !== null && e.enemies.length > 0 && e.pending == null)(enc(s)) && !s.model.waits && s.model.aim === null;
 
-/** What the words never stand on: the plates, and what each foe is about to do. */
-const clear = "[data-plate-of], [data-intent-of]";
+/** The place of a card in the hand, or of any: at a desk the shared hand's, on a phone this game's own (phone/hand.tsx). */
+const inHand = (uid: string | null): string => (uid === null ? '[data-hand-card], .ph-slot' : `[data-hand-card="${uid}"], .ph-slot:has([data-card-uid="${uid}"])`);
+
+/** What the words never stand on: the plates, what each foe is about to do, and on a phone Pip and the foes themselves. */
+const clear = "[data-plate-of], [data-intent-of], .ph-body";
 
 export const tutorial: readonly TutorialStep<Shape>[] = [
   {
     id: "play",
-    at: (s) => { const uid = thrown(s); return uid === null ? "[data-hand-card]" : `[data-hand-card="${uid}"]`; },
+    at: (s) => inHand(thrown(s)),
     clear,
     when,
     says: (s) => ((on) => (s.input === "touch" ? `Tap a card, then tap ${on}.` : `Drag a card onto ${on}.`))(thrown(s) === null ? "the sea" : "a foe"),
