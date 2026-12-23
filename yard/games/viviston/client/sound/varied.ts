@@ -1,7 +1,7 @@
 // Nothing is heard twice alike in a row: a sound is played a little faster or slower than it was the last time. What would
 // be wrong at another pitch has takes instead, two at the least, which the player gives in turn.
 
-import type { Sound } from "./index.ts";
+import type { Sound } from "./sounds.ts";
 
 /** What has notes of the song in it, which would be out of tune with the bed. */
 const TUNED: ReadonlySet<Sound> = new Set<Sound>(["letGo", "wound", "shut", "seal", "eat", "grow", "aboard", "home", "day", "word", "choice", "absolute"]);

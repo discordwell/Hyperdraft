@@ -71,8 +71,8 @@ export interface Rules {
   who(kind: string): string;
   /** What a ship forbids or does all this turn, and what it does at `end` that nothing else on the board shows, in its own words; null: nothing. */
   notice(f: Fight, foe: Foe, end: Tried | null): string | null;
-  /** A hand's words, short enough to stand under it. */
-  words(f: Fight, hand: Hand): string;
+  /** The one thing of it that decides whether the hand is used now, in a few words that stand under it. */
+  short(hand: Hand): string;
   /** How large a foe is, 1 an ordinary one. */
   bulk(kind: string): number;
   tell(f: Fight, id: string): Told | null;
