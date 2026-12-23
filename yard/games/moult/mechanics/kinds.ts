@@ -63,8 +63,6 @@ export type Does =
   | "better" | "betterAll"
   /** n Shell, whatever her shell holds. */
   | "overfill"
-  /** n limbs more until she next moults. */
-  | "sprout"
   /** The foe is Leaking n more as this turn ends, if no other attack was played in it; and then all its Leaking doubles (n and more). */
   | "waits" | "waitsTwice"
   /** A shell of n Shell stands in front of her; and what is in the cast stands with it. */
@@ -103,6 +101,8 @@ export type Does =
   | "over"
   /** A foe is shut in the cast until it has broken all of it: it hits nothing else and nothing hits it (n 1), or she may (n 2). */
   | "shutIn"
+  /** A foe makes no move this turn, and its next blow is doubled. */
+  | "putOff"
   /** Her turn ends once this card is done; her hand and her energy stay. */
   | "endTurn"
   /** The rules' own steps, which no card says: she answers what has happened; what a blow comes to that lands more than once. */
@@ -223,6 +223,8 @@ export type Side = {
   readonly returns?: true;
   /** It can be aimed only at a foe about to hit her. */
   readonly atBlow?: true;
+  /** It keeps a foe waiting: aimed only at one that has struck since it last waited. */
+  readonly waits?: true;
   /** While it is in her hand she can moult as often as she likes: each past the turn's own costs her so much health. */
   readonly splits?: number;
   /** Why it cannot be played twice in a turn: what it does holds for the turn already. */

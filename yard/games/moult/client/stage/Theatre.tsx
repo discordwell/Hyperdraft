@@ -12,18 +12,19 @@ import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
 import { LEAF, fieldOf } from "../book/Leaf.tsx";
 import { BORDER } from "../book/sheet.ts";
 import { GROUNDS } from "../book/pictures.ts";
-import { ahead, imageOf } from "./ahead.ts";
+import { ahead, stays } from "./ahead.ts";
+import { imageOf } from "./fetched.ts";
 import { BOOK } from "./bestiary.ts";
 import { aimed, alone, castNow, did, laid, spoken } from "./castnow.ts";
 import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
 import type { Ground, Painter } from "./paint.ts";
-import { painter } from "./paint.ts";
 import { PICTURES } from "./pictures.ts";
 import { began } from "../table.tsx";
 import { quiet } from "./quiet.ts";
 import { wordAt } from "./told.ts";
+import { cold, warm } from "./warm.ts";
 
 /** The most pixels one frame is painted in, and the most for one design px: past it nothing in the pictures is finer. */
 const PIXELS_MOST = 3_200_000, PER_MOST = 2;
@@ -36,7 +37,7 @@ const LAID_MS = 2500;
 export function groundAt(pic: string, w: number, feet: number): Ground {
   const def = PICTURES[pic] ?? { w: 1536, h: 1024 };
   const high = (w * def.h) / def.w;
-  return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER };
+  return { pic, x: 0, y: feet - high * 0.83, w, h: high, top: w < 1000 ? BORDER * 0.42 : LEAF.top + BORDER, sides: w < 1000 ? [150 + BORDER * 0.42, w - 8 - BORDER * 0.42] : [LEAF.left + BORDER, w - LEAF.right - BORDER] };
 }
 
 /** On a leaf a blow goes out over the border, and over the head of the page too: how much of the page above its rect the stage has. */
@@ -46,18 +47,23 @@ const above = (y: number): number => (BOOK ? y : 0);
 function Stage(props: StageProps) {
   const latest = useRef(props);
   latest.current = props;
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), room = useRef<HTMLDivElement>(null);
   const over = useRef<HTMLDivElement>(null);
   const [flat, setFlat] = useState(unavailable);
   const update = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
-    const surface = canvas.current;
-    if (surface === null || over.current === null) return;
+    if (over.current === null) return;
     const numbers = numbersIn(over.current);
     const { clock, replay } = latest.current;
-    let paint: Painter;
+    let paint: Painter, surface: HTMLCanvasElement;
     try {
-      paint = flat ? flatPainter(surface, () => end.ask()) : painter(surface, () => end.ask());
+      if (flat) paint = flatPainter((surface = canvas.current!), () => end.ask());
+      else {
+        const w = warm();
+        ({ paint, canvas: surface } = w);
+        w.again = () => end.ask();
+        room.current!.append(surface);
+      }
     } catch (error) {
       console.warn("The stage is painted without WebGL", error);
       setFlat(true);
@@ -65,7 +71,7 @@ function Stage(props: StageProps) {
     }
     const time = new StageClock(clock, replay), company = new Company();
     const came = clock.now(), ground = GROUNDS[latest.current.scene.backdrop ?? ""];
-    let active = true, renders = 0, drawn = -1000, facts: StageProbe, ids = "", told = Number.NEGATIVE_INFINITY;
+    let active = true, failed = false, renders = 0, drawn = -1000, facts: StageProbe, ids = "", told = Number.NEGATIVE_INFINITY;
     const tell = (now: number): void => {
       const here = company.present(now), key = here.join("|");
       if (key === ids) return;
@@ -108,6 +114,7 @@ function Stage(props: StageProps) {
       if (!active) return;
       try { draw(); } catch (error) {
         active = false;
+        failed = true;
         console.warn("The stage is painted without WebGL", error);
         setFlat(true);
       }
@@ -142,6 +149,7 @@ function Stage(props: StageProps) {
       const p = latest.current;
       company.still = levelOf(p.motion()) === "off";
       company.gilt = fieldOf(p.scene.backdrop) === "gold";
+      company.sides = groundAt(p.scene.backdrop, p.scene.rect.w, 0).sides;
       const playing = replay.progress() !== null;
       company.place(p.scene, time.now(), playing);
       if (!company.won) alone.set(false);
@@ -162,7 +170,7 @@ function Stage(props: StageProps) {
     latest.current.onApi({ ready: () => paint.ready(), probe: () => { end.settle(); return facts; }, draw: safely });
     clock.loop(() => {
       if (!active) return false;
-      if (graphics?.gone() === true) { setFlat(true); return false; }
+      if (graphics?.gone() === true) { failed = true; setFlat(true); return false; }
       const p = latest.current;
       spoken.heard(clock.now());
       did.seen(clock.now());
@@ -186,14 +194,18 @@ function Stage(props: StageProps) {
       replay.setPlaced(null);
       latest.current.onApi(null);
       update.current = () => undefined;
-      paint.destroy();
+      if (flat) return paint.destroy();
+      if (failed) return cold();
+      warm().again = () => undefined;
+      surface.remove();
+      paint.keeps(stays);
     };
   }, [flat]);
   useLayoutEffect(() => { update.current(); }, [props.scene, props.scale, props.form]);
   const { rect } = props.scene;
   return (
     <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y - above(rect.y), width: rect.w, height: rect.h + above(rect.y), overflow: "hidden" }}>
-      <canvas key={flat ? "flat" : "webgl"} ref={canvas} data-stage={flat ? "flat" : "webgl"} style={{ display: "block", width: "100%", height: "100%" }} />
+      {flat ? <canvas ref={canvas} data-stage="flat" style={{ display: "block", width: "100%", height: "100%" }} /> : <div ref={room} style={{ display: "contents" }} />}
       <div ref={over} style={{ position: "absolute", inset: `${above(rect.y)}px 0 0`, pointerEvents: "none" }} />
     </div>
   );

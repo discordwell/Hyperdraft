@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { imageOf } from "../stage/ahead.ts";
+import { imageOf } from "../stage/fetched.ts";
 import { PLATES } from "./pictures.ts";
 
 const OPEN = PLATES["page/chest-1"]!, SHUT = PLATES["page/chest-shut"]!;

@@ -20,7 +20,7 @@ import { PARTS, SUIT, lordOf } from "./suit.ts";
 import { fromAbove, loomsBy, reachOf, risesOf } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
-import { CAST_AT, LANDS_MS, MOULT, QUIET, cardBlow, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
+import { CAST_AT, COMES, HERS, LANDS_MS, MOULT, QUIET, cardBlow, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
 import type { Moulting } from "./told.ts";
 
 export const HERO: FigureId = "player";
@@ -60,6 +60,8 @@ export type Look = {
   /** What hangs in the air: how high its shadow is under it; and its wings as they beat. */
   readonly hover?: number;
   readonly wings?: Wings;
+  /** It is walking on, out from behind the picture's border, and so far has it come: 0 to 1. */
+  readonly comes?: number;
   /** Its picture turned round: `face` is then the way it goes. */
   readonly turned?: true;
   readonly made?: Made;
@@ -108,8 +110,10 @@ type Doing =
   | { readonly is: "blow"; readonly t: number; readonly blow: Blow; readonly step: Step; hits: number[]; /** How many land one on another, and how long after the last the next is due. */ readonly n: number; gap: number; readonly quiet: boolean; readonly from: Sample; /** How far down she bends to it, and how high over the ground it lands, px. */ readonly dip: number; readonly high: number; /** Who it was struck at first, and the next it goes on into. */ readonly at: FigureId | null; on: { readonly t: number; readonly from: number; readonly to: number; readonly up: number } | null }
   | { readonly is: "moult"; readonly t: number; readonly m: Moulting; readonly from: Sample }
   /** `far`, `high`: from where, px off its place: out of the shell that broke, or from where he fetched one. */
-  | { readonly is: "enter"; readonly t: number; readonly ms: number; readonly how: "side" | "ground" | "rolls" | "back" | "grows" | "again"; readonly far?: number; readonly high?: number }
+  | { readonly is: "enter"; readonly t: number; readonly ms: number; readonly how: "side" | "walks" | "down" | "ground" | "rolls" | "back" | "grows" | "again"; readonly far?: number; readonly high?: number; readonly steps?: number }
   | { readonly is: "fall"; readonly t: number; readonly from: Sample }
+  /** She goes down, for the last time. */
+  | { readonly is: "dies"; readonly t: number; readonly from: Sample }
   | { readonly is: "leave"; readonly t: number; readonly ms: number; readonly to?: number; readonly how?: "walks" }
   /** What `by` has climbed out of and is now `as`: it stands there till it is set aside, and is then one of the row. */
   | { readonly is: "left"; readonly t: number; readonly by: FigureId; readonly as: string }
@@ -152,6 +156,8 @@ type Actor = {
   readonly rank: string;
   /** Moved to another place on the page: from how far, px, and since when. */
   slid: { readonly from: number; readonly t: number };
+  /** It has struck her down, and stays nearer to her than its place: by this share of the way it went. */
+  over?: number;
   /** When Shell last went on it. */
   lit: number;
   /** She has clapped her cast over it: nothing else of it is seen. */
@@ -198,7 +204,7 @@ const ENTER_MS = 420;
 const TURNS_MS = 260;
 export const OVER = { sticks: 90, lands: 520, high: 0.4, ms: 860 } as const;
 /** So long after a foe comes on it shows its blow, over it is so quickly, and a picture is waited for no longer than this. */
-const COMES_MS = 240, WAITS_MS = 2500;
+const COMES_MS = COMES.from + COMES.ms - 30, WAITS_MS = 2500;
 /** Struck in the middle of her own card, so long passes before she draws back again. */
 export const STAGGERS_MS = 280;
 /** Between two hits of one blow: how long what strikes is held where it met, how far back it goes of the whole way it was drawn, and how long it takes in again. */
@@ -216,6 +222,8 @@ const GOES = { up: 700, stoops: 1250, lays: 1450, straight: 2000, out: 4800 }, H
 const KIN: readonly (readonly [tall: number, dark: number])[] = [[1, 0], [0.955, 0.1], [1.035, 0.04], [0.975, 0.07], [1.015, 0.12]];
 /** A dead beast lies for so long while others stand, and then goes down into the leaves. */
 const LIES_MS = 700, SINKS_MS = 900;
+/** Who has struck her down stays over her: so much of the way it went for it. */
+const OVER_HER = 0.6;
 const STRIDE = 0.56;
 /** How long she takes to draw herself up over the last of them. */
 const UP_MS = 200;
@@ -336,7 +344,7 @@ export class Company {
       const was = this.actors.get(f.id);
       const a = was ?? this.enter(f, now, k);
       if (f.id !== HERO) {
-        if (was === undefined && this.opening && !this.still) this.due.push({ t: now + 60 * k + COMES_MS, who: f.id });
+        if (was === undefined && this.opening && !this.still) this.due.push({ t: now + 40 * k + COMES_MS, who: f.id });
         k += 1;
       }
       if (was !== undefined && Math.abs(a.x - f.feet.x) > 4 && !this.still) a.slid = { from: a.x + this.slide(a, now) - f.feet.x, t: now };
@@ -384,7 +392,7 @@ export class Company {
     const t = this.felt(clock);
     for (const a of this.actors.values()) {
       const d = a.doing;
-      if (a.kind !== "foe" || d?.is !== "enter" || d.how !== "side" || t < d.t || t > d.t + 60 || ready(this.picture(a, a.pose))) continue;
+      if (a.kind !== "foe" || d?.is !== "enter" || (d.how !== "side" && d.how !== "walks" && d.how !== "down") || t < d.t || t > d.t + 60 || ready(this.picture(a, a.pose))) continue;
       const more = t - d.t + 17;
       if ((a.waited = (a.waited ?? 0) + more) > WAITS_MS) continue;
       a.doing = { ...d, t: d.t + more };
@@ -397,6 +405,8 @@ export class Company {
   }
   /** What the foes have of the page's width. */
   private room = 1000;
+  /** Where the picture on the leaf begins and ends across the page: they come from behind its border. */
+  sides: readonly [number, number] = [36, 1692];
   /** How high one stands that the page has not laid out yet (table.tsx `layoutOf`). */
   private tallAs(foe: string, feet: number): number {
     const [before, behind] = reachOf(foe);
@@ -419,12 +429,17 @@ export class Company {
     const h = [...this.actors.values()].find((a) => a.doing?.is === "left" && a.foe === foe && !a.gone);
     return h === undefined ? {} : { far: h.x - x };
   }
+  /** As a fight opens she comes from behind the left border and they from behind the right one; a great beast in fewer steps, a small one in more. */
+  private walksOn(f: StageFigure, foe: string): { readonly far: number; readonly steps: number } {
+    if (foe === "") return { far: this.sides[0] - f.feet.x - 0.5 * f.height, steps: COMES.steps };
+    return { far: this.sides[1] - f.feet.x + reachOf(foe)[0] * f.height, steps: f.weight === "boss" ? 2 : f.weight === "heavy" ? 3 : 5 };
+  }
   private enter(f: StageFigure, now: number, k: number): Actor {
     const foe = f.art.startsWith("enemy/") ? f.art.slice(6) : "";
     const a: Actor = {
       who: f.id, kind: f.id === HERO ? "hero" : "foe", foe, beast: foe === "" ? null : beastOf(foe),
       x: f.feet.x, y: f.feet.y, tall: f.height, face: f.faces === "right" ? 1 : -1,
-      doing: this.still ? null : { is: "enter", t: now + 60 * k, ms: ENTER_MS, how: foe === "grub" ? "ground" : "side", ...this.leftBy(foe, f.feet.x) },
+      doing: this.still ? null : this.opening ? { is: "enter", t: now + COMES.from + 40 * k, ms: COMES.ms, how: foe === "grub" ? "ground" : fromAbove(foe) ? "down" : "walks", ...this.walksOn(f, foe) } : { is: "enter", t: now + 60 * k, ms: ENTER_MS, how: foe === "grub" ? "ground" : "side", ...this.leftBy(foe, f.feet.x) },
       knocks: [], swells: [], pose: "", put: null, next: 0, stands: 0, kin: f.mood?.["kin"] ?? 0, fallen: false, gone: false, leaves: Number.POSITIVE_INFINITY, rank: f.weight, slid: { from: 0, t: Number.NEGATIVE_INFINITY }, lit: Number.NEGATIVE_INFINITY, shut: false, cracked: false, numb: false, leaking: false, seed: seedOf(f.id + foe),
     };
     this.actors.set(f.id, a);
@@ -474,7 +489,7 @@ export class Company {
       if (a.fallen && a.leaves < Number.POSITIVE_INFINITY) a.gone = true;
       if (a.doing?.is === "leave" || a.doing?.is === "comes") a.gone = true;
       if (a.doing?.is === "fall" && this.still) a.gone = false;
-      a.doing = a.doing?.is === "leans" ? { ...a.doing, t: Number.NEGATIVE_INFINITY } : a.fallen ? { is: "fall", t: Number.NEGATIVE_INFINITY, from: { pose: a.pose, s: shape(), gx: 0, gy: 0, smear: 0 } } : null;
+      a.doing = a.doing?.is === "leans" || a.doing?.is === "dies" ? { ...a.doing, t: Number.NEGATIVE_INFINITY } : a.fallen ? { is: "fall", t: Number.NEGATIVE_INFINITY, from: { pose: a.pose, s: shape(), gx: 0, gy: 0, smear: 0 } } : null;
       a.knocks = [];
       a.swells = [];
       a.put = null;
@@ -502,6 +517,19 @@ export class Company {
       if (a === undefined || this.still) return;
       this.stills.push({ from: clock + 16, ms: b.n ?? 0, x: a.x, y: a.y - a.tall * 0.5 });
       if (b.move === "ends") this.later.push({ t: t + 24, then: (at) => { if (!a.fallen) this.falls(a, at); } });
+      return;
+    }
+    if (b.beat === "own" && b.move === "dies") {
+      const her = this.actors.get(HERO);
+      if (her === undefined) return;
+      const down = (at: number, from: Sample): void => void Object.assign(her, { doing: { is: "dies", t: at, from }, knocks: [], swells: [] });
+      if (this.still) return down(Number.NEGATIVE_INFINITY, this.sample(her, t));
+      this.stills.push({ from: clock + 16, ms: HERS.holds, x: her.x, y: her.y - her.tall * 0.5 });
+      this.later.push({ t: t + 24, then: (at) => down(at, this.sample(her, at)) });
+      // Nothing comes off her any more, and who struck her stays over her.
+      this.bursts = this.bursts.filter((x) => x.lies === true || (x.kind !== "flakes" && x.kind !== "litter" && x.kind !== "chips"));
+      const by = this.last === null ? undefined : this.actors.get(this.last.who);
+      if (by?.doing?.is === "blow") by.over = OVER_HER;
       return;
     }
     this.clock = clock;
@@ -1018,8 +1046,9 @@ export class Company {
     if (this.still) return s;
     const [ms, deep] = a.kind === "hero" ? (this.soft ? [1150, 0.011] : [3300, 0.013]) : a.beast!.breath;
     const k = Math.sin(((t + a.seed % 5000) / ms) * Math.PI * 2);
-    s.breath = deep * (0.6 + 0.6 * k);
-    s.lean = 0.006 * Math.sin((t + a.seed % 7000) / (ms * 0.6));
+    const end = this.actors.get(HERO)?.doing, quick = end?.is === "dies" ? 1 - part(t, end.t, end.t + HERS.down) : 1;
+    s.breath = quick * deep * (0.6 + 0.6 * k);
+    s.lean = quick * 0.006 * Math.sin((t + a.seed % 7000) / (ms * 0.6));
     if (a.kind === "hero" && this.soft) {
       // Bare: folded over her belly, off square, and never quite still.
       const looks = Math.sin(t / 1700) > 0.55 ? 1 : 0;
@@ -1143,6 +1172,12 @@ export class Company {
           const fall = clamp(k / 0.45), y = (d.high ?? 0) * (1 - ease.in(fall)), over = ease.out(clamp(k / 0.8));
           return { ...stay, s: add(rest, { rot: 6.28 * (1 - over), about: 1, sy: 1 - 0.18 * Math.sin(Math.PI * clamp((k - 0.4) / 0.4)) }), gx: (d.far ?? 0) * ease.out(k) * (1 - ease.both(clamp((k - 0.7) / 0.3))), gy: y };
         }
+        if (d.how === "down") return { ...stay, s: add(rest, { sy: 1 + 0.1 * (1 - k) }), gy: 1.3 * a.tall * (1 - ease.out(k)) };
+        if (d.how === "walks") {
+          // Step by step: each sets down before the next is taken, and the weight goes from side to side.
+          const n = d.steps ?? 3, at = Math.min(n - 1, Math.floor(k * n)), in_ = clamp((k * n - at) / 0.86), gone = (at + ease.both(in_)) / n, up = Math.sin(Math.PI * in_);
+          return { ...stay, s: add(rest, { rot: (at % 2 === 0 ? 0.045 : -0.02) * up * a.face, lean: 0.05 * (1 - k), y: (0.075 / n) * up, sy: 1 - 0.025 * (1 - up) * (1 - k) }), gx: (d.far ?? 0) * (1 - (0.55 * gone + 0.45 * ease.out(gone))), smear: 22 * up * (1 - k) };
+        }
         const far = d.far ?? (a.kind === "hero" ? -0.5 : 0.75) * 420;
         return { ...stay, s: add(rest, { rot: 0.05 * Math.sin(k * 9) * (1 - k), sy: 1 - 0.05 * Math.abs(Math.sin(k * 10)) * (1 - k) }), gx: far * (1 - ease.out(k)), smear: 30 * (1 - k) ** 3 };
       }
@@ -1199,6 +1234,16 @@ export class Company {
         if (k > f.lands) add(bent, { sy: 0.9, sx: 1.04 }, settle(clamp((k - f.lands) / (1 - f.lands)), 2));
         return { pose: a.pose, s: add(add(bent, FLAT, away), { sink: sinks }), gx: d.from.gx, gy: 0.16 * a.tall * away, smear: 0 };
       }
+      case "dies": {
+        // To her knees, over backward, and down her whole length, with her head to the left; and then she does not move.
+        const knees = ease.in(part(u, 0, HERS.knees)), over = ease.in(part(u, HERS.knees - 40, HERS.down)), down = has(`hero/${this.soft ? "soft-" : ""}down`);
+        if (down && u > HERS.down * 0.86) return { pose: "down", s: add(shape(), { sy: 0.9, sx: 1.04 }, settle(part(u, HERS.down * 0.86, HERS.down + 260), 2)), gx: d.from.gx, gy: 0, smear: 0 };
+        const s = add(mix(d.from.s, shape(), knees), { bend: 0.1, sink: 0.17 }, knees * (1 - over));
+        add(s, { rot: -1.95 }, over);
+        s.y += 0.25 * Math.sqrt(over);
+        if (u > HERS.down) add(s, { sx: 0.94, y: 0.02 }, settle(part(u, HERS.down, HERS.down + 260), 2));
+        return { pose: "hurt", s, gx: d.from.gx + 0.42 * a.tall * over, gy: 0, smear: 0 };
+      }
       case "moult": return this.moulting(a, d, t, rest);
     }
   }
@@ -1252,9 +1297,9 @@ export class Company {
       return { pose: b.poses[1], s, gx: far, gy: high + (high > 0 ? 0.3 * a.tall * 4 * on * (1 - on) : 0), smear: 70 * Math.sin(Math.PI * on) };
     }
     const k = part(u, end, end + b.back);
-    if (k >= 1) return { pose: d.quiet ? b.poses[1] : a.pose, s: rest, gx: 0, gy: 0, smear: 0 };
-    const e = ease.both(k);
-    const s = mix(hit, rest, e);
+    if (k >= 1) return { pose: d.quiet ? b.poses[1] : a.pose, s: rest, gx: to * (a.over ?? 0), gy: 0, smear: 0 };
+    const e = ease.both(k) * (1 - (a.over ?? 0));
+    const s = mix(hit, rest, ease.both(k));
     if (k > 0.3) add(s, { sy: 0.955, sx: 1.025 }, settle((k - 0.3) / 0.7, 1));
     return { pose: k < 0.3 || d.quiet ? b.poses[1] : a.pose, s, gx: (d.on?.to ?? to) * (1 - e), gy: (d.on?.up ?? d.step.up) * (1 - ease.in(clamp(k * 1.6))) + a.tall * 0.025 * Math.abs(Math.sin(e * Math.PI * 2)) * clamp(Math.abs(to) / 200), smear: 0 };
   }
@@ -1371,7 +1416,7 @@ export class Company {
     const p = this.sample(a, t), stead = a.fallen ? null : this.without(a, p.pose, t), off = a.doing?.is === "leave" && a.doing.how === "walks" && t > a.doing.t + GOES.straight - 160;
     if (stead !== null) add(p.s, stead);
     const lying = a.fallen ? part(t, (a.doing?.t ?? 0) + a.beast!.falls.ms * 0.6, (a.doing?.t ?? 0) + a.beast!.falls.ms + 500) : 0;
-    return { who: a.who, pic: this.picture(a, p.pose), x: a.x + p.gx + this.slide(a, t), y: a.y - p.gy, tall: this.size(a, t), made: this.made(a, t, this.picture(a, p.pose)), ...(p.arm === undefined ? {} : { arm: p.arm }), face: off ? 1 : a.face, ...(off ? { turned: true as const } : {}), s: p.s, flash: this.flash(a, t), dark: this.apart(a)[1] + 0.34 * (a.doing?.t === Number.NEGATIVE_INFINITY && a.fallen ? 1 : lying), smear: p.smear * Math.sign(a.face), swing: 0, shade: 1, ...(fromAbove(a.foe) ? { hung: true as const } : {}), ...(a.beast?.hangs === undefined ? {} : { hover: Math.max(0, p.s.y) }), ...(a.beast?.wings === undefined || a.fallen || this.still ? {} : { wings: a.beast.wings }) };
+    return { who: a.who, pic: this.picture(a, p.pose), x: a.x + p.gx + this.slide(a, t), y: a.y - p.gy, tall: this.size(a, t), made: this.made(a, t, this.picture(a, p.pose)), ...(p.arm === undefined ? {} : { arm: p.arm }), face: off ? 1 : a.face, ...(off ? { turned: true as const } : {}), s: p.s, flash: this.flash(a, t), dark: this.apart(a)[1] + 0.34 * (a.doing?.t === Number.NEGATIVE_INFINITY && a.fallen ? 1 : lying), smear: p.smear * Math.sign(a.face), swing: 0, shade: 1, ...(fromAbove(a.foe) ? { hung: true as const } : {}), ...(a.doing?.is === "enter" && a.doing.how === "walks" && t < a.doing.t + a.doing.ms ? { comes: part(t, a.doing.t, a.doing.t + a.doing.ms) } : {}), ...(a.beast?.hangs === undefined ? {} : { hover: Math.max(0, p.s.y) }), ...(a.beast?.wings === undefined || a.fallen || this.still ? {} : { wings: a.beast.wings }) };
   }
   private flash(a: Actor, t: number): number {
     let f = 0;
@@ -1554,7 +1599,7 @@ export class Company {
       if (d?.is === "leans") { if (t < d.t + 700) return true; continue; }
       if (d?.is === "comes") { if (t < d.t + lead(d.blow) + 520 + SCRAPES_MS[2]) return true; a.gone = true; continue; }
       if (d !== null && !(d.is === "fall" && t > d.t + a.beast!.falls.ms + 800)) {
-        const over = d.is === "blow" ? Math.max(lead(d.blow), ...landings(d)) + d.blow.stop + d.blow.stay + d.blow.back : d.is === "moult" ? d.m.home + 500 : d.is === "fall" ? a.beast!.falls.ms + 800 : d.ms;
+        const over = d.is === "blow" ? Math.max(lead(d.blow), ...landings(d)) + d.blow.stop + d.blow.stay + d.blow.back : d.is === "moult" ? d.m.home + 500 : d.is === "fall" ? a.beast!.falls.ms + 800 : d.is === "dies" ? HERS.down + HERS.lies : d.ms;
         if (t < d.t + over) return true;
         // A quiet thing done keeps the shape it was done in until the page says how it stands.
         if (d.is === "blow") {
@@ -1562,9 +1607,10 @@ export class Company {
           if (this.last?.doing === d) this.last = null;
         }
         if (d.is === "leave") a.gone = true;
-        if (d.is !== "fall") a.doing = null;
+        if (d.is === "blow" && a.over !== undefined) a.slid = { from: a.over * d.step.to, t: 1e15 };
+        if (d.is !== "fall" && d.is !== "dies") a.doing = null;
       }
-      if (t < a.slid.t + 260 || t < (a.posed ?? -1e9) + (a.turns ?? TURNS_MS)) return true;
+      if ((t < a.slid.t + 260 && a.slid.t < 1e15) || t < (a.posed ?? -1e9) + (a.turns ?? TURNS_MS)) return true;
       if (a.knocks.some((k) => t < knockEnds(k)) || a.swells.some((w) => t < w.t + w.ms)) return true;
       if (a.knocks.length > 0) a.knocks = [];
       a.swells = a.swells.filter((w) => w.stays === true);

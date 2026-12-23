@@ -44,6 +44,8 @@ export function readMove(word: string): Move | null {
 export const moveBlow = (m: Move): Blow => moveOf(m.foe, m.move, m.hits, m.most);
 export const cardWord = (card: string): string => `blow:${card}`;
 
+/** A fight opens, ms at normal speed from the first frame of its page: the leaf before it is all but over, and they set out, she from the left and they from the right, and stand there; each step she takes sets down at its share of the way. */
+export const COMES = { from: 240, ms: 450, steps: 3 } as const;
 /** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing. */
 export const MOULT = {
   first: { splits: 380, out: 700, round: 1240, home: 1600, holds: 1300 },
@@ -52,6 +54,8 @@ export const MOULT = {
 export type Moulting = (typeof MOULT)["first" | "again"];
 /** How long both stand locked on the blow one falls to, ms at normal speed: a boss, one that breaks and gets up as another, anybody else. And then it falls. */
 export const LAST = { boss: 420, breaks: 200, else: 110 } as const;
+/** The blow that ends her, ms at normal speed: everything holds on it, she is on her knees, she is down her whole length, and so long she lies there before the leaf goes. A press goes on at once. */
+export const HERS = { holds: 400, knees: 230, down: 560, lies: 800 } as const;
 /** The least a hit has of the replay (packages/shell stage/timing.ts), and so how long before its own cue one has begun to fall. */
 const HIT_MS = 296;
 /** How long after a hit's own cue both are caught still on it. */

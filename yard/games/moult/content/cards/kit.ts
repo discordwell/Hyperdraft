@@ -72,8 +72,9 @@ type More = {
   readonly fed?: true;
   readonly moults?: true;
   readonly returns?: true;
-  /** Aimed only at a foe about to hit her; while it is in her hand she can moult again and again. */
+  /** Aimed only at a foe about to hit her; only at one that has struck since it last waited; while it is in her hand she can moult again and again. */
   readonly atBlow?: true;
+  readonly waits?: true;
   readonly splits?: (up: number) => number;
   readonly holds?: string;
   readonly unplayable?: true;
@@ -86,8 +87,8 @@ const costOf = (cost: number | ((up: number) => number), up: number): number => 
 const side = (more: More, up: number): Side => {
   const less = more.less?.(up) ?? null;
   const needs = more.needs?.(up) ?? null;
-  const { limb, fed, moults, returns, atBlow, splits, holds } = more;
-  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(fed && { fed }), ...(moults && { moults }), ...(returns && { returns }), ...(holds !== undefined && { holds }), ...(atBlow && { atBlow }), ...(splits && { splits: splits(up) }) };
+  const { limb, fed, moults, returns, atBlow, waits, splits, holds } = more;
+  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(fed && { fed }), ...(moults && { moults }), ...(returns && { returns }), ...(holds !== undefined && { holds }), ...(atBlow && { atBlow }), ...(waits && { waits }), ...(splits && { splits: splits(up) }) };
 };
 
 export function card(key: string, name: string, rarity: ActionCardDef["rarity"], cost: number | ((up: number) => number), effects: (up: number) => Op[], says: Says, more: More = {}): ActionCardDef {
