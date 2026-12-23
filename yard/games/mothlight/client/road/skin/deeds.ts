@@ -31,6 +31,7 @@ export const deedStyle = `
 .deed-ring{border-radius:50%;border:2.500px solid var(--rim);box-sizing:border-box}
 .deed-drop{border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:var(--rim)}
 .deed-bloom{border-radius:50%;background:radial-gradient(circle,rgba(${CHART.glow},.85),rgba(${CHART.glow},.34) 34%,transparent 68%)}
+.deed-lit{filter:drop-shadow(0 0 10px rgb(${CHART.glow}))}
 .deed-smoke{border-radius:50%;background:radial-gradient(circle,rgba(150,160,182,.55),rgba(120,130,152,.2) 52%,transparent 72%)}
 .deed-black{border-radius:50%;background:radial-gradient(circle,rgba(6,5,10,.9),rgba(10,8,16,.5) 50%,transparent 72%)}
 .deed-spark{border-radius:50%;background:${FLAME.glow};box-shadow:0 0 6px ${FLAME.edge}}

@@ -44,11 +44,11 @@ type Dressed = Props & { readonly dress: Dress | null };
 function Bar(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
-  // Between fights gold and cards are told as they come, too; the most health and the lantern, which have no events, as an answer's own drawing says.
+  // Between fights gold and cards are told as they come, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
   const { hp = o.run.hp, gold = o.run.gold, deck } = props.model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
-  const { deed, landed, obs } = props.model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, lamp = { ...o, lantern: now("light").lantern };
+  const { deed, landed, obs } = props.model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   const dress = props.dress;
-  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} most={most} lamp={lamp} gold={gold} cards={cards} />;
+  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} most={most} kept={kept} gold={gold} cards={cards} />;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
@@ -58,8 +58,8 @@ function Bar(props: Dressed) {
         <>
           <BarItem glyph="gold" n={gold} valueOf="gold" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }} />
           <BarItem glyph="deck" n={cards} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
-          <LanternItem o={lamp} />
-          <Held o={o} />
+          <LanternItem o={kept} />
+          <Held o={kept} />
           <BehindItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
@@ -69,11 +69,11 @@ function Bar(props: Dressed) {
   );
 }
 
-function PhoneBar({ o, hp, most, lamp, gold, cards, box, send, model }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number; readonly most: number; readonly lamp: MothObs; readonly gold: number; readonly cards: number }) {
+function PhoneBar({ o, hp, most, kept, gold, cards, box, send, model }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number; readonly most: number; readonly kept: MothObs; readonly gold: number; readonly cards: number }) {
   const health = <BarItem glyph="health" n={`${hp}/${most}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${most}`} tip={{ title: `Health ${hp} of ${most}`, line: "At 0 the run is over." }} />;
   return (
     <div className="ph" style={{ position: "absolute", left: 0, right: 0, top: 0, ...scaled(box) }}>
-      <Strip o={o} lamp={lamp} gold={gold} cards={cards} send={send} left={health} middle={o.screen.view === "board" ? game.content.acts[o.run.act - 1]?.name : undefined} chart={model.chart} />
+      <Strip o={o} kept={kept} gold={gold} cards={cards} send={send} left={health} middle={o.screen.view === "board" ? game.content.acts[o.run.act - 1]?.name : undefined} chart={model.chart} />
     </div>
   );
 }

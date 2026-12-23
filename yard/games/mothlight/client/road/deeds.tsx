@@ -208,7 +208,7 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
   const over = (at: Spot, up: number): Spot => ({ x: at.x, y: at.y - up * s });
   deed.parts.forEach((part, i) => {
     const t = part.at;
-    if (part.kind === "most" || part.kind === "light") z.then(t, () => landed(part.kind));
+    if (part.kind === "most" || part.kind === "light" || part.kind === "relic") z.then(t, () => landed(part.kind));
     switch (part.kind) {
       case "health": {
         z.answers(z.find(HEALTH), t);
@@ -272,7 +272,7 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
             z.answers(z.find(LANTERN), at + 400);
             for (let ghost = 2; ghost >= 0; ghost--) {
               const p = z.piece("flame", source, (46 - ghost * 11) * s);
-              p.inner.style.filter = ghost === 0 ? "drop-shadow(0 0 10px #ffbe62)" : "";
+              if (ghost === 0) p.inner.className = "deed-lit";
               p.inner.style.opacity = String([1, 0.5, 0.25][ghost]);
               z.throw(p, { from: source, to: lamp, up: (64 + j * 18) * s, at: at + ghost * 26, ms: 400, size: [1, 0.5] });
               z.sinks(p, at + ghost * 26 + 400, 0, 50);
@@ -283,7 +283,7 @@ function perform(z: Scene, deed: Deed, landed: (part: PartKind) => void): void {
           z.goesOut(t - 360 + (part.n - 1) * LIGHT_MS);
         } else {
           const to = spots.takes?.[deed.answer], p = z.piece("flame", lamp, 44 * s);
-          p.inner.style.filter = "drop-shadow(0 0 10px #ffbe62)";
+          p.inner.className = "deed-lit";
           if (to === undefined) {
             // It gutters, and is smoke.
             z.play(p.outer, [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 0.45, offset: 0.3 }, { opacity: 1, offset: 0.42 }, { opacity: 0.35, offset: 0.66 }, { opacity: 0.8, offset: 0.76 }, { opacity: 0 }], t - 340, 340);
