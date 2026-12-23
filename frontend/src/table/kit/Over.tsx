@@ -5,7 +5,7 @@ import { aboutOf } from '../module';
 import type { Step } from '../types';
 import { played as playedOf } from '../beats';
 import { TABLE, refusalOf, thing } from './acting';
-import { clearOf, type Box } from './clear';
+import { clearOf, covered, type Box } from './clear';
 import { GONE, UNSEEN, zonesOf } from './compare';
 import { goesFar, wayOf, LATE_MS, type Point, type Way } from './drift';
 import { follow, lean, type Carried } from './carry';
@@ -214,17 +214,31 @@ function roomFor(box: HTMLElement, height: number): Box {
   return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };
 }
 
-/** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it. Where it stands then, with its words. */
-export function standClear(box: HTMLElement, about: DOMRect[]): Box {
+/** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it, and then over as little as may be of the `rest` of the table. Where it stands then, with its words. */
+export function standClear(box: HTMLElement, about: DOMRect[], rest: DOMRect[] = []): Box {
   const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
   for (const { a } of comes) a.currentTime = 1e5;
   Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
+  delete box.dataset.beside;
   const own = box.getBoundingClientRect(), parts = [...box.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width); // its words may be wider than it is, or hang out of its face, or a game hides them
   if (!parts.length) parts.push(own);
   const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
-  const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top };
-  const to = clearOf(home, about, roomFor(box, home.height));
-  if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
+  const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top }, room = roomFor(box, home.height);
+  let to: Box = home;
+  if (covered(home, about)) {
+    // Where only its words lie over it, they go beside the card, and it stands where their others do.
+    const [face, words] = parts, beside = () => {
+      box.dataset.beside = '';
+      const w = box.children[1].getBoundingClientRect();
+      return !covered(w, about) && w.left >= room.left && w.right <= room.left + room.width;
+    };
+    if (words && !covered(face, about) && beside()) to = { left: face.left, top: face.top, width: face.width, height: face.height }; // a rect cannot be spread
+    else {
+      delete box.dataset.beside;
+      to = clearOf(home, about, room, rest);
+      if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
+    }
+  }
   for (const { a, at } of comes) a.currentTime = at;
   return to;
 }
@@ -267,10 +281,11 @@ export function Announce() {
     if (!held || !face || !coming || !shows) return;
     const inside = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat).flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
     const about = [...new Set([...coming.targets, ...inside])].filter((at) => at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
+    const others = play.keys().flatMap((key) => (key.startsWith('thing:') && key !== thing(shows.id) ? el(key) ?? [] : [])).filter((e) => !about.includes(e) && !e.closest('[data-hand]'));
     // It stands clear, and from there it goes on toward what it is for, over none of them.
     let last = '';
     const stand = (): Way => {
-      const rects = about.map((e) => e.getBoundingClientRect()).filter((r) => r.width), home = standClear(held, rects), wide = face.offsetWidth;
+      const seen = (all: HTMLElement[]) => all.map((e) => e.getBoundingClientRect()).filter((r) => r.width), rects = seen(about), home = standClear(held, rects, seen(others)), wide = face.offsetWidth;
       last = `${held.offsetWidth} ${held.scrollHeight}`;
       return wayOf(home, goalOf(play, coming, shows.id, rects), rects, roomFor(held, home.height), goesFar(wide, table.upMs));
     };
