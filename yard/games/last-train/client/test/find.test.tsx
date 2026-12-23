@@ -55,11 +55,11 @@ describe("where fittings are found", () => {
         l.things.forEach((t, i) => {
           expect(t.x >= l.carriage.x && t.x + t.w <= l.carriage.x + l.carriage.w, where).toBe(true);
           if (i > 0) expect(l.things[i - 1]!.x + l.things[i - 1]!.w, where).toBeLessThan(t.x);
-          // The longest words take a ticket up over the deck, and most of its fitting still stands under the rail of the train behind it, or before its wheels.
+          // The longest words take a ticket up over the deck, and most of its fitting still stands under the rail of the train behind it; on a phone, before that train and under the bar.
           for (const r of offered) {
             const h = ticketH(r.name, relicText({ game, combat: null }, r), t.w, c.phone);
-            const top = Math.min(l.side, c.area.h - 2 - h) - (l.side - l.deck) - l.stand / 2;
-            expect(top, `${r.name}, ${where}`).toBeGreaterThanOrEqual(rail - (c.phone ? 18 : 8));
+            const foot = Math.min(l.side, c.area.h - 2 - h) - (l.side - l.deck);
+            expect(foot - l.stand / 2, `${r.name}, ${where}`).toBeGreaterThanOrEqual(c.phone ? 0 : rail - 8);
           }
         });
       }

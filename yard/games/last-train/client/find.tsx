@@ -139,7 +139,8 @@ const CSS = `
 
 /**
  * One fitting on the carriage: its picture on the deck and its ticket on the side under it, together the control that
- * takes it. A ticket with more words than the side has room for goes up over the deck, its fitting with it.
+ * takes it. A ticket with more words than the side has room for goes up over the deck, its fitting with it, as far as
+ * they need. Regression (2026-12-23): of three on the smallest phone, the Salvage Hook's last word went under the page's foot.
  */
 function Thing(props: { readonly f: Found; readonly l: FindLayout; readonly at: { readonly x: number; readonly w: number }; readonly phone: boolean }) {
   const { f, l } = props;
@@ -150,9 +151,9 @@ function Thing(props: { readonly f: Found; readonly l: FindLayout; readonly at: 
   const h = fittingH(l, props.at.w, aspect);
   const column: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "stretch" };
   return (
-    <div data-offer={art} style={{ position: "absolute", left: props.at.x, width: props.at.w, top: l.deck - h, bottom: 2, pointerEvents: "none", ...column }}>
-      <ActionButton actionKey={f.key} tip={tip} moveOn="relic" className="found" attrs={{ "data-at-once": "" }} style={{ ...column, width: "100%", minHeight: 0, minWidth: 0, gap: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none", textTransform: "none", whiteSpace: "normal", pointerEvents: "auto" }}>
-        <span aria-hidden="true" style={{ position: "relative", display: "block", flex: `0 1 ${h + l.side - l.deck}px`, minHeight: 0 }}>
+    <div data-offer={art} style={{ position: "absolute", left: props.at.x, width: props.at.w, bottom: 2, minHeight: `calc(100% - ${2 + l.deck - h}px)`, pointerEvents: "none", ...column }}>
+      <ActionButton actionKey={f.key} tip={tip} moveOn="relic" className="found" attrs={{ "data-at-once": "" }} style={{ ...column, width: "100%", flex: "1 0 auto", minWidth: 0, gap: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none", textTransform: "none", whiteSpace: "normal", pointerEvents: "auto" }}>
+        <span aria-hidden="true" style={{ position: "relative", display: "block", flex: "1 1 0", minHeight: 0, maxHeight: h + l.side - l.deck }}>
           <span data-stood={art} style={{ position: "absolute", left: (props.at.w - h * aspect) / 2, bottom: l.side - l.deck, width: h * aspect, height: h }}>
             <Filled art={art} />
           </span>
