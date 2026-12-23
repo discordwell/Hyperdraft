@@ -33,7 +33,7 @@ import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM } from "../content/term-ids.ts";
+import { EVERYDAY } from "../content/everyday.ts";
 import { HAND_WORDS } from "./table.tsx";
 import { ahead } from "./turn.tsx";
 import { wayRects } from "./ways.tsx";
@@ -81,9 +81,6 @@ export const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly A
 
 /** What a play or a pick of a hand card does that the facts can be held to (page.ts `Says`): the card leaves the hand. */
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
-
-/** Words that stand on every other card, and in the water itself: pointed at, each says what it means. */
-const EVERYDAY: ReadonlySet<string> = new Set([TERM.creature, TERM.follower, TERM.kin, TERM.hunter, TERM.foe, TERM.body, TERM.size, TERM.floor, TERM.join, TERM.sink, TERM.leave, TERM.fall, TERM.strike, TERM.trick, TERM.source, TERM.mana, TERM.spent, TERM.draw, TERM.round]);
 
 /** What the marked words of a card mean, a line each, over how it is played in its tooltip: three that are its own, or two of every day where it has none. */
 export function meant(terms: CompiledTerms | null, text: string): string {
