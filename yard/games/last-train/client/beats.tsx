@@ -203,7 +203,7 @@ const LIGHT_MS = 160;
 const COW_MS = 200;
 /** A carriage burning up: the next goes this long after it, so a whole train of eight goes in under two and a half seconds. */
 const BURN_UP_MS = 280;
-/** How long a fight won on a burning train is held on it before the page turns. */
+/** How long the fire on a train that has won is seen to burn on. */
 const WON_MS = 900;
 
 /** One of the game's sounds, played as it must be here (client/audio.ts). */
@@ -251,7 +251,7 @@ function endBeats(b: Block<LtEvent>): readonly Beat[] {
   return [light, waits(LANDS_MS.end + (told.some((e) => e.ev === "couple") ? 0 : KNOCKS_MS)), instep("lever.drop", LANDS_MS.end)];
 }
 
-/** A fight won with fire on the train: the page is held on it, whatever burned up in the winning. */
+/** A fight won with fire on the train: it burns on, on the land under what the fight paid, whatever burned up in the winning. */
 function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   const burning = Object.keys(at.view.riding.alight).length > 0 || (at.before?.fight?.train.flatcars.some((f) => f.alight !== null) ?? false);
   return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ms: WON_MS }] : [];

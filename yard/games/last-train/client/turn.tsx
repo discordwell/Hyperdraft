@@ -46,7 +46,7 @@ const PIECES = { ground: '[data-region="band"]', hand: '[data-zone="hand"]', lev
 
 /** A picture with a hole in it that opens round a place: what comes is seen through it. */
 const opensAt = (x: string, y: string): string => {
-  const hole = `radial-gradient(circle at ${x} ${y}, transparent var(--hole), #000 calc(var(--hole) + 1.5px))`;
+  const hole = `radial-gradient(circle at ${x} ${y}, transparent var(--hole), black calc(var(--hole) + 1.5px))`;
   return `{ animation: lt-hole var(--turn-ms) cubic-bezier(.5, 0, .75, .4) both; -webkit-mask-image: ${hole}; mask-image: ${hole} }`;
 };
 
