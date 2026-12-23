@@ -29,6 +29,23 @@ const full = [['road.vanguard', 2, 5], ['road.launchers', 2, 5], ['match.boarder
   for (let turn = 1; turn <= turns; turn++) { if (duel.see(s).waits) s = duel.step(s, 'his:').state; for (let i = 0; i < 3; i++) { const k = duel.legal(s).find((q) => /^card:.*:\d$/.test(q.key)); if (k) s = duel.step(s, k.key).state } for (const q of duel.see(s).ships) { const k = `send:${q.id}:${q.foes[0]}`; if (turn < turns && duel.legal(s).some((o) => o.key === k)) s = duel.step(s, k).state } if (turn < turns) s = duel.step(s, 'end').state } return s })
 
 const CASES = {
+  // (The sound hand, 23 December: he answers while the turn still plays, and his answer was thrown away before the picture asked for it. All day his orders were given and never seen: his ships stood where they had not been, his claw hung on her.)
+  // (A film of 23 December: with the left button down the page gets no mousedown of the right one.)
+  'the right button puts down a card that is carried, and nothing is laid when the left one is let go': async (page) => {
+    await page.evaluate((s) => window.table.begin(s), duel.start(3, 'match.boarder', 'hard')); await page.waitForFunction(() => window.table.scene.still && document.querySelector('.tb-hand .card') && !document.querySelector('.tb.enters, .tb.playing')); await page.waitForTimeout(1200)
+    const n = () => page.evaluate(() => window.table.seen.hand.length), had = await n(), at = await page.evaluate(() => { const r = document.querySelector('.tb-hand .card:not(.fixed):not(.off)').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })
+    await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] + 40, at[1] - 120, { steps: 4 }); await page.mouse.move(500, 220, { steps: 4 }); const carried = await page.evaluate(() => window.table.carries ?? !!document.querySelector('.card.away'))
+    await page.mouse.down({ button: 'right' }); await page.waitForTimeout(60); const still = await page.evaluate(() => window.table.carries ?? !!document.querySelector('.card.away')); await page.mouse.up({ button: 'right' }); await page.mouse.up(); await page.waitForTimeout(400)
+    return !carried ? 'no card was carried' : still ? 'it is still carried' : (await n()) === had || 'a card was laid'
+  },
+  'what he orders is played after the turn, also when he has answered before it is over': async (page) => {
+    const s = duel.start(3, 'match.boarder', 'hard'), all = await page.evaluate(async (s) => {
+      const t = window.table, sc = t.scene, w = (ms) => new Promise((go) => setTimeout(go, ms)), run = sc.run, root = document.querySelector('.tb'), all = []; t.begin(s); let plays = []; const free = async () => { for (let k = 0; k < 250 && (root.classList.contains('playing') || root.classList.contains('enters')); k++) await w(100); await w(400) }; await w(1200); await free()
+      sc.run = (acts, ...a) => { plays.push(acts.length); return run(acts, ...a) }
+      try { for (let i = 0; i < 2; i++) { plays = []; document.querySelector('[data-do=end], .tb-end').click(); await w(150); await free(); all.push(plays) } } finally { sc.run = run }
+      return all }, s)
+    return all.every((p) => p.length === 2 && p[1] > 0) || `after End turn the picture played ${JSON.stringify(all)}: first the turn, then what he orders`
+  },
   // (The list of 23 December, 2: a Gunship's body did not answer the pointer, the Grapple was refused inside the green, a press meant for a lit space hit the "×2" over it. A net of points over all three.)
   ...Object.fromEntries([false, true].map((phone) => [`${phone ? 'a finger' : 'the mouse'}: any point of a ship is that ship, any point of a lit space takes what is held, and no label stands before either`, async (page) => {
     if (phone) { await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000) /* the machine may be busy with other things: how long that takes is no question here */; await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 }) }

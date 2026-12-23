@@ -21,12 +21,12 @@ const LEVEL = {
   aims: 8.7, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3.5,
   'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.7, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
   'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -1, board: 6.1, holds: -2.1, ram: -4.8, won: -2.2, lost: -6.5, 'bulkhead hers': 0, 'bulkhead his': -8, 'stalls hers': 0, 'stalls his': 0,
-  'thrown hers': 5, 'thrown his': -1, 'bites hers': 3.4, 'bites his': 1.2, 'taut hers': 1.2, 'taut his': -4, 'parted hers': 3, 'parted his': 1, 'drawnIn hers': 0, 'drawnIn his': 0, rises: 6, sinks: 4.5, clears: 4,
+  'thrown hers': 5, 'thrown his': -1, 'bites hers': 3.4, 'bites his': -0.5, 'taut hers': 1.2, 'taut his': -6, 'parted hers': 3, 'parted his': 1, 'drawnIn hers': 0, 'drawnIn his': 0, beam: -2.5, setsDown: 0, creaks: -11, empties: 0, rises: 6, sinks: 4.5, clears: 4,
 }
 const whose = (mine) => (mine ? 'hers' : 'his')
 /** what else decides which row it is */
 const ROW = { lies: (what) => (/^(gun|again)$/.test(what) ? what : /torpedo|mine/i.test(what) ? 'torpedo' : 'ship'), far: (p, kind = 'shot') => kind, leaves: (what) => what, sails: (sec, how = 'on') => how, lands: (kind) => kind, refit: (what) => what, gun: (p, nth, of = 1) => Math.min(3, of), strip: (left, his) => (his ? 'his' : 'hers'), bulkhead: (k, of, his) => (his ? 'his' : 'hers'), stalls: (p, his) => (his ? 'his' : 'hers'), thrown: (p, mine) => whose(mine), bites: (p, mine) => whose(mine), taut: (p, k, mine) => whose(mine), parted: (p, mine) => whose(mine), drawnIn: (p, mine) => whose(mine), knock: (p, by = 'gun') => by.replace(/ (slow|small)$/, ''), out: (p, n, first, step, by = 'gun') => by.replace(/ (slow|small)$/, ''), stops: (p, his = true) => (his ? 'his' : 'hers') }
-const times = (dB) => 10 ** (dB / 20)
+const times = (dB) => 10 ** (dB / 20), near = (v, by = 0.15) => v * (1 + by * (2 * r() - 1))
 let level = 1, lies = false // of what is being said; lies: it goes on under everything else, and gives way to the greatest blows
 /** on: a context, one without a loudspeaker too. at: then the second it is. work: how its pieces of work are done */
 export function build(ctx, { at = null, work = slowly } = {}) {
@@ -231,6 +231,15 @@ export const voice = {
   parted(p = 0, mine = true) { if (!on) return; const t = now() + shift; for (const { s } of strings) s.stop(t + 0.012); strings = []; play('crack', { k: 0.5, rate: mine ? 1 : 0.72, low: mine ? 0 : 2200, p, wet: 0.25 }); play('bolt', { at: 0.004, k: 0.12, rate: mine ? 0.8 : 0.6, low: mine ? 0 : 900, p, wet: 0.4 }) },
   /** It lets go and is wound in. Nothing happens with that */
   drawnIn(p = 0, mine = true) { play('winch', { k: 0.08, rate: mine ? 1 : 0.8, low: mine ? 0 : 800, p, wet: 0.25 }) },
+  // What can be had after a fight hangs in claws on a beam between her and his wreck
+  /** The beam runs in for so many seconds and stands, and the n things on it swing out and hang still */
+  beam(n = 4, sec = 1.15) { play('beam', { k: 0.3, rate: 1.15 / sec, wet: 0.35 }); play('seat', { at: sec * 0.97, k: 0.2, rate: 0.9, low: 1200, wet: 0.6 }); later(Math.min(n, 8), (i) => { const p = n > 1 ? 1.6 * i / (n - 1) - 0.8 : 0; for (const [at, k] of [[0.05, 1], [near(0.42), 0.5], [near(0.86), 0.22]]) play(k < 1 ? 'creak' : 'clank', { at: sec + at + 0.05 * i, k: 0.05 * k, rate: (k < 1 ? 1.5 : 0.62) * near(1), p, wet: 0.3 }) }) },
+  /** A claw lets go of one of them over her deck: it is set down and locked, and now it is a part of her */
+  setsDown(p = 0) { play('bolt', { k: 0.09, rate: 1.3, p, wet: 0.2 }); play('seat', { at: 0.26, k: 0.42, p, wet: 0.45 }); play('bolt', { at: 0.47, k: 0.2, rate: 0.7, p, wet: 0.4 }); play('bolt', { at: 0.58, k: 0.26, rate: 0.6, p, wet: 0.5 }) },
+  /** His wreck gives, far off. k: how much */
+  creaks(p = 0, k = 0.5) { play('old', { k: 0.12 + 0.12 * k, rate: 0.75 + 0.45 * r(), low: 800, p, wet: 0.8 }) },
+  /** Nothing was taken: the claw shuts on nothing and goes home */
+  empties(p = 0) { play('clank', { k: 0.05, rate: 1.1, p, wet: 0.2 }); play('winch', { at: 0.1, k: 0.08, rate: 1.2, p, wet: 0.3 }); play('bolt', { at: 0.92, k: 0.05, rate: 0.9, p, wet: 0.3 }) },
   // Her cards lie on lifts in the edge of her deck. Heard every turn, a hundred times: light, and never the same twice
   /** The k-th of so many comes up. All that come up in a row are one thing: each a little higher than the one before, and the last one closes it */
   rises(k = 0, of = 1, p = 0) { const u = of > 1 ? k / (of - 1) : 1; play('lift', { k: 0.10 + 0.03 * u, rate: 0.9 + 0.2 * u, p, wet: 0.08, onto: page }); if (u === 1) play('hatch', { at: 0.13, k: 0.10, rate: 1.25, p, wet: 0.2, onto: page }) },

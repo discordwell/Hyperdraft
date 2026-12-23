@@ -501,7 +501,7 @@ test('under the upgraded Full Burn a ram does not stop her: she pushes him on, a
     const [a, b] = who === 'me' ? [s, s.him] : [s.him, s]; if (who === 'him') { [a.x, a.y, a.face, b.x, b.y, b.face] = [b.x, b.y, b.face, a.x, a.y, a.face] } Object.assign(a, { dash: 4, stuck }); b.speed = face === 2 ? 2 : 0; return s } // bow against bow only while both of them go
   for (const who of ['me', 'him']) for (const [t, face, stuck, takes, on, she] of [[6, 1, 0, 9, 3, 4], [6, 1, 1, 5, 1, 1], [5, 3, 0, 11, 4, 4], [7, 2, 0, 8, 4, 4], [7, 2, 1, 1, 0, 0]] /* so far off, how he lies, plain or not: what it takes, how far he is pushed, how far she goes */) {
     const s = begin(t, face, who, stuck), v = rules.see(s), { state } = rules.step(s, 'end'), other = who === 'me' ? state.him : state, own = who === 'me' ? state : state.him, was = who === 'me' ? [s.him, s] : [s, s.him], far = (q, p) => Math.abs(q.x + state.ox - p.x - s.ox) + Math.abs(q.y + state.oy - p.y - s.oy), told = `${who} ${t} ${face} ${stuck}`
-    assert.equal(30 - other.lights, takes, told); assert.equal(v.ram.to, takes, told); assert.deepEqual([far(other, was[0]), far(own, was[1])], [on, she], told) }
+    assert.equal(30 - other.lights, takes, told); assert.equal(v.ram.to, takes, told); assert.deepEqual([far(other, was[0]), far(own, was[1])], [on, she], told); assert.equal(own.still, 1, `${told}: it lies still the next turn`) }
 })
 
 test('whoever lies in wait comes, from the turn he has or as soon as she is near', () => { // the players hand, 2026-12-23: Ambush went along behind his rubble and got away in 10 of 18 matches

@@ -85,8 +85,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   let mind = null // the captain on the other side orders first: his orders, while he thinks. `options.captain(state)` gives their key, or the rules have one of their own
   function thinks() {
+    mind = null // and what he said stays here until he is asked again: he answers while the turn still plays, and show() plays it after the turn
     if (rules.over(S) || !V.waits) return null
-    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); mind = null; if (road && !road.plays(key)) return null; const before = bodies(V); S = state; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
+    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); if (road && !road.plays(key)) return null; const before = bodies(V); S = state; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
     return mind = ask().then(orders).catch((e) => { wrong(e); return orders('his') }).catch(() => orders('his:')) // whatever goes wrong in his head, he answers: then with the orders the rules have for him, and at worst with none
   }
   /** With six sides the camera stands as near to her as whoever sails against her lets it: at the beginning of a turn the picture holds every one of them, where each goes next, and her own course for two turns. It
@@ -702,7 +703,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const d = drag; if (!d && !lifted) return false; if (d) { if (root.hasPointerCapture(d.id)) root.releasePointerCapture(d.id); const hung = (ghost.querySelector('.thing') ?? ghost).getBoundingClientRect(); ghost.dataset.to = ghost.dataset.why = ''; ghost.classList.remove('on', 'over'); d.el?.classList.remove('away'); if (d.moved && d.el) { over = null; home = d.uid; hit.back(d.el, hung) } }
     drag = no = null; puts(); sc.sound('pressed'); return true
   }
-  root.addEventListener('mousedown', (e) => { if (e.button === 2) lets() }); root.addEventListener('contextmenu', (e) => e.preventDefault())
+  // While the left button carries a card the page gets no mousedown of the other one: the press shows in a pointermove that has it down, and in the contextmenu, which a finger that rests on a card gives as well. (A film of 2026-12-23: "Right click while a card is carried does nothing.")
+  let finger = false; addEventListener('pointerdown', (e) => { finger = e.pointerType === 'touch' }, true); addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && e.buttons & 2) lets() }, true)
+  root.addEventListener('mousedown', (e) => { if (e.button === 2) lets() }); root.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!finger) lets() })
   /** What a finger wants, about 44 points of ground, for the buttons that have not the room to look so large: the nearest one, and one of her ships that lies nearer goes before it. (The lead, 2026-12-23, letter 36: "make what the finger hits larger, not what one sees".) */
   const nearly = (x, y) => { const [first] = [...root.querySelectorAll('.tb-top button, .tb-below button, .tag.work button')].filter((b) => !b.disabled && b.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((b) => { const r = b.getBoundingClientRect(), [u, v] = [r.x + r.width / 2, r.y + r.height / 2]; return { b, on: Math.abs(x - u) <= Math.max(22, r.width / 2) && Math.abs(y - v) <= Math.max(22, r.height / 2) + (b.closest('.tag') ? 0 : 6) /* they lie at the edge of the glass */, d: Math.hypot(Math.max(0, Math.abs(x - u) - r.width / 2), Math.max(0, Math.abs(y - v) - r.height / 2)) } }).filter((q) => q.on).sort((a, c) => a.d - c.d); if (!first) return null
     const mine = first.b.closest('.tag') && ready(x, y)[0], at = mine && sc.px(sc.flat(mine.cell), 0); return at && Math.hypot(at[0] - x, at[1] - y) < first.d + 8 ? null : first.b }

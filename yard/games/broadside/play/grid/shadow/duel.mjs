@@ -142,8 +142,7 @@ function rammed(s, way, by) {
 function pushed(s, way, bow, had) {
   const first = !bow && !had, n = loses(s, !first ? CARDS.ahead2.pushes : s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram), cost = first ? them(s, () => loses(s, costs(s))) : 0
   say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [0] }); if (bow && !s.still) s.still = 2
-  if (budge(s, D[way], 'him')) return true
-  s.him.still = 2; return false
+  s.him.still = 2; return budge(s, D[way], 'him')
 }
 
 // ---------------------------------------------------------------- what is told of him
