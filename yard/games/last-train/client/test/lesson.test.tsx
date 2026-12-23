@@ -95,6 +95,8 @@ describe("the first fight's lesson", () => {
       if (seed % 2 === 0) begun(s, seed, seed % 4);
       const told = follows(s, (step) => {
         shown.add(step);
+        // Of a pull that would activate nothing, every carriage with a foe on it, it says nothing.
+        if (step === "highball" || step === "wide") expect(modelOf(s).obs!.fight!.train.flatcars.some((f) => f.card !== null && f.sits === null), `seed ${seed}, ${step}`).toBe(true);
         for (const [size, form] of [[DESK, "desk"], [PHONE, "phone"]] as const) {
           const at = ticket(s, size, form);
           expect(at, `seed ${seed}, ${step}, ${form}`).not.toBeNull();

@@ -36,7 +36,8 @@ export function stepNow(o: LtObs, lesson: Lesson | undefined): Step | null {
   const hand = enc.hand.map((c) => c.uid as unknown as number);
   const plays = hand.flatMap((uid) => playsOf(o.legal, uid));
   const lays = hand.flatMap((uid) => laysOf(o.legal, uid));
-  const rides = fight.train.flatcars.some((f) => f.card !== null);
+  // One a foe has climbed on sits out: with no other there is nothing to pull the lever further for.
+  const rides = fight.train.flatcars.some((f) => f.card !== null && f.sits === null);
   const can: Readonly<Record<Step, boolean>> = {
     wide: ends.wide !== null && rides && (fight.wide?.won === true || enc.turn >= WIDE_BY),
     after: lesson.done.includes("end") && fight.end !== null && (fight.end.daisy.sure || fight.end.daisy.falls),
