@@ -255,13 +255,13 @@ export const HASP: Table<HaspRule> = {
   },
   // n: cards it has counted.
   door: {
-    words: { name: "Behind a door", says: (r) => `While its door is shut you cannot hurt it, and each card you play makes ${r.gap === undefined ? `its next blow ${r.each} harder` : `its blow through the gap ${r.gap} harder and the next one ${r.each}`}.` },
+    words: { name: "Behind a door", says: (r) => `While its door is shut you cannot hurt it, and each card you play makes ${r.gap === undefined ? "" : `its blow ${r.gap} harder, and `}each hit of the next one ${r.each}${r.gap === undefined ? " harder" : ""}.` },
     takes: (a, r, n) => (shows(a.e) === r.on ? 0 : n),
     instead: (a, r) => (shows(a.e) === r.on ? "The door is shut: it does nothing." : null),
     size: (a, r, move, n) => n + a.mine.n * (move === "comes" ? r.each : move === r.on ? (r.gap ?? 0) : 0),
     card: (a, r) => void (shows(a.e) === r.on && (a.mine.n += 1)),
     acted: (a, _r, move) => void (move === "comes" && (a.mine.n = 0)),
-    marks: (a, r) => (shows(a.e) === r.on || a.mine.n > 0 ? [{ id: "counted", name: "Cards counted", n: a.mine.n, says: `${r.each * a.mine.n} more when it comes out.` }] : []),
+    marks: (a, r) => (shows(a.e) === r.on || a.mine.n > 0 ? [{ id: "counted", name: "Cards counted", n: a.mine.n, says: `Each hit does ${r.each * a.mine.n} more when it comes out.` }] : []),
   },
   // n: health it has lost this turn; more: cards it has the use of that lie elsewhere.
   robs: {

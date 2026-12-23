@@ -19,7 +19,7 @@ import { outlineOf, tallOf } from "./outline.ts";
 import { PICTURES } from "./pictures.ts";
 import { PARTS, SUIT, lordOf } from "./suit.ts";
 import type { Hers } from "./reach.ts";
-import { castsAt, fromAbove, loomsBy, opensAt, reachOf, risesOf, standsAt } from "./reach.ts";
+import { AWAY, castsAt, fromAbove, opensAt, reachOf, risesOf, roomOf, standsAt, tallAs } from "./reach.ts";
 import type { Bent, Shape } from "./shape.ts";
 import { REST, add, clamp, dice, ease, mix, part, seedOf, settle, shape } from "./shape.ts";
 import { COMES, GREAT, HANGS, HARDENS, HERS, LANDS, LANDS_MS, MOULT, SAME, liesFor, SQUIRTS, cardBlow, comingOf, type Coming, early, grown, moveBlow, readMove, wordAt } from "./told.ts";
@@ -268,8 +268,6 @@ const SHOWS = { wind: 170, wait: 60, go: 60, stop: 60, stay: 50, back: 260, step
 const TINTS_MS = 420, LINES_MS = 100, FALLS_MS = 460, LAGS_MS = 240, SCRAPES_MS = [420, 640, 960] as const;
 /** The man with nothing on, and how long he takes to walk off. */
 const MAN = "loy";
-/** Where the shell he runs for stands: a way off behind him, shares of the stage's height; and how small it looks from here. */
-const AWAY = { x: 0.52, y: 0.05, tall: 0.36 } as const;
 /** Let go, he gets up, stoops, puts the old gauntlet down, straightens, and walks out: when each is done, ms. */
 const MEAL = { lifts: 300, bites: [400, 580, 760] };
 const GOES = { up: 700, stoops: 1250, lays: 1450, straight: 2000, out: 4800 }, HIS_STEP = 370;
@@ -446,7 +444,7 @@ export class Company {
   place(scene: StageScene, clock: number, playing: boolean): void {
     const now = this.felt(clock);
     this.ground = scene.backdrop ?? "";
-    this.room = scene.rect.w * 0.59 - 34;
+    this.room = roomOf(scene.rect.w);
     this.above = scene.rect.y;
     const first = this.actors.size === 0;
     const here = new Set(scene.figures.map((f) => f.id));
@@ -579,8 +577,7 @@ export class Company {
   sides: readonly [number, number] = [36, 1692];
   /** How high one stands that the page has not laid out yet (table.tsx `layoutOf`). */
   private tallAs(foe: string, feet: number): number {
-    const [before, behind] = reachOf(foe);
-    return loomsBy(foe) * Math.min((this.actors.get(HERO)?.tall ?? 400) * tallOf(foe), feet - 52, this.room / (before + behind));
+    return tallAs(foe, this.actors.get(HERO)?.tall ?? 400, feet, this.room);
   }
 
   private clear(): void {
