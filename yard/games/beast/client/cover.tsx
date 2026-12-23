@@ -48,6 +48,7 @@ import { ART, CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
+import { Breathes } from "./title-breath.tsx";
 import { STANDS_PX, phoneTitleLayout } from "./phone/pages.tsx";
 import { FOOT, TAP } from "./phone/rect.tsx";
 
@@ -271,6 +272,7 @@ export function Cover(props: ViewProps<Shape>) {
             saw it (2026-12-23): a drawing of him, another of him in another hall, and then the one that moves. */}
         <div style={{ position: "absolute", inset: 0, left: aside(H) }}>
         <Art artKey={ART.title} w={W} h={H} fit="cover" />
+        <Breathes w={W} h={H} moves={moves} />
         {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes
             open it frozen) the 3D title kept moving on the browser's own frames, so two photographs of one cover
             differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
