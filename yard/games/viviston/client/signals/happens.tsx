@@ -15,7 +15,7 @@ import type { Cue } from "./heard.ts";
 import { cues } from "./heard.ts";
 import type { G, Palm, Place, Root } from "./scene.ts";
 import { AFTER, clamp, hangs, soft } from "./scene.ts";
-import { shows } from "./shows.ts";
+import { brings, shows } from "./shows.ts";
 import type { Happens as What, Told } from "./table.ts";
 
 /** What has happened already: the run's day and the signal. */
@@ -24,6 +24,8 @@ let done = "";
 const GROWS = 240, GOES = 170;
 /** From the chart she comes to us small: it begins when she is so far that one sees what she holds. */
 const SAILS = 380;
+/** It waits this long at the most for a painting that is not here yet; ms. */
+const WAITS = 900;
 
 const paper = (host: HTMLElement): { readonly canvas: HTMLCanvasElement; readonly g: G } => {
   const canvas = document.createElement("canvas");
@@ -64,8 +66,8 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
     const begins = performance.now() + (document.body.dataset["came"] === "chart" ? SAILS * moves() : 0);
     const draw = (t: number): void => {
       frame = requestAnimationFrame(draw);
-      const ship = her();
-      if (ship === null || ship.coming() || !ready || t < begins) return;
+      const ship = her(), here = from >= 0 || brings(what, container.paint);
+      if (ship === null || ship.coming() || !ready || t < begins || (!here && t < begins + WAITS)) return;
       if (from < 0) {
         from = t;
         void ship.tell({ hang: false });

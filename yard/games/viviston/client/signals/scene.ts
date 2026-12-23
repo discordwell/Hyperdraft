@@ -11,7 +11,7 @@ export type Place = {
   readonly room: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
   /** How large things are: 1 in a window 1728 wide. */
   readonly k: number;
-  /** Where each of her arms leaves her, from the stern (left) to the bow; null while it is not seen. */
+  /** Where each of her arms leaves her, the first nearest to the bow (right); null while it is not seen. */
   readonly roots: readonly (Root | null)[];
   /** Where a part of her is (`box:3`), or a rib (`rib:0` by the bow to `rib:4`). She moves, so it is asked for every picture. */
   part(id: string): (Spot & { readonly r: number }) | null;
