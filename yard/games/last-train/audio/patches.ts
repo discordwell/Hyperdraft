@@ -409,7 +409,7 @@ export const PATCHES = {
     struck(s, { at: s.between(0.046, 0.058), f: 830, peak: 0.34, ring: 0.05, modes: BAR });
   }),
   // An empty carriage knocks as the turn ends with nothing on the train: planks over nothing, and no iron rings with them.
-  "train.hollow": fx(190, -7, (s) => {
+  "train.hollow": fx(190, -4, (s) => {
     knock(s, 0, 820, 0.55, 0.012);
     struck(s, { at: 0, f: 236, peak: 0.8, ring: 0.055, modes: [1, 2.32, 3.9], dull: 1.5 });
     push(s, 0, 150, 92, 0.09, 0.5);

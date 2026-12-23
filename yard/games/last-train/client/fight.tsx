@@ -678,6 +678,7 @@ export function Fight(props: Props) {
   const present = useContext(PresenceContext);
   const taught = useTaught();
   const hurry = useHurry(taught, m.shell.busy);
+  const [knocks, setKnocks] = useState(0);
   /** The turns the sight's line has stood in. */
   const stood = useRef<readonly number[]>([]);
   const o = pageObs(m);
@@ -1032,6 +1033,7 @@ export function Fight(props: Props) {
           onRead={setReads}
           hurry={hurry}
           offered={m.lesson?.missed !== undefined}
+          onLost={() => setKnocks((n) => n + 1)}
           over={heldUid !== null}
         />
       )}
@@ -1046,6 +1048,7 @@ export function Fight(props: Props) {
         size={box.size}
         phone={phone !== null}
         still={levelOf(m.shell.settings.motion) === "off"}
+        knocks={knocks}
         kind={kind}
         says={{ highball: fight?.pulls.highball.energy ?? 1, rides: cars.some((f) => f.marked !== null) }}
         held={heldUid === null ? null : places.map((p) => p.rect)}

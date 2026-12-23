@@ -504,6 +504,8 @@ export type LeverProps = {
   readonly hurry?: boolean;
   /** The turn just ended is offered again: a mouse that has stood still since it pulled is hurrying that turn on, and pulls nothing. */
   readonly offered?: boolean;
+  /** Such a press, lost: the offer answers it (lesson.tsx `knocks`). */
+  readonly onLost?: () => void;
   /** A card of the hand is held: the lever stands over the places marked for it, which reach under its rim. */
   readonly over?: boolean;
 };
@@ -533,7 +535,9 @@ export function Lever(props: LeverProps) {
     const at = { x: e.clientX, y: e.clientY };
     press.current.at = at;
     stood.current = { at, lost };
-    if (lost) e.stopPropagation();
+    if (!lost) return;
+    e.stopPropagation();
+    props.onLost?.();
   };
   /** The hand on the grip: the bearing it took it at, the notch the arm has come to, whether it has lost its hold, and whether the arm lies against the strap. */
   const hand = useRef<{ readonly id: number; readonly from: number; readonly x: number; readonly y: number; notch: Notch | null; lost: boolean; barred: boolean } | null>(null);

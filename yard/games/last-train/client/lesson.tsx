@@ -6,7 +6,7 @@
 // over the same light: the next card goes on.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Point, Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -167,10 +167,13 @@ function outline(t: TicketAt, stub: number, holes: readonly Point[], hole: numbe
 /** The lever's words in a line stand in the lever's own letters. */
 const worded = (line: string): ReactNode[] => line.split(/(END TURN|HIGHBALL|WIDE OPEN)/).map((part, i) => (i % 2 === 1 ? <b key={i}>{part}</b> : part));
 
+/** How long the ticket jogs at a press lost to it. */
+const JOG_MS = 200;
+
 /** `missed`: it says what the last turn was ended without, and has AGAIN. */
 type TicketNow = { readonly step: Step; readonly missed: boolean; readonly line: string; readonly done: readonly Step[]; readonly place: TicketAt; readonly phone: boolean };
 
-function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" | null; readonly held: boolean; readonly givesWay: boolean; readonly onSkip: () => void; readonly onAgain: () => void; readonly onGone: () => void }) {
+function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" | null; readonly knocks?: number; readonly still?: boolean; readonly held: boolean; readonly givesWay: boolean; readonly onSkip: () => void; readonly onAgain: () => void; readonly onGone: () => void }) {
   const { place, phone, leaves } = props;
   const d = phone ? DRESS.phone : DRESS.desk;
   const { w, h } = place.rect;
@@ -190,8 +193,15 @@ function LessonTicket(props: TicketNow & { readonly leaves: "punched" | "goes" |
   const style = { ...at(place.rect), ["--fx" as string]: `${fx * far}px`, ["--fy" as string]: `${fy * far}px`, animation: comes } as CSSProperties;
   const again = props.missed ? d.again : null;
   const own = props.done.includes(props.step) ? spot(STEPS.indexOf(props.step)) : undefined;
+  const root = useRef<HTMLDivElement>(null);
+  const heard = useRef(props.knocks);
+  useEffect(() => {
+    if (heard.current === props.knocks) return;
+    heard.current = props.knocks;
+    root.current?.animate(props.still === true ? [{ opacity: 0.5 }, { opacity: 1 }] : [{ translate: "0 0" }, { translate: `0 ${phone ? 4 : 7}px`, offset: 0.3 }, { translate: "0 0" }], { duration: JOG_MS, easing: "ease-out" });
+  }, [props.knocks]);
   return (
-    <div className="lesson" data-lesson={leaves === null ? (props.missed ? "again" : props.step) : undefined} data-tip-clear={leaves === null && !props.givesWay ? "" : undefined} data-held={props.held || leaves !== null ? "" : undefined} data-gives-way={props.givesWay ? "" : undefined} style={style} onAnimationEnd={(e) => leaves !== null && e.target === e.currentTarget && props.onGone()}>
+    <div ref={root} className="lesson" data-lesson={leaves === null ? (props.missed ? "again" : props.step) : undefined} data-tip-clear={leaves === null && !props.givesWay ? "" : undefined} data-held={props.held || leaves !== null ? "" : undefined} data-gives-way={props.givesWay ? "" : undefined} style={style} onAnimationEnd={(e) => leaves !== null && e.target === e.currentTarget && props.onGone()}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         <path className="shade" d={path} transform="translate(2.5 4)" />
         <path className="card-stock" d={path} />
@@ -296,6 +306,8 @@ type LessonProps = {
   readonly phone: boolean;
   /** Motion is off. */
   readonly still: boolean;
+  /** How many presses of END TURN were lost to the offer of a turn (lever.tsx `offered`): at each the ticket jogs, so that none goes unanswered. */
+  readonly knocks: number;
   readonly kind: InputKind;
   /** What Highball costs now, and whether the turn's end activates a carriage: what two of the lines say. */
   readonly says: { readonly highball: number; readonly rides: boolean };
@@ -336,7 +348,7 @@ export function LessonOn(props: LessonProps) {
       {held === null && step === "lay" && see.free.map((c, i) => <Deck key={i} rect={c.deck} after={i * 170} />)}
       {notch !== undefined && <NotchLight notch={notch} lever={see.lever} />}
       {seen.going !== null && <LessonTicket key={`${ticketOf(seen.going)} going`} {...seen.going} leaves={seen.going.how} held={false} givesWay={false} onSkip={() => undefined} onAgain={() => undefined} onGone={() => setSeen((s) => ({ ...s, going: null }))} />}
-      {now !== null && <LessonTicket key={ticketOf(now)} {...now} leaves={null} held={held !== null} givesWay={over} onSkip={props.onSkip} onAgain={props.onAgain} onGone={() => undefined} />}
+      {now !== null && <LessonTicket key={ticketOf(now)} {...now} leaves={null} knocks={props.knocks} still={props.still} held={held !== null} givesWay={over} onSkip={props.onSkip} onAgain={props.onAgain} onGone={() => undefined} />}
     </>
   );
 }
