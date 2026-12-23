@@ -128,7 +128,7 @@ if (typeof document !== "undefined") {
   dress.dataset["turns"] = "";
   dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
-  watchNo();
+  if (typeof window !== "undefined") watchNo();
 }
 
 export default defineGame<Shape>({
