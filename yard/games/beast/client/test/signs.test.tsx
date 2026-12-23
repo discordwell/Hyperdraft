@@ -971,7 +971,7 @@ describe("the end of the turn, by Act 1's own rules", () => {
       const markup = page(f, held, wide, high), of = markup.slice(markup.indexOf(`data-intent-of="${thingFigure(f.things[0]!)}"`)).split("data-intent-of=")[1]!;
       return [.../data-chip-glyph="hit" data-chip-n="(\d+)"/g[Symbol.matchAll](of)].map((m) => Number(m[1]));
     };
-    const f = foeFight([{ key: "director", move: "Hold Him" }], ["duck", "duck"], { bars: 6 });
+    const f = foeFight([{ key: "director", move: "Hold Him" }], ["duck", "duck"]);
     const [hit, more] = adds(f);
     expect([hit! > 5 && hit! <= 10, more, adds(f).length]).toEqual([true, 2, 2]);
     // The card held that makes his Block enough takes it away, and so does the card played.
