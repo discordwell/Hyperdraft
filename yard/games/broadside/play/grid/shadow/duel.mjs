@@ -6,7 +6,7 @@ import { along, bays, budge, fights, hurt, mayOut, mines, out, rails, rel, settl
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
-export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'shut', 'shuts', 'ships', 'home', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'tugged', 'stuck', 'took', 'seal', 'aim', 'aimed']
+export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'shut', 'shuts', 'ships', 'home', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed']
 export function swap(s) {
   const h = s.him; let v // every name of SIDE, one by one and not in a loop: whoever looks ahead does this all the time, and the loop was a quarter of a captain's thinking
   v = s.x; s.x = h.x; h.x = v; v = s.y; s.y = h.y; h.y = v; v = s.face; s.face = h.face; h.face = v; v = s.lights; s.lights = h.lights; h.lights = v;
@@ -15,7 +15,7 @@ export function swap(s) {
   v = s.fire; s.fire = h.fire; h.fire = v; v = s.bays; s.bays = h.bays; h.bays = v; v = s.shut; s.shut = h.shut; h.shut = v; v = s.shuts; s.shuts = h.shuts; h.shuts = v;
   v = s.ships; s.ships = h.ships; h.ships = v; v = s.home; s.home = h.home; h.home = v; v = s.gone; s.gone = h.gone; h.gone = v; v = s.dead; s.dead = h.dead; h.dead = v;
   v = s.hand; s.hand = h.hand; h.hand = v; v = s.deck; s.deck = h.deck; h.deck = v; v = s.pile; s.pile = h.pile; h.pile = v; v = s.again; s.again = h.again; h.again = v;
-  v = s.rerun; s.rerun = h.rerun; h.rerun = v; v = s.tugged; s.tugged = h.tugged; h.tugged = v; v = s.stuck; s.stuck = h.stuck; h.stuck = v; v = s.took; s.took = h.took; h.took = v; v = s.seal; s.seal = h.seal; h.seal = v;
+  v = s.rerun; s.rerun = h.rerun; h.rerun = v; v = s.tugged; s.tugged = h.tugged; h.tugged = v; v = s.stuck; s.stuck = h.stuck; h.stuck = v; v = s.took; s.took = h.took; h.took = v; v = s.worn; s.worn = h.worn; h.worn = v; v = s.seal; s.seal = h.seal; h.seal = v;
   v = s.aim; s.aim = h.aim; h.aim = v; v = s.aimed; s.aimed = h.aimed; h.aimed = v; v = s.crew; s.crew = h.crew; h.crew = v; v = s.still; s.still = h.still; h.still = v;
   const f = s.foes; s.foes = s.mates; s.mates = f; for (const p of s.torps) p.mine = p.mine ? 0 : 1 // small foes are his friends: in his chair they only lie in the way
   s.chair ^= 1; if (s.over === 'won' || s.over === 'lost') s.over = s.over === 'won' ? 'lost' : 'won'
@@ -34,7 +34,7 @@ export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; cons
 /** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
 export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', stays = 0, far = 3, last = null, then = null, orders = RULES.orders }) {
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
-  s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {} }
+  s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0 }
   s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, then, deck: deck.slice() }; s.waits = 1
   them(s, () => draw(s, RULES.hand))
 }
@@ -61,7 +61,7 @@ export function match(s, weigh) {
   both(s, rails); both(s, drawn); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (judge(s)) return s
   theyGo(s); go(s); if (judge(s)) return s
   moved(s); both(s, bays); come(s)
-  s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); reloads(s); s.orders = s.crew; if (s.still) s.still-- })
+  s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.worn = (s.worn ?? 0) + (s.took.plates ?? 0); s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); reloads(s); s.orders = s.crew; if (s.still) s.still-- })
   if (!s.captain.stays && (s.turn > RULES.lasts || Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)) > RULES.apart)) { const beaten = s.turn > RULES.lasts && s.him.lights * 2 <= s.him.lightsMax; s.over = beaten ? 'won' : 'away'; say({ t: 'away', beaten }) } // he breaks off, and with half his hull gone he is beaten
   if (s.over || weigh) return s
   if (s.captain.then) springs(s)

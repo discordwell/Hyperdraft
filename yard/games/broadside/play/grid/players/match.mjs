@@ -16,13 +16,15 @@ const SWINGS = [0, -1, 1], LOST = 2000
 // ---------------------------------------------------------------- what a position is worth
 const shipWorth = (M, id) => SHIP[M.plain(id)] ?? 0
 const outWorth = (M, l) => { let v = 0; for (const p of l) { const K = M.shipOf(p.card); v += shipWorth(M, p.card) * (K.once && !p.load ? 0.5 : 1) * (0.5 + (0.5 * p.hull) / K.hull) * (p.fuel === null || p.fuel > 1 ? 1 : 0.5) } return v }
-/** The armor that a shot flying along `way` meets on a great ship that looks along `face`. */
-const faced = (M, face, way) => M.armor[(way - face + 4) % 4]
+/** The armor that a shot flying along `way` meets on great ship b. */
+const faced = (M, b, way) => M.armor(b, (way - b.face + 4) % 4)
+/** A plate gone from a bow, in hulls: whatever comes there on any later turn brings one more. */
+const PLATE = 0.4
 /** What the guns of a side bring to where the other lies: { n: past the armor, k: loaded, armor }, or null when the other is not before that side. */
 function bears(M, a, b) {
   const [t, o] = M.rel(a, b.x, b.y), q = o < 0 ? 0 : 3; if (Math.abs(o) < 2 || Math.abs(o) > 8 || Math.abs(t) > 5) return null
   let k = 0; for (let i = q; i < q + 3; i++) k += M.brings(a, i)
-  const armor = faced(M, b.face, (a.face + (o < 0 ? 3 : 1)) % 4); return { k, armor, n: Math.max(0, k - armor) }
+  const armor = faced(M, b, (a.face + (o < 0 ? 3 : 1)) % 4); return { k, armor, n: Math.max(0, k - armor) }
 }
 /** How near the bow of a is to going into b: 0 not at all, 1 now. From ahead it is bow against bow. */
 function rams(M, a, b) {
@@ -32,7 +34,7 @@ function rams(M, a, b) {
 /** Torpedoes on their way to b, by the turn and the side they arrive on: what of it comes past the armor, how many come with others, how many alone. */
 function arriving(M, s, torps, b) {
   const by = new Map(), then = M.next(b, s.mass), after = M.next(then, s.mass), at = [b, then, after]
-  for (const p of torps) for (const [x, y, turn, face] of M.flies(s, p)) { if (M.on(at[turn - 1], x, y)) { const k = `${turn}:${(face - at[turn - 1].face + 4) % 4}`, e = by.get(k) ?? { n: 0, l: 0, armor: faced(M, at[turn - 1].face, face) }; e.n += p.n ?? 4; e.l++; by.set(k, e); break } }
+  for (const p of torps) for (const [x, y, turn, face] of M.flies(s, p)) { if (M.on(at[turn - 1], x, y)) { const k = `${turn}:${(face - at[turn - 1].face + 4) % 4}`, e = by.get(k) ?? { n: 0, l: 0, armor: faced(M, at[turn - 1], face) }; e.n += p.n ?? 4; e.l++; by.set(k, e); break } }
   let past = 0, together = 0, alone = 0; for (const e of by.values()) { past += Math.max(0, e.n - e.armor); if (e.l > 1) together += e.l; else alone++ } return { past, together, alone }
 }
 /** What small ships could bring to one side of b next turn, past the armor of a long side: one alone does nothing, and three that are out together do. */
@@ -47,7 +49,7 @@ function posture(M, a, b, T) {
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2
-  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = s.lights * T.care - h.lights * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
+  const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = (s.lights - (s.worn ?? 0) * PLATE) * T.care - (h.lights - (h.worn ?? 0) * PLATE) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
   for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies

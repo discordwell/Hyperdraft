@@ -141,7 +141,15 @@ export function makeRoad(table, toy, words) {
   /** Her hull from above, and what sits at each of her six bays: her bow to the right as on the map, on a phone up. A part that is taken here waits for the place he names, and there both can be read, what comes and what goes, until Go. (The lead, 2026-12-23: "the six places drawn on her hull in the offer, full ones with their part".) */
   function berths({ seats: { come, places, sits, open } }) {
     const next = come[places.length], free = s.sits.findIndex((id, b) => !id && !places.includes(b))
-    return `<div class="berths${open ? ' asks' : ''}"><svg viewBox="0 0 ${phone ? '100 150' : '150 100'}" preserveAspectRatio="none"><path d="${phone ? 'M50 0 88 22 96 40V140L82 150H18L4 140V40L12 22Z' : 'M150 50 128 88 110 96H10L0 82V18L10 4H110L128 12Z'}"/></svg>${s.sits.map((was, b) => { const id = sits[b], isNew = places.includes(b); return `<button data-bay="${b}" ${come.length ? `data-road="place:${b}"` : 'aria-disabled="true"'} class="${[id ? 'full' : '', isNew && 'new', open && !isNew && 'may', open && b === free && 'first'].filter(Boolean).join(' ')}" ${open && !isNew ? `data-new="${esc(part(next).name)}"` : ''} data-shows="${id ? `part:${esc(id)}` : 'free'}" aria-label="${esc(`${T.bays?.[b] ?? ''}: ${id ? part(id).name : 'free'}`)}">${id ? `<b>${esc(part(id).name)}</b>` : ''}${isNew && was ? `<s>${esc(part(was).name)}</s>` : ''}</button>` }).join('')}${sits.some(Boolean) || come.length ? '' : '<small>Places for parts</small>' /* the lead's words, 2026-12-23: until the first part sits there */}</div>`
+    return `<div class="berths${open ? ' asks' : ''}"><span class="hers"></span>${s.sits.map((was, b) => { const id = sits[b], isNew = places.includes(b); return `<button data-bay="${b}" ${come.length ? `data-road="place:${b}"` : 'aria-disabled="true"'} class="${[id ? 'full' : '', isNew && 'new', open && !isNew && 'may', open && b === free && 'first'].filter(Boolean).join(' ')}" ${open && !isNew ? `data-new="${esc(part(next).name)}"` : ''} data-shows="${id ? `part:${esc(id)}` : 'free'}" aria-label="${esc(`${T.bays?.[b] ?? ''}: ${id ? part(id).name : 'free'}`)}">${id ? `<b>${esc(part(id).name)}</b>` : ''}${isNew && was ? `<s>${esc(part(was).name)}</s>` : ''}</button>` }).join('')}${sits.some(Boolean) || come.length ? '' : '<small>Places for parts</small>' /* the lead's words, 2026-12-23: until the first part sits there */}</div>`
+  }
+
+  const hulls = new Map() // her pictures, by what sits on her
+  /** She herself on her page, with what sits at her bays, and every bay's name and press where the bay lies. */
+  function herself(sits) {
+    const box = sheet.querySelector('.berths .hers'), w = box?.clientWidth, h = box?.clientHeight; if (!w) return
+    const key = [w, h, ...sits].join(), k = (box.currentCSSZoom ?? 1) * devicePixelRatio; if (!hulls.has(key)) { if (hulls.size > 40) hulls.clear(); hulls.set(key, table.scene.cards.above(sits.flatMap((id, bay) => (id ? [{ id, bay }] : [])), Math.round(w * k), Math.round(h * k), phone)) }
+    const cv = hulls.get(key); box.replaceChildren(cv); for (const e of box.parentElement.querySelectorAll('[data-bay]')) { const [x, y] = cv.bays[e.dataset.bay]; e.style.left = `${box.offsetLeft + x * w}px`; e.style.top = `${box.offsetTop + y * h}px` }
   }
 
   // ------------------------------------------------ what lies at this stop
@@ -219,8 +227,8 @@ export function makeRoad(table, toy, words) {
     const place = [s.seed, s.act, s.at].join(), was = sheet.dataset.place === place ? [...sheet.querySelectorAll('.tale,.has')].map((e) => e.scrollTop) : [] // a list stays where he has scrolled it
     const [left, middle] = PAGES[v.stop.kind](v), g = go(v), there = phone && !g.key && v.asks && (v.asks === 'course') !== (side === 'chart') && (v.asks === 'course' ? 'chart' : 'stop'); if (there) { g.key = `side:${there}`; g.big = there === 'chart' ? 'The map' : 'This stop' } // a phone shows one of the two at a time, and the button leads to the one where something is still to be said
     sheet.style.setProperty('--fit', phone ? 1 : Math.min(1, Math.max(0.7, innerWidth / 1728))); sheet.className = `road at-${v.stop.kind} see-${side} wide${abreast()}${W.seen ? '' : ' unseen'}`; sheet.innerHTML = `${head(v)}${chart(v)}${odd}<section class="here"><div class="tale">${left}</div><div class="has">${middle}</div><div class="on">${berths(v)}<button class="sail${g.key ? '' : ' early'}" data-road="${g.key ?? 'early'}"${g.key ? '' : ' aria-disabled="true"'}><b>${g.big}</b><span>${g.small}</span></button></div></section><div class="beside" hidden></div>${view ? deck(v) : ''}`
-    table.faces?.now([...sheet.querySelectorAll('.has [data-pic]')].map((e) => e.dataset.pic)) // no offer opens before the pictures of all its cards are there (the lead, 2026-12-23)
-    sheet.hidden = false; root.classList.add('on-road'); sheet.dataset.place = place; for (const [i, e] of sheet.querySelectorAll('.tale,.has').entries()) if (was[i]) e.scrollTop = was[i]; if (v.asks !== asked) { asked = v.asks; const e = sheet.querySelector({ refit: '.has .refits', strike: '.has .chips', keep: '.has .yes:not(:has(.on))' }[asked] ?? 'none'); if (e) brings(e) } more(); marked(); tip(); beside(); guess(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!calm) comesIn() }
+    table.faces?.now([...[...sheet.querySelectorAll('.has [data-pic]')].map((e) => e.dataset.pic), ...[s.here.part && part(s.here.part), s.here.card && card(s.here.card)].flatMap((q, i) => (q ? [q.pic ?? s.here[['part', 'card'][i]]] : [])) /* what a signal has, when it comes out */]) // no offer opens before the pictures of all its cards are there (the lead, 2026-12-23)
+    sheet.hidden = false; root.classList.add('on-road'); sheet.dataset.place = place; herself(v.seats.sits); for (const [i, e] of sheet.querySelectorAll('.tale,.has').entries()) if (was[i]) e.scrollTop = was[i]; if (v.asks !== asked) { asked = v.asks; const e = sheet.querySelector({ refit: '.has .refits', strike: '.has .chips', keep: '.has .yes:not(:has(.on))' }[asked] ?? 'none'); if (e) brings(e) } more(); marked(); tip(); beside(); guess(); if (comes && s.at === 0 && !s.want.next && draws) { draws = false; W.draws(); if (!calm) comesIn() }
   }
   let asked = null // what was asked for when the page was drawn last
   /** What is asked for now is never out of sight: its list comes up, with the line above it. */
@@ -246,7 +254,7 @@ export function makeRoad(table, toy, words) {
   // ------------------------------------------------ going on
   function enter() { over = null; view = null; ended(); const film = phone && draws && !calm; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = film ? 'chart' : 'stop'; draw() } }
   /** A fight that is over has its page before anything else, wherever he comes from. */
-  function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = host ? host.run() : R.stands(s, s.fight, true); keep() } }
+  function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = host ? host.run() : R.stands(s, s.fight, true); keep(); const n = s.here?.won?.mended; if (n) table.scene.voice.mends(n) } }
   /** Go: what he has taken goes where it belongs (take.js), then she goes along her lane to the next stop. The run stands at the next stop from the press on, and any press shows the end of both. */
   function sails(then) {
     const was = s, off = () => {
@@ -257,16 +265,16 @@ export function makeRoad(table, toy, words) {
   }
   /** What there is to see of what was taken, or null. */
   function takes() {
-    const all = (sel) => [...sheet.querySelectorAll(sel)], one = (sel) => sheet.querySelector(sel), w = s.want, h = s.here, { come, places } = R.see(s).seats, deck = one('[data-road="view:deck"]'), [hull, steel, cards] = [one('.homes b').firstChild, one('.coin b').firstChild, deck.querySelector('b').firstChild]
+    const all = (sel) => [...sheet.querySelectorAll(sel)], one = (sel) => sheet.querySelector(sel), w = s.want, h = s.here, { come, places } = R.see(s).seats, deck = one('[data-road="view:deck"]'), sits = [...s.sits], [hull, steel, cards] = [one('.homes b').firstChild, one('.coin b').firstChild, deck.querySelector('b').firstChild]
     const lies = (key) => one(`.has [data-road="${key}"]`), kept = (id) => { const i = (h.finds ?? []).findIndex((f, k) => (f.card ?? f.part) === id && w.keep?.[k]); return i < 0 ? null : one(`.find:has([data-road="keep:${i}"])`) }, made = (html) => { const e = document.createElement('div'); e.className = 'pick'; e.innerHTML = html; return { from: e, at: one('.answer.on') } }
-    const goes = come.map((id, i) => { const from = lies('part') ?? lies(`buy:${id}`) ?? kept(id), to = one(`.berths [data-bay="${places[i]}"]`); to.classList.add('waits'); return { ...(from ? { from } : made(partFace(id))), to, how: 'bay', lands: () => to.classList.remove('waits') } })
+    const goes = come.map((id, i) => { const from = lies('part') ?? lies(`buy:${id}`) ?? kept(id), to = one(`.berths [data-bay="${places[i]}"]`); to.classList.add('waits'); return { ...(from ? { from } : made(partFace(id))), to, how: 'bay', lands: () => { to.classList.remove('waits'); sits[places[i]] = id; herself(sits) } } })
     const got = [h.offer?.[w.card] && lies(`card:${w.card}`), w.one?.startsWith('card') && lies(w.one), ...(h.finds ?? []).map((f, i) => w.keep?.[i] && f.card && kept(f.card)), ...(w.builds ?? []).map((i) => one(`[data-road="build:${i}"]`)), w.pick && SIGNALS[h.signal].choices[w.pick][2].card && made(face(h.card)), ...(R.stopAt(s).kind === 'quiet' ? all('.watches .done') : [])].filter(Boolean)
     const is = R.see(s).then; let n = s.deck.length; for (const q of got) { const hands = q.dataset?.road?.startsWith('not:') && /^mend/.test(w.does[+q.dataset.road.slice(4)]); goes.push({ ...(q.at ? q : { from: q }), to: hands ? one('.homes span') : deck, how: hands ? 'hull' : 'deck', lands: hands || q.dataset?.road?.startsWith('not:') ? undefined : () => { cards.nodeValue = String(++n) } }) }
     if (w.one === 'crew') goes.push({ from: lies('crew'), to: one('.homes span'), how: 'hull' });
     let lights = s.hull; const up = is.hull > s.hull, marks = (up ? all('.homes i.comes') : all('.homes i.goes').reverse()).map((e) => ({ e, is: up ? 'on' : '', n: () => { hull.nodeValue = String(lights += up ? 1 : -1) } }))
     const flies = new Set(goes.map((g) => g.from)), falls = all('.has .picks:not(.refits)>*,.has .answer').filter((e) => !flies.has(e) && !e.matches('.on'))
     if (!goes.length && !marks.length && !falls.length && is.steel === s.steel) return null
-    all('.rd-top em').forEach((e) => e.remove()); return take(sheet, { goes, falls, marks, counts: is.steel === s.steel ? [] : [{ e: steel, from: s.steel, to: is.steel }], heard: table.scene.sound })
+    herself(sits); all('.rd-top em').forEach((e) => e.remove()); return take(sheet, { goes, falls, marks, counts: is.steel === s.steel ? [] : [{ e: steel, from: s.steel, to: is.steel }], heard: table.scene.sound })
   }
   /** Something is seen for so many seconds by the clock of the map; then, or at any press, the end of it stands there. how: 'taking' goes on to `next`, and a press leaves that out as well. */
   function goes(seconds, how, { at, end } = {}, next = enter) {
@@ -281,6 +289,7 @@ export function makeRoad(table, toy, words) {
     if (key === 'early') return early()
     if (!R.legal(s).some((k) => k.key === key)) return
     const then = host ? host.step(key) : R.step(s, key).state; if (!then) return; if (key === 'sail') return sails(then)
+    if (then.hull > s.hull) table.scene.voice.mends(then.hull - s.hull)
     s = then; keep(); draw()
   }
   /** Go is pressed and something is still to be said: that stirs once. (The lead, 2026-12-23: "let the thing that is asked for stir once when Go is pressed too early".) */
