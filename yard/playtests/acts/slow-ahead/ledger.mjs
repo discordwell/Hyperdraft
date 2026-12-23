@@ -2,7 +2,7 @@
 //
 // AN ACT is one order carried out: a card laid, a ship sent, the wheel, Fire, an order to a part. Both great ships are booked alike, `she` is chair 0 and `he` chair 1.
 // A turn of a chair: { fresh: orders she has for this turn, kept: ships out from before that can be sent, back: acts that came within the turn and needed no order (a card for nothing, a flight sent in the turn it left),
-//   done: acts carried out, self: things that did something with no order this turn, idle: orders left with something to spend them on and ships that neither were sent nor did anything,
+//   done: acts carried out, self: things that did something with no order this turn (a ship laid this turn had one), idle: orders left with something to spend them on and ships that neither were sent nor did anything,
 //   foes: { meant, did, denied: { dead, held, other } } }     what the other side would have done, what it did, and what kept the rest from it
 // A small foe, and a ship of the other side, has one act a turn: it goes, fires or works. One that is dead is denied its act in every later turn of the fight, for as long as its fuel would have lasted.
 // A torpedo that is taken out is one act (dead), a card that is shot in its bay before it leaves is one (other). A blow that lands on something in the way was done.
@@ -30,7 +30,7 @@ export function ledger(B, s0, where = {}) {
   }
   /** Something of chair c did something. sent: an order this turn is behind it. */
   const deed = (c, r, t, { sent = r.sent === turn.n, self = true } = {}) => {
-    const T = thing(c, r.by); r.deeds++; if (r.last !== turn.n) { r.last = turn.n; T.did++; if (r.credit > 0) r.credit = 0; else if (!sent) T.saves++; if (!sent && self) t.self++ }
+    const T = thing(c, r.by); r.deeds++; if (r.last !== turn.n) { r.last = turn.n; T.did++; if (r.credit > 0) r.credit = 0; else if (!sent) T.saves++; if (!sent && self && !(r.what === 'ship' && r.born === turn.n)) t.self++ }
     if (r.what === 'ship' && r.vf !== null && r.vf <= 0) { const m = mender(c); if (m) thing(c, m).returns++ } // it burns no fuel beside a Repair Ship: this deed is that one's
   }
   const mender = (c) => [...reg.values()].find((q) => q.chair === c && q.what === 'ship' && !q.gone && CARDS[q.card].mends)?.by

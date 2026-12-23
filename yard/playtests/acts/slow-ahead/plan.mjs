@@ -15,19 +15,19 @@ export function held(runs, B, least = 8, most = 16) {
 /** The answer that is hardly ever given, and what plays it: from what was open and taken. */
 export function others(runs, least = 30) {
   const out = []; for (const chair of [0, 1]) {
-    const c = chair ? 'he' : 'she', m = T.opened(runs, 'strongest', chair), names = new Set([`${c}:fire`, `${c}:nofire`, `${c}:home`])
+    const c = chair ? 'he' : 'she', m = T.opened(runs, 'strongest', chair), names = new Set([`${c}:fill`, `${c}:fire`, `${c}:nofire`, `${c}:home`])
     for (const { key, taken } of T.always(m, least)) { const [w, card] = key.split(':'); if (w === 'card') names.add(`${c}:${taken ? 'hide' : 'lay'}:${card}`) }
-    for (const name of names) { const [, w, card] = name.split(':'), open = card ? `card:${card}` : w === 'home' ? 'home:' : 'fire'; out.push({ name, chair, open }) }
+    for (const name of names) { const [, w, card] = name.split(':'), open = card ? `card:${card}` : w === 'home' ? 'home:' : w === 'fill' ? 'card:torpedo' : 'fire'; out.push({ name, chair, open }) }
   } return out
 }
 /** All jobs after the runs. */
-export function jobs(runs, B, { pairs = 16, turns = 32, forks = 30, stops = [] } = {}) {
+export function jobs(runs, B, { pairs = 16, turns = 32, forks = 30, stops = [], first = null } = {}) {
   const best = runs.filter((r) => r.player === 'strongest'), at = best.flatMap((r) => r.stops.map((s, i) => ({ r, s, i }))), row = (s, chair) => s.rows.map((q) => (chair ? q.him : q))
   const things = held(runs, B, 8, pairs).map(({ chair, thing, at }) => at.map(({ r, s, i }) => ({ key: `${chair ? 'his' : 'hers'} ${thing} ${id(r, i)}`, do: 'again', match: s.match, [chair ? 'his' : 'without']: thing })))
   const turned = others(runs).map(({ name, chair, open }) => even(at.filter(({ s }) => s.his && row(s, chair).some((q) => q?.open?.some((k) => k.startsWith(open)))), turns).map(({ r, s, i }) => ({ key: `turn ${name} ${id(r, i)}`, do: 'again', match: s.match, turn: name })))
   const simple = even(at.filter(({ s }) => s.his), turns).map(({ r, s, i }) => ({ key: `who simple ${id(r, i)}`, do: 'again', match: s.match, who: 'simple' })) // the simple player in the strongest one's fights: the same deck, hull and shuffles
   const runsOf = stops.map((stop) => best.slice(0, forks).map((r) => ({ key: `stop ${stop} ${r.seed}`, do: 'run', player: 'strongest', stop, seed: r.seed, book: false, was: { choices: r.choices.map(({ did }) => ({ did })), stops: r.stops.map(({ keys }) => ({ keys })) } })))
-  return mixed([simple, ...things, ...turned, ...runsOf])
+  return first === 'turns' ? [...mixed([simple, ...turned, ...runsOf]), ...mixed(things)] : mixed([simple, ...things, ...turned, ...runsOf])
 }
 /** What came of them, beside what was: { things: [{ chair, thing, copies, l }], turns: [{ name, l }], stops: [{ stop, l }], who: the simple player in the same fights }. */
 export function came(runs, rows, B) {

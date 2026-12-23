@@ -1,5 +1,5 @@
 // The acts of the battleship: one command for one build.
-//   node acts.mjs BUILD --out DIR [--runs 30] [--pairs 16] [--turns 32] [--forks 30] [--stops buys,further,nothing] [--workers 6] [--minutes 14] [--only tables]
+//   node acts.mjs BUILD --out DIR [--runs 30] [--pairs 16] [--turns 32] [--forks 30] [--stops buys,further,nothing] [--workers 6] [--minutes 14] [--first turns] [--only tables]
 // BUILD is a laid build (the folder that holds yard/games/broadside). It plays whole runs of the strongest and of the simple player and books every act (DIR/runs.jsonl), plays fights and runs once more with one thing changed (DIR/again.jsonl), and says it all in tables (DIR/acts.txt).
 // It goes on where it was: with more runs or more minutes only what is missing is played. Nothing is written into the build.
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -15,5 +15,5 @@ const B = await open(build), n = +flag('runs', 30), only = flag('only'), say = (
 const first = Array.from({ length: n }, (_, i) => ['strongest', 'simple'].map((player) => ({ key: `${player}-${1 + i}`, do: 'run', player, seed: 1 + i }))).flat()
 if (!only) await pool(build, first, `${out}/runs.jsonl`, { workers, until, say }); const ran = secs()
 const runs = read(`${out}/runs.jsonl`).filter((r) => r.stops).map((r) => ({ ...r, stops: r.stops.map((s) => rebook(B, s)) })); console.log(`booked, ${secs()}s`)
-if (!only) await pool(build, jobs(runs, B, { pairs: +flag('pairs', 16), turns: +flag('turns', 32), forks: +flag('forks', 30), stops: flag('stops', 'buys,further,nothing').split(',') }), `${out}/again.jsonl`, { workers, until, say })
+if (!only) await pool(build, jobs(runs, B, { pairs: +flag('pairs', 16), turns: +flag('turns', 32), forks: +flag('forks', 30), stops: flag('stops', 'buys,further,nothing').split(','), first: flag('first') }), `${out}/again.jsonl`, { workers, until, say })
 const text = pages(B, runs, read(`${out}/again.jsonl`)); writeFileSync(`${out}/acts.txt`, `${text}\n`); console.log(text); console.log(`\n${secs()} seconds (runs ${ran})`)

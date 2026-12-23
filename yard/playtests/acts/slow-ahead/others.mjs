@@ -27,6 +27,11 @@ export const TURNS = {
   nofire: () => ({ base }) => (own) => base(own).filter((k) => k !== 'fire'),
   /** Gives Fire every time it can be given. */
   fire: () => ({ R, base }) => (own) => first(R, own, R.legal(own).some((k) => k.key === 'fire') && 'fire', base),
+  /** Leaves no order over: what is left goes to a torpedo out of a free bay on the side where the other lies, and then to Fire if a gun is loaded. */
+  fill: () => ({ R, CARDS, base }) => (own) => {
+    const keys = base(own); let q = keys.reduce((s, k) => R.step(s, k).state, own); const [dx, dy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][own.face], right = (own.him.x - own.x) * dx + (own.him.y - own.y) * dy > 0
+    for (;;) { if (q.orders <= 0) return keys; const l = R.legal(q), key = l.map((k) => k.key).find((k) => { const [w, a, b] = k.split(':'), c = w === 'card' && q.hand.find((h) => h.uid === a); return c && CARDS[c.id].torp && +b > 2 === right }) ?? l.find((k) => k.key === 'fire')?.key; if (!key) return keys; keys.push(key); q = R.step(q, key).state }
+  },
   /** May send any ship home, and weighs it. */
   home: () => ({ lifted }) => lifted,
   /** Never sends a ship home. */
@@ -38,6 +43,6 @@ export const TURNS = {
 }
 /** name: `she:home`, `he:lay:hold`. Gives { she } or { he } for fight(). lifted: the build with the rule lifted, for `home`. */
 export function turn(B, name, who, minds, lifted) {
-  const [chair, what, id] = name.split(':'), { R } = B, him = (X) => (own) => X.R.minds.captain(X.R.veiled(own), own.captain.temper), pick = (X) => (chair === 'he' ? him(X) : minds(X, who)), to = TURNS[what](id)({ R, base: pick(B), lifted: lifted && pick(lifted) })
+  const [chair, what, id] = name.split(':'), { R } = B, him = (X) => (own) => X.R.minds.captain(X.R.veiled(own), own.captain.temper), pick = (X) => (chair === 'he' ? him(X) : minds(X, who)), to = TURNS[what](id)({ R, CARDS: B.CARDS, base: pick(B), lifted: lifted && pick(lifted) })
   return chair === 'he' ? { he: (s) => to(R.turned(s)) } : { she: to }
 }

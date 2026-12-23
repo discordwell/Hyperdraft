@@ -27,8 +27,8 @@ function could(B, own, whole, c) {
   if (own.him && own.ships.filter((p) => p.bay === null && p.on === 'him' && (B.CARDS[p.card].hits || 0) > 0).length >= 2) for (const id of ['again', 'again2']) if (kinds.has(`card:${id}`)) kinds.add('again!')
   return [...kinds]
 }
-/** Orders left at the end with a card or Fire to spend them on: a swing for its own sake is not counted as something missed. */
-const unspent = (B, own) => { if (own.orders <= 0) return 0; const things = new Set(); for (const { key, kind } of B.R.legal(own)) if (kind === 'card' || kind === 'fire') things.add(key.split(':')[1] ?? key); return Math.min(own.orders, things.size) }
+/** Orders left at the end of a turn and what they could have gone to: { n: as many as had a card or Fire to be spent on, left: all that are left, for: ['card:<id>', 'fire', 'wheel'...], hand: cards in the hand, free: bays that could take one }. A swing for its own sake is not counted in n. */
+const spare = (B, own) => { if (own.orders <= 0) return { n: 0, left: 0 }; const things = new Set(), kinds = new Set(), id = new Map(own.hand.map((q) => [q.uid, q.id])); for (const { key, kind } of B.R.legal(own)) { const [w, a] = key.split(':'); if (kind === 'card' || kind === 'fire') things.add(a ?? w); if (w === 'card') kinds.add(`card:${id.get(a)}`); else if (w !== 'send' && w !== 'end') kinds.add(w) } return { n: Math.min(own.orders, things.size), left: own.orders, for: [...kinds], hand: own.hand.length, free: own.bays.filter((q, b) => !q && !own.shut[b]).length } }
 /** Where the other great ship lies as a chair sees it: [ahead, to starboard, its face against ours]. */
 const lie = (own) => { const h = own.him, [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][own.face], x = h.x - own.x, y = h.y - own.y; return [x * dx + y * dy, y * dx - x * dy, (h.face - own.face + 4) % 4] }
 
@@ -45,7 +45,7 @@ export function fight(B, s, she, he = his(B), { book = true, where = {}, choices
     if (L && choices) L.could(0, could(B, s, s, 0))
     const at = L && s.him ? [lie(s), lie(R.turned(s))] : null
     for (const key of [...she(s), 'end']) {
-      if (key === 'end') { const open = L ? [unspent(B, s), s.him ? unspent(B, { ...R.turned(s), waits: 0 }) : 0] : null, { state, events } = R.step(s, 'end'); if (L) { const row = L.end(s, state, events, open); if (at) { row.lie = at[0]; row.him.lie = at[1] } tell?.(s, state, events, row, L) } s = state }
+      if (key === 'end') { const over = L ? [spare(B, s), s.him ? spare(B, { ...R.turned(s), waits: 0 }) : { n: 0, left: 0 }] : null, open = over?.map((q) => q.n), { state, events } = R.step(s, 'end'); if (L) { const row = L.end(s, state, events, open); row.spare = over[0]; if (row.him) row.him.spare = over[1]; if (at) { row.lie = at[0]; row.him.lie = at[1] } tell?.(s, state, events, row, L) } s = state }
       else { const n = R.step(s, key).state; L?.key(0, s, key, n); s = n }
       keys.push(key); if (s.over) break
     }

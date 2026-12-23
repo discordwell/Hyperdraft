@@ -109,3 +109,19 @@ export function gap(runs, upto = 6) {
 }
 /** The simple player in the strongest one's matches: who wins, what it costs, and the acts of both. */
 export const same = (l) => { const side = (k) => { const q = l.map((x) => x[k]); return `beats him in ${pc(q.filter((x) => x.how === 'won').length, q.length)} of 100, ${pm(q.map((x) => x.turns))} turns, loses ${pm(q.map((x) => x.cost))} hull, ${pm(q.map((x) => x.acts / x.turns))} acts a turn against his ${pm(q.map((x) => x.foes / x.turns))}, denies him ${pm(q.map((x) => (100 * x.denied) / Math.max(1, x.denied + x.foes)), 0)} of 100` }; return [`the same ${l.length} matches (deck, hull and shuffles of the strongest one's runs)`, `  strongest: ${side('was')}`, `  simple:    ${side('now')}`] }
+/** Part 3: the turns in which several turns of work come as one, and what they take off the other ship: of every match, for one chair. */
+export function lines(runs, player, chair) {
+  const of = [['a full side fires', (o) => o.full], ['Fire, less than a full side', (o) => o.acts.includes('fire')], ['Again', (o) => o.acts.some((a) => /^card:again/.test(a))], ['none of these', () => true]], m = new Map(of.map(([k]) => [k, []]))
+  for (const s of runs.filter((r) => r.player === player).flatMap((r) => r.stops).filter((s) => s.his)) for (const r of s.rows) { const [o, it] = chair ? [r.him, r.hull] : [r, r.him.hull]; m.get(of.find(([, is]) => is(o))[0]).push({ took: it[0] - it[1], acts: o.done, self: o.self }) }
+  const all = add([...m.values()].flat(), (q) => q.took); return [...m].map(([k, l]) => `  ${k.padEnd(28)} ${String(l.length).padStart(4)} turns, ${pm(l.map((q) => q.acts))} orders carried out, ${pm(l.map((q) => q.self))} by themselves; the other loses ${pm(l.map((q) => q.took))} hull a turn, ${Math.round((100 * add(l, (q) => q.took)) / all)} of 100 of all that is lost`)
+}
+
+/** Part 1: orders given and left over in matches, turn by turn, and what those left could have gone to. */
+export function left(runs, player, chair, tiers = ['captain', 'end']) {
+  const rows = runs.filter((r) => r.player === player).flatMap((r) => r.stops).filter((s) => tiers.includes(s.tier)).flatMap((s) => s.rows).map((q) => ({ turn: q.turn, o: chair ? q.him : q })).filter((q) => q.o?.spare), out = [`${player}, ${chair ? 'he' : 'she'}: orders given, left over; of 100 turns with one left: a card or Fire was open / all that was in the hand found no free bay / the hand was empty / something else`]
+  for (const [a, b] of [[1, 1], [2, 2], [3, 3], [4, 4], [5, 6], [7, 8], [9, 12], [1, 99]]) {
+    const l = rows.filter((q) => q.turn >= a && q.turn <= b), s = l.filter((q) => q.o.spare.left > 0), of = (f) => `${Math.round((100 * s.filter(f).length) / s.length)}`.padStart(3), open = (q) => q.o.spare.n > 0, full = (q) => !open(q) && q.o.spare.hand > 0 && q.o.spare.free === 0, none = (q) => !open(q) && q.o.spare.hand === 0; if (!l.length) continue
+    out.push(`  ${(b === 99 ? 'all turns' : a === b ? `turn ${a}` : `turns ${a} to ${b}`).padEnd(14)} ${String(l.length).padStart(4)}: ${pm(l.map((q) => q.o.orders), 2)} given, ${pm(l.map((q) => q.o.spare.left), 2)} left; ${String(Math.round((100 * s.length) / l.length)).padStart(3)} of 100 turns with one left: ${of(open)} / ${of(full)} / ${of(none)} / ${of((q) => !open(q) && !full(q) && !none(q))}`)
+  }
+  const m = new Map(), s = rows.filter((q) => q.o.spare.n > 0); for (const q of s) for (const k of q.o.spare.for) m.set(base(k), (m.get(base(k)) ?? 0) + 1); out.push(`  what lay open in those ${s.length} turns, of 100: ${[...m].filter(([k]) => k !== 'wheel').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `${k.replace('card:', '')} ${Math.round((100 * n) / s.length)}`).join(', ')}`); return out
+}
