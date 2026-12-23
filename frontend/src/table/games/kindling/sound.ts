@@ -411,7 +411,7 @@ export default {
       farBox(s, ['D5', 'A4', 'E5', 'B4', 'F#5'], 0.09);
     } },
     /** Over it when somebody has two candles left. */
-    tight: { seconds: 43, level: -22, draw: (s) => {
+    tight: { seconds: 43, level: -24, draw: (s) => {
       s.air({ type: 'bandpass', freq: 520, q: 1.6, peak: 0.09, sways: { times: 9, by: 0.45, moves: 0.4 } }); // the wind gets in
       s.strew(3, (at, i) => drone(s, at, note((['A3', 'Bb3', 'D3'] as const)[i]), 5, 0.03));
       s.strew(3, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => flame(s, at, 0.9, 120, 0.05))); // a flame lies down in it
