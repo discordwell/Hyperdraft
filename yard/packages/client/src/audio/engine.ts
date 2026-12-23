@@ -511,8 +511,8 @@ export class AudioEngine {
     void later.then((b) => log(b === null ? "missing" : ctx.currentTime > at + LATE ? "late" : this.start(a, b, Math.max(at, ctx.currentTime)), file));
   }
 
-  private start(a: Ask, buf: AudioBuffer, at: number): Outcome {
-    const ctx = this.ctx!;
+  private start(a: Ask, buf: AudioBuffer, asked: number): Outcome {
+    const ctx = this.ctx!, at = this.policy.turn(a.id, asked);
     const cents = (a.detune ?? 0) + (a.note === undefined ? 0 : inTune(this.tune(), a.note)), into = (a.into ?? 0) / 1000;
     const dur = Math.max(0.01, (buf.duration - into) / 2 ** (cents / 1200));
     const admit = this.policy.admit(a.id, at, dur);
