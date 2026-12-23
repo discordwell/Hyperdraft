@@ -78,7 +78,7 @@ import { stopOf } from "./skin/wayside.ts";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Trader } from "./stall.tsx";
-import { usePace } from "./lively.ts";
+import { useLively, usePace } from "./lively.ts";
 import { BLOW, Raising, StruckSheet, raisingIn, struck, useStone } from "./raise.tsx";
 import type { Stone } from "./raise.tsx";
 import { Taken, offerUid } from "./taken.tsx";
@@ -1827,7 +1827,7 @@ const byForm =
 function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size. */ readonly size: Size }) {
   const phone = useForm() === "phone", { w, h } = props.size, { hook } = useStore().game.words;
   useFirstPictures(props.size);
-  return <div className="mine-title">
+  return <div className="mine-title" data-lively={useLively() ? "" : undefined}>
     <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
     <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
