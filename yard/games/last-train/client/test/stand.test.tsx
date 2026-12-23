@@ -27,6 +27,7 @@ import { Travel } from "../rail/travel.ts";
 import { figuresOf } from "../scene.tsx";
 import type { FoePlace } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
+import { nightLine } from "../skin.tsx";
 
 const STANDS = JSON.parse(readFileSync(join(import.meta.dirname, "../rail/stands.json"), "utf8")) as { readonly feet: Readonly<Record<string, Readonly<Record<string, number>>>>; readonly wheels: Readonly<Record<string, Readonly<Record<string, readonly (readonly number[])[]>>>> };
 
@@ -235,7 +236,7 @@ type Seen = { readonly t: number; readonly pose: string; /** Its painted part's 
 function filmed(kind: string, size: readonly [number, number], beats: readonly { readonly beat: Beat; readonly t: number; readonly ms: number }[], ms: number): readonly Seen[] {
   const { figures } = line([kind, kind], size);
   const f = figures.find((x) => x.id === "e1")!;
-  const view = new ActorView({ keyline: null, flash: "#ffffff", pool: "#ffffff", dark: "#000000", rim: "#ffffff", shade: "#000000" } as StageTokens);
+  const view = new ActorView({ ...nightLine.tokens.stage, keyline: null } as StageTokens);
   const inner = view as unknown as { arts: Map<string, PoseArt>; idle: PoseArt };
   for (const pose of stage.poses(f.art)) inner.arts.set(pose, pictureOf(f.art, pose, f.faces as "left" | "right"));
   inner.idle = inner.arts.get("idle")!;
@@ -302,6 +303,63 @@ describe("the first foe on the line, struck", () => {
       const seen = filmed(kind, SIZES_SEEN[0], [struck(8)], 1200);
       const rest = seen[0]!.feet;
       expect(Math.max(...seen.map((s) => Math.abs(s.feet - rest))), kind).toBeLessThan(75);
+    }
+  });
+});
+
+// Regression (a player's look, 2026-12-23): the Yard Bull slid 60 px along beside his handcar before he rose at the engine,
+// came down 45 px past its end and glided back onto it: his way there and back was laid as steps, and his leap within it.
+describe("a man on a handcar, striking", () => {
+  const MEN = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).leaps === "springs");
+  const swing = (hits: number): Beat => ({ beat: "attack", who: "e1", at: ["hero"], hits, swing: "blow", weight: "heavy" });
+  const lands: Beat = { beat: "hit", who: "hero", amount: 9, blocked: false, by: null };
+  const LANDS_AT = 900;
+  const film = (kind: string, size: readonly [number, number]) => filmed(kind, size, [{ beat: swing(1), t: 400, ms: LANDS_AT - 400 }, { beat: lands, t: LANDS_AT, ms: 300 }], 2200);
+
+  it("is every one the game stands on a handcar", () => {
+    expect(MEN.length).toBeGreaterThan(5);
+  });
+
+  it("is over his handcar's deck whenever his feet are down, and is at the engine as his blow lands", () => {
+    for (const size of [...SIZES_SEEN, [844, 640]] as const)
+      for (const kind of MEN) {
+        const seen = film(kind, size);
+        const { figures } = line([kind, kind], size);
+        const [him, hero] = ["e1", "hero"].map((id) => figures.find((f) => f.id === id)!) as [(typeof figures)[number], (typeof figures)[number]];
+        const name = `${kind} at ${size.join("x")}`;
+        const rest = seen[0]!.sample;
+        for (const s of seen) if (rest.y - s.sample.y < 0.02 * him.height) expect(Math.abs(s.feet - rest.x), `${name}, ${s.t} ms`).toBeLessThan(0.12 * him.height);
+        const at = seen.find((s) => s.t >= LANDS_AT)!;
+        expect(rest.y - at.sample.y, `${name}: up at her`).toBeGreaterThan(0.2 * him.height);
+        expect(at.sample.x - rest.x, `${name}: out to her`).toBeGreaterThan(0.5 * (hero.feet.x - him.feet.x) - 0.6 * him.height);
+      }
+  });
+
+  it("comes down on it once, at rest again within 700 ms of his blow, and the deck goes down under him then", () => {
+    for (const kind of MEN) {
+      const seen = film(kind, SIZES_SEEN[0]);
+      const { figures } = line([kind, kind]);
+      const f = figures.find((x) => x.id === "e1")!;
+      const rest = seen[0]!.sample;
+      const cars = new Handcars({ plank: Texture.WHITE, lamp: Texture.WHITE, flange: Texture.WHITE, silver: Texture.WHITE });
+      const place = { id: "e1", art: f.art, x: f.feet.x, y: f.feet.y, w: 110, h: f.height, turn: 0 };
+      const landed: number[] = [];
+      let up = false;
+      for (const [i, s] of seen.entries()) {
+        const g = { moving: true, dt: 8, clock: s.t, way: 0.4 * s.t, speed: 0.4, pace: 1, scale: 1, rail: 330, page: "fight", view: { left: 0, right: 1728, height: 934 }, standing: [place] } as unknown as Going;
+        cars.draw(g);
+        cars.under(g, place, { x: s.sample.x, y: s.sample.y + f.feet.y - rest.y, boots: 0, span: 40 });
+        const down = rest.y - s.sample.y < 0.04 * f.height;
+        if (down && up) {
+          landed.push(s.t);
+          expect(cars.root.children[0]!.children[0]!.y, `${kind}: the deck as he lands, frame ${i}`).toBeGreaterThan(4);
+        }
+        up = !down;
+      }
+      expect(landed.length, kind).toBe(1);
+      expect(landed[0]! - LANDS_AT, kind).toBeLessThan(560);
+      const still = seen.findLast((s) => Math.abs(s.feet - rest.x) > 6)!;
+      expect(still.t - LANDS_AT, kind).toBeLessThan(700);
     }
   });
 });

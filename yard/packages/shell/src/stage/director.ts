@@ -586,6 +586,16 @@ const FALLS_OFF = { ms: 640, hop: 130, up: 0.1, far: 1.6, turn: 38 * (Math.PI / 
 /** Whether a figure goes up to a victim on higher ground on its wheels, its shadow under it, rather than in a leap. */
 const swerves = (r: Pick<Rig, "looks">): boolean => r.looks.leaps === "swerves";
 
+/**
+ * One that stands on a thing of its own (looks `leaps: "springs"`) crouches on it for this share of its way to a blow, by
+ * `sinks`, and is in the air for the rest; `home`: how long it is in the air on its way back, and `lands` as it comes down.
+ * `least`: how high it springs at least, a share of its height.
+ */
+const SPRINGS = { crouch: 0.35, sinks: 0.11, home: 380, lands: 0.09, least: 0.25 } as const;
+
+/** Whether a figure springs to its victim from what it stands on and back onto it: never one that rides on another. */
+const springs = (r: Pick<Rig, "looks" | "rides">): boolean => r.looks.leaps === "springs" && r.rides === null;
+
 /** How long a figure on wheels takes to a place on the line at `y`. */
 function rollMs(r: Pick<Rig, "feetY">, y: number): number {
   return Math.abs(r.feetY - y) > 1 ? beat.roll : beat.shunt;
@@ -1350,7 +1360,8 @@ export class Director {
       const pose = this.aimPose(r, r.throws);
       r.approach = this.approachOf(r, v, pose);
       const want = stepOutMs(r.weight, this.wayTo(r, v, pose) / this.scale());
-      if (want > 0) {
+      if (springs(r)) from = Math.max(t, at - lead - want);
+      else if (want > 0) {
         // Its steps out, then its wind-up from there; with less time than both need, they share what there is.
         const k = Math.min(1, (at - t) / (want + lead));
         from = at - lead * k;
@@ -1358,7 +1369,7 @@ export class Director {
       }
     }
     // A raise pose shows from the wind-up, or while it steps out (never held still before either).
-    r.coil = { from, blow: at, raise: r.approach > 0 ? t : from };
+    r.coil = { from, blow: at, raise: springs(r) ? from + SPRINGS.crouch * (at - from) : r.approach > 0 ? t : from };
     this.windUp(r);
   }
 
@@ -1581,14 +1592,7 @@ export class Director {
       r.lunge.to(t, walk, 0, strides(steps));
       this.stride(r, t, walk, steps);
     }
-    r.homing = t + walk;
-    r.homeFrom = t;
-    // The move it struck in is home when it is.
-    const move = this.moveAt(r, t - 1);
-    if (move !== undefined && !move.even) {
-      move.end = r.homing;
-      move.t1 = move.cut ? Math.min(move.t1, r.homing) : r.homing;
-    }
+    this.comesHome(r, t, t + walk);
     this.home(r, t, ms);
   }
 
@@ -1632,7 +1636,7 @@ export class Director {
     const travel = c.blow - Math.min(40, lead / 2);
     const go = travel - t;
     const up = melee(r.throws ?? "blow") ? this.leapOf(r, v) : 0;
-    if (up !== r.leap.final()) r.leap.to(Math.max(t, c.blow - LEAP_MS), Math.min(lead, LEAP_MS), up, ease.out);
+    if (up !== r.leap.final() && !springs(r)) r.leap.to(Math.max(t, c.blow - LEAP_MS), Math.min(lead, LEAP_MS), up, ease.out);
     const over = up !== 0 && reach < 0;
     switch (r.throws) {
       case "shot": {
@@ -1671,6 +1675,10 @@ export class Director {
         if (r.throws === "raise") r.pose.cut(Math.max(c.raise, c.blow - RAISE_MS), this.raisePose());
         // A pictured attack is held through the wind-up into the blow, where the figure has one (`pictureAttack`).
         else this.pictureAttack(r, c.raise);
+        if (up !== 0 && springs(r)) {
+          this.spring(r, t, c.blow, up, over ? reach : toward);
+          return;
+        }
         const big = r.weight === "heavy" || r.weight === "boss";
         // Drawn back fast to most of the way, then creeping the rest until the travel: still moving when it strikes.
         const fast = go * 0.6;
@@ -1691,10 +1699,46 @@ export class Director {
     }
   }
 
+  /** A crouch from `t` on what it stands on, then off it, `up` and `toward` its victim in one arc, there as its blow lands. One in the air already goes on from where it is. */
+  private spring(r: Rig, t: number, blow: number, up: number, toward: number): void {
+    const off = r.leap.at(t) === 0 ? t + SPRINGS.crouch * (blow - t) : t;
+    if (off > t) {
+      r.lunge.to(t, off - t, 0, ease.out);
+      r.squash.to(t, off - t, SPRINGS.sinks, ease.out);
+      r.tilt.to(t, off - t, -this.lv(3 * DEG), ease.out);
+    }
+    r.lunge.to(off, blow - off, toward, ease.linear);
+    r.leap.to(off, blow - off, up, ease.soft);
+    r.squash.to(off, (blow - off) / 2, -0.05, ease.out);
+    r.tilt.to(off, blow - off, this.lv(5 * DEG), ease.out);
+  }
+
+  /** From its victim back onto what it sprang from, in one arc from `t`, no foot set down on the way. */
+  private springHome(r: Rig, t: number): void {
+    const lands = t + SPRINGS.home;
+    this.home(r, t, SPRINGS.home);
+    r.lunge.to(t, SPRINGS.home, 0, ease.linear);
+    r.leap.to(t, SPRINGS.home, 0, ease.drops);
+    r.squash.to(lands, 60, SPRINGS.lands, ease.out).to(lands + 60, 150, 0, ease.smooth);
+    this.comesHome(r, t, lands);
+  }
+
+  /** On its way home from a blow from `t` until `at`, and the move it struck in is home when it is. */
+  private comesHome(r: Rig, t: number, at: number): void {
+    r.homing = at;
+    r.homeFrom = t;
+    const move = this.moveAt(r, t - 1);
+    if (move !== undefined && !move.even) {
+      move.end = at;
+      move.t1 = move.cut ? Math.min(move.t1, at) : at;
+    }
+  }
+
   /** How far up a figure leaps to a victim on higher ground, its head at its victim's (`leaps`; px, up is negative); 0 for none. */
   private leapOf(r: Rig, v: Rig | undefined): number {
     if (r.looks.leaps === undefined || v === undefined) return 0;
     const up = v.feetY - 0.5 * v.height - (r.feetY - 0.62 * r.height);
+    if (springs(r)) return Math.min(up, -SPRINGS.least * r.height);
     return up < -0.2 * r.height ? up : 0;
   }
 
@@ -2088,6 +2132,11 @@ export class Director {
       a.lunge.set(t, reach).to(t + hs, on.t - t - hs, far, ease.linear);
       if (a.looks.leaps !== undefined) a.leap.to(t + hs, on.t - t - hs, this.leapOf(a, on.v), ease.linear);
       if (a.approach > 0) a.approach = Math.max(a.approach, far - this.fullReach(a));
+      return;
+    }
+    if (!more && a.leap.at(t) !== 0 && springs(a)) {
+      a.lunge.set(t, reach);
+      this.springHome(a, recoilAt);
       return;
     }
     const back = a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);

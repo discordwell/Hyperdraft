@@ -1035,9 +1035,11 @@ export type StageTable = {
      * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
      * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
      * the ground it stands on. `swerves`: one on wheels, which runs up to its victim's line first and along it, its shadow
-     * under it, and back to its own the same way: past whoever stands on its line, never through them.
+     * under it, and back to its own the same way: past whoever stands on its line, never through them. `springs`: one that
+     * stands on a thing of its own (a man on a handcar), which springs off it to its victim and back onto it in one arc
+     * each way, and never sets a foot beside it.
      */
-    readonly leaps?: true | "swerves";
+    readonly leaps?: true | "swerves" | "springs";
     /**
      * A thing and no body (a machine on its wheels): it goes from one of its pictures into the next where it stands, with no
      * lean or stretch between them.
