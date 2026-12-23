@@ -14,7 +14,7 @@
 // `BeastSound`. This file is pure: the client imports it, and the report reads it through table.ts.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, BedAt, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
@@ -44,7 +44,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // The interface
-  "ui.full", "ui.dud",
+  "ui.full", "ui.dud", "ui.press", "ui.shut",
 ] as const;
 export type BeastSound = (typeof SOUNDS)[number];
 
@@ -309,18 +309,14 @@ export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
   return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.honk" : "thing.lunge") : null);
 }
 
-/** What a hand shows of the card the pointer holds, by whose changes its handling is heard. */
-export type Held = { readonly step: unknown; readonly card: number | null; readonly on: number | "room" | null };
-
 /**
- * A card of the hand handled: up off the table, over a thing it can go to, and back in its place where nothing took it.
- * One that was played is heard by its own events: the step it made is another (2026-12-23).
+ * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card up off the table and
+ * back in its place, a control pressed, and one that takes no press now. What a press then does has its own cues.
  */
-export function handSound(from: Held, to: Held): BeastSound | null {
-  if (from.step !== to.step) return null;
-  if (to.card === null) return from.card === null ? null : "card.back";
-  if (to.card !== from.card) return "card.lift";
-  return to.on !== null && to.on !== from.on ? "card.over" : null;
+export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
+  if (what === "over") return null;
+  if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
+  return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
 
 // ---- the beds ------------------------------------------------------------------------------------------------------

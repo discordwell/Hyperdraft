@@ -651,4 +651,15 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     const o = s.osc("sawtooth", 233, 0, 0.3, 175);
     s.chain(o, s.filter("lowpass", 900, 2, { to: 350, at: 0, until: 0.3 }), s.env(0, 0.008, 0.3, 0.8));
   }, 1),
+  // A control's press, small and dry; and one that takes no press now, two dull knocks.
+  "ui.press": fx(60, -13, (s) => {
+    s.burst({ at: 0, dur: 0.016, type: "bandpass", freq: s.vary(1700, 0.05), q: 1.6, attack: 0.0006 });
+    s.tone({ type: "sine", freq: s.vary(410, 0.03), to: 320, at: 0, dur: 0.04, attack: 0.001, peak: 0.5 });
+  }),
+  "ui.shut": fx(190, -12, (s) => {
+    for (const at of [0, 0.085]) {
+      s.burst({ at, dur: 0.03, type: "bandpass", freq: 480, q: 1.2, attack: 0.001 });
+      s.tone({ type: "triangle", freq: 150, to: 120, at, dur: 0.05, attack: 0.001, peak: 0.7 });
+    }
+  }),
 };

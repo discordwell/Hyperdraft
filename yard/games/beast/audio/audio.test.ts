@@ -15,8 +15,8 @@ import type { DareEvent } from "../mechanics/dare/index.ts";
 import { CAGE, CAGE_EVENTS, DARE } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
-import type { BeastSound, Held } from "./cues.ts";
-import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, handSound, slam, soundOf } from "./cues.ts";
+import type { BeastSound } from "./cues.ts";
+import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -53,10 +53,7 @@ const EVENTS: readonly GameEvent[] = [
   ...Object.entries(CUES).flatMap(([kind, cue]) => (Array.isArray(cue) ? [ev({ e: kind })] : [])),
 ];
 
-/** The hand with nothing held, a card of it up, and that card over a thing. */
-const HAND: Held = { step: 0, card: null, on: null };
-const UP: Held = { ...HAND, card: 7 };
-const OVER: Held = { ...UP, on: 1 };
+const TOUCHES = ["over", "press", "lift", "back", "refused"] as const;
 const attack = (who: string): Beat => ({ beat: "attack", who, at: [], hits: 1, swing: "sweep", weight: "medium" });
 
 // ---- what each sound measures as, for the tests that listen -------------------------------------------------------
@@ -175,13 +172,10 @@ describe("the cue table", () => {
       const s = beat(b);
       if (s !== null) played.add(s);
     }
-    for (const s of [handSound(HAND, UP), handSound(UP, OVER), handSound(OVER, HAND)]) if (s !== null) played.add(s);
+    for (const what of TOUCHES) for (const kind of ["card", "control"] as const) played.add(touchSound(what, kind)!);
+    // The card held as it comes over a thing it can go to is the page's own (client/audio.ts `model`).
+    played.add("card.over");
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
-  });
-
-  test("a card handled is heard as it is picked up, comes over a thing and goes back; one played is heard by its play alone", () => {
-    expect([handSound(HAND, UP), handSound(UP, OVER), handSound(OVER, { ...OVER, on: 2 }), handSound(UP, HAND)]).toEqual(["card.lift", "card.over", "card.over", "card.back"]);
-    expect([handSound(HAND, HAND), handSound(OVER, UP), handSound(OVER, { ...HAND, step: 1 })]).toEqual([null, null, null]);
   });
 
   test("a silent kind plays nothing, and the cage's own arrival is heard through the engine's", () => {
@@ -244,7 +238,7 @@ describe("the mechanic's own sounds", () => {
   // card's play; the cage's bars and its door as a turn ends; the show's Hype and its trophies; a dare and what pays it;
   // a thing's turn on him; and the rooms between fights.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
-    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud"],
+    "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "ui.full", "ui.dud", "ui.press", "ui.shut"],
     "a scare": ["card.play", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
     "the cage and its door": ["bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head", "thing.calms", "status.cornered"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
