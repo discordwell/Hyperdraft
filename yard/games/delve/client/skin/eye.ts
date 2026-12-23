@@ -331,8 +331,8 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
     r.pixels[at] = colors[Math.max(0, Math.min(15, step))]!;
     if (moon !== undefined && step < 10 && face[at]! < stands) {
       const beside = i < moonX ? at+1 : at-1, far = depth[at]!+EDGE;
-      if (j > 0 && depth[at-w]! > far) r.pixels[at] = tinted(r.pixels[at]!, moon.ink, .62);
-      else if (i > 0 && i < w-1 && depth[beside]! > far) r.pixels[at] = tinted(r.pixels[at]!, moon.ink, .4);
+      if (j > 0 && depth[at-w]! > far) r.pixels[at] = tinted(r.pixels[at]!, moon.ink, .8);
+      else if (i > 0 && i < w-1 && depth[beside]! > far) r.pixels[at] = tinted(r.pixels[at]!, moon.ink, .6);
     }
   }
   for (const b of scene.beams) {

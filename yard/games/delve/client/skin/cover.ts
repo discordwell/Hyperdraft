@@ -1,7 +1,7 @@
-// The game's cover (games/delve/cover.webp), the first thing the shelf shows of it: a photograph of its own figures, so that
+// The game's cover (games/delve/cover.webp), what a shelf shows of it: a photograph of its own figures, so that
 // who stands on it is who one plays. 2026-12-23, as asked: at night, Wren before her house; what no lamp reaches is down in
 // the blue, the moon edges her and the roof, the windows lie on the grass, and her lamp finds the wolf. No words: the shelf
-// writes the title. It is read on a tile 320 wide. The file is this picture, five of its pixels to a cell.
+// writes the title. It is read on a tile 320 wide. The file is this picture: test/cover.test.tsx writes it.
 
 import { INK as I } from "../skin.tsx";
 import { Scene, seen, type Behind, type Eye, type Light } from "./eye.ts";
@@ -44,7 +44,7 @@ export function cover(): Raster {
   fir(land, -84,0,90, 5, 1); fir(land, 62,0,96, 5, 3); fir(land, 96,0,120, 6, 4);
   s.her({ yaw: 14, look: 30, hx: 11, hy: 11, ta: 14 }, { lead: { kind: "pick" } }, { at: [-12,0,0] });
   // On her face, which is what is read first.
-  s.lamp([-3,29,-22], 28, 15);
+  s.lamp([-5,27,-30], 52, 14);
   s.figure("enemy/delve_wolf", "attack", [46.5,0,-10], [-1,0,-.35], 1.05);
   s.lamp([-7,33,-14], 110, 10, { toward: [46,-14,-2], half: 11 }).beam([-7,31.5,-8], [41,17,-14], 22, I.lamp);
   row(s);
