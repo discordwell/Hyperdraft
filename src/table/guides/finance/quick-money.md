@@ -4,7 +4,7 @@ Damage from the first turn, and every order makes the next attacker better. You 
 
 ## What to keep
 
-Ticker before all others, then Stock Split, After Hours, and a cheap Trader to carry them. Send back Umbrella. Which of the others you hold matters little.
+Ticker before all others, then Stock Split, Hot Tip, and a cheap Trader to carry them. Send back Umbrella. Which of the others you hold matters little.
 
 ## Lines
 
