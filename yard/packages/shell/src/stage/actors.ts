@@ -139,6 +139,9 @@ function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: numbe
   return { x: ((a.headLeft + a.headRight) / 2 - a.feetX) * k, up: (a.bottom - a.top) * k };
 }
 
+/** How near the stage's edge behind it a figure's drawing may stand, in px (`inside`). */
+const EDGE_MARGIN = 2;
+
 /** How far into a drawing shorter than its rest's a blow lands, from its front edge to its feet's middle. */
 const IN_SKIN = 0.3;
 
@@ -320,6 +323,7 @@ export class ActorView {
     this.root.alpha = s.alpha;
     this.floor.alpha = s.alpha;
     this.body.scale.set(k * s.sx, k * s.sy * back.sy);
+    this.fig.scale.x = s.about === true ? -1 : 1;
     this.drawBody(art, s);
     // Value: a bystander a little darker than the fighters, a waiting figure a fifth, as a tint.
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
@@ -635,13 +639,39 @@ export class ActorView {
     const art = this.arts.get(s.pose) ?? this.idle;
     const k = this.scaleOf(r);
     if (art === null || k === 0) return null;
-    const back = this.returning(s, art, k);
     const breath = s.body === null || s.drain > 0 ? 0 : (s.body.rise + s.body.nod) * (art.bottom - art.top);
-    const lx = ((art.headLeft + art.headRight) / 2 - art.feetX) * k * s.sx;
-    const ly = -(art.bottom - art.top + breath) * k * s.sy * back.sy;
+    const at = this.off(s, art, k, (art.headLeft + art.headRight) / 2, art.top - breath);
+    return { x: s.x + at.x, y: s.y + at.y };
+  }
+
+  /** Where the point (`x`, `y`) of the drawing stands from its feet, in px as drawn this frame, and the return with it. */
+  private off(s: Sample, art: PoseArt, k: number, x: number, y: number): { readonly x: number; readonly y: number } {
+    const back = this.returning(s, art, k);
+    const lx = (x - art.feetX) * k * s.sx;
+    const ly = (y - art.bottom) * k * s.sy * back.sy;
     // Pixi's transform with a skew on x: (lx, 0) turns by the rotation, (0, ly) by the rotation less the skew.
     const kx = -(s.skew + back.lean);
-    return { x: s.x + back.dx + Math.cos(s.rotation) * lx - Math.sin(s.rotation - kx) * ly, y: s.y + Math.sin(s.rotation) * lx + Math.cos(s.rotation - kx) * ly };
+    return { x: back.dx + Math.cos(s.rotation) * lx - Math.sin(s.rotation - kx) * ly, y: Math.sin(s.rotation) * lx + Math.cos(s.rotation - kx) * ly };
+  }
+
+  /**
+   * `s` moved in as far as its drawing would stand out past `edge`, the stage's edge behind it (director.ts `edgeBehind`;
+   * null: nothing holds it): as it is drawn then, its lean, its turn and its way back into its rest drawing with it. One
+   * whose rest drawing has its place out there stands out as far as that. Regression (a player's look, 2026-12-23): the
+   * first foe of the line, struck 24 px from the page's edge, came back into his rest drawing with his head where the
+   * struck one had it, up to 150 px out of the page.
+   */
+  inside(r: Rig, s: Sample, edge: number | null): Sample {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const idle = this.idle;
+    const k = this.scaleOf(r);
+    if (edge === null || art === null || idle === null || k === 0) return s;
+    const end = (a: PoseArt) => (r.side === 1 ? { x: a.left, y: a.ends.left } : { x: a.right, y: a.ends.right });
+    const [tail, head] = [end(art), { x: r.side === 1 ? art.headLeft : art.headRight, y: art.top }];
+    const behind = Math.max(...[tail, head].map((p) => -r.side * this.off(s, art, k, p.x, p.y).x));
+    const rests = (r.slot.final() - edge) * r.side - Math.abs(end(idle).x - idle.feetX) * k;
+    const over = Math.min(EDGE_MARGIN, rests) - ((s.x - edge) * r.side - behind);
+    return over <= 0 ? s : { ...s, x: s.x + r.side * over };
   }
 
   /** The figure's alpha box as drawn this frame, on the canvas (rotation left out), or null until loaded. */

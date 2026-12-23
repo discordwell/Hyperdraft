@@ -1,5 +1,5 @@
 // The pages between fights and at the run's end (packages/shell/src/game.ts `Views`): the reward after a fight, the
-// water tower's rest, the Cash Cow's shop, the engine shed, the ending won or lost, the deck's drawer, where the model
+// drink a station gave, the Cash Cow's shop, the engine shed, the ending won or lost, the deck's drawer, where the model
 // says the page is, and the act seam drawn over any page. Every page of a run draws the run bar (health, scrip, the
 // deck, the fittings; LN294), and every legal action on a page is one control with its key. Nobody speaks on them but at a
 // loss (bible/story.ts `strings`) and where a fight closes with something said (said.ts `closingOf`).
@@ -18,7 +18,7 @@ import { story } from "../bible/story.ts";
 import { BAR_H, RunBody, TrainBar } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
-import { ART, ZONE, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
+import { ART, ZONE, atStation, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { berthOfCard } from "./bench.tsx";
 import { DRAWER_GAP, drawerFace } from "./faces.ts";
@@ -95,9 +95,9 @@ export function Lines(props: { readonly lines: readonly Said[] }) {
   return <Captions lines={props.lines} words="story" by={{ words: "screen" }} />;
 }
 
-// ---- the water tower ---------------------------------------------------------------------------------------------------
+// ---- a drink taken ---------------------------------------------------------------------------------------------------
 
-/** A drink just taken at Water, on the chart whose ways go on from it: what it healed stands on the board beside her. */
+/** A drink just taken at a station, on the chart whose ways go on from it: what it healed stands on the board beside her. */
 export function Rest(props: Props) {
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
@@ -195,7 +195,7 @@ export function DeckDrawer(props: Props) {
 
 // ---- where the page is, and the act seam over it -----------------------------------------------------------------------
 
-/** Where the model says the page is: the presented observation's screen, the water tower's page after a drink. */
+/** Where the model says the page is: the presented observation's screen, a station's while it has something to give, the page after a drink. */
 export function route(m: Model): Route {
   const v = pageObs(m)?.inner.screen.view;
   // Past its one fight a start is over, won or lost: the reward the fight would pay a run is not offered.
@@ -211,6 +211,7 @@ export function route(m: Model): Route {
     case "over":
       return { view: "ending" };
     default:
+      if (atStation(pageObs(m)!)) return { view: "service", service: "station" };
       return m.rest !== null ? { view: "rest" } : stopOf(m) !== null ? { view: "run", part: "stop" } : { view: "run" };
   }
 }

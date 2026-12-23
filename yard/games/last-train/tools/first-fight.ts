@@ -156,6 +156,8 @@ await shot("title");
 await press('[data-control="new-run"]');
 await rest(500);
 await shot("new-run");
+// The menu's car is still pulling in: a press on START before it stands misses it.
+await atRest('[data-control="start"]');
 await press('[data-control="start"]');
 await page.waitForSelector('[data-control="intro-continue"]');
 for (let n = 1; (await at('[data-control="intro-continue"]')) !== null && n < 9; n++) {

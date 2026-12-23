@@ -148,16 +148,20 @@ const WRECK: Picture = [
   P("M-38 5Q-36 -8 -26 -9Q-18 -14 -10 -5Q0 -4 6 5Z", INK.slate),
   at(28, -3, 1, [O(0, 0, 8, INK.steel), P("M0 -8V8M-8 0H8", NONE, 1.8), O(0, 0, 2.2, INK.bone, 1.6)]),
 ];
-/** The water tower, its spout swung out. */
-const WATER: Picture = [
-  S("M-13 -26L-18 0M13 -26L18 0M0 -26V0M-16 -9H16", INK.slate, 3.2, 2.2),
-  P("M-20 -52H20V-25H-20Z", PAINT.azure),
-  F("M-17 -49.5H-9V-27.5H-17Z", INK.white, 0.45),
-  P("M-20 -44H20M-20 -33H20", NONE, 1.8),
-  P("M-25 -51L0 -67L25 -51Z", INK.slate),
-  F("M-17 -53L0 -63.5L3 -61.5L-9 -53Z", INK.white, 0.22),
-  S("M20 -32H28Q33 -32 33 -26", INK.steel, 4, 2.2),
-  P("M33 -19Q39 -10 33 -7Q27 -10 33 -19Z", PAINT.azure, 2),
+/** The station: its board over a bench on the platform, two horns on it as on her card. */
+const STATION: Picture = [
+  S("M-23 -28V-6M23 -28V-6", INK.slate, 3.4, 2.2),
+  P("M-36 -8H36V0H-36Z", INK.bone),
+  S("M-13 -13V-9M13 -13V-9", INK.steel, 2.6, 1.8),
+  P("M-17 -18H17V-13H-17Z", INK.steel, 2.2),
+  P("M-16 -25H16V-21H-16Z", INK.steel, 2),
+  P("M-36 -66H36V-29H-36Z", INK.white, 2.8),
+  F("M-34.6 -60H34.6V-35H-34.6Z", INK.raspberry),
+  P("M-34.6 -60H34.6M-34.6 -35H34.6", NONE, 1.8),
+  at(-16.6, -62, 0.13, [
+    P("M122 196C62 196 26 160 32 112C36 82 54 56 86 40C74 70 76 100 90 120C98 134 108 142 126 146Z", INK.white, 15),
+    P("M132 196C196 196 236 150 226 92C221 58 200 26 160 2C178 44 178 84 162 112C152 130 142 140 126 146Z", INK.white, 15),
+  ]),
 ];
 /** The Cash Cow's store: her awning, her counter, her bell. */
 const SHOP: Picture = [
@@ -210,7 +214,7 @@ function pictureOf(kind: string, foes: Trouble | null): Picture {
     case "find":
       return WRECK;
     case "water":
-      return WATER;
+      return STATION;
     case "shop":
       return SHOP;
     default:

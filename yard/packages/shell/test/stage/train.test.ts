@@ -152,6 +152,9 @@ describe("the train's stage", () => {
     expect([at(0).pose, at(0).x, at(0).under]).toEqual(["hit", 603, undefined]);
   });
 
+  /** Where the top of one 200 px tall is drawn. */
+  const hat = (s: { readonly y: number; readonly sy: number }): number => s.y - 200 * s.sy;
+
   it("has a foe on the ground climb onto a car, never appear there", () => {
     const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "slides" }), pictured: () => true });
     const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
@@ -167,29 +170,61 @@ describe("the train's stage", () => {
     expect([at(1100).x, at(1100).y]).toEqual([midway.x, midway.y]);
     expect(at(1100).x).toBeGreaterThan(600);
     expect([at(3000).x, at(3000).y]).toEqual([600, 300]);
-    expect(Math.min(...Array.from({ length: 200 }, (_, i) => at(1000 + i * 10).y)), "never over where he will be").toBeGreaterThanOrEqual(299);
+    expect(Math.min(...Array.from({ length: 200 }, (_, i) => hat(at(1000 + i * 10)))), "his hat never over where it will be").toBeGreaterThanOrEqual(99);
   });
 
   // Regression (2026-12-23): a Rustler that had leapt at the tender and then boarded a carriage kept his leap's height as he
   // set out for its roof, and flew out over the page's top.
-  it("has one a leap has taken up to the train run on from there, never higher than it will stand", () => {
+  // Regression (a player's look, 2026-12-23): he set out for his carriage before his blow had landed, drifted over the train at
+  // the height of its rail with no foot on it, his face to the engine, and came to a stop in the air.
+  it("has one a leap has taken up to the train go on from its blow over the roofs, a foot on each, never higher than it will stand", () => {
+    const ROOFS = [{ x: 480, y: 300 }, { x: 560, y: 310 }];
     const d = new Director({ poses: () => ["idle", "attack"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: true }), pictured: () => true, front: () => 90 });
-    const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
+    const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides, climbs: { over: ROOFS, after: 480, leap: 300 } }) });
     const scene = (foe: StageFigure): StageScene => ({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 300, 360), f("car", 700, 360), foe] });
     const at = (t: number) => d.sampleOf(d.rigs.get("foe")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const });
     d.place(scene(f("foe", 1100, 700)), 0);
     d.attack({ beat: "attack", who: "foe", at: ["engine"], hits: 1, swing: "blow", weight: "medium" }, 1000, 1400);
     d.hit("engine", 6, false, null, 1400, 400);
-    const boards = 1550;
+    const boards = 1408;
     const was = at(boards);
     expect(was.y, "up at the engine").toBeLessThan(420);
-    d.place(scene(f("foe", 700, 290, "car")), boards);
+    d.place(scene(f("foe", 700, 290, "car")), boards, true);
     expect(at(boards).x).toBeCloseTo(was.x, 0);
     expect(at(boards).y).toBeCloseTo(was.y, 0);
-    const way = Array.from({ length: 100 }, (_, i) => at(boards + i * 10));
-    expect(Math.min(...way.map((s) => s.y)), "his hat never over where it will be").toBeGreaterThanOrEqual(Math.min(was.y, 290) - 1);
-    expect(Math.max(...way.map((s) => s.y)), "over the roofs, not down on the ground").toBeLessThan(420);
-    expect([way.at(-1)!.x, way.at(-1)!.y]).toEqual([700, 290]);
+    expect(at(1430).pose, "his blow is held").toBe("attack");
+    const way = Array.from({ length: 1000 }, (_, i) => ({ t: boards + i, ...at(boards + i) }));
+    expect(Math.min(...way.map(hat)), "his hat never over where it will be").toBeGreaterThanOrEqual(Math.min(hat(was), 90) - 1);
+    // Down on each roof, and up again from it.
+    for (const p of ROOFS) {
+      const on = way.find((s) => s.x >= p.x)!;
+      expect(on.y, `on the roof at ${p.x}`).toBeCloseTo(p.y, 0);
+      expect(at(on.t - 30).y).toBeLessThan(p.y - 1);
+      expect(at(on.t + 30).y).toBeLessThan(p.y - 1);
+      expect(on.about, "his face the way he goes").toBe(true);
+    }
+    // There as long after his blow as the scene says, coming down on it with his weight, and he faces the train's head again.
+    expect(at(1400 + 460).y).toBeLessThan(290);
+    expect([at(1880).x, at(1880).y, at(1880).about]).toEqual([700, 290, false]);
+    expect(at(1930).sy).toBeLessThan(0.9);
+    expect([way.at(-1)!.x, way.at(-1)!.y, way.at(-1)!.sy]).toEqual([700, 290, 1]);
+  });
+
+  it("has one who strikes as he goes aboard land his blow first, whenever the scene has him there", () => {
+    const d = new Director({ poses: () => ["idle", "attack"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands", leaps: true }), pictured: () => true, front: () => 90 });
+    const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides, climbs: { over: [], after: 480, leap: 300 } }) });
+    const scene = (foe: StageFigure): StageScene => ({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("engine", 300, 360), f("car", 700, 360), foe] });
+    const at = (t: number) => d.sampleOf(d.rigs.get("foe")!, t, { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const });
+    d.place(scene(f("foe", 1100, 700)), 0);
+    d.attack({ beat: "attack", who: "foe", at: ["engine"], hits: 1, swing: "blow", weight: "medium" }, 1000, 1400);
+    d.place(scene(f("foe", 700, 290, "car")), 1200, true);
+    d.hit("engine", 6, false, null, 1400, 400);
+    expect(at(1400).x, "at the engine").toBeLessThan(450);
+    expect([at(1880).x, at(1880).y]).toEqual([700, 290]);
+    // A skip has him aboard at once.
+    d.attack({ beat: "attack", who: "engine", at: ["foe"], hits: 1, swing: "blow", weight: "medium" }, 3000, 3400);
+    d.snap();
+    expect([at(3001).x, at(3001).y]).toEqual([700, 290]);
   });
 
   it("throws a foe that tumbles off its feet and leaves it behind on the ground nearer the eye, gone when the cut comes", () => {
