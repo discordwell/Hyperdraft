@@ -36,7 +36,7 @@ const LIES = 950, OUT = 380;
 
 export function GrowPage(props: Props) {
   const { box, model, send } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'parts' ? (obs.page as AskOf<'parts'>) : null;
-  const root = useRef<HTMLDivElement>(null), phone = isPhone(box), cards = page?.cards ?? [], n = cards.length + 1, row = rowOf(box, n, n), stand = standsOf(box), at0 = row[0]!, fits = SMALLER.find((s) => cards.every((c) => lettersIn(faceOf(c), at0.all.w - 6, tipOf(at0, handOf(c), GROWS[phone ? 'phone' : 'desk'][1] * s) - (at0.all.y - at0.all.h / 2), ...LETTERS[phone ? 'phone' : 'desk'], true, 1.4) > 0)) ?? 0.6, [small, large] = GROWS[phone ? 'phone' : 'desk'].map((s) => s * fits) as [number, number];
+  const root = useRef<HTMLDivElement>(null), phone = isPhone(box), cards = page?.cards ?? [], n = cards.length + 1, row = rowOf(box, n, n), stand = standsOf(box), at0 = row[0]!, line = phone ? LINE : 0, fits = SMALLER.find((s) => cards.every((c) => lettersIn(faceOf(c), at0.all.w - 6, tipOf(at0, handOf(c), GROWS[phone ? 'phone' : 'desk'][1] * s) - (at0.all.y - at0.all.h / 2) - line, ...LETTERS[phone ? 'phone' : 'desk'], true, 1.4) > 0)) ?? 0.6, [small, large] = GROWS[phone ? 'phone' : 'desk'].map((s) => s * fits) as [number, number];
   const will: Will = page === null ? {} : joins(page.take.overboard), rises = (large - small) * (row[0]?.thing.h ?? 0) * 1.36 * box.scale;
   const all: Readonly<Record<string, Pulled>> = { ...Object.fromEntries(cards.map((c) => [c.id, { open: page?.take.open === true, skin: true, way: () => ({ x: 0, y: -rises }), tells: { will, card: c, maybe: { is: 'card', card: c } } } satisfies Pulled])), none: { open: true, way: () => ({ x: 0, y: IN * at0.thing.h * 0.6 * box.scale }), tells: {} } };
   const pulled = usePull(props, root, all, { takes: (id) => (id === 'none' ? 320 : LIES) }), { held, near, far } = pulled, taken = held?.is === 'done' && held.id !== 'none' ? held.id : null, lies = useLater(taken !== null, OUT);
@@ -52,7 +52,7 @@ export function GrowPage(props: Props) {
   return (
     <Page {...props} at="parts" bare stand={stand} rest={box.size.h * 0.42} without="touch">
       <Dust obs={obs} />
-      <h1 className="lk-unseen">{PARTS[page.from]}</h1>
+      <Asking {...(page.from === 'grow' ? ASKS.grow : ASKS.take)} line={phone} />
       <Hands things={hands} arms={n} box={box} root={root} near={near} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
         {[...cards, null].map((c, i) => {
@@ -62,7 +62,7 @@ export function GrowPage(props: Props) {
               {c === null || face === null
                 ? <Choice k="none" className="hf-part" control="none" style={{ height: '100%' }}><Words name={PARTS.none} w={at.all.w} high={0} phone={phone} over={tip(c)} down={back} /></Choice>
                 : <Choice k={`take:${c.id}`} className="hf-part" control="take" can={can} quiet maybe={{ is: 'card', card: c }} will={will} card={c} send={send} style={{ height: '100%' }}>
-                  <Words face={face} name={face.name} w={at.all.w} high={tip(c) - (at.all.y - at.all.h / 2)} phone={phone} over={tip(c)} down={back}>
+                  <Words face={face} name={face.name} w={at.all.w} high={tip(c) - (at.all.y - at.all.h / 2) - line} phone={phone} over={tip(c)} down={back}>
                     {!can.open && can.why !== null ? <small className="lk-why" data-why={can.why}>{WHY[can.why]}</small> : page.take.overboard && near === id && <small className="lk-why">{full(obs.containers)}</small>}
                   </Words>
                   <GripAt face={face} at={at} grows={fits} phone={phone} />
@@ -83,6 +83,14 @@ export const GripAt = ({ face, at: { all, thing }, grows, phone }: { readonly fa
 export function tipOf({ thing }: InRow, whole: InHand['whole'], grows: number): number { if (whole === null) return thing.y - thing.h * Math.max(0.5, grows - 0.5); const { hand } = whole, s = (thing.h * 1.5) / hand.h; return thing.y + Math.max(0, hand.pinch.y * s - 0.57 * thing.h) + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grows; }
 /** The least and the largest letters of such words. */
 export const LETTERS: Readonly<Record<'desk' | 'phone', readonly [least: number, most: number]>> = { desk: [15.4, 18], phone: [9.5, 12] };
+/** What these pages ask stands at the upper left, always, where a signal has its title, in these very words (asked for so, 2026-12-23). `line`: all in one line over the words, where a phone has no room beside them. */
+export const Asking = ({ title, under, line = false }: { readonly title: string; readonly under?: ReactNode; readonly line?: boolean }) => <header className="lk-asking" {...(line ? { 'data-line': '' } : {})}><h1>{title}</h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;
+export const ASKS = {
+  grow: { title: 'A new hand.', under: 'Take one.' }, take: { title: 'Take one.' }, further: 'One hand grows stronger.', home: 'One of our parts goes home.',
+  room: (name: string | null): { readonly title: string; readonly under: string } => ({ title: name === null ? 'We hold more than she has racks for.' : `No rack is free for ${name}.`, under: 'Cut one of these loose.' }),
+} as const;
+/** How high that line is, and what stands beside the words at the upper left on a desk. */
+export const LINE = 15, BESIDE = 72;
 /** What a rack says that will be taken: there alone it stands, and nowhere over the page (asked for so, 2026-12-23). */
 const TAKES = (left: number): string => `This rack, for good. ${left === 1 ? 'One stays' : `${left === 0 ? 'None' : left} ${left === 0 ? 'stays' : 'stay'}`} free.`;
 
