@@ -98,7 +98,6 @@ export function track(t, q, burn = 0, left = undefined) {
   const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine ? HERS : HARM; let from = q.at, met = null, face = q.face
   for (const leg of q.run) {
     const end = leg.cells.at(-1); if (!end) break
-    for (const { at: c, n } of leg.broken ?? []) t.tag(at(c), 4, `${n}${leg.in > 1 ? `<i>in ${leg.in}</i>` : ''}`, `runs${q.mine ? '' : ' theirs'}`) // a Torpedo+ goes on over whoever it breaks: its number at each of them (the lead's letter 30, 2026-12-23)
     const way = [at(from), ...(leg.turns ?? []).map((b) => at(b.at)), at(end)]; face = leg.turns?.at(-1).face ?? face // it bends where it turns
     if (burn && leg.in === 1) blaze(low, way); else low.line(way, leg.in === 1 ? (q.mine ? 4 : 1.8) : q.mine ? 2.6 : 1.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
     if (leg.meets) { met = leg; break }

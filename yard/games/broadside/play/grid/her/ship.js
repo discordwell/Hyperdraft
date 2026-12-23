@@ -72,7 +72,7 @@ export function hole(p, at, bay = -1) { const b = p.bays[bay], [x, z] = b ? [b.x
 export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, held = false, bay = -1, armor = false, lost = false, open = false, holds = false, by = 'gun' } = {}) {
   let [x, z] = own(p, at), burst = null; const gone = [], b = p.bays[bay]; if (b && armor) { b.held = clock; x = b.x; z = b.s * 62 }
   if (b && !armor && !over) { burst = { what: b.gun ? 'gun' : /(torpedo|mine|out|home)$/.exec(b.has)?.[0] ?? null, lost, x: b.x, s: b.s }; if (lost) { leaves(p, b.i); b.torn = b.gun > 0; b.gun = 0 } if (open) { b.dead = b.soot = 1; b.shut = b.lid = 0 } b.hot = 1; x = b.x; z = b.s * 46; p.slideV -= b.s * 14 }
-  if (harm) { const had = lives.left(p); p.at0.hurt += part; if (had !== null) lives.struck(p, had, x); p.met = MET[p.side] = { x, z }; if (p.at0.hurt > 1 - 1e-6 && p.stall == null && !holds) { p.stall = clock; p.falls = Math.sign(z) || 1; voice.stalls?.(aside(p, x, z)) } }
+  if (harm) { const had = lives.left(p); p.at0.hurt += part; if (had !== null) lives.struck(p, had, x); p.met = MET[p.side] = { x, z }; if (p.at0.hurt > 1 - 1e-6 && p.stall == null && !holds) { p.stall = clock; p.falls = Math.sign(z) || 1; voice.stalls(aside(p, x, z), p.kind !== 'her') } }
   for (let n = Math.min(p.at0.lights - whole(p.at0.hurt), p.at0.hurt > 1 - 1e-6 ? 2 : LIGHTS) /* the rest goes when all of it does: dies */; n > 0; n--) { const k = nearest(p, x, z); if (k == null) break; p.dark.push(k); gone.push(k); p.at0.lights-- }
   const n = gone.length, s = Math.sign(z), from = aside(p, x, z), w = what(over ? 'crush' : String(by)).replace(/^torpedo/, burst ? 'torpedo into' : 'torpedo')
   if (p.kind !== 'her') voice.his(from, burst ? 'held' : harm ? 'in' : 'stopped', w, !!burst && lost); else { if (harm) voice.out(from, Math.max(1, n), FIRST, STEP, w, p.at0.hurt > 0.75); if (burst || held) voice.held(from, harm ? null : w, lost); else if (!harm) voice.knock(from, w) }
@@ -163,6 +163,8 @@ function tubes(p, dt) {
 const LAST = { of: ['his.carrier', 'his.salvo', 'his.other'], by: 1.15, high: 1.5 }
 /** Her shape, or that of another one, made before anybody stands there: it is the longest part of `make`. */
 export const shapes = (kind) => void GREATS[kind].build.shapes()
+/** How far he reaches from where he stands, on the board: to the end of the fire behind him, to his bow, and to either side. */
+export function reach(kind) { const { hull } = GREATS[kind].build.shapes(), k = LAST.of.includes(kind) ? LAST.by : 1; if (!hull.boundingBox) hull.computeBoundingBox(); const { min, max } = hull.boundingBox; return [min.x - 72, max.x, max.z].map((v) => v * k) }
 export function make(kind, { side: whose = 'you', square = S } = {}) {
   const p = new T.Group(), { build } = GREATS[kind], { at: bow, mouth: tube, ...g } = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
   const set = (geo) => { const m = new T.InstancedMesh(geo.clone(), part, 6); m.now = new T.InstancedBufferAttribute(new Float32Array(24), 4); m.geometry.setAttribute('now', m.now); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }

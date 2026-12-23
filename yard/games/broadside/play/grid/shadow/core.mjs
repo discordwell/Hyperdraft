@@ -124,7 +124,6 @@ export function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) {
 export function deal(s) { const still = s.hand.filter((c) => c.home); s.pile.push(...s.hand.filter((c) => !c.home).map((c) => c.id)); s.hand = []; draw(s, RULES.hand); still.forEach((c, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id: c.id })) }
 /** What her parts have ready when a fight begins: a torpedo or a gun in a bay, which goes to no pile, for it is no card of the deck, or a ship that is out. */
 export function ready(s) {
-  if (has(s, 'magazine')) for (const b of PARTS.magazine.bays) s.bays[b] = { card: 'torpedo', what: 'torpedo', hull: 1, part: 1 }
   for (const part of ['patrol', 'escort']) if (has(s, part)) shipIn(s, PARTS[part].ship, berth(s, PARTS[part].bay))
 }
 
@@ -251,9 +250,9 @@ export function wheel(s, by) { if (!canWheel(s)) return false; if (quick(s, by))
 /** The wheel answers this turn, once a fight. They see the Tugs pull, and choose again where to go. */
 export const canPull = (s) => !s.grip && has(s, 'bowTugs') && !s.tugged && !s.helm && !s.dash && !s.over && s.orders >= PARTS.bowTugs.cost
 export function pull(s, by) { if (!canPull(s)) return false; s.helm = { by, in: 1 }; s.tugged = 1; s.orders -= PARTS.bowTugs.cost; settle(s); say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, tugs: 1, now: true }); return true }
-export const canRing = (s, by) => has(s, 'telegraph') && !s.rung && !s.over && s.orders > 0 && s.speed + by >= PARTS.telegraph.slow && s.speed + by <= PARTS.telegraph.fast
+export const canRing = (s, by) => has(s, 'telegraph') && !s.rung && !s.over && s.speed + by >= PARTS.telegraph.slow && s.speed + by <= PARTS.telegraph.fast
 /** From this turn on she goes one space more or less. They hear it, and choose again where to go. */
-export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; s.rung = 1; s.orders--; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }); return true }
+export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; s.rung = 1; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }); return true }
 
 const gunOn = (s, b) => (s.bays[b]?.what === 'gun' ? CARDS[s.bays[b].card] : null)
 export const fullSide = (s, q) => [0, 1, 2].every((i) => gunOn(s, q + i))
@@ -303,14 +302,14 @@ export function drawn(s) {
   }
 }
 export function torpedoes(s) {
-  const all = s.torps.filter((q) => q.kind === 'torpedo'); for (let i = 0; i <= Math.max(s.rerun, s.him?.rerun ?? 0); i++) for (const p of all) if (s.torps.includes(p) && !s.over && (!i || i <= (p.mine ? s.rerun : s.him?.rerun ?? 0)) && !(p.turns && level(s, p))) run(s, p)
+  const all = s.torps.filter((q) => q.kind === 'torpedo'); for (let i = 0; i <= Math.max(s.rerun, s.him?.rerun ?? 0); i++) for (const p of all) if (s.torps.includes(p) && !s.over && (!i || i <= (p.mine ? s.rerun : s.him?.rerun ?? 0)) && !(p.turns && !s.him && level(s, p))) run(s, p)
 }
-/** One that can turn, with nobody straight ahead, turns once to the nearest foe that lies level with it and has nothing before it. That takes the rest of its turn: whoever lies there sees it come. */
+/** In a fight without a captain: one that can turn, with nobody straight ahead, turns once to the nearest foe that lies level with it and has nothing before it. That takes the rest of its turn: whoever lies there sees it come. */
 function level(s, p) {
   const g = grid(s), meets = (face) => { const [dx, dy] = D[face]; for (let i = 1; i <= p.run; i++) { const x = p.x + dx * i, y = p.y + dy * i; if (!IN(x, y)) return 99; const v = g[y * W + x]; if (v) return (p.mine ? (v >= 10 && v < 40) || v === 3 || (v >= 55 && v < 70) : v === 1 || (v >= 40 && v < 55)) ? i : 99 } return 99 }
   if (meets(p.face) < 99) return false
   const [far, face] = [1, 3].map((q) => (p.face + q) % 4).map((q) => [meets(q), q]).sort((a, b) => a[0] - b[0])[0]; if (far === 99) return false
-  say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face, by: ((face - p.face + 5) % 4) - 1 }); p.face = face; p.turns = 0; p.seeks = 0; return true
+  say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face, by: ((face - p.face + 5) % 4) - 1 }); p.face = face; p.turns--; return true
 }
 
 export const none = new Uint8Array(W * H)

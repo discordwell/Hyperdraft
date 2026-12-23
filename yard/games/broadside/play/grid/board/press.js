@@ -10,8 +10,8 @@ export function presses(root, sc) {
   function gives(b) { const e = b && same(b); if (e?.offsetWidth) e.animate(RIM, { duration: 340, easing: 'cubic-bezier(.1,.6,.3,1)' }) }
   /** What does not go: her No, its clunk, and why, for as long as one reads it. */
   function balks(b) { sc.sound('dead'); if (!b) return; for (const q of root.querySelectorAll('.asked')) q.classList.remove('asked'); for (const e of b.matches('.card') ? [b, root.querySelector('.tb-lift .card')] : [b]) e?.animate(LOCK(b.matches('.card') ? -3 : 3), { duration: 260 }); b.classList.add('asked'); b.animate(null, 1800).onfinish = () => b.classList.remove('asked') }
-  addEventListener('click', (e) => { const b = e.target.closest?.('button, [data-do], [data-stop]'); if (b) { sc.voice.pressed(e.timeStamp); gives(b) } })
-  addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:disabled'); if (b) balks(b) }, true)
+  addEventListener('click', (e) => { const b = e.target.closest?.('button, [data-do], [data-stop]'); if (b && !b.matches('.early')) { sc.voice.pressed(e.timeStamp); gives(b) } })
+  addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:disabled, .early'); if (b) balks(b) }, true) // .early: Go, while something is still to be ordered (road.js)
   // Pointed at: within 80 ms its edge catches light, and a soft tick. (The list of 2026-12-23, 8.) A card answers by standing up large, and ticks too
   let lit = null; const LIGHT = { boxShadow: '0 0 0 1.5px #ffffff, 0 0 16px #a9c8ff80' }, alike = (a, b) => a === b || !!a && !!b && same(a) === b /* written anew under the pointer */
   root.addEventListener('pointerover', (e) => {
