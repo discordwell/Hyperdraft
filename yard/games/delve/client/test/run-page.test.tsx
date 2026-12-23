@@ -165,6 +165,7 @@ describe("the run page: the act's map", () => {
       if ((stop.says ?? "") !== "") expect(words.line.toLowerCase(), stop.id).toContain(stop.says!.toLowerCase());
       expect(words.line, stop.id).toMatch(/^$|^[A-Z0-9]/);
       expect(words.line, stop.id).not.toMatch(/\.\./);
+      for (const pay of stopPays(stop)) expect(words.line.split(pay.says).length, `${stop.id} names ${pay.says} once`).toBe(2);
       expect(wayWords(stop, word, "Shield-bearer").title, stop.id).toBe("Shield-bearer");
     }
   });
