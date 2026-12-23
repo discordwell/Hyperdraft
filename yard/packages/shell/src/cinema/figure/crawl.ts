@@ -37,6 +37,18 @@ const GO = { stride: 0.64, stands: 0.5, up: 0.12 } as const;
 const REARS = 52, CLIMBS = 44;
 /** How far it throws itself, and how high its mouth comes for whoever stands as high as it does (`Told.swing.rises`), and at the most. */
 const LUNGES = 0.42, LEAPS = { over: 0.18, most: 1.25 } as const;
+/**
+ * How one after another of them stands: how far its front is up off the ground (a share of drawn back), how far its head is
+ * turned to one side and laid over, degrees, and how far its jaw hangs. Each looks about from there, now here, now there.
+ */
+const STANDS = [
+  { up: 0.03, aside: -5, over: 0, open: 0 },
+  { up: 0.3, aside: 15, over: 5, open: 7 },
+  { up: 0.12, aside: -14, over: -9, open: 2 },
+  { up: 0.19, aside: 5, over: 9, open: 12 },
+  { up: 0, aside: 21, over: -4, open: 0 },
+] as const;
+const LOOKS = { aside: 10, up: 0.13, over: 6, turns: 0.45 } as const;
 /** How wide its jaw goes for a bite, degrees, for the next of several, and as it calls. */
 const GAPES = { bite: 38, again: 26, call: 46 } as const;
 /**
@@ -51,7 +63,7 @@ const SWOLLEN = (s: number): number => smooth((s - 0.2) / 0.42) * (1 - 0.5 * smo
 const LIES_MS = 1e4;
 
 /** `n`: the how-manieth of its kind it is; `own`: its own number, 0 to 1; `size`: a length of its file on the stage; `front`: how it is turned there, degrees. */
-export function crawler(figure: Figure, as: Stands, { own, size: built, front }: { readonly own: number; readonly size: number; readonly front: number }): Cast {
+export function crawler(figure: Figure, as: Stands, { n, own, size: built, front }: { readonly n: number; readonly own: number; readonly size: number; readonly front: number }): Cast {
   let size = built;
   const toward = as.turn <= 0 ? -1 : 1, model = copyOf(figure, as), root = new THREE.Group(), round = new THREE.Group();
   root.add(round);
@@ -105,6 +117,9 @@ export function crawler(figure: Figure, as: Stands, { own, size: built, front }:
     for (const { rest } of joints.values()) rest.at.sub(moved);
   }
   const hangs = hanging(model, round, figure.hangs), under = new THREE.Vector3();
+  const bearing = STANDS[n % STANDS.length]!;
+  /** The `k`th place it looks to. */
+  const looksTo = (k: number): readonly [aside: number, up: number, over: number] => [LOOKS.aside * (2 * chance(own, 3 * k + 90) - 1), LOOKS.up * chance(own, 3 * k + 91), LOOKS.over * (2 * chance(own, 3 * k + 92) - 1)];
   const pace = (as.swells === undefined ? 1 : 0.6) * (0.88 + 0.24 * chance(own, 1)), late = own * TURN;
 
   const P = rings.map(() => new THREE.Vector3()), R = rings.map(() => new THREE.Quaternion());
@@ -129,17 +144,20 @@ export function crawler(figure: Figure, as: Stands, { own, size: built, front }:
       const every = 3.1 + 2.3 * own, k = Math.floor(t / every + own), since = (t / every + own - k) * every - every * 0.6 * chance(own, k + 3);
       return time === 0 || since < 0 || since > 0.42 ? 0 : breath * sin((since / 0.42) * Math.PI) * sin(since * 46);
     })();
+    // It looks here for a while, and then there, all at once.
+    const every = 2.6 + 2.2 * chance(own, 5), place = t / every + own * 3, from_ = looksTo(Math.floor(place) - 1), to_ = looksTo(Math.floor(place)), gone = smooth(((place - Math.floor(place)) * every) / LOOKS.turns);
+    const [aside_, up_, over_] = [bearing.aside, bearing.up, bearing.over].map((b, i) => breath * (b + mix(from_[i]!, to_[i]!, gone))) as [number, number, number];
     // ---- how each ring is turned, from the front back
     for (let k = 0; k < N; k++) {
       const s = k / (N - 1), lift = Math.pow(clamp(1 - k / keeps), 1.25);
       // Drawn back it stands up like a snake, its head highest. As it strikes its front half goes up and out in one line, steepest in its shoulders.
-      let pitch = REARS * RAD * rears * lift + throws * (1 - rears) * CLIMBS * RAD * (k === 0 ? 0.5 : k <= keeps ? smooth(1.32 * (1 - (k - 1) / keeps) + 0.12) : 0.25);
+      let pitch = REARS * RAD * (rears + up_) * lift + throws * (1 - rears) * CLIMBS * RAD * (k === 0 ? 0.5 : k <= keeps ? smooth(1.32 * (1 - (k - 1) / keeps) + 0.12) : 0.25);
       pitch += hurt * (k === 0 ? 0.42 : 0.24 * (1 - s) ** 2 - 0.2 * s * s);
       pitch += 0.06 * on * sin(beat - k * 0.85 + 1) + breath * (0.018 * sin(t * 1.9 - k * 0.55 + late) + (k === 0 ? 0.026 * sin(t * 0.83 + late) : 0)) + 0.03 * twitch * (1 - s) + calls * 0.05 * sin(t * 34 - k * 0.9) * (1 - s);
       // On its back it shuts itself up: head and tail come in over the belly.
       pitch -= shuts * (0.5 - s) * 1.15;
-      const yaw = breath * 0.05 * (1 - s) * sin(t * 0.61 + late) + 0.05 * on * sin(beat * 0.5 - k * 0.6) + does.worries * 0.12 * (1 - s) ** 2 + 0.05 * twitch * (1 - s) ** 2;
-      R[k]!.copy(about(Y, yaw)).multiply(about(bends, pitch));
+      const yaw = breath * 0.05 * (1 - s) * sin(t * 0.61 + late) + 0.05 * on * sin(beat * 0.5 - k * 0.6) + does.worries * 0.12 * (1 - s) ** 2 + 0.05 * twitch * (1 - s) ** 2 + aside_ * RAD * (1 - s) ** 1.4;
+      R[k]!.copy(about(Y, yaw)).multiply(about(bends, pitch)).multiply(about(ahead, over_ * RAD * (1 - s) ** 2));
     }
     // ---- where each is, one after another out from the one that stays; it draws itself together for a blow and stretches in it
     P[keeps]!.copy(rings[keeps]!.rest.at);
@@ -173,7 +191,7 @@ export function crawler(figure: Figure, as: Stands, { own, size: built, front }:
     for (const [name, k] of [["body", keeps - 1], ["hips", keeps]] as const) if (joints.has(name)) puts(at(name), carried(k, at(name).rest.at), R[k]!);
     // ---- its jaw grinds as it stands (what it holds keeps it from shutting), gapes for the bite, hangs when it is hit
     const spell = live * smooth((sin(t * 0.52 + late * 2) + 0.35) / 0.5), chews = breath * spell * (0.5 - 0.5 * Math.cos(t * 5.2)), slides = breath * spell * sin(t * 5.2 + 0.6) * 0.016;
-    const gape = (does.gapes + 20 * hurt + 7 * chews + 26 * shuts + 5 * on + 5 * Math.abs(twitch)) * RAD, jawBy = R[0]!.clone().multiply(about(bends, -gape));
+    const gape = (does.gapes + 20 * hurt + 7 * chews + 26 * shuts + 5 * on + 5 * Math.abs(twitch) + breath * bearing.open) * RAD, jawBy = R[0]!.clone().multiply(about(bends, -gape));
     if (!down) {
       // Its chin rests on the ground: as it opens there it is the skull that goes up.
       const chin = jaw.tip.clone().applyQuaternion(jawBy).y + carried(0, jaw.rest.at).y, deep = jaw.rest.at.y + jaw.tip.y - chin;
@@ -196,8 +214,10 @@ export function crawler(figure: Figure, as: Stands, { own, size: built, front }:
     }
     // ---- its feelers lie on the ground and go over it to and fro; what is flung or lifted takes them along
     for (const { base, end, late: after } of feelers) {
+      // The one on the side that is seen hangs as its head goes up: raised, it would lie across the open mouth.
+      const seen = base.rest.at.clone().sub(rings[0]!.rest.at).dot(near) > 0;
       const from = carried(0, base.rest.at).lerp(base.rest.at.clone().sub(jaw.rest.at).applyQuaternion(jawBy).add(jawAt), 0.5), loose = live * (1 - 0.5 * on);
-      const sweeps = (behind: number): number => sin(t * 0.93 + after + late - behind), flung = 0.55 * hurt + rears * 0.35 - 0.1 * throws - 0.3 * shuts + 0.1 * on + calls * 0.25 * sin(t * 30 + after);
+      const sweeps = (behind: number): number => sin(t * 0.93 + after + late - behind), flung = 0.55 * hurt + rears * (seen ? -0.9 : 0.35) - 0.1 * throws - 0.3 * shuts + 0.1 * on + calls * 0.25 * sin(t * 30 + after);
       const one = about(Y, loose * 0.16 * sweeps(0)).multiply(R[0]!.clone().slerp(new THREE.Quaternion(), down ? 0 : 0.7 * (1 - throws))).multiply(about(bends, flung * 0.55));
       const two = about(Y, loose * 0.27 * sweeps(0.9) + 0.2 * does.worries).multiply(one).multiply(about(bends, flung * 0.5));
       const knee = end.rest.at.clone().sub(base.rest.at).applyQuaternion(one).add(from);
@@ -291,8 +311,10 @@ export function crawler(figure: Figure, as: Stands, { own, size: built, front }:
       let does: Does = { ...STILL, time };
       round.rotation.y = stands;
       const out = act?.name === SURFACES && !felled ? smooth(act.at / 0.8) : 1;
-      root.position.set(0, HOLE.up * (1 - out) * tall * size, -HOLE.back * (1 - out) * tall * size);
-      root.scale.setScalar(mix(HOLE.big, 1, out));
+      if (out < 1 || root.scale.x < 1) {
+        root.position.set(0, HOLE.up * (1 - out) * tall * size, -HOLE.back * (1 - out) * tall * size);
+        root.scale.setScalar(mix(HOLE.big, 1, out));
+      }
       if (felled) {
         const { over: rolls, close: shuts } = falls.at(Math.min(LIES_MS, felled.ms), own);
         does = { ...does, down: felled.left > 0.02, rolls: rolls * felled.left, shuts: shuts * felled.left, drops: clamp((felled.ms - 40) / 260) * felled.left, hurt: Math.max(0, 1 - felled.ms / 160) };

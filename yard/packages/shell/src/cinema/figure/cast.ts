@@ -74,6 +74,8 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 /** How far those of a kind who stand side by side differ: degrees, a share of the height, radians. */
 const DIFFER = { turn: 13, size: 0.028, look: 0.24, bend: 0.07, holds: 0.1 } as const;
 
+/** How much further round than the rest of its kind each on many feet lies, one after another, degrees: they are all of a height, so that is what tells them apart first. */
+const ASIDE = [0, 9, -8, 4, -12, 13] as const;
 /** What the first of a kind finds out for the rest. */
 type Kind = { footing?: Footing; pieces?: Pieces | null; stood: number; readonly among: Among };
 const KINDS = new WeakMap<Figure, Kind>();
@@ -234,7 +236,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0)), front = as.turn + differs(DIFFER.turn, 1), faces = as.turn <= 0 ? -1 : 1;
-  if (figure.crawl !== null) return crawler(figure, as, { own, size, front });
+  if (figure.crawl !== null) return crawler(figure, as, { n, own, size, front: as.turn + ASIDE[n % ASIDE.length]! });
   const model = copyOf(figure, as);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.
   const root = new THREE.Group(), over = new THREE.Group(), round = new THREE.Group();

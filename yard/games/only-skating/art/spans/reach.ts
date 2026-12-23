@@ -19,15 +19,15 @@ const TURN = -33;
 export function reachOf(foe: string, figure: Figure): Reach {
   const as = WHOSE[foe]!, body: Body = BODIES[as.body];
   if (body.posed) throw new Error(`${foe} is posed by another figure`);
-  const cast = stand(figure, { height: as.tall / DRAWN_SHARE, ground: 0, turn: TURN, falls: body.falls, goes: body.goes, strikes: STRIKES, ...(body.looks === undefined ? {} : { looks: body.looks }), ...(as.without === undefined ? {} : { without: as.without }), ...(as.swells === undefined ? {} : { swells: as.swells }) });
-  let left = 0, right = 0;
-  for (const time of [1, 2.3, 3.9]) {
-    cast.animate(time, 0, 0, null, { struck: null, walked: null });
+  // Those of a kind stand a little differently, one after another: what they take between them.
+  const each = [0, 1, 2, 3].map(() => {
+    const cast = stand(figure, { height: as.tall / DRAWN_SHARE, ground: 0, turn: TURN, falls: body.falls, goes: body.goes, strikes: STRIKES, looks: body.looks, without: as.without, swells: as.swells });
+    cast.animate(1.6, 0, 0, null, { struck: null, walked: null });
     settle(cast.root);
     const at = new Vector3(), xs = meshesOf(cast.root).flatMap((mesh) => Array.from({ length: mesh.geometry.getAttribute("position").count }, (_, i) => cornerOf(mesh, i, at).x)).sort((a, b) => a - b), out = Math.floor(xs.length / 100);
-    left = Math.max(left, -xs[out]!);
-    right = Math.max(right, xs.at(-1 - out)!);
-  }
+    return [-xs[out]!, xs.at(-1 - out)!] as const;
+  });
+  const [left, right] = [0, 1].map((side) => each.reduce((sum, x) => sum + Math.max(0, x[side]!), 0) / each.length) as [number, number];
   const share = (x: number): number => Math.round(x * DRAWN_SHARE * 100) / 100;
   return { left: share(left), right: share(right) };
 }
