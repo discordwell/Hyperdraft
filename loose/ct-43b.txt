@@ -1,0 +1,4 @@
+nothing of the client is changed against cards/main: only the type check
+type check: exit 0
+tests: exit 0
+whole output: /tmp/client-tests-PK5N41

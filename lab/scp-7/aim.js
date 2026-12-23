@@ -1,0 +1,13 @@
+// what stands over a cell when a match, a card or a lamp is held over it
+const P = JSON.parse((await import('node:fs')).readFileSync('~/lab/scp-7/parked.json')), out = []
+for (const [w, h] of (process.env.S ?? "390x844 1728x934").split(" ").map((x) => x.split("x").map(Number))) { if (w > 1000) await mouse(w, h); else await fresh(w, h); await page().goto(`${B}/draft/scp`); await page().evaluate(() => localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['scp'])))
+  const hold = async (from, to, name) => { if (w > 1000) { await page().mouse.move(from.x, from.y); await page().mouse.down(); for (let i = 1; i <= 14; i++) { await page().mouse.move(from.x + (to.x - from.x) * i / 14, from.y + (to.y - from.y) * i / 14); await wait(18) } await wait(700); await shot(name); await page().mouse.move(5, h - 4); await page().keyboard.press('Escape'); await page().mouse.up() } else { await down(from.x, from.y); await wait(60); await slide(from.x, from.y, to.x, to.y); await wait(700); await shot(name); await slide(to.x, to.y, 385, 838); await up() } await wait(700) }
+  await page().goto(`${B}/play/${P.house}`); await page().waitForSelector('.t-play'); await wait(4000); const s0 = (await st()).last
+  const tk = await box('.scp-tokens'); await hold(tk, await placeAt('cell/2'), `aim-match2-${w}`); await hold(tk, await placeAt('cell/0'), `aim-office-${w}`)
+  const moves = (await st()).moves.map((m) => m.split('|')); const pl = moves.find((m) => m[0] === 'play' && /cell\/2/.test(m[3] + m[4]) && !m[5]) ?? moves.find((m) => m[0] === 'play' && !m[5] && (m[3] !== 'null')); out.push(JSON.stringify(pl)); const all = [...new Set(moves.filter((m) => m[0] === 'play' && !m[5]).map((m) => m[2]))]
+  let k = 0; for (const id of all.slice(0, 2)) { const c = await thingAt(id); if (c) await hold({ x: c.l + 22, y: c.y }, await placeAt('cell/2'), `aim-card${k++}-${w}`) }
+  await page().goto(`${B}/play/${P.heat}`); await page().waitForSelector('.t-play'); await wait(4000); const gm = (await st()).moves.map((m) => m.split('|')).filter((m) => ['play', 'lay', 'door'].includes(m[0]) && !m[5]), g = [...new Set(gm.map((m) => m[2]))]
+  out.push(gm.map((m) => m.slice(0, 5).join('|')).slice(0, 14).join('\n')); k = 0
+  for (const id of g.slice(0, 4)) { const c = await thingAt(id), to = gm.find((m) => m[2] === id && m[3] && m[3] !== 'null')?.[3] ?? 'cell/3'; if (c) await hold({ x: c.l + 22, y: c.y }, await placeAt(to), `aim-g${k++}-${w}`) }
+  const tg = await box('.scp-tokens'); await hold(tg, await placeAt('cell/3'), `aim-lamp-${w}`); out.push('moves made: ' + ((await st()).last)) }
+return out.join('\n')

@@ -1,6 +1,0 @@
-yugioh desk: "moves": 17, "over": { "won": false, "cause": "no life points left", "turns": 8, "broke": false }, "pressed": 37, "previews": 13, "preview_ms": { "median": 85, "worst": 120 }, "wrong": {}}
-yugioh desk: "moves": 26, "over": null, "pressed": 84, "previews": 31, "preview_ms": { "median": 75, "worst": 99 }, "wrong": {}}
-yugioh desk: "moves": 26, "over": null, "pressed": 77, "previews": 25, "preview_ms": { "median": 83, "worst": 128 }, "wrong": {}}
-yugioh desk: "moves": 26, "over": null, "pressed": 46, "previews": 17, "preview_ms": { "median": 75, "worst": 91 }, "wrong": {}}
-yugioh phone: "moves": 26, "over": null, "pressed": 86, "previews": 43, "preview_ms": { "median": 78, "worst": 112 }, "wrong": {}}
-yugioh phone: "moves": 26, "over": null, "pressed": 58, "previews": 47, "preview_ms": { "median": 79, "worst": 135 }, "wrong": {}}

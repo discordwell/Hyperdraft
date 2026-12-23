@@ -1,0 +1,3 @@
+FAILED tests/ai/mtg/test_puzzles.py::test_deterministic[mtg-keeps-a-good-seven]
+3145 tests dealt:
+1 failed, 3143 passed, 1 skipped in 120.04s (0:02:00)
