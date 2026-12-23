@@ -109,7 +109,8 @@ describe("the shell's sound on a phone", () => {
     let pictures = () => {};
     class Line extends RecordingWorld {
       enough = () => {};
-      calm = () => (this.files.length === 0 ? Promise.resolve() : new Promise<void>((ok) => (pictures = ok)));
+      titleIn = false;
+      calm = () => (this.titleIn ? new Promise<void>((ok) => (pictures = ok)) : ((this.titleIn = true), Promise.resolve()));
       override element(files: readonly string[]): HTMLMediaElement | null {
         return Object.assign(super.element(files)!, { readyState: 1, addEventListener: (_: string, fn: () => void) => (this.enough = fn) });
       }
