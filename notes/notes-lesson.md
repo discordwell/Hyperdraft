@@ -5,3 +5,5 @@
 - Plan: four waters. 1 strike (hunter 3 health), 2 guard (her last blow), 3 cards (source, then Bosun: the first thing the first hunt asks), 4 ink (two squids, one Glow card). Wrong plays out, everyone is drawn back to where they stood in 600 ms, asked again.
 - A won/lost fight leaves the fight page: PgState.stands keeps it (engine.tsx).
 - Returning players: old guide's flag counts as having had it.
+- 09:59 UTC landed f8d6d50f88. Works: four waters, tide, trail, first hunt after it, SKIP, motion off, phone by finger. Tests: client/test/lesson.test.tsx. Left: play as a stranger, mend the first thing that stops them; close page 5821 and camera 5822; last message.
+- Helpers: ~/play/lesson/{go,new,camp,at,see}.sh, ph.py (acts by where things are), tx.py (press by words).

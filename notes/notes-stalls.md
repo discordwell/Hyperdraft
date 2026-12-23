@@ -17,3 +17,5 @@ Server: port 5731 (pid /tmp/stalls-live.pid). Camera: ~/play/cam2.sh stalls 2 57
 - Phone: note of who stays home over LEAVE: mended, check in homing.browser.ts.
 - Seen, not mine: the slope at rest takes 117 to 167 ms a frame in Chrome without a graphics chip (1728x934).
 Left: PASS on the reward page, Unknowns again after livestops, play through by mouse, last suites, stop server 5731 and camera 5732, last message.
+- 10:01 landed 0e0817fb25: press on a flying reward card kept (reward.tsx useThere). Suites on 2701d6c3d2 green. Client suite on 0e0817fb25 in /tmp/stalls-suite6.log. Then stop server, last message.
+- 10:15 client suite on 0e0817fb25: 578 of 579, the red one is livestops' (told). Server and camera stopped. DONE.

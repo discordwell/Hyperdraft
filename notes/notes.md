@@ -264,3 +264,6 @@
 - 09:21 TWENTY-FIRST LINK 591a414a57: point 7 (her fish strike), bite marks on her body. No numbers changed, so players' reading of 4712e29ba6 holds.
 - 09:35 TWENTY-THIRD LINK 2944a50f85: point 14. Codex drew the shop beside Opus; Opus's stayed, Codex's wince went in.
 - 09:45 TWENTY-FOURTH LINK 7beed6e34b: point 11, trunk 83901a6755 in and the lane put on yard-trunk. The shell's counting of numbers clashed with our own (the catch would have read 45 on its way from 60 to 75): homing.tsx reads what is so from the run, not off the page. Hunts measured on commits (h2 against h0): see below.
+- 09:45 Hunts on commits, 22 fights each, health lost before and after: Four Ribbons 46.6 to 26.5, Long Legs 53.6 to 43.7, Eleven Arms 30.2 to 27.4, the Unfed 38.4 to 25.7, Cold Squid 33.3 to 28.0, Cookiecutters 37.7 to 35.2, A Red Light 19.6 to 32.6. Ribbons and the Unfed fell further than a quarter by the bot: held until players' ninety runs on 4712e29ba6 say what a person pays.
+- 09:56 TWENTY-SIXTH LINK 5e8696cc1e: hunts as players' 84 runs ask, the rest of point 14, followers that name another. Named to players.
+- 10:04 TWENTY-SEVENTH LINK 0e0817fb25: point 6, the lesson; a lost press on the reward mended with a check. rivals (wf_6af9e9f7-2ad) is COMPLETE, 11 of 11.

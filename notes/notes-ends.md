@@ -11,3 +11,7 @@ As it was on 986de66f97 (filmed 07:20-07:50), the squid (ordinary), the shark (h
 
 08:42 moment 1 (last blow, death by kind of body) landed c27b3ccae9 on pelagic/screen. Film: `W=2 EV=40 ~/play/ends/many.sh "save:ids"`; never edit in ~/wt/ends/yard while it runs.
 Next: moment 2, the reward page (client/stops.tsx `Reward`, client/turns.ts rows, skin/stops/fallen.ts); then bosses' longer ends (Broadbill, Glim, Carmine); then Maren's death (scene.ts lost()).
+
+10:12 ADDENDUM-149 points 1, 2 (89a1adb8cc), 8, 12 (dd5405ad7c) landed on pelagic/screen. Files: client/ended.tsx (both endings, runSaid), slope.tsx `ended`, ends.ts HERS/lesson, turns.ts "fades", turns-won.ts, beaten-at.ts.
+Tools in ~/play/ends: z.sh (film one save), still.sh MS saves (pictures of a page; SIZE=844x390), roads.ts (makes k-*.json = she dies at END TURN, o-*.json = the ending's page; mid1 boss1 mid2 boss3 won), land.sh.
+Next: bosses' longer ends (Broadbill one long furrow, Glim's light out and the water dark, Carmine loses his red; Gloves, Holdfast in the new turn); other hunters in the new turn; mouse play 1728x934 and 844x390; Fast; MOTION off; whole client suite (log /tmp/ends/suite.log).

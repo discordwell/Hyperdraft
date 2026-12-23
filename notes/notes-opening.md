@@ -8,3 +8,7 @@ As it is on 7dfc2b981a + trunk 4097346390 (filmed 07:15-07:20):
 ## 07:53 landed: title and story
 - tools: ~/play/opening/film.sh (camera w1 5522), fresh.sh, look.sh (one page, any size, touch, ?motion=), stills.sh + /tmp/st-lib.ts (drawings on one page), fast.js (fast walk).
 - NEXT B: slope drawn for its window (skin/slope?), layers alive, Maren on it, arrival, answers. C: turns into/out. D: she swims into a hunt. E: act pictures alive. F: turns.browser.ts.
+## 10:05 point 5 landed: ce6e31b26a
+- the boss comes: client/looms.ts (times, sounds), board/looms.ts (ways in), skin/waters.ts (own waters), live.ts `cued` (begun only by the replay's own beat), stage.tsx says the sounds (touch.ts LOOM).
+- beds: audio/built copied from ~/wt/release (git ignores it). rec.ts + rec-boss.txt on w1, /tmp/rms.py for the loudness.
+- NEXT: play through in real time (mouse 1728x934; touch 844x390), the lesson is new in my stretch (lane lesson); suite on ce6e31b26a: /tmp/opening-suite4.log. Then close camera (cam2.sh opening 1 stop 5522) and server 5521, last message.
