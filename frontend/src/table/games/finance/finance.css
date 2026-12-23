@@ -12,6 +12,10 @@
 .fi-street { position: absolute; inset: 0; background: center bottom / cover no-repeat; opacity: 0; z-index: -1; transition: opacity 0s .9s; }
 .fi-street[data-on] { opacity: 1; z-index: 0; transition: opacity .9s; } /* over the weather that was, which stays until it is hidden */
 .fi-sky { position: absolute; inset: 0; z-index: 13; width: 100%; height: 100%; pointer-events: none; } /* before the balloons, behind their numbers */
+.fi-rain { position: absolute; inset: -960px -720px 0 0; z-index: 13; pointer-events: none; animation: fi-falls .72s steps(12) infinite, fi-drifts 2.16s steps(36) infinite; }
+.fi-rain[data-far] { opacity: .6; animation-duration: .96s, 2.88s; animation-timing-function: steps(16), steps(48); }
+.fi-paper { position: absolute; top: 0; z-index: 13; width: 6px; height: 10px; opacity: .8; pointer-events: none; animation: fi-paper 24s steps(var(--steps)) infinite, fi-flutter 1.6s steps(16) infinite; }
+.t-play[data-holding] :is(.fi-rain, .fi-paper) { animation-play-state: paused; }
 .fi-crowd { position: absolute; background-repeat: no-repeat; pointer-events: none; animation: fi-crowd 3.4s steps(5) infinite alternate, fi-there .01s .9s backwards; }
 .fi-crowd { opacity: 0; } .fi-street[data-on] ~ .fi-crowd { opacity: 1; transition: opacity 0s .9s; }
 .fi-crowd + .fi-crowd { animation-duration: 2.8s, .01s; }
@@ -440,6 +444,10 @@ button.fi-pin { cursor: pointer; }
 }
 
 @keyframes fi-land { 0% { opacity: 1; scale: calc(.7 * var(--size, 1)); } 12%, 30% { opacity: 1; scale: calc(1.05 * var(--size, 1)); } 100% { opacity: 0; scale: calc(1.4 * var(--size, 1)); } }
+@keyframes fi-falls { to { translate: 0 960px; } }
+@keyframes fi-drifts { to { transform: translateX(-720px); } }
+@keyframes fi-paper { from { translate: 0 -3cqh; } 25% { translate: 26px 24cqh; } 50% { translate: -8px 50cqh; } 75% { translate: 30px 77cqh; } to { translate: 0 103cqh; } }
+@keyframes fi-flutter { from { transform: rotate(0deg) scaleY(1); } 50% { transform: rotate(70deg) scaleY(.15); } to { transform: rotate(180deg) scaleY(1); } }
 @keyframes fi-there { from { opacity: 0; } }
 @keyframes fi-crowd { to { transform: translateY(calc(-2.4 * var(--u))); } }
 @keyframes fi-deal { from { transform: translateY(calc(-70 * var(--u))) rotate(calc(3deg - var(--nth) * 1.5deg)) scale(1.08); opacity: 0; } }
@@ -452,5 +460,5 @@ button.fi-pin { cursor: pointer; }
 @keyframes fi-land-coin { 40% { scale: 1.07; } }
 @keyframes fi-pump { from { transform: translateY(0); } to { transform: translateY(26%); } }
 @keyframes fi-struck { 0%, 100% { transform: none; } 30% { transform: translate(calc(-7 * var(--u)), 0) rotate(-2deg); } 65% { transform: translate(calc(6 * var(--u)), 0) rotate(1.5deg); } }
-@media (prefers-reduced-motion: reduce) { :is(.fi-body, .fi-crowd, .fi-dealt, .fi-door img, .fi-bell, .fi-pump > .fi-handle) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.fi-rain, .fi-paper) { display: none; } :is(.fi-body, .fi-crowd, .fi-dealt, .fi-door img, .fi-bell, .fi-pump > .fi-handle) { animation: none !important; } .fi-deck img { transition: none; } .fi-bell { display: none; } .fi-light, .fi-dusk { transition: none; } }
 @media (max-width: 700px) { .fi .t-reminder { display: none; } } /* no room there, and the day's Rate stands large at the top */

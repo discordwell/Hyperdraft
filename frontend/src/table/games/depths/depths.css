@@ -231,6 +231,9 @@
 
 /* ---- the introduction */
 .dp-pic { --s: 34px; position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 2px; background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
+.t-intro-picture:has(.dp-pic) { animation: none; } /* the sea stays from page to page, and the boats come up in it */
+.dp-pic .dp-pic-hull { animation: dp-come .42s cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes dp-come { from { opacity: 0; translate: -22px 4px; } }
 .dp-pic-hull { position: absolute; }
 .dp-pic-hull[data-dark] { filter: brightness(0) opacity(.86) blur(3px); }
 .dp-pic-at { position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: 6px; }
@@ -240,6 +243,8 @@
 
 /* ---- the phone */
 @media (max-width: 699px) {
+  .dp-door .dp-pic-hull:not([data-dark]) { left: 25% !important; top: 77% !important; width: 40% !important; } /* above the bar */
+  .dp-door .dp-pic-hull[data-dark] { left: 78% !important; top: 74.5% !important; }
   .dp-tags { gap: 3px; }
   .dp-foe { --s: 23px; right: 10px; top: 45px; gap: 11px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }
