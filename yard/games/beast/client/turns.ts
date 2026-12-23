@@ -3,7 +3,7 @@ import type { BeastObs } from "./shape.tsx";
 // How one page becomes the next (2026-12-23): each turn is something that is done to a camera while a video is made. Which
 // it is, and how long it lasts, for the picture (skin/turns.ts) and for its sound (audio/cues.ts `TURN_SOUND`).
 
-/** What the camera does: swings round to a room or back, its shutter shuts and opens, the room's lights come on, its last picture stands still and what a video ends with comes up over it, its lens opens, it falls, its lens shuts. `leaf`: it stays, and the sheet on the title's hall is turned over. */
+/** What the camera does: swings round to a room or back, its shutter shuts and opens, the lights go down on one room and come up in the next, its last picture stands still and what a video ends with comes up over it, its lens opens, it falls, its lens shuts. `leaf`: it stays, and the sheet on the title's hall is turned over. */
 export type Move = "swing" | "back" | "shutter" | "lights" | "freezes" | "opens" | "falls" | "shuts" | "leaf";
 
 /** How long each takes at Normal, in ms. */
@@ -42,7 +42,7 @@ export function moveOf(from: End, to: End, lost = false): Move | null {
   if (from === to) return from === "story" ? "shutter" : null;
   // A fight won ends as a video does (2026-12-23, as asked): its picture is the page of what it pays, first the trophies and then the cards.
   if ((from === "fight" || PAID.includes(from)) && PAID.includes(to)) return "freezes";
-  // The last picture of the opening, then the room and what is in it.
+  // The last picture of the opening goes dark, then the room and what is in it.
   if (to === "fight" && from === "story") return "lights";
   if (from === "story" || to === "story") return "shutter";
   if (ROOMS.includes(to) || PAID.includes(to)) return "swing";

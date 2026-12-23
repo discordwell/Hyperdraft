@@ -23,7 +23,8 @@ export function Rest(props: Props) {
   if (o === null || o.screen.view !== "board") return null;
   const { hp, maxHp } = o.run;
   const heals = Math.min(maxHp - hp, o.screen.restHeals);
-  const upgrades = upgradesAtRest(game, { relics: o.run.relics.map((r) => r.relic) });
+  // The rule lets her open an empty page of upgrades; this page does not.
+  const upgrades = o.run.deck.some((c) => !c.upgraded && c.type !== "junk") ? upgradesAtRest(game, { relics: o.run.relics.map((r) => r.relic) }) : 0;
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   // The page is held while she sleeps (beats.tsx): what is shown is the evening, and what is so already the morning.
   const { shown, obs } = props.model, asleep = shown != null && obs !== null && shown !== obs && obs.screen.view !== "study";
