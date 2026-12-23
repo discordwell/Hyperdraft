@@ -132,11 +132,18 @@ const LAYS: readonly Lay[] = [
   },
 ];
 
-async function turnedOf(game: Game, inner: Bot, how: string): Promise<Bot> {
-  const { Turned, turnsOf } = await import("./turned.ts");
-  const turns = turnsOf(how);
+async function turnsIn(how: string): Promise<Exclude<ReturnType<typeof import("./turned.ts").turnsOf>, string>> {
+  const turns = (await import("./turned.ts")).turnsOf(how);
   if (typeof turns === "string") throw new NoSuchPlayer(turns);
-  return new Turned(game, inner, turns);
+  return turns;
+}
+async function turnedOf(game: Game, inner: Bot, how: string): Promise<Bot> {
+  const { Turned } = await import("./turned.ts");
+  return new Turned(game, inner, await turnsIn(how));
+}
+async function closed(game: Game, how: string): Promise<Game> {
+  const { closing } = await import("./turned.ts");
+  return closing(game, await turnsIn(how));
 }
 
 async function numbersOf(laid: Laid): Promise<RouteNumbers> {
@@ -165,8 +172,9 @@ const NOT_THE_PLAYERS = ["--game", "--runs", "--seeds", "--from", "--workers", "
 export async function playerOf(ask: Ask): Promise<Player> {
   const file = join(YARD, "..", ask.pack.module);
   if (!existsSync(file)) throw new NoSuchPlayer(`it has no ${ask.pack.module}`);
-  const base = ((await import(pathToFileURL(file).href)) as Record<string, unknown>)[ask.pack.export] as Game | undefined;
-  if (base === undefined) throw new NoSuchPlayer(`${ask.pack.module} has no export ${ask.pack.export}`);
+  const whole = ((await import(pathToFileURL(file).href)) as Record<string, unknown>)[ask.pack.export] as Game | undefined;
+  if (whole === undefined) throw new NoSuchPlayer(`${ask.pack.module} has no export ${ask.pack.export}`);
+  const base = ask.laid.turned === undefined ? whole : await closed(whole, ask.laid.turned);
 
   const [name = "", ...more] = cli.splitFlags(ask.player);
   if (name.startsWith("own:")) {

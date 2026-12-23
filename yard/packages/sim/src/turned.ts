@@ -1,27 +1,49 @@
 // A choice turned round (`--turned HOW`): any player, but where a choice whose name begins with these words is open it is
 // made the other way. The same starts played as the player would and turned round say whether what it always does is right,
-// or only what it always does. The names are those a row of `--acts` gives the choices between fights (acts.ts `choiceName`).
+// or only what it always does. The names are those a row of `--acts` gives the choices between fights (acts.ts `choiceName`)
+// and the buttons in one ("act:..."): a button is taken out of the game itself, so that a player that thinks a turn
+// through thinks it through without.
 //
 // A kit file (kit.ts).
 
-import type { Game, GameState, Observation } from "@yard/core";
+import type { Action, EncSim, Game, GameState, Observation } from "@yard/core";
 import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix } from "../src/model.ts";
-import { choiceName } from "./acts.ts";
+import { buttonKey, choiceName } from "./acts.ts";
 
 const HOW = ["never", "always", "last", "any"] as const;
-type Turn = { readonly how: (typeof HOW)[number]; readonly what: string };
+type Turn = { readonly how: (typeof HOW)[number]; readonly what: string; /** Of a button: closed on this turn of a fight alone, and from this act of the run on. */ readonly on?: number; readonly from?: number };
 
-/** "never X", "always X" (the first X there is), "last X" and "any X" (of those that begin so, where two or more are open), "; " between them; or what is wrong with them. */
+/**
+ * "never X", "always X" (the first X there is), "last X" and "any X" (of those that begin so, where two or more are open),
+ * "; " between them; or what is wrong with them. In a fight a button can only be closed: "never act:x", with "on turn 1"
+ * or "from act 2" or both after it where it is closed there alone.
+ */
 export function turnsOf(words: string): readonly Turn[] | string {
   const out: Turn[] = [];
   for (const w of words.split(";").map((x) => x.trim())) {
-    const [, how, what] = /^(\w+) (.+)$/.exec(w) ?? [];
+    const [, how, what, on, from] = /^(\w+) (.+?)(?: on turn (\d+))?(?: from act (\d+))?$/.exec(w) ?? [];
     if (!HOW.includes(how as never)) return `--turned takes ${HOW.join(", ")} and the beginning of a choice's name, not "${w}"`;
-    out.push({ how: how as Turn["how"], what: what! });
+    if ((on !== undefined || from !== undefined) && (how !== "never" || !what!.startsWith("act:"))) return `--turned: a turn or an act goes with "never act:..." alone, not "${w}"`;
+    out.push({ how: how as Turn["how"], what: what!, ...(on === undefined ? {} : { on: Number(on) }), ...(from === undefined ? {} : { from: Number(from) }) });
   }
   return out;
+}
+
+/** The game with the buttons these turns name closed where they name them. */
+export function closing(game: Game, turns: readonly Turn[]): Game {
+  const its = turns.filter((t) => t.how === "never" && t.what.startsWith("act:"));
+  if (its.length === 0) return game;
+  type Module = { readonly id: string; readonly acts?: { readonly menu: (es: EncSim, s: never) => readonly string[]; readonly problem: (es: EncSim, s: never, payload: string) => string | null } };
+  const shut = (m: Module, es: EncSim, payload: string): boolean => {
+    const key = buttonKey({ t: "mech", id: m.id, payload } as Extract<Action, { readonly t: "mech" }>);
+    return its.some((t) => key.startsWith(t.what) && (t.on === undefined || es.enc.turn === t.on) && (t.from === undefined || es.run.act >= t.from));
+  };
+  const without = (m: Module): Module =>
+    m?.acts === undefined ? m : { ...m, acts: { ...m.acts, menu: (es, s) => m.acts!.menu(es, s).filter((p) => !shut(m, es, p)), problem: (es, s, p) => (shut(m, es, p) ? "Closed for this player." : m.acts!.problem(es, s, p)) } };
+  const mechanics = Object.fromEntries(Object.entries(game.rules.mechanics).map(([k, m]) => [k, without(m as unknown as Module)]));
+  return { ...game, rules: { ...game.rules, mechanics: mechanics as unknown as Game["rules"]["mechanics"] } };
 }
 
 export class Turned implements Bot {
