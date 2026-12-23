@@ -193,7 +193,7 @@ function actOf(act: number): Act {
 const cost = (n: number): string => `${n} steel`;
 const jam = `If it brings you down to ${HULL.regular * HOLD.at} hull or less, it also puts ${many(HOLD.brings, "Jammed card")} in your deck.`;
 const chance = (n: number): number => n / Object.values(WRECK.odds).reduce((a, b) => a + b, 0);
-const [, ...further] = WRECK.looks;
+const [first, ...further] = WRECK.looks;
 
 const STOPS: readonly Stop[] = [
   { id: "fight", name: STOP_NAMES["fight"]!, as: "fight", once: true, gives: [`Pays ${FIGHT.steel} steel, and mends ${REGULAR.mended} hull.`, `One of ${FIGHT.offer.cards} cards, all of the kind the map shows, or none.`, jam] },
@@ -201,7 +201,7 @@ const STOPS: readonly Stop[] = [
   { id: "signal", name: STOP_NAMES["signal"]!, as: "event", gives: ["The map shows which one it is. One of the things you can do there costs nothing."], mayPay: true },
   {
     id: "wreck", name: STOP_NAMES["wreck"]!, as: "treasure", mayPay: true,
-    gives: [`One thing you see when you are there: a card, a part or ${WRECK.steel} steel. You can leave it.`, `Look further in for another: ${listed(further.map((n) => `${n} hull`))}, one after the other.`],
+    gives: [`The map shows what lies in it: a card, uncommon or rare and refitted, or a part. It costs ${first} hull, or you leave it.`, `Look further in for another, unseen: ${listed(further.map((n) => `${n} hull`))}, one after the other.`],
     offers: [
       ...ACTS.map((_, act): Offer => ({ how: "choose", chance: chance(WRECK.odds.card), draws: [{ pool: "cards", odds: odds(every, WRECK.card, act) }], acts: [act + 1] })),
       { how: "choose", chance: chance(WRECK.odds.part), draws: [{ pool: "parts" }] },
