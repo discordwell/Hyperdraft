@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Tap your power, see it, tap again: done', at: '2026-12-23T21:03:33Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'A fighting land now falls where your shot hits', at: '2026-12-23T19:25:11Z' } },
+    news: { said: 'Their spell keeps coming until it happens', at: '2026-12-23T21:38:55Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'The card you win comes with you', at: '2026-12-23T19:48:06Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',

@@ -187,6 +187,7 @@
 .ty[data-mode=full] .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -12%) scale(1.28); }
 .ty-stack { left: 0; top: 0; width: 0; height: 0; z-index: 14; }
 .ty-item { position: absolute; left: 0; top: 0; width: calc(var(--u) * 160); height: calc(var(--u) * 218); transition: transform .35s cubic-bezier(.2, .8, .25, 1); }
+.ty-item[data-acting] { scale: none; } /* it would stand elsewhere: it hangs by its transform */
 .ty-item[data-next] .ty-face-in { box-shadow: 0 0 0 1cqw #21172a, 0 0 0 3.2cqw var(--gold), 0 9cqw 19cqw #0d061399; }
 .ty-item[data-by=foe] .ty-face-in { --rim: #d9a392; }
 .ty-item .mx-cost { left: auto; right: -2cqw; }
