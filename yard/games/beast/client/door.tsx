@@ -310,52 +310,48 @@ export function CellLeft(props: { readonly comes: "out" | "free" | "in" | undefi
   const store = useStore();
   const moves = useMoves();
   const pace = usePace();
-  const [there, setThere] = useState(false);
+  const [home, setHome] = useState(false);
   const now = useRef(props);
   now.current = props;
   const comes = props.comes === "in" ? undefined : props.comes;
-  // The open cage is back in its place too where the step is cut short.
   useLayoutEffect(() => {
-    if (comes !== undefined) return;
-    setThere(false);
-    now.current.onDoor(null);
-  }, [comes]);
-  useLayoutEffect(() => {
-    if (comes === undefined || !moves) return;
+    // The open cage is back in its place too where the step is cut short.
+    if (comes === undefined || !moves) return now.current.onDoor(null);
     const opens = comes === "out";
-    const { onDoor, onHeard } = now.current;
-    setThere(true);
-    onDoor(opens ? "there" : "going");
-    if (!opens) onHeard("goes");
-    return run(store.clock, (real) => {
-      const ms = real / pace;
+    setHome(false);
+    now.current.onDoor(opens ? "there" : "going");
+    if (!opens) now.current.onHeard("goes");
+    const draw = (ms: number): boolean => {
       const { box, cage } = now.current;
       const k = opens ? 0 : ease(ms, 0, GOES);
       const mix = (a: number, b: number): number => a + (b - a) * k;
+      const size = { w: mix(cage.w, box.w), h: mix(cage.h, box.h) };
       // Thrown right open, and back a little off its stop.
       const back = Math.max(0, ms - SWINGS);
       const gate = opens ? ease(ms, 0, SWINGS) - 0.12 * Math.exp(-back / 130) * Math.sin(back / 42) : 1;
+      const knock = opens ? 0.02 * size.w * leap(ms, SWINGS - 40, SWINGS + 160, 1) : 0;
       if (el.current !== null) {
-        const size = { w: mix(cage.w, box.w), h: mix(cage.h, box.h) };
-        const knock = opens ? 0.02 * size.w * leap(ms, SWINGS - 40, SWINGS + 160, 1) : 0;
         el.current.style.transform = `translate(${mix(cage.x, box.x) + knock}px, ${mix(cage.y, box.y)}px)`;
         el.current.innerHTML = look.cage(size, { bow: 0, gate });
       }
-      if (opens ? ms < SWINGS + 700 : k < 1) return true;
+      return opens ? ms < SWINGS + 700 : k < 1;
+    };
+    draw(0);
+    return run(store.clock, (ms) => {
+      if (draw(ms / pace)) return true;
       if (opens) return false;
-      setThere(false);
+      setHome(true);
       now.current.onDoor(null);
       now.current.onHeard("sits");
       return false;
     });
   }, [store, moves, comes]);
   const { box } = props;
-  return there ? (
-    <div ref={el} data-cell-left="opens" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, lineHeight: 0, zIndex: 1, pointerEvents: "none" }} />
-  ) : (
+  if (comes !== undefined && moves && !home) return <div key="moves" ref={el} data-cell-left="moves" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, lineHeight: 0, zIndex: 1, pointerEvents: "none" }} />;
+  return (
     <>
-      <div data-cell-left="" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, lineHeight: 0, zIndex: 1 }} dangerouslySetInnerHTML={{ __html: look.cage({ w: box.w, h: box.h }) }} />
-      <div style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>{props.tag}</div>
+      <div key="stands" data-cell-left="" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, lineHeight: 0, zIndex: 1 }} dangerouslySetInnerHTML={{ __html: look.cage({ w: box.w, h: box.h }) }} />
+      <div key="pays" style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>{props.tag}</div>
     </>
   );
 }
