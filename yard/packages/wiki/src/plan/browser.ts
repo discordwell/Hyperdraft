@@ -90,6 +90,7 @@ function start(root: HTMLElement): void {
     root.querySelectorAll(".pl-row[aria-current]").forEach((r) => r.removeAttribute("aria-current"));
     row?.setAttribute("aria-current", "true");
     if (strip === null || p === null) return;
+    delete strip.dataset["old"];
     let at = 1; // The first point is what the run opens with.
     strip.replaceChildren(
       ...way.map((w, act) => {
@@ -225,14 +226,24 @@ function start(root: HTMLElement): void {
   /** The way of this name through every act; an act that has none of that name is gone through the usual way. */
   const named = (name: string): Way => plan.acts.map((a) => [...(a.ways.find((w) => w.name === name) ?? a.ways[0])!.stops]);
 
+  let asked = 0;
   function go(next: Way): void {
     way = next;
     worked = new Map();
     past();
     keep();
     paintMap();
-    paintStrip();
-    paintLists();
+    if (strip !== null) strip.dataset["old"] = "";
+    // The ring goes to the stop he pressed before the chances of the new way are worked out, which holds the page while a
+    // plan that keeps places counts its runs. Regression (2026-12-23): Pelagic's map stood still for 0.6 seconds.
+    const mine = ++asked;
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (mine !== asked) return;
+        paintStrip();
+        paintLists();
+      }),
+    );
   }
   root.addEventListener("click", (e) => {
     const at = e.target as HTMLElement;

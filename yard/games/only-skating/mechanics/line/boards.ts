@@ -86,7 +86,7 @@ export const godsMayShow = (game: Game, gift: BlessingId): boolean => !(gift ===
 // ---- The Same Ten: a trick is worth more each time it is done, for good ----------------------------------------------------------------
 
 /** What a trick is worth more by, for the rest of the run, each time it is done. */
-export const TEN_BETTER = 2;
+export const TEN_BETTER = 1;
 export const isTen = (game: Game): boolean => playsDeal(game, "the-same-ten");
 /** A trick of hers has been done, for what it was worth: the next time it is worth more. A card that is hers for this fight alone is not one of the ten. */
 export function gotBetter(es: EncSim, s: LineState, uid: CardUid): void {
