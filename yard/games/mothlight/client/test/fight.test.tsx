@@ -177,6 +177,24 @@ it("tells what is left of the Shipwright's planks, for a card of several hits, o
   }
 });
 
+it("tells of a card held over Grey Whiskers what it then does with the energy it leaves: of several hits, of one for every foe, and of one that happens twice", () => {
+  // Slipstream is several hits; Ripples and a better Spark Shower hit every foe; Twin Stars has the next card happen twice.
+  for (const [energy, ...turn] of [[6, "beam", "beam", "stream", "spark"], [4, "beam", "beam", "stream"], [4, "spark+", "ripples", "ripples", "spark+"], [3, "twins", "beam", "twins", "beam"], [5, "beam", "twins", "stream", "beam"]] as const) {
+    let state = withEnergy(room([...turn, ...Array.from({ length: 12 }, () => "fold")], { room: "1_fog", foes: [2000] }), energy);
+    const left = turn.flatMap((card, i) => {
+      const obs = client.engine.observe(state), key = obs.legal.map((l) => l.key).find((k) => k === `play:${i + 1}` || k.startsWith(`play:${i + 1}:`));
+      if (obs.screen.view !== "encounter" || key === undefined) throw new Error(`${i} ${card}`);
+      const foe = obs.screen.enemies[0]!, said = outcomeOf(obs, key)?.foes[foe.uid]?.lost ?? 0;
+      state = play(state, key);
+      const now = client.engine.observe(state);
+      if (now.screen.view !== "encounter") throw new Error("over");
+      expect(said, `${turn.join(" ")}: ${i}`).toBe(foe.hp - now.screen.enemies[0]!.hp);
+      return said > 0 ? [now.screen.energy] : [];
+    });
+    expect([Math.max(...left) >= 2, Math.min(...left) < 2], turn.join(" ")).toEqual([true, true]);
+  }
+});
+
 it("tells of a card held over the Nautilus what it then does: half of one it has met, and in full of one that happens twice", () => {
   // Slipstream and Sparks are several hits each; Twin Stars has the next card happen twice.
   for (const turn of [["swoop", "twins", "stream", "stream", "swoop+"], ["spark", "spark", "twins", "beam", "beam"]]) {

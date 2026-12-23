@@ -51,6 +51,7 @@ export type Trait =
   | { readonly is: "dial" }
   | { readonly is: "nails" }
   | { readonly is: "learns" }
+  | { readonly is: "fog"; readonly n: number }
   | { readonly is: "locks"; readonly n: number }
   | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string };
 
@@ -136,6 +137,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   dial: { title: "Turns", says: () => "Each card you play turns it to its next move." },
   locks: { title: "Locks", says: (t) => `Locks the first and last card of your hand as your turn starts. Play ${t.n} others to open them.` },
   nails: { title: "Boards up", says: () => "When you gain Block, it nails as much onto itself. Its Block stays until you knock it off." },
+  fog: { title: "Fog", says: (t) => `Takes half while you hold less than ${t.n} energy.` },
   learns: { title: "Remembers", says: () => "Takes half from a card if one of that name has already hit it this turn." },
   returns: { title: "Comes back", says: (t) => `${t.says} What comes strikes at once if this falls on your turn, not if it bleeds out on its own. Until your next hand only Bleeding hurts it, and nothing you set for next turn does.` },
 };
@@ -472,6 +474,10 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         return mark(t, t.n * left(es, s));
       case "asleep":
         return mine.n === 0 ? mark(t, null) : [];
+      case "fog": {
+        const more = light(es, s) - t.n;
+        return mark(t, more < 0 ? null : more, `${says(t)} ${more < 0 ? "It takes half now." : more === 0 ? "Spend any more and it takes half." : `You can spend ${more} more before it does.`}`);
+      }
       case "learns": {
         const names = known(es, mine);
         return mark(t, Object.keys(mine.knows ?? {}).length, names === null ? says(t) : `${says(t)} So far: ${names}.`);
@@ -612,6 +618,8 @@ const mechanic: Mechanic<Fight & Json> = {
       for (const t of traitsOf(es, e.enemy)) {
         if ((t.is === "crust" && mine.n > 0) || (t.is === "shut" && s.plays < t.n)) n = Math.ceil(n / 2);
         if (t.is === "learns" && source?.src === "card" && knows(es, mine, source.card)) n = Math.ceil(n / 2);
+        // What is set for next turn lands once that turn's energy is there.
+        if (t.is === "fog" && source !== null && light(es, s) < t.n) n = Math.ceil(n / 2);
         if ((t.is === "heavy" && mine.n === 0) || (t.is === "last" && mine.n > 0)) n = 0;
         if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
       }

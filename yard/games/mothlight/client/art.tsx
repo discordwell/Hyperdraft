@@ -1,5 +1,6 @@
 import type { CardDef } from "../../../packages/core/src/index.ts";
 import { poses, sheet } from "./sprites.ts";
+import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { Crossing } from "./sea.tsx";
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
@@ -88,6 +89,7 @@ export const art: ArtTable = {
 };
 export const stage: StageTable = {
   renderer: Crossing,
+  pages: PAGE_KINDS,
   poses, looks: () => ({ hit: "flash", defeat: "fade" }), pool: "glow",
   backdrop: key => ({ drawn: size => coast(key).replace("<svg ", `<svg width="${size.w}" height="${size.h}" `) }),
 };
