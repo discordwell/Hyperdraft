@@ -26,13 +26,15 @@ type Win = { __yard: ShellHooks };
 /** How long the mouse rests on a card before its words open (the shell's Tip.tsx `TIP_HOVER_MS`). */
 const TIP_HOVER_MS = 250;
 
-const POOL = Object.keys(NAMED_CARDS).map((name) => idOf(name) as string);
+const CARDS = Object.fromEntries(Object.entries(NAMED_CARDS).map(([key, c]) => [idOf(key) as string, c]));
+const POOL = Object.keys(CARDS);
 const browser = await launch();
 let faults = 0, read = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
 const start = busyTurn(engine);
 for (const [w, h] of o.phone ? ([[844, 390]] as const) : ([[1728, 934], [1440, 900]] as const)) {
-  const page = await (await browser.newContext({ viewport: { width: w, height: h }, ...(o.phone ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) })).newPage();
+  // Without motion a card stands where it comes to at once: where the page's frames come late, its box is placed by a card half way up (Tip.tsx measures it as it moves).
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", ...(o.phone ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) })).newPage();
   page.on("pageerror", (e) => fault("page error", (e.stack ?? e.message).split("\n").slice(0, 7).join(" | ")));
   await page.goto(`${o.url}index.html?hooks=1&nowebgl`);
   await page.waitForFunction(() => "__yard" in window, null, { timeout: 120_000 });
@@ -70,6 +72,8 @@ for (const [w, h] of o.phone ? ([[844, 390]] as const) : ([[1728, 934], [1440, 9
         if (up === null) fault(where, "no card is up");
         if (says === null) fault(where, "nothing explains it");
         if (up === null || says === null) continue;
+        // Regression (2026-12-23): the box of a card left long ago opened over the one the mouse was on (raised.tsx `ROW_WORDS`).
+        if (!o.phone && says.of !== CARDS[id]!.name) fault(where, `the box of ${says.of} is open`);
         if (says.x < 0 || says.y < 0 || says.r > w || says.b > h) fault(where, "its words are off the page", JSON.stringify(says));
         for (const c of [up, ...seen.cards]) {
           const [over, down] = [Math.min(says.r, c.r) - Math.max(says.x, c.x), Math.min(says.b, c.b) - Math.max(says.y, c.y)];

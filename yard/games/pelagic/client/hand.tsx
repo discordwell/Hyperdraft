@@ -4,11 +4,11 @@
 // Not in the yard's hand: a button beside its question. BACK of the spend step is fight.tsx's own.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint, drags } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -31,6 +31,7 @@ import { inkPlaces } from "./ink.tsx";
 import { meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
 import { armsOut, colourAt, giveInk, inkOf, keyNow, namesOf, playsOf, takesPlace } from "./play.ts";
+import { laysLine } from "./pool.tsx";
 import type { FightLayout, Model, Now, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
@@ -107,7 +108,8 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     if (!h.playable) {
       // None on a Silt she can ink with, which is there for that alone, nor on one the card that is up can name.
       const plain = (ink.length > 0 && view.kind === null) || (held !== null && [...held.plays.at.keys(), ...(held.plays.any?.of ?? [])].includes(DROP.card(h.uid)));
-      return { ...card, gives: ink, why: `${sentence(h.why ?? "It can't be played now")}.`, over: () => (plain || !shut ? null : <Shade ink={ink.length > 0} />) };
+      const why = view.kind === "source" && fall.lays === 0 ? laysLine(fall) : `${sentence(h.why ?? "It can't be played now")}.`;
+      return { ...card, gives: ink, why, over: () => (plain || !shut ? null : <Shade ink={ink.length > 0} />) };
     }
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
     return {
@@ -212,20 +214,6 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
   return { w, h, above: place.startsWith("way:") ? way : above };
 };
 
-const carriedOver = (): boolean => {
-  const d = drags.get();
-  return d !== null && d.from === "hand" && d.over !== null && d.over !== DROP.stage;
-};
-
-/**
- * Whether the card carried is over a place of its own, where it is drawn small (`heldOver`): there it is its picture and its
- * name. The yard's hand draws the whole card at that size, its words a blur and its picture gone, but in a game with a
- * face of its own (`draw`). Asked of the drag itself, for the size goes by that. Regression (2026-12-23): asked of what the
- * hand holds, it came a step later, and the whole card was drawn small once; with its name kept at 16 px, which no card so
- * narrow has room for, that took the page down at the first card carried to a foe.
- */
-export const useSmall = (): boolean => useSyncExternalStore(drags.subscribe, carriedOver, carriedOver);
-
 /**
  * The layer the places lie on, under the creatures' numbers; over all of the table for a card that takes one of the spent
  * pile, which lies open there.
@@ -252,20 +240,21 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 
-/** The narrowest card in whose top a price of two and a follower's numbers stand side by side. */
-const ABREAST = 154;
+/** The narrowest card in whose top a price of two and a follower's numbers stand side by side, and the narrowest that has room there for its numbers as large as a wide one's. */
+const [ABREAST, CORNERS] = [154, 90];
 /**
  * The names of a hand whose words are kept at `HAND_WORDS`: beside the cost at 18 and then at 16; then on a line of their
  * own under it, at 18, at 16, and at 16 on two. The shell has no title of two lines over 15 (its ui/card/name.ts): it cut
  * every name too long for one. Its steps, which it numbers on the title (`data-fit-name`), are drawn as these, the last at
  * 14 for one long word on a narrow card; goes when the shell has them. None stands on two lines between the cost and a
- * follower's numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
+ * follower's numbers. A card with no room for its words is the yard's narrow face, whose picture lay over those numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
  */
 export function Names(props: { readonly w: number; readonly least: number }) {
   // From nine cards on the two prices of a Young one stand one over the other, as on a phone: side by side they ran into its numbers (2026-12-23).
+  const narrow = props.w >= ABREAST ? "" : `[data-hand-card] [data-card-spine] > :is([data-body], [data-pearls]) { z-index: 1; }${props.w < CORNERS ? " [data-hand-card] [data-card-spine] > [data-body] { right: 11px !important; padding: 3px 3px !important; font-size: 14px !important; }" : ""}`;
   const prices = props.w < ABREAST ? ":is([data-hand-card], [data-drag-ghost]) [data-cost] { flex-direction: column; align-items: center !important; gap: 1px !important; }" : "";
   // Cards too narrow for names of that size keep the shell's steps.
-  if (props.least !== HAND_WORDS) return <style>{prices}</style>;
+  if (props.least !== HAND_WORDS) return <style>{prices + narrow}</style>;
   const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
   return (
     <style>{`${at(1, 2)} { font-size: 16px; }

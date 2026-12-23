@@ -179,37 +179,31 @@ function Gem(props: { readonly card: number; readonly colour: Colour; readonly d
 const CALL = { up: 34, ms: 460, each: 85 } as const;
 /** How high it is by then, `u` of the way through: up at once, a moment there, and down. */
 const risen = (u: number): number => (u <= 0 || u >= 1 ? 0 : CALL.up * (u < 0.36 ? 1 - (1 - u / 0.36) ** 3 : 0.5 + 0.5 * Math.cos(((u - 0.36) / 0.64) * Math.PI)));
-/** The cards that rise now, from the left, and since when: what each does in the ink rises with it (`InkBeads`). */
-let called: { readonly at: number; readonly pace: number; readonly cards: readonly number[] } | null = null;
-const liftOf = (uid: number): number => {
-  const i = called?.cards.indexOf(uid) ?? -1;
-  return called === null || i < 0 ? 0 : risen((performance.now() - called.at - i * CALL.each * called.pace) / (CALL.ms * called.pace));
-};
 /**
  * Every card of the hand that may go into the ink that waits rises once, one after another: what a press on the empty
  * place, on what the ink would do or on Maren answers (a third stranger, 2026-12-23: "I pressed again, pressed the empty
  * place, pressed Maren (the rules opened). It wanted exactly two cards."). With MOTION off each lights up where it stands.
  */
 function callCards(cards: readonly number[], pace: number, still: boolean): void {
-  const all = cards.flatMap((uid) => { const el = document.querySelector<HTMLElement>(`[data-hand-card="${uid}"]`); return el === null ? [] : [{ uid, el, x: el.getBoundingClientRect().x }]; }).sort((a, b) => a.x - b.x);
+  const all = cards.flatMap((uid) => { const el = document.querySelector<HTMLElement>(`[data-hand-card="${uid}"]`); return el === null ? [] : [{ el, x: el.getBoundingClientRect().x }]; }).sort((a, b) => a.x - b.x);
   if (still) return all.forEach(({ el }) => el.animate({ filter: ["brightness(1)", "brightness(1.18)", "brightness(1)"] }, CALL.ms));
-  called = { at: performance.now(), pace, cards: all.map((c) => c.uid) };
-  const way = Array.from({ length: 25 }, (_, i) => `0 ${-risen(i / 24)}px`);
-  all.forEach(({ el }, i) => el.animate({ translate: way }, { duration: CALL.ms * pace, delay: i * CALL.each * pace }));
+  const way = Array.from({ length: 25 }, (_, i) => risen(i / 24));
+  // It comes out of its sand, which stays where it lies (ground.tsx `Sand`).
+  all.forEach(({ el }, i) => el.animate({ translate: way.map((y) => `0 ${-y}px`), "--dug": way.map((y) => `calc(var(--out, 0px) + ${y}px)`) }, { duration: CALL.ms * pace, delay: i * CALL.each * pace }));
 }
 
-/** How large the drop is that says what a card of the hand goes into the ink as, and how far over the card it stands, in px. */
-const BEAD = { desk: { r: 15, over: 7 }, phone: { r: 11, over: 4 } } as const;
+/** How large the drop is that says what a card of the hand goes into the ink as, how far over the card it stands, and how far over the row a card comes up, in px. */
+const BEAD = { desk: { r: 15, over: 7, up: 120 }, phone: { r: 11, over: 4, up: CALL.up } } as const;
 /**
  * What each card of the hand would do in the ink, over it, while her ink wants one or is pointed at: the picture her arm shows once
  * the card is held, of all three where it has no colour (a stranger's run, 2026-12-23: "How do I tell the ink colour of a card in my hand?").
  */
-export function InkBeads(props: { readonly cards: readonly { readonly uid: number; readonly clouds: readonly Colour[]; readonly rect: Rect }[]; readonly phone: boolean }) {
-  const { cards } = props;
-  const { r, over } = BEAD[props.phone ? "phone" : "desk"];
+export function InkBeads(props: { readonly cards: readonly { readonly uid: number; readonly clouds: readonly Colour[] }[]; readonly hand: Rect; readonly phone: boolean }) {
+  const { cards, hand, phone } = props;
+  const { r, over, up } = BEAD[phone ? "phone" : "desk"];
   const el = useRef<HTMLCanvasElement>(null);
-  const [l, t] = [Math.min(...cards.map((c) => c.rect.x)), Math.min(...cards.map((c) => c.rect.y)) - over - r * 1.6 - CALL.up];
-  const [w, h] = [Math.max(...cards.map((c) => c.rect.x + c.rect.w)) - l, Math.max(...cards.map((c) => c.rect.y)) - over + r * 1.6 - t];
+  // Over the whole hand, and as high as a card of it comes up.
+  const t = hand.y - up - over - r * 2, [w, h] = [hand.w, up + over + r * 4];
   const latest = useRef(cards);
   latest.current = cards;
   useEffect(() => {
@@ -223,17 +217,21 @@ export function InkBeads(props: { readonly cards: readonly { readonly uid: numbe
     const draw = (): void => {
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.clearRect(0, 0, w, h);
-      for (const { uid, clouds, rect } of latest.current) {
+      for (const { uid, clouds } of latest.current) {
+        // Where the card is seen now: come up, or gone aside for one that has.
+        const card = document.querySelector(`[data-raised="${uid}"]:not([data-fx])`) ?? document.querySelector(`[data-hand-card="${uid}"] [data-aside]`);
+        if (card === null) continue;
+        const rect = designRect(card);
         const all = clouds.length === 0 ? COLOURS : clouds;
         const q = all.length === 1 ? r : r * 0.86;
-        all.forEach((x, i) => inkPainter.bead(g, x, { x: rect.x + rect.w / 2 - l + (i - (all.length - 1) / 2) * q * 1.8, y: rect.y - over - t - liftOf(uid) }, q));
+        all.forEach((x, i) => inkPainter.bead(g, x, { x: rect.x + rect.w / 2 - hand.x + (i - (all.length - 1) / 2) * q * 1.8, y: rect.y - over - t }, q));
       }
       on = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(on);
-  }, [w, h, l, t, r, over]);
-  return <canvas ref={el} data-ink-beads={cards.length} aria-hidden="true" style={{ position: "absolute", left: l, top: t, width: w, height: h, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }} />;
+  }, [w, h, hand.x, t, r, over]);
+  return <canvas ref={el} data-ink-beads={cards.length} aria-hidden="true" style={{ position: "absolute", left: hand.x, top: t, width: w, height: h, zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }} />;
 }
 
 export function Ink(props: Props) {
