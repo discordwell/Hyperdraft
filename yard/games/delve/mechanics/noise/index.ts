@@ -26,6 +26,7 @@ import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
 import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
 import { noiseCounts } from "./counts.ts";
+import { type Deaf, made } from "./made.ts";
 import { joined, toldIn, waitsIn } from "./waits.ts";
 
 /** The pack's status an arrival gains for each level above the first (a `hitBonus`: each of its hits deals that much more). */
@@ -70,25 +71,19 @@ function muffles(es: EncSim, ev: MechEvent): boolean {
   return course?.ops?.some((o) => o.op === "muffle") === true;
 }
 
+/** What of a Work's noise the keepsakes keep from the dark, but for a Muffle laid in it: under Mossy Cairn a fight's first dig is silent (2026-12-23), and under Rings of Felt a Work makes a little less. */
+const deafTo = (es: EncSim, t: NoiseTuningAll, digs: number): Pick<Deaf, "digs" | "less"> => ({
+  digs: holds(es.run, "mossy") ? Math.max(0, t.mossDigs - digs) : 0,
+  less: holds(es.run, "felt") ? t.feltLess * t.unit : 0,
+});
+
 /**
  * What one Work's public events add to the fight's noise, in units: each ore dug, each ring, less each hush (S43); and
- * the rings' share. Under Rings of Felt a Work makes a little less, and one with a Muffle laid in it rings nothing; under
- * Mossy Cairn a fight's first dig is silent (2026-12-23). The rest is not heard.
+ * the rings' share. Under Rings of Felt one with a Muffle laid in it rings nothing.
  */
 export function workNoise(es: EncSim, t: NoiseTuningAll, heard: readonly MechEvent[]): { readonly units: number; readonly rings: number } {
   const course = heard.filter((ev) => ev.by === COURSE);
-  const silent = holds(es.run, "felt") && course.some((ev) => ev.ev === "fired" && muffles(es, ev));
-  let units = 0;
-  let rings = 0;
-  let mossy = holds(es.run, "mossy") ? t.mossDigs - (fightOf(es)?.digs ?? 0) : 0;
-  for (const ev of course) {
-    if (ev.ev === "dug" && ev.n > 0 && mossy > 0) mossy -= 1;
-    else if (ev.ev === "dug") units += ev.n * t.ore;
-    else if (ev.ev === "rang" && !silent) rings += ev.n * t.ring;
-    else if (ev.ev === "hushed") units -= ev.n * t.unit;
-  }
-  const made = units + rings;
-  return { units: holds(es.run, "felt") ? Math.max(Math.min(0, made), made - t.feltLess * t.unit) : made, rings };
+  return made(t, course, { ...deafTo(es, t, fightOf(es)?.digs ?? 0), rings: holds(es.run, "felt") && course.some((ev) => ev.ev === "fired" && muffles(es, ev)) });
 }
 
 /**
@@ -407,6 +402,8 @@ export type NoiseView = {
   readonly joins: readonly (Heavier | null)[];
   /** The dark drawing in on a fight that stands still, from `DRAWS_SHOWN` turns before its first Rise; null else. */
   readonly draws: DrawsView | null;
+  /** What of the next Work's noise a keepsake keeps from the dark (made.ts), so many digs and so much in units; absent for nothing. */
+  readonly deaf?: Pick<Deaf, "digs" | "less">;
 };
 
 /**
@@ -794,6 +791,7 @@ export const noise: Mechanic = {
     const at = (l: number): ArrivalView => arrivalView(es.game, es.run, { kind: n.sends, level: l });
     const next = emptied(es, n) ? null : at(arrivalLevel(es.game, es.run, n.level0 + wakingMark(es, n)));
     const fresh = next === null || fromAct <= 0 ? null : at(arrivalLevel(es.game, es.run, n.level0 - fromAct + wakingMark(es, n)));
+    const deaf = deafTo(es, t, n.digs ?? 0);
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
       heard: (n.heard % markUnits(t)) / t.unit,
@@ -814,6 +812,7 @@ export const noise: Mechanic = {
         return was === null ? null : { who: arrivalView(es.game, es.run, joined(was, [x])!), was: arrivalView(es.game, es.run, was) };
       }),
       draws: drawsView(es, n),
+      ...(deaf.digs === 0 && deaf.less === 0 ? {} : { deaf }),
     };
     return view;
   },

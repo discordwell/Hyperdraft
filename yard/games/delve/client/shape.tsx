@@ -32,7 +32,8 @@ import type { Waiting } from "../mechanics/course/hard-rooms.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { DugStop, FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
-import type { DenLook } from "./skin/den.ts";
+import type { DenLook, Depth } from "./skin/den.ts";
+import type { LoudWork } from "./heard.ts";
 
 export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
 
@@ -459,6 +460,8 @@ export type DelveView = {
   readonly falls?: { readonly [uid: number]: number };
   /** The move each foe was left with as the last turn ended, by its uid, so that beats.tsx can name the one it makes. No page shows it: it may be one that cannot be read. Absent: no turn has ended since the save was opened. */
   readonly moves?: { readonly [uid: number]: string };
+  /** The noise of the last Work that made any, as far as the replay has come (heard.ts, 2026-12-23). Absent: none has. */
+  readonly loud?: LoudWork;
 };
 /** What a foe's blow does to each wall it lands on, by the wall's uid. */
 export type WallsHit = { readonly [uid: number]: "cracks" | "falls" };
@@ -991,7 +994,7 @@ export type Look = {
    */
   rings(heard: number, of: number, place: Place): Drawn;
   /** 2026-12-22: who sleeps in the rock beside the seam, and the waves that the noise fills before he wakes (skin/den.ts). */
-  den(look: DenLook): Drawn;
+  den(look: DenLook, depth: Depth): Drawn;
   /** `StageFigure.art` of a foe or a told arrival by its content id (`delve_wolf`): `enemy/<id>`. */
   figureArt(enemy: string): string;
   /** `StageScene.backdrop` of a fight's place. */

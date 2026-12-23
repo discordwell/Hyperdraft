@@ -986,7 +986,7 @@ export const terms: GameTerms = {
       short: "Each time the fight's noise comes to a multiple of 3, the dark hears you. It stirs what sleeps by the seam, or wakes it.",
       page: [
         `Each multiple of 3 is a mark. One mark of a fight wakes what sleeps there: ${wakingWords(NOISE_TUNING.wakesAt)}. Each before it stirs it.`,
-        "Between the seam and the one asleep stands a wave for each mark it takes, and the noise fills them.",
+        "Noise fills the waves between the seam and the one asleep, and the last wakes it. Where the first mark wakes it, each noise fills a wave. Later, three do.",
         "One Work wakes one thing, however many times the dark heard you in it.",
         "Once it is up, a mark wakes nothing more in that fight.",
       ],
