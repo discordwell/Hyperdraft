@@ -42,6 +42,7 @@ const SENDS: Record<string, number> = { feed: 1.35, front: 1.75, lay: 1.3 };
 function sendsAfter(b: Told, all: Told[]): { from: string; to: string } | null {
   const seen = (x: Told) => !/^(light|heal)$/.test(x.kind) && !(x.kind === 'lay' && all.some((y) => y.kind === 'front' && y.id === x.id)); // who comes to the front is laid there, too
   const at = all.indexOf(b), next = all.findIndex((x, i) => i > at && seen(x)), hurt = all[next];
+  if (hurt?.kind === 'relight' && /^(gone|grow)$/.test(b.kind) && b.id) return { from: b.id, to: `kin:candle:${hurt.who}:${(hurt.left ?? 1) - 1}` }; // a ghost that is spent becomes the flame
   if (hurt?.kind !== 'hurt' || !hurt.id || !hurt.by || !seen(b)) return null;
   const blow = attackBefore(all, next);
   if (blow?.id !== hurt.by) return { from: hurt.by, to: hurt.id };

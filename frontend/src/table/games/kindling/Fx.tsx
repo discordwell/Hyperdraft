@@ -231,7 +231,7 @@ function show(beat: Beat, s: Stage) {
   /** It is heard on its way, from where it sets off. */
   const flies = (from: { x: number }, to: { x: number }, sets: number) => say('flit', { after: sets / 1000, pan: between(-0.6, ((from.x + to.x) / innerWidth - 1) * 0.8, 0.6), theirs: s.theirs });
 
-  const spits = b.sends && (s.thing(b.sends.from) ?? s.was(b.sends.from)), at = b.sends && s.thing(b.sends.to);
+  const spits = b.sends && (s.thing(b.sends.from) ?? s.was(b.sends.from)), wick = b.sends && s.rect(b.sends.to), at = wick ? { ...wick, y: wick.y - wick.h / 2 } : b.sends && s.thing(b.sends.to);
   if (b.sends && spits && at) {
     const { sets, takes } = flight(s.ms, 0.4, 150, 260);
     flies(spits, at, sets);
