@@ -187,11 +187,13 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
 export const coreAt = (hall: Hall, who: Who) =>
   (hall.phone ? { x: across(hall, who, 150), y: hall.wall + 20 } : { x: across(hall, who, 738 * hall.k), y: 404 });
 
+/** Where the `i`th machine of a side stands: the middle of its foot. */
+export const standsAt = (hall: Hall, who: Who, i: number) => ({ x: across(hall, who, hall.phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y: hall.phone ? hall.wall + 6 : 322 });
 export function MachineAt({ id, i, who, board, hall }: { id: string; i: number; who: Who; board: Clankers; hall: Hall }) {
   const card = board.cards[id], cut = card && cutOf(card);
   if (!card || !cut) return null;
   const { s, phone } = hall, h = phone ? 58 : 176, w = Math.min((h * cut.w) / cut.h, phone ? 60 : 190), high = (w * cut.h) / cut.w;
-  const x = across(hall, who, phone ? 76 - i * 36 : (520 - i * 128) * hall.k), y = phone ? hall.wall + 6 : 322;
+  const { x, y } = standsAt(hall, who, i);
   return (
     <Thing id={id} className="clk-machine" style={{ left: (x - w / 2) * s, top: (y - high) * s, width: w * s, height: high * s, '--row': 290 - i } as CSSProperties}>
       <Cutout card={card} shade className="clk-cast" /><Cutout card={card} />

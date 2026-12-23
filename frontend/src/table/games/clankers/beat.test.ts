@@ -44,3 +44,9 @@ it('a hit that takes a part off is one moment, thrown by the AI whose program it
   expect(beat({ what: 'workshop', side: 'foe', amount: 2, cause: 'Riot Mortar' }, was, step)).toMatchObject({ thrown: 'q', through: 2 });
   expect(beat({ what: 'workshop', side: 'foe', amount: 2, cause: 'overtime' }, was, step)!.thrown).toBeUndefined();
 });
+
+it('what hits those who set out comes from the sprinkler of who is attacked', () => {
+  const was = { cards: { r: { name: 'Walker', power: 5, body: 9, parts: [] }, w: { name: 'Workshop Sprinkler', art: 'card/workshop_sprinkler.png' } }, you: { core: 'a', robots: ['r'], machines: [], workshop: 9 }, foe: { core: 'b', robots: [], machines: ['w'], workshop: 9 }, yard: [] } as unknown as Clankers;
+  const beats = [{ what: 'attack', robots: ['r'] }, { what: 'hit', robot: 'r', amount: 1 }], step = { board: was, beats, source: null, by: 'you' } as unknown as Step<Clankers>;
+  expect(beat(beats[1], was, step)).toMatchObject({ hit: 1, thrown: 'w' });
+});
