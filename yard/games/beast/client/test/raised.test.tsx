@@ -69,13 +69,14 @@ describe("a card's raised face", () => {
     expect(raisedOf({ ...same, upgrade: { from: same.upgrade!.from, to: same.upgrade!.from } }, 1, o)).toBeNull();
   });
 
-  it("opens over the hand's card on its frame's tag, says how it opens, and takes no action and moves no card", () => {
+  // That a card opens so is said on the page of rules (wiki/questions.ts), no more over each card of the hand (2026-12-23).
+  it("opens over the hand's card on its frame's tag, and takes no action and moves no card", () => {
     const s = moths();
     const store = storeOn(s);
     const card = handOf(s).find((c) => raisedOf(c, c.uid, engine.observe(s)) !== null)!;
     const before = page(store);
     expect(before).not.toContain("data-region=\"raised\"");
-    expect(before).toContain(RAISE_LINE);
+    expect(before).not.toContain(RAISE_LINE);
     const revision = store.getSnapshot().shell.revision;
     const local = store.getSnapshot().model;
     openRaised(card.uid);
