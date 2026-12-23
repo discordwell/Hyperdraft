@@ -92,8 +92,8 @@ describe("P-keepsakes: the keepsakes", () => {
     expect(KEEPSAKES.map((r) => [r.name, (r.says ?? "").split(/\s+/).length] as const).filter(([, n]) => n > 20)).toEqual([]);
     // A number said as a figure is the one the keepsake plays with.
     expect(KEEPSAKE_WORDS.vest).toContain(`${KEEP.vest.guard} Guard`);
-    expect(KEEPSAKE_WORDS.wedgebag).toContain(`Cracks ${KEEP.wedgebag.cracks}`);
-    expect(KEEPSAKE_WORDS.crock).toContain(`mend ${KEEP.crock.mend} health`);
+    expect(KEEPSAKE_WORDS.wedgebag).toContain(`${KEEP.wedgebag.cracks} Cracks`);
+    expect(KEEPSAKE_WORDS.crock).toContain(`heal ${KEEP.crock.mend}.`);
     expect(KEEPSAKE_WORDS.coin).toContain(`${KEEP.coin.gold} gold`);
     expect(KEEPSAKE_WORDS.oresack).toContain(`${KEEP.oresack.ore} ore`);
   });

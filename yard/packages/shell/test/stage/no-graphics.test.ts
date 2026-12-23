@@ -85,27 +85,27 @@ describe("the wait for graphics the browser took (stage/graphics.ts)", () => {
   });
 });
 
-// Regression (filmed 2026-12-23): a browser that takes the graphics takes the pictures painted in 2D as well, and what is
-// painted once stayed empty when it gave them back.
-describe("a picture painted once, given back empty", () => {
+// Regression (filmed 2026-12-23): a browser that takes the graphics takes the pictures drawn in 2D as well, and what is
+// drawn once stayed empty when it gave them back.
+describe("a picture drawn once, given back empty", () => {
   const lose = (canvas: EventTarget): void => {
     canvas.dispatchEvent(new Event("contextlost"));
     canvas.dispatchEvent(new Event("contextrestored"));
   };
 
-  it("is painted again before its texture takes it over, and has the stage that stands drawn", () => {
+  it("is drawn again before its texture takes it over, and has the stage that stands drawn", () => {
     vi.stubGlobal("HTMLCanvasElement", class { static [Symbol.hasInstance] = (x: object): boolean => "getContext" in x; });
     const told: string[] = [];
     const picture = canvasOf(), surface = canvasOf();
-    const stop = keepPainted(picture, () => told.push("painted"));
+    const stop = keepPainted(picture, () => told.push("drawn"));
     textureOf(picture).source.on("update", () => told.push("texture"));
     const stage = graphicsOf(surface, { now: () => 0 }, () => told.push("stage"));
-    expect(told).toEqual(["painted"]);
+    expect(told).toEqual(["drawn"]);
 
     told.splice(0);
     lose(picture);
     expect(told).toContain("stage");
-    expect(told.indexOf("painted")).toBe(0);
+    expect(told.indexOf("drawn")).toBe(0);
     expect(told.indexOf("texture")).toBeGreaterThan(0);
 
     // A stage whose own graphics are away is drawn as they come back, and not before.
@@ -116,13 +116,13 @@ describe("a picture painted once, given back empty", () => {
     surface.dispatchEvent(new Event("webglcontextrestored"));
     expect(told.at(-1)).toBe("stage");
 
-    // One that is gone is not drawn, and a picture let go is not painted.
+    // One that is gone is not drawn, and a picture let go is not drawn.
     told.splice(0);
     stage.stop();
     lose(picture);
-    expect(told).toEqual(["painted", "texture"]);
+    expect(told).toEqual(["drawn", "texture"]);
     stop();
     lose(picture);
-    expect(told.filter((x) => x === "painted")).toHaveLength(1);
+    expect(told.filter((x) => x === "drawn")).toHaveLength(1);
   });
 });

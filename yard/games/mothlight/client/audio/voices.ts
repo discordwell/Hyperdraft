@@ -10,7 +10,7 @@ import type { Synth } from "./kit.ts";
 import { creak } from "./things.ts";
 
 /** Claws and shell: a few dry clicks over a hollow. */
-function clicks(s: Synth, at: number, count: number, gap: number, f: number, peak: number): void {
+export function clicks(s: Synth, at: number, count: number, gap: number, f: number, peak: number): void {
   for (let i = 0; i < count; i++) {
     const t = at + i * s.vary(gap, 0.3);
     s.modal(t, [
@@ -22,7 +22,7 @@ function clicks(s: Synth, at: number, count: number, gap: number, f: number, pea
 }
 
 /** A throat: a rough tone gliding `from` to `to` through a mouth that opens at `vowel`. */
-function throat(s: Synth, at: number, dur: number, from: number, to: number, vowel: number, peak: number, rough = 0): void {
+export function throat(s: Synth, at: number, dur: number, from: number, to: number, vowel: number, peak: number, rough = 0): void {
   const o = s.osc("sawtooth", s.vary(from, 0.03), at, dur, to);
   if (rough > 0) {
     const shake = s.ctx.createGain();
@@ -37,7 +37,7 @@ function throat(s: Synth, at: number, dur: number, from: number, to: number, vow
  * A bird's cry on `f`: a whistle that breaks up a fourth and slides back under where it began, two weaker parts over it
  * that open with it, and the breath it is made with.
  */
-function cry(s: Synth, at: number, dur: number, f: number, peak: number): void {
+export function cry(s: Synth, at: number, dur: number, f: number, peak: number): void {
   const base = s.vary(f, 0.04);
   const top = base * s.between(1.28, 1.4);
   const mix = s.swell(at, dur * 0.12, dur * 0.3, dur * 0.56, peak);
@@ -59,13 +59,13 @@ function cry(s: Synth, at: number, dur: number, f: number, peak: number): void {
 }
 
 /** Iron struck: a bar's parts, which belong to no chord, and the knock of what struck it. */
-function iron(s: Synth, at: number, f: number, dur: number, peak: number): void {
+export function iron(s: Synth, at: number, f: number, dur: number, peak: number): void {
   s.modal(at, [[1, 1, 0.55], [2.76, 0.6, 0.4], [5.4, 0.3, 0.2], [8.9, 0.12, 0.08]].map(([m, d, a]) => ({ f: f * m!, decay: dur * d!, amp: a! * peak })));
   s.burst({ at, dur: 0.018, type: "bandpass", freq: Math.max(700, f * 4), q: 0.8, attack: 0.0008, peak: 0.6 * peak });
 }
 
 /** Wood on stone: a staff, a baton, a key let down. */
-function rap(s: Synth, at: number, f: number, peak: number): void {
+export function rap(s: Synth, at: number, f: number, peak: number): void {
   s.modal(at, [
     { f: s.vary(f, 0.03), decay: 0.09, amp: 0.7 * peak },
     { f: f * 2.4, decay: 0.05, amp: 0.4 * peak },
@@ -77,13 +77,13 @@ function rap(s: Synth, at: number, f: number, peak: number): void {
 /** When the clam's shell claps to in its voice, ms. */
 export const CLAP = 200;
 /** Two halves of a brass shell, met. */
-function shell(s: Synth, at: number): void {
+export function shell(s: Synth, at: number): void {
   s.burst({ at, dur: 0.035, type: "bandpass", freq: 1500, q: 0.6, attack: 0.0006, peak: 1 });
   s.modal(at, [{ f: s.vary(540, 0.04), decay: 0.1, amp: 0.8 }, { f: 1190, decay: 0.07, amp: 0.4 }, { f: 1720, decay: 0.34, amp: 0.3 }, { f: 2650, decay: 0.2, amp: 0.1 }]);
 }
 
 /** Noise through a mouth, `turns` times a second caught and let go: stone that sticks and slips, a wet lip, a gill. */
-function rasp(s: Synth, at: number, dur: number, from: number, to: number, q: number, turns: number, peak: number): void {
+export function rasp(s: Synth, at: number, dur: number, from: number, to: number, q: number, turns: number, peak: number): void {
   const gate = s.ctx.createGain();
   gate.gain.value = 0.5;
   const depth = s.ctx.createGain();
@@ -93,14 +93,14 @@ function rasp(s: Synth, at: number, dur: number, from: number, to: number, q: nu
 }
 
 /** Stone dragged on stone, its floor under it, and what crumbles off. */
-function grind(s: Synth, at: number, dur: number, f: number, peak: number): void {
+export function grind(s: Synth, at: number, dur: number, f: number, peak: number): void {
   rasp(s, at, dur, f, f * 0.72, 2.2, 17, 2.6 * peak);
   rasp(s, at, dur, f * 3.1, f * 2.3, 2, 17, 0.7 * peak);
   s.grains({ at: at + dur * 0.55, span: dur * 0.5, count: 7, dur: [0.004, 0.012], freq: [700, 1900], q: 1.6, db: [-20, -9] });
 }
 
 /** An organ's pipe: the breath catching at its lip, then a plain steady note with wind in it. */
-function pipe(s: Synth, at: number, f: number, dur: number, peak: number): void {
+export function pipe(s: Synth, at: number, f: number, dur: number, peak: number): void {
   const mix = s.swell(at, 0.035, dur - 0.16, 0.12, peak);
   const o = s.osc("sine", f, at, dur);
   o.setPeriodicWave(s.ctx.createPeriodicWave(new Float32Array(6), new Float32Array([0, 0.6, 0.34, 0.24, 0.1, 0.08]), { disableNormalization: true }));
@@ -113,7 +113,7 @@ function pipe(s: Synth, at: number, f: number, dur: number, peak: number): void 
 }
 
 /** Somebody singing `f`: slid up to from under it, held with a slow shake, and let `sag` (1 is not at all). `mouth`: how open. */
-function sung(s: Synth, at: number, f: number, dur: number, mouth: number, peak: number, sag = 1): void {
+export function sung(s: Synth, at: number, f: number, dur: number, mouth: number, peak: number, sag = 1): void {
   const mix = s.swell(at, dur * 0.2, dur * 0.35, dur * 0.45, peak);
   const shake = s.ctx.createGain();
   shake.gain.setValueAtTime(0, at);

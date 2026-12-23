@@ -6,6 +6,8 @@ import type { DesignBox, FigureId } from "../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { windowIn } from "./phone/edges.ts";
 import { phoneFight } from "./phone/layout.ts";
+import type { Model, Stood } from "./engine.tsx";
+import type { Placed } from "./table.tsx";
 import { HERO, layoutOf } from "./table.tsx";
 
 /** The width of each side of a phone's page: three cards stand between them on the narrowest (skin/phone.ts). */
@@ -31,6 +33,23 @@ export const lampOn = (box: DesignBox, page: "reward" | "fight" | "title" = "rew
   const { feet, height } = page !== "fight" ? pipOn(page, box) : (box.form === "phone" ? phoneFight(box, []) : layoutOf(box, [])).figures[0]!;
   return { x: feet.x + height * (page === "title" ? -0.355 : 0.355), y: feet.y - height * (box.form === "phone" ? 0.2 : 0.26) };
 };
+
+/** Who stands on the last page of a run that was lost: who was left of its last fight, or, taken up again later, everyone who was in it. */
+export function lostStood(m: Pick<Model, "obs" | "shown" | "stood">): Stood | null {
+  const o = m.shown ?? m.obs;
+  if (o?.screen.view !== "over" || o.screen.result === "won") return null;
+  const all = m.stood ?? o.road.lostTo?.foes.map((enemy, uid) => ({ uid, enemy }) as unknown as Stood[number]) ?? [];
+  return all.length === 0 ? null : all;
+}
+/** Where they and Pip stand on it: as the fight had them. */
+export function lostFigures(box: DesignBox, left: Stood): readonly Pick<Placed, "id" | "feet" | "height">[] {
+  return box.form === "phone" ? phoneFight(box, left.map((e) => e.uid)).figures : layoutOf(box, left).figures;
+}
+/** Where who put the light out stands, `by` or the first of them: the middle of it, the top of its head and its feet, in the box's px. */
+export function lostBy(box: DesignBox, left: Stood, by: string | null): { readonly x: number; readonly head: number; readonly feet: number } {
+  const { feet, height } = lostFigures(box, left)[1 + Math.max(0, left.findIndex((e) => e.enemy === by))]!;
+  return { x: feet.x, head: feet.y - height, feet: feet.y };
+}
 
 /** The width of Pip's side of a page of a run. */
 export const sideOf = (box: DesignBox): number => (box.form === "phone" ? PHONE_SIDE : Math.round(box.size.w * 0.27));

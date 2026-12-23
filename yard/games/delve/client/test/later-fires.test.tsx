@@ -24,7 +24,7 @@ import { COURSE, NOISE } from "../../mechanics/types.ts";
 import { words } from "../index.tsx";
 import { faceOf } from "../table.tsx";
 import { dealtOf } from "../turn.tsx";
-import { shown, strikes } from "./strikes.ts";
+import { wrongHit } from "./strikes.ts";
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
@@ -158,18 +158,19 @@ describe("a later firing is never lost (LN447, LN458)", () => {
         // Every fire did something: dug the next ore, hit the foe standing next, or built or mended its wall. The Work
         // stops only when the fight is won.
         fires.forEach((f, i) => {
-          if (f.length === 0) lost.push(`${where}: fire ${i + 1} of ${fires.length} did nothing (${JSON.stringify(fires)})`);
+          if (f.length === 0) lost.push(`${where}: activate ${i + 1} of ${fires.length} did nothing (${JSON.stringify(fires)})`);
         });
         // The face shows each hit the card deals, the later fires' with the first's.
         const o = observe(game, s);
         const card = o.run.deck.find((x) => (x.uid as unknown as number) === target)!;
         const tiers = p.fires.filter((f) => f.uid === target).map((f) => f.tier);
         const dealt = dealtOf(p)[target] ?? [];
-        const face = faceOf(card, target, o, undefined, Math.max(...tiers), undefined, null, dealt).face.text;
+        const face = faceOf(card, target, o, undefined, Math.max(...tiers), undefined, null, dealt).face;
         const hits = fires.flatMap((f) => f.flatMap((x) => (x.startsWith("hit ") ? [Number(x.slice(4))] : [])));
         // The step's own hits are the preview's (the whole-pool test holds the order); the face shows them all.
-        if (JSON.stringify(dealt.map((d) => d.amount)) !== JSON.stringify(hits)) faces.push(`${where}: previewed ${dealt.map((d) => d.amount)}, its fires hit ${hits}`);
-        if (JSON.stringify(shown(face)) !== JSON.stringify(strikes(dealt, dataOf(l.row[l.target]!).ops))) faces.push(`${where}: face ${face} shows ${shown(face)}, its fires hit ${hits}`);
+        if (JSON.stringify(dealt.map((d) => d.amount)) !== JSON.stringify(hits)) faces.push(`${where}: previewed ${dealt.map((d) => d.amount)}, it hits ${hits} as it activates`);
+        const wrong = wrongHit(face, dealt, dataOf(l.row[l.target]!).digs !== undefined);
+        if (wrong !== null) faces.push(`${where}: its face ${wrong}, it hits ${hits} as it activates`);
       }
     }
     expect(lost).toEqual([]);
@@ -181,6 +182,6 @@ describe("a later firing is never lost (LN447, LN458)", () => {
   it("the seam's words say the rule: a digger digs while the seam holds ore, and a fire after it is dug out does what the card does", () => {
     const seam = words.keywords?.["seam"] ?? "";
     expect(seam).toContain("while the seam holds ore");
-    expect(seam).toContain("A fire after the seam is dug out does what the card does");
+    expect(seam).toContain("With the seam dug out it does what its other words say");
   });
 });

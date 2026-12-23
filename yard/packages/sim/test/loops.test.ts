@@ -2,7 +2,7 @@
 // no cost and adds something each time round, and it is shrunk to the pieces that make it.
 
 import { describe, expect, it } from "vitest";
-import { loopOf } from "@yard/core";
+import { loopOf, withDeals, withNamedTuning } from "@yard/core";
 import type { CardId, Game } from "@yard/core";
 import { probe1 } from "../../content-probe/src/index.ts";
 import { LoopFinder, applyOverrides, manifestOf } from "../src/index.ts";
@@ -77,6 +77,15 @@ describe("the search", () => {
     expect(found(applyOverrides(pack, { tuning: [], content: [{ path: ["cards", drawer.id, "upgraded", "effect"], value: [{ op: "block", amount: 9 }] }] }))).toContainEqual([giver.id, drawer.id].sort());
     const mended = applyOverrides(pack, { tuning: [], content: ["base", "upgraded"].map((f) => ({ path: ["cards", giver.id, f, "keywords"], value: ["exhaust"] })) });
     expect(found(mended)).toEqual([]);
+  });
+
+  it("tries nothing that a deal leaves out of every offer", { timeout: 60_000 }, () => {
+    const tunings = withDeals({ base: pack.content, list: [{ name: "as-written", title: "As written", about: "", sets: {} }] }, { without: { name: "Without", face: "One card less.", sets: {}, leaves: [giver.id] } });
+    const finder = new LoopFinder(withNamedTuning({ ...pack, tunings }, "deal-without"));
+    finder.measure(1);
+    const feeds = [...finder.feeds.keys()].map((p) => p.replace("+", ""));
+    expect(feeds).toContain(drawer.id);
+    expect(feeds).not.toContain(giver.id);
   });
 
   it("says of a game with rules of its own that it is not looked at", async () => {

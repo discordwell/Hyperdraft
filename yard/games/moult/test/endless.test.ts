@@ -7,7 +7,7 @@
 //   ENDLESS=all node_modules/.bin/vitest run games/moult/test/endless.test.ts
 
 import { describe, expect, it } from "vitest";
-import type { CardId, CardUid, GameState } from "../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EventBlock, GameEvent, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cards } from "../content/cards/index.ts";
 import { favors } from "../content/potions.ts";
@@ -27,6 +27,7 @@ const AGAIN = ["already+", "paper+", "cant+", "split+", "skin+", "halfway+", "ke
 /** The most moults a turn gives her (the Key to Your Room). A page that says she has more left says there is no end to them. */
 const MOST_OWN = 3;
 
+const flat = (b: EventBlock): readonly GameEvent[] => b.children.flatMap((e) => ("block" in e ? flat(e) : [e]));
 const encOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
 const kindOf = (card: CardId) => game.content.cards[card]!;
 
@@ -116,6 +117,18 @@ describe("a turn has an end or a price", () => {
     expect(draws.length).toBeGreaterThan(5);
     expect(draws.flatMap((p, k) => draws.slice(k).flatMap((q) => endless([p, q], 4, 20, 0) ?? []))).toEqual([]);
   }, 600_000);
+  // Of two in a thin deck each brought the other back into her hand, by what it played, and played it: thirty cards for one
+  // press (the search for turns without end, 2026-12-23).
+  it("Clear the Slab plays another, and that one does not play the first again", () => {
+    const start = begin([{ is: "card", id: "slab", up: true }, ...Array.from({ length: 3 }, () => ({ is: "card", id: "better", up: true }) as const), { is: "card", id: "slab" }], 0)!;
+    const slab = legalActions(game, start).find(({ action: a }) => a.t === "play" && start.run.deck[a.card]!.card === "slab")!;
+    const done = step(game, start, slab.action);
+    if (!done.ok || encOf(done.state) === null) throw new Error("no Clear the Slab");
+    const played = done.events.flatMap(flat).flatMap((e) => (e.e === "cardMoved" && e.to === "resolving" ? [done.state.run.deck[e.card]!.card as string] : []));
+    expect(played.filter((c) => c === "slab")).toHaveLength(2);
+    // It is on the discard again, to be shuffled in like any other card.
+    expect(encOf(done.state)!.turnState.out ?? []).toEqual([]);
+  });
   // Each hit gave Shell, each Shell hit everybody, and nothing held the Shell down: one Cut did 367 to Number Nine (a run
   // by hand, 2026-12-23).
   it.each([["Rivets Going", false], ["Rivets Going+", true]] as const)("Shell for a hit, and a hit for Shell, go round once: %s", (_name, up) => {
