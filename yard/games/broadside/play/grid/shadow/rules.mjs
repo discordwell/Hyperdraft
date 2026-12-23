@@ -73,8 +73,8 @@ const PART_NAMES = { bow: 'bow', stern: 'stern' }, partName = (at) => PART_NAMES
 const nameOf = (s, id) => { if (id === 'him') return s.captain?.name || 'other ship'; const h = s.him?.ships.find((q) => sid(q) === id); if (h) return NAMES[h.card]; const f = s.foes.find((q) => fid(q) === id); if (f) return WORDS.kinds[f.kind].name; const p = s.ships.find((q) => sid(q) === id); return p ? NAMES[p.card] : s.torps.find((q) => sid(q) === id)?.kind === 'mine' ? 'Mine' : 'Torpedo' }
 
 // ---------------------------------------------------------------- what can be done
-const SHUT = { taken: 'Boarded: it stays shut for the rest of the fight', steam: 'It has just fired: it opens next turn', hit: 'Hit last turn: it opens next turn', boarded: 'A Boarder holds it shut' }
-const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'home' ? `${NAMES[c.card]} comes aboard here` : `${NAMES[c.card]} lies here` }
+const SHUT = { taken: 'That bay is taken: it stays shut for the rest of the fight', steam: 'That bay has just fired: it opens next turn', hit: 'That bay was hit: it opens next turn', boarded: 'A Boarder holds that bay shut' }
+const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'home' ? `${NAMES[c.card]} comes aboard at that bay` : `${NAMES[c.card]} lies in that bay` }
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }

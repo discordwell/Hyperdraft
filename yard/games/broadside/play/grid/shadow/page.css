@@ -38,3 +38,6 @@
 .tag.own.up{translate:0 -24px}.phone .tag.own.up{translate:0 -14px}
 @media (max-width:1500px){.tb:not(.phone) .card{height:168px}} /* the cards are narrower there, and the last line of Fighters was cut off */
 .tag.needs i{font:inherit;margin:0}
+.tag.soon{font:600 13px/1 Barlow;color:#ffc2ca;padding:3px 5px;border-radius:5px;background:#0b1424c9;border:1.5px dashed #ff5a78;white-space:nowrap}.tag.soon b{font:700 19px/1 "Barlow Condensed";color:#ff8b9b}.phone .tag.soon{font-size:0;padding:1px 3px}.phone .tag.soon b{font-size:14px}
+.tb:not(.phone) .tb-end{height:96px;align-content:center}.phone .tb .tb-end,.tb.phone .tb-end{height:58px;align-content:center} /* Undo stands on it and stays where it is, whatever End turn says (a stranger, 2026-12-23: three presses undid two things) */
+.tag.whynot{white-space:nowrap}
