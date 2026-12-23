@@ -5,6 +5,7 @@ import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { SITS } from './flank.ts';
+import { toolOf } from './grips.ts';
 import { isGreat, shipOf, wreckage } from './ships.ts';
 import { splinter } from './splinter.ts';
 import { wanted } from './wanted.ts';
@@ -13,6 +14,7 @@ export const whale: HerBody = {
   high: 0.40,
   grasps: true,
   rests: true,
+  tool: toolOf,
   sits: SITS,
   rise: () => 0,
   async prepare() { /* a few pictures, and nothing to make */ },
@@ -31,7 +33,7 @@ export const whale: HerBody = {
     const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
   },
   loosens(of, phone) {
-    let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ dying }, { floating }]) => (it = dying(whale.arms, floating(of, phone).map((a) => a.float))));
+    let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ dying }, { floating }]) => (it = dying(whale.arms, (keeps) => floating(of, phone, keeps).map((a) => a.float))));
     return { goes: (from) => void made.then((l) => l.goes(from)), at: (n) => it?.at(n) ?? null };
   },
   arms(host) {
@@ -41,7 +43,7 @@ export const whale: HerBody = {
     void import('./arms.ts').then(async (m) => { it = await m.armsOn(behind, front); if (gone) return; if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
     return {
       draw(arms, now, calm, over) { last = [arms, now, calm, over]; it?.draw(arms, now, calm); shields.draw([], now, calm, over); },
-      there: () => it !== null, web: (id) => it?.web?.(id) ?? null,
+      there: () => it !== null, web: (id) => it?.web?.(id) ?? null, heel: (id) => it?.heel?.(id) ?? null,
       size(...all) { size = all; it?.size(...all); shields.size(...all); },
       dispose() { gone = true; behind.remove(); front.remove(); shields.dispose(); },
     };

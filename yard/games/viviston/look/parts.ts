@@ -43,5 +43,7 @@ const PAINTED: Readonly<Record<string, Painted>> = {
   'arm-relay-muscle': { w: 378, h: 620, wrist: { x: 191, y: 577 }, half: 102, pinch: { x: 174, y: 170 } },
   'arm-growth-gland': { w: 331, h: 620, wrist: { x: 183, y: 577 }, half: 81, pinch: { x: 162, y: 147 } },
 };
+/** The name of its picture, painted or not. */
+export const partOf = (find: string): string | null => PICTURE[find] ?? null;
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
 export function partIn(find: string): { readonly hand: Painted; readonly src: string } | null { const name = PICTURE[find] ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }

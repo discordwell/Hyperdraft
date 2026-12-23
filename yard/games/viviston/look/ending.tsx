@@ -32,7 +32,7 @@ import { hash } from './art.ts';
 import { FLANK, SITS } from './flank.ts';
 import { floating } from './floats.ts';
 import { whale } from './index.ts';
-import { type Float, HAND, type Limbs, limbsNow } from './limbs.ts';
+import { type Float, HAND, type Limbs, keptBy, limbsNow } from './limbs.ts';
 import { faceIn } from './people.ts';
 import { imageOf, useThere } from './there.ts';
 
@@ -110,7 +110,7 @@ export function LastPage(props: Props) {
 }
 function Lost(props: Props & { readonly obs: Observation }) {
   const { box, model, send, obs } = props, { w, h } = box.size, phone = isPhone(box), lay = layOf(box), many = obs.containers, faces = useMemo(() => obs.people.flatMap(({ id }) => { const f = faceIn(id); return f === null ? [] : [{ id, ...f }]; }), [obs]);
-  const stand = useMemo((): Stand => ({ x: lay.her.x * w, y: lay.her.y * h, w: lay.her.w * w }), [lay, w, h]), arms = useMemo(() => floating(obs, phone), [obs, phone]), things = useMemo(() => arms.map((_, i) => () => limbs.current?.thing(i) ?? null), [arms]), [out, setOut] = useState(0), told = useRef<ReturnType<typeof adrift> | null>(null), limbs = useRef<Limbs | null>(null), go = useRef<HTMLButtonElement>(null);
+  const stand = useMemo((): Stand => ({ x: lay.her.x * w, y: lay.her.y * h, w: lay.her.w * w }), [lay, w, h]), [keeps] = useState(keptBy), arms = useMemo(() => floating(obs, phone, keeps), [obs, phone, keeps]), things = useMemo(() => arms.map((_, i) => () => limbs.current?.thing(i) ?? null), [arms]), [out, setOut] = useState(0), told = useRef<ReturnType<typeof adrift> | null>(null), limbs = useRef<Limbs | null>(null), go = useRef<HTMLButtonElement>(null);
   useEffect(() => keepLook(box, stand), [box, stand]);
   const there = useThere([...arms.map((a) => a.float.src), ...faces.map((f) => f.src)]), seen = faces.filter((f) => there([f.src])), looks = seen.map((f) => f.id).join();
   useEffect(() => { bear({ aboard: seen.flatMap(({ id, src, head }) => { const picture = imageOf(src); return picture === null ? [] : [{ id, picture, head, lit: false }]; }) }); }, [looks]);

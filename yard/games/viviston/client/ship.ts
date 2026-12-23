@@ -73,8 +73,8 @@ export type Her = Answers & {
   tell(what: Told): Promise<void>;
 };
 
-/** `goes`: now they do, and there they are in the window, from her stern on. `at`: where the nth of them is since then; null before that, and where nothing moves. */
-export type Loosens = { goes(from: readonly Spot[]): void; at(n: number): Spot | null };
+/** `goes`: now they do, and there they are in the window, from her stern on, each with the part it keeps. `at`: where the nth of them is since then; null before that, and where nothing moves. */
+export type Loosens = { goes(from: readonly (Spot & { readonly part: string | null })[]): void; at(n: number): Spot | null };
 
 /** A body that can stand behind the seam. */
 export type HerBody = {
@@ -90,6 +90,8 @@ export type HerBody = {
   readonly rests?: boolean;
   /** She has begun to die, of this run: her hands will leave her back and float (asked for so, 2026-12-23). */
   readonly loosens?: (of: Observation, phone: boolean) => Loosens;
+  /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */
+  readonly tool?: (part: string) => { readonly long: number; readonly past: boolean } | null;
   /** A piece of a hull that broke, the `n`th of them, so long, about where the canvas stands now, `of` a ship of that kind; false while its picture is not here. */
   readonly shard?: (g: CanvasRenderingContext2D, n: number, long: number, of?: string) => boolean;
   /** Where the middle of her body stands from the middle of the room a page gives her, for her length. */
