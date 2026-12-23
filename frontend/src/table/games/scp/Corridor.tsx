@@ -38,17 +38,20 @@ function step(of: HTMLElement | null) {
   of?.animate?.([{ transform: 'none' }, { transform: 'translate(14px, -7px) rotate(.5deg)' }, { transform: 'translate(20px, 0)' }, { transform: 'translate(12px, -6px) rotate(-.4deg)' }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });
 }
 
-function Figure({ id, move, main, i }: { id: string; move: Move | undefined; main: boolean; i: number }) {
+/** `i`: how far back they stand; the first of them is about to do something. */
+function Figure({ id, move, i }: { id: string; move: Move | undefined; i: number }) {
   const play = usePlay<Scp>(), card = play.board.cards[id], src = card && personOf(card.art);
   const { at, take } = useCarry((under) => (under?.closest('.scp-doorway') ? move ?? null : null), () => play.look(id, true));
   if (!src) return null;
   const breaking = (play.table.beat?.kind === 'break' || play.table.beat?.kind === 'way') && play.table.beat.by_crew === id;
+  const taken = play.table.beats.some((b) => b.kind === 'lost' && b.targets?.includes(id)); // led off, and not here for the rest of the step
   return (
     <div
-      className="scp-figure" data-look={id} data-own-touch="" data-main={main ? '' : undefined} data-can={move ? '' : undefined} data-breaking={breaking ? '' : undefined}
-      onPointerDown={move ? take : undefined} style={{ '--i': i, ...(at && { translate: `${at.x - at.from.x}px ${at.y - at.from.y}px`, transition: 'none', pointerEvents: 'none', zIndex: 9 }) } as CSSProperties}
+      className="scp-figure" data-look={id} data-own-touch="" data-main={i ? undefined : ''} data-can={move ? '' : undefined} data-breaking={breaking ? '' : undefined} data-taken={taken ? '' : undefined}
+      onPointerDown={move ? take : undefined} style={{ '--i': i, ...(at && { '--dx': `${at.x - at.from.x}px`, '--dy': `${at.y - at.from.y}px`, transition: 'none', pointerEvents: 'none', zIndex: 9 }) } as CSSProperties}
     >
       <img src={src} alt={card.name} draggable={false} />
+      {taken && <i className="scp-torch" aria-hidden />}
       {card.kind === 'crew' && <span className="scp-tag">{(card.breaks ?? []).map((d) => <Sign key={d} is={d} />)}{card.power}</span>}
     </div>
   );
@@ -89,10 +92,10 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
   const ways = table.moves.filter((m) => ORDER.includes(m.kind)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || (priceIn(a.label) ?? 0) - (priceIn(b.label) ?? 0));
   const byCrew = (id: string) => ways.find((m) => m.source === id && m.why_not === null);
   const people = [board[thieves].boss, ...board[thieves].table].filter((id) => board.cards[id] && personOf(board.cards[id].art));
-  const before = useRef<string>(), stays = before.current !== undefined && people.includes(before.current) ? before.current : people[0]; // nobody steps back because a button was pressed
-  const front = aimed?.source ?? (actor && people.includes(actor) ? actor : undefined) ?? ways.find((m) => m.source && m.why_not === null)?.source ?? stays;
+  const before = useRef<string>(), here = (id: string | null | undefined) => (id && people.includes(id) ? id : undefined); // a way may be a tool's, and tools stand nowhere
+  const front = here(aimed?.source) ?? here(actor) ?? ways.find((m) => here(m.source) && m.why_not === null)?.source ?? here(before.current) ?? people[0]; // nobody steps back because a button was pressed
   before.current = front ?? undefined;
-  const figures = [...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3), front].filter((p): p is string => !!p);
+  const queue = [front, ...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3)], figures = people.filter((p) => queue.includes(p)); // whoever comes forward walks there
   const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
   const burns = spanOf(run.lies, 'burns', run.lie_burns), money = spanOf(run.lies, 'money');
   const said = last ? (run.office ? (mine ? 'They are in your office' : 'The guards’ cards lie on the table') : mine ? 'They are at the curtain' : 'The last door is behind you')
@@ -123,7 +126,7 @@ export function Corridor({ run, s, gone, hall }: { run: Run; s: Site; gone: bool
       </div></div></div>
       <div className="scp-stage">
         {act && <Burst key={`${run.place} ${run.at} ${act}`} act={act} k={k} style={box(doorway(s))} />}
-        <div ref={crowd} className="scp-people">{figures.map((id, i) => <Figure key={id} id={id} move={byCrew(id)} main={id === front} i={i} />)}</div>
+        <div ref={crowd} className="scp-people">{figures.map((id) => <Figure key={id} id={id} move={byCrew(id)} i={queue.indexOf(id)} />)}</div>
 
         <p className="scp-said">{said}{shut && door!.text && <small>{door!.text}</small>}</p>
         <div className="scp-ours scp-chalk">

@@ -1,5 +1,5 @@
 /** A painting at the size it is drawn, and a plain card face that a game colours with its own CSS. */
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 const WIDTHS = [160, 320, 640, 1280];
 
@@ -38,8 +38,15 @@ export function unpack(art: string, width: number): Promise<void> {
   return one.decode().then(() => void seen.add(own), () => undefined);
 }
 
-export function Painting({ art, width, alt = '', className = '', focus, children }: PaintingProps) {
+/** The width to ask for: the next larger one where that is what has been seen. A card that goes from being read to the table is the same picture, and no blank sheet while a smaller one is fetched. */
+function at(art: string, width: number): number {
+  const larger = WIDTHS[WIDTHS.findIndex((x) => x >= width) + 1];
+  return larger && !seen.has(pic(art, width)) && seen.has(pic(art, larger)) ? larger : width;
+}
+
+export function Painting({ art, width: asked, alt = '', className = '', focus, children }: PaintingProps) {
   const [broken, setBroken] = useState<string | null>(null);
+  const width = useMemo(() => (art ? at(art, asked) : asked), [art, asked]); // for as long as it is this picture
   if (!art || broken === art) return <div className={`t-painting t-blank ${className}`}>{children}</div>;
   const own = pic(art, width);
   return (

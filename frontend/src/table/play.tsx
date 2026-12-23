@@ -19,7 +19,7 @@ import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
 import { against, ahead, type Asked, type Promised } from './kit/foreseen';
 import { landingOf, type Drawn } from './kit/motion';
-import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, openTo, place, question, refusalOf, refusedAt, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, nearOf, openTo, place, question, refusalOf, refusedAt, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
 const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
@@ -388,6 +388,19 @@ export function PlayProvider({ game, table, children, strip, over }: {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aimed, sent, board, game]);
+  // Where what is held can go to a few places only, all of them are looked at, one after another: it is known by the time the pointer is there.
+  useEffect(() => {
+    if (!hold || sent || laying) return;
+    let live = true;
+    const timer = setTimeout(async () => {
+      for (const move of nearOf(moves, hold, asked, nowhere)) if (live) await ask(move);
+    }, REST_MS);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hold, asked, sent, laying]);
   // It stays while the move is on its way, so that nothing goes back for a moment before it happens.
   // And of the same with another amount, what was seen last stays until that is known.
   const meant = made ?? aimed;

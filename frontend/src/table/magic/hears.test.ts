@@ -20,6 +20,11 @@ it('life they lose without a blow is heard, as the life you lose is', () => {
   expect(heard('resolve', 'foe', board(), board({ you: side('p1', { life: 18 }) }))[1]).toEqual(['hurt']);
 });
 
+it('a burn at their life is heard once, as it gets there: the board says it', () => {
+  const shock = { id: 's', card: 's', name: 'Shock', text: 'Shock deals 2 damage to any target.', by: 'you', kind: 'spell', targets: ['p2'] } as unknown as MagicBoard['stack'][number];
+  expect(heard('resolve', 'you', board({ stack: [shock] }), board({ foe: side('p2', { life: 18 }) }))[1]).toEqual([]);
+});
+
 it('a card of your hand is heard as it is chosen, and as it is put back', () => {
   const asks = (picked: string[]) => board({ you: side('p1', { hand: ['mountain', 'shock'] }), ask: { kind: 'choose', prompt: 'Discard up to two cards', source: null, options: [], picked } });
   expect(heard('mark', 'you', asks([]), asks(['mountain']))).toEqual([['lift'], []]);

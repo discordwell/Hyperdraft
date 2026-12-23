@@ -8,7 +8,7 @@ import { Back, Face, focusOf } from './Face';
 import { Glow } from './glow';
 import { Light } from './House';
 import { bakedHall, hallLights, POWER } from './lamps';
-import { box, doorway, unit, type Site } from './plan';
+import { box, doorway, onBoard, unit, type Site } from './plan';
 import { Cloth } from './Reveal';
 import { known, placeNumber, sideOf, type Card, type Run, type Scp } from './types';
 import { SLAM_MS, shake } from './tempo';
@@ -136,7 +136,7 @@ export function Doorway({ run, at, s, hall, now, children }: { run: Run; at: num
 /** The next stretch as it is seen through a door: where, and how large, it will be found when they go on (`wayOn`). */
 function Beyond({ run, at, s, hall }: { run: Run; at: number; s: Site; hall: Glow | null }) {
   const { board } = usePlay<Scp>(), canvas = useRef<HTMLCanvasElement>(null), id = run.path[at] ?? null, door = id ? board.cards[id] : undefined;
-  const { hole, eye, far } = useMemo(() => wayOn(s), [s]), heat = heatOf(board, run), last = id === null, shut = !!door?.shut;
+  const { eye, far } = useMemo(() => wayOn(s), [s]), hole = useMemo(() => onBoard(s, doorway(s)), [s]), heat = heatOf(board, run), last = id === null, shut = !!door?.shut;
   useLayoutEffect(() => {
     if (canvas.current) hall?.copy(lightsOf(door, last, heat), canvas.current, hole, far, eye);
     // eslint-disable-next-line react-hooks/exhaustive-deps
