@@ -353,7 +353,8 @@ export function Pulls(props: { readonly things: readonly Signed[]; readonly ends
   return props.ends.map(({ s, faint }) => {
     const [by, on] = [things.find((t) => t.x.uid === s.foe), things.find((t) => "thing" in s.on && t.x.uid === s.on.thing)];
     if (by === undefined || on === undefined) return null;
-    const from = { x: by.box.x + by.box.w * 0.34, y: by.box.y + by.box.h * 0.42 };
+    // Out of its drain, beside its other arms.
+    const from = { x: by.box.x + by.box.w * 0.42, y: by.box.y + by.box.h * 0.86 };
     const to = on.x.inCage ? { x: on.box.x + on.box.w * 0.62, y: on.box.y + on.box.h * 0.24 } : { x: cage.x + cage.w * 0.8, y: cage.y + cage.h * 0.34 };
     const top = Math.max(stage.y + 46 * u, overHeads(things.filter((t) => !t.x.inCage), by.box.x, u));
     const high = (top - 0.125 * (from.y + to.y)) / 0.75, over = to.x + (from.x - to.x) * 0.2;
@@ -504,7 +505,7 @@ export function OutAtTheGate(props: { readonly things: readonly Signed[]; readon
   const faint = out !== who(door);
   const { tag, title, line } = OUT_AT_THE_GATE[out.x.foe!.ask]!;
   return (
-    <Said tip={{ title: title(out.x.name), line }} attrs={{ "data-out-at-gate": String(out.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w - 92 * u, y: cage.y + cage.h - 42 * u, w: 148 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+    <Said tip={{ title: title(out.x.name), line }} attrs={{ "data-out-at-gate": String(out.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cage.x + cage.w - (faint ? 122 : 92) * u, y: cage.y + cage.h - 42 * u, w: 148 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
       <Tag faint={faint} u={u}>{tag}</Tag>
     </Said>
   );

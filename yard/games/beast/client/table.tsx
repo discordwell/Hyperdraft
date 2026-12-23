@@ -1027,7 +1027,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const next = keyOf(enemy) === "hands" ? heldBy(uid) : null, s = next === null ? undefined : l.stands.get(thingFigure(next));
       if (next === null || s === undefined) return null;
       const half = figureReach(look.figureArt(enemyOf.get(thingFigure(next)) ?? "")) * s.height;
-      return holdsAt((local(s.feet).x - half * 0.45 - feet.x) / (height * 0.92));
+      return holdsAt((local(s.feet).x - half * 0.2 - feet.x) / (height * 0.92));
     };
     // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
