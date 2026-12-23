@@ -163,6 +163,8 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 }
 
 const LYING_MS = 1e4;
+/** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`). */
+const LIGHT = 0.6, HEAVY = 1.45;
 /** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down. */
 const FLIES = { out: 1.1, up: 1.5, down: 9 } as const;
 /** How one whose file has no clip of it breathes: how long a breath is, s, and how far his chest goes with it, his head against it and his arms, radians. */
@@ -257,6 +259,8 @@ export function stand(figure: Figure, as: Stands): Cast {
   }
   const rests = lowest();
   let lies = 0;
+  /** How hard the blow was that he took last, of what fells one of his weight. */
+  let hard = 0.5;
   let walked: Told["steps"] | null = null;
   /** A foot comes down at the end of every stride, the last as he stands. */
   function footfalls(steps: Told["steps"] | null): void {
@@ -361,7 +365,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     gait: goes,
     falls,
     lies: () => lies,
-    ...(body === null ? {} : { strikes: true as const, reach }),
+    ...(body === null ? {} : { strikes: true as const, answers: true as const, reach }),
     animate(time, attack, hit, _act, told?: Told | null) {
       const felled = told?.felled ?? null, steps = felled ? null : (told?.steps ?? null), swing = felled ? null : (told?.swing ?? null);
       // Home from a blow he backs off with his front and what he carries towards her: a stride out, run the other way. Off for good he turns and goes.
@@ -372,7 +376,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       bones.back();
-      show(time, swing ? { at: swing.at, weight: blow ? 0 : 1 - calm } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, hit, steps ? { at: trod! / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
+      show(time, swing ? { at: swing.at, weight: blow ? 0 : 1 - calm } : { at: 0.5 * attack, weight: told === undefined ? soft(attack / 0.2) : 0 }, body ? 0 : hit, steps ? { at: trod! / 2, weight: clamp(Math.min(steps.at, steps.of - steps.at) * 3) } : still);
       bones.keep();
       bones.turn("crown", Y, look * calm);
       bones.turn(trunk, X, bend * calm);
@@ -407,7 +411,8 @@ export function stand(figure: Figure, as: Stands): Cast {
       // It is only shown in a blow: there as it lands, as far as it is in that pose.
       else if (body && !felled && told?.shoots && attack > 0) body.strikes(blowOf(null, null)!, { at: 1, left: attack, held: 1 }, 1);
       // A blow finds him where he stands.
-      if (body && !felled && !steps && !swing && hit > 0 && figure.clips.hit === undefined) body.takes(soft(clamp(hit)));
+      if (told?.struck) hard = told.struck.hard;
+      if (body && !steps && !swing && hit > 0) body.takes(soft(clamp(hit)) * THREE.MathUtils.lerp(LIGHT, HEAVY, hard));
       if (felled) fall(falls.at(Math.min(LYING_MS, felled.ms), own), felled.left);
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);

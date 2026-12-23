@@ -67,8 +67,10 @@ type Leg = { readonly side: 1 | -1 } & (
   | { readonly as: "hangs"; readonly bone: THREE.Object3D; readonly rest: Stands; /** From the hip to its sole. */ readonly way: THREE.Vector3 }
 );
 
-/** What a blow does to one whose file has no clip of it: his trunk goes back off it and his head after, what he holds is thrown up, and his knees give. */
-const HURT: Sinks = { hips: { ahead: -0.05, down: 0.05 }, trunk: { bent: -24, turned: -10 }, head: { down: -14 }, front: { ahead: 0.02 }, back: { ahead: -0.05 }, hand: { at: 34, out: 0.08 }, holds: -38, other: { at: 26, out: 0.12 } };
+/** What a blow does to him: his trunk goes back off it and his head after, what he holds is thrown up, and his knees give. */
+const HURT: Sinks = { hips: { ahead: -0.05, down: 0.05 }, trunk: { bent: -24, turned: -10 }, head: { down: -14 }, front: { ahead: 0.02 }, back: { ahead: -0.05 }, hand: { at: 34, out: 0.08 }, other: { at: 26, out: 0.12 } };
+/** And how far that is turned as it goes up, towards upright, degrees. */
+const THROWS_UP = 38;
 
 export type Struck = {
   /** Has him as far into a blow that hit him as `far` says, 0 to 1. */
@@ -375,7 +377,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     },
     takes(far) {
       settle(root);
-      pose(sunk(rests, HURT, far), false, far, 0);
+      pose(sunk(rests, { ...HURT, holds: rests.holds > 90 ? -THROWS_UP : THROWS_UP }, far), false, Math.min(1, far), 0);
     },
     steps: legs.length === 2 && legs.every((leg) => leg.as === "bends") ? (stride) => {
       settle(root);
