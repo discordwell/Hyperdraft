@@ -133,7 +133,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** The cell under a place on the screen, with what lies between two cells; h above the board. */
   /** Whose drawn body lies under this point of the page: { id, d }, the nearest to the eye, or null. What is drawn there answers, and not the middle of a space. (The list, 2: "any point of a ship".) */
   const ray = new T.Raycaster(), seenOf = (p, out = []) => { if (p.visible) { if (p.isMesh) out.push(p); for (const c of p.children) seenOf(c, out) } return out }
-  const bodyUnder = (x, y, but = null) => { ray.setFromCamera(new T.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); let best = null; for (const [id, p] of on) { if (id === but) continue /* what is carried lies over what is meant */; const [hit] = ray.intersectObjects(seenOf(p), false); if (hit && (!best || hit.distance < best.d)) best = { id, d: hit.distance, cell: cellAt([hit.point.x, hit.point.z]) /* the space over which that point of it is */ } } return best }
+  /** seen: whoever is drawn through what hides it (hulls.js: thirty units nearer) is what one sees there, and is meant: a Corvette in the claws of a Grapple could not be taken up (act 1 by hand, 2026-12-23). */
+  const bodyUnder = (x, y, but = null, seen = false) => { ray.setFromCamera(new T.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); const all = []; for (const [id, p] of on) { if (id === but) continue /* what is carried lies over what is meant */; const [hit] = ray.intersectObjects(seenOf(p), false); if (!hit) continue; all.push({ id, d: hit.distance, through: p.hull?.through?.visible, cell: cellAt([hit.point.x, hit.point.z]) /* the space over which that point of it is */ }) } all.sort((a, b) => a.d - b.d); return (seen && all.find((q) => q.through && q.d > all[0].d + 30)) || (all[0] ?? null) }
   const spotUnder = (x, y, h = 0) => { const a = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, -1).unproject(cam), b = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, 1).unproject(cam), k = (a.y - h) / (a.y - b.y); return [a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k] }, cellUnder = (x, y, h = 0) => cellAt(spotUnder(x, y, h))
   /** The box on the glass round a small ship as it is drawn, for what must not lie on it. */
   const framed = (id) => { const p = on.get(id); if (!p?.it || !p.visible) return null; const { x, z } = p.position, a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a), l = p.it.long * p.k / 2, w = p.it.wide * p.k / 2, y = p.at0.y - depth(p), at = [[l, w], [l, -w], [-l, w], [-l, -w]].flatMap(([u, v]) => [0, 5].map((up) => px([x + u * c - v * n, z + u * n + v * c], y + up))), [X, Y] = [0, 1].map((i) => at.map((q) => q[i])); return { left: Math.min(...X), right: Math.max(...X), top: Math.min(...Y), bottom: Math.max(...Y) } }
@@ -234,7 +235,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     const her = on.get('me'), round = (h, p) => { const c = Math.cos(h.turn), n = Math.sin(h.turn), x = p.x - h.x, z = p.z - h.z; return { x: x * c + z * n, z: z * c - x * n, turn: p.turn - h.turn } }, was = glide && her && B.open ? new Map([...on].map(([id, p]) => [id, round(her.at0, p.at0)])) : null
     const stay = new Set(bodies.map((b) => b.id))
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
-    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, glide > 0) }
+    for (const b of bodies) { const p = put(b); if (p.wreck) continue /* it lies as it broke: put where it belongs, it was whole again beside the last page (lost in a merge, 2026-12-23; held.check.mjs) */; cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (p.boat) boats.counts(p, b); if (ship.has(p.kind)) arm(b, glide > 0); if (b.id === 'him') ship.walled(p, !!b.most, false, !!(b.most || b.later)) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = q; aboard(p) }
     const me = on.get('me'); if (me && (eye.new || glide)) me.late = null // somebody wanted to see the end: she lies there
     if (eye.new) { comes = null; blows.done(); ridges.done(); hurt.clear(); for (const p of on.values()) if (ship.has(p.kind)) ship.stands(p, true) }
@@ -254,6 +255,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const aboard = (p) => boats.beside(p, on.get('me'), p.rides)
   /** What is bolted to her, each at the bay it has: [{ id, bay }], ../her/fit.js */
   const parts = (list) => { const her = on.get('me'); if (her) ship.fit(her, list) }
+  /** His bulkheads shut as one looks (../her/lives.js) */
+  const shuts = () => { const him = on.get('him'); if (him) ship.walled(him, true, true) }
 
   // ------------------------------------------------ a turn, act by act
   const wait = (s) => new Promise((go) => { if (s <= 0) return go(); waits.add({ t: clock + s, go }) })
@@ -457,7 +460,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     jolt, falls, heaps, mass,
     sound: (name, later) => sound(name, on.get('me'), later),
     field, open, hold, lean, dies,
-    get aside() { return aside }, deck, resize, frees, settle, rests, wrecks: () => boats.lies().map((w) => px([w.x, w.z], w.y)), arm, parts, seat: ship.seat, world: ship.heavens, seen, lies, arrive, shot, run, tick, px, flat, poly, face, low, high,
+    get aside() { return aside }, deck, resize, frees, settle, rests, wrecks: () => boats.lies().map((w) => px([w.x, w.z], w.y)), arm, parts, shuts, seat: ship.seat, world: ship.heavens, seen, lies, arrive, shot, run, tick, px, flat, poly, face, low, high,
     hear, loud, ready, voice, UP, S,
     rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },

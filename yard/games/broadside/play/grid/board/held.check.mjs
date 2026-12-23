@@ -425,6 +425,19 @@ const CASES = {
     }
     return n > 0 || 'no board has one'
   },
+  // (A stranger on Hard, 23 December: the ×2 "slid from under my pointer, the press did nothing, I ended the turn: no win". What it showed took its place: 6 of 90 badges went up to 78 px off.)
+  'the ×2 that is pointed at stays under the pointer': async (page) => {
+    const boards = []; let s = duel.start(2, 'road.launchers', 'hard', { deck: ['corvette', 'fighters', 'corvette', 'bombers', 'tug', 'frigate', 'fighters', 'lead', 'drones'], parts: [] }), n = 0
+    for (let turn = 1; turn <= 6 && !duel.over(s); turn++) {
+      for (let i = 0; i < 2; i++) { const k = duel.legal(s).find((q) => /^card:.*:\d$/.test(q.key)); if (k) s = duel.step(s, k.key).state }
+      for (const q of duel.see(s).ships) { const k = q.foes.slice(0, 2).map((f) => `send:${q.id}:${f}`).find((k) => duel.legal(s).some((o) => o.key === k)); if (!k) continue; s = duel.step(s, k).state; if (duel.see(s).ships.some((p) => p.canTwice)) boards.push(s) }
+      s = duel.step(s, 'end').state
+    }
+    for (const [width, height] of [[1728, 934], [1366, 768]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(200)
+      for (const b of boards) for (const [key, off] of await page.evaluate((b) => { const t = window.table, spot = (k) => { const r = document.querySelector(`[data-key="${k}"]`)?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2] }; t.begin(b)
+        return [...document.querySelectorAll('.tag [data-key^="twice:"]')].map((e) => e.dataset.key).map((k) => { t.begin(b); const a = spot(k); document.elementFromPoint(...a)?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: a[0], clientY: a[1], pointerType: 'mouse' })); const z = spot(k); return [k, t.over !== k ? 'not pointed at' : z ? Math.round(Math.hypot(z[0] - a[0], z[1] - a[1])) : 'gone'] }) }, b)) { n++; if (off) return `${key} at ${width}: ${off}${off > 0 ? ' px off' : ''}` } }
+    return n > 9 || `only ${n} badges`
+  },
   'an order of each kind is given by a hand that goes where the page says': async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 }); const wrong = []
     /** The hand until something is given: what then stands there, or null. */
@@ -454,6 +467,11 @@ const CASES = {
     await page.evaluate(() => document.querySelector('.tb-end').click()); await page.waitForSelector('[data-do=review]', { timeout: 60000 }); await page.evaluate(() => document.querySelector('[data-do=review]').click()); await stands(page); await page.waitForTimeout(300); const back = await green()
     return (bare < 5 && laid > 20 && back > 20) || `green at its space: ${bare} before, ${laid} laid, ${back} looking back`
   },
+  'a Corvette that is seen through the claws of a Grapple is the one that is taken up': async (page) => { // (act 1 by hand, 2026-12-23: the Grapple answered there, and of itself: "nobody in reach")
+    const s = duel.now(duel.step(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state); Object.assign(s, { rubble: [], ships: [], torps: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 8, 0); Object.assign(s.him, { ships: [], hand: [], still: 1 }); shipIn(s, 'claw', cell(s, 4, 0)); s.him.ships = [Object.assign(s.ships.pop(), { on: 'him', face: (s.face + 2) % 4, keep: [4, 0] })]; shipIn(s, 'corvette', cell(s, 4, -1)); Object.assign(s.ships[0], { face: (s.face + 1) % 4 })
+    await page.evaluate((s) => window.table.begin(s), s); await stands(page); const [a, b, over] = await page.evaluate(() => { const { scene, seen } = window.table, [q, his] = [seen.ships.find((q) => q.mine), seen.ships.find((q) => !q.mine)], [x, y] = scene.px(scene.flat(q.cell)), a = [x, y + 6]; return [a, scene.px(scene.flat(his.cell)), scene.bodyUnder(...a)?.id === his.id] })
+    if (!over) return 'the claws do not lie over her Corvette here'; await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await page.mouse.move(...b, { steps: 4 }); await page.mouse.up(); await stands(page); return await page.evaluate(() => { const q = window.table.seen.ships.find((q) => q.mine); return q.sent && q.on === window.table.seen.ships.find((q) => !q.mine).id }) || 'her Corvette did not go'
+  },
   'no plate of a bow lies over who stands before it, one space from the other bow or three': async (page) => { // (played by hand, 2026-12-23: a Corvette, Fighters and his torpedo lay under the plates of both)
     const bad = []; for (const far of [8, 10]) for (const at of far === 8 ? [4] : [4, 6]) {
       const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), spot = cell(s, at, 0); Object.assign(s, { rubble: [], ships: [], torps: [], still: 1 }); [s.him.x, s.him.y] = cell(s, far, 0); shipIn(s, 'fighters', spot); await page.evaluate((s) => window.table.begin(s), s); await stands(page); await page.mouse.move(500, 60); await page.waitForTimeout(300)
@@ -461,13 +479,14 @@ const CASES = {
       const share = await page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 200) n++; return Math.round(n / d.length * 400) }, shot); if (share > 40) bad.push(`${far - 7} apart: ${share} of 100 points of their space are bright`)
     } return !bad.length || bad.join('; ')
   },
-  'the page opened again within a match: this turn\'s orders can be taken back, and the lost match can be looked back over': async (page) => { // (played by hand, 2026-12-23: the run kept no order, and both were gone)
+  'the page opened again within a match, three times: this turn\'s orders can be taken back, and the lost match can be looked back over from its first turn': async (page) => { // (played by hand, 2026-12-23: the run kept no order, and both were gone; then it kept them until the page was opened a second time)
     const quiet = () => page.waitForFunction(() => window.table?.state && !window.table.busy && !document.querySelector('.tb.enters'), null, { timeout: 90000 }), again = async () => { await page.reload(); await quiet() }
     await page.evaluate(() => { const r = window.table.road, s = window.quay((t) => t.fight.him); r.state = r.rules.step({ ...s, hull: 1 }, 'sail').state }); await quiet()
-    const [before, laid] = await page.evaluate(() => { const t = window.table, n = t.seen.hand.length; t.press(t.keys().find((k) => /^card:/.test(k))); return [n, t.seen.hand.length] }); await quiet(); await again()
-    const undo = page.locator('[data-do=undo]'); if (laid >= before) return 'no card was laid'; if (await undo.isDisabled()) return 'nothing can be taken back'; await undo.click(); await quiet(); if (await page.evaluate(() => window.table.seen.hand.length) !== before) return 'the card is not back in the hand'
-    await page.evaluate(async () => { const t = window.table, w = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 40 && t.keys().length; i++) { const e = t.press('end', true); t.skip(); await e; while (t.busy) await w(10) } }); await page.waitForTimeout(1500); await again()
-    const back = page.locator('[data-do=review]'); await back.waitFor({ timeout: 20000 }); await back.click(); const turns = await page.locator('.turns button').count(); return turns > 0 || 'no turn to look back over'
+    const lay = async () => { const n = await page.evaluate(() => { const t = window.table, n = t.seen.hand.length; t.press(t.keys().find((k) => /^card:/.test(k))); return n - t.seen.hand.length }); await quiet(); await again(); return n }
+    if (!await lay()) return 'no card was laid'; await page.evaluate(async () => { const e = window.table.press('end', true); window.table.skip(); await e }); await quiet(); await again(); const before = await page.evaluate(() => window.table.seen.hand.length); await lay()
+    const undo = page.locator('[data-do=undo]'); if (await undo.isDisabled()) return 'nothing can be taken back'; await undo.click(); await quiet(); if (await page.evaluate(() => window.table.seen.hand.length) !== before) return 'the card is not back in the hand'
+    const last = await page.evaluate(async () => { const t = window.table, w = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 40 && t.keys().length; i++) { const e = t.press('end', true); t.skip(); await e; while (t.busy) await w(10) } return t.state.turn }); await page.waitForTimeout(1500); await again()
+    const back = page.locator('[data-do=review]'); await back.waitFor({ timeout: 20000 }); await back.click(); const turns = await page.locator('.turns button').count(); return turns >= last - 1 && last > 2 || `${turns} turns to look back over, and it is turn ${last}`
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'
