@@ -228,6 +228,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         holding={() => store.holding}
         under={props.under}
         clears={props.clears}
+        stands={() => store.takenUp()}
         onApi={(api) => {
           store.stageApi = api;
         }}

@@ -1127,6 +1127,12 @@ export type StageProps = {
   readonly under?: boolean;
   /** The first lesson is over, and its things run off the stage: the run's first fight comes in once they have (stage/driver.ts `place`). */
   readonly clears?: boolean;
+  /**
+   * The fight was under way when the run was taken up again: who is in it stands there as the stage begins, and nobody
+   * walks in. Regression (filmed 2026-12-23): on CONTINUE in the middle of a turn everybody came in anew, one of them
+   * straight through another. Asked once, as the stage is made.
+   */
+  readonly stands?: () => boolean;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**

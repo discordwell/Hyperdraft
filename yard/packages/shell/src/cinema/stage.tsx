@@ -55,6 +55,7 @@ export function makeStage(style:Cinema) {
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
+    driver.stands = latest.current.stands?.() === true;
     let scene:ReturnType<typeof world>, on:Easel;
     try {
       on = easels.take();
@@ -185,9 +186,9 @@ export function makeStage(style:Cinema) {
     update.current = () => {
       const current = latest.current;
       director.travels = current.scene.travels ?? null;
+      // Nobody comes into a scene it begins on quiet, or in a fight long under way; one that falls quiet later plays out what was under way.
       driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
-      // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
-      if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
+      if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
