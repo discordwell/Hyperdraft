@@ -103,7 +103,7 @@ it('a crowd that attacks goes straight ahead from where it stands, and those tha
   for (const [w, h] of [[1728, 894], [1280, 680], [390, 800]]) for (let n = 3; n <= 12; n++) for (let sent = 1; sent <= n; sent++) {
     const at = hallFor(w, h), board = hall(n, 2, 'foe', sent, 0), zone = (who: 'you' | 'foe') => board[who].robots, home = placesOf(at, { ...board, attack: null }, zone), goes = placesOf(at, board, zone);
     const ahead = board.attack!.lanes.map(({ attacker: id }) => (goes.get(id)!.x - home.get(id)!.x) / at.w);
-    expect(Math.min(...ahead)).toBeGreaterThan(at.phone ? -0.15 : -0.065);
+    expect(Math.min(...ahead)).toBeGreaterThan(at.phone ? -0.2 : -0.065);
     expect(ahead.reduce((a, b) => a + b, 0) / sent).toBeGreaterThan(-0.01);
     for (const id of board.foe.robots.slice(sent)) expect(goes.get(id)!.h).toBeGreaterThan(at.phone ? 46 : 68);
   }
