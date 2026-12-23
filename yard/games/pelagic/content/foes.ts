@@ -406,7 +406,8 @@ const isHeavy = (t: Turn): boolean => t.some((m) => m.does === "strike" && m.fla
 /** A turn with each of its strikes made so many times over. */
 const made = (t: Turn, times: number): Turn => t.flatMap((m): readonly Move[] => (m.does === "strike" ? Array.from({ length: times }, () => m) : [m])) as unknown as Turn;
 
-function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
+/** A fight's hunter as core holds it, made from its row above. */
+export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const h = HUNTER_SPECS[fight.key];
   if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
   const { own } = h;
