@@ -89,7 +89,11 @@
         {"laid": "--route priced-rests", "on": "strongest", "build": "6ba2c6e96b4c93a632d3b837f55e90563bcc0c0c", "pairs": 12, "own": 12, "with": 11, "points": -8.3, "interval": [-24.7, 8.0], "p": 1, "numbers": "route/pelagic.json"},
         {"laid": "--draft trials", "on": "strongest --bot t2 --max-steps 5000", "build": "a4530e9e2134a2ca25c58a46f1836cfb8d3f49c0", "pairs": 30, "own": 16, "with": 12, "points": -13.3, "interval": [-37.7, 11.1], "p": 0.424},
         {"laid": "--route bold", "on": "strongest --bot t2 --max-steps 5000", "build": "8053f23db7f00d7a7bf789393f311389f07c06c4", "pairs": 30, "own": 20, "with": 28, "points": 26.7, "interval": [6.1, 47.2], "p": 0.039},
-        {"laid": "--draft deck", "on": "strongest --bot t2 --max-steps 5000", "build": "a4530e9e2134a2ca25c58a46f1836cfb8d3f49c0", "pairs": 60, "own": 27, "with": 36, "points": 15.0, "interval": [-1.5, 31.5], "p": 0.122}
+        {"laid": "--draft deck", "on": "strongest --bot t2 --max-steps 5000", "build": "a4530e9e2134a2ca25c58a46f1836cfb8d3f49c0", "pairs": 60, "own": 27, "with": 36, "points": 15.0, "interval": [-1.5, 31.5], "p": 0.122},
+        {"laid": "--draft deck", "on": "strongest --bot t2 --max-steps 5000", "build": "a4530e9e2134a2ca25c58a46f1836cfb8d3f49c0", "pairs": 60, "own": 27, "with": 36, "points": 15.0, "interval": [-1.5, 31.5], "p": 0.122},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000", "build": "97090fa6adb99e7cc35022e6d1e716af057dda85", "pairs": 29, "own": 18, "with": 24, "points": 20.7, "interval": [0.7, 40.7], "p": 0.109},
+        {"laid": "--draft deck", "on": "strongest --bot t2 --max-steps 5000 --ahead 4,4,600", "build": "97090fa6adb99e7cc35022e6d1e716af057dda85", "pairs": 16, "own": 13, "with": 11, "points": -12.5, "interval": [-36.2, 11.2], "p": 0.625},
+        {"laid": "--route bold", "on": "strongest --bot t2 --max-steps 5000", "build": "8053f23db7f00d7a7bf789393f311389f07c06c4", "pairs": 30, "own": 20, "with": 28, "points": 26.7, "interval": [6.1, 47.2], "p": 0.039}
       ]
     }
   }

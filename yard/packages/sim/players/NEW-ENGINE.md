@@ -12,17 +12,18 @@ The one with habits, the same player with a person's habits laid on top:
 
 `--commit SHA` in place of `--tree` plays a build.
 
-**What the parts are.** `--ahead 4,4,600` looks one turn further in a fight. `--draft deck` takes a card only where trial fights with it go better than without, and swaps cards between fights (`../TRIAL-DRAFT.md`). It asks nothing of the game's own worths of cards, so it is the draft for a game that has none yet.
+**What the parts are.** `--ahead 4,4,600` looks one turn further in a fight. `--draft deck` takes a card only where trial fights with it go better than without, and swaps cards between fights (`../TRIAL-DRAFT.md`). It asks nothing of a card's worth, so it is the draft for a game whose cards nobody has weighed yet. On two games with an ordinary deck it won 71 of 120, the player's own choice 31.
 
-**What they cost**, in processor seconds, on Pelagic, the longest game so far (about 20 fights): COSTS A card reward is 3 to 15 of them without the look.
+**What a run costs**, in processor seconds on Pelagic, about 20 fights: 210 with neither part, 590 with the draft, 1,000 with the look, 2,800 with both. A card reward takes 3 to 15 of them without the look.
 
-- For a quick reading leave out `--ahead 4,4,600`: about a fifth of the time.
-- Once the game's cards have worths of their own, play the same seeds with `--draft own` too. PAIR
-- Without `--limit` a run is given up after 60 minutes of the clock. On a busy machine write `--limit 600`.
+- For a quick reading leave out `--ahead 4,4,600`.
+- Once the player knows the game's cards, play the same seeds with `--draft own`. On Pelagic, with the look, the own choice won 13 of 16 and this draft 11, at three times the cost.
+- Try `--route bold` too. On Pelagic the bold road won 28 of 30 against 20. Nobody has played it beside this draft.
+- A run is given up after 60 minutes by the clock. On a busy machine add `--limit 600`.
 
 **Unproven until it plays:**
 
-- That either player finds the ways and acts that matter in real cards. Only made-up games have shown it.
-- `--draft deck` where the collection is large. On Pelagic it won 36 of 60 against 27 by the own choice, without the look (p 0.12).
-- The habits with the look and this draft together: they have played whole runs, and nobody has counted wins.
-- How good a card in a shop is, or what to remove or upgrade: the trials are not asked.
+- That either player finds the ways and acts that matter among real cards. Only made-up games have shown it.
+- The draft where a deck is chosen from a collection. On Pelagic, without the look, it won 36 of 60 against 27 (p 0.12).
+- The habits with the look and this draft. Whole runs went through; nobody has counted wins.
+- Cards in a shop, removals and upgrades: the trials are not asked about them.
