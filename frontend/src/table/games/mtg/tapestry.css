@@ -93,7 +93,7 @@
 .ty-snail { width: calc(var(--u) * 40); height: calc(var(--u) * 27); pointer-events: auto; }
 .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -20); }
 .ty-loyalty { position: relative; display: grid; place-items: center; min-width: calc(var(--u) * 58); height: calc(var(--u) * 52); background: var(--cream); font-size: calc(var(--u) * 36); font-weight: 800; box-shadow: 0 0 0 calc(var(--u) * 3) var(--ink); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
-.ty-called { position: absolute; left: 0; top: calc(var(--u) * 35); transform: translateX(-50%); color: var(--cream); font: 600 calc(var(--u) * 19 * var(--s))/1 Grenze, serif; white-space: nowrap; text-shadow: 0 0 2px var(--ink), 0 0 3px var(--ink), 0 0 4px var(--ink), 0 0 6px var(--ink); }
+.ty-called[data-look] { pointer-events: auto; } .ty-called { position: absolute; left: 0; top: calc(var(--u) * 35); transform: translateX(-50%); color: var(--cream); font: 600 calc(var(--u) * 19 * var(--s))/1 Grenze, serif; white-space: nowrap; text-shadow: 0 0 2px var(--ink), 0 0 3px var(--ink), 0 0 4px var(--ink), 0 0 6px var(--ink); }
 .ty-hit { position: absolute; left: 0; top: 0; }
 .ty-could { position: absolute; padding: calc(var(--u) * 5) calc(var(--u) * 12); transform: translate(-50%, -30%); border-radius: 99px; background: var(--ink); color: #fff; font: 800 calc(var(--u) * 24)/1.1 Grenze, serif; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 2) var(--gold); }
 .ty-could[data-way=good] { background: #2c6b3f; } .ty-could[data-way=bad] { background: #b0232f; }

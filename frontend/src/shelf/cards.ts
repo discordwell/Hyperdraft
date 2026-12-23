@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Every cat wears its power as a sign', at: '2026-12-23T21:23:44Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'A held boat shows its true power', at: '2026-12-23T22:47:01Z' } },
+    news: { said: 'Every sign says what it means', at: '2026-12-23T23:13:09Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: "the wiki shows a card's signs over its sentence", at: '2026-12-23T22:29:53Z' } },
