@@ -130,7 +130,9 @@ describe("between cases", () => {
     expect(tagsWith(closedDaysOff(open.store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);
     const walk = at("rest-and-walk-the-beat", (o) => o.screen.view === "board" && legalOf(o, "offDuty").length === 0 && legalOf(o, "walkBeat").length > 0);
     const closed = closedDaysOff(walk.store);
-    for (const what of ["rest", "study", "fence"]) expect(tagsWith(closed, { "data-dayoff": what, "data-closed": "true" }), what).toHaveLength(1);
+    for (const what of ["rest", "study"]) expect(tagsWith(closed, { "data-dayoff": what, "data-closed": "true" }), what).toHaveLength(1);
+    // The shop stands on the map, and a day with one way on has only that on it.
+    expect(tagsWith(closed, { "data-dayoff": "fence" })).toHaveLength(0);
     expect(closed).toContain("No days off are left in this act.");
   });
 });

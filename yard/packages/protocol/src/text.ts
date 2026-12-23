@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words, ThingView } from "@yard/core";
-import { andList, answerThing, beatWord, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
+import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -653,7 +653,7 @@ function board(v: BoardView, w: Words, deck: Deck): string[] {
     // The kind of lead it is, and what that changes.
     if (l.job !== undefined) lines.push(`    ${l.job.name}.${l.job.says === "" ? "" : ` ${l.job.says}`}`);
     if (l.joined !== undefined) lines.push(`    ${joinedLine(l.joined)}`);
-    lines.push(`    ${hints}Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)}${find}${must}`);
+    lines.push(`    ${hints}Open until day ${l.lastDay}.${behindLine(l)}${pushed} Reward: ${sentence(l.reward)}${find}${must}`);
     // A hard case gets ready while it is left: who waits there today, and the one it is about tomorrow.
     if (l.ready !== undefined) lines.push(`    In there today: ${l.ready.people}, ${l.ready.who.name} with ${l.ready.who.health} ${heroHealthWord(w)}${l.ready.who.tomorrow === l.ready.who.health ? "" : ` (${l.ready.who.tomorrow} tomorrow)`}. Their first blows: ${l.ready.blow}.`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);

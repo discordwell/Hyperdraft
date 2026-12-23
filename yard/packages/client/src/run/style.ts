@@ -229,6 +229,7 @@ button.ware-remove { color: var(--paper); }
 .picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
 .study-head .count-pip { width: 20px; height: 20px; }
+.study-grid[data-closed="true"] .study-slot { filter: brightness(0.6) saturate(0.6); }
 .study-head h1 { line-height: 1; }
 .study-slot { position: relative; display: flex; justify-content: center; }
 .study-slot[data-done="true"] > :first-child { opacity: 0.55; }

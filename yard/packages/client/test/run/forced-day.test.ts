@@ -178,6 +178,25 @@ describe("a forced day offers no chooser with one choice", () => {
     expect(from(office, `data-way-on="${lone}"`)).not.toBe("");
   });
 
+  // Regression (a player's log, 2026-12-23): with nothing open and no day off left the map was a picture no press did anything on.
+  it("a day with nothing but the beat to walk: the map carries it at the office, and no day off", async () => {
+    await assets();
+    const run = initialRun(noir, { seed: seed(7), difficulty: "regular", forced: {}, hp: content.economy.maxHp, gold: 0, relics: [], flags: [] });
+    run.day = 6;
+    run.leads = [];
+    run.offDutyLeft = 0;
+    nobodyCalls(noir, run);
+    const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
+    store.setSettings({ speed: "instant" });
+    store.load(saveSession(noir, { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } }));
+    const way = dayWayOn(store.getSnapshot().obs!, content);
+    expect(way?.to).toBe("walk");
+    store.goHub({ at: "map" });
+    const map = render(store);
+    expect(tagsWith(map, { "data-action-key": wayKey(way) })).toHaveLength(1);
+    expect(map).not.toContain("data-ask-off=");
+  });
+
   it("keeps FOLLOW on every lead on a day with a choice, and the door going out to the map", async () => {
     await assets();
     // Two days before the midpoint's last free day nothing is forced.

@@ -19,7 +19,7 @@ export const STILL_PX = 40;
 
 export type Point = { readonly x: number; readonly y: number };
 
-const CONTROLS = "[data-action-key], [data-look-key], [data-move-on]";
+const CONTROLS = "[data-action-key], [data-look-key], [data-move-on], [data-ask-off]";
 /** The controls that cannot be taken back: an action, or another run begun. */
 const SPENDS = '[data-action-key], [data-look-key], [data-control="again"], [data-control="witness"]';
 /** The pictures: each is a page, and a press anywhere on it goes on. */

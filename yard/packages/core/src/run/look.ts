@@ -25,12 +25,15 @@ export function lookOffDuty(game: Game, state: GameState, what: "study" | "fence
  * Rule 110 on a day no day off may be taken: what Study or the Fence would show if one could be, so Study's upgrades
  * and the Fence's next stock can be read before a day off is free (peek look, defect 11). Its legal actions are what
  * the place would allow, none of them legal today. The Fence shows the stock of the next visit, which is the stock a
- * visit shows while the act lasts (rule 129 rolls it by act and visit). Null off the board, or when the day off can be
- * taken today (lookOffDuty then).
+ * visit shows while the act lasts (rule 129 rolls it by act and visit). A day with a case of its own (rule 107's boss, a
+ * late case) is such a day too, and its case has begun by the time its morning is shown. Null on any other screen, or
+ * when the day off can be taken today (lookOffDuty then).
  */
 export function lookClosedOffDuty(game: Game, state: GameState, what: "study" | "fence"): Observation | null {
-  if (state.screen.screen !== "board" || lookOffDuty(game, state, what) !== null) return null;
+  const begun = state.screen.screen === "encounter";
+  if (!begun && (state.screen.screen !== "board" || lookOffDuty(game, state, what) !== null)) return null;
   const copy = cloneState(state);
+  if (begun) copy.screen = { screen: "board" };
   copy.run.offDutyLeft = Math.max(1, copy.run.offDutyLeft);
   boardAction({ game, state: copy, log: createLog(false) }, { t: "offDuty", what });
   return observe(game, copy);

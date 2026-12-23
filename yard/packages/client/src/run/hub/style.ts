@@ -93,6 +93,15 @@ export const HUB_CSS = `
 .pin > .face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
 .pin:hover, .pin:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
 .pin[data-dim="true"] { filter: grayscale(0.8) brightness(0.6); }
+/* A day with one way on: that lead's pin is the big one, and what the others pay is not to be had today. */
+.pin[data-dim="true"] .pin-tag { display: none; }
+.pin[data-way="true"] { width: 68px; height: 68px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--spot) 45%, transparent), 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
+.day-place { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; }
+.day-place-face { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ink); color: var(--paper); border: 4px solid var(--spot); box-sizing: content-box; box-shadow: 0 0 0 8px color-mix(in srgb, var(--spot) 45%, transparent), 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
+.day-place-name { background: var(--ink); color: var(--paper); border: 2px solid var(--spot); padding: 4px 12px; font-family: var(--font-display); font-size: var(--fs-md); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.day-place:hover .day-place-name, .day-place:focus-visible .day-place-name { background: var(--spot); color: var(--on-spot); }
+.day-place:focus-visible { outline: none; }
+[data-form="phone"] .day-place-name { font-size: var(--fs-sm); padding: 2px 8px; }
 .pin[data-loose="true"] { transform: translate(-50%, -50%) rotate(14deg); }
 .pin[data-arrived="true"] { animation: pin-pulse 0.9s ease-out 1; }
 @keyframes pin-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 90%, transparent); } 100% { box-shadow: 0 0 0 22px color-mix(in srgb, var(--spot) 0%, transparent); } }

@@ -3,7 +3,7 @@
 // step's events and the observations before and after it, so it names only
 // what the player could see.
 
-import type { BlockKind, CardUid, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
+import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
 import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
@@ -93,7 +93,7 @@ function learned(events: readonly GameEvent[], before: Observation, after: Obser
   return { leads, cards };
 }
 
-function namesOf(before: Observation, after: Observation, events: readonly GameEvent[] = [], called?: NarrateOpts["foeName"]): Names {
+function namesOf(before: Observation, after: Observation, events: readonly GameEvent[] = [], { foeName: called, content }: Pick<NarrateOpts, "foeName" | "content"> = {}): Names {
   const both = standingOf(before, after);
   const w = wordsAt(before, after);
   const cards = new Map<number, string>();
@@ -142,7 +142,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
     enemy,
     arrival: (uid, def) => {
       // A kind no screen named (one called in and beaten within one step): its id in words, "debtor" as "A debtor".
-      const kind = kinds.get(def);
+      const kind = kinds.get(def) ?? defOf(content?.enemies, def)?.name;
       const name = enemies.get(uid) ?? called?.(uid) ?? (kind !== undefined ? foeName({ uid, name: kind, cast: null }, both, w) : twins ? `A ${def.replace(/_/g, " ")}` : `enemy ${uid}`);
       enemies.set(uid, name);
       return name;
@@ -150,14 +150,17 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
     unit: (u) => (u.unit === "player" ? "you" : enemy(u.uid)),
     step: (key) => steps.get(key) ?? key,
     goals: (key) => goals.get(key) ?? null,
-    relic: (id) => relics.get(id) ?? id,
-    caseName: (id) => cases.get(id) ?? id,
-    lead: (id) => leads.get(id) ?? id,
+    relic: (id) => relics.get(id) ?? defOf(content?.relics, id)?.name ?? id,
+    caseName: (id) => cases.get(id) ?? defOf(content?.cases, id)?.name ?? id,
+    lead: (id) => leads.get(id) ?? defOf(content?.leads, id)?.title ?? id,
     intentNow: (uid) => intents.get(uid) ?? null,
     flagMeaning: (id) => after.run.flagMeanings[id] ?? before.run.flagMeanings[id] ?? null,
     flagName: (id) => after.run.flagNames?.[id] ?? before.run.flagNames?.[id] ?? null,
   };
 }
+
+/** What the content holds under an id the events carry, where the caller gave it. */
+const defOf = <T>(of: Readonly<Record<string, T>> | undefined, id: string): T | undefined => of?.[id];
 
 /** Whether two lines have one speaker. */
 function sameSpeaker(a: Line["who"], b: Line["who"]): boolean {
@@ -169,9 +172,10 @@ function sameSpeaker(a: Line["who"], b: Line["who"]): boolean {
 /**
  * Rules 175 and 183: a line as said, named as the screen names its speaker: as the line the stage holds, or one the same
  * speaker says there later (the 4d look: the Ball's eulogy, said by a man the start's own fill took off the stage, was
- * logged under his id, "Ashworth", beside his thanks as "Alderman Ashworth"), or as the person stands there.
+ * logged under his id, "Ashworth", beside his thanks as "Alderman Ashworth"), or as the person stands there, or by the
+ * content's name for one no screen of the step holds.
  */
-function said(line: Line, before: Observation, after: Observation, w: Words): string {
+function said(line: Line, before: Observation, after: Observation, w: Words, content: NarrateOpts["content"]): string {
   let name: string | null = null;
   for (const obs of [after, before]) {
     if (obs.screen.view !== "encounter" || name !== null) continue;
@@ -183,13 +187,13 @@ function said(line: Line, before: Observation, after: Observation, w: Words): st
     }
   }
   const who = line.who;
-  return `${name ?? (who.by === "augie" ? w.hero : who.by === "person" ? who.person : (who.cast ?? who.enemy))}: “${line.says}”`;
+  return `${name ?? (who.by === "augie" ? w.hero : who.by === "person" ? (defOf(content?.people, who.person)?.name ?? who.person) : (who.cast ?? defOf(content?.enemies, who.enemy)?.name ?? who.enemy))}: “${line.says}”`;
 }
 
-/** Rule 184: the bystanders who leave, named as the screen before named them. */
-function leaving(who: readonly string[], before: Observation): string {
+/** Rule 184: the bystanders who leave, named as the screen before named them, or by the content's name for one who came and went within the step. */
+function leaving(who: readonly string[], before: Observation, content: NarrateOpts["content"]): string {
   const people = before.screen.view === "encounter" ? before.screen.stage.people : [];
-  const names = who.map((p) => people.find((x) => x.who === p)?.name ?? p);
+  const names = who.map((p) => people.find((x) => x.who === p)?.name ?? defOf(content?.people, p)?.name ?? p);
   return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
 
@@ -429,6 +433,12 @@ export type NarrateOpts = {
    * of a pile shuffled in it; they are counted.
    */
   readonly unseen?: ReadonlySet<number>;
+  /**
+   * The game's content, for the name of whoever a step's events carry by id alone and neither of its screens shows: a
+   * sleeper woken and gone in one step, a foe who says something as his room opens. Regression (a player's log,
+   * 2026-12-23): "Ashworth_at_the_top: Keep your voice down..." and "Out of the picture: nell."
+   */
+  readonly content?: Pick<Content, "people" | "enemies" | "relics" | "cases" | "leads">;
 };
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
@@ -436,7 +446,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const numbered = opts.turns !== "rule";
   const log = playerEvents(events, before, after);
   const flat = flatten(log, "", [], [], actingNames(log, before, after, wordsAt(before, after).actorLead === "name", opts.foeName));
-  const named = namesOf(before, after, flat.map((x) => x.e), opts.foeName);
+  const named = namesOf(before, after, flat.map((x) => x.e), opts);
   const nameless = new Set(opts.unseen ?? []);
   const n: Names = opts.unseen === undefined ? named : { ...named, card: (uid) => (nameless.has(uid) ? "an unseen card" : named.card(uid)) };
   /** Cards by name, and how many of them nobody has seen. */
@@ -626,7 +636,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const shown = after.screen.view === "encounter" ? after.screen : before.screen.view === "encounter" ? before.screen : null;
         const opened = shown?.beats[e.beat]?.steps.map((x) => x.name) ?? [];
         lines.push(`Next: ${opened.join(" + ")}.${e.place === null ? "" : " The picture changes."}`);
-        if (e.line !== null) lines.push(said(e.line, before, after, w));
+        if (e.line !== null) lines.push(said(e.line, before, after, w, opts.content));
         break;
       }
       case "defeated": {
@@ -674,9 +684,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "stepFilled": {
         lines.push(`${n.step(e.step)} is ${e.lost === true ? "lost" : "filled"}.`);
         // Rule 175: a step's own line, said as it fills; rule 184: who it takes out of the picture.
-        if (e.line !== undefined) lines.push(said(e.line, before, after, w));
+        if (e.line !== undefined) lines.push(said(e.line, before, after, w, opts.content));
         // As the screen lists who stands there ("Not in the fight: ..."), so a name that is a crowd needs no verb of its own.
-        if (e.leaves !== undefined) lines.push(`Out of the picture: ${leaving(e.leaves, before)}.`);
+        if (e.leaves !== undefined) lines.push(`Out of the picture: ${leaving(e.leaves, before, opts.content)}.`);
         break;
       }
       case "rewritten":
@@ -785,7 +795,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "encounterStarted":
         lines.push(`${w.fightBegins}: ${opts.caseName?.(e.case) ?? n.caseName(e.case)}.`);
         // Rule 175: the opening line, before your first turn.
-        if (e.opening !== null) lines.push(said(e.opening, before, after, w));
+        if (e.opening !== null) lines.push(said(e.opening, before, after, w, opts.content));
         break;
       case "leadArrived":
         lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);

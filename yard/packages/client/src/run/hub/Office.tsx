@@ -38,7 +38,7 @@ import { Backdrop, Face, Picture, StoryLines, useEscape } from "./parts.tsx";
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { fingerRects, pinsOf, placeRect } from "./places.ts";
-import type { WayOn } from "./way-on.ts";
+import { WayPress, wayLabel } from "./WayPress.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 
 const pos = (r: Rect) => ({ left: r.x, top: r.y, width: r.w, height: r.h });
@@ -269,28 +269,6 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
         </button>
       ))}
     </div>
-  );
-}
-
-/** What the day's one way on says: GO OUT to walk the beat, else its case's name, on the door and in the file alike. */
-function wayLabel(way: WayOn): string {
-  return way.to === "walk" ? "GO OUT" : way.name;
-}
-
-/** The press that takes the day on, on the door and in the file alike. */
-function WayPress(props: { readonly way: WayOn; readonly className: string; readonly style: React.CSSProperties; readonly children: ReactNode }) {
-  const store = useStore();
-  const { way, className, style, children } = props;
-  if (way.to === "own")
-    return (
-      <button type="button" className={className} style={style} data-control="day-case" data-move-on="follow" onClick={() => store.toDayCase()}>
-        {children}
-      </button>
-    );
-  return (
-    <ActionButton actionKey={way.key} className={className} moveOn={way.to === "walk" ? "walk" : "follow"} style={style}>
-      {children}
-    </ActionButton>
   );
 }
 

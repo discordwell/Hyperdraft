@@ -149,6 +149,9 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly className
   );
 }
 
+/** Why the day off looked at can't be taken today, or null where it can. */
+export const useClosed = (): string | null => useContext(LookRouteContext)?.closed ?? null;
+
 /**
  * Whether the day off on screen is taken: its symbol alone while it is only looked at (nothing spent until the first
  * upgrade, purchase or removal; first-run.new.md 39: no LOOKING label), DAY TAKEN after (the owner, 2026-12-06: "I
@@ -156,12 +159,13 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly className
  */
 export function DayMark(props: { readonly off: DayOffKind; readonly taken: boolean }) {
   const first = props.off === "study" ? "your first upgrade" : props.off === "fence" ? "your first purchase or removal" : "resting";
-  // A closed day's look (peek look, defect 11): read only, CLOSED with why.
-  const closed = useContext(LookRouteContext)?.closed ?? null;
+  // A closed day's look (peek look, defect 11): read only, the padlock with why.
+  const closed = useClosed();
   if (closed !== null)
     return (
       <span className="day-mark" data-day-mark="closed">
         <Fact sym="closed" tone="paper" size={22} tip={{ title: "Closed today", line: closed }} />
+        {closed}
       </span>
     );
   return (

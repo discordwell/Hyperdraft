@@ -84,8 +84,8 @@ it("on Hard, with both the hard case and the midpoint left to the last, the day 
     run.day = elite;
     expect(mustFollow(game, s.state)).toEqual({ lead: L("e1"), rule: 132 });
     expect(offDutyUsable(game, run)).toBe(1);
-    // A lead beside them can last be followed on the day between.
-    expect(leadInfo(game, run, run.leads[2]!)).toMatchObject({ lastDay: elite + 1, goesCold: { cold: "vanishes" } });
+    // A lead beside them is open to the last, and says whose day that is if it is left so long.
+    expect(leadInfo(game, run, run.leads[2]!)).toMatchObject({ lastDay: last, behind: [{ day: last, title: "mid" }], goesCold: { cold: "vanishes" } });
     run.leads = run.leads.slice(1);
     run.day = elite + 1;
     expect(canRest(game, s)).toBe(true);
