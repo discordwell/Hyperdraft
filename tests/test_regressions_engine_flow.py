@@ -11,7 +11,7 @@ sys.path.insert(0, __import__("pathlib").Path(__file__).resolve().parents[1].as_
 from pydantic import TypeAdapter
 
 from src.ai import AIEngine
-from src.cards import ALL_CARDS
+from mtg_small_cards import CARDS
 from src.engine import CardType, Event, EventType, Game, ZoneType
 from src.engine.priority import ActionType, PlayerAction
 from src.engine.types import PendingChoice
@@ -98,7 +98,7 @@ def test_planeswalker_has_activatable_loyalty_actions():
     player = game.add_player("P1")
     game.add_player("P2")
 
-    kaito = ALL_CARDS["Kaito, Bane of Nightmares"]
+    kaito = CARDS["Kaito, Bane of Nightmares"]
     obj = game.create_object(
         name=kaito.name,
         owner_id=player.id,
@@ -154,7 +154,7 @@ def test_planeswalker_loyalty_activation_only_once_per_turn():
     player = game.add_player("P1")
     game.add_player("P2")
 
-    kaito = ALL_CARDS["Kaito, Bane of Nightmares"]
+    kaito = CARDS["Kaito, Bane of Nightmares"]
     obj = game.create_object(
         name=kaito.name,
         owner_id=player.id,

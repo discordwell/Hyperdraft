@@ -1,10 +1,14 @@
 {
- "commit": "a9dcaab94ea28b455406b74ec4f3fb0fa0a7442e",
+ "commit": "efa2564dbbd741f99fc977710516b411b935c874",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T07:12:52Z"
+ "moved": "2026-12-23T02:52:33Z",
+ "news": {
+  "said": "See every cell you shut tonight",
+  "at": "2026-12-23T02:52:33Z"
+ }
 }

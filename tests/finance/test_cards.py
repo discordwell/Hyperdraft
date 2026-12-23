@@ -3,9 +3,13 @@ from __future__ import annotations
 
 import pytest
 
-from src.cards.finance.floor import DECKS, MONOPOLY, TOO_BIG
+from src.ai.finance.port import PORT, SEATS
+from src.cards.finance.floor import DECKS, RENT, TOO_BIG
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
+from src.table.game import Setup
+from src.table.games.finance import GAME
+from src.table.match import Match
 from tests.finance.table import at, attack, capital, do, hand, size, table
 
 def ids(moves):
@@ -32,6 +36,57 @@ def test_groundhog():
     f = table(hand=["Groundhog"], tape=[0, 3, 2, 1])
     do(f, "play", "Groundhog")
     assert f.tape[f.day:f.day + 3] == [0, 0, 2]
+
+
+def at_the_table(f) -> Match:
+    """A match that stands as the floor does."""
+    match = Match("0" * 16, Setup("finance", ("Bull Run", "Bear Raid"), 0, "regular", 1))
+    match._game, match._listed = f, PORT.legal(f, PORT.decision(f))
+    match._add(None, "still", "")
+    match._publish()
+    return match
+
+
+def owing(tape) -> C.Floor:
+    """You hold a Groundhog and the Cash for it, and owe 3 on two Traders that came this turn."""
+    f = table([("Elephant", 2), ("Landlord", 1)], hand=["Groundhog"], tape=tape, cash=2)
+    for p in f.seats[0].floor:
+        p.new, p.fresh = True, p.debt
+    return f
+
+
+def test_groundhog_may_leave_tomorrow_alone():
+    """On a dear day before a cheap one it made the cheap one dear, whoever owed."""
+    f = table([("Fox", 2)], hand=["Groundhog"], tape=[3, 0, 2, 1])
+    match = at_the_table(f)
+    hold, leave = [m for m in match.legal() if m.kind == "play"]
+    assert [hold.label, leave.label] == ["Play Groundhog: Rate 3 tomorrow", "Play Groundhog: leave the Rate at 0"]
+    assert [match.preview(m.id)["board"]["tape"][1]["rate"] for m in (hold, leave)] == [3, 0]
+    assert match.act(leave.id) is None
+    after = match.game
+    assert after.tape[after.day + 1] == 0 and at(after, "Groundhog") is not None
+    assert not [e for e in after.log if e["what"] == "tape"]
+
+
+def test_groundhog_asks_nothing_where_tomorrow_is_as_today():
+    match = at_the_table(table(hand=["Groundhog"], tape=[2, 2, 0, 1]))
+    assert [m.label for m in match.legal() if m.kind == "play"] == ["Play Groundhog"]
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+@pytest.mark.parametrize("today, tomorrow, after", [(3, 0, 0), (0, 3, 0)])
+def test_a_bot_that_owes_takes_the_cheaper_tomorrow(today, tomorrow, after, level):
+    f = owing([today, tomorrow, 1, 1])
+    bot = GAME.bot(SEATS[0], "Bull Run", level, 3)
+    while f.active == 0 and f.phase == "main" and f.seats[0].hand:
+        assert PORT.apply(f, bot.decide(f, PORT.decision(f), PORT)).ok
+    assert at(f, "Groundhog") is not None and f.tape[2] == after
+
+
+def test_a_guest_is_told_that_groundhog_may_leave_tomorrow_alone():
+    f = owing([3, 0, 1, 1])
+    assert "Play Groundhog: leave the Rate at 0" in GAME.listed(PORT.legal(f, PORT.decision(f)))
+    assert GAME.lines(f, SEATS[0], "Bull Run", 5.0, 3)[0][0].label == "Play Groundhog: leave the Rate at 0"
 
 
 def test_foreclose():
@@ -153,6 +208,15 @@ def test_too_big_to_fail():
     assert capital(f)[0] == 30
 
 
+def test_too_big_to_fail_pays_what_falls_due():
+    f = table(["Too Big to Fail", ("Unicorn", TOO_BIG), ("Hare", 2)], hand=["Forced Sale", "Forced Sale"])
+    assert f.due(0) == 2
+    do(f, "play", "Forced Sale", "Unicorn")
+    assert capital(f)[0] == 30
+    do(f, "play", "Forced Sale", "Hare")
+    assert capital(f)[0] == 28
+
+
 def test_buyout():
     f = table(theirs=[("Grizzly", 1)], hand=["Buyout"])
     do(f, "play", "Buyout", "Grizzly")
@@ -212,16 +276,16 @@ def test_downgrade():
 
 
 def test_compound_interest():
-    f = table(["Compound Interest"], [("Fox", 1), "Hare"], tape=[0, 0, 0, 0])
+    f = table(["Compound Interest", "Dove"], [("Fox", 3), "Hare", "Hedgehog"], tape=[0, 0, 0, 0])
     do(f, "end")
-    attack(f, "Fox")
     do(f, "end")
-    assert at(f, "Fox").debt == 2 and at(f, "Hare").debt == 0 and f.seats[1].cash == f.seats[1].cash_most
+    assert [at(f, name).debt for name in ("Fox", "Hare", "Hedgehog", "Dove")] == [3, 2, 0, 0] and f.seats[1].cash == f.seats[1].cash_most
 
 
 def test_bear_market():
-    f = table(["Bear Market", "Fox"], ["Grizzly"])
-    assert size(f, "Grizzly")[0] == CARDS["Grizzly"].attack - 1 and size(f, "Fox")[0] == CARDS["Fox"].attack
+    f = table(["Bear Market", "Fox"], ["Grizzly", ("Dove", 1)])
+    assert size(f, "Grizzly")[0] == CARDS["Grizzly"].attack - 2 and size(f, "Dove")[0] == CARDS["Dove"].attack + 1
+    assert size(f, "Fox")[0] == CARDS["Fox"].attack
 
 
 def test_grizzly():
@@ -297,6 +361,13 @@ def test_landlord():
     assert capital(f) == (26, 34)
 
 
+def test_landlord_on_a_free_day():
+    f = table([("Fox", 2), "Too Big to Fail", ("Unicorn", TOO_BIG)], ["Landlord", ("Hare", 1)], tape=[0, 0, 0, 0])
+    assert (f.rate(0), f.rate(1)) == (1, 0)
+    do(f, "end")
+    assert capital(f) == (30 - 2 - TOO_BIG, 30 + 2 + TOO_BIG)
+
+
 def test_trust_fund():
     f = table(["Trust Fund", ("Fox", 1), "Hare"])
     assert size(f, "Fox") == (CARDS["Fox"].attack + 1, CARDS["Fox"].health)
@@ -315,9 +386,15 @@ def test_elephant():
 
 
 def test_monopoly():
-    f = table(theirs=["Monopoly"], capital=(30, MONOPOLY))
-    do(f, "end")
-    assert f.winner == 1
+    f = table(["Fox", "Hare", "Hedgehog"], theirs=["Monopoly"])
+    before = capital(f)
+    attack(f, "Fox", "Hare")
+    paid = 2 * RENT
+    dealt = CARDS["Fox"].attack + CARDS["Hare"].attack
+    assert capital(f) == (before[0] - paid, before[1] + paid - dealt)
+    f = table(["Fox", "Monopoly"])
+    attack(f, "Fox")
+    assert capital(f)[0] == before[0]
 
 
 # ---------------------------------------------------------------- Vulture Fund
@@ -358,7 +435,7 @@ def test_magpie():
 def test_zombie_company():
     f = table([("Zombie Company", 5)], hand=["Forced Sale"])
     do(f, "play", "Forced Sale", "Zombie Company")
-    assert at(f, "Zombie Company") is None and capital(f) == (30, 30)
+    assert at(f, "Zombie Company") is None and capital(f) == (30, 25)
 
 
 def test_dead_cat_bounce():
@@ -410,7 +487,7 @@ def test_hummingbird():
     f = table(["Hummingbird"], ["Grizzly"])
     do(f, "send", "Hummingbird")
     do(f, "fight")
-    assert f.phase == "main" and capital(f)[1] == 30 - CARDS["Hummingbird"].attack
+    assert f.phase == "main" and capital(f)[1] == 30 - CARDS["Hummingbird"].attack and f.seats[0].cash == 11
 
 
 def test_grasshopper():
@@ -489,11 +566,12 @@ def test_overdraft():
 
 
 def test_ticker():
-    f = table(["Ticker"], ["Grizzly"], ["Short Sale", "Short Sale"], library=["Hare", "Dove"])
-    do(f, "play", "Short Sale", "Grizzly")
-    assert hand(f) == ["Short Sale"]
-    do(f, "play", "Short Sale", "Grizzly")
-    assert hand(f) == ["Hare"]
+    f = table(["Ticker"], ["Elephant"], ["Short Sale", "Short Sale", "Short Sale"], library=["Hare", "Dove"])
+    do(f, "play", "Short Sale", "Elephant")
+    assert hand(f) == ["Short Sale", "Short Sale"]
+    do(f, "play", "Short Sale", "Elephant")
+    do(f, "play", "Short Sale", "Elephant")
+    assert hand(f) == ["Hare", "Dove"]
 
 
 # ---------------------------------------------------------------- The Deep End
@@ -502,6 +580,9 @@ def test_loan_shark():
     f = table(["Unicorn"], ["Loan Shark"])
     do(f, "borrow", "Unicorn", 3)
     assert capital(f) == (27, 30)
+    f = table(["Loan Shark"], ["Hare"], ["Toxic Loan"])
+    do(f, "play", "Toxic Loan", "Hare")
+    assert capital(f) == (30, 27)
 
 
 def test_anglerfish():
@@ -544,9 +625,15 @@ def test_dark_pool():
 
 
 def test_piranhas():
-    f = table(["Fox", "Charging Bull"], hidden=["Piranhas"])
-    attack(f, "Fox", "Charging Bull")
+    f = table(["Fox"], hand=["Charging Bull"], hidden=["Piranhas"])
+    do(f, "play", "Charging Bull")
     assert at(f, "Charging Bull") is None and at(f, "Fox") is not None and not f.seats[1].hidden
+
+
+def test_what_undertow_takes_the_piranhas_leave_alone():
+    f = table(hand=["Grizzly"], hidden=["Undertow", "Piranhas"])
+    do(f, "play", "Grizzly")
+    assert at(f, "Grizzly", 1).damage == 0 and [h.card.name for h in f.seats[1].hidden] == ["Piranhas"]
 
 
 def test_riptide():
@@ -571,6 +658,7 @@ def test_poison_pill():
     f = table(["Fox", "Hare"], hidden=["Poison Pill"])
     attack(f, "Fox", "Hare")
     assert at(f, "Fox").debt == 3 and at(f, "Hare").debt == 3
+    assert capital(f)[1] == 30 - CARDS["Fox"].attack - CARDS["Hare"].attack
 
 
 PLAIN = {"Day Trader", "Unicorn"}  # numbers alone
