@@ -64,7 +64,7 @@ export function foresee(board: Clankers, preview: Preview | null, happening: boo
   // Whoever is sent cannot stand in the way afterwards: what that lets in is seen while they are sent, and at the end of the turn.
   const back = attack?.by === 'you' ? then.you.workshop_if_they_all_strike_back : preview?.move.kind === 'end' ? board.you.workshop_if_they_all_strike_back : null;
   const conditions: Foreseen['if'] = attack?.by === 'you' && board.phase !== 'blocks' ? { foe: 'if nobody blocks' }
-    : attack?.by === 'foe' && attack.workshop_at_the_end_of_the_turn !== attack.workshop_after ? { you: 'when their turn ends' } : {};
+    : attack?.by === 'foe' && attack.workshop_at_the_end_of_the_turn !== attack.workshop_after ? { you: 'at turn’s end' } : {};
   if (typeof back === 'number' && back < board.you.workshop && shop.you === undefined) {
     shop.you = back;
     conditions.you = 'if they all hit back';
