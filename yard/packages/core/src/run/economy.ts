@@ -6,7 +6,7 @@
 // the check of the economy's ranges and the shop's own cards.
 
 import type { EconomyField, StaticMod } from "../ops.ts";
-import type { CaseTier, Content, Gold, GoldRange, Grudges, PayWay } from "../content.ts";
+import type { ActNo, CaseTier, Content, Economy, Gold, GoldRange, Grudges, PayWay } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { relicDef } from "../engine/lookup.ts";
@@ -34,6 +34,10 @@ export function adjusted(game: Game, run: RunState, field: EconomyField, base: n
   return Math.max(0, set ?? value);
 }
 
+/** What a won fight of an act heals before the relics' changes, on each setting: the act's own number, else the economy's. */
+export const fightHeal = (content: Pick<Content, "acts" | "economy">, act: ActNo): Economy["healAfterCase"] =>
+  content.acts.find((a) => a.act === act)?.healAfterCase ?? content.economy.healAfterCase;
+
 /**
  * The run number a field names: card reward size (every card reward, the
  * boss's rares included, never the Fence), Study's upgrades, off-duty actions
@@ -50,7 +54,7 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
     case "offDutyPerAct":
       return adjusted(game, run, field, eco.offDutyPerAct);
     case "healAfterCase":
-      return adjusted(game, run, field, eco.healAfterCase[run.difficulty]);
+      return adjusted(game, run, field, fightHeal(game.content, run.act)[run.difficulty]);
     // Rules only a relic makes, above 0 while it is held: a card reward is taken whole; a card made better takes every
     // copy of it along; a card passed takes one out of the deck; a Rest cannot be slept through; a fight pays no gold; the
     // map's next row is open whole.

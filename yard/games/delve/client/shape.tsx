@@ -122,8 +122,8 @@ export type DelveObs = {
    * after a fight that paid none.
    */
   readonly paid?: OrePay | null;
-  /** On the page after a fight won: the health each fight won gives back (core `healAfterCase`). */
-  readonly heals?: number;
+  /** On the page after a fight won: the health each fight won gives back (core `healAfterCase`), and whether another act gives back another (content `HARD_HEALS`). */
+  readonly heals?: { readonly n: number; readonly byAct: boolean };
   /** Between fights: who waits with the act's boss (2026-12-22; mechanics/noise/waits.ts); absent while nobody does, and in a fight. */
   readonly atBoss?: AtBoss;
   /** Between fights: who waits in the next fight (2026-12-22), and the stops of the map it may be; absent while nobody does, and in a fight. */
