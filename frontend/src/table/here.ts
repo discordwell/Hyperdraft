@@ -1,6 +1,6 @@
 /** What a board knows of the match and of the hand over it: `usePlay()`, filled in by `PlayProvider` (`play.tsx`). */
 import { createContext, useContext, type MutableRefObject } from 'react';
-import type { GameModule } from './module';
+import type { GameModule, Laying } from './module';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import type { Change, Fate, Shown } from './kit/compare';
@@ -57,6 +57,10 @@ export interface Play<B extends Board = Board> {
   marked: Move | null;
   /** Marked for the move that takes one card of several (`GameModule.gathers`). */
   gathered: ReadonlySet<string>;
+  /** The answers laid out for a question that comes again and again (`GameModule.lays`), by the thing each lies on: those that
+   * have not been made yet. `laying`: how far that is, null when nothing is asked so; `going`: they are being made. */
+  laid: ReadonlyMap<string, number>;
+  laying: (Laying & { going: boolean }) | null;
   /** Clicks and buttons that still wait for their turn. */
   queued: boolean;
   /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
@@ -82,6 +86,10 @@ export interface Play<B extends Board = Board> {
   make: (move: Move) => void;
   /** Make the gathered moves one after another, and then this one. */
   makeAll: (then: Move) => void;
+  /** Lay one more answer on a thing, or take one back from it; without an id, the last one laid. */
+  lay: (id: string | null, back?: boolean) => void;
+  /** Make all that is laid. */
+  makeLaid: () => void;
   /** Rest on a move's button: it is previewed until null. `was`: only if that is the one rested on, for a button that goes
    * away (a preview may take it off the board while another one is rested on). */
   rest: (move: Move | null, was?: Move) => void;
