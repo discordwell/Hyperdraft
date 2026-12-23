@@ -3,13 +3,14 @@
 
 import type { AudioBed, AudioSound, BedHand, GameAudio, PageKind } from "../../../../packages/shell/src/game.ts";
 import type { Observation } from "../../rules/observe.ts";
+import type { StopKind } from "../../rules/types.ts";
 import type { Shape } from "../engine.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
 import { RATE, TAIL, stops } from "./band.ts";
 import * as B from "./beds.ts";
 import type { Drawn } from "./flesh.ts";
 import { FLESH } from "./flesh.ts";
-import { HEARD } from "./heard.ts";
+import { HEARD, bound } from "./heard.ts";
 import { Bench, away, body, seedOf } from "./kit.ts";
 import { PAGE } from "./page.ts";
 import { press } from "./press.ts";
@@ -136,9 +137,10 @@ export function tell(grown: number | null): void {
 }
 const grownOf = (o: Observation): number => told ?? Math.min(1, (o.racks.parts / 12) * 0.7 + (o.arms.length - 4) * 0.15);
 
-type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step };
+type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step; /** Where she may be next, the likeliest first. */ readonly next?: readonly Place[] };
 const act3 = (act: number): 1 | 2 | 3 => (act >= 3 ? 3 : act === 2 ? 2 : 1);
 
+const liesAt = (o: Observation): StopKind | undefined => o.chart.stops.find((x) => x.here)?.kind;
 function placeOf(o: Observation): Place {
   const n = act3(o.act);
   const p = o.page;
@@ -148,28 +150,43 @@ function placeOf(o: Observation): Place {
     if (p.at === "port" || p.at === "quiet") return p.at;
     return `chart.${n}`;
   }
-  // What is asked in a dock or in the drift is asked there.
-  if (p.ask === "home") return "port";
-  if (p.ask === "further") return p.price > 0 ? "port" : "quiet";
-  if (p.ask === "parts" && p.from === "grow") return "quiet";
-  return `chart.${n}`;
+  // What is asked is asked where she lies.
+  const lies = liesAt(o);
+  return lies === "port" || lies === "quiet" ? lies : `chart.${n}`;
+}
+
+/** The kinds of stops that have music of their own; the others have their chart's. */
+const HAS: Readonly<Partial<Record<StopKind, (n: 1 | 2 | 3) => Place>>> = { fight: (n) => `fight.${n}`, hard: () => "hard", boss: (n) => `boss.${n}`, port: () => "port", quiet: () => "quiet" };
+/** So many are drawn ahead at the most, each 36 MB: every kind of stop there is. Mostly it is two or three. */
+const AHEAD = 5;
+function nextOf(o: Observation): readonly Place[] {
+  const n = act3(o.act), p = o.page, at = "at" in p ? p.at : null, boss = liesAt(o) === "boss";
+  if (at === "end") return [];
+  const all: readonly Place[] = [
+    ...(boss && n === 3 ? (["won"] as const) : [`chart.${n}` as const]),
+    ...(boss && n < 3 ? [`chart.${act3(n + 1)}` as const] : []),
+    // She may die in any; and a signal may be one of them.
+    ...(at === "fight" ? (["lost"] as const) : at === "signal" ? [`fight.${n}` as const] : []),
+    ...o.chart.stops.flatMap((x) => (x.open ? [HAS[x.kind]?.(n) ?? (`chart.${n}` as const)] : [])),
+  ];
+  return [...new Set(all)].filter((x) => x !== placeOf(o)).slice(0, AHEAD);
 }
 
 /** The beds are the shell's; this is what makes them give way under what the page says itself (mouth.ts). */
 export let hand: BedHand | null = null;
 
+/** The music of a place is half up 300 ms after it has begun, while the last one's still goes. ms */
+const RISES = 600;
 /** The shell plays the beds and what a step of the run did (heard.ts); what happens inside a page or a turn the page says (mouth.ts). */
 export const SOUND: GameAudio<Shape> = {
   sounds: Object.fromEntries(HEARD.map((id) => [id, SAID[id]])),
   beds: BEDS,
   bedHand: (it) => { hand = it; },
-  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, gain: { ui: 0 } },
-  at: (o): Where => ({ act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step }),
-  bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
-  // From a chart she goes to a fight, and from a fight back to the chart.
-  soon: (_page, at: Where): readonly Bed[] => {
-    if (at.act === null || at.place === undefined) return [];
-    const n = act3(at.act);
-    return [named(at.place.startsWith("chart") ? `fight.${n}` : `chart.${n}`, at.step ?? 0)];
+  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { ui: 0 } },
+  at: (shown): Where => {
+    const o = bound(shown);
+    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o) };
   },
+  bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
+  soon: (_page, at: Where): readonly Bed[] => (at.next ?? []).map((x) => named(x, at.step ?? 0)),
 };
