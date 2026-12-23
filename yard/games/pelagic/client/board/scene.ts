@@ -1525,6 +1525,8 @@ export class Scene {
           return;
         }
         if (this.past.dead.has(a.id)) return;
+        // His turn begins with it: one that had jetted off is back for it.
+        this.past.hunt = true;
         // His arm has it, and it goes into his mouth: his strikes are so much harder for it.
         this.past.dead.add(a.id);
         const arm = this.boss.arms.find((x) => x.who === a.id);
