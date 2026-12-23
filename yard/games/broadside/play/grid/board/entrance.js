@@ -5,8 +5,8 @@ import * as T from 'three'
 import { beside, between, slowly, stands } from './flight.js'
 
 const BOW = 170, LONG = 178, WIDTH = 0.80, NEAR = 600, HIGH = 130 // how far ahead her bow is, how long half of him is with his engines, and how much of the width of the picture he takes when he is nearest; how far the eye is from him then, and how high over the board
-/** How long he goes by, when the eye leaves her bow and how long it takes to where the board has it, in seconds: for a captain on the way, and for him who holds the end of an act. (The lead, 2026-12-23: 1.2 and 2, the first card 1.6 and 2.5 after he begins.) */
-export const PACE = [{ seconds: 1.2, rises: 0.65, rise: 0.95 }, { seconds: 2, rises: 1.35, rise: 1.1 }]
+/** How long he goes by, when the eye leaves her bow and how long it takes to where the board has it, in seconds: for a captain on the way, and for him who holds the end of an act. (The lead, 2026-12-23: 1.2 and 2; and no name is written over him, "The coming of the body is enough", so the eye leaves as soon as he has filled the picture: the first card 1.4 and 2.15 after he begins.) */
+export const PACE = [{ seconds: 1.2, rises: 0.5, rise: 0.9 }, { seconds: 2, rises: 1.1, rise: 1.05 }]
 const clamp = (q) => Math.min(1, Math.max(0, q)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, q) => { q = clamp((q - a) / (b - a)); return q * q * (3 - 2 * q) }
 
 /** him: where he will lie: { x, z, turn }. Gives { way(q): where he is after so much of it, below 0 where he comes from, eye(cam, q): that camera put where one sees him from }. */
@@ -24,7 +24,7 @@ export function crosses(him, aspect) {
   const most = Math.max(...Array.from({ length: 21 }, (_, i) => sees(0.2 + i * 0.03).wide)), half = Math.min(0.62, Math.atan(Math.tan(most / 2) / WIDTH)), fov = 2 * Math.atan(Math.tan(half) / aspect), goes = Math.sign(wrap(sees(0.7).mid - sees(0.2).mid)) || 1
   return { way, fov: fov * 180 / Math.PI, eye(cam, q) {
     const s = sees(q), room = Math.max(0, half - s.wide / 2), a = s.mid + goes * room * (0.85 - 1.0 * smooth(0, 0.7, q)) // he comes in at one side and the eye is not quite as quick as he
-    cam.fov = fov * 180 / Math.PI; cam.aspect = aspect; cam.near = 10; cam.far = 9000; cam.position.set(E.x, HIGH, E.z); cam.lookAt(E.x + Math.cos(a) * s.far, -14 /* his name stands below him */, E.z + Math.sin(a) * s.far); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); return cam
+    cam.fov = fov * 180 / Math.PI; cam.aspect = aspect; cam.near = 10; cam.far = 9000; cam.position.set(E.x, HIGH, E.z); cam.lookAt(E.x + Math.cos(a) * s.far, 4, E.z + Math.sin(a) * s.far); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); return cam
   } }
 }
 
