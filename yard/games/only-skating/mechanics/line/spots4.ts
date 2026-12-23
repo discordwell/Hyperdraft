@@ -11,8 +11,8 @@ const at = (hard: boolean) => PARK_LEVEL[hard ? "hard" : "regular"];
 
 export const SPOTS4: Readonly<Record<string, SpotRow>> = {
   "a4-park": {
-    says: "The Receiver keeps what puts it down, and hits you with it.",
-    rule: (hard) => `It stands up ${numberWord(at(hard).parts.length)} times, and no landing reaches it before your next turn. Every card of the landing that puts it down, or brings it out of her, is its for a turn, and it hits you with them: ${at(hard).card} health for each, and Block doesn't stop it.`,
+    says: "Put the Receiver down and it hits you with every card you have out.",
+    rule: (hard) => `It stands up ${numberWord(at(hard).parts.length)} times, and no landing reaches it before your next turn. Each time, and when you bring it out of her, it hits you with the cards of that landing, which it keeps for a turn, and with those still in your hand: ${at(hard).card} health for each, and Block doesn't stop it.`,
     name: "It keeps them",
     thing: "receiver",
     pays: [],
@@ -21,8 +21,12 @@ export const SPOTS4: Readonly<Record<string, SpotRow>> = {
     out: ({ es, s }, uid) => isRising(es, s, uid),
     stands: ({ es, s }, uid) => (isRising(es, s, uid) ? [{ id: "standing_up", name: "Standing Up", says: "No landing reaches it before your next turn." }] : []),
     landCosts: ({ es }, { keeps }) => {
-      const n = hitsWith(es, keeps ?? 0);
-      return n === 0 ? null : { n, noHit: true, says: `It keeps ${keeps === 1 ? "the card" : `the ${numberWord(keeps!)} cards`} and hits you with ${keeps === 1 ? "it" : "them"} for ${n}.` };
+      if (keeps === undefined) return null;
+      const held = es.enc.piles.hand.length;
+      const n = hitsWith(es, keeps + held);
+      const cards = (of: number): string => (of === 1 ? "the card" : `the ${numberWord(of)} cards`);
+      const with_ = [...(keeps === 0 ? [] : [`${cards(keeps)} you land`]), ...(held === 0 ? [] : [keeps === 0 ? `${cards(held)} in your hand` : `the ${numberWord(held)} in your hand`])].join(" and ");
+      return n === 0 ? null : { n, noHit: true, says: `It hits you with ${with_} for ${n}.` };
     },
   },
 };

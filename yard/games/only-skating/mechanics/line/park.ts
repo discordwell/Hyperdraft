@@ -124,8 +124,10 @@ export function bringReceiver(es: EncSim, s: LineState, velvet: EnemyUid): void 
 // too far, without *something* that looks more like a real challenge." So no one landing is the end of it, whatever it deals.
 // It stands up again and again, each time out of reach until her next turn, so each part of it has its own move and wants a
 // landing of its own; and what puts it down it keeps. Every card of that landing is its for a turn, so the same line can't be
-// said twice running and nothing left standing in it lands again by itself; and it hits her with them, so many health a card,
-// which no Block stops. A line of three cards costs three. How big the landing is costs nothing, and carries on to the others.
+// said twice running and nothing left standing in it lands again by itself; and it hits her with every card she has out, those
+// of the line and those still in her hand, so many health a card, which no Block stops. So what a turn draws is what it
+// costs, and a line of one card that is far too big still has the hand behind it to pay for. How big the landing is costs
+// nothing, and carries on to the others.
 
 const settingOf = (es: EncSim): keyof FoeParts => (es.run.difficulty === "hard" ? "hard" : "regular");
 
@@ -164,7 +166,7 @@ export function wouldTake(es: EncSim, cards: LineState["cards"]): readonly CardU
   return [...new Set(cards.map((c) => c.uid as CardUid))].filter((uid) => es.run.deck[uid] !== undefined && uid !== resolving && !exhausted.includes(uid) && !habits.includes(uid));
 }
 
-/** What a landing that puts it down costs her: the cards it takes, and the health it hits her with them for. */
+/** What a landing that puts it down costs her: the health it hits her for with so many cards, those it takes and those in her hand. */
 export function hitsWith(es: EncSim, cards: number): number {
   const id = receiverOf(es.game);
   return cards * (id === null ? 0 : (partsOf(es, id)?.card ?? 0));

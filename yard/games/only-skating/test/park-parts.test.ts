@@ -1,6 +1,6 @@
 // The last boss's parts (mechanics/line/park.ts "its parts", spots4.ts, content/park-level.ts): it stands up again each
 // time a landing puts it down, out of reach until her next turn, keeps the cards of that landing for a turn and hits her
-// with them. Fought on the pack's game, by what the page reads and what the fight then does.
+// with them and with her hand. Fought on the pack's game, by what the page reads and what the fight then does.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -13,7 +13,7 @@ import { edit, endTurn, fightOf, lineIn, read } from "./helpers/fight.ts";
 import { tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
 const HARD = PARK_LEVEL.hard;
-const DECK = Array.from({ length: 12 }, () => "ollie");
+const DECK = Array.from({ length: 30 }, () => "ollie");
 type Tricks = readonly (readonly [points: number, kind: Kind])[];
 /** `n` tricks that put down whatever stands. */
 const huge = (n: number): Tricks => Array.from({ length: n }, (_, i) => [99_999, (["spin", "grind", "hands", "flip"] as const)[i % 4]!]);
@@ -80,16 +80,17 @@ describe("the last boss's parts", () => {
     expect(held(lands(tricksFor(s, [[5, "flip"]])))).toEqual([]);
   });
 
-  it("hits her for each card it keeps, through any Block, as the button said; a landing that leaves it standing costs nothing", () => {
+  it("hits her for each card it keeps and each in her hand, through any Block, as the button said; a landing that leaves it standing costs nothing", () => {
     const s = edit(game, out(), (es) => {
       es.enc.player.block = 5000;
       es.enc.enemies[0]!.block = 0;
     });
-    for (const n of [1, 3, 9]) {
-      const lined = tricksFor(s, huge(n));
+    const holding = (x: GameState, n: number): GameState => edit(game, x, (es) => void (es.enc.piles.hand = es.enc.piles.hand.slice(0, n).map((h, i) => ({ ...h, uid: (20 + i) as typeof h.uid }))));
+    for (const [n, held] of [[1, 0], [3, 0], [1, 4], [9, 2]] as const) {
+      const lined = holding(tricksFor(s, huge(n)), held);
       const cost = landOf(lined)!;
-      expect(JSON.stringify(cost), String(n)).toContain(`for ${n * HARD.card}.`);
-      expect(s.run.hp - lands(lined).run.hp, String(n)).toBe(n * HARD.card);
+      expect(JSON.stringify(cost), String(n)).toContain(`for ${(n + held) * HARD.card}.`);
+      expect(s.run.hp - lands(lined).run.hp, `${n} landed, ${held} held`).toBe((n + held) * HARD.card);
     }
     const small = tricksFor(s, [[5, "flip"]]);
     expect(JSON.stringify(landOf(small))).not.toContain("hits you with");
