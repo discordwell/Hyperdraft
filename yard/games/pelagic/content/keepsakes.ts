@@ -76,7 +76,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence.
   "hollow-stone": fromActTwo(keepsake("Hollow Stone", "rare", "All followers gain Gulp 2.", "static all_gulp: 2")),
   "whale-tooth": waits(5, keepsake("Whale Tooth", "rare", "Your biggest follower keeps half of what it has grown for the next fight it joins.", "won: carry(big,0.5)")),
-  "crossed-spines": keepsake("Crossed Spines", "rare", "The first time each follower grows in a turn, the hunter takes 1.", "grows yours each: hit(hunter,1)"),
+  "crossed-spines": fromActTwo(keepsake("Crossed Spines", "rare", "When a follower grows, the hunter takes as much.", "grows yours: hit(hunter,n)")),
 
   // ---- fire ------------------------------------------------------------------------------------------------------
 
@@ -84,7 +84,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "cracked-jar": keepsake("Cracked Jar", "common", "As your turn ends, drop 1 food for each mana you leave unspent.", "ends: drop(unspent)"),
   pumice: keepsake("Pumice", "uncommon", "When a kin sinks, Vent 1. When you Vent, each kin takes 1 for every two food burned, at least 1.", "sinks kin: vent(1)", "vents: hit(kins,max(1,n//2))"),
   "ash-tray": keepsake("Ash Tray", "uncommon", "If there is no food as your turn starts, drop 2.", "starts if food==0: drop(2)"),
-  "warm-stone": fromActTwo(keepsake("Warm Stone", "rare", "When you lay a source, Vent 1. Each food you Vent deals 1 more for each food you Vented before it this turn.", "lays: vent(1)", "static smoker: 1")),
+  "warm-stone": fromActTwo(keepsake("Warm Stone", "rare", "When you lay a source, drop 2 food. Each food you Vent deals 1 more for each food you Vented before it this turn.", "lays: drop(2)", "static smoker: 1")),
 
   // ---- the dead --------------------------------------------------------------------------------------------------
 
