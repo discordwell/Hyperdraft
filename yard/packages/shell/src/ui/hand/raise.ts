@@ -39,17 +39,14 @@ export function raise(spots: readonly HandSpot[], at: number, size: Size, room: 
  * (`over`: it is up, or was raised by a key), it is each card where it is seen beside it.
  */
 export function answering(spots: readonly HandSpot[], off: { readonly y: number | null; readonly by: number }, over: { readonly at: number; readonly raised: Raised } | null): readonly Strip[] {
-  const out: Strip[] = spots.map((s) => ({ x: s.x, w: s.w }));
-  for (const y of new Set(spots.map((s) => s.y))) {
-    const line = lineOf(spots, y);
+  const kept = off.y === null ? [] : lineOf(spots, off.y);
+  return spots.map((s, i) => {
+    const line = lineOf(spots, s.y);
     const aside = over !== null && line.includes(over.at) ? over.raised : null;
-    const row = line.map((i): Strip => (aside === null ? spots[i]! : i === over!.at ? aside.rect : { x: spots[i]!.x + aside.by[i]!, w: spots[i]!.w }));
-    line.forEach((i, n) => {
-      const { from, to } = answers(row, n);
-      out[i] = { x: from - (aside === null && y === off.y ? off.by : 0), w: Math.max(0, to - from) };
-    });
-  }
-  return out;
+    const row = line.map((k): Strip => (aside === null ? spots[k]! : k === over!.at ? aside.rect : { x: spots[k]!.x + aside.by[k]!, w: spots[k]!.w }));
+    const { from, to } = answers(row, line.indexOf(i));
+    return { x: from - (aside === null && kept.includes(i) ? off.by : 0), w: Math.max(0, to - from) };
+  });
 }
 
 /** What stands over the row, for a raised card to stay under: the lowest foot of what is over the hand (`over`), and the page's top, in px of the row. What reaches into the row itself no card can stay clear of. */

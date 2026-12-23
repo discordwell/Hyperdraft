@@ -269,15 +269,40 @@ describe("the card under the pointer while cards come and go", () => {
     }
   });
 
-  it("is laid as wide as the others again, that card, once the pointer has gone or the next one comes", () => {
+  // Told by a lead (2026-12-23): of two drawn at once the first stood whole under the last one, and was seen 92 px past the
+  // row's end; and with one drawn, the last one was 4 px past it while the card pointed at was raised.
+  it("has no card past the row's end, however many come at once, at rest and beside the raised one", () => {
+    const six: Row<HandSpot> = { uids: uids(6), spots: Array.from({ length: 6 }, (_, i) => ({ x: 49 + i * 182, y: 0, w: 172, h: 218, narrow: false, inSight: 172 })) };
+    const hands = [{ room: 1180, was: six }, ...ROOMS.flatMap((room) => [3, 5, 6, 7, 8, 10].map((n) => ({ room, was: lay(room, uids(n)) })))];
+    for (const { room, was } of hands)
+      for (const more of [1, 2, 3])
+        each(was.uids, (uid, at) => {
+          for (const x of points(was, at)) {
+            const now = kept(was, room, uids(was.uids.length + more), x);
+            const says = `${more} to ${was.uids.length} in ${room}: on ${at} at ${Math.round(x)}`;
+            expect(under(now, x), says).toBe(uid);
+            for (const s of now.spots.slice(at + 1)) expect(s.x + s.w, says).toBeLessThanOrEqual(room);
+            const { by } = goAside(now.spots, at, RAISED.w, within(room));
+            each(now.spots, (s, i) => {
+              if (i === at) return;
+              expect(s.x + by[i]!, says).toBeGreaterThanOrEqual(-0.5);
+              expect(s.x + by[i]! + s.w, says).toBeLessThanOrEqual(room + (i < at ? s.w - s.inSight : 0) + 0.5);
+            });
+          }
+        });
+  });
+
+  it("is laid as wide as the others again, that card, once the pointer has gone, and as wide as the row has room for when the next one comes", () => {
     const was = lay(1277, uids(9));
     const x = was.spots[7]!.x + 60;
     const one = kept(was, 1277, uids(10), x);
     expect(one.spots.at(-1)).toMatchObject({ narrow: true });
     expect(one.spots.at(-1)!.w).toBeLessThan(167);
     const two = kept(one, 1277, uids(11), x);
-    expect(two.spots[9]!.w).toBe(167);
+    expect(two.spots[9]!.w).toBeGreaterThan(two.spots[9]!.inSight);
+    expect(two.spots[9]!.x + two.spots[9]!.w).toBe(two.spots[10]!.x + two.spots[10]!.w);
     expect(under(two, x)).toBe(8);
+    expect(kept(two, 1277, uids(11), -20).spots.map((s) => s.w)).toEqual(uids(11).map(() => 167));
   });
 
   it("gives its place to the next one when it is played itself, and to nobody when it was the last", () => {

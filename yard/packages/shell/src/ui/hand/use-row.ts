@@ -6,7 +6,8 @@
 // What the pointer reads changes when the pointer moves or when the card it reads leaves, never because the row moved under
 // a pointer at rest: say only a real move of it (`moved`).
 //
-// A hand that stands in more than one line is kept in the line the pointer is in.
+// A hand that stands in more than one line is kept in the line the pointer is in. The cards of one line need not stand at
+// one height: they may lie on a swell.
 
 import { useEffect, useReducer, useRef } from "react";
 import type { Keeps, Row, Strip } from "./row.ts";
@@ -20,10 +21,10 @@ const EASES = 0.4;
 /** Whether an event of the mouse is a move of its own: a browser also sends one where the page has moved under a mouse at rest. */
 export const moved = (e: { readonly movementX: number; readonly movementY: number }): boolean => e.movementX !== 0 || e.movementY !== 0;
 
-/** A card's place in a hand of one line or more: the cards of one line stand at one height. */
-export type Placed = Strip & { readonly y: number };
-/** The places at one height, by their numbers in the hand. */
-export const lineOf = (spots: readonly Placed[], y: number): readonly number[] => spots.flatMap((s, i) => (s.y === y ? [i] : []));
+/** A card's place in a hand of one line or more. */
+export type Placed = Strip & { readonly y: number; readonly h: number };
+/** The places of the line at this height, by their numbers in the hand: those that stand no more than half a card higher or lower. */
+export const lineOf = (spots: readonly Placed[], y: number): readonly number[] => spots.flatMap((s, i) => (Math.abs(s.y - y) < s.h / 2 ? [i] : []));
 
 /** A row kept under the pointer that reads it. `anew` is called when the row has changed by itself: the pointer has been gone for a while. */
 export class KeptRow<S extends Placed> {

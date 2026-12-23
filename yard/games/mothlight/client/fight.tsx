@@ -40,7 +40,7 @@ import { Rises } from "./rises.tsx";
 import { whyNot } from "./wiki.tsx";
 import type { After, Outcome } from "./outcome.tsx";
 import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
-import { END_W, HAND_WORDS, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, handLay, heroPlate, intentOf, layoutOf, marksOf, onSwell, presentedHand, tellerOf } from "./table.tsx";
+import { END_W, HAND_WORDS, HERO, LOOK, encounterOf, enemyId, enemyPlate, faceOf, foesOn, handLay, heroPlate, intentOf, layoutOf, marksOf, onSwell, presentedHand, tellerOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -52,9 +52,6 @@ export function costSays(cost: number | null, ways: readonly { readonly key: Act
   if (cost === null || ways.length === 0 || enc.unused?.includes("energy") === true) return null;
   return { what: "costs", of: "energy", n: cost, on: ways.map((w) => w.key) };
 }
-
-/** A card of a hand too large for whole ones, read: as large as holds the longest rule at the hand's own size. */
-const LOOK = { w: 244, h: 330 } as const;
 
 export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.key ?? null;

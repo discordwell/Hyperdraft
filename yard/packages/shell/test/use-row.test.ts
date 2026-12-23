@@ -46,6 +46,17 @@ describe("a row under a pointer", () => {
     expect(anew).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps it in a hand whose cards lie on a swell", () => {
+    const swell = (n: number): readonly HandSpot[] => laid(n).map((s, i) => ({ ...s, y: (i * 7) % 10 }));
+    kept.lay(uids(7), swell(7), KEEPS);
+    kept.reads(3, laid(7)[2]!.x + 80);
+    for (const n of [8, 9, 10]) kept.lay(uids(n), swell(n), KEEPS);
+    expect(kept.now.spots.map((s) => s.y)).toEqual(swell(10).map((s) => s.y));
+    expect(kept.now.spots[2]!.x).toBe(laid(7)[2]!.x);
+    expect(kept.under(laid(7)[2]!.x + 20)).toBe(3);
+    expect(kept.under(kept.now.spots[5]!.x + 20)).toBe(6);
+  });
+
   it("stays as it is when the pointer is back within that time", () => {
     kept.lay(uids(7), laid(7), KEEPS);
     kept.reads(3, laid(7)[2]!.x + 80);
