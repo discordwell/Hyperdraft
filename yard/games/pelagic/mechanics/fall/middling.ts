@@ -12,7 +12,6 @@ import { shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, keepsakeOf, keepsakeWords, moreCome, wordsOf } from "./data.ts";
 import { byId, foeMark, foeRead, hunterOf, kinOf, kinPower, powerOf, ready, toughnessOf } from "./floor.ts";
 import { showMarks } from "./foes.ts";
-import type { Words } from "./lines.ts";
 import { Ctx } from "./lines.ts";
 import { turnOver } from "./ledger.ts";
 import { costNow, manaNow } from "./mana.ts";
@@ -408,29 +407,4 @@ export function keepsakeYield(game: Game, relic: RelicId, kin: With): Yield {
     return read(x, { mana, stops }, {});
   };
   return less(run(true), run(false));
-}
-
-const roundKept = new WeakMap<object, Map<string, Yield>>();
-/** What a keepsake adds to each round of a fight that has begun; nothing for what it does once a fight. */
-export function keepsakeRound(game: Game, { key, on }: Words, kin: With): Yield {
-  if (Object.values(on).some((lines) => lines.some((l) => l.once === "oncefight"))) return NOTHING;
-  let of = roundKept.get(game.content);
-  if (of === undefined) roundKept.set(game.content, (of = new Map()));
-  let y = of.get(`${key} ${kin}`);
-  if (y === undefined) of.set(`${key} ${kin}`, (y = learnRound(game, key as RelicId, kin)));
-  return y;
-}
-/** The middle of two rounds: in one her toughest guards, in the other her thinnest, and all that are bigger strike. */
-function learnRound(game: Game, relic: RelicId, kin: With): Yield {
-  const run = (held: boolean, thin: boolean): Yield => {
-    const state = middling(game, kin);
-    if (held) state.run.relics = [...state.run.relics, relic];
-    const x = at(game, state);
-    aTurn(x);
-    const turn = inTurn(x);
-    const [least] = [...x.s.followers].filter((f) => !f.isNew).sort((f, g) => toughnessOf(x.es, x.s, f) - toughnessOf(x.es, x.s, g));
-    roundEnds(x, thin ? (least?.id ?? null) : null);
-    return read(x, turn, {});
-  };
-  return plus(plus(NOTHING, less(run(true, false), run(false, false)), 0.5), less(run(true, true), run(false, true)), 0.5);
 }
