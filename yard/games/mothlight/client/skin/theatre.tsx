@@ -347,6 +347,7 @@ export function Crossing(props: StageProps) {
       facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
+      now.onAway?.(director.away(stamp));
     }
 
     update.current = () => {
