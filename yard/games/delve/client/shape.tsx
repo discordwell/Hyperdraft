@@ -760,7 +760,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and piles
-  "health", "gold", "ore", "deck", "hand", "draw", "discard", "exhausted",
+  "health", "foe-health", "gold", "ore", "deck", "hand", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
   "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "arrive", "flee", "act", "unread", "waits",
   // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;
