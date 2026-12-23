@@ -222,7 +222,7 @@ describe("a Bailiff's size (promise 45)", () => {
     }, quiet);
     let s = fightOf(room, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie"], { debt: owing("flip") });
     expect(debtIn(room, s).standing.map((b) => b.god)).toEqual(["flip"]);
-    expect(read(room, s).enc.enemies[0]!.maxHp).toBe(debtTuning(room).bailiff.hp[0]);
+    expect(read(room, s).enc.enemies[0]!.maxHp).toBe(debtTuning(room).bailiff.room.hp[0]);
     const hits: number[] = [];
     for (let turn = 0; turn < 3; turn++) {
       hits.push(hitOf(room, read(room, s).enc.enemies[0]!));
@@ -431,6 +431,24 @@ describe("a Bailiff whose debt is paid fights on her side", () => {
       expect([key, yoursDealt(events(r))]).toEqual([key, dealt]);
       expect([key, says.includes(`Bailiff hits for ${hits} more.`)]).toEqual([key, dealt.length > 0]);
       expect([key, read(game, r.state).enc.enemies.map((e) => e.maxHp - e.hp)[0]]).toEqual([key, dealt.length > 0 ? Math.floor(read(game, s).enc.enemies[0]!.maxHp / 2) + hits : 0]);
+    }
+  });
+
+  // A fresh player who took every gift, 2026-12-23: their own Bailiffs finished Old No and Suet, who got back up for it.
+  it("finishes for good one who gets back up, when her landing had three kinds; with two he gets up", () => {
+    for (const [bar, up] of [[{ spin: 0, grind: 1, hands: 1, flip: 1 }, false], [{ spin: 0, grind: 1, hands: 0, flip: 1 }, true]] as const) {
+      const s = structuredClone(fightOf(game, fight("a2-hunt") as string, DECK, { debt: paid("flip"), difficulty: "hard", act: 2 }));
+      debtIn(game, s).landed.flip = 9;
+      const foe = read(game, s).enc.enemies[0]!;
+      const line = lineIn(game, s);
+      line.cards = [{ uid: 1, key: "ollie", tier: 0, points: 20, plain: false, put: emptyBar() }];
+      line.trickPoints = 20;
+      line.bar = { ...bar };
+      foe.hp = landPrice(read(game, s), line, foe.uid as number).landing.deals + 3;
+      const r = endTurn(game, s, `land:${foe.uid as number}`);
+      expect(yoursDealt(events(r)).length).toBe(1);
+      // Alone in his room: the fight is won, or he is up again in it.
+      expect(r.state.screen.screen).toBe(up ? "encounter" : "reward");
     }
   });
 

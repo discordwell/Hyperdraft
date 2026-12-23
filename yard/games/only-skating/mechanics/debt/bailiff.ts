@@ -62,10 +62,12 @@ function heldWhenTaken(run: RunState, debt: Debt): number {
 
 /** A first hit at an act: the act's hit, `perBlessing` more for each blessing held, and the Carver's half again. */
 function firstHit(game: Game, act: number, held: number, god: Kind): number {
-  const t = debtTuning(game);
-  const cut = god === "spin" ? t.manners.cut : 1;
-  return Math.max(0, Math.round(t.bailiff.hit[actAt(act)]! * (1 + t.bailiff.perBlessing * held) * cut));
+  const t = debtTuning(game).bailiff;
+  return hitFrom(game, t.hit[actAt(act)]! * (1 + t.perBlessing * held), god);
 }
+
+/** A first hit in his god's manner: the Carver's half again. */
+const hitFrom = (game: Game, hit: number, god: Kind): number => Math.max(0, Math.round(hit * (god === "spin" ? debtTuning(game).manners.cut : 1)));
 
 /** His health and first hit for a debt: by act, `perBlessing` harder for each blessing she held when she took it, the Carver's half again. */
 export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly hp: number; readonly hit: number } {
@@ -113,7 +115,7 @@ const placed = (e: EnemyState): boolean => /^s\d+$/.test(e.origin);
 
 /**
  * A foe's first hit, if the debt sizes it: a debt's Bailiff by his debt, the rails' Bailiffs by the park, a Bailiff who
- * walked in by what she holds. A god's Bailiff the case placed in its room comes for nobody's blessing, so he is the act's plain one.
+ * walked in by what she holds. A god's Bailiff the case placed in its room comes for nobody's blessing, so he is the smaller one a room has (`room`).
  */
 function firstHitOf(es: EncSim, s: DebtState, e: EnemyState): number | null {
   const on = s.standing.find((b) => b.uid === (e.uid as number));
@@ -124,12 +126,12 @@ function firstHitOf(es: EncSim, s: DebtState, e: EnemyState): number | null {
   if (foeLineOf(es.game, e.enemy)?.role === "rails") return debtTuning(es.game).park.hit;
   const god = godOf(es.game.content.enemies[e.enemy]);
   if (god === null) return null;
-  return placed(e) ? firstHit(es.game, es.run.act, 0, god) : walkInSize(es, s).hit;
+  return placed(e) ? hitFrom(es.game, debtTuning(es.game).bailiff.room.hit[actAt(es.run.act)]!, god) : walkInSize(es, s).hit;
 }
 
-/** The gods' Bailiffs a fight has in its room stand at the act's health, as one who comes for a debt does. */
+/** The gods' Bailiffs a fight has in its room stand at the health the act gives those (`room`). */
 export function sizePlaced(es: EncSim): void {
-  const hp = debtTuning(es.game).bailiff.hp[actAt(es.run.act)]!;
+  const hp = debtTuning(es.game).bailiff.room.hp[actAt(es.run.act)]!;
   es.enc.enemies = es.enc.enemies.map((e) => (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null ? { ...e, hp, maxHp: hp } : e));
 }
 

@@ -344,6 +344,8 @@ export type LineState = {
   gotUp: number[];
   /** The foes that would have got back up, felled by a landing that keeps them down (`habits.ts` `keepsDown`). */
   keptDown: number[];
+  /** The landing she made last this turn keeps down whom it fells, and whom her Bailiffs fell behind it. */
+  keeps: boolean;
   /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
   biggestOn: number[];
   /** The kind she told the Last Park's crowd she came for (`crowd.ts`), or null: before she has, and in every other fight. */
@@ -544,7 +546,7 @@ export type Debt = { readonly id: number; readonly god: Kind; readonly blessing:
 /** A feat the gods have seen let a debt go in Act 1 (2.6, promise 21): an Ultimate of a kind, or the Hat Trick. */
 export type Seen = "hatTrick" | `ultimate-${Kind}`;
 
-/** Where the gods' offer stands (2.7): Act 1's stash, a Rest, the pump room; by the map's stop id. */
+/** Where the gods' offer stands (2.7): an act's stash, after its first fight, a Rest, the pump room; by the map's stop id. */
 export type OfferPlace = { readonly at: "stash" | "rest" | "pump"; readonly stop: string };
 
 /** The offer under way: the blessings shown, those taken, and whether it is ended (Walk on, moving on, or the act's cap). */
@@ -880,7 +882,7 @@ export type DebtTuning = {
   /** The seen rule (LN569): in Act 1 (`act1`, built) or `off`. */
   readonly seen: "act1" | "off";
   /** A Bailiff who comes for a debt: health and first hit by act (Acts 1 to 4), more for each blessing held, doubling each turn; and by act how many of those she owes for stand there as a fight opens (`door`). */
-  readonly bailiff: { readonly hp: readonly [number, number, number, number]; readonly hit: readonly [number, number, number, number]; readonly perBlessing: number; readonly times: number; readonly door: readonly [number, number, number, number] };
+  readonly bailiff: { readonly hp: readonly [number, number, number, number]; readonly hit: readonly [number, number, number, number]; readonly perBlessing: number; readonly times: number; readonly door: readonly [number, number, number, number]; /** Those a fight has in its own room, who come for no debt. */ readonly room: { readonly hp: readonly [number, number, number, number]; readonly hit: readonly [number, number, number, number] } };
   /** The manners (2.8): the Carver's hit times `cut`; the Scab's rot of her Block; Grip the Catch's takes. */
   readonly manners: { readonly cut: number; readonly rot: number; readonly grip: number };
   /** A Bailiff on her side: what he hits for, by act, for each trick of his god's kind she has landed this fight. */

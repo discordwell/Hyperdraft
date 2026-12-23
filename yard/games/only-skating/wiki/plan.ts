@@ -86,7 +86,9 @@ export const own: OwnPlan = {
   pools: { blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
   // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.
   from: Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])),
-  opens: [offer("blessings", { note: `After your first fight. ${note}` })],
+  // The plan has one stop for every fight (packages/wiki/src/plan/core-stops.ts `stopGroups`), so what stands after the
+  // first of Acts 2 and 3 alone (mechanics/debt/hub.ts `placeOf`) is said here and not counted.
+  opens: [offer("blessings", { note: `After your first fight. They offer again after the first fight of Acts 2 and 3, which these chances leave out. ${note}` })],
   stops: {
     rest: {
       offers: atRests,
