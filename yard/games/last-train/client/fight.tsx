@@ -71,7 +71,7 @@ import type { NotchFace } from "./lever.tsx";
 import { BILL } from "./road.tsx";
 import { BILL_IS_ON, BILL_WORDS } from "./marks.tsx";
 import { Lever } from "./lever.tsx";
-import { givesOf } from "./gives.ts";
+import { givesOf, layPrice } from "./gives.ts";
 import { CanCouple, HandRests, firstWide } from "./ticket.tsx";
 import { Bodies } from "./numbers.tsx";
 import { PlaceMark } from "./place-mark.tsx";
@@ -802,7 +802,9 @@ export function Fight(props: Props) {
   const now = heldPlay !== null && turn !== null && "now" in turn ? (turn as PlayAhead).now : null;
   const notches = notchesOf(fight, ends, onNewestTurn(m));
   const waiting = atRest(m);
-  const asks = heldKey === null ? null : (held.hand.find((h) => h.uid === heldUid)?.cost ?? null);
+  const heldCard = held.hand.find((h) => h.uid === heldUid);
+  // Regression (looked at, 2026-12-23): a card of cost 0 held over a carriage left the gauge as it was, and took 1 as it was laid.
+  const asks = heldKey === null || heldCard === undefined ? null : heldLay === undefined ? heldCard.cost : Number(layPrice(heldCard.text) ?? heldCard.cost);
   /** The foe a card is held over. */
   const over = heldUid === null || heldPlay === null ? null : (playsOf(m.legal, heldUid).find((x) => x.key === heldPlay)?.target ?? null);
   /** The energy the card held would leave, over a place that takes it. */
@@ -883,7 +885,7 @@ export function Fight(props: Props) {
     const face = { uid: h.uid, face: faceNow(h, billed), ways };
     if (choice === null) {
       const waits = ways.length === 0 && !onNewestTurn(m) && h.cost !== null && h.cost <= (energy ?? 0);
-      if (lays.length > 0 || (waits && Number(givesOf(h.text)[1].price ?? 0) <= (energy ?? 0))) canCouple.add(h.uid);
+      if (lays.length > 0 || (waits && Number(layPrice(h.text) ?? 0) <= (energy ?? 0))) canCouple.add(h.uid);
       return { ...face, waits, says: costSays(h, plays, energy ?? 0), tip: whyNot(m, h, words), ...(ways.length > 0 ? {} : { why: refusal(m, h) }) };
     }
     // Regression (the kit, 2026-12-22): a card the game asked you to choose said it can't be played or laid now.

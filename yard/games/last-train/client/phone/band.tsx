@@ -79,9 +79,9 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   const room = own ? 0 : signRoom(w, over);
   const signPx = [TAB_SIGN.px, TAB_SIGN.least + 1, TAB_SIGN.least].find((at) => standsIn(plays, room, at).signs.length > 0) ?? TAB_SIGN.px;
   const played = standsIn(plays, room, signPx);
-  // The stub has the room for one sign, its number under it, and over it what coupling costs: all a little smaller on a low tab.
+  // The stub has the room for one sign, its number under it, and over it what coupling costs: a little smaller then in dashes, or on a low tab.
   const coupled = only(couples, 1);
-  const stubPx = coupled.price !== undefined && h < TAB_LOW ? TAB_SIGN.least : TAB_SIGN.px;
+  const stubPx = coupled.price !== undefined && (h < TAB_LOW || coupled.signs[0]?.waits === true) ? TAB_SIGN.least : TAB_SIGN.px;
   const folds: Folds = { px: Math.min(FOLD.phone, Math.round(h * 0.19)), play: played.more ? h : null, couple: tear !== null && coupled.more ? h : null };
   const out = slipPath(w, h, SLIP.corner, SLIP.notch, tear, folds);
   const ground = parts === null ? "var(--stub)" : "var(--ground)";

@@ -108,6 +108,9 @@ function halfGives(words: string): Gives {
   return told(two.map((x) => (same ? { ...x.sign, waits: true } : x.sign)), more);
 }
 
+/** What coupling a card costs by its words, where that is not the card's own cost ("Couple for 1"). */
+export const layPrice = (words: string): string | undefined => cardSides(words)?.flatMap((p) => p.name.match(/couple for (\d+)$/i)?.[1] ?? [])[0];
+
 const NOTHING: Gives = { signs: [], more: false };
 const READ = new Map<string, readonly [Gives, Gives]>();
 /** What a card gives played, and what its carriage gives coupled; one of a single part gives it played. */
@@ -116,7 +119,7 @@ export function givesOf(words: string): readonly [Gives, Gives] {
   if (had !== undefined) return had;
   const parts = cardSides(words);
   const [play, couple] = parts ?? [];
-  const price = couple?.name.match(/ for (\d+)$/)?.[1];
+  const price = layPrice(words);
   const both = [
     // One that is never played (the Cinder) gives nothing, and says so in words.
     play === undefined ? { signs: [], more: says(words) } : halfGives(play.text),

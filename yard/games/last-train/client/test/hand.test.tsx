@@ -22,7 +22,7 @@ import { CINDER } from "../../content/keys.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { art, aspectOf, stage } from "../art.tsx";
 import { Fight } from "../fight.tsx";
-import { givesOf, only } from "../gives.ts";
+import { givesOf, layPrice, only } from "../gives.ts";
 import { glyphs } from "../glyphs.tsx";
 import { handSpots, trainLayout } from "../layout.tsx";
 import { NO_RIDING } from "../rail/parts.ts";
@@ -176,6 +176,8 @@ describe("the signs on a card too small for its words", () => {
     expect(gives("headbutt")).not.toContain("for");
     const [, stub] = givesOf(words("high_steaks"));
     expect(only(stub, 1)).toMatchObject({ price: "1", more: true });
+    expect(layPrice("Play for 0, or couple for 1: Double your Heat.")).toBe("1");
+    expect(layPrice(words("headbutt"))).toBeUndefined();
   });
 
   // Regression (a stranger's look at a hand of ten, 2026-12-23): Graze said "10 Block" for what comes with every third card.
