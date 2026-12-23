@@ -11,10 +11,14 @@ export type Stock = { readonly people: People; readonly grime: number; readonly 
 /** Null: its picture is not here yet, and nothing of the weapon is seen. */
 export type Metal = Stock | null;
 export const FINE = 2;
+/** How many milliseconds of a frame go into new metal, castings and pictures: what is not made yet is seen as it was made before, or a frame later. */
+const MOST = 4, FRAME = 14;
+let frame = -Infinity, spent = 0;
+export function within<T>(make: () => T): T | null { const t = performance.now(); if (t - frame > FRAME) { frame = t; spent = 0; } if (spent > MOST) return null; const made = make(); spent += performance.now() - t; return made; }
 const cut = new Map<string, Stock>();
 export function metalOf(kind: string): Metal {
   const slot = painted(`foe/${kind}`) === null ? `foe/${standIn(kind)}` : `foe/${kind}`, had = cut.get(slot); if (had !== undefined) return had;
-  const im = picture(slot); if (im === null) return null; const made = plates(im, peopleOf(kind) ?? "melk"); cut.set(slot, made); return made;
+  const im = picture(slot), made = im === null ? null : within(() => plates(im, peopleOf(kind) ?? "melk")); if (made !== null) cut.set(slot, made); return made;
 }
 const canvas = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D]; };
 type P3 = readonly [number, number, number];
@@ -28,15 +32,20 @@ type Patch = { readonly x: number; readonly y: number; readonly side: number; re
 const SHEET = 46;
 /** The clearest plates of a hull, a sheet of each: all metal, as light as its lit side, no sky and nothing that glows. */
 function plates(im: HTMLImageElement, people: People): Stock {
-  const { share, rough: most, grime, seams, bolted } = LOOKS[people], W = 240, k = W / im.naturalWidth, H = Math.round(im.naturalHeight * k), [, g] = canvas(W, H); g.drawImage(im, 0, 0, W, H); const { data } = g.getImageData(0, 0, W, H), light: P3[] = [];
-  for (let o = 0; o < data.length; o += 8) if ((data[o + 3] as number) > 250 && (data[o] as number) - (data[o + 2] as number) < 46) light.push([data[o] as number, data[o + 1] as number, data[o + 2] as number]);
-  // What it is built of, by that share of its picture: the colour the plates below are drawn to.
-  const at = Math.floor(light.length * share), some = light.sort((a, b) => lum(a) - lum(b)).slice(Math.max(0, at - Math.ceil(light.length * 0.05)), at + Math.ceil(light.length * 0.05)), tone = [0, 1, 2].map((i) => some.reduce((n, c) => n + (c[i] as number), 0) / Math.max(1, some.length)) as unknown as P3, want = some.length > 0 ? lum(tone) : 80, best: Patch[] = [];
+  const { share, rough: most, grime, seams, bolted } = LOOKS[people], W = 240, k = W / im.naturalWidth, H = Math.round(im.naturalHeight * k), [, g] = canvas(W, H); g.drawImage(im, 0, 0, W, H); const { data } = g.getImageData(0, 0, W, H);
+  // What it is built of, by that share of its picture: the colour the plates below are drawn to. Its places are counted by how light they are.
+  const bins = new Float64Array(256 * 4); let count = 0;
+  for (let o = 0; o < data.length; o += 8) {
+    const r = data[o] as number, e = data[o + 1] as number, b = data[o + 2] as number; if ((data[o + 3] as number) <= 250 || r - b >= 46) continue;
+    const at = ((r + 2 * e + b) >> 2) * 4; bins[at] = (bins[at] as number) + r; bins[at + 1] = (bins[at + 1] as number) + e; bins[at + 2] = (bins[at + 2] as number) + b; bins[at + 3] = (bins[at + 3] as number) + 1; count++;
+  }
+  const some = [0, 0, 0, 0]; for (let l = 0, seen = 0; l < 256; l++) { const n = bins[l * 4 + 3] as number; if (seen + n > count * (share - 0.05) && seen < count * (share + 0.05)) for (let i = 0; i < 4; i++) some[i] = (some[i] as number) + (bins[l * 4 + i] as number); seen += n; }
+  const many = some[3] as number, tone = some.slice(0, 3).map((n) => n / Math.max(1, many)) as unknown as P3, want = many > 0 ? lum(tone) : 80, best: Patch[] = [];
   for (const side of [36, 26, 18, 12, 8]) {
-    const all: Patch[] = [];
-    for (let y = 0; y + side <= H; y += 3) for (let x = 0; x + side <= W; x += 3) {
-      let sum = 0, square = 0, hot = 0, whole = true; for (let j = y; whole && j < y + side; j += 2) for (let i = x; i < x + side; i += 2) { const o = (j * W + i) * 4, r = data[o] as number, b = data[o + 2] as number; if ((data[o + 3] as number) < 250) { whole = false; break; } const l = (r + 2 * (data[o + 1] as number) + b) / 4; sum += l; square += l * l; hot += Math.max(0, r - b - 40); }
-      if (!whole) continue; const many = Math.ceil(side / 2) ** 2, mean = sum / many, rough = Math.sqrt(Math.max(0, square / many - mean * mean)); all.push({ x, y, side, mean, rough, n: -Math.abs(rough - 18) - (12 * hot) / many - 0.5 * Math.abs(want - mean) });
+    const all: Patch[] = [], step = Math.max(2, Math.round(side / 7)), fine = Math.max(2, Math.round(side / 9));
+    for (let y = 0; y + side <= H; y += step) for (let x = 0; x + side <= W; x += step) {
+      let sum = 0, square = 0, hot = 0, whole = true; for (let j = y; whole && j < y + side; j += fine) for (let i = x; i < x + side; i += fine) { const o = (j * W + i) * 4, r = data[o] as number, b = data[o + 2] as number; if ((data[o + 3] as number) < 250) { whole = false; break; } const l = (r + 2 * (data[o + 1] as number) + b) / 4; sum += l; square += l * l; hot += Math.max(0, r - b - 34); }
+      if (!whole) continue; const many = Math.ceil(side / fine) ** 2, mean = sum / many, rough = Math.sqrt(Math.max(0, square / many - mean * mean)); all.push({ x, y, side, mean, rough, n: -Math.abs(rough - 18) - (60 * hot) / many - 0.5 * Math.abs(want - mean) });
     }
     for (const p of all.sort((a, b) => b.n - a.n)) { if (best.length >= 4) break; if (best.every((q) => Math.abs(q.x - p.x) >= Math.min(q.side, p.side) * 0.8 || Math.abs(q.y - p.y) >= Math.min(q.side, p.side) * 0.8)) best.push(p); }
     if (best.length >= 3) break;
