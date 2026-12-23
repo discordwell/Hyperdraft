@@ -7,9 +7,9 @@ import { peopleOf } from "../../wiki/odds.ts";
 import { ACT_NAMES, book, nameOf, habitsOf, tongue, wasOf } from "../../wiki/source.ts";
 import { ARMS_SHOWN, HERS_SAY, PEOPLE_SAY, STOPS_SAY, TIP_SAY, WHICH_HAND, oneIn } from "../../wiki/words.ts";
 import { Craft } from "../craft.tsx";
-import { Mark } from "../marks.tsx";
+import { Figure, Mark } from "../marks.tsx";
 import { RULED_ARMS, RULED_PEOPLE } from "../../wiki/rulings.ts";
-import { AboardNow, Answers, ArmPic, Chance, HersNow, OnHer, PersonArt, Say, To, stopMark } from "./bits.tsx";
+import { AboardNow, Answers, ArmPic, Chance, HersNow, PersonArt, Say, To, stopMark } from "./bits.tsx";
 import { OnlyHers } from "./parts.tsx";
 import { Shut } from "./stops.tsx";
 
@@ -46,7 +46,7 @@ export function PeopleShelf() {
     <>
       {hers !== null && <div className="hb-sift"><OnlyHers on={only} set={(on) => { kept = on; setOnly(on); }} /></div>}
       <p className="hb-lead"><Say text={PEOPLE_SAY.aboard} /></p>
-      <div className="hb-people">{ids.map((id) => <To key={id} to={`r:${id}`} quiet className="hb-person"><PersonArt id={id} size={92} /><span><b>{nameOf(id)}<AboardNow id={id} /></b><Lines id={id} /></span></To>)}</div>
+      <div className="hb-people">{ids.map((id) => <To key={id} to={`r:${id}`} quiet className="hb-person"><PersonArt id={id} size={124} /><span><b>{nameOf(id)}<AboardNow id={id} /></b><Lines id={id} /></span></To>)}</div>
       {ids.length === 0 && <p>{HERS_SAY.nobody}</p>}
       <h2>{PEOPLE_SAY.arms}</h2>
       <p className="hb-lead"><Say text={[...BOSSES.map(armsOf), PEOPLE_SAY.armChoice].join(" ")} /></p>
@@ -67,7 +67,7 @@ export function PersonPage({ id }: { readonly id: string }) {
   ];
   return (
     <article className="hb-page" data-kind="person">
-      <header className="hb-face-head"><PersonArt id={id} size={230} /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p>{habitsOf(id).map((h) => <p key={h}>{h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
+      <header className="hb-face-head"><Figure id={id} w="100%" h="100%" /><div><h1>{nameOf(id)}</h1><AboardNow id={id} />{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p>{habitsOf(id).map((h) => <p key={h}>{h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
@@ -82,7 +82,7 @@ export function PersonPage({ id }: { readonly id: string }) {
           {after.length > 0 && <Shut what={STOPS_SAY.shut.after}>{signalRows(after)}</Shut>}
         </>}
         <Exactly line={EXACT_PEOPLE[id]} more={RULED_PEOPLE[id]} own={`r:${id}`} />
-      </section><OnHer id={id} /></div>
+      </section></div>
     </article>
   );
 }

@@ -139,8 +139,7 @@ export function PartArt({ id, way = null, style }: { readonly id: string; readon
 const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
 export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}>{size < 80 ? <Face id={id} size={size} /> : <Figure id={id} w={size} h={size} />}</span>;
 
-const BOSS = Object.values(book.groups).find((g) => g.rank === "boss")?.foes[0] ?? "";
-export const stopMark = (kind: string): MarkName => STOP_MARK[kind as Exclude<StopKind, "fight" | "hard" | "boss">] ?? (kind === "hard" ? "lock" : "her");
+export const stopMark = (kind: string): MarkName => STOP_MARK[kind as StopKind] ?? "her";
 
 export const ArmPic = ({ id }: { readonly id: string }) => <Drawn slot={`arm/${id}`}><Hand size={64} /></Drawn>;
 
@@ -152,7 +151,7 @@ export function Picture({ e, size }: { readonly e: Entry; readonly size: number 
     case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} /></span>;
     case "foe": return holdsBack(id) === "all" ? <Mark name="gate" size={size * 0.7} /> : <Craft id={id} w={size} />;
     case "signal": return <Mark name="signal" size={size * 0.6} />;
-    case "stop": return ["fight", "boss"].includes(id) ? <Craft id={id === "boss" ? BOSS : "picket"} w={size} /> : <Mark name={stopMark(id)} size={size * 0.6} />;
+    case "stop": return <span className="hb-stop-mark" data-kind={id}><Mark name={stopMark(id)} size={size * 0.6} /></span>;
     case "rule": return <RuleMark id={id} size={size * 0.6} />;
   }
 }
@@ -198,12 +197,6 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
       <span ref={at} className="hf-words" style={{ top: h * pic }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Kin face={view} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</span>
     </span>
   );
-}
-
-/** What somebody has done to her, close; nothing where there is no picture of it. */
-export function OnHer({ id }: { readonly id: string }) {
-  const url = painted(`person/${id}`);
-  return url === null ? null : <figure className="hb-on-her"><img src={url} alt="" /><figcaption>{PARTS_SAY.onHer}</figcaption></figure>;
 }
 
 /** What the words leave open: the rule in full, then the smaller questions, a line each. */
