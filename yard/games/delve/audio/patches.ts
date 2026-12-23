@@ -416,8 +416,8 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
   }),
   // A heavy one: the floor takes it too.
   "blow.deep": fx(420, -1, (s) => {
-    thump(s, 0, 74, 0.34);
-    s.burst({ at: 0, dur: 0.16, type: "lowpass", freq: 340, q: 0.8, attack: 0.001, peak: 0.9 });
+    thump(s, 0, 112, 0.3, 0.85);
+    s.burst({ at: 0, dur: 0.18, type: "lowpass", freq: 420, q: 0.8, attack: 0.001, peak: 1.1 });
     grit(s, 0.05, 0.32, 18, 260, 1500, [-22, -11], 1.2);
   }),
   // A Fieldstone rolls down to its block.

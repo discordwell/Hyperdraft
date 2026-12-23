@@ -46,11 +46,13 @@ const beatsOf = <K extends Beat["beat"]>(c: LaidCue<Shape>, kind: K): Extract<Be
 const eventOf = (c: LaidCue<Shape>): DelveEvent | null => (c.cue.t === "event" ? c.cue.event : null);
 const inBlock = (c: LaidCue<Shape>, kind: string): boolean => c.cue.t !== "panel" && c.cue.within.some((b) => b.block === kind);
 
-/** The beats of the cue for `event` in a log made by hand. */
+/** What is seen of a cue: its beats without the sounds, which have tests of their own ("what a fight's beats are heard as"). */
+const seen = (beats: readonly Beat[]): readonly Beat[] => beats.filter((b) => b.beat !== "sound");
+/** What is seen of the cue for `event` in a log made by hand. */
 function beatsAt(log: Log<DelveEvent>, event: DelveEvent, view: DelveView, obs: Observation | null): readonly Beat[] {
   const cue = cuesOf(log).find((c): c is Extract<Cue<DelveEvent>, { readonly t: "event" }> => c.t === "event" && c.event === event);
   if (cue === undefined) throw new Error("no cue for the event");
-  return cues.beats(cue, { view, obs: obs === null ? null : obsOf(obs) });
+  return seen(cues.beats(cue, { view, obs: obs === null ? null : obsOf(obs) }));
 }
 
 const endTurn = (...children: DelveEvent[]): Block<DelveEvent> => ({ block: "endTurn", label: "", children });
@@ -365,11 +367,11 @@ describe("delve's cue table", () => {
     expect(m1.map((m) => m.name)).toEqual([`fired ${lamp!.uid}@0`, `fired ${lode!.uid}@1`, "loosed", "rang", `fired ${pick!.uid}@2`, "beside"]);
     const [, , loosed, rang, , beside] = m1;
     // The ore shaken loose holds on Struck Lode's moment, and its ring, that ore falling, holds nothing more.
-    expect(loosed!.c.beats).toEqual([{ beat: "hold", ms: expect.any(Number) }]);
+    expect(seen(loosed!.c.beats)).toEqual([{ beat: "hold", ms: expect.any(Number) }]);
     expect(loosed!.c.dur).toBeGreaterThan(0);
-    expect(rang!.c.beats).toEqual([]);
+    expect(seen(rang!.c.beats)).toEqual([]);
     // After the Work the Lampstone flies from its block to beside the course; Struck Lode stands and never flies.
-    expect(beside!.c.beats).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
+    expect(seen(beside!.c.beats)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
     const flights = one.flatMap((c) => beatsOf(c, "card"));
     expect(flights.filter((b) => b.uid === lamp!.uid)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
     expect(flights.filter((b) => b.uid === lode!.uid)).toEqual([]);
@@ -383,7 +385,7 @@ describe("delve's cue table", () => {
     const [lit, first] = m2;
     // Its moment is Wren's lifting it (BRIEF 5.99, 2026-12-22).
     const [held] = beatsOf(lit!.c, "hold");
-    expect(lit!.c.beats).toEqual([expect.objectContaining({ beat: "pose", who: HERO, pose: "delve_lamp" }), held]);
+    expect(seen(lit!.c.beats)).toEqual([expect.objectContaining({ beat: "pose", who: HERO, pose: "delve_lamp" }), held]);
     expect(held!.ms).toBeGreaterThan(0);
     expect(first!.c.at).toBeGreaterThanOrEqual(lit!.c.at + held!.ms);
   });
