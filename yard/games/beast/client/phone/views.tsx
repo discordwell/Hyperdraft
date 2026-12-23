@@ -796,8 +796,7 @@ function SaidBody(props: { readonly face: Pick<CardFace, "title" | "text">; read
     </>
   );
 }
-/** Read as it is drawn: the pages and this file read each other, and which is whole first depends on who asks (dress.test.tsx asks the other way round). */
-const said = (): CSSProperties => ({ ...TAB, justifyContent: "flex-start", padding: `4px ${SAID_TAB.side}px` });
+const SAID: CSSProperties = { ...TAB, justifyContent: "flex-start", padding: `4px ${SAID_TAB.side}px` };
 
 /** The same as a list of the shell's draws it, in its column's width. */
 export function SaidTab(props: { readonly face: Pick<CardFace, "title" | "text">; readonly n: number; readonly selected: boolean }) {
@@ -813,7 +812,7 @@ function MadeTab(props: { readonly c: Stack; readonly face: ReturnType<typeof fa
   const tip = useSaid(madeTip(props.face));
   return (
     <span {...tip} {...studyPlace(props.c.uid)} role="img" aria-label={madeTip(props.face).title} style={box(props.r)}>
-      <span style={{ ...said(), width: "100%", height: "100%", opacity: 0.6 }}>
+      <span style={{ ...SAID, width: "100%", height: "100%", opacity: 0.6 }}>
         <SaidBody face={props.face} n={props.c.n} />
       </span>
       <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />
@@ -837,7 +836,7 @@ function StudyTab(props: { readonly c: Stack; readonly face: ReturnType<typeof f
   useEffect(() => hold.stop, [hold]);
   return (
     <span onPointerDown={hold.down} style={{ display: "contents" }}>
-      <UiButton control={`study-${face.title}`} label={`Read ${face.title}`} tip={tip} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} onClick={props.open} style={{ ...box(props.r), ...said(), ...(props.off ? SHORT : {}) }}>
+      <UiButton control={`study-${face.title}`} label={`Read ${face.title}`} tip={tip} attrs={{ ...studyPlace(c.uid), ...(c.n > 1 ? { "data-study-more": "" } : {}) }} onClick={props.open} style={{ ...box(props.r), ...SAID, ...(props.off ? SHORT : {}) }}>
         <SaidBody face={face} n={c.n} />
         {c.done > 0 && <MadeMark h={20} style={{ left: "auto", right: 40, top: 2, transform: "none" }} />}
       </UiButton>
