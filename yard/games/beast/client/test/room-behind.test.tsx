@@ -94,7 +94,8 @@ describe("the page of what a won fight pays", () => {
         const after = stageScene(modelOf(store), DESK, page === "reward" ? "reward" : "service")!;
         // The picture stays where it is: the same place, the same window, everybody where the fight's last picture had them.
         const { quiet, ...stood } = after;
-        expect(quiet?.alive.length).toBe(edited(id));
+        // What a fight pays lies over its last picture as it stood (end-screen.tsx); on the other pages those caught breathe.
+        expect(quiet?.alive.length).toBe(page === "reward" ? 0 : edited(id));
         expect({ backdrop: stood.backdrop, rect: stood.rect }).toEqual({ backdrop: before.backdrop, rect: before.rect });
         expect(stood.figures.map((f) => f.id)).toEqual(last(scenes).figures.map((f) => f.id));
         const markup = pageOf(store);
