@@ -1,7 +1,7 @@
 // The finds that are painted in her hand, hand and thing in one picture, and the hands she grows, each a whole one of its own (`arm-`). A find that has none yet is held as it was, between the two layers of a hand (`holds.ts`).
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Painted } from '../client/hold-hand.ts';
-import { url } from './art.ts';
+import { has, url } from './art.ts';
 
 /** A hand of hers, or of a station, with a part in it. */
 export type Handed = Painted & { readonly like: number; readonly works: Spot & { readonly way: number }; readonly edge: 'below' | 'left' | 'right' | 'above'; readonly angle: number };
@@ -68,3 +68,5 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
 export const partOf = (find: string): string | null => PICTURE[find] ?? null;
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
 export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = PICTURE[find] ?? '', hand = PAINTED[name]; return hand === undefined ? null : { hand: { ...hand, like: LIKE }, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
+/** The same find without the hand it is painted in, as it drifts in a wreck field (`loose-`); null: there it is seen in that hand (asked for so, 2026-12-23). */
+export function looseOf(find: string): string | null { const name = `loose-${PICTURE[find] ?? ''}`; return has(name) ? url(name) : null; }

@@ -4,11 +4,12 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useState } from 'react';
 import type { CardOffer } from '../rules/types.ts';
 import { painted, partPicture } from '../client/art.ts';
-import { HEADS } from '../client/heads.ts';
 import { HANDS, handPicture, takenBy } from '../client/hold-hand.ts';
 import { url } from './art.ts';
 import { partIn } from './parts.ts';
-import { paintedFace } from './people.ts';
+import { shotOf } from './people.ts';
+import type { Stands } from './somebody.tsx';
+import { OldBust, Painting, faded, over } from './somebody.tsx';
 import type { Skin } from './skins.tsx';
 import { InSkin } from './skins.tsx';
 
@@ -58,11 +59,15 @@ export function PartHeld({ card, high, skin }: Of & { readonly card: CardOffer }
 /** A part by itself: cut free, or its old picture, whose ground is taken away. */
 export function pictureOf(card: Pick<CardOffer, 'id' | 'way'>): { readonly src: string; readonly round: boolean } | null { const cut = painted(`find/${card.id}`), old = partPicture(card); return cut !== null ? { src: cut, round: false } : old === null ? null : { src: old.url, round: old.shows }; }
 
-/** Somebody who comes up out of the station, as far as the chest. */
-export function Comes({ id, high }: { readonly id: string; readonly high: number }) {
-  // A painted one is so large that the shoulders fill the room, and goes over into the dark at both sides.
-  const own = paintedFace(id), src = own?.src ?? painted(`whole/${id}`), [x, y, wide] = own?.head ?? HEADS[id] ?? [0.5, 0.2, 0.5], w = (own === null ? 0.82 : 0.92) * high, scale = ((own === null ? 0.44 : 0.5) * high) / wide, top = own === null ? 0.33 * high - y * scale * 1.35 : 0.36 * high - y * scale;
-  return <Held pinch={[0, -0.24 * high]}><Thing lies={{ x: -w / 2, y: -high, w, h: high, ox: w / 2, oy: 0.06 * high }} look={{ overflow: 'hidden' }}>{src !== null && <img src={src} alt="" draggable={false} data-who={own === null ? '' : 'painted'} style={{ width: scale, left: w / 2 - x * scale, top }} />}</Thing></Held>;
+/** Somebody at the station, as their painting wants it: `x` from where the wrist of a hand would be. */
+export function Comes({ id, high, stands: { pic }, x }: { readonly id: string; readonly high: number; readonly stands: Stands; readonly x: number }) {
+  const shot = shotOf(id), hangs = shot !== null && over(shot, 'above');
+  // Her hand takes them by the head, or whoever hangs by the hands.
+  return (
+    <Held pinch={[x + pic.x + pic.w / 2, -0.24 * high]}>
+      <Thing lies={{ x: x + pic.x, y: -pic.up - pic.h, w: pic.w, h: pic.h, ox: pic.w / 2, oy: hangs ? 0.86 * pic.h : shot?.is === 'place' ? /* below the bar, however high they go */ pic.h + pic.up - 0.86 * high : 0.06 * pic.h }} look={{ '--round': shot === null ? undefined : faded(shot, true) } as CSSProperties}>{shot === null ? <OldBust id={id} w={pic.w} h={pic.h} /> : <Painting id={id} shot={shot} />}</Thing>
+    </Held>
+  );
 }
 /** Blood, as the fight counts it, a large drop. */
 export function Drop({ high, skin }: Of) {

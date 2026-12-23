@@ -37,8 +37,9 @@ export type Ask = { readonly adds: (f: Foe) => readonly { readonly name: string;
 export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   const of = (t: string, more: (e: Ev) => boolean): readonly Ev[] => end.events.filter((e) => e.t === t && more(e));
   if (isWound(id)) {
-    const rib = +id[1]!, bleeds = sum(of("bleed", (e) => e.rib === rib)), more = sum(of("wound", (e) => e.rib === rib)), shuts = of("knit", (e) => e.rib === rib).at(-1)?.left === 0;
-    return said([bleeds > 0 ? `Bleeds ${bleeds} as the turn ends.` : shuts ? "It closes as the turn ends." : "It bleeds nothing this turn.", more > 0 ? `Then a blow opens it by ${more}.` : ""]);
+    // The board says what it comes to; how it comes to that is said here: what a hand closes, what goes, what a blow adds (asked for so, 2026-12-23).
+    const rib = +id[1]!, bleeds = sum(of("bleed", (e) => e.rib === rib)), blows = of("wound", (e) => e.rib === rib), more = sum(blows), knits = of("knit", (e) => e.rib === rib), closes = sum(knits), hands = f.arms.filter((a) => a.on === id).length;
+    return said([knits.at(-1)?.left === 0 ? "It closes as the turn ends." : `${closes > 0 && hands > 0 ? `The hand${hands > 1 ? "s close" : " closes"} ${closes} of it. ` : ""}${bleeds > 0 ? `Bleeds ${bleeds} as the turn ends.` : "It bleeds nothing this turn."}`, more > 0 ? `Then ${blows.length > 1 ? "blows open" : "a blow opens"} it by ${more}, to ${end.state.wounds[rib]?.n ?? more}.` : ""]);
   }
   const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id);
   if (foe !== undefined) {
