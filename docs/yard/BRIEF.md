@@ -5222,3 +5222,49 @@ What it asks, for every game:
   are not a figure.
 - **No skill library from the net.** Agents read about a craft and install
   nothing; the `skills.sh` library is compromised.
+
+### 5.117 A lesson that a stranger can tell back (2026-12-23)
+
+After a first game of the newest one-sentence game:
+
+> okay so I don't understand the core Put It Down mechanics; the tutorial wasn't very clear.
+
+What it asks, for every game:
+
+- **A lesson is done when somebody who has never seen the game says its rules
+  back in their own words**, and why they won or lost the first fight. Not when
+  every step of it can be clicked through.
+- The first real fight still teaches: what the lesson could not say is seen
+  there, in the moment in which it counts.
+
+### 5.118 A set of pictures is not one picture many times (2026-12-23)
+
+> This is another slight imagegen problem; the images get samey. we have two dudes that are just a mass of roots (tentacles?). Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is fine as a default but it can't just be that. Terratos are meant for zero gravity so the whole thing with tentacles is that they're better for moving around in space!
+
+What it asks, for every game:
+
+- **A set is ordered as a set**: for each picture the place of the eye, the
+  distance, the moment, the light, the format, a slightly different brush.
+  Where a column says one thing again and again, it is changed before anything
+  is painted. Sameness that is meant (signs, ships in a row in a fight) is said
+  once, with its reason.
+- **The best shot is what somebody does in the game.** Whoever sees the picture
+  half guesses the rule.
+- **A set is judged as a set**, on one sheet, first in black: could two
+  neighbours swap heads and nobody would notice? One of them is painted again.
+- **A body is told by what it is for.** Tentacles are for free fall: they
+  brace, swing, hold and push off, and never lie in a heap.
+
+### 5.119 Last Train: Human Hell (2026-12-23)
+
+> for Last Train I want a bit of an update to the story. The intro should say that you were eaten "by the worst fucking people in the world" (shot of a BBQ with a big banner that says "UnitedHealth Company BBQ" . This has caused you to be sent to Human Hell; there's a shot of the Devil asking what he's going to do with you and in the background there is a sign that says "LOSERTOWN" and there are are punishment rooms with signage like "return to middle school," "fired on the first day," "40 and single," that sort of thing. You can build the scene in 3D and capture it instead of using imagegen to make it easier to edit.
+>
+> Needless to say your character, being a cow, is looking suitably unimpressed.
+> this is more of a throwaway joke than something I want to be a major part of the game!
+> the rest of the game can be mostly cowboy themed. The rest stops are Cowtrain stations, and you have a SF Clipper card (it should be recognizable but it can have horns on it or something)
+
+- It takes the place of Cow Hell in this game's story. The words in quotation
+  marks stand exactly so.
+- **For every game:** a scene that is told by signs, banners and labels is built
+  in 3D and photographed, not painted by an image tool: its words are right, and
+  one can change them. And a joke is told once; the game does not live on it.

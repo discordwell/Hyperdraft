@@ -3,7 +3,7 @@
 
 import type { ActionDef, CaseDef, CaseTier, EnemyDef, Json, Op, PatternDef, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, caseId, enemyId } from "../../../../packages/core/src/index.ts";
-import type { BeastData, Rule } from "../../mechanics/beasts.ts";
+import type { BeastData, Begins, RoomData, Rule } from "../../mechanics/beasts.ts";
 import { ASIDE, BANG, FALL, GUARDS, OVER, PAST, STAYS_DRAWN, does, drawsBack, traitsOf } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 
@@ -86,13 +86,24 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
   };
 }
 
-/** A fight: who stands there; "ked" begins at the head of its order, "sexton@digs" at that move of it. */
+/** Who stands there, and the move of its order it begins on: "sexton@digs"; "ked" begins on the first. */
+function placed(foe: string): { readonly enemy: EnemyDef["id"]; readonly at: string | undefined } {
+  const [who, at] = foe.split("@");
+  return { enemy: enemyId(who!), at };
+}
+
+/** A fight: who stands there, each as `placed` reads it. */
 export const fight = (act: CaseDef["act"], id: string, name: string, tier: CaseTier, ...foes: string[]): CaseDef => ({
   id: caseId(id), name, act, tier, street: false,
   place: { plate: `bg/act/${act}`, mirror: false, ways: [] },
-  enemies: foes.map((f) => {
-    const [who, at] = f.split("@");
-    return { enemy: enemyId(who!), cast: null, ownStep: null, ...(at === undefined ? {} : { opensOn: actionId(at) }) };
-  }),
+  enemies: foes.map(placed).map(({ enemy, at }) => ({ enemy, cast: null, ownStep: null, ...(at === undefined ? {} : { opensOn: actionId(at) }) })),
   opening: null, people: [], waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
 });
+
+/** The other way that fight may open (mechanics/beasts.ts `opensEither`): the same foes in the same places, each on the move it begins on then. "master_gunner@0": with nothing in the claw. */
+export function or(room: CaseDef, ...foes: string[]): CaseDef {
+  const other = foes.map(placed);
+  if (other.map((f) => f.enemy).join() !== room.enemies.map((e) => e.enemy).join()) throw new Error(`${room.id} opens on the same foes either way`);
+  const data: RoomData = { or: other.map(({ at }): Begins => (at === undefined ? null : at === "0" ? 0 : actionId(at))) };
+  return { ...room, mech: { [MOULT]: data as unknown as Json } };
+}

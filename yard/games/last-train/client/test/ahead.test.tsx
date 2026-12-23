@@ -63,6 +63,22 @@ const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.obser
 /** The numbers the page says each figure is left with, by figure. */
 const saidOf = (els: ReturnType<typeof elements>): Record<string, string> => Object.fromEntries(els.filter((e) => e.attrs["data-after-of"] !== undefined).map((e) => [e.attrs["data-after-of"]!, e.attrs["data-after-glyph"] ?? e.attrs["data-after"]!]));
 
+// 2026-12-23, as asked: what a beaten foe meant to do goes as the blow lands, his plate stays to be read.
+it("leaves a beaten foe his plate, and nothing of what he meant to do", () => {
+  const store = storeOf(start("a1_heelers", ["headbutt", "brace"]));
+  const model = store.getSnapshot().model;
+  const enc = model.view!.inner.encounter!;
+  const [first, second] = enc.enemies.map((e) => `e${e.uid as unknown as number}`);
+  const at = (hp: number): ReturnType<typeof elements> => {
+    const view = { ...model.view!, inner: { ...model.view!.inner, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === 0 ? { ...e, hp } : e)) } } };
+    return elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: { ...model, view }, send: sendOf(store as unknown as Store<GameShape>) as never }))));
+  };
+  const of = (els: ReturnType<typeof elements>, mark: string): string[] => els.flatMap((e) => e.attrs[mark] ?? []).sort();
+  expect(of(at(1), "data-intent-of")).toEqual([first, second]);
+  expect(of(at(0), "data-intent-of")).toEqual([second]);
+  expect(of(at(0), "data-plate-of")).toEqual(of(at(1), "data-plate-of"));
+});
+
 describe("the turn the page shows", () => {
   const deck: CardKey[] = ["coal_shovel", "steam_hammer", "rivet_gun", "brace", "headbutt", "hot_box", "scalding_jet"];
   for (const key of ["a1_heelers", "a1_hangman", "a2_repo", "a3_outriders"] as const)
