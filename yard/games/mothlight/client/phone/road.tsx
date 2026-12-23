@@ -23,6 +23,7 @@ import type { Bed } from "../road/cove.tsx";
 import { bedShown, restSaid } from "../road/cove.tsx";
 import { nameOfAnswer, GLYPH, answerKey } from "../road/dark.tsx";
 import { stopsOpen } from "../grid.tsx";
+import { useArrival } from "../road/arrive.ts";
 import { burnedWords, endedWords } from "../road/ending.tsx";
 import { moves, obsOf } from "../road/index.tsx";
 import type { Picture } from "../road/place.tsx";
@@ -34,7 +35,7 @@ import type { AnswerView, ChoiceView, WayView } from "../road/view.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { faceOf } from "../table.tsx";
 import { PhoneChart } from "./chart.tsx";
-import { overWindow } from "./edges.ts";
+import { overWindow, windowIn } from "./edges.ts";
 import { ReadCard } from "./face.tsx";
 import { Down, Scrolls, useBelow } from "./more.tsx";
 import { Relics } from "./strip.tsx";
@@ -54,7 +55,7 @@ export function PhoneRoad(props: Props) {
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
   if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (map === undefined) return bar;
-  return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? null : `+${model.rest.heal} health`} />{bar}</>;
+  return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
 
 /** The chart held open over a fight or another page, the strip over it as it was. */
@@ -64,12 +65,19 @@ export function PhoneChartOver(props: Props) {
   return <><PhoneChart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} close={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} />{props.bar}</>;
 }
 
-function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string }) {
+/** The fire beside the stall, where its picture (1728 by 898) covers the window: from the left, and cut above and below alike. */
+function fireOn(box: DesignBox): { readonly left: number; readonly top: number } {
+  const { w, h } = windowIn(box), k = Math.max(w / 1728, h / 898);
+  return { left: 1572 * k - 130, top: h / 2 + (560 - 449) * k - 130 };
+}
+
+function Ground(props: { readonly box: DesignBox; readonly of: Picture; readonly shade?: string; readonly children?: ReactNode }) {
   return (
     <div aria-hidden="true" style={{ ...ROAD, ...overWindow(props.box) }}>
       <style>{roadStyle}</style>
       <Painted of={props.of} />
       {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade }} />}
+      {props.children}
     </div>
   );
 }
@@ -99,7 +107,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
   const [selling, setSelling] = useState(false);
   const light = lightSale(legal, props.lights);
   const shelves = useBelow(40);
-  const ground = <Ground box={box} of={pictureOf("shop", props.act)} />;
+  const ground = <Ground box={box} of={pictureOf("shop", props.act)}><i className="road-flare" style={fireOn(box)} /></Ground>;
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
   const short = gold < stock.removalPrice;
   if (burning && !stock.removalUsed && !short)
@@ -141,7 +149,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
         <Deal
           zone="shop"
           fit={{ ...fitCards(Math.max(1, stock.cards.length), { w: room.w, h: 0 }, unitOf(box), true, 24), scrolls: false }}
-          cards={stock.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), deed: <>Buy <Gold n={c.price} /></>, under: c.sold ? <span className="tag">Sold</span> : price(c.price) }))}
+          cards={stock.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), deed: <>Buy <Gold n={c.price} /></>, sold: c.sold, under: price(c.price) }))}
         />
         <div className="things" data-of="relic">
           {finds.map((r) => (
@@ -242,6 +250,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe != null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
+  const comes = useArrival('[data-region="way"] > i', ".deck-pile");
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won";
   return (
@@ -259,7 +268,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         </>
       }
     >
-      <div className="ph-last" data-scrolls="">
+      <div ref={comes} className="ph-last" data-scrolls="">
         <header>
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>

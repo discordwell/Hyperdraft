@@ -1,7 +1,7 @@
 // The run by itself, with Books of its own: no game stands behind these.
 
 import { describe, expect, test } from "vitest";
-import { type Book, die, type FightDoor, type FightSetup, type Game, newDice, pilotsOf, rows, type Run, runOf, type RunState } from "../src/index.ts";
+import { type Book, carried, die, type FightDoor, type FightSetup, type Game, newDice, pilotsOf, printOf, rows, type Run, runOf, type RunState } from "../src/index.ts";
 import * as own from "./own-places.ts";
 import * as least from "./ten-lines.ts";
 import { find, press, wander } from "./wander.ts";
@@ -106,6 +106,13 @@ describe("a Book with every part", () => {
       });
     }
     expect(kept).toBeGreaterThan(0);
+  });
+
+  // A free choice that heals was shut at full health, and the page said that it could not be paid for (2026-12-23).
+  test("a choice that is shut names the verb that shuts it, and one that is open none", () => {
+    const s = find(whole.run, (x) => x.place.at === "event" && x.place.id === "well" && x.asks.length === 0 && x.health === x.healthMax);
+    const { page } = whole.run.observe(s);
+    expect("at" in page && page.at === "event" && page.choices.map((c) => [c.id, c.shut])).toEqual([["drink", null], ["rest", "mend"]]);
   });
 
   test("a beginning comes with the next fight, and one that waits for the last boss waits for it", () => {
@@ -260,4 +267,42 @@ test("the lent player that knows goes to a hard fight for what it pays, and not 
   const { offers: _, ...unpaid } = least.book;
   expect(hard(least.book)).toBeGreaterThan(0);
   expect(hard(unpaid)).toBe(0);
+});
+
+// A lead renamed one field of his fight's state and pressed CONTINUE: the old fight opened with that number gone, and played on
+// without it; and any number he changed ended the run he was in (2026-12-23).
+describe("a run saved by an earlier build", () => {
+  const saved = <G extends Game>(s: RunState<G>): unknown => JSON.parse(JSON.stringify(s));
+  const fighting = find(least.run, (s) => s.place.at === "fight" && s.asks.length === 0 && s.path.length > 2 && least.run.legal(s).length === 1);
+  const goesOn = (book: Book, s: unknown): RunState | null => carried(book, runOf(book), s);
+
+  test("goes on where it stood, on every page of a run, when only numbers have changed", () => {
+    const book = { ...whole.book, numbers: { ...whole.book.numbers, health: 51 } };
+    const run = runOf(book);
+    expect(printOf(book, run)).not.toBe(printOf(whole.book, whole.run));
+    for (const seed of seeds(6)) wander(whole.run, seed, (s) => expect(carried(book, run, saved(s))).toEqual(s));
+  });
+
+  test("begins its fight again where the fight's own state has another form, and keeps the rest", () => {
+    type F = { readonly might: number };
+    const old = (f: unknown): never => ({ ...(f as object), might: (f as { strength: number }).strength }) as never;
+    const door: FightDoor = {
+      ...least.door,
+      start: (setup) => (({ might, ...f }: F) => ({ ...f, strength: might }))(least.door.start(setup)),
+      legal: (f) => least.door.legal(old(f)), read: (f, key) => least.door.read(old(f), key), step: (f, act) => least.door.step(old(f), act),
+    } as FightDoor;
+    const book = { ...least.book, door };
+    expect(printOf(book, runOf(book))).not.toBe(printOf(least.book, least.run));
+    const on = goesOn(book, saved(fighting))!;
+    expect({ ...on, dice: null, place: null }).toEqual({ ...fighting, dice: null, place: null });
+    expect(on.place).toMatchObject({ at: "fight", group: (fighting.place as { group: string }).group, fight: { you: fighting.health, strength: expect.any(Number), turn: 1, guard: false } });
+  });
+
+  test("is refused where a card of its deck or the foes it stands before are gone", () => {
+    const { stick: _, ...cards } = least.book.cards;
+    expect(goesOn({ ...least.book, cards, starter: ["sword"] }, saved(fighting))).toBeNull();
+    const group = (fighting.place as { group: string }).group;
+    const { [group]: gone, ...groups } = least.book.groups;
+    expect(goesOn({ ...least.book, groups: { ...groups, other: gone! } }, saved(fighting))).toBeNull();
+  });
 });

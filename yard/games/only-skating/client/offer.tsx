@@ -56,16 +56,16 @@ export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is 
 export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
 
 /** In the deal's place once she holds a gift: why the next one's Bailiff hits harder than the first one's did. */
-export const HELD_RULE = "The next Bailiff hits harder for each gift you hold.";
-/** With either, while three kinds in one line still pays (Act 1): that it pays one debt and no second (price.ts `EACH_ONCE`). */
-export const ONCE_RULE = "Three kinds in one line pays one debt, once.";
+export const HELD_RULE = "The next Bailiff hits harder for each blessing you hold.";
+/** With it while she owes one and would owe two, and three kinds in one line still pays (Act 1): that it pays one debt and no second (price.ts `EACH_ONCE`). */
+export const ONCE_RULE = "Three kinds in one line pays one debt, not both.";
 
-/** From Act 2 on, where one feat pays every debt: that each debt wants its own (price.ts `ONE_EACH`). */
-export const TWICE_RULE = "Owe two, and you land it twice.";
+/** The same from Act 2 on, where one feat pays every debt: that each debt wants its own (price.ts `ONE_EACH`). */
+export const TWICE_RULE = "With two debts you have to land it twice.";
 
-/** The lines said beside the offer: the deal until she has taken her first gift, then what the ones she holds change. */
-export function dealLines(g: Pick<Gods, "places" | "seen">, act: number): readonly string[] {
-  const once = !featsOf(act).includes("hatTrick") ? [TWICE_RULE] : g.seen.includes("hatTrick") ? [] : [ONCE_RULE];
+/** The lines said beside the offer: the deal until she has taken her first gift, then what the ones she holds and owes for change. */
+export function dealLines(g: Pick<Gods, "places" | "seen" | "owed">, act: number): readonly string[] {
+  const once = g.owed.length === 0 ? [] : !featsOf(act).includes("hatTrick") ? [TWICE_RULE] : g.seen.includes("hatTrick") ? [] : [ONCE_RULE];
   return [...(g.places.every((x) => x.blessing === null) ? DEAL_RULE : [HELD_RULE]), ...once];
 }
 
