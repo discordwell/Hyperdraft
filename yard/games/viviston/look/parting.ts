@@ -27,7 +27,11 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
     const im = art(s.made.strikes), a = -2.6 + i * 0.95 + chance(seed, i) * 0.5, fast = 150 + 170 * chance(seed, i + 9); base(); g.rotate(p.turn); g.translate((x - s.mid[0]) * k + Math.cos(a) * goes(t, fast) * z, (y - s.mid[1]) * k + Math.sin(a) * goes(t, fast) * z); g.rotate((chance(seed, i + 20) - 0.5) * 7 * t); g.scale(k * 1.05, k * 1.05);
     g.beginPath(); g.ellipse(0, 0, 57, 50, 0, 0, 7); g.save(); g.clip(); g.drawImage(im, -x, -y); const white = clamp(1 - t * 4); if (white > 0) { g.fillStyle = `rgba(255,250,238,${white})`; g.fillRect(-60, -60, 120, 120); } g.restore();
   }
-  const n = hot ? 9 : 4; for (let i = 0; i < n; i++) {
+  // What was a spar flies off along its length, from all along it.
+  if (s.glass !== undefined) for (let i = 0; i < 8; i++) {
+    const way = i % 2 === 0 ? -1 : 1, from = ((i + chance(seed, i + 30)) / 8 - 0.5) * 0.62 * s.w * k, fast = 90 + 190 * chance(seed, i + 40), aside = (chance(seed, i + 50) - 0.5) * 95; base(); g.rotate(p.turn); g.translate(from + way * goes(t, fast) * z, goes(t, aside) * z); g.rotate((chance(seed, i + 60) - 0.5) * (0.4 + 3 * t)); paintPlate(g, art, s, i, (i < 3 ? 150 : 52) * z * (0.75 + 0.5 * chance(seed, i + 90)));
+  }
+  const n = s.glass !== undefined ? 0 : hot ? 9 : 4; for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + chance(seed, i + 30) * 0.9, fast = (hot ? 190 : 95) + (hot ? 260 : 120) * chance(seed, i + 40), from = ((torn?.x ?? s.mid[0]) - s.mid[0]) * k; base(); g.rotate(p.turn); g.translate(from + Math.cos(a) * goes(t, fast) * z, Math.sin(a) * goes(t, fast) * z);
     g.rotate(chance(seed, i + 50) * 6.3 + (chance(seed, i + 60) - 0.5) * 6 * t); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(chance(seed, i + 70) * 6 + t * (1.5 + 3 * chance(seed, i + 80))))); paintPlate(g, art, s, i, (hot ? 78 : 58) * z * (0.6 + 0.8 * chance(seed, i + 90)));
   }

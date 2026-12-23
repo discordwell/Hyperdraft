@@ -21,6 +21,8 @@ export type Hull = {
   readonly lean: number;
   /** A boss on its way in: how far it still is from its place, 1 out of the picture to 0. */
   readonly far?: number;
+  /** As it comes: how far it leans over her, 0 to 1, and how wide it stands open. */
+  readonly rears?: { readonly near: number; readonly open: number } | null;
   /** Its number stands here, about 0.7 of `r` wide: keep it quiet behind that. */
   readonly number: Spot;
   /** So far right of its middle its fires may be seen: there the numbers of the next one begin. Infinity: nothing is there. */
