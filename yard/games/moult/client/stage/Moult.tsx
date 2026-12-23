@@ -28,12 +28,12 @@ export function climbWords(v: MoultView, now: EncounterView, then: EncounterView
   if (v.moult.why !== null) return v.moult.why;
   const after = v.moult.after > 0 ? `, ${v.moult.after} Shell back at once` : "";
   const gives = `${v.shell} Shell off, ${v.moult.might} Might (1 for every ${TUNING.per})${after}. Your shell then holds ${then === null ? v.holds : (then.mech?.["moult"] as unknown as MoultView | undefined)?.holds ?? v.holds}.`;
-  if (then === null) return gives;
+  if (then === null) return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}`;
   const turned = then.enemies.filter((e) => v.moult.smells.includes(e.uid));
   const smell = turned.map((e) => `${e.name} smells it: ${(e.intent?.text ?? "it goes for you").replace(/\.$/, "")}.`).join(" ");
   const cost = coming(then.incoming).afterBlock;
   const was = coming(now.incoming).afterBlock;
-  return `${gives}${smell === "" ? "" : ` ${smell}`} End the turn then and you lose ${cost}${was === cost ? "" : `, not ${was}`}.`;
+  return `${v.moult.health > 0 ? `Costs ${v.moult.health} health. ` : ""}${gives}${smell === "" ? "" : ` ${smell}`} End the turn then and you lose ${cost}${was === cost ? "" : `, not ${was}`}.`;
 }
 
 /** M climbs out, as the control does, when nothing lies over the page and no field is being typed in. */
@@ -70,6 +70,7 @@ export function MoultControl(props: { readonly view: MoultView; readonly enc: En
           <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-xl)" }}>
             {v.moult.cost}
             <Glyph name="energy" size={20} />
+            {v.moult.health > 0 && <><span style={{ marginLeft: 5 }}>{v.moult.health}</span><Glyph name="health" size={18} /></>}
           </span>
         )}
       </ActionButton>
