@@ -253,8 +253,10 @@ function poseLean(r: Rig, t: number, pose: string): number {
   const cut = r.pose.cutAt(t);
   if (cut === null || cut.from === pose) return to;
   const from = standInLean(r, cut.from);
-  if (from === to) return to;
-  return from + (to - from) * smooth(0, 1, (t - cut.t) / (cut.blend ?? STAND_IN_BLEND));
+  const ms = cut.blend ?? STAND_IN_BLEND;
+  // A thing's change is a cut (`FigureLooks.rigid`), and no share of no time is a number.
+  if (from === to || ms === 0) return to;
+  return from + (to - from) * smooth(0, 1, (t - cut.t) / ms);
 }
 
 /** The light a figure keeps as it lies over: 1 upright, `TURNED.light` all the way. */

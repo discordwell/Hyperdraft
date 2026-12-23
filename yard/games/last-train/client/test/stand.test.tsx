@@ -317,7 +317,7 @@ function filmed(kind: string, size: readonly [number, number], beats: readonly {
     }
     const at = d.sampleOf(rig(), now, { now, reduced: false, level: "light" });
     const s = view.inside(rig(), at, d.edgeBehind(rig(), now, at.pose));
-    const a = inner.arts.get(s.pose)!;
+    const a = inner.arts.get(s.pose) ?? inner.idle;
     view.draw(rig(), s, { flash: null, ink: null, stone: null, dark: null, splitA: null, splitB: null } as never, null);
     view.root.updateLocalTransform();
     const x = (px: number, py: number) => view.root.localTransform.apply({ x: (px - a.feetX) * view.body.scale.x, y: (py - a.bottom) * view.body.scale.y }).x;
@@ -333,6 +333,8 @@ const struck = (amount: number, t = 200) => ({ beat: { beat: "hit", who: "e1", a
 // 170 ms and the Gandy Dancer lost a boot, and the Yard Bull his arm as he came home from his blow. The step in that a
 // struck drawing needs ran out while it was still drawn; the rest drawing then came in from where the struck one had its
 // head; a man's spring threw his head back out; and a machine's foot was taken for whatever of it reached the rail.
+// Regression (2026-12-23): the Rail Gang's car, which has no struck picture, was nowhere for the frame it stood again: its
+// lean came back over no time at all, which the shell divided by.
 describe("the first foe on the line, struck", () => {
   it("stays whole inside the page, every kind, however hard the blow", () => {
     for (const size of SIZES_SEEN)
@@ -417,8 +419,8 @@ describe("a man on a handcar, striking", () => {
 describe("a machine on its rail", () => {
   const MACHINES = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).rigid === true);
 
-  it("is a Milk Train, a Slag Ladle, a Turntable or a Town's model", () => {
-    expect(MACHINES.map(drawnAs).sort()).toEqual(["milk_train", "slag_ladle", "town_model", "turntable"]);
+  it("is a Milk Train, a Rail Gang's car, a Slag Ladle, a Turntable or a Town's model", () => {
+    expect(MACHINES.map(drawnAs).sort()).toEqual(["milk_train", "rail_gang", "slag_ladle", "town_model", "turntable"]);
   });
 
   it("rocks on its hind wheels as it is struck, no more than 5 degrees and never nose down, and stands again in half a second", () => {
@@ -434,7 +436,7 @@ describe("a machine on its rail", () => {
   });
 
   it("keeps its hind wheels where they stood from its rest picture into the one it is struck in", () => {
-    for (const kind of MACHINES) {
+    for (const kind of MACHINES.filter((k) => stage.poses(`enemy/${drawnAs(k)}`).includes("hit"))) {
       const id = drawnAs(kind);
       const hind = (pose: string): number => {
         const p = pictureOf(`enemy/${id}`, pose, "right");

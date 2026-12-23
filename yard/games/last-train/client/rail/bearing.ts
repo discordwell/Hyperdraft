@@ -6,7 +6,6 @@
 
 import type { Beat, FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
-import { STAND_IN_LEAN } from "../../../../packages/shell/src/stage/rig.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { FORCE_PAUSE, hitPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { STRENGTH } from "../../content/foes.ts";
@@ -34,8 +33,6 @@ const STANDS_MS = 80;
 
 /** Whether it has a picture of its own to be struck in. */
 const painted = (art: string): boolean => stage.poses(art).includes("hit");
-/** How far the shell leans one back that has none, radians. */
-const LEANS = Math.abs(STAND_IN_LEAN["hit"]!);
 
 type Hit = Extract<Beat, { readonly beat: "hit" }>;
 
@@ -118,10 +115,9 @@ export class Bearing {
     };
     const up = this.ups.get(f.id);
     if (up !== undefined && rolls) {
-      const tipped = t < up ? 0 : rocks(t - up);
+      // Its struck painting is painted tipped; one that has none is tipped for as long itself.
+      const tipped = t < up ? (painted(f.art) ? 0 : 1) : rocks(t - up);
       if (tipped === null) this.ups.delete(f.id);
-      // The shell tips one with no struck picture itself, about the middle of its foot.
-      else if (t < up && !painted(f.art)) dy -= Math.sin(LEANS) * wheelsOf(f.art).behind * f.height;
       else tips(ROCKS.turn * tipped);
     } else if (up !== undefined) {
       const u = t < up ? over(t, up - UP.before, UP.before) : 1 - over(t, up, UP.after);
