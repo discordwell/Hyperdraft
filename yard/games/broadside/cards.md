@@ -9,7 +9,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Card | Costs | Kind, how rare | Goes | Hull | What it does, each turn it is out |
 |---|---|---|---|---|---|
 | Fighters | 1 | 0 plain | 6 | 1 | Leave at once. 1 to the foe they are with. They also take out one torpedo or one flight they are sent to. Fuel 3. (+) Fuel 5 |
-| Bombers | 1 | 0 plain | 4 | 1 | 4 to the foe they are with, once. Then they are empty until they have been aboard. Fuel 4. (+) One space beside her they are loaded and fueled again when the turn ends: no bay, no order |
+| Bombers | 1 | 0 plain | 4 | 1 | 4 to the foe they are with, once. Then they are empty until they have been aboard. Fuel 4. (+) Once they have struck nothing hits them that turn, and within two spaces of her they are loaded and fueled again when the turn ends: no bay, no order. (Two loads were a must, taken 53 of 54 times; loading one space beside her alone was nothing, 4 of 49: they were gone in the turn they struck) |
 | Drones | 1 | 0 plain | 5 | 1 | Two flights of 1. No fuel to watch, and no way back aboard. (+) A lost one takes the shot meant for the next ship |
 | Lead Flight | 1 | 0 seldom | 6 | 1 | 1, and every other ship with the same foe brings 1 more. Fuel 3. (+) Also torpedoes that hit it this turn |
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Goes with her, or with the ship of hers it is sent to, and stops the first hit on that one each turn, a ram not. Fuel 4. (+) Two (until 23 December it took out one torpedo or flight a turn, as Fighters do) |

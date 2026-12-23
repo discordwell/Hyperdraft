@@ -64,9 +64,9 @@ export function road(toy) {
     return [...all.filter((id) => !ahead.includes(id)), ...all.filter((id) => ahead.includes(id))]
   }
 
-  /** The chart of an act with this toy's fights and captains on it. It is dealt once, when she comes to it. Nobody waits twice on one way or abreast: where the captains of the act are too few for that, those come too whom she has not met in the act before. */
+  /** The chart of an act with this toy's fights and captains on it. It is dealt once, when she comes to it. Nobody waits twice on one way or abreast: where the captains of the act are too few for that, those come too whom she has not met in the act before, in the form they have by then (`again` of the toy). */
   function charted(s) {
-    const met = s.log.map((q) => q.id), F = act(s.act), mine = F.captains.filter((id) => !met.includes(id)), late = Array.from({ length: s.act }, (_, i) => act(s.act - 1 - i).captains).flat().filter((id) => !met.includes(id) && !mine.includes(id))
+    const forms = Object.entries(T.again ?? {}), met = s.log.map((q) => forms.find(([, later]) => later === q.id)?.[0] ?? q.id), F = act(s.act), now = (id) => (F.captains.includes(id) ? id : T.again?.[id] ?? id), mine = F.captains.filter((id) => !met.includes(id)), late = Array.from({ length: s.act }, (_, i) => act(s.act - 1 - i).captains).flat().filter((id) => !met.includes(id) && !mine.includes(id))
     let captains = null; const lots = dice(s.seed, 'captains', s.act), c = deal(s.seed, s.act, (c) => { for (let n = 0; n <= late.length && !captains; n++) captains = apart(c, 'captain', [...mine, ...late.slice(0, n)], lots); return !!captains })
     const die = dice(s.seed, 'toy', s.act), bags = {}, opens = T.opens ?? {}, rows = []
     /** One after another in an order by lot; when all have been, again. */
@@ -76,7 +76,7 @@ export function road(toy) {
     const signals = spread(c, die, 'signal', Object.keys(SIGNALS).filter((k) => SIGNALS[k].acts.includes(s.act))); captains ??= spread(c, die, 'captain', F.captains); let n = 0, m = 0
     for (const [r, row] of c.rows.entries()) rows.push(row.map(({ kind, trade }, l) => {
       if (kind === 'fight') return { kind, trade, id: r === 0 && s.act === 0 && F.first?.length ? F.first[trade] ?? F.first[0] : next(trade, F.kinds[trade], unlike(r, l)) }
-      if (kind === 'captain') return { kind, id: captains[m++] }
+      if (kind === 'captain') return { kind, id: now(captains[m++]) }
       return kind === 'signal' ? { kind, signal: signals[n++] } : { kind }
     }))
     return { cross: c.cross, rows, end: die.of(F.end) }

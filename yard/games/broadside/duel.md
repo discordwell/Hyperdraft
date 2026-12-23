@@ -80,6 +80,20 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 
 **The Other One carries what she left** (the lead, 23 December). `play/grid/shadow/left.mjs`: the run keeps all she was offered and refused (`left`), and he has it, on the map from the first stop of act 3 under "What she left", and more of it with every stop. All her refused parts work. Of the cards the newest fourteen, but not blindly: most of what a good player refuses does nothing alone (Decoy, Guard Flight, Hold Fire, Swing Now), and with the plain newest fourteen he cost her 0.9 of 12. So nine of them take hull by themselves, the newest nine of those, and what lives off other cards comes only when he has three of those; what is missing comes from the deck she began with. Counted against the decks runs had when they met him: 4.6 of 12 and lost to in 2 of 16 for whoever chooses best, 6.0 and 6 of 24 for whoever takes every part.
 
+**Whoever is met an act later has grown** (letter 24, 23 December). Where an act has too few captains for its map, those come whom she has not met in the act before. With the deck and hull of act 1 they cost her 0.5 to 1.3 of 12 in act 2. Now each has a later form, `again` in `captains.mjs`: one part more that belongs to his trick, four cards bettered, and a sentence that says what is new. `ROAD.again` names it, `run/road.mjs` asks once, when an act's map is dealt; a map that was dealt before keeps whom it has. Each on decks of act 2, 96 to 160 matches:
+
+| Captain | New | Costs her | Before |
+|---|---|---|---|
+| Headlong | Throttle | 2.3 | 0.8 |
+| Long Fuse | Bow Thrusters | 2.0 | 0.7 |
+| Full Side | Side Plates, begins 7 beside her and not 10 | 1.9 | 0.5 |
+| Interceptor | Long Tanks | 2.7 | 1.3 |
+| Held Fire | Gun Deck, begins nearer | 2.3 | 0.8 |
+| Sealed | Bulkheads | 3.0 with 12 hull, now 11 | 1.3 |
+| Ambush | Standing Escort, begins nearer | 3.1 with 13 hull, now 11 | 1.0 |
+
+More hull gave Long Fuse, Ambush and Held Fire nothing (12 to 14, 13 to 15, 13 to 15). What did: a part that brings his own trick to her, and where he begins. Full Side's guns go off within three spaces, five from middle to middle; from ten away he never came there, and two or three loaded guns stayed silent the whole match. At six they go off in turn one at whoever does nothing, so he begins at seven.
+
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
 **What each costs her** (23 December, 12:13 UTC: 80 whole Hard runs of the strong player on the rules of now, 56 of 100 won; in brackets the 80 runs an hour before, 54 won, when Long Fuse had two strong torpedoes of each kind, Second Pass went by further off, Full Side had 14 hull and Long Range 10; 12 hull, give or take 0.6; a captain of act 1 is met in act 2 as well).
