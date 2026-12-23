@@ -70,6 +70,17 @@ const NIGHTS: Readonly<Record<string, Night>> = {
         p.at(144, 32, moth(p, { wing: c.haze, under: c.low, body: c.ink, vein: c.own, eye: c.body }), 24, 0.98) + p.fill(oval(136, 56, 7.5), p.rad(136, 56, 8, [0, c.hot], [0.6, c.hot], [1, c.warm])) + p.glow(136, 56, 26, c.hot, 0.8) + p.specks([[122, 62, 1.6], [112, 60, 1.3], [104, 52, 1.2], [98, 42, 1.4], [94, 32, 1.1]], c.warm, 0.95);
     },
   },
+  // The stars have gone a long way round, and there is one small light under them.
+  "the-long-night": {
+    plan: "start", at: 100,
+    paint: (p) => {
+      const { c } = p;
+      const arc = (r: number, from: number, long: number) => { const at = (a: number) => `${(100 + r * Math.cos(a)).toFixed(1)} ${(30 + r * 0.92 * Math.sin(a)).toFixed(1)}`; return `M${at(from)}A${r} ${(r * 0.92).toFixed(1)} 0 0 1 ${at(from + long)}`; };
+      const trails = (color: string, width: number, opacity: number, nth: number) => p.line(Array.from({ length: 17 }, (_, i) => (i % 3 === nth ? arc(9 + i * 6.4, 2.1 + ((i * 2.4) % 1.7), 1.5 + ((i * 1.3) % 0.8)) + arc(9 + i * 6.4, 4.7 + ((i * 1.9) % 1.5), 1.1 + ((i * 0.9) % 0.7)) : "")).join(""), color, width, opacity);
+      return p.sky(76, [0, c.ink], [0.6, c.top], [1, c.sky]) + trails(c.rim, 1.5, 0.85, 0) + trails(c.haze, 1.1, 0.6, 1) + trails(c.warm, 1.2, 0.6, 2) + p.fill(oval(100, 30, 2.4), c.hot) +
+        p.sea(76) + p.fill("M0 76C20 70 38 72 52 76ZM150 76C164 69 184 68 200 71V76Z", c.ink) + p.glow(100, 70, 34, c.glow, 0.95) + p.glitter(100, 78, 100, 26, c.glow, 0.95) + p.at(100, 80, p.solid("M-17 0H19C15 7 10 10 3 10H-8C-13 10-16 6-17 0Z", c.body), 0) + p.at(101, 68, lantern(p), 0, 0.24);
+    },
+  },
 };
 
 const pictures = new Map<string, string>();

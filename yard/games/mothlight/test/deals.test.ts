@@ -137,3 +137,13 @@ describe("Stolen Light", () => {
     expect([lost(after), flame(after)]).toEqual([[2 * each, 2 * each], THEIRS]);
   });
 });
+
+describe("The Long Night", () => {
+  const deal = "the-long-night";
+  it("starts the run with 3 relics, and gives every foe half as much health again", () => {
+    const [plain, long] = [{}, { tuning: `deal-${deal}` }].map((tuning) => newRun(game, { seed: seed(1), difficulty: "hard", ...tuning }));
+    expect(long!.run.relics.length - plain!.run.relics.length).toBe(3);
+    const most = (set: { readonly deal?: string }, room: string) => page(fight(FILL, { ...set, room, foes: [] })).enemies.map((e) => e.maxHp);
+    for (const room of ["1_shore", "2_beacon", "3_chambers"]) most({}, room).forEach((hp, i) => expect(Math.abs(most({ deal }, room)[i]! / hp - 1.5), room).toBeLessThan(0.03));
+  });
+});
