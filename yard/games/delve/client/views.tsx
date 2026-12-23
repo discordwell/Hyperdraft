@@ -140,8 +140,14 @@ export type ForgeOffer = {
   readonly fires: number;
   readonly hub: HubView;
   /** The price as ore of a metal, or null when the module words it otherwise. */
-  readonly ore: { readonly metal: number; readonly n: number } | null;
+  readonly ore: OrePrice | null;
+  /** Its price in each metal that may pay for it here (`ForgeRaise`), where the page has asked. */
+  readonly ways?: readonly Way[];
 };
+
+/** So much ore of a metal, as a raise's price; and that with what the pack holds of the metal. */
+type OrePrice = { readonly metal: number; readonly n: number };
+type Way = OrePrice & { readonly held: number };
 
 /** The forge's offers legal now, in the module's order (best first), from the page's screen (`BoardView.hub`, `RewardView.hub`). */
 export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]): readonly ForgeOffer[] {
@@ -185,8 +191,19 @@ const lowered = (box: TileBox, h: number): TileBox => {
 /** The top of the ladder, roots-metal: a raise to it is the ladder's jump (LN10; screens.json, Smithing). */
 export const TOP_TIER = TIER_NAMES.length - 1;
 
+/**
+ * What else the raise may be paid in, after its price: the forge takes the softest ore the pack holds enough of
+ * (course/forge.ts `payWith`). Regression (a fresh player, 2026-12-23): Chisel cost 3 lake-iron, and after more ore was dug
+ * 5 roots-metal, and nothing said why.
+ */
+const otherWays = (ore: OrePrice | null | undefined, ways: readonly Way[]): string =>
+  ways
+    .filter((w) => w.metal !== ore?.metal)
+    .map((w) => (w.held >= w.n ? ` With less than that it takes ${w.n} ${metalName(w.metal)} ore.` : ` ${w.n} ${metalName(w.metal)} ore would pay for it too, and you have ${w.held}.`))
+    .join("");
+
 /** What a forge tile's words read from: its card, and the forge's own name, price and words for the raise (core `HubOffer`). */
-type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string } };
+type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string }; readonly ore?: OrePrice | null; readonly ways?: readonly Way[] };
 
 /**
  * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
@@ -194,7 +211,7 @@ type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes
  */
 export function offerWords(offer: RaiseWords): { readonly title: string; readonly line: string } {
   const c = offer.card;
-  const cost = `It costs ${offer.hub.price}.`;
+  const cost = `It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
   // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing).
   const top = c !== null && offer.to === TOP_TIER ? ` ${metalName(TOP_TIER).replace(/^./, (a) => a.toUpperCase())} is the top of the ladder.` : "";
   return {
@@ -260,30 +277,37 @@ function TileCard(props: { readonly card: CardView; readonly o: Observation; rea
  * takes. Regression (a fresh player, 2026-12-23): of two Guide Stones, one at 2 and one at 3, a tile said only what each
  * would be, so which was which took a hover.
  */
-function TileBody(props: { readonly card: CardView; readonly o: Observation; readonly to: number; readonly fires: number; readonly ore: { readonly metal: number; readonly n: number } | null; readonly price: string; readonly named: boolean; readonly box: TileBox }) {
+function TileBody(props: { readonly card: CardView; readonly o: Observation; readonly to: number; readonly fires: number; readonly ways: readonly (OrePrice & { readonly paid: boolean })[]; readonly price: string; readonly named: boolean; readonly box: TileBox }) {
   // With Names on, the first tile names its tier and ore marks; the rest draw them bare, their names in their tooltips
   // (G2 r2, looker-screen 11: "Tier" and "Ore" under each of five tiles were ten of the run page's 25 to 27 words at
   // rest, where its budget is 24, and named the same two marks five times over; L60).
   const labels = useSnap().shell.settings.labels && props.named;
   const now = firesAtMetal(props.card.card, props.card.tier, props.o);
-  // Beside its picture a phone's tile has some 88 px for the tiers and the price.
-  const mark = props.box.beside === true ? 14 : 18, gap = mark === 14 ? 2 : 3;
+  // Beside its picture a phone's tile has some 88 px for the tiers and the prices, so a second price there takes the tier
+  // mark's room, as a third does on a desk.
+  const beside = props.box.beside === true, full = props.ways.length > (beside ? 1 : 2);
+  const mark = beside || full ? 14 : 18, gap = mark === 14 ? 2 : 3;
   return (
     <TileCard card={props.card} o={props.o} box={props.box}>
       <span style={{ display: "inline-flex", alignItems: "center", gap }} {...(props.to === TOP_TIER ? { "data-top-tier": "" } : {})}>
-        <TileGlyph name="tier" size={mark} labels={labels} />
+        {!full && <TileGlyph name="tier" size={mark} labels={labels} />}
         <span data-tile-tier={`${now}-${props.fires}`} style={{ whiteSpace: "nowrap" }}>
           {now}
           <span aria-hidden="true" style={{ margin: "0 1px", fontFamily: "var(--font-body)" }}>→</span>
           {props.fires}
         </span>
       </span>
-      {props.ore === null ? (
+      {props.ways.length === 0 ? (
         <span className="small">{props.price}</span>
       ) : (
         <TileGlyph name="ore" size={mark} labels={labels}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap }}>
-            <OreCount metal={props.ore.metal} n={props.ore.n} size={mark} />
+          {/* 2026-12-23: every ore that may pay for it, so its price does not change as more is dug; the one it takes now stands out. */}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: mark === 14 ? 4 : 8, flexWrap: "wrap" }}>
+            {props.ways.map((w) => (
+              <span key={w.metal} data-tile-ore={`${w.metal}:${w.n}`} style={{ display: "inline-flex", alignItems: "center", gap, ...(w.paid ? {} : { opacity: 0.5 }) }}>
+                <OreCount metal={w.metal} n={w.n} size={mark} />
+              </span>
+            ))}
           </span>
         </TileGlyph>
       )}
@@ -308,7 +332,7 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
       {/* The tile has no fill of its own, so its words take the page's light ink, not the button's, which is for mustard
           (T7 r9 integrator, 2026-12-11: the voxel skin's dark button ink drew the forge's names on the dark page unread). */}
       <ActionButton actionKey={offer.key} tip={tip} style={{ ...bare, ...tileLook(c.tier, offer.to, props.box), color: "var(--paper)" }}>
-        <TileBody card={c} o={props.o} to={offer.to} fires={offer.fires} ore={offer.ore} price={offer.hub.price} named={props.named} box={props.box} />
+        <TileBody card={c} o={props.o} to={offer.to} fires={offer.fires} ways={(offer.ways ?? (offer.ore === null ? [] : [offer.ore])).map((w) => ({ ...w, paid: w.metal === offer.ore?.metal }))} price={offer.hub.price} named={props.named} box={props.box} />
       </ActionButton>
     </Peekable>
   );
@@ -319,16 +343,15 @@ function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observatio
  * Crafting table: "greys out what is short of material, says what is missing"), its raised face its peek.
  */
 function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; readonly named: boolean; readonly box: TileBox }) {
-  const { card: c, ore } = props.raise;
+  const { card: c, ore, ways } = props.raise;
   const words = offerWords(props.raise);
-  const have = ore === null ? 0 : (props.o.ore[String(ore.metal)] ?? 0);
-  const lacks = ore === null ? "" : `You need ${ore.n - have} more ${metalName(ore.metal)} ore for it. `;
+  const lacks = ways.length === 0 ? "" : `You need ${ways.map((w) => `${w.n - w.held} more ${metalName(w.metal)} ore`).join(" or ")} for it. `;
   const said = { title: words.title, line: `${lacks}${words.line}` };
   const tip = useSaid(said);
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={props.box.w} h={props.box.h} face={CARD} note={said}>
       <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(c.tier, props.raise.to, props.box), opacity: 0.5, borderStyle: "dashed" }}>
-        <TileBody card={c} o={props.o.inner} to={props.raise.to} fires={props.raise.fires} ore={ore} price={props.raise.hub.price} named={props.named} box={props.box} />
+        <TileBody card={c} o={props.o.inner} to={props.raise.to} fires={props.raise.fires} ways={ways.map((w) => ({ ...w, paid: true }))} price={props.raise.hub.price} named={props.named} box={props.box} />
       </span>
     </Peekable>
   );
@@ -352,10 +375,10 @@ function RaisedTile(props: { readonly card: CardView; readonly o: Observation; r
 }
 
 /** A raise the forge here could make, the ore held or not: the card, the forge's own words for it, and its price as ore of a metal. */
-export type ForgeRaise = RaiseWords & { readonly card: CardView; readonly ore: { readonly metal: number; readonly n: number } | null };
+export type ForgeRaise = RaiseWords & { readonly card: CardView; readonly ore: OrePrice | null; /** Its price in each metal the run can pay in here, softest first. */ readonly ways: readonly Way[] };
 
 /** A price "<n> <metal> ore" (course/forge.ts `forgeMenu`) as ore of a metal; null when the module words it otherwise. */
-function oreOfPrice(price: string): { readonly metal: number; readonly n: number } | null {
+function oreOfPrice(price: string): OrePrice | null {
   const m = /^(\d+) (.+) ore$/.exec(price);
   const metal = m === null ? -1 : (TIER_NAMES as readonly string[]).indexOf(m[2]!);
   return m === null || metal < 0 ? null : { metal, n: Number(m[1]) };
@@ -381,18 +404,19 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   // With the keepsakes held, which change a raise's price. Regression (a fresh player, 2026-12-22): with Keld's File the
   // Pick's tile said 3 ore while the pack held them and 4 while it was short.
   const run = { deck, relics: o.inner.run.relics.map((r) => r.relic) } as unknown as RunState;
+  const have = (m: number): number => o.ore[String(m)] ?? 0;
   const raisesWith = (ore: Readonly<Record<string, number>>): readonly ForgeRaise[] =>
     forgeMenu(played, run, { ore } as Json).flatMap((h): ForgeRaise[] => {
       const uid = /^raise:(\d+)$/.exec(h.payload)?.[1];
       const card = uid === undefined ? undefined : o.inner.run.deck.find((c) => c.uid === Number(uid));
       if (card === undefined) return [];
       const to = raisedTier(card, o.inner);
-      return [{ card, to, fires: firesAtMetal(card.card, to, o.inner), hub: h, ore: oreOfPrice(h.price) }];
+      const ore = oreOfPrice(h.price);
+      return [{ card, to, fires: firesAtMetal(card.card, to, o.inner), hub: h, ore, ways: ore === null ? [] : [{ ...ore, held: have(ore.metal) }] }];
     });
   // Each card's raise in each metal alone, as the module prices it (it takes the lowest metal past the card's tier that
   // the ore held pays for, course/forge.ts `payWith`).
   const byMetal = metals.map((m) => ({ m, raises: raisesWith({ [String(m)]: PLENTY }) }));
-  const have = (m: number): number => o.ore[String(m)] ?? 0;
   // A card's raise as the page draws it: in the metal nearest in reach (the least ore still lacking) of those the run can
   // pay in here, this place's seam's or one held; the lower metal on a tie, as the module takes it. Regression (G2 r2,
   // looker-first-timer F1): asked with ore of every metal, the module priced every raise in the lowest metal, so in Act
@@ -400,13 +424,16 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   // charged 4 lake-iron for, and the Salt's seam gives no bluesilver.
   const nearest = (uid: CardView["uid"]): ForgeRaise | undefined => {
     let best: { readonly r: ForgeRaise; readonly lacks: number } | undefined;
+    const ways: Way[] = [];
     for (const { m, raises } of byMetal) {
       if (m !== top && have(m) === 0) continue;
       const r = raises.find((x) => x.card.uid === uid);
-      const lacks = r?.ore === null || r === undefined ? Infinity : Math.max(0, r.ore.n - have(m));
-      if (r !== undefined && (best === undefined || lacks < best.lacks)) best = { r, lacks };
+      if (r === undefined) continue;
+      ways.push(...r.ways);
+      const lacks = r.ore === null ? Infinity : Math.max(0, r.ore.n - have(m));
+      if (best === undefined || lacks < best.lacks) best = { r, lacks };
     }
-    return best?.r;
+    return best === undefined ? undefined : { ...best.r, ways };
   };
   // In the module's order (best first), as asked with ore of every metal.
   return raisesWith(Object.fromEntries(metals.map((m) => [String(m), PLENTY]))).map((r) => nearest(r.card.uid) ?? r);
@@ -428,7 +455,8 @@ export function forgeTiles(o: DelveObs | null, legal: readonly Legal<Shape>[]): 
     const open = byUid.get(r.card.uid as unknown as number);
     if (open === undefined) return { short: r };
     listed.add(open);
-    return { open };
+    // A raise owed for nothing takes no ore, whatever the pack holds.
+    return { open: open.ore === null ? open : { ...open, ways: r.ways } };
   });
   return [...tiles, ...offers.filter((f) => !listed.has(f)).map((f) => ({ open: f }))];
 }
