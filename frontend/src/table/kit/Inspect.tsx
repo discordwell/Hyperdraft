@@ -28,6 +28,8 @@ export interface Told {
   name?: string;
   line?: string;
   why?: string | null;
+  /** So often it has been said. */
+  again?: number;
   text?: string;
   made?: ReactNode;
   /** Words it uses, each with what it means. */
@@ -36,12 +38,12 @@ export interface Told {
 }
 
 /** The strip of the game's own stuff that a card's words are on. */
-export function Strip({ told: { name, line, why, text, made, means, foot }, draw, close }: { told: Told; draw: (text: string) => ReactNode; close?: ReactNode }) {
+export function Strip({ told: { name, line, why, again, text, made, means, foot }, draw, close }: { told: Told; draw: (text: string) => ReactNode; close?: ReactNode }) {
   return (
     <div className="t-read-words">
       {name && <strong className="t-read-name">{name}</strong>}
       {line && <span className="t-read-line">{line}</span>}
-      {why && <p className="t-read-why">{why}</p>}
+      {why && <p key={again} className="t-read-why" data-again={again === undefined ? undefined : ''}>{why}</p>}
       {text && <p className="t-read-text">{draw(text)}</p>}
       {made}
       {means.length > 0 && <dl className="t-read-terms">{means.map(({ term, words }) => <div key={term}><dt>{term}</dt><dd>{words}</dd></div>)}</dl>}
@@ -86,7 +88,7 @@ export function Inspect() {
 }
 
 function Reads() {
-  const { looking, hold, game, board, card: find, look, el, pointer, table, readAt } = usePlay();
+  const { looking, hold, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
   const id = hold ? null : looking?.id ?? null, pinned = !!looking?.pinned;
@@ -198,7 +200,7 @@ function Reads() {
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face"><Face id={id} card={card} size="large" /></div>}
-          {hasWords(told) && <Strip told={told} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
+          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
           {!hasWords(told) && close}
         </div>
       )}
