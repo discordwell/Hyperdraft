@@ -19,38 +19,42 @@ export interface CardGame {
   news?: News;
 }
 
-export const CARD_GAMES: readonly CardGame[] = [
+const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
-    news: { said: 'See what their fire can deal', at: '2026-12-23T01:35:00Z' } },
+    news: { said: 'New: a first lesson. Polish: endings cut in glass', at: '2026-12-23T10:40:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Izzet Lessons stands a chance.', at: '2026-12-23T02:00:00Z' } },
+    news: { said: 'Polish: the end is sewn on the bare loom', at: '2026-12-23T11:02:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'See what their spell will do', at: '2026-12-23T02:40:00Z' } },
+    news: { said: 'Polish: in a fight your creatures step forward and grow', at: '2026-12-23T10:30:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'Messenger of Peace may be let go', at: '2026-12-22T23:30:00Z' } },
+    news: { said: 'Polish: the end is cut into the broken court', at: '2026-12-23T11:02:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Press a full shadow to grow.', at: '2026-12-23T02:15:00Z' } },
+    news: { said: 'Polish: a creature about to fall is torn first', at: '2026-12-23T10:21:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Hard takes the last Prize card.', at: '2026-12-22T17:08:00Z' } },
+    news: { said: 'Polish: their cards come from somewhere and go somewhere', at: '2026-12-23T10:41:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'A Skinwalker may stay as it is', at: '2026-12-22T23:47:00Z' } },
+    news: { said: 'New: a first lesson; blasts hit everybody at once', at: '2026-12-23T10:17:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'You see what a loss brings too', at: '2026-12-23T01:58:00Z' } },
+    news: { said: 'New: a first lesson, and fights that fill the garden', at: '2026-12-23T10:20:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Gold marks who can fire now', at: '2026-12-23T01:30:00Z' } },
+    news: { said: 'New: a first lesson; their cards turn into boats', at: '2026-12-23T08:22:00Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.', old: true,
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Six of its decks have new cards', at: '2026-12-23T01:45:00Z' } },
+    news: { said: 'New: a first lesson. Burned cards burn, doors stay open', at: '2026-12-23T09:58:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'Twelve cards have a new trick.', at: '2026-12-22T15:05:00Z' } },
+    news: { said: 'Polish: the crane brings what they play, and strikes', at: '2026-12-23T10:32:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'The six decks are closer now.', at: '2026-12-23T01:35:00Z' } },
+    news: { said: 'Polish: the gavel flies out of its card at you', at: '2026-12-23T10:42:00Z' } },
 ];
+
+/** What the frame all of them share has brought: said over every game whose own news is older. */
+const SHARED: News = { said: 'Polish: light shows whose turn it is', at: '2026-12-23T08:12:00Z' };
+export const CARD_GAMES: readonly CardGame[] = GAMES.map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
  * by that alone; one that is still being built is in neither. */

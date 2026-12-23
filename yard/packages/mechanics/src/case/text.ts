@@ -7,7 +7,9 @@ import { SYMBOLS, enemyDef, midSentence, orList } from "@yard/core";
 export function describeGoal(game: Game, goal: Goal): string {
   switch (goal.goal) {
     case "symbols":
-      return `${goal.count} of ${orList(SYMBOLS.filter((s) => goal.accepts.includes(s)))}`;
+      return `${goal.count}${goal.hardCount === undefined ? "" : ` (${goal.hardCount} on Hard)`} of ${goal.accepts.length === SYMBOLS.length ? "any symbol" : orList(SYMBOLS.filter((s) => goal.accepts.includes(s)))}`;
+    case "deed":
+      return goal.says;
     case "defeat":
       return `Defeat ${midSentence(typeof goal.enemy === "object" ? goal.enemy.cast : enemyDef(game.content, goal.enemy).name)}`;
   }

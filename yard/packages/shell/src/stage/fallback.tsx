@@ -4,26 +4,71 @@
 // light under who acts, and the shade under the bottom band. It does not move. Input never waits on it.
 
 import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
+import { useComing } from "../art/use-coming.ts";
 import type { ArtTable, StageFigure, StageScene, StageTable } from "../game.ts";
-import { STAND_IN_BOX, svgUrl } from "./actors.ts";
-import { backdropSource } from "./backdrop.ts";
-import { VALUE } from "./director.ts";
-import type { StageTokens } from "./effects.ts";
-import { DARK_K, POOL_ALPHA, SHADOW_ALPHA } from "./effects.ts";
+import type { Measured } from "./drawing.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
+import type { StageTokens } from "./light.ts";
+import { DARK_K, POOL_ALPHA, SHADOW_ALPHA, TURNED, VALUE } from "./light.ts";
+import { backdropSource, underBackdrop } from "./place.ts";
 import { shadeAt, shadeStops } from "./shade.ts";
+
+/** Where a cropped backdrop stands on the stage, as `object-position` says it (backdrop.ts `coverRect`): on its foot, or with the row it holds on the stage's same row. */
+function holdsAt(table: Pick<StageTable, "backdrop">, key: string): string {
+  const b = table.backdrop(key);
+  return "holds" in b && b.holds !== undefined ? `${b.holds * 100}%` : "bottom";
+}
 
 /** A figure's outline as drop shadows: four offsets in one ink. */
 const outline = (color: string): string => [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([dx, dy]) => `drop-shadow(${dx}px ${dy}px 0 ${color})`).join(" ");
 
 function figureFilter(f: StageFigure, tokens: StageTokens): string | undefined {
   const parts: string[] = [];
-  const value = f.kind === "bystander" ? VALUE.bystander : f.kind === "waiting" ? VALUE.waiting : 1;
+  const value = (f.kind === "bystander" ? VALUE.bystander : f.kind === "waiting" ? VALUE.waiting : (f.value ?? 1)) * (f.turned === true ? TURNED.light : 1);
   // Past the light: printed in the ground's dark ink, as the WebGL stage tints it.
   if (f.dark) parts.push(`brightness(${(1 - DARK_K).toFixed(2)})`);
   else if (value < 1) parts.push(`brightness(${value})`);
   if (f.dark) parts.push(outline(tokens.rim));
   else if (tokens.keyline !== null) parts.push(outline(tokens.keyline));
   return parts.length === 0 ? undefined : parts.join(" ");
+}
+
+/** Where a drawing's ink stands in its canvas, in the canvas's px (drawing.ts `measure`). */
+export type Ink = Pick<Measured, "top" | "bottom" | "feetX" | "width" | "height">;
+
+/**
+ * The box a figure's canvas is drawn in, as the WebGL stage sizes it (actors.ts `scaleOf`): its idle's ink as tall as
+ * the scene asks, the drawing's own feet at its feet. Until both are measured, the canvas itself is that tall.
+ * Regression (2026-12-22): the canvas always was, so a body lying in a box made for one who stands was a tenth of its
+ * length.
+ */
+export function stillBox(f: Pick<StageFigure, "feet" | "height">, canvas: { readonly w: number; readonly h: number } | null, idle: Ink | null, rest: Ink | null): { readonly left: number; readonly top: number; readonly height: number; readonly width?: number; readonly transform?: string } {
+  if (idle === null || rest === null) return { left: f.feet.x, top: f.feet.y - f.height, height: f.height, transform: "translateX(-50%)", ...(canvas === null ? {} : { width: (f.height * canvas.w) / canvas.h }) };
+  const k = f.height / Math.max(1, idle.bottom - idle.top);
+  return { left: f.feet.x - rest.feetX * k, top: f.feet.y - rest.bottom * k, height: rest.height * k, width: rest.width * k };
+}
+
+const inks = new Map<string, Ink>();
+
+/** A drawing's ink, measured once a source; null until it is, and where the browser will not read it. */
+function useInk(src: string, mirrored = false): Ink | null {
+  const [, landed] = useState(0);
+  const key = mirrored ? `${src}|mirrored` : src;
+  useEffect(() => {
+    if (inks.has(key)) return;
+    let live = true;
+    raster(src, undefined, mirrored)
+      .then((c) => {
+        inks.set(key, measure(c));
+        if (live) landed((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [src, mirrored, key]);
+  return inks.get(key) ?? null;
 }
 
 /**
@@ -34,23 +79,29 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   const { f, tokens } = props;
   const poses = props.table.poses(f.art);
   const rest = f.kind === "down" && poses.includes("defeat") ? "defeat" : (poses[0] ?? "idle");
-  const picture = props.art.figure(f.art, rest);
-  const drawn = picture === null ? props.art.standIn(f.art)(STAND_IN_BOX) : null;
-  const src = picture ?? svgUrl(drawn!);
+  const standIn = props.art.standIn(f.art)(STAND_IN_BOX);
+  const own = { rest: props.art.figure(f.art, rest), idle: props.art.figure(f.art, poses[0] ?? "idle") };
+  const about = turnsAbout(props.art, f.art, f.faces);
+  const ink = { standIn: useInk(svgUrl(standIn)), rest: useInk(own.rest ?? svgUrl(standIn), about && own.rest !== null), idle: useInk(own.idle ?? svgUrl(standIn), about && own.idle !== null) };
+  // Its stand-in stands in its place until its pictures are here and measured (markup made outside a browser never measures).
+  const picture = typeof Image === "undefined" || (ink.rest !== null && ink.idle !== null) ? own.rest : null;
+  const drawn = picture === null ? standIn : null;
+  const src = picture ?? svgUrl(standIn);
   const h = f.height;
-  const w = picture === null ? (h * STAND_IN_BOX.w) / STAND_IN_BOX.h : undefined;
+  const at = picture === null ? stillBox(f, STAND_IN_BOX, ink.standIn, ink.standIn) : stillBox(f, null, ink.idle, ink.rest);
   // As the WebGL stage sizes it: 0.42 of the figure's width, a figure about 0.4 of its height wide.
   const shadow = h * 0.4 * 0.42 * (f.weight === "small" ? 1.6 : 1);
-  const box: CSSProperties = { position: "absolute", left: f.feet.x, top: f.feet.y - h, height: h, transform: "translateX(-50%)", filter: figureFilter(f, tokens), ...(w === undefined ? {} : { width: w }) };
+  const lies = f.turned === true ? ` rotate(${(f.faces === "right" ? 1 : -1) * TURNED.lean}rad)` : "";
+  const box: CSSProperties = { position: "absolute", ...at, transform: `${at.transform ?? ""}${lies}${about && picture !== null ? " scaleX(-1)" : ""}`.trim() || undefined, filter: figureFilter(f, tokens) };
   const floor = (wide: number, style: CSSProperties) => <div style={{ position: "absolute", left: f.feet.x - wide / 2, top: f.feet.y - wide * 0.11, width: wide, height: wide * 0.22, borderRadius: "50%", ...style }} />;
   return (
     <>
       {props.pool === "glow" && f.kind === "fighter" && floor(shadow * (props.lit ? 2.25 : 1.7), { background: tokens.pool, opacity: POOL_ALPHA })}
       {props.pool === "rings" && props.lit && [0.64, 0.64 * 0.7].map((k) => <div key={k}>{floor(h * k, { border: `2px solid ${tokens.pool}`, boxSizing: "border-box" })}</div>)}
-      {floor(shadow, { background: tokens.shade, opacity: SHADOW_ALPHA, height: shadow * 0.12, top: f.feet.y - shadow * 0.06 })}
+      {floor(shadow, { background: tokens.shade, opacity: SHADOW_ALPHA, height: shadow * 0.12, top: f.feet.y - shadow * 0.06, ...(props.table.shadow === "square" ? { borderRadius: 0 } : {}) })}
       {props.inline === true && drawn !== null ? (
-        <div data-figure={f.id} style={{ ...box, width: w }}>
-          <div style={{ width: STAND_IN_BOX.w, height: STAND_IN_BOX.h, transform: `scale(${h / STAND_IN_BOX.h})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />
+        <div data-figure={f.id} style={box}>
+          <div style={{ width: STAND_IN_BOX.w, height: STAND_IN_BOX.h, transform: `scale(${at.height / STAND_IN_BOX.h})`, transformOrigin: "0 0" }} dangerouslySetInnerHTML={{ __html: drawn }} />
         </div>
       ) : (
         <img data-figure={f.id} src={src} alt="" draggable={false} style={box} />
@@ -59,29 +110,45 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   );
 }
 
+/** The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here. */
+function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly raised?: number | undefined }) {
+  const c = useComing(props.url, props.drawing);
+  return <img ref={c.ref} src={props.url} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} data-art-coming={c.coming ? "" : undefined} style={{ position: "absolute", left: 0, top: -(props.raised ?? 0), width: props.w, height: props.h, objectFit: "cover", objectPosition: `center ${props.holds}`, ...c.style }} />;
+}
+
 /**
  * The stage drawn in the page under its canvas until the canvas draws (Stage.tsx): the backdrop from the first frame (a
  * drawing as markup, a picture as an image), and with `figures` (motion off, where nothing walks in) the figures at
  * rest in their places.
  */
-export function StageUnder(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly figures: boolean }) {
+export function StageUnder(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly figures: boolean; readonly left?: number; readonly right?: number }) {
   const s = props.scene;
-  const src = backdropSource(props.table, props.art, s.backdrop, { w: Math.round(s.rect.w), h: Math.round(s.rect.h) });
-  const fill = { position: "absolute", left: 0, top: 0, width: s.rect.w, height: s.rect.h } as const;
+  // The stage as drawn, past the scene's sides (StageProps.bleed); the figures stand in the scene.
+  const left = props.left ?? 0;
+  const wide = left + s.rect.w + (props.right ?? 0);
+  const size = { w: Math.round(wide), h: Math.round(s.rect.h) };
+  const src = backdropSource(props.table, props.art, s.backdrop, size);
+  const fill = { position: "absolute", left: 0, top: 0, width: wide, height: s.rect.h } as const;
   return (
     <div data-stage="under" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {src.kind === "picture" ? <img src={src.url} alt="" draggable={false} decoding="sync" style={{ ...fill, objectFit: "cover", objectPosition: "center bottom" }} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
-      {props.figures && [...s.figures].sort((a, b) => a.feet.y - b.feet.y).map((f) => <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} inline />)}
+      {src.kind === "picture" ? <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} raised={s.raised} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
+      {props.figures && (
+        <div style={{ position: "absolute", left, top: 0 }}>
+          {[...s.figures].sort((a, b) => a.feet.y - b.feet.y).map((f) => (
+            <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} inline />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-export function StageFallback(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens }) {
+export function StageFallback(props: { readonly scene: StageScene; readonly table: StageTable; readonly art: ArtTable; readonly tokens: StageTokens; readonly left?: number; readonly right?: number }) {
   const s = props.scene;
-  const w = Math.round(s.rect.w);
-  const h = Math.round(s.rect.h);
-  const src = backdropSource(props.table, props.art, s.backdrop, { w, h });
-  const bg = src.kind === "picture" ? src.url : svgUrl(src.svg);
+  const left = props.left ?? 0;
+  const wide = left + s.rect.w + (props.right ?? 0);
+  const size = { w: Math.round(wide), h: Math.round(s.rect.h) };
+  const src = backdropSource(props.table, props.art, s.backdrop, size);
   const st = s.bandTop === null ? null : shadeStops({ bandTop: s.bandTop, unit: s.rect.h, edge: s.rect.h });
   const shade = (y: number) => (st === null ? "" : `color-mix(in srgb, ${props.tokens.shade} ${Math.round(shadeAt(y, st) * 100)}%, transparent) ${Math.round(y - st.top)}px`);
   // The figures further back first, as the WebGL stage draws them.
@@ -89,11 +156,17 @@ export function StageFallback(props: { readonly scene: StageScene; readonly tabl
   return (
     <div data-stage="fallback" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", background: props.tokens.shade }}>
       {/* A picture covers the stage, centred across and standing on its bottom (backdrop.ts `coverRect`); a drawing was made for its size. */}
-      <img src={bg} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: s.rect.w, height: s.rect.h, objectFit: src.kind === "picture" ? "cover" : "fill", objectPosition: "center bottom" }} />
-      {figures.map((f) => (
-        <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} />
-      ))}
-      {st !== null && <div style={{ position: "absolute", left: 0, top: st.top, width: s.rect.w, height: s.rect.h - st.top, background: `linear-gradient(to bottom, ${[st.top, (st.top + st.full) / 2, st.full, st.edge].map(shade).join(", ")})` }} />}
+      {src.kind === "picture" ? (
+        <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} raised={s.raised} />
+      ) : (
+        <img src={svgUrl(src.svg)} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: wide, height: s.rect.h, objectFit: "fill" }} />
+      )}
+      <div style={{ position: "absolute", left, top: 0 }}>
+        {figures.map((f) => (
+          <Figure key={f.id} f={f} table={props.table} art={props.art} tokens={props.tokens} lit={f.id === s.acting} pool={props.table.pool} />
+        ))}
+      </div>
+      {st !== null && <div style={{ position: "absolute", left: 0, top: st.top, width: wide, height: s.rect.h - st.top, background: `linear-gradient(to bottom, ${[st.top, (st.top + st.full) / 2, st.full, st.edge].map(shade).join(", ")})` }} />}
     </div>
   );
 }

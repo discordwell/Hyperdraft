@@ -1,14 +1,14 @@
 {
- "commit": "64ad8fdb6cb16fb89529d28781cac189cf1adf1b",
+ "commit": "4b9e7d8de7d78055851037b265d4bd56e684e949",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T02:20:07Z",
+ "moved": "2026-12-23T10:15:09Z",
  "news": {
-  "said": "SCP-106 hides behind your card",
-  "at": "2026-12-23T02:20:07Z"
+  "said": "polish: a new title page",
+  "at": "2026-12-23T10:15:09Z"
  }
 }

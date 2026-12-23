@@ -1,0 +1,51 @@
+/** The match begins: both hands are dealt from their decks, a card on each knock of the sound that goes with it (`deal`). */
+import { useLayoutEffect } from 'react';
+import { usePlay } from '../../kit';
+import { still } from '../../kit/motion';
+import type { DuelBoard } from './types';
+
+/** The frame begins the sound this long after the match; in it a card comes down every so often (sound.ts), and flies that long before. */
+const SOUNDS = 450, FIRST = 65, EACH = 115, FLIES = 290;
+
+function deal() {
+  for (const [side, cards] of [['you', '.yg-hand .t-hand-card'], ['foe', '.yg-theirs-card']] as const) {
+    const deck = document.querySelector(`.yg-deck[data-side=${side}]`)?.getBoundingClientRect();
+    if (deck?.width) document.querySelectorAll<HTMLElement>(cards).forEach((card, i) => {
+      const r = card.getBoundingClientRect(), k = Math.min(1, deck.width / Math.max(1, r.width));
+      card.animate([
+        { translate: `${deck.left + deck.width / 2 - r.left - r.width / 2}px ${deck.top + deck.height / 2 - r.top - r.height / 2}px`, scale: String(k), rotate: '-14deg', opacity: 0, easing: 'cubic-bezier(.3, .3, .5, 1)' },
+        { opacity: 1, offset: 0.2 }, { translate: '0 -14px', scale: '1.04', rotate: '2deg', opacity: 1, offset: 0.8, easing: 'cubic-bezier(.5, 0, 1, .6)' }, { translate: '0 0', scale: '1', rotate: '0deg', opacity: 1 },
+      ], { duration: FLIES, delay: SOUNDS + FIRST + i * EACH - FLIES, fill: 'backwards' });
+    });
+  }
+}
+
+export function Dealt() {
+  const { table } = usePlay<DuelBoard>();
+  useLayoutEffect(() => {
+    const court = document.querySelector<HTMLElement>('.yg-court');
+    if (!court || table.step?.n !== 0 || table.coming || still() || typeof court.animate !== 'function') return;
+    let frame = 0;
+    const covered = () => !!document.querySelector('.t-covered');
+    const begin = () => {
+      frame = requestAnimationFrame(() => { // everything has its place by then
+        deal();
+        delete court.dataset.deals;
+      });
+    };
+    const watch = new MutationObserver(() => {
+      if (covered()) return;
+      watch.disconnect();
+      begin();
+    });
+    court.dataset.deals = '';
+    if (covered()) watch.observe(document.body, { childList: true, subtree: true }); // the first pages lie over it, or the page before
+    else begin();
+    return () => {
+      watch.disconnect();
+      cancelAnimationFrame(frame);
+      delete court.dataset.deals;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}

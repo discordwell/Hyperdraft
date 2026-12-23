@@ -827,12 +827,45 @@ describe("the optional step (rules 41-43)", () => {
     expect(order).toEqual(["placed:cufflink", "stepFilled:cufflink", "placed:desk"]);
   });
 
-  it("rules 28, 41: not chosen first, it takes nothing, and symbols the case cannot use are lost", () => {
-    const t = setup({ steps: [step("desk", [sym(1, "key")])], optional: cufflink, hand: [["key"], ["key"]], enemies: [RAT] });
+  it("rules 28, 42: not chosen first, it takes what the case has no use for, and the rest are lost", () => {
+    const t = setup({ steps: [step("desk", [sym(1, "key")])], optional: cufflink, hand: [["key"], ["key", "boot"]], enemies: [RAT] });
     t.es.enc.progress.beats.push({ steps: [{ key: k("guard"), def: stepDef([defeat(RAT)]), placed: 0, filled: false }] });
     endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.es.enc.progress.optional).toMatchObject({ placed: 1, filled: true });
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["boot"], wilds: 0 }]);
+  });
+
+  it("rule 42: not chosen first, it takes no symbol the case can use", () => {
+    const t = setup({ steps: [step("desk", [sym(2, "key")])], optional: cufflink, hand: [["key"]] });
+    endTurnSpend(t.es, [t.uid(1)], false);
     expect(t.es.enc.progress.optional).toMatchObject({ placed: 0, filled: false });
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["key"], wilds: 0 }]);
+    expect(t.step("desk").placed).toBe(1);
+  });
+
+  // A fresh player (2026-12-22) lost the optional step's pay twice in one run to a pitch that closed the case.
+  it("rules 39, 42: a spend that closes the case puts what it has no use for on the optional step before it closes", () => {
+    const t = setup({ steps: [step("desk", [sym(1, "boot")])], optional: cufflink, hand: [["boot"], ["key"]] });
+    endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.es.enc.progress.optional?.filled).toBe(true);
+    expect(t.es.run.flags).toEqual([flagId("cufflink")]);
+    expect(t.es.enc.outcome).toBe("victory");
+  });
+
+  // Random fights, 2026-12-22 (Taken for a Ride, seed 1000561): the wheel's crash emptied the car and rewrote the very step
+  // the rest of the spend was about to close, and a symbol went onto a step already done.
+  it("what the optional step does before the case closes is counted in: a step it has rewritten takes the rest anew", () => {
+    const wheel: OptionalStepDef = { ...cufflink, reward: [{ op: "rewriteStep", step: { step: "key", key: k("desk") }, to: { name: "The brake", goals: [sym(2, "lens")], onFill: [], startProgress: [] } }] };
+    const t = setup({ steps: [step("desk", [sym(1, "boot")])], optional: wheel, hand: [["boot"], ["key"]] });
+    endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.es.enc.progress.optional?.filled).toBe(true);
+    expect(t.step("desk").filled).toBe(false);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["boot"], wilds: 0 }]);
+  });
+
+  it("one that only takes when asked takes nothing of the waste", () => {
+    const t = setup({ steps: [step("desk", [sym(2, "boot")])], optional: { ...cufflink, asked: true }, hand: [["key"]] });
+    endTurnSpend(t.es, [t.uid(1)], false);
+    expect(t.es.enc.progress.optional?.placed).toBe(0);
   });
 
   it("rule 42: the optional step takes the symbols that leave the most for the case", () => {
@@ -843,9 +876,17 @@ describe("the optional step (rules 41-43)", () => {
     expect(t.es.enc.outcome).toBe("victory");
   });
 
-  it("rule 29: symbols on the optional step count as something placed, so no Floor", () => {
-    const t = setup({ steps: [step("a", [sym(1, "boot")])], optional: cufflink, hand: [["key"], ["lens"]] });
+  it.each([true, false])("rule 29: the Floor pays when the case had no use for the symbols, whatever the optional step took (first: %s)", (first) => {
+    const t = setup({ steps: [step("a", [sym(2, "boot")])], optional: cufflink, hand: [["key"], ["lens"]] });
+    endTurnSpend(t.es, [t.uid(1), t.uid(2)], first);
+    expect(t.es.enc.progress.optional?.filled).toBe(true);
+    expect(t.eventsOf("floor")).toHaveLength(1);
+  });
+
+  it("rule 29: no Floor for a symbol the case could use, put on the optional step instead", () => {
+    const t = setup({ steps: [step("a", [sym(2, "key")])], optional: cufflink, hand: [["key"], ["lens"]] });
     endTurnSpend(t.es, [t.uid(1), t.uid(2)], true);
+    expect(t.es.enc.progress.optional?.filled).toBe(true);
     expect(t.eventsOf("floor")).toEqual([]);
   });
 

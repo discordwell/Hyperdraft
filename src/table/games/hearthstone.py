@@ -25,7 +25,7 @@ LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how wi
 SURE = 12000  # positions looked at for a win this turn, and for what a turn leaves the other side to win by
 AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
 BLOW = 16  # with more life than this above what stands ready against it, a hero fell in the next turn 1 time in 200
-REPLY = 1500  # positions looked at for the other side's win after one of the best lines
+REPLY = 3000  # positions looked at for the other side's win after one of the best lines
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
 # Cards that count what the match has seen and the table does not show.
 COUNTS = {"strike_force": lambda s: s.taken, "ember_blade": lambda s: s.melted}
@@ -521,7 +521,9 @@ def _fire(g: Game, seat: int) -> tuple[int, Optional[str]]:
 
 
 def _surely(g: Game, move: Move) -> Optional[Game]:
-    """``g`` after this move; None if a die was thrown for it."""
+    """``g`` after this move; None if a die was thrown for it, or if a hero had fallen before it."""
+    if g.over:
+        return None
     n = g.clone()
     n.do(move)
     return n if n.rng == g.rng else None

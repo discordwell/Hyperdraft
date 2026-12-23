@@ -1,0 +1,28 @@
+import type { GlyphSet } from "../../../packages/shell/src/game.ts";
+import { marks } from "../skin/marks.ts";
+import { terms } from "../wiki/terms.ts";
+import { GLYPHS, type GlyphName } from "./shape.tsx";
+
+const names = new Map<string, string>(terms.terms.map(t => [t.id, t.name]));
+const term: Partial<Record<GlyphName, string>> = {
+  hidden: "dark", fall: "the-fall", stones: "mana-stones",
+};
+const words: Partial<Record<GlyphName, string>> = {
+  generic: "Any mana", health: "Health", depth: "Depth", map: "Map", gang: "The Gang", dies: "Dies",
+  circles: "Circles", hunts: "Hunts", frenzies: "Frenzies", wakes: "Wakes", sword: "His sword", lamp: "Her light", air: "Goes up for air",
+  "stop-fight": "Fight", "stop-hard": "Hard fight", "stop-shop": "Shop", "stop-last": "Boss",
+};
+
+function glyph(id: GlyphName) {
+  const key = term[id] ?? id.replace(/^stop-/, "");
+  // A term that takes a number is named without it: the number stands beside the mark.
+  const title = (names.get(key) ?? words[id] ?? id).replace(/ N$/, "");
+  return { svg: marks[id], title: title.charAt(0).toUpperCase() + title.slice(1) };
+}
+
+export const glyphs: GlyphSet = {
+  ...Object.fromEntries(GLYPHS.map(id => [id, glyph(id)])),
+  unread: glyph("hidden"),
+  left: { svg: marks.left, title: "Left behind" },
+  waits: { svg: marks.waits, title: "Waiting" },
+};

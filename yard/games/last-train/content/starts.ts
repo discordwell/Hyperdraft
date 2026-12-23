@@ -1,0 +1,108 @@
+// Fights the game opens by themselves, each a whole start: the run as it stands, its deck, the carriages coupled before
+// the first turn, and the fight. A link opens one (the page), and the text game by `--start <id>`; `startState` makes its
+// state with no client. The Slag Run is the one there is: the nine new cards, four of them coupled, against a fight that
+// sets carriages alight.
+//
+// The run is a real one: Act 2's chart is made for its seed and the fight stands on its first stop, so it is started as
+// any fight is (core `startDay`) and a run that wins it goes on up the line. The coupled carriages are on the train before
+// its turn 1 begins, so the train's own rules do the rest: the foes' moves name them, and the first pass runs them.
+//
+// A start is made in two steps, so a page can show the second as it happens: the run waiting at the fight (`startRun`),
+// then the fight opened, with the log of its first pass (`openFight`).
+
+import type { CardUid, Difficulty, EncSim, EventBlock, Game, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
+import { SCHEMA, contentHash, createLog, deckCards, initialRun, makeMap, seed, startDay, toExhausted } from "../../../packages/core/src/index.ts";
+import { ctxOf } from "../mechanics/train/port.ts";
+import type { TrainRun, TrainState } from "../mechanics/types.ts";
+import { TRAIN, at } from "../mechanics/types.ts";
+import type { CardKey, FightKey } from "./keys.ts";
+import { FIGHTS, card, fight } from "./keys.ts";
+
+/** A fight opened by itself. `coupled` stands on the train from the front, `hand` is the first hand, `rest` the draw pile, shuffled. */
+export type Start = {
+  readonly fight: FightKey;
+  readonly flatcars: number;
+  readonly coupled: readonly CardKey[];
+  readonly hand: readonly CardKey[];
+  readonly rest: readonly CardKey[];
+};
+
+export type StartId = "slag";
+
+/**
+ * The Slag Run's train and deck, chosen so the first turns show what is new.
+ * - Coupled, from the front: Cowhand, whose cows grow its hits and climb back to Buckshot when it burns up; Buckshot, the
+ *   gun each cow counts three times on; Powder Car, which blows up when it goes; Kerosene, which sets the Powder Car
+ *   alight on the first pass. One Ladle burns the front carriage and the other the one that hit hardest, so on turn 1
+ *   they name two carriages, Cowhand and Buckshot.
+ * - The sight has two foes to choose between, and every carriage but the Powder Car's blast hits the one in it.
+ * - Two empty carriages, and a first hand with something to lay, something to play and the energy to pull the lever
+ *   instead: the starter's two plain cards among it, for a hand that never held a card of the game. The other new cards
+ *   come by turn 3; the Coal Shovels and Bellows make the 8 Heat Well Done asks for.
+ * - On Regular a hand that plays and lays at random wins in 3 to 5 turns with 58 of 80 health left, and the first Wide
+ *   open, pulled on turn 3, ends the fight for one in two (40 seeds, 2026-12-22): it ends the fight while the lever is new.
+ */
+export const STARTS: Readonly<Record<StartId, Start>> = {
+  slag: {
+    fight: "a2_slag",
+    flatcars: 6,
+    coupled: ["cowhand", "buckshot", "powder_car", "kerosene"],
+    hand: ["headbutt", "brace", "cowhand", "trip_hammer", "coal_shovel"],
+    rest: ["kitchen_car", "well_done", "ash_blanket", "cow_tipping", "coal_shovel", "bellows", "mail_car", "headbutt", "brace", "brace"],
+  },
+};
+
+/** The start's deck, the coupled cards first, then the first hand: `initialRun` numbers its cards in this order. */
+export const deckOf = (s: Start): readonly CardKey[] => [...s.coupled, ...s.hand, ...s.rest];
+
+/** The game with the start's carriages coupled and its first hand on top of the draw pile as turn 1 begins, before the train's own rules read the turn. */
+function standing(game: Game, start: Start): Game {
+  const train: Mechanic = game.rules.mechanics.defining;
+  let stood = false;
+  const stand = (es: EncSim, s: TrainState): void => {
+    const uids = deckCards(es.run).map((c) => c.uid);
+    const coupled = uids.slice(0, start.coupled.length);
+    const hand = uids.slice(start.coupled.length, start.coupled.length + start.hand.length);
+    const { port } = ctxOf(es, s);
+    coupled.forEach((uid: CardUid, i) => {
+      toExhausted(es, uid);
+      s.cars[at(i + 1)] = uid;
+      port.emit("couple", 0, { card: uid, flatcar: i + 1 });
+    });
+    es.enc.piles.unseen = [...hand, ...es.enc.piles.unseen.filter((uid) => !hand.includes(uid))];
+  };
+  const turnStart = (es: EncSim, s: Json): void => {
+    if (!stood) stand(es, s as unknown as TrainState);
+    stood = true;
+    train.hooks.turnStart?.(es, s);
+  };
+  return { ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: { ...train, hooks: { ...train.hooks, turnStart } } } } };
+}
+
+/** Each start as the text game opens it (`--start <id>`): its state on a seed and a difficulty. */
+export const starts: Readonly<Record<StartId, (game: Game, runSeed: number, difficulty: Difficulty) => GameState>> = { slag: (game, runSeed, difficulty) => startState(game, "slag", runSeed, difficulty) };
+
+/** The start's run as it comes to its fight, on a seed and a difficulty: its deck, its train and its act's map, with nothing met yet. */
+export function startRun(game: Game, id: StartId, runSeed: number, difficulty: Difficulty = "regular"): GameState {
+  const start = STARTS[id];
+  const { act } = FIGHTS[start.fight];
+  const deck = deckOf(start).map((key) => ({ card: card(key), upgraded: false }));
+  // Its own cards on both difficulties: Hard's Ear Tag is a run's to carry.
+  const run = initialRun(game, { seed: seed(runSeed), difficulty, deck });
+  run.act = act;
+  run.mech = { ...run.mech, [TRAIN]: { flatcars: start.flatcars, backCar: "home", berths: {} } satisfies TrainRun as unknown as Json };
+  const map = makeMap(game, run);
+  run.map = { ...map, stops: map.stops.map((s) => (s.row === 0 ? { ...s, case: fight(start.fight) } : s)) };
+  return { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+}
+
+/** The fight that run comes to, opened: the state on turn 1, its first pass done, and the log that tells how (as core `step` gives an action's). */
+export function openFight(game: Game, id: StartId, at: GameState): { readonly state: GameState; readonly events: readonly EventBlock[] } {
+  const state = structuredClone(at);
+  const log = createLog(true);
+  startDay({ game: standing(game, STARTS[id]), state, log });
+  return { state, events: log.take() };
+}
+
+/** The start's state on turn 1, its first pass done: as `newRun` gives a run's. */
+export const startState = (game: Game, id: StartId, runSeed: number, difficulty: Difficulty = "regular"): GameState => openFight(game, id, startRun(game, id, runSeed, difficulty)).state;

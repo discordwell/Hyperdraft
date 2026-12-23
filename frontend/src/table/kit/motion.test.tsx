@@ -1,0 +1,110 @@
+import { render } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { Here, type Play } from '../here';
+import type { Beat, Board, Step } from '../types';
+import { Motion, type Blow } from './motion';
+import { swingOf } from './strike';
+
+afterEach(() => vi.restoreAllMocks());
+
+/** Yu-Gi-Oh! 2026-12-23: a monster its beat had laid down was thrown out of the card held up once more when the move ended. */
+it('lays a card down once: out of the card held up when it comes, and not again when its move ends', () => {
+  const board = (row: string[]): Board => ({ you: { row }, foe: {}, cards: { a: { name: 'A' } } }) as unknown as Board;
+  const step = (n: number, of: Board) => ({ n, kind: 'summon', by: 'foe', source: 'a', targets: [], placement: null, beats: [], board: of }) as unknown as Step;
+  const [none, there, after] = [board([]), board(['a']), board(['a'])], ways: Keyframe[][] = [];
+  const at = (left: number) => ({ left, top: 0, width: 100, height: 100, right: left + 100, bottom: 100 }) as DOMRect;
+  const thing = document.createElement('div');
+  thing.getBoundingClientRect = () => at(0);
+  thing.animate = ((frames: Keyframe[]) => { ways.push(frames); return {}; }) as unknown as typeof thing.animate;
+  document.body.innerHTML = '<div class="t-announce-card" data-card="a"><div class="t-announce-face"></div></div>';
+  document.querySelector('.t-announce-face')!.getBoundingClientRect = () => at(600);
+  const page = (s: Step, now: Board, beat: Beat | null) => {
+    const has = now !== none;
+    const play = { game: { Face: () => null }, table: { step: s, beat }, board: now, landed: { current: null }, keys: () => (has ? ['thing:a'] : []), el: (key: string) => (has && key === 'thing:a' ? thing : null) } as unknown as Play;
+    return <Here.Provider value={play}><Motion /></Here.Provider>;
+  };
+  const first = step(1, none), view = render(page(first, none, null));
+  view.rerender(page(first, there, { kind: 'land' } as Beat));
+  expect(ways.map(([from]) => from.translate)).toEqual(['600px 0px']);
+  view.rerender(page(step(2, after), after, null));
+  expect(ways).toHaveLength(1);
+});
+
+/** The critic, 2026-12-23, of ten games: a card of theirs was read for two seconds, and then it was gone and what it did came from somewhere else. */
+it('a card that was held up goes on to what it is for when nothing comes out of it, unless its game shows that itself', () => {
+  const at = (el: HTMLElement | null, left: number) => { if (el) el.getBoundingClientRect = () => ({ left, top: 0, width: 100, height: 100, right: left + 100, bottom: 100 }) as DOMRect; };
+  const goes = (targets: string[], spent?: string) => {
+    const board = (turn: number) => ({ turn, you: { row: ['ox'] }, foe: { grave: [] }, cards: { ox: { name: 'Ox' }, bolt: { name: 'Bolt' } } }) as unknown as Board;
+    const things = new Map<string, HTMLElement>(), ways: Keyframe[][] = [];
+    const place = (key: string, left: number) => (el: HTMLElement | null) => { at(el, left); if (el) things.set(key, el); };
+    const face = (el: HTMLElement | null) => { at(el, 500); if (el) el.animate = ((frames: Keyframe[]) => { ways.push(frames); return {}; }) as unknown as typeof el.animate; };
+    const page = (n: number, now: Board, held: boolean) => {
+      const step = { n, kind: 'play', by: 'foe', source: 'bolt', targets, placement: null, beats: [], board: now } as unknown as Step;
+      const play = { game: { Face: () => null }, table: { step, beat: null }, board: now, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+      return (
+        <Here.Provider value={play}>
+          <div className="t-play"><i data-own-spent={spent} ref={place('zone:board', 0)} /><i ref={place('thing:ox', 100)} /><i ref={place('zone:foe.grave', 900)} /></div>
+          {held && <div className="t-announce-card" data-card="bolt"><div className="t-announce-face" ref={face} /></div>}
+          <Motion />
+        </Here.Provider>
+      );
+    };
+    const view = render(page(1, board(1), true));
+    view.rerender(page(2, board(2), false));
+    view.unmount();
+    return ways.map((frames) => frames[frames.length - 1].translate);
+  };
+  expect(goes(['ox'])).toEqual(['-400px 0px']);
+  expect(goes([])).toEqual(['400px 0px']); // to their pile
+  expect(goes(['ox'], '')).toEqual([]);
+});
+
+it('a blow is one moment: who is struck is knocked away, tells it, and dies of it when it lands, and not before', () => {
+  vi.useFakeTimers();
+  const board = (row: string[]): Board => ({ turn: 1, you: { row: ['ox'], life: 20 }, foe: { row, life: 20 }, cards: { ox: { name: 'Ox', health: 4 }, imp: { name: 'Imp', health: 2 } } }) as unknown as Board;
+  const was = board(['imp']), now = board([]), step = (n: number, of: Board, kind: string) => ({ n, kind, by: 'you', source: 'ox', targets: ['imp'], placement: null, beats: [], board: of }) as unknown as Step;
+  const ways: Record<string, { frames: Keyframe[]; options: KeyframeAnimationOptions }[]> = { ox: [], imp: [] }, things = new Map<string, HTMLElement>(), told: Blow[] = [];
+  const thing = (id: string, left: number) => (el: HTMLElement | null) => {
+    if (!el) return void things.delete(`thing:${id}`);
+    el.getBoundingClientRect = () => ({ left, top: 0, width: 100, height: 100, right: left + 100, bottom: 100 }) as DOMRect;
+    el.animate = ((frames: Keyframe[], options: KeyframeAnimationOptions) => { ways[id].push({ frames, options }); return {}; }) as unknown as typeof el.animate;
+    things.set(`thing:${id}`, el);
+  };
+  const [ox, imp] = [thing('ox', 0), thing('imp', 400)];
+  const page = (s: Step, b: Board) => {
+    const play = { game: { Face: () => null }, table: { step: s, steps: [s], beat: null, pace: 1300 }, board: b, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+    return <Here.Provider value={play}><i ref={ox} />{b === was && <i ref={imp} />}<Motion /></Here.Provider>;
+  };
+  const view = render(page(step(1, was, 'play'), was));
+  document.addEventListener('t-blow', (e) => told.push((e as CustomEvent<Blow>).detail));
+  view.rerender(page(step(2, now, 'attack'), now));
+  const { lands } = swingOf();
+  expect(parseFloat(String(ways.ox[0].frames[2].translate))).toBeGreaterThan(200);
+  expect(ways.imp.map((w) => w.options.delay)).toEqual([lands, lands]); // it fades, and it is knocked away
+  expect(told).toEqual([]);
+  vi.advanceTimersByTime(lands + 1);
+  expect(told).toMatchObject([{ by: 'ox', at: 'imp', dx: 1, dy: 0 }]);
+  vi.useRealTimers();
+});
+
+// It showed once more in the hand when its telling ended, and flew to the used pile from there (2026-12-23, Finance).
+it('what was held up and is used up goes to its pile out of the card held up', () => {
+  document.body.innerHTML = '<div class="t-announce-card" data-card="order"><div class="t-announce-face"></div></div>';
+  const at = (left: number) => () => ({ left, top: 0, width: 100, height: 140, right: left + 100, bottom: 140 }) as DOMRect;
+  document.querySelector('.t-announce-face')!.getBoundingClientRect = at(500);
+  const board = (hand: string[], used: string[]): Board => ({ turn: 1, you: { hand, used, life: 20 }, foe: { life: 20 }, cards: { order: { name: 'Order' } } }) as unknown as Board;
+  const was = board(['order'], []), now = board([], ['order']), step = (n: number, of: Board) => ({ n, kind: 'play', by: 'you', source: 'order', targets: [], placement: null, beats: [], board: of }) as unknown as Step;
+  const things = new Map<string, HTMLElement>(), hand = (el: HTMLElement | null) => {
+    if (!el) return void things.delete('thing:order');
+    el.getBoundingClientRect = at(0);
+    el.animate = (() => ({})) as unknown as typeof el.animate;
+    things.set('thing:order', el);
+  };
+  const page = (s: Step, b: Board) => {
+    const play = { game: { Face: () => null }, table: { step: s, steps: [s], beat: null, pace: 1300 }, board: b, landed: { current: null }, keys: () => things.keys(), el: (key: string) => things.get(key) ?? null } as unknown as Play;
+    return <Here.Provider value={play}>{b === was && <i ref={hand} className="order" />}<Motion /></Here.Provider>;
+  };
+  const view = render(page(step(1, was), was));
+  view.rerender(page(step(2, now), now));
+  expect(document.querySelector<HTMLElement>('.order')!.style.left).toBe('500px');
+});

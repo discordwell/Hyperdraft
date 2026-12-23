@@ -1,23 +1,26 @@
 /** The board: a wall with three windows, two hearths, a table before it with your hand on it, and the kiln. */
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import type { BoardProps } from '../../module';
+import { say } from '../../audio';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
+import { bake } from './bake';
 import { Blows } from './Blows';
+import { Now, useDoing } from './doing';
 import { Held } from './Face';
 import { Gem } from './Gem';
+import { useFlicker } from './flicker';
 import { Kiln, Stones, at } from './Hearth';
 import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
-import { Shards } from './Shards';
 import { Effects, Mark } from './signs';
-import { disc, field, scaleOf } from './stage';
+import { disc, field, scaleOf, standing } from './stage';
 import { Hero, Minion, Piles } from './Units';
 import { known, type Answer, type Hearthstone } from './types';
 
 /** Your cards. Each says by its light whether it can be played now; one that a burn would make possible wakes. */
-function HandCard({ id }: { id: string }) {
+function HandCard({ id, nth }: { id: string; nth?: number }) {
   const { card: find, table, preview, board } = usePlay<Hearthstone>();
   const card = find(id);
   if (!known(card)) return null;
@@ -26,7 +29,7 @@ function HandCard({ id }: { id: string }) {
   const could = typeof cost === 'number' && typeof mana === 'number' && card.trap === null && then!.active === 'you' && then!.you.hand.includes?.(id) ? cost <= mana : null;
   return (
     <span
-      className="hs-held" data-lit={could ?? plays ? '' : undefined} data-wakes={could && !plays ? '' : undefined}
+      className={`hs-held ${nth === undefined ? '' : 'hs-down'}`} style={{ '--nth': nth } as CSSProperties} data-own={id} data-lit={could ?? plays ? '' : undefined} data-wakes={could && !plays ? '' : undefined}
       data-far={!plays && board.active === 'you' && card.trap === null && card.cost > board.you.mana ? '' : undefined}
     >
       <Held id={id} card={card} />
@@ -34,15 +37,31 @@ function HandCard({ id }: { id: string }) {
   );
 }
 
+/** How long a card of the opening is let down until it touches (`hs-lowered`). */
+const DOWN_MS = 410;
+
+/** The cards of a first hand are let down one by one, each once its glass is cut or a second has gone, and each is heard as it touches. */
+function useLetDown() {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const timer = setTimeout(setLate, 1000, true); return () => clearTimeout(timer); }, []);
+  return {
+    'data-late': late ? '' : undefined,
+    onAnimationStart: ({ animationName, target }: AnimationEvent) => {
+      const box = animationName.startsWith('hs-lowered') && (target as HTMLElement).getBoundingClientRect();
+      if (box) say('dealt', { after: DOWN_MS / 1000, pan: ((box.left + box.width / 2) / innerWidth - 0.5) * 0.9 });
+    },
+  };
+}
+
 /** Before the first turn: your cards large, with their words. One tap puts a card aside, another takes it back. */
 function Opening({ board }: { board: Hearthstone }) {
-  const { zone, card } = usePlay<Hearthstone>();
+  const { zone, card } = usePlay<Hearthstone>(), down = useLetDown();
   return (
-    <div className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties}>
-      {zone('you.hand').map(({ id }) => {
+    <div className="hs-opening" style={{ '--n': board.you.hand.length } as CSSProperties} {...down}>
+      {zone('you.hand').map(({ id }, i) => {
         const c = card(id);
         return known(c) && (
-          <Thing key={id} id={id} className="hs-dealt" data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
+          <Thing key={id} id={id} className="hs-dealt hs-down" style={{ '--nth': i } as CSSProperties} data-lit={board.put_back.includes(id) ? undefined : ''} data-back={board.put_back.includes(id) ? '' : undefined}>
             <Held id={id} card={c} />
             <span className="hs-scroll"><b>{c.name}</b>{c.text}</span>
           </Thing>
@@ -98,22 +117,44 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
   return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
 }
 
+/** Dust in the light, over whose turn it is: where each begins, its size, how far it drifts and in how many seconds. */
+const MOTES = [[6, 18, 4, 260, 120, 23], [21, 62, 3, 180, -90, 31], [36, 34, 5, 300, 70, 27], [52, 74, 4, 240, -110, 29], [68, 30, 5, 190, 90, 25], [84, 58, 4, 160, -110, 33]] as const;
+function Motes() {
+  const own = useRef<HTMLSpanElement>(null);
+  useFlicker((s) => MOTES.forEach(([, , , dx, dy, long], i) => {
+    const mote = own.current!.children[i] as HTMLElement, way = (s / long + i * 0.37) % 1;
+    mote.style.transform = `translate(calc(${(dx * way).toFixed(2)} * var(--u)), calc(${(dy * way).toFixed(2)} * var(--u)))`;
+    mote.style.opacity = (Math.min(1, way * 7, (1 - way) * 7) * (0.6 + 0.3 * Math.sin(s * 0.8 + i * 2))).toFixed(2);
+  }));
+  return <span ref={own} className="hs-motes" aria-hidden>{MOTES.map(([x, y, r]) => <i key={x} style={{ '--x': `${x}%`, '--y': `${y}%`, '--r': r } as CSSProperties} />)}</span>;
+}
+
+/** Your hand. In a match that begins with its first turn (a lesson, whose hand was kept already) it is let down first. */
+function InHand({ board, table, phone, kept }: BoardProps<Hearthstone> & { phone: boolean; kept: boolean }) {
+  const [first, setFirst] = useState(() => (kept && !table.steps.some((s) => s.by === 'you' && s.kind !== 'done') ? board.you.hand : [])), down = useLetDown();
+  useEffect(() => { const timer = setTimeout(setFirst, 6000, []); return () => clearTimeout(timer); }, []);
+  const nth = (id: string) => (first.includes(id) ? first.indexOf(id) : undefined);
+  return <div style={{ display: 'contents' }} {...down}><Hand fan={phone ? 10 : 5}>{(c) => <HandCard id={c.id} nth={nth(c.id)} />}</Hand></div>;
+}
+
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const { zone, preview } = usePlay<Hearthstone>();
+  const doing = useDoing();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
+  const [kept] = useState(() => table.steps.some((s) => s.by === 'you' && s.kind === 'done')); // the first hand was not chosen here: it lies in the hand from the start
   const then = preview?.board as Hearthstone | undefined;
   const mana = (who: 'you' | 'foe') => `${who}.${board.active === who ? 'mana' : 'mana_next_turn'}`;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
-    <Scale.Provider value={k}>
+    <Now.Provider value={doing}><Scale.Provider value={k}>
       <Wall l={l} board={board} />
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
       <Place name="table" exact asks className="hs-window" style={at(w)} label="The window">
-        <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side"><Lit className="hs-field" job={field(l, 'foe', k)} />
+        <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side"><Lit className="hs-field" job={field(l, 'foe', k)} />{board.active === 'foe' && <Motes />}
           <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>
-        <div className="hs-half" data-who="you" style={inner('you')}><Lit className="hs-field" job={field(l, 'you', k)} />
+        <div className="hs-half" data-who="you" style={inner('you')}><Lit className="hs-field" job={field(l, 'you', k)} />{board.active === 'you' && <Motes />}
           <div className="hs-row">{zone('you.minions').map((m) => <Minion key={m.id} {...m} who="you" size={pane} />)}</div>
         </div>
         <i className="hs-bar" style={{ top: `${((half.you.y - w.y) / w.h) * 100}%` }} />
@@ -126,25 +167,24 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       ))}
       {(['foe', 'you'] as const).map((who) => <Piles key={who} who={who} side={board[who]} layout={l} />)}
       <Kiln side={board.you} layout={l} />
-      {mulligan ? <Opening board={board} /> : (
+      {mulligan && !kept ? <Opening board={board} /> : (
         <Place name="hand" exact className="hs-hand" style={at(l.hand)} label="Your hand">
-          <Hand fan={l.phone ? 10 : 5}>{(c) => <HandCard id={c.id} />}</Hand>
+          <InHand board={board} table={table} phone={l.phone} kept={kept} />
         </Place>
       )}
       <div className="hs-controls" style={at(l.controls)} data-nothing={table.yours && !table.moves.some((m) => m.source !== null && m.why_not === null) ? '' : undefined}><End board={board} l={l} /><Controls /></div>
       <Ask board={board} />
-      <Shards />
       <Blows l={l} />
       {then?.answers && <Springs answers={then.answers} phone={l.phone} />}
       {preview && !preview.sure && !then?.answers && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
-    </Scale.Provider>
+    </Scale.Provider></Now.Provider>
   );
 }
 
 export function Table({ board, table }: BoardProps<Hearthstone>) {
   const { hold, aim } = usePlay<Hearthstone>();
   const own = useRef<HTMLDivElement>(null);
-  const [l, setLayout] = useState<Layout | null>(null);
+  const [l, setLayout] = useState<Layout | null>(null), [stands, setStands] = useState(false);
   useLayoutEffect(() => {
     const box = own.current;
     if (!box) return;
@@ -164,8 +204,18 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     const table = own.current?.closest<HTMLElement>('.t-table');
     if (l) for (const [name, value] of [['--u', `${l.u}px`], ['--t-card-w', `${l.card[0] * l.u}px`], ['--pane-w', String(l.pane[0])]]) table?.style.setProperty(name, value);
   }, [l]);
+  // Until the wall, the window, the hearths and the two stand there, nothing is let down before them, and the page waits.
+  useEffect(() => {
+    if (!l || stands) return;
+    let live = true;
+    const art = (who: 'you' | 'foe') => { const hero = board.cards[board[who].hero]; return known(hero) ? hero.art : null; };
+    const timer = setTimeout(setStands, 1500, true); // on a slow machine the rest comes as it is ready
+    void Promise.all(standing(l, { you: art('you'), foe: art('foe') }).map((job) => bake(job))).then(() => live && setStands(true));
+    return () => { live = false; clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [l]);
   return (
-    <div ref={own} className="hs" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
+    <div ref={own} className="hs" data-arriving={stands ? undefined : ''} data-own-blow="" data-own-light="" data-own-spent="" data-phone={l?.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
       {l && <Stage board={board} table={table} l={l} />}
     </div>
   );

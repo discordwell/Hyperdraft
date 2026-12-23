@@ -35,11 +35,10 @@
       "kind": "phrase",
       "owner": "a board game (Warhammer 40,000)",
       "match": [
-        "grim darkness of the far future",
         "there is only war"
       ],
-      "instead": "the mood of the kind in the game's own sentences; the plain words \"grim dark far future\" are the owner's (own.txt)",
-      "why": "the series' tagline, which named the grimdark genre [read R2, R3]; LN274 lists the theme's opening line, which is this tagline with one word changed, among Warhammer 40,000's [read: yard/harness/ledger/rows.json, row LN274]"
+      "instead": "the mood of the kind in the game's own sentences; the owner's own sentence, \"In the grim darkness of the far future, there is only skating\", stands once, as the game's description (LN535), and the plain words \"grim dark far future\" are the owner's (own.txt)",
+      "why": "the series' tagline, which named the grimdark genre [read R2, R3]; LN274 lists the theme's opening line, which is this tagline with one word changed, among Warhammer 40,000's [read: yard/harness/ledger/rows.json, row LN274]; on 2026-12-19 the owner made that line, word for word, the game's description (LN535), so its first seven words are his own (own.txt) and the row matches the tagline's ending alone [read: yard/runs/only-skating/late-notes.md, row LN535]"
     },
     {
       "id": "grimdark-4",

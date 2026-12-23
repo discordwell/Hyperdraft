@@ -19,7 +19,7 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 
 ## Against Mage
 
-It loses two in three of the matches that end within seven turns each, so hurry. Your minions with 1 or 2 health die to what it burns. Sky Dancer scatters 3 damage with every burn and Mirror Twin doubles each Ember: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face. The Moon Queen becomes a stone again when she dies, so she comes a second time: send her home or take her over, if you can.
+It wins six in ten of the matches that last longer than seven turns each, so hurry. Your minions with 1 or 2 health die to what it burns. Sky Dancer scatters 3 damage with every burn and Mirror Twin doubles each Ember: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face. The Moon Queen becomes a stone again when she dies, so she comes a second time: send her home or take her over, if you can.
 
 ## Against Warrior
 
@@ -27,7 +27,7 @@ A hurt minion is a dead one (Finishing Cut costs 1), so finish trades or do not 
 
 ## Against Hunter
 
-Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. It fades in a long match, so keep some life: Hounds and Spirit Steed attack the turn they come.
+Look at its face-down stones before each attack. Attack with your least first: Snare sends the attacker home, Powder Keg hits your whole side when you attack the hero, Ambush answers an attack on a minion. Jaws takes 4 health off the next minion you play, so play a small one first. Keep some life: Hounds and Spirit Steed attack the turn they come.
 
 ## Against Paladin
 
@@ -35,11 +35,11 @@ The Retainers are nothing until Banner Bearer, Drill Captain or The Field Marsha
 
 ## Against Priest
 
-Hurry: of the matches that end within seven turns each it wins one in three, of those of ten turns each and more seven in ten. What you burn is its deck as well: Ash Reader copies a stone, Steal the Fire takes one, Speaker for the Ashes calls the best minion in your hearth. Burn your giant late, or take it back before it has 7 mana. Mercy Turned makes its healing hurt you: kill it. Open Heart takes 2 off your whole side and costs 1 less for each minion there: four small ones make it cost 2.
+Hurry: of the matches that end within seven turns each it wins one in four, of those of ten turns each and more seven in ten. What you burn is its deck as well: Ash Reader copies a stone, Steal the Fire takes one, Speaker for the Ashes calls the best minion in your hearth. Burn your giant late, or take it back before it has 7 mana. Mercy Turned makes its healing hurt you: kill it. Open Heart takes 2 off your whole side and costs 1 less for each minion there: four small ones make it cost 2.
 
 ## Against Rogue
 
-Last out: it wins six in ten of the matches that end within seven turns each and one in four of those of ten turns each and more. Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Its power swaps a stone for a card of its hand every turn, so any stone can be played at once and any Ember happens again. Night Smuggler makes each of them 2 cheaper: kill it. Out of the Dark brings a Shade with Charge for every card it has taken back: count `taken_back`.
+Last out: it wins two in three of the matches that end within seven turns each and one in three of those of ten turns each and more. Its strong turn needs many cheap cards: count its hand and the stones that cost 0 or 1. Smoke Bomb returns your dearest minion, so two middling ones are better than a large one. Its power swaps a stone for a card of its hand every turn, so any stone can be played at once and any Ember happens again. Night Smuggler makes each of them 2 cheaper: kill it. Out of the Dark brings a Shade with Charge for every card it has taken back: count `taken_back`.
 
 ## Against Shaman
 

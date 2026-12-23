@@ -1,0 +1,57 @@
+// Sources and mana.
+
+import type { EncSim } from "../../../../../packages/core/src/index.ts";
+import type { Cause, Colour, FallState, Source } from "../../types.ts";
+import { FALL_EV } from "../../types.ts";
+import { cardByUid, wordsOf } from "../data.ts";
+import { countFight } from "../ledger.ts";
+import { runLine } from "../play.ts";
+import type { Named } from "../queue.ts";
+import { NOTHING_NAMED, atOnce, happen, tell } from "../queue.ts";
+import { moveCard } from "./card.ts";
+
+export function gain(es: EncSim, s: FallState, n: number, cause: Cause, colour?: Colour): void {
+  if (n <= 0) return;
+  s.mana[colour ?? "any"] += n;
+  tell(es, s, FALL_EV.mana, n, { cause });
+}
+
+/** What a source gives, into the pool: a source of two colours keeps its mana until a cost chooses one of them (mana.ts). */
+export function gives(s: FallState, x: Source): void {
+  if (x.colours.length === 1) s.mana[x.colours[0]!] += 1;
+  else if (x.colours.length > 2) s.mana.any += 1;
+}
+
+/**
+ * A source goes down, from wherever it lies and however it is laid. It counts, and gives its mana unless its card says not
+ * this turn; those who hear it answer, and then it does what it does when it is laid.
+ */
+export function lay(es: EncSim, s: FallState, card: number, cause: Cause, named: Named = NOTHING_NAMED): boolean {
+  const c = cardByUid(es, card);
+  if (c === null || c.data.kind !== "source" || s.sources.some((x) => x.card === card)) return false;
+  moveCard(es, s, card, "floor", cause);
+  const x: Source = { card, colours: c.data.colours, laid: es.enc.turn, rested: c.data.source?.rested === true };
+  s.sources.push(x);
+  if (!x.rested) gives(s, x);
+  const who = { c: card };
+  tell(es, s, FALL_EV.lay, card, { who, cause });
+  atOnce(es, s, { what: "lays", who, n: 1, cause });
+  for (const line of wordsOf(es.game, c.key, 0).on.laid ?? []) runLine(es, s, line, { uid: card }, named, { by: "card", key: c.key, id: card });
+  return true;
+}
+
+/** A laid source sinks to the spent pile, or goes back to her hand. Mana it gave this turn stays hers. */
+export function unlay(es: EncSim, s: FallState, card: number, to: "spent" | "hand", cause: Cause): boolean {
+  const i = s.sources.findIndex((x) => x.card === card);
+  if (i < 0) return false;
+  const [x] = s.sources.splice(i, 1);
+  if (!x!.rested && x!.colours.length === 2) s.mana.any += 1;
+  moveCard(es, s, card, to, cause);
+  const who = { c: card };
+  tell(es, s, FALL_EV.unlay, card, { who, cause });
+  if (to === "spent") {
+    countFight(s.ledger, "sourcessunk");
+    happen(es, s, { what: "sourcesinks", who, n: 1, cause });
+  }
+  return true;
+}
