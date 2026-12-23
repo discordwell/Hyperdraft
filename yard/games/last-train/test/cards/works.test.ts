@@ -46,11 +46,11 @@ describe("the Works' cards", () => {
   it("Ratchet: damage, and the front carriage activates; coupled, damage for every repeat", () => {
     expect(playCard(ride({ hand: ["ratchet"], cars: ["coal_shovel", "headbutt"] }), 0, 1)).toMatchObject({ dealt: 6, heat: 3 });
     expect(playCard(ride({ hand: ["ratchet+"], cars: ["headbutt"] }), 0, 1).dealt).toBe(9 + 2);
-    expect(end(ride({ cars: ["ratchet", "coal_shovel", "double_shift"] })).dealt).toBe(3);
-    expect(end(ride({ cars: ["ratchet+", "coal_shovel", "double_shift", "double_shift"] })).dealt).toBe(3 * 5);
+    expect(end(ride({ cars: ["ratchet", "coal_shovel", "double_shift"] })).dealt).toBe(5);
+    expect(end(ride({ cars: ["ratchet+", "coal_shovel", "double_shift", "double_shift"] })).dealt).toBe(3 * 7);
     // A Highball after the turn's pass: every carriage of the four repeats, the Double Shift's own two times over.
     const train = end(ride({ cars: ["coal_shovel", "coal_shovel", "coal_shovel", "ratchet"] }));
-    expect(end(train, ":hb").dealt).toBe(4 * 3);
+    expect(end(train, ":hb").dealt).toBe(4 * 5);
   });
 
   it("Switchback: Block, and the front and back carriages change places; coupled, Block that grows as it repeats", () => {
