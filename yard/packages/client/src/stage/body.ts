@@ -248,7 +248,7 @@ export type Move = {
   readonly winds?: { readonly pose: string; readonly at: number } | null;
   /** How far the wind lifts his coat, radians, positive to the screen's right. */
   readonly wind?: number;
-  /** Asleep on his feet: his head hangs, and he looks at nothing. */
+  /** Asleep on his feet: he hangs as he is painted, and only his breath moves him. */
   readonly asleep?: boolean;
 };
 
@@ -267,11 +267,11 @@ const BLOW: Required<Strike> = {
 const mirrored = (p: Pose): Pose => Object.fromEntries(Object.entries(p).map(([j, t]) => [j.replace(/[AB]$/, (s) => (s === "A" ? "B" : "A")), { ...t, y: -(t.y ?? 0), z: -(t.z ?? 0), across: -(t.across ?? 0) }]));
 
 /** What a painted pose is, by its name: a blow, a blow taken, or a way of standing he goes over into and home from. */
-const BLOWS = /^(attack\d?|contact|boot|force)$/;
+const BLOWS = /^(attack\d?|contact|boot|force|low)$/;
 const HURTS = /^(hit|hurt|stagger|defeat)$/;
 
-/** The poses a standing body can do by its joints; `move` only where he has one of his own (`Act`). */
-export const canAct = (pose: string, body: Body | null = null): boolean => /^(attack\d?|hit|defeat)$/.test(pose) || (pose === "move" && body?.acts["move"] !== undefined);
+/** The poses a standing body can do by its joints: anyone's blow, flinch and fall, and whatever else he has an act of his own for (`Act`). */
+export const canAct = (pose: string, body: Body | null = null): boolean => /^(attack\d?|hit|defeat)$/.test(pose) || body?.acts[pose] !== undefined;
 
 /** How anyone who faces left strikes, flinches and falls by his joints, where cast/<id>.json has no `acts` of his own for it. */
 const ACTS: Readonly<Record<"attack" | "hit" | "defeat", Act>> = {
@@ -501,8 +501,9 @@ export function turnsOf(body: Body, m: Move): Pose {
     coatB: { y: -0.05 * late, z: 0.02 * late - 0.5 * m.lean + 0.7 * (m.wind ?? 0) },
   };
   if (m.asleep === true) {
-    const nods = Math.sin(t * 0.6);
-    Object.assign(rest, { chest: { z: -dir * 0.05, x: 0.02 * breath }, head: { z: -dir * (0.4 + 0.04 * nods), x: 0.02 * breath }, hips: {}, root: {} });
+    // Slower and deeper than anyone awake: his shoulders go up with it, and his head is lifted a little and sinks again.
+    const deep = Math.sin(t * 1.05);
+    Object.assign(rest, { root: { y: 0.015 * sway }, hips: {}, chest: { x: 0.024 * deep, up: 1.5 * deep }, head: { z: dir * 0.045 * deep, x: 0.02 * deep } });
   }
   let out = rest;
   const before = m.was === null ? null : carriedOver(m.was, body, blow ? "blow" : "home");
@@ -519,7 +520,7 @@ export function turnsOf(body: Body, m: Move): Pose {
       out = sum(rest, act.lands, act.rocks === true ? settle(s, 4, 13) : 0.8 + 0.2 * settle(s, 7, 14));
       if (from !== null) out = sum(out, from, 0.4 * (1 - ease(s / 0.09)));
     } else {
-      const u = ease((s + 0.012) / 0.07);
+      const u = ease((s + 0.012) / (act.takes ?? 0.07));
       out = sum(sum(sum(rest, act.wound ?? {}, 1 - u), act.lands, u), act.past ?? {}, u * (1 - ease((s - 0.1) / 0.3)));
     }
     return limits(body, out, m, null);

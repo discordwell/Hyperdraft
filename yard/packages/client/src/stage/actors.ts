@@ -18,7 +18,7 @@ import { DRAWINGS } from "../shared/app/parts.ts";
 import { artIdOf, enemyFile, keepsPose } from "../shared/assets/catalog.ts";
 import { shapeAt } from "../shared/assets/shapes.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
-import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
+import { AUGIE_POSES, BOSS_POSES, DRESSED_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { HEAD } from "../shared/layout/encounter.ts";
 import type { Shape } from "./shape.ts";
@@ -131,10 +131,14 @@ export function poseShape(id: string, pose: string, act: number, kind: "char" | 
   return art;
 }
 
+/** The detective's blow at a foe on the floor: his only in a fight that has one (`ActorView.stoops`). */
+export const LOW = "low";
+
 /** Every pose a figure is loaded in: its catalog's, Augie's left-facing ones, and those art top-up 4 painted for it. */
 export function posesOf(id: string, role: string): readonly string[] {
   if (role === "person") return ["idle"];
-  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`), ...morePoses(id)];
+  if (id === "augie") return [...AUGIE_POSES, ...AUGIE_POSES.filter((p) => leftFacing(p) !== null).map((p) => `${p}.left`), ...morePoses(id).filter((p) => p !== LOW)];
+  if (role === "augie") return DRESSED_POSES;
   return [...(role === "boss" ? BOSS_POSES : ENEMY_POSES), ...morePoses(id)];
 }
 
@@ -311,6 +315,8 @@ export class ActorView {
   private shown: PoseArt | null = null;
   private filter: "none" | "flash" | "ink" | "shade" | "tie" = "none";
   id = "";
+  /** Which way he strikes: right for the detective, left for everyone he fights. */
+  private faces: 1 | -1 = -1;
   act = 1;
   /** The enemies' row scale this frame (layout/encounter.ts `rowFit`), 1 for Augie. */
   rowK = 1;
@@ -340,6 +346,7 @@ export class ActorView {
     this.loading = want;
     const kind = role === "person" ? "person" : "char";
     this.id = id;
+    this.faces = role === "augie" ? 1 : -1;
     this.act = act;
     // The filter is the act's (Augie's tie): chosen again on the next draw.
     this.filter = "none";
@@ -363,6 +370,12 @@ export class ActorView {
         if (pose === "idle") this.idle = art;
       }),
     );
+  }
+
+  /** Gives him his blow at the floor, now that there is somebody down there to hit. */
+  stoops(): void {
+    const art = this.id !== "augie" || !this.solid || this.arts.has(LOW) ? null : poseShape(this.id, LOW, this.act);
+    if (art !== null) this.arts.set(LOW, art);
   }
 
   /**
@@ -565,7 +578,7 @@ export class ActorView {
   /** How far his standing body reaches as it does `pose` by its joints, or null where a painting shows it. */
   private reach(pose: string): Reach | null {
     const body = this.acts(pose) ? bodyOf(paintingFile(this.id, "", "idle")) : null;
-    return body === null ? null : reachIn(body, pose, this.id === "augie" ? 1 : -1);
+    return body === null ? null : reachIn(body, pose, this.faces);
   }
 
   /**

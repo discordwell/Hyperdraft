@@ -3,15 +3,16 @@
 // the board every lead, and the fight behind each.
 
 import type { ActNo, CaseDef, CaseId, Content, EncounterView, Game, Seed } from "@yard/core";
-import { newRun, observe } from "@yard/core";
-import { CAST_AS, WAITING_FIGURES } from "../../assets/cast.ts";
+import { enemiesOfCase, newRun, observe } from "@yard/core";
+import { CAST_AS, DRESSED_IN, WAITING_FIGURES } from "../../assets/cast.ts";
 import { leadBringers, leadCorners, leadPictures, noirCity, noirStory } from "@yard/content-noir";
 import type { ClientProfile } from "../session/profile.ts";
 import { carries, fileAt } from "./carried.ts";
 import { artIdOf, selvesOf } from "./catalog.ts";
-import { figureIn } from "./figure-in.ts";
+import { awakeIn, figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
 import { castFigure, catalogRow, isReal, paintedFile, plateKeyOf, resolveAsset } from "./resolve.ts";
+import { ON_THE_FLOOR, enemyShare } from "../layout/figures.ts";
 import { faceCopyOf, smallCopyOf } from "./small-copy.ts";
 import { MADE } from "../../stage/made.ts";
 
@@ -56,6 +57,12 @@ function stands(kind: "char" | "person", id: string): string[] {
   return MADE.has(file) ? body(file) : [key, `relief/${file}`];
 }
 
+/** The detective as a case draws him. */
+const augieIn = (content: Content, c: CaseDef, idle: boolean): string[] => {
+  const stoops = [...enemiesOfCase(content, c)].some((id) => enemyShare(content, id) < ON_THE_FLOOR);
+  return bodies(DRESSED_IN[c.id] ?? "augie", idle).filter((k) => stoops || !/char\.augie\.low\b/.test(k));
+};
+
 /** A fighter with a body of his own (stage/body.ts): the one he stands in, then the ones he strikes and is hurt in. */
 function bodies(id: string, idle: boolean): string[] {
   const selves = selvesOf(id);
@@ -72,7 +79,7 @@ function whoStands(enc: EncounterView): { readonly who: readonly string[]; reado
   const stand = [
     ...people.flatMap((p) => stands("person", figureIn(enc.case.id, p))),
     ...waiting.flatMap((w) => (w.cast !== null && WAITING_FIGURES[w.cast] !== undefined ? stands("person", WAITING_FIGURES[w.cast]!.figure) : stands("char", w.enemy))),
-    ...bodies("augie", true),
+    ...bodies(DRESSED_IN[enc.case.id] ?? "augie", true),
     ...enc.enemies.flatMap((e) => bodies(e.enemy, true)),
   ];
   const isLight = (k: string) => k.startsWith("relief/");
@@ -90,8 +97,8 @@ export function sceneKeys(content: Content, id: string): { readonly opens: reado
   const foes = (l: CaseDef["enemies"]) => l.flatMap((e) => face(e.enemy));
   const waits = c.waves.filter((w) => w.waits !== undefined).flatMap((w) => w.enemies.flatMap((e) => stands("char", e.enemy)));
   return {
-    opens: [c.place.plate, ...people(c.people), ...bodies("augie", true), ...c.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(c.enemies), ...waits],
-    later: [...bodies("augie", false), ...c.enemies.flatMap((e) => bodies(e.enemy, false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => [...w.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(w.enemies)])],
+    opens: [c.place.plate, ...people(c.people), ...augieIn(content, c, true), ...c.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(c.enemies), ...waits],
+    later: [...augieIn(content, c, false), ...c.people.filter((p) => figureIn(id, p) !== awakeIn(id, p)).flatMap((p) => stands("person", awakeIn(id, p))), ...c.enemies.flatMap((e) => bodies(e.enemy, false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => [...w.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(w.enemies)])],
   };
 }
 
