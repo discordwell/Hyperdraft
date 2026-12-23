@@ -716,8 +716,8 @@ const FLAG_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "h
 export function eatSaid(e: EatView, hunter: number | null): string {
   const who = e.foe === hunter ? "The hunter" : `${e.name} ${e.foe}`;
   if (e.n === 0) return `${who} goes to eat, and there will be no food left for it.`;
-  // One that swims away on it has no strikes to come.
-  if (e.body === null && e.growth === 0) return `${who} will eat ${e.n} food.`;
+  // One that swims away on it, or a kin whose hunt is won this turn, has no strikes to come.
+  if (e.body === null && (e.growth === 0 || e.foe !== hunter)) return `${who} will eat ${e.n} food.`;
   return `${who} will eat ${e.n} food and ${e.body === null ? `each of its strikes will be ${e.n} stronger` : `be ${bodyWord(e.body)}`}.`;
 }
 
