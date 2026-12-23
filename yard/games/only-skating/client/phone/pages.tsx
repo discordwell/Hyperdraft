@@ -166,7 +166,7 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
   if (props.sold === true)
     return (
       <span className="col" data-sold="" aria-hidden="true" style={{ alignItems: "center", gap: 2, flex: "none" }}>
-        <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
+        <span style={{ width: props.size.w, height: props.size.h, boxSizing: "border-box", border: "var(--stroke) dashed var(--line)", borderRadius: 8, opacity: 0.5 }} />
         {props.price !== undefined && <span style={{ height: 20 }} />}
       </span>
     );

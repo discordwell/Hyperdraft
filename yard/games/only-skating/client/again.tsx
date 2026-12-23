@@ -11,8 +11,8 @@ import type { Model, Shape } from "./shape.tsx";
 /** 2026-12-23, the owner's own words: "Done it already this turn."; and of a card she did before this turn, in a line that has lain over it, "Done it already this line." */
 export const AGAIN = { turn: "Done it already this turn.", line: "Done it already this line." } as const;
 
-/** In ems of the words: the stamp's width, the longest word with its box, and the first line of two ("Done it already"). */
-const STAMP_EM = 3, WORD_EM = 3.8, TWO_LINES_EM = 7.4;
+/** In ems of the words: the stamp's width and how far down its number reaches, the longest word with its box, and the first line of two ("Done it already"). */
+const STAMP_EM = 3, STAMP_HIGH_EM = 1.3, WORD_EM = 3.8, TWO_LINES_EM = 7.4;
 
 /** Which card of her hand it stands beside, the first of those that are used, and what it says there; null once it was said in this run, and while anything plays. */
 export function againAt(m: Pick<Model, "toldAgain" | "shell">, hand: readonly { readonly uid: number }[], line: Pick<LineView, "worn" | "wornBefore"> | null): { readonly uid: number; readonly says: string } | null {
@@ -24,7 +24,8 @@ export function againAt(m: Pick<Model, "toldAgain" | "shell">, hand: readonly { 
 /**
  * Where the words stand on a card with `sight` px in sight, its top at `top` and its stamp `stamp` px under that, so that
  * its name is never under them: right of the stamp; where that is no room for two lines, over the stamp on the card's edge;
- * where the stamp stands too high for that, right of it on more lines; and on the narrowest over the row.
+ * where the stamp stands too high for that, right of it on more lines; where not one word fits there, under the stamp down
+ * the card's picture; and on one narrower than a word over the row, which a foe's landing sign may hide.
  */
 export function besideStamp(top: number, stamp: number, sight: number, px: number): CSSProperties {
   const left = px * STAMP_EM, room = sight - left - 3, two = px * TWO_LINES_EM;
@@ -32,6 +33,7 @@ export function besideStamp(top: number, stamp: number, sight: number, px: numbe
   if (room >= two) return { left, top: top + px * 0.7, maxWidth: room, ...wraps };
   if (sight >= two && stamp >= px) return { left: 0, top: top + stamp - 2 * px - 6, maxWidth: sight, ...wraps };
   if (room >= px * WORD_EM) return { left, top: top - px / 3, maxWidth: room, ...wraps };
+  if (sight >= px * WORD_EM) return { left: 0, top: top + stamp + px * STAMP_HIGH_EM, maxWidth: sight, ...wraps };
   return { left: 0, top: top - px - 4, whiteSpace: "nowrap", fontSize: px };
 }
 

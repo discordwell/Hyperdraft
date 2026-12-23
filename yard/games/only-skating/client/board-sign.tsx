@@ -2,7 +2,7 @@
 // (crowd.tsx): Hold It, that this line has to be ridden on first, and what a ride makes of it; No., his sign with the kind
 // that counts for nothing here, and the one he will say it to next; Encore, what the next landing counts; All the Skin, what
 // a trick costs; The Same Ten, what one is worth more by for being done; One-Trick Pony, whether the turn's one is still to come. And a landing
-// Hold It does not take yet, where a foe's landing stands. Every word and number is the line's view of the board.
+// Hold It does not take yet, or that no landing reaches him, where a foe's landing stands. Every word and number is the line's view.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -13,6 +13,7 @@ import { NO_SKIN, ONE_A_TURN, RIDE_FIRST } from "../mechanics/line/boards.ts";
 import { PLAY_FIRST } from "../mechanics/line/payload.ts";
 import type { BoardView, LineView } from "../mechanics/types.ts";
 import { KIND_NAME, LINE_LOOK } from "./line.tsx";
+import type { GlyphName } from "./shape.tsx";
 import { kindGlyph } from "./shape.tsx";
 
 type Says = { readonly key: string; readonly lit: boolean; readonly title: string; readonly line: string; readonly shows: ReactNode };
@@ -61,16 +62,40 @@ export function BoardSign(props: { readonly line: LineView; readonly style: CSSP
   );
 }
 
-/** What each reason a line does not land yet says up close. */
-const NOT_YET: Readonly<Record<string, string>> = { [RIDE_FIRST]: "This board takes no landing before that.", [PLAY_FIRST]: "What stayed in your line doesn't land by itself." };
+/** Why nothing can be landed on this one of them now, or null where something can, or could with a card in the line. */
+type NoLand = { readonly signs: readonly { readonly glyph: GlyphName; readonly n?: number }[]; readonly title: string; readonly line: string };
 
-/** Where a landing would stand, on a line that does not land yet (`LineView.notYet`), with what it waits for. */
-export function NotYet(props: { readonly why: string; readonly rect: Rect; readonly phone?: boolean }) {
-  const p = props.phone === true;
-  const tip = useTip({ title: props.why, line: NOT_YET[props.why] ?? "" }, { focusable: false });
+/**
+ * What stands under his health in place of a landing (`LineView.unreached`, `LineView.notYet`): the rope for whoever no
+ * landing reaches this turn, the sign that stands over him for it, with the kind of trick that would reach him or how
+ * many more tricks would; the ride the board wants first; and an empty landing where the line has yet to get a card.
+ */
+export function noLanding(line: Pick<LineView, "unreached" | "notYet">, foe: number): NoLand | null {
+  const why = line.unreached.find((x) => x.foe === foe);
+  if (why !== undefined) return { signs: [{ glyph: "roped" }, ...(why.kind === undefined ? [] : [{ glyph: kindGlyph(why.kind) }]), ...(why.n === undefined ? [] : [{ glyph: "trick" as const, n: why.n }])], title: why.name, line: why.says };
+  if (line.notYet === null) return null;
+  return line.notYet === RIDE_FIRST ? { signs: [{ glyph: "ride" }], title: RIDE_FIRST, line: "This board takes no landing before that." } : { signs: [{ glyph: "land" }], title: line.notYet, line: line.notYet === PLAY_FIRST ? "What stayed in your line doesn't land by itself." : "" };
+}
+
+/** That, drawn. `hp`: it lies over his health on a phone, so it says that itself. */
+export function NoLanding(props: { readonly why: NoLand; readonly rect: Rect; readonly phone?: boolean; readonly hp?: number | undefined }) {
+  const p = props.phone === true, { signs, title, line } = props.why;
+  const size = p ? 17 : 26;
+  const tip = useTip({ title, line }, { focusable: false });
   return (
-    <div {...tip} data-not-yet="" style={{ ...at(props.rect), ...LINE_LOOK, boxSizing: "border-box", display: "grid", placeItems: "center", textAlign: "center", padding: p ? 2 : 6, borderRadius: 10, borderStyle: "dashed", opacity: 0.85, fontSize: p ? 11 : "var(--fs-sm)", lineHeight: 1.05, zIndex: "var(--z-live)" }}>
-      {props.why}
+    <div {...tip} data-no-landing={signs[0]!.glyph} role="img" aria-label={`${title}. ${line}`.trim()} className="display" style={{ ...at(props.rect), ...LINE_LOOK, boxSizing: "border-box", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", justifyContent: "center", gap: p ? "1px 5px" : "2px 10px", borderRadius: 10, borderStyle: "dashed", opacity: 0.85, fontSize: p ? 13 : 20, lineHeight: 1, zIndex: "var(--z-live)" }}>
+      {props.hp !== undefined && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          <Glyph name="health" size={11} />
+          {props.hp}
+        </span>
+      )}
+      {signs.map((s) => (
+        <span key={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(s.glyph === "land" ? { opacity: 0.5 } : {}) }}>
+          <Glyph name={s.glyph} size={size} />
+          {s.n}
+        </span>
+      ))}
     </div>
   );
 }
