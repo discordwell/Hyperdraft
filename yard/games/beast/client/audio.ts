@@ -4,14 +4,14 @@
 // seeds it (packages/client/tools/audio/render-sfx.ts `renderPatch`), so the page plays what the report measured. The
 // beds are the files tools/audio/build.ts builds from their pinned downloads into audio/built/, which git ignores: a
 // checkout that has not built them names no bed, and plays none. The rules are audio/cues.ts's: every engine event by its own
-// values, the two beats no event voices (his honk as a play's scare starts, a thing's lunge as its move does), and a bed
+// values, the two beats no event voices (his leap as a play's scare starts, a thing's lunge as its move does), and a bed
 // by the kind of page, the floor the run is on and whether the fight is a boss's.
 
 import type { AudioBed, AudioSound, BedAt, GameAudio } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, soundOf } from "../audio/cues.ts";
+import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastObs, Shape } from "./shape.tsx";
@@ -55,12 +55,16 @@ export function bedAt(o: BeastObs): BedAt {
   return { act: o.run.act, boss };
 }
 
+const asked = (sound: BeastSound | null) => (sound === null ? null : { sound });
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   return {
     sounds: SOUND_TABLE,
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
+    touch: (what, on) => asked(touchSound(what, on.kind)),
+    model: (from, to) => asked(from.obs === to.obs && to.over != null && to.over !== from.over ? "card.over" : null),
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);

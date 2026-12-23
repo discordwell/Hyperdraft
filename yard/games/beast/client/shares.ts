@@ -98,8 +98,17 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   return { row, from, to, spots, ceiling: script && past.length && !short ? back + h * .02 : top };
 }
 
+/**
+ * The share of the open cage's box its bars stand in, from the left: its gate stands open in the rest (art.tsx
+ * `openCage`). What is in the cage stands between the bars. Regression (a fresh player, 2026-12-23): the huddle was laid
+ * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
+ */
+export const CAGE_BODY = 0.8;
+
 /** How far two things in the cage overlap, as a share of the narrower one's drawing: they huddle. */
 export const HUDDLE = 0.35;
+/** How far they overlap at the most, in a cage too narrow for them, before any of them is drawn smaller. */
+const CRUSH = 0.45;
 /** Two pairs in the cage stand this far apart, and the one left over has room for another of its own width by this share of it (A Cell for Two). */
 const PAIR_GAP = 0.12;
 export const SEAT = 0.4;
@@ -107,24 +116,31 @@ export const SEAT = 0.4;
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
  * the middle of each is: one huddle in board order, or, where they pair off, each pair a huddle of its own in the order
- * they ran in, the one left over with room beside it. `wide`: a thing's own width.
+ * they ran in, the one left over with room beside it. `room`: the width between the bars. `wide`: a thing's own width.
  */
 export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs">, room: number, wide: (uid: number) => number): { readonly inCage: readonly number[]; readonly fit: number; readonly x: ReadonlyMap<number, number> } {
   const inside = i.roster.filter((uid) => i.stands.get(uid) === "cage");
   const told = (i.pairs ?? []).map((p) => ({ of: p.of.filter((uid) => inside.includes(uid)), over: p.over === true })).filter((p) => p.of.length > 0);
   const rest = inside.filter((uid) => !told.some((p) => p.of.includes(uid)));
   const groups = [...told, ...(rest.length === 0 ? [] : [{ of: rest, over: false }])];
-  const x = new Map<number, number>();
-  let at = 0;
-  groups.forEach((g, k) => {
-    if (k > 0) at += PAIR_GAP * wide(g.of[0]!);
-    g.of.forEach((uid, n) => {
-      if (n > 0) at -= HUDDLE * Math.min(wide(uid), wide(g.of[n - 1]!));
-      x.set(uid, at + wide(uid) / 2);
-      at += wide(uid);
+  const laid = (overlap: number): { readonly x: ReadonlyMap<number, number>; readonly at: number } => {
+    const x = new Map<number, number>();
+    let at = 0;
+    groups.forEach((g, k) => {
+      if (k > 0) at += PAIR_GAP * wide(g.of[0]!);
+      g.of.forEach((uid, n) => {
+        if (n > 0) at -= overlap * Math.min(wide(uid), wide(g.of[n - 1]!));
+        x.set(uid, at + wide(uid) / 2);
+        at += wide(uid);
+      });
+      if (g.over) at += SEAT * wide(g.of[0]!);
     });
-    if (g.over) at += SEAT * wide(g.of[0]!);
-  });
+    return { x, at };
+  };
+  const loose = laid(HUDDLE).at;
+  const tight = laid(CRUSH).at;
+  // The width falls evenly as they close up, so the overlap that just fits is read off the two.
+  const { x, at } = laid(loose <= room ? HUDDLE : tight >= room ? CRUSH : HUDDLE + ((CRUSH - HUDDLE) * (loose - room)) / (loose - tight));
   const fit = at <= room ? 1 : room / at;
   return { inCage: groups.flatMap((g) => g.of), fit, x: new Map([...x].map(([uid, m]) => [uid, (room - at * fit) / 2 + m * fit])) };
 }

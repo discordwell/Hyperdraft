@@ -686,11 +686,12 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
       </span>
       {/* As a foe standing shows it (ADDENDUM 10 item 4). */}
       {came !== null && came.struck > 0 && <AfterTag figure={t.id} after={{ hp: came.hp, block: came.block, down: came.down, ...(came.flees === true ? { flees: true as const } : {}), lost: false, hit: null, back: [] }} won={false} justIn />}
-      {(t.from !== "cleared" || props.held) && (
+      {((t.from !== "cleared" && t.second === undefined) || props.held) && (
         // Over the health and not beside it: the rim is the screen's edge on a phone, and cut the number off (2026-12-22).
-        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health.
+        // 2026-12-23, as asked: the one on its way has "the count of turns", since the one asleep in the rock may have the same health. One whose
+        // sign says its turn needs none, and the count lay over the sign of who waits beside him.
         <div {...(props.held ? { "data-held-back": t.id } : {})} style={{ position: "absolute", left: "50%", bottom: "100%", transform: "translateX(-50%)", marginBottom: 2, display: "flex", gap: 2, whiteSpace: "nowrap" }}>
-          {t.from !== "cleared" && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: 13, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
+          {t.from !== "cleared" && t.second === undefined && <span data-turns={Math.max(1, t.turns)} aria-hidden="true" className="display" style={{ padding: "1px 5px", borderRadius: 4, fontSize: 13, lineHeight: 1.15, background: "var(--game-ink-coal)", color: "var(--paper)" }}>{t.turns <= 1 ? "1 turn" : `${t.turns} turns`}</span>}
           {props.held && <Chip glyph="waits" lead={<span aria-hidden="true">+</span>} n={1} tip={toldWords(t, props.line)} u={0.7} {...(names ? { style: NAMED_ON_STAGE } : {})} />}
         </div>
       )}
@@ -718,7 +719,7 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const won = props.after?.won === true;
   const clears = clearsRoom(props.after);
   const enc = encounterOf(page?.inner ?? null);
-  const cameIn = enc === null ? new Map<FigureId, Came>() : wavesCameIn(enc, props.after);
+  const cameIn = page === null || enc === null ? new Map<FigureId, Came>() : wavesCameIn(page.inner, enc, props.after);
   // With Names on, the chip's name stands on a plate of its own: at the rim's top it lay half on the Fell's pale sky band
   // and half on the heather, white, and could be read on neither (T7 r5 fixer, 2026-12-09, looker-first-timer F6).
   const names = useSnap().shell.settings.labels;

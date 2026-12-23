@@ -20,6 +20,7 @@ import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
+import type { NextRun } from "./newest.ts";
 
 /** Why a press behind the run's introduction is refused. */
 export const INTRO_OPEN = "the introduction is drawn over the page";
@@ -93,6 +94,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly uncounted?: boolean;
   /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
   readonly letGo?: EffectsOptions["letGo"];
+  /** Begins a new run on the newest build (app/newest.ts `Newest.begin`): by `here`, or on the page that comes. None, and a run begins at once. */
+  readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
 
 /**
@@ -166,8 +169,8 @@ export class Store<G extends GameShape> {
   private variantChoice: string | null;
   /** The difficulty of the last run started here (session/save.ts `readLast`): the new-run page opens on it. */
   private last: Difficulty;
-  /** The pages are drawn as for a player who has won on Hard and plays there, whatever the profile says (`openDeals`). */
-  private dealsOpen = false;
+  /** Whom the pages are drawn for, whatever the profile says (`openDeals`). */
+  private dealsOpen: boolean | "lost" = false;
   /** The runs this browser remembers (session/past.ts): as stored when a page opens, and with each run counted since. */
   private pastNow: Past;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
@@ -568,7 +571,7 @@ export class Store<G extends GameShape> {
         // The ending's control stands where the presses that skipped the last replay fell: it waits out the still moment
         // after it, as an action does, so no such press throws the ending away.
         if (input.again === true && this.screen === "game" && (this.replayer.busy() || this.isInert())) return "inert";
-        this.newRun(input.difficulty, { variant: input.variant, intro: input.again !== true });
+        this.beginRun({ difficulty: input.difficulty, variant: this.knownVariant(input.variant) ?? this.variantChoice, again: input.again === true });
         return null;
       case "start":
         return this.openStart(input.name) ? null : "no such start";
@@ -852,16 +855,22 @@ export class Store<G extends GameShape> {
     return this.dealNamed(this.variantChoice) === null ? this.variantChoice : this.defaultVariant();
   }
 
-  /** The game's deals as the player stands with them: those laid out for a run on Hard now, and every one of them on the wall. Null for a game with none. */
-  dealsNow(): { readonly offered: readonly Deal[]; readonly wall: readonly DealMark[] } | null {
+  /**
+   * The game's deals as the player stands with them: those laid out for a run on Hard now, the one of them that the run
+   * just lost laid out, and every one of them on the wall. Null for a game with none.
+   */
+  dealsNow(): { readonly offered: readonly Deal[]; readonly fresh: Deal | null; readonly wall: readonly DealMark[] } | null {
     const { deals } = this.game.engine;
     if (deals === undefined) return null;
-    const profile = this.dealsOpen ? deals.opened(this.profileNow()) : this.profileNow();
-    return { offered: deals.offered(profile), wall: deals.wall(profile) };
+    const profile = this.dealsOpen === "lost" && this.session !== null ? this.session.firstLost() : this.dealsOpen === true ? deals.opened(this.profileNow()) : this.profileNow();
+    return { offered: deals.offered(profile), fresh: deals.fresh?.(profile) ?? null, wall: deals.wall(profile) };
   }
 
-  /** The pages drawn, or no longer drawn, as for a player who has won on Hard and plays there (a frame tagged `deals`, page.ts DEALS_TAG). */
-  openDeals(on: boolean): void {
+  /**
+   * The pages drawn as for a player who has won on Hard and plays there (true), or for one whose first deal the lost run
+   * on the page laid out ("lost"), or again as the profile says (false): what a frame's tags ask (page.ts `dealsDrawn`).
+   */
+  openDeals(on: boolean | "lost"): void {
     if (this.dealsOpen === on) return;
     this.dealsOpen = on;
     this.emit();
@@ -935,6 +944,17 @@ export class Store<G extends GameShape> {
   /** The slice changed what a reload keeps: the save is written again (a run's only). */
   private saveKept(): void {
     if (this.game.slice.kept !== undefined) this.session?.save();
+  }
+
+  /** What takes back the new run he asked for, while the page finds out whether a newer build stands there to begin it on. */
+  private takeBack: (() => void) | null = null;
+
+  /** Begins the run he asked for, on the newest build (StoreDeps.newest). */
+  private beginRun(run: NextRun): void {
+    const here = () => this.newRun(run.difficulty, { variant: run.variant, intro: !run.again });
+    this.takeBack?.();
+    if (this.deps.newest === undefined) here();
+    else this.takeBack = this.deps.newest(run, here);
   }
 
   /**
@@ -1096,6 +1116,7 @@ export class Store<G extends GameShape> {
   }
 
   private begin(session: Session<G>, local: LocalOf<G>, lesson: Lesson | null = null): void {
+    this.takeBack?.();
     if (this.replayer.busy()) this.replayer.finish();
     this.lesson = lesson;
     this.nameStart(null);
@@ -1117,6 +1138,7 @@ export class Store<G extends GameShape> {
   }
 
   toTitle(): void {
+    this.takeBack?.();
     this.lesson = null;
     if (this.replayer.busy()) this.replayer.finish();
     this.screen = "title";
@@ -1152,6 +1174,7 @@ export class Store<G extends GameShape> {
   }
 
   openNewRun(): void {
+    this.takeBack?.();
     // The new-run page is about the run in the slot from here, not the start he came from.
     if (this.started !== null) this.toTitle();
     this.screen = "newRun";

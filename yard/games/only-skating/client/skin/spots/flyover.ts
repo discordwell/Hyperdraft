@@ -3,69 +3,42 @@
 // head and breaks off too, and a lorry hangs from the end of it by its back axle, still indicating.
 
 import * as T from 'three';
-import { box, cord, egg, mesh, plate, ring, rod, soot, type Paint, type Pt, type XY } from '../materials.ts';
+import { box, cord, egg, loft, plate, ring, rod, type Paint, type Pt, type XY } from '../materials.ts';
 import { P } from '../palette.ts';
-import type { Kit, SpotSet } from '../spot.ts';
+import type { SpotSet } from '../spot.ts';
+import { below, push, sheet, strip, words, type Group } from '../front-parts.ts';
 
-type Group = ReturnType<Kit['pin']>;
-
-/** A strip of one cross-section (`[out, up]`) laid along a path of points, each with its turn about the picture's axis. */
-function strip(p: Group, dye: Paint, section: readonly XY[], path: readonly (readonly [x: number, y: number, z: number, turn: number, twist?: number])[]): void {
-  const n = section.length, pos: number[] = [], idx: number[] = [];
-  path.forEach(([x, y, z, turn, twist = 0], i) => {
-    for (const [out, up] of section) {
-      const o = out*Math.cos(twist)-up*Math.sin(twist), u = out*Math.sin(twist)+up*Math.cos(twist);
-      pos.push(x-u*Math.sin(turn), y+u*Math.cos(turn), z+o);
-    }
-    if (i) for (let j = 0; j<n; j++) { const a = (i-1)*n+j, b = (i-1)*n+(j+1)%n; idx.push(a, a+n, b, b, a+n, b+n); }
-  });
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  mesh(p, dye, geo);
-}
 /** The barrier's own section: two ridges and the trough between, its top edge at 0. */
 const RAIL: readonly XY[] = [[0, 0], [11, -9], [11, -23], [-3, -34], [11, -45], [11, -59], [0, -68], [-5, -66], [4, -57], [4, -46], [-9, -34], [4, -22], [4, -11], [-5, -2]];
 
-/** Light with no surface: a fire a long way down, a headlamp's cone. `shape` gives its strength at `st`, 0 to 1 each way. */
-function glow(p: Group, w: number, h: number, at: Pt, dye: string, shape: string, clock: T.IUniform<number>): T.Mesh {
-  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { time: clock, smog: { value: soot() }, push: { value: 1 } },
-    vertexShader: 'varying vec2 st; void main(){ st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform sampler2D smog; uniform float time,push; varying vec2 st; void main(){ vec2 q=st*2.-1.; float s=0.; ${shape} gl_FragColor=vec4(vec3(${dye})*s*push,1.); }`,
-  }));
-  m.position.set(...at); m.renderOrder = 2; p.add(m);
-  return m;
-}
-
-/** What lies under the road, from the horizon down: smoke seen from above, and what burns beneath it. */
-function abyss(clock: T.IUniform<number>): T.Mesh {
-  const m = new T.Mesh(new T.PlaneGeometry(2, 1.2), new T.ShaderMaterial({
-    depthWrite: false, transparent: true, uniforms: { time: clock, smog: { value: soot() }, push: { value: 1 } },
-    vertexShader: 'varying vec2 st; void main(){ st=uv; vec4 p=projectionMatrix*viewMatrix*vec4(0.,0.,-9.5,1.); gl_Position=vec4(position.x*p.w,(position.y-.55)*p.w,p.z,p.w); }',
-    fragmentShader: `
-      uniform sampler2D smog; uniform float time,push; varying vec2 st;
-      void main(){
-        float down=1.-st.y, far=1./(.16+down);
-        vec2 q=vec2((st.x-.5)*(1.3+.9*far),far*.3), wind=vec2(time*.012,time*.002);
-        #define PUFF(p) (texture2D(smog,(p)*.23,2.6).b*1.5+texture2D(smog,(p)*.71,2.8).g*.8-1.15)
-        float bank=PUFF(q-wind), lit=bank-PUFF(q-wind+vec2(.03,.07));
-        // A town in blocks, black from up here, and its streets on fire; some of the blocks too.
-        vec2 g=vec2((st.x-.4)*far*15.,far*11.); float row=floor(g.y); g.x+=sin(row*7.3)*3.;
-        vec2 cell=vec2(floor(g.x),row), at=fract(g); float luck=fract(sin(dot(cell,vec2(12.9,78.2)))*43758.5);
-        float edge=.1+.16*luck, roof=smoothstep(edge-.06,edge+.02,at.x)*smoothstep(1.,.9,at.x)*smoothstep(.2,.3,at.y)*step(.14,luck);
-        roof=mix(.75,roof,smoothstep(.05,.16,down));
-        float a=PUFF(q*2.1+vec2(.37,.12)), b=PUFF(q*4.3+vec2(.7,.4)+vec2(0.,time*.004)), near=exp(-pow((st.x-.4)*3.1,2.));
-        float fires=smoothstep(-.02,.36,a+.6*b)*(.86+.14*sin(time*2.3+luck*40.)), cover=smoothstep(.02,.34,bank);
-        float glow=fires*(1.-.9*roof)*(1.-.8*cover)*(.25+.95*near)*smoothstep(.02,.2,down)*push;
-        vec3 c=mix(vec3(.15,.165,.225),vec3(.034,.038,.06),smoothstep(.0,.36,down))*(1.+.8*bank);
-        c+=vec3(1.3,.46,.11)*glow+vec3(.6,.5,.24)*glow*glow;
-        c+=vec3(.5,.17,.07)*(fires*.34+max(0.,-lit)*1.5)*near*smoothstep(.03,.25,down)*push;
-        gl_FragColor=vec4(c,smoothstep(.0,.13,down));
-      }`,
-  }));
-  m.frustumCulled = false; m.renderOrder = 1;
-  return m;
-}
+/** What lies under the road, from the horizon down: the front seen from above. Mud, the lines dug through it, craters with the sky in them, and a fire here and there. */
+const FRONT = `
+  float high=1./(.6+down); vec2 g=vec2((st.x-.42)*high*15.,high*12.);
+  float n=puff(g*.5), m=puff(g*1.7+.3), deepIn=smoothstep(.0,.3,down);
+  c=mix(vec3(.17,.185,.235),vec3(.062,.064,.072),deepIn)*(1.+.7*n+.5*m);
+  // Craters, each with a little water.
+  vec2 cell=floor(g*.62), at=fract(g*.62)-.5; float luck=fract(sin(dot(cell,vec2(12.9,78.2)))*43758.5), size=.16+.26*luck;
+  float d=length(at-.22*(vec2(luck,fract(luck*7.3))-.5));
+  c*=1.-.62*(1.-smoothstep(size*.5,size*.86,d)); c+=vec3(.085,.09,.105)*smoothstep(size*.8,size,d)*(1.-smoothstep(size,size*1.22,d));
+  c+=vec3(.05,.066,.1)*(1.-smoothstep(size*.22,size*.4,d))*step(.45,luck);
+  // Three lines of trench, dug with a corner every few yards so that nobody sees along them; wire before each.
+  for(int i=0;i<3;i++){
+    float k=float(i), y=g.y-(k==0.?12.9:k==1.?14.9:17.)-.3*n, turn=smoothstep(-.3,.3,sin(g.x*2.6+k*2.1)), l=abs(y-turn*.62);
+    float corner=1.-smoothstep(.12,.3,abs(sin(g.x*2.6+k*2.1)));
+    float dug=max(1.-smoothstep(.11,.17,l),corner*(1.-smoothstep(.36,.42,abs(y-.31))));
+    c+=vec3(.1,.098,.1)*(1.-smoothstep(.2,.36,l))*(1.-dug); c=mix(c,vec3(.012,.013,.018),dug*.94);
+    float barb=(1.-smoothstep(.02,.07,abs(y+.62)))*step(.3,fract(g.x*3.3)); c+=vec3(.11,.115,.13)*barb*.6;
+  }
+  // Four fires, and the smoke that lies downwind of each.
+  for(int i=0;i<4;i++){
+    vec2 p=i==0?vec2(.405,.142):i==1?vec2(.352,.07):i==2?vec2(.446,.052):vec2(.392,.262); float s=i==3?1.5:i==0?1.:.55;
+    vec2 e=(vec2(st.x,down)-p)*vec2(2.5,1.5)/s; float r=length(e), lick=.8+.2*sin(time*(3.+float(i))+puff(e*9.+time)*5.);
+    c+=(vec3(1.,.5,.13)*exp(-r*92.)*2.2+vec3(.5,.17,.05)*exp(-r*30.)*.55)*lick*(1.+push);
+    vec2 w=e+vec2(.012,.05); float smoke=smoothstep(.05,.4,puff(vec2(e.x*7.-e.y*2.,e.y*5.+time*.1)+p*9.)+.55-abs(e.x+e.y*.45)*13.)*smoothstep(.012,-.09,e.y)*smoothstep(-.27,-.12,e.y);
+    c=mix(c,vec3(.055,.056,.066)+vec3(.24,.09,.03)*exp(-length(w)*22.),smoke*.8);
+  }
+  c+=vec3(1.,.5,.2)*push*exp(-length((st-vec2(.4,.62))*vec2(5.,6.)))*.9;
+  a=smoothstep(.0,.05,down);`;
 
 /** A car that burnt where it stood, from its side, its nose to the left; `flat`: something came down on its roof. */
 function car(p: Group, dye: number, flat: number, r: () => number): void {
@@ -103,13 +76,15 @@ function lorry(p: Group): void {
   // The cab, its door hung open, one lamp gone.
   plate(p, P.ochre, [[322, 26], [322, 178], [336, 190], [430, 190], [454, 118], [486, 108], [490, 26]], -60, 120, 3);
   plate(p, P.deep, [[352, 116], [352, 172], [420, 172], [440, 116]], 62, 3, 0);
-  plate(p, P.deep, [[-48, 0], [-48, 58], [48, 58], [48, 0]], 0, 3, 0).position.set(446, 120, 0);
-  p.children[p.children.length-1]!.rotation.set(0, Math.PI/2, .3);
+  // The windscreen, in its frame, with the sky in it; the bonnet; the grille between two headlamps.
+  const glass = new T.Group(); p.add(glass); glass.position.set(444, 154, 0); glass.rotation.set(0, Math.PI/2, 0); glass.rotation.order = 'YXZ'; glass.rotation.x = -.33;
+  box(glass, P.edge, 0, 0, 2, 116, 76, 4); for (const s of [-1, 1]) { box(glass, 0x31475c, s*27, 0, 5, 49, 64, 4); box(glass, 0x8fb0c4, s*27-9, 12, 8, 9, 34, 2, 0, -.5); }
+  cord(glass, P.iron, [[-30, -34, 9], [-8, 14, 9]], 1.8, false); cord(glass, P.iron, [[30, -34, 9], [44, 12, 9]], 1.8, false);
+  box(p, P.sulphur, 470, 112, 0, 40, 8, 96);
   box(p, P.drab, 341, 104, 63, 4, 150, 3); box(p, P.rubbed, 404, 98, 65, 22, 5, 5);
   box(p, P.iron, 494, 40, 0, 12, 24, 134);
-  for (let i = -3; i <= 3; i++) box(p, P.iron, 490, 76, i*11, 5, 48, 4);
-  rod(p, P.scrap, [482, 78, -46], [496, 78, -46], 15); rod(p, P.scrap, [482, 78, 46], [496, 78, 46], 17);
-  egg(p, P.wick, 495, 78, 46, 6, 13, 13);
+  box(p, P.deep, 490, 74, 0, 5, 56, 66); for (let i = -3; i <= 3; i++) box(p, P.edge, 494, 74, i*9.5, 4, 54, 3.4);
+  for (const z of [-48, 48]) { rod(p, P.edge, [484, 74, z], [500, 74, z], 21); egg(p, z>0 ? P.wick : P.vellum, 500, 74, z, 6, 16, 16); }
   box(p, P.scrap, 330, 178, 0, 26, 9, 112);
 }
 
@@ -185,13 +160,12 @@ const set: SpotSet = {
       car(c, dye!, flat!, r);
       if (!i) c.rotation.z = .1;
     });
-    // Blocks somebody dragged across to close it, for whoever wants to stand higher.
-    for (const at of k.perches) for (const i of [-1, 0, 1]) {
-      const m = x(at.x)+i*150, h = y(at.y)-walk;
-      box(deck, P.stone, m, walk+h*.62-1, -14, 118, h*.76, 26); box(deck, P.war, m, walk+h-5, -12, 134, 10, 26, 0);
-      box(deck, P.shadow, m, walk+h*.14, -8, 142, h*.28, 26);
-      for (const s of [-1, 1]) box(deck, P.deep, m+s*34, walk+4, 6, 26, 8, 3);
-      if (i) cord(deck, P.scrap, [[m-9, walk+h, -12], [m-7, walk+h+10, -12], [m+7, walk+h+10, -12], [m+9, walk+h, -12]], 2, false);
+    // The kerb of the hard shoulder: what stands higher stands on that.
+    for (const at of k.perches) { const h = y(at.y)-walk; box(deck, P.shadow, (x(.69)+x(1.06))/2, walk+h/2-2, -16, x(1.06)-x(.69), h-4, 26); box(deck, P.stone, (x(.69)+x(1.06))/2, y(at.y)-4, -14, x(1.06)-x(.69), 8, 28); for (let u = .71; u<1.05; u += .046) box(deck, P.deep, x(u), walk+h/2, -2, 3, h-6, 3); }
+    // What the lorry was carrying, and the last two that stand where they were put.
+    for (const [u, v, z, tip, s] of [[.468, .728, 2.7, 0, 1], [.486, .722, 2.5, 1.5, .9], [.268, .598, 2.8, 0, .9], [.655, .69, 1.6, -1.4, .8]] as const) {
+      const g = k.pin(u, v, z); const cone = new T.Group(); g.add(cone); cone.rotation.set(tip ? .2 : 0, 0, tip); cone.scale.setScalar(s); if (tip) cone.position.y = 14;
+      box(cone, P.tomb, 0, 3, 0, 50, 6, 50); loft(cone, 0xc4552a, [[5, 19, 19], [66, 5, 5]], 1, 0, 0, 10); loft(cone, P.linen, [[24, 15.6, 15.6], [39, 12.2, 12.2]], 1, 0, 0, 10);
     }
     const rail = k.back(-2);
     for (const [a, b] of [[-1200, -340], [260, 1200]] as const) {
@@ -219,10 +193,12 @@ const set: SpotSet = {
     }
 
     // ---- the lorry, by its back axle ----
-    const hook = k.pin(.388, .1, .9), truck = k.part(hook);
-    const body = new T.Group(); truck.add(body); body.rotation.z = -Math.PI/2; lorry(body);
-    const blink = k.part(truck, 24, -486, 58); egg(blink, P.wick, 0, 0, 0, 9, 7, 5);
-    const beam = glow(truck as Group, 330, 520, [78, -755, 46], '1.,.74,.4', 's=.5*(1.-smoothstep(0.,.18+.8*(1.-st.y),abs(q.x)))*st.y*st.y;', clock);
+    const hook = k.pin(.366, .085, .9), truck = k.part(hook), twist = new T.Group(); truck.add(twist);
+    // Its nose has swung round to us as well as down.
+    twist.rotation.y = -.78; twist.scale.setScalar(.8);
+    const body = new T.Group(); twist.add(body); body.rotation.z = -Math.PI/2; lorry(body);
+    const blink = k.part(truck, -34, -330, 62); egg(blink, P.wick, 0, 0, 0, 9, 7, 5);
+    const beam = sheet(truck, 240, 360, [46, -560, 60], clock, true, 'c=vec3(1.,.74,.4); a=.42*(1.-smoothstep(0.,.18+.8*(1.-st.y),abs(q.x)))*st.y*st.y;');
     const chain: Pt[] = [[-70, 8, 30], [-30, -26, 40], [20, -16, 36]];
     cord(hook, P.iron, chain, 5, false);
 
@@ -239,18 +215,18 @@ const set: SpotSet = {
     // ---- the sign, its places tarred over so nobody could find them ----
     const sign = k.part(k.pin(.806, .17, .5), 0, 0, 0);
     sign.rotation.set(0, -.3, .05);
-    box(sign, P.blue, 0, 0, 0, 380, 210, 10); for (const s of [-1, 1]) { box(sign, P.ash, 0, s*97, 6, 364, 5, 3); box(sign, P.ash, s*180, 0, 6, 5, 194, 3); }
-    box(sign, P.chalk, -70, -26, 7, 13, 116, 3); cord(sign, P.chalk, [[-70, -20, 7], [-46, 12, 7], [-46, 58, 7]], 6, false);
-    plate(sign, P.chalk, [[-90, 30], [-70, 62], [-50, 30]], 7, 3, 0);
-    plate(sign, P.deep, [[-20, 28], [-14, 66], [60, 60], [150, 68], [158, 34], [90, 24], [40, 30]], 8, 3, 0);
-    plate(sign, P.deep, [[-6, -52], [-10, -12], [70, -18], [140, -10], [132, -50], [60, -58]], 8, 3, 0);
+    box(sign, 0x2c4a66, 0, 0, 0, 380, 210, 10); for (const s of [-1, 1]) { box(sign, P.ash, 0, s*97, 6, 364, 5, 3); box(sign, P.ash, s*180, 0, 6, 5, 194, 3); }
+    const paint = new T.Group(); paint.rotation.x = -.26; paint.position.z = 26; sign.add(paint);
+    words(paint, P.wax, 'ALL', -56, 48, 0, 54, r, .15); words(paint, P.wax, 'ROUTES', -56, -30, 0, 54, r, .15);
+    // The arrow says straight on, and the sign has turned over.
+    box(paint, P.wax, 136, 22, 0, 15, 96, 4); plate(paint, P.wax, [[104, -26], [136, -76], [168, -26]], -2, 4, 0);
     for (const u of [-120, 130]) box(sign, P.iron, u, -300, -14, 16, 700, 14);
 
     // ---- the front a long way down, on fire under its smoke ----
-    const fire = abyss(clock); deck.parent!.add(fire);
+    const front = below(deck.parent!, clock, FRONT);
 
     const swing = { wind: 0, drop: 0 };
-    const pose = () => { truck.rotation.z = .07+swing.wind-swing.drop*.34; };
+    const pose = () => { truck.rotation.set(-.44, 0, .05+swing.wind-swing.drop*.3); };
     pose();
     return {
       play: {
@@ -260,7 +236,7 @@ const set: SpotSet = {
           const s = Math.max(0, t-.1)/.62;
           swing.drop = Math.min(1, s); truck.position.y = -1150*s*s; truck.visible = s<1.05;
           const flash = Math.max(0, 1-Math.abs(t-.84)/.16);
-          (fire.material as T.ShaderMaterial).uniforms['push']!.value = 1+1.5*flash+(t>=.84 ? .35 : 0);
+          push(front, 1.2*flash+(t>=.84 ? .25 : 0));
           pose();
         },
       },

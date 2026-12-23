@@ -275,6 +275,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     calls: (round, pool) => pool[round % pool.length]!,
     cardName: (uid) => `card ${uid}`,
     hand: () => [],
+    deck: () => [],
     take: () => void (hero.hand -= 1),
     remake: () => true,
     give: (cards) => void (hero.hand += cards.length),

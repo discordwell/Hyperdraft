@@ -358,8 +358,8 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(hpLost(planted, four) - hpLost(planted, one)).toBe(3);
   });
 
-  it("the Wrights: a seized trick is held from her discard pile (a1-first-shrine)", () => {
-    const s0 = start("a1-first-shrine", {}, TRICK);
+  it("the Wrights: a seized trick is held from her discard pile (a1-hung)", () => {
+    const s0 = start("a1-hung", {}, TRICK);
     const [wright] = foesOn(s0);
     const s = walled(setPlayer(next(only(s0, [wright!]), wright!, says(LINE, "seize")), 99), wright!);
     const after = endTurn(game, tricks(s, 1, TRICK), `land:${wright}`).state;
