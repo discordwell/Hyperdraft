@@ -19,8 +19,8 @@ const BAR: Readonly<Record<Form, number>> = { desk: 37, phone: 46 };
 
 // ---- won -----------------------------------------------------------------------------------------------------------
 
-/** Someone in the grass: the middle of her feet, and how tall. Figures lie over each other in this order. */
-export type InGrass = { readonly art: string; readonly x: number; readonly feet: number; readonly h: number };
+/** Someone in the grass: the middle of her feet, and how tall. Figures lie over each other in this order. `from`: the same where she rode the train in, seen as far off as that. */
+export type InGrass = { readonly art: string; readonly x: number; readonly feet: number; readonly h: number; readonly from: { readonly x: number; readonly feet: number; readonly h: number } };
 
 /** The painting's rails, down its height, and which part of it a page of another shape keeps. */
 const FIELD = { desk: { rail: 0.5565, keeps: [0.5, 0.4] }, phone: { rail: 0.5796, keeps: [0.5, 0.88] } } as const;
@@ -29,6 +29,9 @@ const GRASS = {
   desk: { rail: 548, back: [{ x: 1395, feet: 755, h: 264 }, { x: 1640, feet: 716, h: 200 }, { x: 640, feet: 706, h: 190 }], ox: { x: 1095, feet: 866, h: 343 }, fore: { x: 845, feet: 888, h: 246 }, daisy: { x: 446, feet: 893, h: 369 }, stoker: { x: 1271, feet: 874, h: 172 } },
   phone: { rail: 206, back: [{ x: 760, feet: 266, h: 74 }], ox: { x: 575, feet: 350, h: 153 }, fore: { x: 400, feet: 356, h: 119 }, daisy: { x: 211, feet: 380, h: 156 }, stoker: { x: 743, feet: 333, h: 82 } },
 } as const;
+
+/** Where each rode in on the train as it stands there, from its front and over its rail, and how tall there; in the drawing's px, the train as large as the desk's. Daisy is in her cab, whoever stood nearest her place on the coal, and the others on the carriages. */
+const RODE = { player: [713, 139, 118], stoker: [955, 226, 92], fore: [1050, 226, 128], ox: [1275, 88, 200], back: [[1430, 88, 128], [1590, 88, 128], [1125, 226, 128]] } as const;
 
 export function wonLayout(box: Size, past: Past, form: Form, riders: readonly RiderKey[]) {
   const { w: W, h: H } = box;
@@ -43,16 +46,25 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
   const k = (desk ? 1 : 0.37) * d;
   const g = GRASS[form];
   // Down from the rail as far as the page has ground, across as wide as it is.
-  const stand = (art: string, p: { readonly x: number; readonly feet: number; readonly h: number }, tall = 1): InGrass => ({ art, x: (p.x / D.w) * W, feet: rail + ((p.feet - g.rail) * (H - rail)) / (D.h - g.rail), h: at(p.h) * tall });
+  const stand = (art: string, p: { readonly x: number; readonly feet: number; readonly h: number }, rode: readonly [number, number, number], tall = 1): InGrass => ({
+    art,
+    x: (p.x / D.w) * W,
+    feet: rail + ((p.feet - g.rail) * (H - rail)) / (D.h - g.rail),
+    h: at(p.h) * tall,
+    from: { x: at(6) + rode[0] * k, feet: rail - rode[1] * k, h: rode[2] * k * tall },
+  });
   // Those who rode with her stand nearest; a cow of the herd stands wherever nobody did.
   const came = [...riders];
-  const herd = (p: { readonly x: number; readonly feet: number; readonly h: number }): InGrass => {
+  const herd = (p: { readonly x: number; readonly feet: number; readonly h: number }, rode: readonly [number, number, number]): InGrass => {
     const key = came.shift();
-    return key === undefined ? stand("herd", p, 0.86) : stand(key, p, RIDER_TALL[key] / RIDER_TALL.mabel);
+    return key === undefined ? stand("herd", p, rode, 0.86) : stand(key, p, rode, RIDER_TALL[key] / RIDER_TALL.mabel);
   };
-  const fore = herd(g.fore);
-  const back = g.back.map(herd);
-  const title = desk ? { x: at(48), y: at(70), px: at(96) } : { x: W - at(360), y: bar + at(16), px: at(44) };
+  const fore = herd(g.fore, RODE.fore);
+  const back = g.back.map((p, i) => herd(p, RODE.back[i]!));
+  const title = desk ? { x: at(48), y: at(70), px: at(96) } : { x: W - at(360), y: bar + at(9), px: at(44) };
+  // Where a smaller phone has its words at the least size, their plate grows to the left with them: the words keep to one line.
+  const word = Math.max(11, at(12.6));
+  const plate = Math.max(at(350), word * 27.8);
   return {
     d,
     field,
@@ -61,11 +73,12 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
     engine: { x: at(6), y: rail - 377.7 * k, w: 1164 * k, h: 380 * k } satisfies Rect,
     /** The first carriage's left, how long each is, the gap between two, and the caboose's length. */
     cars: { x: at(6) + 1176 * k, each: 473 * k, gap: 30 * k, caboose: 494 * k },
-    herd: [...back, stand("ox", g.ox), fore, stand("player", g.daisy), stand("stoker", g.stoker)] as readonly InGrass[],
+    herd: [...back, stand("ox", g.ox, RODE.ox), fore, stand("player", g.daisy, RODE.player), stand("stoker", g.stoker, RODE.stoker)] as readonly InGrass[],
     title,
-    /** What the run was, in words. */
-    said: desk ? { x: W - at(850), y: at(76), w: at(802), px: Math.max(16, at(27)) } : { x: W - at(360), y: title.y + title.px * 1.2, w: at(346), px: Math.max(11, at(12.6)) },
-    past: desk ? null : { x: at(200), y: H - 48 },
+    /** What the run was, in words: in the clear sky; on a phone, where the trees stand as high as that, on a plate under the title. */
+    said: desk ? { x: W - at(850), y: at(76), w: at(802), px: Math.max(16, at(27)) } : { x: W - at(12) - plate, y: title.y + title.px * 1.02, w: plate, px: word },
+    /** His last runs on a phone: a plate on the grass between Daisy's hooves and the way on, under everybody else's. */
+    past: desk ? null : { x: (284 / D.w) * W, y: H - 45, w: W - 204 - 12 - (284 / D.w) * W, h: 44 },
     back: desk ? { x: at(44), y: H - at(76), w: at(132), h: at(52) } : { x: 14, y: H - 52, w: 76, h: 44 },
     choose: desk ? { x: at(44), y: H - at(144), w: at(262), h: at(52) } : { x: 14, y: H - 104, w: 148, h: 44 },
     again: desk ? { x: W - at(386), y: H - at(128), w: at(346), h: at(92) } : { x: W - 204, y: H - 62, w: 190, h: 52 },
@@ -84,7 +97,16 @@ const RAIL = { desk: 366, phone: 128 } as const;
 /** The rail's row she stands on, where her train and the bar leave the room (land.tsx `landLay`). */
 export const lostRail = (box: Size, form: Form): number => Math.round((box.h * RAIL[form]) / DRAWN[form].h);
 
-/** `rail`: the rail's row the stage has. `act`, `stop`: where she fell, each from 1. */
+/** How wide an act's name stands for each px of its letters: the longest has fifteen. */
+const NAME = 15 * 0.55;
+
+/**
+ * `rail`: the rail's row the stage has. `act`, `stop`: where she fell, each from 1.
+ *
+ * Her own piece of the ticket is the large thing on the ground, a place for each stop she made; the road she never rode is
+ * folded up behind the tear, an act to a fold. The Devil stands at the tear, clear of the names, and says his words to his
+ * left where the ground there has room for them; behind a longer run they stand on his right, over whoever beat her.
+ */
 export function lostLayout(box: Size, form: Form, rail: number, act: number, stop: number) {
   const { w: W, h: H } = box;
   const desk = form === "desk";
@@ -93,52 +115,98 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
   // What lies on the ground is as large as the ground lets it.
   const s = (H - rail) / (D.h - RAIL[form]);
   const t = Math.min(d, s);
-  const down = (y: number): number => rail + (y - RAIL[form]) * s;
   const at = (px: number): number => px * t;
-  const [col, painted, stub] = (desk ? [44, 84, 98] : [22, 40, 48]).map(at) as [number, number, number];
-  const ticket: Rect = { x: (W - STOPS * ACTS * col) / 2, y: down(desk ? 486 : 196), w: STOPS * ACTS * col, h: painted + stub };
-  const punched = (act - 1) * STOPS + stop;
-  /** How far along the ticket it is torn: just past the stop she fell at. */
-  const torn = ticket.w - punched * col + col * 0.06;
-  const devil = at(desk ? 440 : 196);
-  const fresh: Rect = desk ? { x: W - d * 444, y: H - d * 192, w: d * 396, h: d * 160 } : { x: W - 204, y: Math.max(H - 84, ticket.y + ticket.h + 4), w: 188, h: Math.min(76, H - 12 - ticket.y - ticket.h) };
-  // He keeps clear of the fresh ticket, whose press he would stand behind.
-  const x = Math.max(at(desk ? 150 : 74), Math.min(fresh.x - devil * 0.2, ticket.x + torn - at(desk ? 66 : 27)));
-  const feet = ticket.y + at(desk ? 284 : 134);
-  const plate = desk ? { px: Math.max(16, d * 26), w: 404, h: 57, tail: 24, along: 28 } : { px: 13.5, w: 212, h: 30, tail: 13, along: 14 };
-  const pw = (plate.w * plate.px) / (desk ? 26 : 13.5);
-  const head = feet - devil;
-  const right = x + devil * 0.2 + plate.tail + pw < W - 12;
-  const says = { x: right ? x + devil * 0.2 : x - devil * 0.2 - pw, y: head + devil * 0.09, w: pw, px: plate.px, along: plate.along, mouth: right ? ("left" as const) : ("right" as const) };
-  const chosen: Rect = desk ? { x: d * 48, y: H - d * 88, w: d * 262, h: d * 54 } : { x: 14, y: H - 54, w: 148, h: 44 };
-  const title: Rect = desk ? { x: d * 330, y: H - d * 88, w: d * 118, h: d * 54 } : { x: 172, y: H - 54, w: 66, h: 44 };
-  // What beat her stands between her train and the ticket, on whichever side of him and his words has the more room.
-  const gap = at(desk ? 96 : 42);
-  const edge = d * (desk ? 48 : 22);
-  const sides = [
-    { x: edge, to: right ? x - gap : says.x - 16 },
-    { x: right ? says.x + pw + 16 : x + gap, to: W - edge },
-  ].map((r) => ({ x: r.x, w: Math.max(0, r.to - r.x) }));
-  const side = sides[0]!.w > sides[1]!.w ? sides[0]! : sides[1]!;
-  const sleepers = rail + s * (desk ? 30 : 22);
-  const foe = Math.min(d * (desk ? 64 : 44), ticket.y - sleepers - 2);
-  const from = title.x + title.w + d * (desk ? 30 : 12);
+  const least = desk ? 16 : 11;
+  const choose: Rect = desk ? { x: d * 48, y: H - d * 88, w: d * 262, h: d * 54 } : { x: 14, y: H - 54, w: 148, h: 44 };
+  const back: Rect = desk ? { x: d * 330, y: H - d * 88, w: d * 118, h: d * 54 } : { x: 172, y: H - 54, w: 66, h: 44 };
+  const tall = Math.min(76, H * 0.2);
+  const fresh: Rect = desk ? { x: W - d * 444, y: H - d * 192, w: d * 396, h: d * 160 } : { x: W - 204, y: H - 8 - tall, w: 188, h: tall };
+  const edge = d * (desk ? 44 : 22);
+  /** Where the ticket ends, over the next run's. */
+  const foot = fresh.y - (desk ? d * 20 : 5);
+  const feet = Math.min(foot + at(desk ? 90 : 50), choose.y - 2);
+  const devil = Math.min(at(desk ? 420 : 188), feet - rail - 4);
+  const plate = desk ? { px: Math.max(16, d * 26), w: 404, h: 57, tail: 24 } : { px: 13.5, w: 212, h: 30, tail: 13 };
+  const words = { w: (plate.w * plate.px) / (desk ? 26 : 13.5), h: (plate.h * plate.px) / (desk ? 26 : 13.5) };
+
+  // ---- how the ground is shared, across: the folds, him, and her piece
+  const hers = (act - 1) * STOPS + stop;
+  const foldPx = Math.max(least, at(desk ? 18 : 11));
+  const fold = NAME * foldPx + at(desk ? 22 : 10);
+  const his = devil * 0.38;
+  /** The tear, no nearer the left edge than this where his words stand to his left. */
+  const told = edge + words.w + plate.tail + devil * 0.37;
+  const wish = at(desk ? 138 : 62);
+  /** How tall the ticket is, drawn as large as the desk's was. */
+  const whole = desk ? 182 : 176;
+  /** An act's name as large as a ticket `k` large has it, and the room round it. */
+  const nameW = (k: number): number => NAME * Math.max(least, k * 30) + 32 * k;
+  // A short run's stops stand farther apart, up to this much.
+  const places = hers + 0.28;
+  const apart = at(desk ? 1 : 0.46) * Math.max(66, Math.min(110, 620 / places));
+  const share = (named: boolean, left: boolean) => {
+    const folds = [...(named ? [] : [act]), ...Array.from({ length: ACTS - act }, (_, i) => act + 1 + i)];
+    const rest = his + folds.length * fold;
+    const top = left ? rail + s * (desk ? 30 : 22) + 2 : rail + s * (desk ? 34 : 14) + words.h + 4;
+    const px = desk ? d * 34 : Math.min(17, 16 * d);
+    // Whoever beat her stands on its upper edge where the ground has the height for it, else on the land painted on it.
+    const over = left ? Math.max(wish * 0.75, px * 1.1) : px * 1.1 + 2;
+    const tallest = Math.min(t * (desk ? 1.5 : 0.75), (foot - top - over) / whole);
+    const most = W - edge - Math.max(edge + rest, left ? told : 0);
+    const w = Math.min(most, Math.max(apart * places, act === 1 ? Math.max(nameW(tallest), rest * 0.85) : 0));
+    // A stop's place; past the last of them is the room its round needs, before the first whatever its act's name wants more.
+    const col = Math.min(apart, w / places);
+    const k = Math.min(col / 44, tallest);
+    const painted = k * (desk ? 84 : 80);
+    const h = k * whole;
+    const room = foot - h - top;
+    const on = room >= wish * 0.74;
+    const foe = Math.min(wish, on ? room : room + painted * 0.92);
+    /** Whether its act's name has the room on her piece, beside whoever stands on it. */
+    const fits = w - (act - 1) * STOPS * col >= nameW(k) + (on ? 0 : foe * 1.5);
+    return { folds, rest, col, lead: w - col * places, k, painted, ticket: { w, h }, px, foe, on, fits };
+  };
+  const shared = (left: boolean) => {
+    const named = share(true, left);
+    return named.fits ? named : share(false, left);
+  };
+  const beside = shared(true);
+  const left = beside.col >= d * (desk ? 40 : 19);
+  const { folds, rest, col, lead, k, painted, ticket: paper, px, foe, on } = left ? beside : shared(false);
+  /** The tear: all of it in the middle of the page, as far as his words and the edge let it. */
+  const torn = Math.min(W - edge - paper.w, Math.max((W - paper.w - rest) / 2 + rest, edge + rest, left ? told : 0));
+  const ticket: Rect = { x: torn, y: foot - paper.h, w: paper.w, h: paper.h };
+  const x = torn - devil * 0.2;
+  const mouth = feet - devil * 0.86;
+  const lean = folds.length === 0 ? 0 : rest * Math.sin(Math.PI / 60) + fold * Math.tan(Math.PI / 36);
+  const drop = Math.max(0, Math.min(k * (desk ? 34 : 48), choose.y - 3 - foot - lean));
+  const y = left ? Math.max(rail + 8, Math.min(mouth - words.h / 2, ticket.y + drop - words.h - 6)) : rail + s * (desk ? 34 : 14);
+  const from = back.x + back.w + d * (desk ? 30 : 12);
   return {
     d,
     t,
+    /** How large what is drawn on it is: 1 as the desk's was drawn. */
+    k,
     col,
+    /** The bare paper before her first stop. */
+    lead,
     painted,
-    stub,
+    /** Her piece, the tear at its left. */
     ticket,
-    torn,
+    /** What she never rode, back from the tear: a flat end he stands on, then an act to a fold, each `fold` wide. */
+    rest: { flat: his, fold, folds, drop, px: foldPx },
+    fell: { act, stop },
+    /** Whether the act she fell in is named on her piece. */
+    named: folds[0] !== act,
     devil: { x, feet, h: devil },
-    says,
-    beat: { ...side, y: (sleepers + ticket.y - foe) / 2, foe, px: desk ? d * 34 : Math.min(17, 16 * d) },
+    says: { x: left ? x - devil * 0.17 - plate.tail - words.w : x + devil * 0.17 + plate.tail, y, w: words.w, h: words.h, px: plate.px, along: Math.max(plate.tail * 0.6, Math.min(words.h - plate.tail * 0.6, mouth - y)), mouth: left ? ("right" as const) : ("left" as const) },
+    /** Whoever beat her, at the tear over the stop it happened at, and its name after it. `on`: on the ticket's edge, else on the land painted on it. */
+    beat: { x: torn - k * 8, y: (on ? ticket.y : ticket.y + painted * 0.92) - foe, w: W - edge - torn, foe, px, on },
     /** What the run was to him, under all of it. */
-    ran: { x: from, y: title.y, w: fresh.x - d * (desk ? 24 : 8) - from, px: desk ? Math.max(16, d * 21) : 12 },
-    choose: chosen,
-    back: title,
+    ran: { x: from, y: back.y, w: fresh.x - d * (desk ? 24 : 8) - from, px: desk ? Math.max(16, d * 21) : 12 },
+    choose,
+    back,
     fresh,
-    px: desk ? { choose: d * 29, again: d * 62, on: d * 37, act: at(30) } : { choose: 17, again: 29, on: 18, act: Math.max(11, at(14.5)) },
+    px: desk ? { choose: d * 29, again: d * 62, on: d * 37, act: Math.max(least, k * 30) } : { choose: 17, again: (29 * tall) / 76, on: (18 * tall) / 76, act: Math.max(least, k * 29) },
   };
 }

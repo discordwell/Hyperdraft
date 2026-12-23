@@ -24,6 +24,7 @@ import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
@@ -48,7 +49,7 @@ import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from 
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { Purse } from "./clopper.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
-import { SLOT } from "./layout.tsx";
+import { HAND_LAY, SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { StopPage } from "./stop.tsx";
@@ -567,7 +568,7 @@ export type BerthItem = { readonly key: string } & BerthAct;
 
 /**
  * The face the deck's cards are drawn at in a row at the page's foot: the hand's, which holds every card's words with its
- * title whole (test/faces.test.tsx), or down to the least one where there are more of them (`deckRow`). Regression (early
+ * title whole (test/faces.test.tsx), or down to the least one where there are more of them (`deckRow`), and as wide as the row lets them, up to the hand's, so that its words are read at their size. Regression (early
  * slice, verifier r3, its blocker): drawn at 72 by 100, Armour Plate's name read "ARMC" and its words ran out of the card.
  */
 export const BERTH_FACE = { w: SLOT.w, h: SLOT.h } as const;
@@ -602,11 +603,12 @@ export function deckRow(n: number, size: { readonly w: number; readonly h: numbe
   const byH = ((room - (rows - 1) * BERTH_GAP) / rows) / FACE_RATIO;
   const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(BERTH_FACE.w, (width - (per - 1) * BERTH_GAP) / per, byH)));
   const h = Math.round(w * FACE_RATIO);
+  const wide = (per: number): number => Math.max(w, Math.min(HAND_LAY.w, Math.floor((width - (per - 1) * BERTH_GAP) / per)));
   const tall = (n: number): number => n * h + (n - 1) * BERTH_GAP;
-  if (tall(rows) <= room) return { face: { w, h }, per, scrolls: false, h: around + tall(rows) };
+  if (tall(rows) <= room) return { face: { w: wide(per), h }, per, scrolls: false, h: around + tall(rows) };
   // As many rows as stand whole, each as full as the page is wide, and under them the way to the others. Regression (a player's look, 2026-12-23): the last
   // row in sight was cut at the window's foot, and nothing said that more were under it.
-  return { face: { w, h }, per: most, scrolls: true, h: around + tall(Math.max(1, Math.floor((room - SCROLL_CUE + BERTH_GAP) / (h + BERTH_GAP)))) + SCROLL_CUE };
+  return { face: { w: wide(most), h }, per: most, scrolls: true, h: around + tall(Math.max(1, Math.floor((room - SCROLL_CUE + BERTH_GAP) / (h + BERTH_GAP)))) + SCROLL_CUE };
 }
 
 /** The rows `deckRow` laid, as a grid; it scrolls from one whole row to another. */
@@ -861,6 +863,8 @@ export function stripOf(m: Model, box: DesignBox): number {
 export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: number }) {
   const m = props.model;
   const chart = useRef<HTMLDivElement>(null);
+  // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
+  useOpenedByPress();
   useOpens(chart, m, "strip");
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;

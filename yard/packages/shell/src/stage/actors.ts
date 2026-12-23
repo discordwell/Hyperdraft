@@ -355,7 +355,7 @@ export class ActorView {
     // Value: a bystander a little darker than the fighters, a waiting figure a fifth, as a tint.
     const v = Math.round(255 * Math.max(0, Math.min(1, s.value)));
     this.body.tint = (v << 16) | (v << 8) | v;
-    this.drawOutline(art, s.rim);
+    this.drawOutline(art, s.rim, r.bare);
     this.drawSplit(art, k * s.sx, k * s.sy, s.split, fills);
     const want = s.flash ? "flash" : s.ink ? "ink" : s.stone ? "stone" : r.dark ? "dark" : "none";
     if (want !== this.filter) {
@@ -531,13 +531,13 @@ export class ActorView {
   }
 
   /**
-   * The skin's keyline round every figure (none when the skin has none), and a figure's rim past the light, lit to
-   * `lit`.
+   * The skin's keyline round every figure but a `bare` one (none when the skin has none), and a figure's rim past the
+   * light, lit to `lit`.
    */
-  private drawOutline(art: PoseArt, lit: number): void {
-    if (this.tokens.keyline !== null) {
+  private drawOutline(art: PoseArt, lit: number, bare: boolean): void {
+    if (this.tokens.keyline !== null && (!bare || this.keyline !== null)) {
       this.keyline ??= this.outline(this.tokens.keyline);
-      this.keyline.visible = lit < 0.99;
+      this.keyline.visible = lit < 0.99 && !bare;
       if (this.keyline.visible) this.placeOutline(this.keyline, art);
     }
     if (lit <= 0.01) {

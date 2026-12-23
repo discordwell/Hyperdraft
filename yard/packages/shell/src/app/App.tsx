@@ -20,6 +20,7 @@ import { SortLayer } from "../ui/Sort.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
+import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
 import { kindOfPointer } from "./input.ts";
@@ -379,6 +380,18 @@ export function replayThing(target: EventTarget | null): string | null {
 /** How far from the last press a mouse's press stands, in the window's pixels, to have come to what it lands on. */
 const CAME = 24;
 
+/** How soon after the press that took a step a second in the same place is that press again, in ms. */
+const TWICE_MS = 500;
+
+/**
+ * Whether a press during a replay is the second of two quick ones, whose first (`took`) took the step that plays: it is
+ * made before there was anything to hurry, and hurries nothing. One after that hurries as ever. Pure.
+ *
+ * Regression (played by mouse and by finger, 2026-12-23): END TURN pressed twice in a quarter of a second ran the whole of
+ * the foes' turn past him.
+ */
+export const pressedTwice = (took: PressAt | null, next: PressAt): boolean => took !== null && next.at - took.at < TWICE_MS && Math.hypot(next.x - took.x, next.y - took.y) <= CAME;
+
 /** How far a press moves, in the window's pixels, before its click is a drag's. */
 const STEADY = 4;
 
@@ -463,6 +476,8 @@ export function App() {
    * the control or card it landed on (`replayThing`), and `step` the step whose replay plays.
    */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly thing: string | null; readonly step: string | null } | null>(null);
+  /** The last press made while no replay played: the one that took the step a replay plays. */
+  const took = useRef<PressAt | null>(null);
   /** Where the last press was, in the window. */
   const lastPress = useRef<{ readonly x: number; readonly y: number } | null>(null);
   /** A mouse's press that ended a replay the player did not start and went on to `thing`, until it moves or its click comes. */
@@ -678,7 +693,9 @@ export function App() {
           return;
         }
         const step = store.lastStep()?.key ?? null, came = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > CAME;
+        const press: PressAt = { x: e.clientX, y: e.clientY, at: e.timeStamp };
         if (!store.interceptsInput()) {
+          took.current = press;
           if (e.button === 0) pressInStill(store, replayThing(e.target), came);
           return;
         }
@@ -687,6 +704,12 @@ export function App() {
         // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
         // and the lesson: reading them during the foe's turn skips nothing.
         if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-region=boards], [data-control=rules]") !== null) return;
+        if (e.button === 0 && pressedTwice(took.current, press)) {
+          e.preventDefault();
+          e.stopPropagation();
+          swallowClick.current = true;
+          return;
+        }
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
           const thing = e.button === 0 ? replayThing(e.target) : null;

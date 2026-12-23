@@ -198,7 +198,7 @@ describe("Bull Bar, played and coupled", () => {
 
   // Regression: it said it isn't destroyed until it has taken 30 damage, and a hook, a fire and your own crane took it whole.
   it("Cowlossus: no hook, fire or card takes it off before that", () => {
-    const hook = scene({ cars: ["headbutt", "cowlossus", "headbutt"], foes: [foe([[word("hook")]])] }).end();
+    const hook = scene({ cars: ["headbutt", "cowlossus", "headbutt"], foes: [foe([[word("hook:rear")]])] }).end();
     expect(hook.train).toEqual(["headbutt", "cowlossus", "headbutt"]);
     expect(scene({ cars: ["cowlossus"], alight: { 1: 1 } }).end().train).toEqual(["cowlossus"]);
     expect(scene({ cars: ["cowlossus"], hand: ["cut_loose"] }).play("cut_loose").train).toEqual(["cowlossus"]);
