@@ -49,7 +49,7 @@ export function yard(r: Raster, depth: number, road?: number) {
     const j=k+Math.floor(i/2), seed=noise(i,j,7);
     const off = road === undefined ? Infinity : Math.abs(k-road), trod = off < 2 || off === 2 && seed%3 > 0;
     r.box(i*12,-12,j*12,12,12,12,trod ? I.oak : seed%5===0 ? I.hill : GROUND.fell.top,"rock",-4-seed%3-(k===depth?2:0),seed);
-    if (off > 2 && seed%9===4) tuft(r,i*12+2,j*12+3,b => noise(i,j,b),I.turf,"leaf",-3);
+    if (off > 2 && seed%13===4) tuft(r,i*12+2,j*12+3,b => noise(i,j,b),I.turf,"leaf",-3);
   }
 }
 

@@ -54,9 +54,10 @@ function glow(world: Raster, box: Lives, reach: number, burning: ReadonlySet<str
     const ink = inkOf(world, x, y);
     if (ink === "") return "";
     if (burning.has(ink)) return own ? tone(ink, by*2) : "";
-    const far = Math.hypot((x+.5-mx)/rx, (y+.5-my)/ry);
-    // Its edge is broken up, so that no ring is seen.
-    return far > 1 || (far > .7 && (x+y)%2 === 1) ? "" : tone(ink, by < -1 && far < .6 ? -2 : Math.sign(by));
+    // It falls on things and not on the open sky, and its edge is broken up, so that no ring is seen.
+    const far = Math.hypot((x+.5-mx)/rx, (y+.5-my)/ry)+(noise(x >> 1, y >> 1, seed)%40)/100;
+    const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => inkOf(world, x+a!, y+b!) === ink);
+    return far > 1.1 || open ? "" : tone(ink, by < -1 && far < .7 ? -2 : Math.sign(by));
   }));
   return { ...at, at: (step) => { const by = flicker(seed, step); return by === 0 ? null : shown(by); } };
 }
@@ -175,11 +176,12 @@ export class Alive {
 
   /** Lays all of it over the picture at `t` ms, the picture's own top left at (x, y) and each of its cells `unit`. */
   draw(stamp: Stamp, t: number, unit: number, x = 0, y = 0) {
-    const step = Math.floor(t/STEP);
-    for (const o of this.things) {
-      const now = o.at(step);
-      if (now !== null) stamp(surface(now, this.light), x+o.x*unit, y+o.y*unit, o.w*unit, o.h*unit);
-    }
+    for (const o of this.at(Math.floor(t/STEP))) stamp(surface(o.r, this.light), x+o.x*unit, y+o.y*unit, o.r.w*unit, o.r.h*unit);
+  }
+
+  /** What lies over the picture at a step, the lowest first, each by its top left in the picture's cells. */
+  at(step: number): readonly { readonly r: Raster; readonly x: number; readonly y: number }[] {
+    return this.things.flatMap(({ x, y, at }) => { const r = at(step); return r === null ? [] : [{ r, x, y }]; });
   }
 
   /** The way to paint it on a canvas `ctx` that has the picture on the whole of it: only what changed since the last time, whole pixels of the canvas at a time. */
