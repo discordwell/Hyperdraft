@@ -1258,10 +1258,12 @@ export class Director {
   }
 
   private givesWay(r: Rig, a: Rig, t: number, k: number): void {
-    // Away from Augie, whichever way he looks himself; one in his chair is only rocked in it.
+    // Away from Augie, whichever way he looks himself. One in his chair, or at his place in the picture (Dot behind her
+    // table), draws back from him and stays where he is.
+    const rooted = r.sits || r.kind !== "fighter";
     const back = (r.slot.at(t) < a.slot.at(t) ? -1 : 1) * -r.side;
-    const px = back * this.lv(GIVES.px * k) * this.scale() * (CLASS[r.weight].knock / CLASS.medium.knock) * (r.sits ? 0.2 : 1);
-    const lean = -back * this.lv(GIVES.lean * k);
+    const px = back * this.lv(GIVES.px * k) * this.scale() * (CLASS[r.weight].knock / CLASS.medium.knock) * (rooted ? 0 : 1);
+    const lean = -back * this.lv(GIVES.lean * k) * (rooted ? 0.6 : 1);
     const settled = t + GIVES.in + GIVES.settles;
     for (const [c, v] of [[r.knock, px], [r.tilt, lean]] as const) c.to(t, GIVES.in, v, ease.out).to(t + GIVES.in, GIVES.settles, v * GIVES.keeps, ease.inOut).to(settled + GIVES.holds, GIVES.back, 0, ease.inOut);
   }

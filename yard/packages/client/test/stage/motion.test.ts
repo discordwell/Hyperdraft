@@ -698,7 +698,7 @@ describe("a hit taken", () => {
     inner.arts.set("idle", idle).set("hurt", hurt);
     inner.idle = idle;
     const s = look(d, "augie", back);
-    expect(Math.abs(s.skew)).toBeGreaterThan(0.3 * DEG);
+    expect(Math.abs(s.skew)).toBeGreaterThan(0.2 * DEG);
     const was = v.crown({ ...s, pose: "hurt", from: null }, rig(d, "augie"))!;
     const now = v.crown(s, rig(d, "augie"))!;
     expect(Math.hypot(now.x - was.x, now.y - was.y)).toBeLessThan(0.01);
