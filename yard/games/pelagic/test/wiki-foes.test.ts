@@ -115,7 +115,9 @@ describe("a hunter's page", () => {
       w.s.followers = fry;
       w.end([["fry", "g>h2"]]);
       const through = frenzy.includes("all its strikes have Through") || heavy[2] !== undefined;
-      expect([key, w.hurt]).toEqual([key, told(key, from) - (through ? 2 : Number(heavy[1]))]);
+      // Fangtooth's two strikes are each 1 stronger for the fry that stands there.
+      const crowds = key === "a2-fangtooth" ? 2 : 0;
+      expect([key, w.hurt]).toEqual([key, told(key, from) + crowds - (through ? 2 : Number(heavy[1]))]);
     }
   });
 

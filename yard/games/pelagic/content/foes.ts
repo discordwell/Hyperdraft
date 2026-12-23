@@ -260,7 +260,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a2-blackfish": { name: "Blackfish", health: 62,
     own: { word: "tires", says: "Each turn it tires. On turn 5 it runs again." },
     turns: [[rest("Circle")], [light(13), light(6)], [light(10), light(5)], [light(5), light(3)], [light(15), light(8)], [light(12), light(6)], [light(6), light(4)]],
-    frenzy: [[light(13), light(7)]] },
+    frenzy: [[light(15), light(8)]] },
   // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
   "a2-fangtooth": { name: "Fangtooth", health: 72,
     own: { word: "crowds", says: "Its strikes are 1 stronger for each of your followers." },
