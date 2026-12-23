@@ -10,6 +10,8 @@
 
 import { ATTR } from "../page.ts";
 
+export { shortOf } from "./short.ts";
+
 export const REFUSED = "data-refused";
 /** The event a thing is sent as it refuses a press: it bubbles, `detail` a `Refusal`. */
 export const REFUSES = "yard-refuses";
@@ -21,9 +23,6 @@ export const SHUT = `button:disabled, [aria-disabled=true], [${ATTR.whyNot}]`;
 
 /** The mark a thing carries that takes no press now, with why in a word or two, as it is said where it is pressed. */
 export const whyNot = (words: string | null | undefined): Readonly<Record<string, string>> => (words == null || words === "" ? {} : { [ATTR.whyNot]: words });
-
-/** What a purse lacks for a price, in those words; null where it lacks nothing. */
-export const shortOf = (price: number, purse: number): string | null => (price > purse ? `${price - purse} short` : null);
 
 /** A card of the hand: a finger's tap on one that can go nowhere reads it, and is no press refused. */
 const IN_HAND = "[data-hand-card], [data-card-zone=hand]";

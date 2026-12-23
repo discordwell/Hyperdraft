@@ -21,7 +21,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { STUDY_LEAST } from "../study.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
+import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { queueOf } from "../../mechanics/cage/data.ts";
@@ -37,6 +37,7 @@ import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
 import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
 import { lightsAt } from "../lights-up.tsx";
+import { walker } from "./walker.ts";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -85,13 +86,11 @@ function renderView(state: GameState, View: unknown, m: Model, w = 1440, h = 900
 
 type Seen = "card" | "fence" | "choice" | "study";
 
-/** The first state of each page of `want`, from seeds' runs played by the sim's expert, taking a Shop and a Rest room and Ruth's page where offered. */
+/** The first state of each page of `want`, from seeds' runs played by the quick player (walker.ts: only the pages are read, not how well he plays), taking a Shop and a Rest room and Ruth's page where offered. */
 function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
   const found = new Map<Seen, GameState>();
-  const spec = parseFlags(["--skill", "expert", "--game", "beast"]).spec;
   for (let n = 1; n <= 16 && want.some((w) => !found.has(w)); n++) {
-    const bot = makeBot(game, spec);
-    bot.reset();
+    const bot = walker();
     let s = newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE });
     for (let i = 0; i < 800 && s.screen.screen !== "over" && want.some((w) => !found.has(w)); i++) {
       const g = gameForRun(game, s.run);

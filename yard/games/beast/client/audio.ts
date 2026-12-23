@@ -144,6 +144,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       ticked = now;
       return { sound, ...(on.kind === "card" ? POINTED : {}) };
     },
+    blow: { sound: "hit.beast" },
     at: bedAt,
     bed: (page, where) => {
       const id = bedFor(page, where);
