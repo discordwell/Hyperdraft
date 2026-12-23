@@ -22,6 +22,7 @@ import type { Measure } from "./hand/lay.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import type { Ahead } from "./stage/NextShell.tsx";
 import { Kept, NextShell } from "./stage/NextShell.tsx";
 import { grown, inPit, pitOf } from "./stage/told.ts";
 import type { Hers } from "./stage/reach.ts";
@@ -248,7 +249,8 @@ export const signsOn = (p: PlateModel): readonly StatusChip[] => [
 export const numberOf = (c: StatusChip): string => (c.shown === "none" ? "" : `${c.shown === "adds" ? "+" : ""}${c.n}`);
 
 /** The same for the note on whoever it is: as it stands at its feet, and what each means. */
-export const toldOf = (p: PlateModel) => signsOn(p).map((c) => ({ glyph: c.glyph, number: numberOf(c), title: titleOf(c), tip: c.tip }));
+const tellsOf = (c: StatusChip) => ({ glyph: c.glyph, number: numberOf(c), title: titleOf(c), tip: c.tip });
+export const toldOf = (p: PlateModel) => signsOn(p).map(tellsOf);
 
 /** The layout with what stands at everybody's feet. */
 export function withSigns(l: Layout, told: ReadonlyMap<FigureId, Told>, measure: Measure, phone: boolean): Layout {
@@ -362,7 +364,7 @@ export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined &
 const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
-export function traitChips(e: EnemyView): StatusChip[] {
+export function traitChips(e: Pick<EnemyView, "traits">): StatusChip[] {
   const all = e.traits ?? [];
   // Its orders hang between it and her, and what comes next turn stands over its head (`laterOf`), unless a rule of its own says it.
   const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && t.id !== "next");
@@ -371,6 +373,12 @@ export function traitChips(e: EnemyView): StatusChip[] {
     const n = (live?.id === "next" ? undefined : live?.n) ?? t.n;
     return { glyph: t.id in glyphs ? t.id : "act", n: n ?? 1, title: t.name, tip: live === undefined || t.says.includes(live.says) ? t.says : `${t.says} ${live.says}`, ...(n === undefined ? { shown: "none" as const } : {}) };
   });
+}
+
+/** The shell Perkin Loy gets into next, with each rule he has in it: all but that he wears it, which he does in every one. */
+export function aheadOf(shell: string | null | undefined): Ahead | null {
+  const def = game.content.enemies[shell as keyof typeof game.content.enemies];
+  return def === undefined ? null : { name: def.name, own: traitChips({ traits: (def.traits ?? []).filter((t) => t.id !== "wears") }).map(tellsOf) };
 }
 
 /** A status's name for a tooltip. */
@@ -545,7 +553,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   // Loy out of his shells: what is on his plate is the next one's.
   const runs = (e.enemy as string) === OPEN ? beastsIn(enc)?.loy.runsFor ?? null : null, keeps = runs === null ? beastsIn(enc)?.floors[e.uid] : undefined;
   const long = beastsIn(enc)?.drags[e.uid];
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={24} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number), ...worstHurt(beastsIn(enc)?.cuts, e.uid as unknown as number)], intent: lands, tip: [next, ...(keeps === undefined ? [] : [`No hit takes its health below ${keeps} now.`])].filter((x) => x !== "").join(" ") };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(runs.shell)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={24} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number), ...worstHurt(beastsIn(enc)?.cuts, e.uid as unknown as number)], intent: lands, tip: [next, ...(keeps === undefined ? [] : [`No hit takes its health below ${keeps} now.`])].filter((x) => x !== "").join(" ") };
 }
 
 /**
