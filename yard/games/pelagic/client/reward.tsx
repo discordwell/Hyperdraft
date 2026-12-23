@@ -15,7 +15,7 @@ import { FIGHTS } from "../content/keys.ts";
 import { TERM } from "../content/term-ids.ts";
 import { bank, crest } from "../skin/stops/frame.ts";
 import { RunBar } from "./bar.tsx";
-import { beatenAt } from "./beaten-at.ts";
+import { beatenAt, underHerAt } from "./beaten-at.ts";
 import { comesOut } from "./homing.tsx";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
@@ -122,7 +122,7 @@ function Won(props: ViewProps<Shape>) {
     return (
       <div {...there} style={{ display: "contents" }}>
         <style>{DRESS}</style>
-        <Lying m={m} box={box} send={send} region="reward" art={picture} bank={choice?.choice !== "bossRelic"} title={<Title word={STOP_WORDS.keepsake} thing={THING.term(TERM.keepsake)} box={box} />} offers={offers} leave={on} others={others} out={way.out}>
+        <Lying m={m} box={box} send={send} region="reward" art={picture} bank={choice?.choice !== "bossRelic"} title={<Title word={STOP_WORDS.keepsake} thing={THING.term(TERM.keepsake)} box={box} />} offers={offers} leave={on} others={others} out={way.out} her={underHerAt(hunt, window)}>
           {said}
         </Lying>
       </div>
@@ -160,7 +160,7 @@ function Won(props: ViewProps<Shape>) {
         </div>
         <div style={{ position: "absolute", left: 0, right: 0, top: lies.top }}>{offered(lies.size)}</div>
       </div>
-      <RunBar m={m} box={box} send={send} />
+      <RunBar m={m} box={box} send={send} her={underHerAt(hunt, window)} />
       {said}
       {l.foot !== null && foot !== null && (
         <div data-region="foot" className="row" style={{ ...at(l.foot), alignItems: "center", justifyContent: phone ? "center" : "flex-end", gap: l.gap, padding: `0 ${l.pad}px`, flexWrap: "nowrap", pointerEvents: "none" }}>

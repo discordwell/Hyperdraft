@@ -60,7 +60,7 @@ export function denLayout(r: { readonly w: number; readonly h: number }) {
   };
   // Where she lies in her bed (skin/stops/places.ts `sleeper`).
   const her: CSSProperties = { left: x(380), top: y(380), width: 300 * k, height: 220 * k };
-  return { rest: place(PLACES.rest), practise: place(PLACES.practise), her };
+  return { rest: place(PLACES.rest), practise: place(PLACES.practise), her, under: { x: x(530), y: y(640) } };
 }
 
 const DRESS = `
@@ -118,7 +118,7 @@ function Den(props: Props) {
           </Choice>
         )}
       </div>
-      <RunBar m={m} box={props.box} send={props.send} />
+      <RunBar m={m} box={props.box} send={props.send} her={d.under} />
       {l.foot !== null && (
         <div data-region="foot" className="row" style={{ ...at(l.foot), alignItems: "center", justifyContent: "flex-end", gap: l.gap, padding: `0 ${l.pad}px` }}>
           <Foot box={props.box} others={others} />
