@@ -149,6 +149,13 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
   });
 
+  it("has as many cards on SCP-079's screen as its memory holds, and none once the fourth is played", () => {
+    const f = foeFight(["scp_079"], ["duck", "duck", "duck", "duck"]);
+    const on = (g: FoeFight) => unstanced(drawn(g)[0]!.art)[1].filter((so) => so.startsWith("mem_")).length;
+    const after = [0, 1, 2, 3].reduce<FoeFight[]>((all, i) => [...all, playIn(all.at(-1)!, i)], [f]);
+    expect(after.map(on)).toEqual([0, 1, 2, 3, 0]);
+  });
+
   // Regression (2026-12-22): off 1:1 its dial went to and fro between 1:1 and Fine, so on Rough it still pointed at the
   // one setting its rule is about.
   it("has SCP-914's dial at the setting of its next move", () => {

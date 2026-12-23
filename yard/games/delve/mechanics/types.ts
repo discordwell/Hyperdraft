@@ -251,7 +251,7 @@ export type PoolOp =
   // ---- counts (family `counts`, part P-counts: S11 to S13) ----
   /**
    * S11: the cards there fire `per` tiers higher for each of `count` (or rise(k) tiers with `per` "rise"), counting
-   * from the `from`th (Capstone, Read the Stones, Light the Room from the second light, Tinker's Kit, Night Eyes).
+   * from the `from`th (Capstone, Read the Stones, Light the Room from the third light, Tinker's Kit, Night Eyes).
    */
   | { readonly op: "tierPer"; readonly at: Where; readonly count: Count; readonly per: Whole | "rise"; readonly from?: number }
   /** S12: while this stands, every thing of the kind counts twice (Mirror Stone: every light). */
@@ -1249,6 +1249,8 @@ export type NoiseTuning = {
   readonly ring: number;
   /** Noise to a mark (2.10). */
   readonly mark: number;
+  /** The mark of a fight that wakes who sleeps by the seam, by act, the first act's first; each before it stirs him (2026-12-22). */
+  readonly wakesAt: readonly number[];
   /** Noise of the act's count to a level (fork F10). */
   readonly actStep: number;
   /** The health a kind comes in at on Hard, at its first level, where that is not its own there (content/foes.ts): by the kind's id. */

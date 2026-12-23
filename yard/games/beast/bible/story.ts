@@ -143,7 +143,7 @@ const act1: Scene[] = [
     lines: [
       host("Hi, everybody! I'm the Beast, and this is day ninety-nine in a cell with no lock. I've never once wanted to leave it.", { when: "up at the camera in the corner of his cell" }),
       say("keeper", "Morning. Same rules as always. No boxes, no locks, and no counting."),
-      host("Every door in the Site just opened at once, and there's a little old man holding mine.", { when: "that night, whispering" }),
+      host("Every door in the Site just opened at once, and there's a hotel doorman holding mine.", { when: "that night, whispering" }),
       say("villain", "After you."),
     ],
   },
@@ -660,7 +660,7 @@ const act3: Scene[] = [
   // A4 r3, the act-three author (2026-12-21, LN703, LN716, LN738): Act 3's Hard rooms are famous SCPs, each with its
   // known trait as its rule: one before the middle (LN729, LN730) and two after it, on day 7 as Acts 1 and 2 have theirs
   // (a plan's two rooms after the middle may share a row), SCP-682 last in the bible's order.
-  elite("a3-machine-room", 3, 4, "The Machine Room", host("There's a computer in the machine room older than the gatehouse, and every lock in the yard answers to it."), host("It's put a big X on its screen and won't talk to me. That means it's in the cage.")),
+  elite("a3-machine-room", 3, 4, "The Machine Room", host("There's a computer in the machine room older than the gatehouse, and it can only remember three things."), host("It's put a big X on its screen and won't talk to me. That means it's in the cage.")),
   // A4, the act-three author (2026-12-19; ask G2-act3-unknown): the radio comes on as the yard's noise starts, on row 2,
   // so the plan's Unknown rooms, which stand from row 2, have a room of Act 3 from there (was row 5).
   find("a3-radio", 3, 2, "The Radio Room", host("The gatehouse radio's on, and somebody in the town keeps asking what all the noise is."), host("I've switched the radio off."),

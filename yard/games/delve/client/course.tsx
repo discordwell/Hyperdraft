@@ -1,7 +1,7 @@
 // The course, drawn inside the fight (the T7 fight unit, 2026-12-09; synthesis 2.1 to 2.10, packet sections 6 and 7):
 // a row of carved blocks along the floor from Wren toward the foes, each block a drop target and a card zone. A laid
 // card lies on its blocks and is lifted back with one press; what stands keeps its block and shows its number; frozen
-// blocks show their rime; the last block is the seam's face, with the ore left and the noise as rings. Over each block
+// blocks show their rime; the last block is the seam's face, with the ore left. Over each block
 // the forecast of the row as laid: the tier it fires at, and how many times. Work stands at the course's far end.
 // Words at rest are none: numbers and glyphs, their sentences in tooltips (L74).
 
@@ -31,7 +31,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { growsTo, tierName, tiers } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
-import { oneOf } from "../mechanics/noise/index.ts";
+import { grownWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Count, CourseCardData, CourseOp } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import type { BuiltLook, CourseTurn, CourseView, DelveObs, GlyphName, Idle, Laid, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
@@ -827,29 +827,46 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
   );
 }
 
+/** What the Work as laid does to who sleeps by the seam, in a word on his hollow. */
+const DOES = { sleeps: "Sleeps", stirs: "Stirs", wakes: "Wakes" } as const;
+
 /**
  * The one asleep in the rock beside the seam (2026-12-22; skin/den.ts), as the Work as laid leaves him: the noise it makes
- * goes toward him a wave at a time, and at the last his eyes are open. Once he is up the hollow is empty. Before it the
- * noise was rings on the seam's own block, which the card that digs lies over: they were hidden in the one turn they
- * counted in.
+ * fills the waves toward him, each full one stirs him, and at the last his eyes are open. Once he is up the hollow is empty.
+ * While a card is laid, or held over a block, a word says which of the three this Work does (`does`). Before it the noise was
+ * rings on the seam's own block, which the card that digs lies over: they were hidden in the one turn they counted in.
  */
-function Den(props: { readonly l: FightLayout; readonly place: Place; readonly now: NoiseView; readonly after: NoiseView; readonly wakes: Wakes | null }) {
-  const { l, now, after, wakes } = props;
-  const words = wakes === null ? sleeperWords(now) : wakeWords(wakes);
+function Den(props: { readonly l: FightLayout; readonly place: Place; readonly now: NoiseView; readonly after: NoiseView; readonly wakes: Wakes | null; readonly does: keyof typeof DOES | null }) {
+  const { l, now, after, wakes, does } = props;
+  const words = wakes !== null ? wakeWords(wakes, { waves: after.marks - now.marks, more: wakes.hp - (now.next?.hp ?? wakes.hp) }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now);
   const tip = useTip(words, { focusable: false });
   const phone = isPhone(l);
   const who = wakes ?? now.next;
   const r = l.den;
+  const waves = who === null ? { waves: 1, full: 0 } : { waves: Math.max(now.wakesAt, after.marks), full: after.marks };
   return (
     <div {...tip} data-den={who?.kind ?? ""} data-den-wakes={wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
-      <Drawing drawn={look.den({ place: props.place, who: who?.kind ?? null, heard: after.heard, of: after.of, wakes: wakes !== null })} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
+      <Drawing drawn={look.den({ place: props.place, who: who?.kind ?? null, ...waves, heard: after.heard, of: after.of, wakes: wakes !== null, grown: now.carried })} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
       {who !== null && (
         <span aria-hidden="true" style={{ position: "absolute", right: 2, top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
           <ChipFace glyph="arrive" u={0.8} dashed={wakes !== null} label={`${who.hp} health`}><span>{who.hp}</span></ChipFace>
         </span>
       )}
+      {does !== null && (
+        <span aria-hidden="true" data-den-does={does} className="display" style={{ position: "absolute", right: 2, bottom: phone ? -5 : 2, padding: "1px 4px", borderRadius: 4, fontSize: phone ? 13 : 16, lineHeight: 1.1, whiteSpace: "nowrap", pointerEvents: "none", background: does === "wakes" ? "var(--hot)" : "var(--game-ink-coal)", color: "var(--paper)" }}>
+          {DOES[does]}
+        </span>
+      )}
     </div>
   );
+}
+
+/** What the Work as laid does to who sleeps by the seam; null with nothing laid, nobody asleep, or the fight won by it and him not woken. */
+export function denDoes(o: DelveObs, wakes: Wakes | null): keyof typeof DOES | null {
+  const now = noiseOf(o), after = o.turn?.after;
+  if (wakes !== null) return "wakes";
+  if (now === null || now.next === null || o.row.length === 0 || after === undefined || after.won || after.noise === null) return null;
+  return after.noise.marks > now.marks ? "stirs" : "sleeps";
 }
 
 /** Whether one of `kind` has come in since the page's turn began, as far as the replay has come. */
@@ -859,16 +876,24 @@ function cameUp(m: Model, kind: string): boolean {
   return (m.view?.inner.encounter?.enemies ?? []).some((e) => !were.has(e.uid) && (now.get(e.uid) ?? kind) === kind);
 }
 
-const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
+const TIMES = ["", "Once", "Twice"];
+/** So many times more the dark must hear her. */
+const more = (n: number): string => `${TIMES[n] ?? `${n} times`} more, and it wakes`;
+const weight = (a: NonNullable<NoiseView["next"]>): string => `with ${a.hp} health${a.rise > 0 ? ` and each hit ${a.rise} harder` : ""}`;
 
 /** The words over who sleeps by the seam: what he is, and what the waves between them are. */
 export function sleeperWords(n: NoiseView): { readonly title: string; readonly line: string } {
   if (n.next === null) return { title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." };
-  const last = NTH[n.of] ?? `${n.of}th`;
+  const left = n.wakesAt - n.marks;
   return {
-    title: `${n.next.name}, asleep`,
-    line: `Each ore you dig sends a wave toward it, and so do some cards. ${n.sleepsOn ? `In your Felt Boots it sleeps through the first ${n.of}.` : `The ${last} wakes it`}${n.sleepsOn ? "" : `, with ${n.next.hp} health${n.next.rise > 0 ? ` and each hit ${n.next.rise} harder` : ""}.`}`,
+    title: `${n.next.name}, ${n.marks === 0 ? "asleep" : "stirring"}`,
+    line: `Each ore you dig fills a part of a wave toward it, and so do some cards. ${left === 1 ? "The next full wave wakes it" : `Each full wave stirs it, and the ${left === 2 ? "second" : left === 3 ? "third" : "last"} from now wakes it`}, ${weight(n.next)}.${n.grown === null ? "" : ` ${grownWords(n.grown)}`}`,
   };
+}
+
+/** The words over one the Work as laid stirs. */
+export function stirWords(now: NoiseView, after: NoiseView): { readonly title: string; readonly line: string } {
+  return { title: "This Work stirs it", line: `It turns over and sleeps on. ${more(now.wakesAt - after.marks)}${now.next === null ? "" : ` ${weight(now.next)}`}.` };
 }
 
 /**
@@ -1290,7 +1315,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
               </div>
             );
           })}
-      {noise !== null && l.den.w > 0 && <Den l={l} place={course.place} now={up ? { ...noise, next: null } : noise} after={up ? noise : (shownTurn?.after.noise ?? noise)} wakes={up ? null : wakes} />}
+      {noise !== null && l.den.w > 0 && <Den l={l} place={course.place} now={up ? { ...noise, next: null } : noise} after={up ? noise : (shownTurn?.after.noise ?? noise)} wakes={up ? null : wakes} does={up ? null : denDoes(o, wakes)} />}
       </CourseWindow>
       <Beside m={m} o={o} l={l} pl={course.place} firing={besideFiring} />
       <Work l={l} turn={turn} />

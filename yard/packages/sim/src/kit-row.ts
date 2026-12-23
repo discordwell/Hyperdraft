@@ -22,8 +22,8 @@ export type KitFight = {
   /** False too for a fight still going as the run was cut off: its `hpOut` is above 0. */
   readonly won: boolean;
   /**
-   * What the run held as the fight began: money, relics, and the deck by card id, "+" after a bettered one. A row written before
-   * 22 December 2026 has none.
+   * What the run held as the fight began: money, relics, and the deck by card id, a "+" after it for each tier it was raised. A row written before
+   * 22 December 2026 has none; one written on that day has one "+" at most.
    */
   readonly held?: { readonly gold: number; readonly relics: readonly string[]; readonly deck: readonly string[] };
   /** Health lost to hits, health lost to what Block does not stop, and health that came back, all within the fight. As old as `held`. */
@@ -91,7 +91,7 @@ export type KitRow = {
    * gift back is one of the acts offered, and stands in `took` when it was done.
    */
   readonly gifts: readonly { readonly act: number; readonly offered: readonly string[]; readonly took: readonly string[]; readonly names: readonly string[] }[];
-  /** The deck at the end by card id, "+" after a bettered one. */
+  /** The deck at the end by card id, a "+" after it for each tier it was raised (one at most in a row of 22 December 2026 or before). */
   readonly deck: readonly string[];
   /** The cards owned at the end that sat out the fights, said as `deck` says its own; absent where none did. */
   readonly home?: readonly string[];
