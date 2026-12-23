@@ -28,6 +28,9 @@ export const LOOKS: Readonly<Record<Act, Readonly<Record<Kind, Look>>>> = {
 export const LOSS = "#f0bcd2";
 export const DOOM = "#7a1c50";
 
+/** The dark a boss comes out of (stage.tsx): whole over the water, and gone toward one end. */
+export const GLOOM = "linear-gradient(90deg, rgba(6,26,34,.88) 73%, rgba(6,26,34,0))";
+
 /** The water's other colours, by what they are for. */
 export const WATER = {
   /** The sea darkened round a held fish, and plum where this turn would kill her. */
@@ -56,6 +59,8 @@ export const WATER = {
   /** Clear skin with the water in it, the dark inside one that somebody lives in, and that one's eyes. */
   clear: "#a8e6da",
   gloom: "#241d3a",
+  /** One that is only its shape against the water (skin/cast.ts has the same). */
+  shape: "#03090b",
   redEye: "#f0213f",
   /** The light of a small shark's belly, far off. */
   far: "#a9ffc4",
@@ -68,6 +73,8 @@ export const PLATE = {
   bar: "#0f2b23",
   going: (col: string): string => `repeating-linear-gradient(115deg, #fcfff5 0 4px, ${col} 4px 9px)`,
   shine: "inset 0 5px 0 rgba(255,255,255,.26)",
+  /** A name written on the water itself. */
+  name: "0 .05em 0 #0a241d, 0 0 .14em #0a241d, 0 0 .14em #0a241d, 0 0 .4em rgba(6,26,34,.8)",
   dark: "linear-gradient(90deg, rgba(24,16,38,0), rgba(24,16,38,.72) 60%)",
   aimed: { border: "3px solid #fcfff5", boxShadow: "0 0 0 3px rgba(27,65,53,.6), inset 0 0 26px rgba(252,255,245,.55)" },
   /** The one of them the held card is over. */

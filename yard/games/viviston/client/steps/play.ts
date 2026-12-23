@@ -14,6 +14,8 @@ const K = (book.door as Door).known;
 export type Body = {
   readonly role: Role;
   readonly is: "hand" | "ship" | "wreck" | "box" | "rib" | "wound" | "person";
+  /** Of a person: who it is. */
+  readonly who?: string;
   /** Its grip, its hull or its number; a person has none, nor has a rib without a wound. */
   readonly n: number | null;
   /** Its number is what the last act has left of it. */
@@ -148,7 +150,7 @@ function look(s: State, ids: Readonly<Ids>): Look {
     else if (x !== undefined) { const caught = f.caught(x); there.set(role, { ...as, is: "ship", n: x.hull, grip: f.gripOn(x.id), pull: f.pullOf(x), caught, blows: caught || x.still > 0 ? [] : x.acts.filter(strikes).map((q) => q.n) }); }
     else if (t !== undefined) { const over = roleOf(t.land); there.set(role, { ...as, is: t.kind === "crate" ? "box" : "wreck", n: t.n, ...(over === undefined ? {} : { over }), back: t.home !== null }); }
     else if (role === "w") { const n = f.s.wounds[Number(id.slice(1))]?.n ?? 0; there.set(role, { ...as, is: n > 0 ? "wound" : "rib", n: n > 0 ? n : null }); }
-    else if (role === "p" || role === "q") there.set(role, { ...as, is: "person", n: null });
+    else if (role === "p" || role === "q") there.set(role, { ...as, is: "person", n: null, who: id.slice(1) });
   }
   return there;
 }

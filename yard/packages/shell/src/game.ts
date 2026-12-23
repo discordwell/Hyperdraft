@@ -529,7 +529,14 @@ export type Delivered<E extends GameEvent> = {
   readonly blows?: Readonly<Record<FigureId, readonly BlowAhead[]>>;
   /** The card a play that starts here takes out of the hand, where the overlay flies it (stage/fx/fx.ts). */
   readonly plays?: CardPlayed;
+  /** The falls this cue's blow brings with it, whose `defeat` beats stand among its beats: what is heard of each. */
+  readonly falls?: readonly FallAhead<E>[];
+  /** Its fall was seen and heard with the blow it is from: only what its event changes comes here. */
+  readonly fell?: true;
 };
+
+/** A fall that goes with a blow: the cue it was, its beats, how long after the blow it begins and how long it holds what follows (ms at Normal). */
+export type FallAhead<E extends GameEvent> = { readonly cue: Cue<E>; readonly beats: readonly Beat[]; readonly after: number; readonly dur: number };
 
 /** A card on its way out of the hand: to the figures its play acts on, and on to where it ends. */
 export type CardPlayed = {
@@ -553,7 +560,7 @@ export type BlowAhead = { readonly who: FigureId; readonly at: number; readonly 
  * from. A stage moves by beats alone (`StageProps.replay`), so a replay draws the same whatever the game's state, and a
  * stage built outside the round (`Theatre`) can read nothing of the game's.
  */
-export type StageCue = Omit<Delivered<GameEvent>, "cue">;
+export type StageCue = Omit<Delivered<GameEvent>, "cue" | "falls">;
 
 export type Replay<G extends GameShape> = {
   readonly shown: Log<EventOf<G>>;
@@ -643,6 +650,9 @@ export type ReplayerDeps<G extends GameShape> = {
 /** A figure on the stage, by the game's id for it in this fight ("hero", "e3", "slot:2"). */
 export type FigureId = string;
 
+/** How far a figure on its way to a new place still is from it, in px of the stage, and what share of its way that is (1 as it sets out). */
+export type Away = { readonly x: number; readonly y: number; readonly left: number };
+
 /** How heavy a figure moves: its breath, its wind-up, its reach, how it takes a hit and how it falls (BRIEF 5.16). */
 export type Weight = "small" | "medium" | "heavy" | "boss";
 
@@ -673,8 +683,14 @@ export type Beat =
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
-  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's. */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number }
+  /**
+   * A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's.
+   *
+   * A fall that comes straight after the blow it is from begins with that blow, a moment after its pause (stage/timeline.ts
+   * `withItsBlow`), and is heard there; what its event changes on the page keeps its time. `late`: it waits for its own
+   * cue. `after` is the replay's word for one that goes with the blow in its cue: how long after it, ms.
+   */
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly late?: true; readonly after?: number }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -1007,6 +1023,12 @@ export type StageProps = {
    * each in) and until it is gone. A figure's plate, intent and statuses wait for it (ui/presence.ts).
    */
   readonly onPresent: (ids: readonly FigureId[]) => void;
+  /**
+   * Told how far each fighter on its way from one place in the fight to another still is from it (`Director.away`), as
+   * each picture is drawn and once more with none: the page takes its plate and its intent along (ui/presence.ts
+   * `carryParts`). A stage that does not tell has them wait at the new place, unseen, until the figure stands there.
+   */
+  readonly onAway?: (away: ReadonlyMap<FigureId, Away>) => void;
 };
 
 // ---------------------------------------------------------------------------
@@ -1072,7 +1094,7 @@ export type CardSlots = {
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number) => ReactNode;
-  /** The strip across the face's foot; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
+  /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean) => ReactNode;
   /**
    * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
@@ -1525,6 +1547,8 @@ export type AudioMix = {
   readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
   /** How long one bed fades into the next, ms. */
   readonly crossfadeMs?: number;
+  /** How long a bed takes to come up, ms, where the next page's is to be heard sooner than the last one's is gone. Absent: `crossfadeMs`. */
+  readonly riseMs?: number;
   /** How far a page's ground sinks while a tune plays over it (`GameAudio.bed`), dB. Absent: not at all. */
   readonly groundUnder?: number;
   /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */

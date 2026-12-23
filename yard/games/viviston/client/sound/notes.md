@@ -34,11 +34,13 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.out(i)` | A new hand comes out of her, the `i`th of those that come now: each is a little higher |
 | `sound.more(n)` | What a hand holds is `n` more, or less. Several one after the other climb |
 | `sound.arm()`, `sound.letGo()` | An arm goes out; it opens |
+| `sound.closes()` | It closes on nothing, as on the title: drawn before the first press, for it answers it |
 | `sound.grip({ whose })`, `sound.squeeze(harm, { whose })` | It closes on a ship or a wreck; it presses |
 | `sound.wound(harm)`, `sound.shut()`, `sound.seal()` | A wound opens, by the blood it cost; a hand holds it shut; it is sealed, or she is healed |
 | `sound.knocks()` | Her wrist is struck aside, and what it was about to do waits a turn |
 | `sound.deep(harm)` | A blow of 15 or more has driven all of her down: she rings with it for two seconds |
 | `sound.leaves()`, `sound.rack()`, `sound.tumble()`, `sound.burst(harm)` | A container out of its rack; onto it; thrown; it bursts |
+| `sound.undocks(ms)` | A craft pushes off from the station she holds, so many ms from now: a low knock in the collar, a scrape |
 | `sound.eat()`, `sound.grow()` | She eats a wreck; a part joins, or grows further, or another arm does |
 | `sound.aboard()`, `sound.home()` | Somebody comes aboard; somebody goes home |
 | `sound.through()`, `sound.stops()`, `sound.burn()` | Shields: a hand goes slowly through one; something fast stops at one; hers and theirs rub at the end of a turn |
@@ -88,6 +90,7 @@ What each of them does in the bone is said where it is drawn. A new one has to b
 - Whatever is low has its octave, and the fifth over that, drawn with it, so that it is still there on a laptop. `ears.mjs` says what is lost with nothing under 150 Hz (`laptop`, in LU).
 - A bed is a score of records made in a worker (`press.ts`, `worker.ts`) and drawn at 24 kHz. Where there is no worker they are made on the page, one at a time.
 - Beds are 184 to 196 s and 20 LUFS under full scale, the quiet places 2 less (`LEVEL` in beds.ts: measure again after a change).
+- The music of a place is there when she arrives (2026-12-23). Whatever may come next is drawn on the page before (`nextOf` in index.ts; `test/music.test.ts` walks whole runs and says what it forgot); where she sails to begins as she sets out (`bound` in heard.ts), only a boss is waited for; and a bed is up in 600 ms while the last one takes 2.2 s to go (`riseMs`). What is asked sounds like where she lies.
 - What is drawn at the first press is under 230 seconds of sound in all (`ears.mjs <dir> total`).
 - Nothing is heard twice alike in a row (`varied.ts`, 2026-12-23): each time up to 5 % faster or slower, and never within 2.5 % of the last time. What has notes of the song in it, and the Court, would be out of tune: they have two takes at the least instead, which come in turn. A sound with a `step` climbs, 5 % for each.
 - `Bench.gain` has no default target. It had one, and everything that only moves a number was heard as well: under each groan lay a bare reed.
