@@ -34,7 +34,6 @@ export function Reward(props: Props) {
   const phone = onPhone(box);
   const room = roomOf(box);
   const last = o === null ? undefined : o.run.map?.stops.find((s) => s.id === o.run.map!.at);
-  const boss = last?.kind === "last";
   const chest = last?.kind === "chest";
   const { fought } = moreOf(o);
   // The replay holds this page once she has taken one: the run has it already, and the page not yet.
@@ -43,7 +42,7 @@ export function Reward(props: Props) {
   useShut(chest);
   return (
     <Page {...props} region="reward" ground={chest || fought === null ? undefined : groundOf({ enemies: [], case: { id: fought } } as never)} className="m-offer">
-      {relics.length > 0 && cards.length === 0 && <Beside box={box} act={o?.run.act ?? 1} picture={taken === null ? "page/chest-1" : "page/chest-shut"} over={taken === null || still ? undefined : (room) => <Falls room={room} />} from={boss ? 1728 : 836} fromPhone={boss ? null : 480} />}
+      {chest && relics.length > 0 && <Beside box={box} act={o?.run.act ?? 1} picture={taken === null ? "page/chest-1" : "page/chest-shut"} over={taken === null || still ? undefined : (room) => <Falls room={room} />} from={836} fromPhone={480} />}
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? "Take one" : "Take it"}</Heading>
         <PaidOut paid={moreOf(o).paid} />
