@@ -94,11 +94,12 @@ if (aging && !taking) process.exit(0);
 const wanted = args.length ? args : aging ? old : missing;
 const browser = await chromium.launch({ args: ['--mute-audio', '--disable-gpu'] });
 
-/** A picture of the page (PNG) as a WebP of the width asked, as good as the weight allows. */
-async function webp(png, { width, most, ground }) {
+/** A picture of the page (PNG) as a WebP of the width asked, as good as the weight allows. One with windows gets eight steps
+ * from seen through to there: a WebP keeps every step of it, and the threads over Magic's figures weighed as much as the picture. */
+async function webp(png, { width, most, ground, windows }) {
   const page = await browser.newPage();
   try {
-    return await page.evaluate(async ({ data, width, most, ground }) => {
+    return await page.evaluate(async ({ data, width, most, ground, windows }) => {
       const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
       const height = Math.round((width * picture.height) / picture.width);
       const canvas = new OffscreenCanvas(width, height);
@@ -109,11 +110,16 @@ async function webp(png, { width, most, ground }) {
         pen.fillRect(0, 0, width, height);
       }
       pen.drawImage(picture, 0, 0, width, height);
+      if (windows) {
+        const all = pen.getImageData(0, 0, width, height);
+        for (let i = 3; i < all.data.length; i += 4) all.data[i] = Math.round((all.data[i] / 255) * 7) * (255 / 7);
+        pen.putImageData(all, 0, 0);
+      }
       for (let quality = 0.88; ; quality -= 0.04) {
         const blob = await canvas.convertToBlob({ type: 'image/webp', quality });
         if (blob.size <= most || quality < 0.4) return [...new Uint8Array(await blob.arrayBuffer())];
       }
-    }, { data: png.toString('base64'), width, most, ground });
+    }, { data: png.toString('base64'), width, most, ground, windows });
   } finally {
     await page.close();
   }
@@ -201,7 +207,7 @@ for (const id of wanted) {
     }
     const best = taken.find((t) => t.name === recipe.pick) ?? taken.sort((a, b) => b.score - a.score)[0];
     if (best.onWhite) best.png = await pierced(best);
-    const [file, small] = [Buffer.from(await webp(best.png, LARGE[game.kind])), Buffer.from(await webp(best.png, SMALL[game.kind]))];
+    const windows = Boolean(best.laid), [file, small] = [Buffer.from(await webp(best.png, { ...LARGE[game.kind], windows })), Buffer.from(await webp(best.png, { ...SMALL[game.kind], windows }))];
     if (own) {
       if (own.missing.length) throw new Error(`${own.missing.length} of its files are not in its build, ${own.missing[0]} first`);
       if (await plain(best.png)) throw new Error('its picture is nearly one colour');

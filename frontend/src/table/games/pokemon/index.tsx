@@ -7,7 +7,7 @@ import { introSeen, markIntro } from '../../memory';
 import type { Move, Step, Who } from '../../types';
 import { Asked, lone, modeName, pickWord } from './Asked';
 import { beat } from './beat';
-import { COMMON_MS, ENDS_MS, growsFor } from './arrive';
+import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, energyCame, growsFor } from './arrive';
 import { Ending } from './Ending';
 import { HeldUp } from './Evolve';
 import { Cheer, Fx } from './Fx';
@@ -198,13 +198,17 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
   );
 }
 
+/** "3 Water Energy", and not each by itself. */
+const counted = (names: readonly string[]): string => [...new Set(names)].map((name) => { const n = names.filter((one) => one === name).length; return n > 1 ? `${n} ${name}` : name; }).join(', ');
+
 function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined);
   const was = (id: string | null | undefined) => (id ? before.cards[id] ?? step.board.cards[id] : undefined);
   const name = card(step.source)?.name ?? 'a card';
   const at = was(step.targets[0])?.name;
   const beats = step.beats as unknown as PkBeat[];
-  const hits = beats.filter((b) => ['damage', 'counters', 'recoil'].includes(b.kind) && b.n).map((b) => `${b.n} to ${was(b.on)?.name}`);
+  const harm = beats.filter((b) => ['damage', 'counters', 'recoil'].includes(b.kind) && b.n), hits = harm.map((b) => (harm.length === 1 && b.on === step.targets[0] ? `${b.n} damage` : `${b.n} to ${was(b.on)?.name}`));
+  const healed = beats.find((b) => b.kind === 'heal' && b.n), moved = healed && harm.length === 1 ? `${harm[0].n} damage from ${was(healed.on)?.name} to ${was(harm[0].on)?.name}` : null; // damage counters go from one to another
   const out = beats.filter((b) => b.kind === 'ko').map((b) => was(b.on)?.name).filter(Boolean);
   const lay = before.ask?.lay;
   if (lay && step.targets.length && /^(part|pick)$/.test(step.kind)) {
@@ -216,26 +220,40 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
     return `puts ${all} damage counter${all > 1 ? 's' : ''}: ${Object.entries(put).map(([id, n]) => `${n} on ${was(id)?.name}`).join(', ')}${out.length ? ` and Knocks Out ${out.join(' and ')}` : ''}`;
   }
   const nothing = beats.some((b) => b.kind === 'nothing') ? ' and finds nothing' : '';
-  const tail = `${hits.length ? `: ${hits.join(', ')}` : ''}${out.length ? `${hits.length ? ',' : ''} and Knocks Out ${out.join(' and ')}` : ''}`;
+  const tail = `${moved ? `: ${moved}` : hits.length ? `: ${hits.join(', ')}` : ''}${out.length ? `${hits.length ? ',' : ''} and Knocks Out ${out.join(' and ')}` : ''}`;
   switch (step.kind) {
     case 'energy': return `attaches ${name} to ${at}`;
     case 'bench': return `puts ${name} on the Bench`;
     case 'evolve': return `evolves ${at} into ${card(step.targets[0])?.name}${nothing}`;
     case 'retreat': return `retreats ${was(step.source)?.name} for ${at}`;
-    case 'play': return `plays ${name}${at ? ` on ${at}` : ''}${tail}${nothing}`;
+    case 'play': {
+      const got = beats.find((b) => /^(find|recover)$/.test(b.kind))?.names ?? [];
+      return `plays ${name}${at ? ` on ${at}` : ''}${tail}${got.length && new Set(got).size < 3 ? ` and takes ${counted(got)}` : ''}${nothing}`;
+    }
     case 'stadium': return `uses ${name}${nothing}`;
-    case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at ? ` on ${at}` : ''}${tail}${nothing}`;
+    case 'ability': return `uses ${card(step.source?.split(':')[0])?.ability?.name ?? was(step.source?.split(':')[0])?.ability?.name ?? 'an Ability'}${at && !moved ? ` on ${at}` : ''}${tail}${nothing}`;
     case 'attack': return `attacks with ${step.label.split(':')[0]}${tail}${nothing}`;
     case 'pick': case 'part': case 'promote': {
       const cards = beats.find((b) => b.kind === 'find' || b.kind === 'recover' || b.kind === 'discard');
-      if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${cards.names.join(', ')}${nothing}`;
+      if (cards?.names?.length) return `${cards.kind === 'discard' ? 'throws away' : 'takes'} ${counted(cards.names)}${cards.asked_by ? ` ${cards.kind === 'discard' ? 'for' : 'with'} ${cards.asked_by}` : ''}${nothing}`;
+      if (moved) return `moves ${moved}${out.length ? ` and Knocks Out ${out.join(' and ')}` : ''}`;
+      const paid = /^Discard (.*?) from .*: (\d+ more)$/.exec(step.label);
+      if (paid) return `throws away ${paid[1]} for ${paid[2]}`; // Hail Blade, one by one
+      const did = step.label.replace(/ \((?:Active|Bench \d+)\)/g, ''), fresh = step.board.foe.bench.concat(step.board.you.bench).filter((id) => !before.cards[id]).map((id) => step.board.cards[id].name);
+      if (/^Put .* on the Bench$/.test(did)) return `puts${did.slice(3)}`;
+      if (step.kind === 'pick' && !at && fresh.length) return `puts ${counted(fresh)} on the Bench`; // several alike, taken at once
+      if (/^Evolve /.test(did) && at) return `evolves ${at} into ${card(step.targets[0])?.name}`;
+      const given = /^(?:Attach )?(.* Energy) to (.*)$/.exec(did);
+      if (given) return `attaches ${given[1]} to ${given[2]}`;
+      if (did.startsWith('Shuffle back ')) return `shuffles${did.slice(7)}`;
+      if (/^Take from /.test(step.label) && at) return `moves damage from ${at}`; // how much comes with their next answer
       if (hits.length && step.label.startsWith('Puts ')) return `p${step.label.slice(1).split(':')[0]}${tail}`; // damage counters
       if (step.label.startsWith('Puts ')) return `p${step.label.slice(1)}`; // what the other side lays down before the first turn
       const send = /^Send in (.*?)( \(|$)/.exec(step.label);
       if (send) return `sends in ${send[1]}`;
       return `${(at ? `chooses ${at}` : `chooses: ${step.label}`)}${tail}`;
     }
-    case 'stop': return step.label === 'Ready' ? 'is ready' : `chooses: ${step.label}`;
+    case 'stop': return step.label === 'Ready' ? 'is ready' : /^Strike for \d+$/.test(step.label) ? `strikes${step.label.slice(6)}${out.length ? ` and Knocks Out ${out.join(' and ')}` : ''}` : `chooses: ${step.label}`;
     case 'end': return 'ends the turn';
     default: return step.label;
   }
@@ -312,7 +330,10 @@ export default defineGame<PokemonBoard>({
   beat,
   // Their Energy is a bead that flies to its Pokémon: it says itself what it is, no card is held up for it.
   reads: (step) => (step.kind === 'energy' ? null : true),
-  leaves: (step, before) => growsFor(before, step.board, step) / COMMON_MS,
+  // What their card or Ability asks them is one deed with it. Your blow has its time all the same.
+  goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
+  // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
+  leaves: (step, before, next) => Math.max(growsFor(before, step.board, step), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),
