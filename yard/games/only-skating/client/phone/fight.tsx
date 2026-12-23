@@ -404,6 +404,7 @@ export function PhoneFight(props: Props) {
   const speaks = m.said != null || (m.greeted !== true && opening.length > 0);
   const joined = foes.some((e) => intentW(intentOf(e, enc)?.chips.length ?? 0) > (l.foes.find((x) => x.uid === (e.uid as number))?.plate.w ?? Infinity));
   const herPlate = heroPlate(o, enc, v, mech, true);
+  const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w, unit: PHONE_UNIT };
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", ...wouldPace(still) }}>
       <style>{WOULD_FRAMES}</style>
@@ -451,8 +452,8 @@ export function PhoneFight(props: Props) {
       </div>
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
       <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={48} />
-      <FourLit landed={m.landed ?? null} obs={o} unit={PHONE_UNIT} />
-      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} unit={PHONE_UNIT} />
+      <FourLit {...counted} />
+      <LandingCount {...counted} />
       <FightEnds ends={m.ends ?? null} hero={l.hero} falls={kerbFalls(l.kerb, box.size.h, "phone")} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} phone />
