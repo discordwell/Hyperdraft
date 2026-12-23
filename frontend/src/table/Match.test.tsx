@@ -726,7 +726,7 @@ describe('a match in the page', () => {
     point('pointermove', window, 60, 20, 'touch');
     picture.mockRestore();
     act(() => late.forEach((then) => then(performance.now())));
-    expect(document.querySelector('.t-inspect')).toBeNull();
+    expect(document.querySelector('.t-read')).toBeNull();
     expect(bolt.dataset.held).toBe('drag');
   });
 
@@ -741,9 +741,9 @@ describe('a match in the page', () => {
     };
     under(bolt);
     at('pointerdown', bolt, 0);
-    await waitFor(() => expect(document.querySelector('.t-inspect')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('.t-read')).not.toBeNull());
     at('pointerup', window, held);
-    expect(document.querySelector('.t-inspect') === null).toBe(by !== undefined);
+    expect(document.querySelector('.t-read') === null).toBe(by !== undefined);
     expect(bolt.dataset.held).toBe(by);
   });
 

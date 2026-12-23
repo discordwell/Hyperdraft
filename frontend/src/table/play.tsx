@@ -710,7 +710,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       pressedAt.current = { x: e.clientX, y: e.clientY };
       if (e.button !== 0) return;
       const read = s.looking;
-      if (!read || !game.says || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
+      if (!read || touch || read.pinned || !read.at?.matches('.t-hand-card') || !read.at.contains(target)) setLooking(null); // one that is read is taken up as large as it is read
       if (target.closest('button, a, input, select, [data-own-touch]')) return;
       acting.current = e.pointerId;
       opened = null;
@@ -925,7 +925,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (put && s.hold === put.hold && !s.sent && !pointer.current.touch) setAim(spotAt(pointer.current.x, pointer.current.y, false));
   }, [put, spotAt]);
 
-  useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop, own: !!game.says });
+  useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop });
 
   const root = useCallback((el: HTMLElement | null) => {
     bind('root')(el);
