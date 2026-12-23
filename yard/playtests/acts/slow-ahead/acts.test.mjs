@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { after, beforeEach, test } from 'node:test'
 import { again, short } from './again.mjs'
 import { open, ruled } from './build.mjs'
+import { leaves } from './leaves.mjs'
 import { ledger } from './ledger.mjs'
 import { STOPS, stop, TURNS } from './others.mjs'
 import { begin, fight, his, mind, rebook, run } from './play.mjs'
@@ -191,11 +192,11 @@ function stopsOf(was, at) { const W = B.road(R); let s = W.start(was.seed, 'hard
 const go = (W, s, keys) => keys.reduce((q, k) => W.step(q, k).state, s)
 test('the other answers between fights are answers the run takes: a part that is bought or left by a captain has its place and is hers afterwards', { skip }, () => {
   const seen = { buys: 0, part: 0, nothing: 0 }, more = { card: 0, full: 0 }, six = Object.keys(B.PARTS).slice(0, 7), sails = B.sailor(B.road(R), R, 'any'); for (let seed = 1; seed <= 10 && [...Object.values(seen), ...Object.values(more)].some((n) => !n); seed++) stopsOf(run(B, 'simple', seed, { acts: 1 }), (W, s, keys) => {
-    const { part, buys, nothing } = Object.fromEntries(Object.keys(seen).map((k) => [k, STOPS[k](B)(W, s, keys)])), plain = go(W, s, keys).parts.length
-    if (part) { assert.ok(go(W, s, part).parts.includes(s.here.one.part)); seen.part++ } if (nothing) { const q = go(W, s, nothing); assert.equal(q.parts.length, s.parts.length); assert.equal(q.deck.length, s.deck.length); seen.nothing++ }
-    if (buys) { const q = go(W, s, buys), did = buys.filter((k) => k.startsWith('buy:')); assert.ok(did.length && did.every((k) => q.parts.includes(k.slice(4)))); assert.equal(q.parts.length, plain + did.length); seen.buys++ }
-    const offer = s.here?.offer?.length ? s.here.offer : s.here?.one?.cards ?? []; for (const id of new Set(offer)) { const other = stop(B, `take:${id}`)(W, s, keys); if (!other) continue; const n = (q) => q.deck.filter((c) => c === id).length, q = go(W, s, other); assert.equal(n(q), n(s) + 1, `${id} is in the deck`); more.card++ }
+    const { part, nothing } = Object.fromEntries(['part', 'nothing'].map((k) => [k, STOPS[k](B)(W, s, keys)]))
+    const [held] = leaves(s.here).parts; if (part) { assert.ok(go(W, s, part).parts.includes(held.id)); seen.part++ } if (nothing) { const q = go(W, s, nothing); assert.equal(q.parts.length, s.parts.length); assert.equal(q.deck.length, s.deck.length); seen.nothing++ }
+    const rich = { ...s, steel: 400 }, none = keys.filter((k) => /^(next|after|sail)/.test(k)), buys = STOPS.buys(B)(W, rich, none); if (buys) { const q = go(W, rich, buys), did = buys.filter((k) => k.startsWith('buy:')); assert.ok(did.length && did.every((k) => q.parts.includes(k.slice(4)))); assert.equal(q.parts.length, s.parts.length + did.length); seen.buys++ }
+    for (const id of new Set(leaves(s.here).cards.map((c) => c.id))) { const other = stop(B, `take:${id}`)(W, s, keys); if (!other) continue; const n = (q) => q.deck.filter((c) => c === id).length, q = go(W, s, other); assert.equal(n(q), n(s) + 1, `${id} is in the deck`); more.card++ }
     // With a part at each of her six places his goes where one is that is worth less.
-    if (s.here?.one?.part && s.sits && !more.full) { const own = six.filter((p) => p !== s.here.one.part).slice(0, 6), f = { ...s, parts: own, sits: own }, k = sails.keys(f), other = stop(B, `take:part:${s.here.one.part}`)(W, f, k), q = go(W, f, other || k); assert.ok(q.parts.includes(s.here.one.part)); more.full++ }
+    if (held && s.sits && !more.full) { const own = six.filter((p) => p !== held.id).slice(0, 6), f = { ...s, parts: own, sits: own }, k = sails.keys(f), other = stop(B, `take:part:${held.id}`)(W, f, k), q = go(W, f, other || k); assert.ok(q.parts.includes(held.id)); more.full++ }
   }); assert.ok([...Object.values(seen), ...Object.values(more)].every(Boolean), `one of each was met: ${JSON.stringify({ ...seen, ...more })}`)
 })

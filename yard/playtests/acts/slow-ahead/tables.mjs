@@ -1,4 +1,6 @@
 // What the rows of a build say, in tables: turn by turn for both players, who leads in acts, and what was open and taken.
+import { leaves } from './leaves.mjs'
+
 const mean = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : NaN)
 /** Mean and half of its 95% interval. */
 export const ci = (l) => { const m = mean(l), v = l.length > 1 ? l.reduce((a, x) => a + (x - m) ** 2, 0) / (l.length - 1) : NaN; return { n: l.length, m, e: 1.96 * Math.sqrt(v / l.length) } }
@@ -60,7 +62,7 @@ export function stops(runs, player) {
   for (const r of runs) if (r.player === player) for (const c of r.choices) {
     const did = (w) => c.did.some((k) => k === w || k.startsWith(`${w}:`)); const at = c.kind === 'gap' ? 'end' : c.kind
     if (c.offer) { const none = c.did.includes('card:none') || !c.did.some((k) => k.startsWith('card:')); see(`${at}: a card and not none`, !none) }
-    if (c.one) { const own = c.one.cards ?? [], took = c.did.find((k) => (c.one.cards ? /^(card:\d|part|crew|none)$/ : /^(part|crew|none)$/).test(k)) ?? 'none' /* where his cards are a choice of their own they stand in `offer` */; if (c.one.part) see(`${at}: his part`, took === 'part'); if (c.one.crew > 0) see(`${at}: his yard crew (mends)`, took === 'crew'); if (own.length) see(`${at}: a card of his`, /^card/.test(took)); see(`${at}: nothing`, took === 'none') }
+    const { any, cards, parts, crew, apart, his } = leaves(c); if (any) { const took = c.did.find(his) ?? 'none'; if (parts.length) see(`${at}: his part`, took.startsWith('part')); if (crew > 0) see(`${at}: his yard crew (mends)`, took === 'crew'); if (!apart && cards.length) see(`${at}: a card of his`, /^card/.test(took)); see(`${at}: nothing`, took === 'none') }
     if (c.signal) for (const id of c.open) if (c.open.length > 1) see(`signal ${c.signal}: ${id}`, did(`pick:${id}`))
     if (c.finds) { for (const [i, f] of c.finds.entries()) if (!f.steel) see(`wreck: keep the ${f.part ? 'part' : 'card'}`, c.did.includes(`keep:${i}`)); if (c.keys.includes('further')) see('wreck: look further for hull', c.did.includes('further')) }
     if (c.kind === 'quiet') for (const w of ['mend', 'strip', 'clear', 'refit']) if (c.keys.includes(w)) see(`cover: ${w}`, did(w))
@@ -115,8 +117,7 @@ export const unspent = (runs, player, chair) => { const l = runs.filter((r) => r
 export function shown(runs, player) {
   const seen = new Map(), at = (id) => { if (!seen.has(id)) seen.set(id, { shown: 0, took: 0 }); return seen.get(id) }
   for (const r of runs) if (r.player === player) for (const c of r.choices) {
-    if (c.offer) c.offer.forEach((id, i) => { const q = at(id); q.shown++; if (c.did.includes(`card:${i}`)) q.took++ })
-    if (c.one) { (c.one.cards ?? []).forEach((id, i) => { const q = at(id); q.shown++; if (c.did.includes(`card:${i}`)) q.took++ }); if (c.one.part) { const q = at(`part:${c.one.part}`); q.shown++; if (c.did.includes('part')) q.took++ } }
+    const { cards, parts } = leaves(c); for (const { id, key } of [...cards, ...parts.map((p) => ({ ...p, id: `part:${p.id}` }))]) { const q = at(id); q.shown++; if (c.did.includes(key)) q.took++ }
     if (c.finds) c.finds.forEach((f, i) => { const id = f.part ? `part:${f.part}` : f.card; if (!id) return; const q = at(id); q.shown++; if (c.did.includes(`keep:${i}`)) q.took++ })
     if (c.stock) for (const p of c.stock) { const q = at(`part:${p.id}`); if (p.price <= c.steel) { q.shown++; if (c.did.includes(`buy:${p.id}`)) q.took++ } }
   }

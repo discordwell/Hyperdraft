@@ -1,17 +1,18 @@
 // The other answer: one choice of the strongest player turned round, everything else left as it is. By name, for the jobs.
 //   between fights   stop(B)(W, s, keys, sails) -> other keys for this stop, or nothing
 //   in a fight       TURNS, for her chair or for his: turn(B, 'she:nofire')
+import { leaves } from './leaves.mjs'
 import { sides, tired } from './play.mjs'
 
 /** The keys of this stop with some of them put in before she sails, as far as the run allows them. */
 const put = (W, s, keys, more) => { const out = []; let q = s; const last = keys.findIndex((k) => /^(next|after|sail)/.test(k)), at = last < 0 ? keys.length : last; for (const k of [...keys.slice(0, at), ...more, ...keys.slice(at)]) { if (!W.legal(q).some((l) => l.key === k)) { if (more.includes(k)) continue; return null } out.push(k); q = W.step(q, k).state } return out }
 const kind = (W, s) => W.stopAt(s).kind, sails = /^(next|after|sail)/
-/** Something of a captain is taken (or nothing): in some builds his cards are one choice with his part and his crew, in others a choice of their own beside it (`offer`). */
-const fromHim = (s) => (s.here?.one?.cards ? /^(card:\d|part|crew|none)$/ : /^(part|crew|none)$/)
 /** Where one more part goes, as a key: the first place that is free and not given away by these keys, or that of the part which is worth least; no key where a part needs no place. */
 const placed = ({ VALUES }, s, keys = []) => { if (!s.sits) return []; const free = s.sits.findIndex((p, b) => !p && !keys.includes(`place:${b}`)), worth = s.sits.map((p) => VALUES[p] ?? 0); return [`place:${free < 0 ? worth.indexOf(Math.min(...worth)) : free}`] }
-/** That part of a captain in place of whatever was taken from him. */
-const hisPart = (B, s, keys) => { const his = fromHim(s), out = keys.filter((k) => !his.test(k)), i = keys.findIndex((k) => his.test(k)), at = i < 0 ? out.findIndex((k) => sails.test(k)) : i; out.splice(at < 0 ? out.length : at, 0, 'part', ...placed(B, s, out)); return out }
+/** That part of a captain's in place of whatever was taken from him. */
+const hisPart = (B, s, keys, part) => { const { his } = leaves(s.here), out = keys.filter((k, i) => !his(k) && !(his(keys[i - 1] ?? '') && k.startsWith('place:'))), i = keys.findIndex(his), at = i < 0 ? out.findIndex((k) => sails.test(k)) : i; out.splice(at < 0 ? out.length : Math.min(at, out.length), 0, part.key, ...placed(B, s, out)); return out }
+/** Is a part of his among these keys? */
+const tookPart = (s, keys) => leaves(s.here).parts.some((p) => keys.includes(p.key))
 export const STOPS = {
   /** Buys every part she can pay for and has a place for, the one that is worth most first, before anything else is bought. */
   buys: ({ VALUES }) => (W, s, keys) => {
@@ -26,16 +27,19 @@ export const STOPS = {
   /** Looks once further into a wreck, for hull, with half of it left. */
   further: () => (W, s, keys) => kind(W, s) === 'wreck' && s.here.shown === 1 && s.hull > s.of / 2 && [...keys.filter((k) => /^(keep|leave)/.test(k)), 'further', 'look'],
   /** Leaves what a captain leaves, his cards as well. */
-  nothing: () => (W, s, keys) => s.here?.one && keys.filter((k) => !k.startsWith('place:')).map((k) => (fromHim(s).test(k) ? 'none' : /^card:\d$/.test(k) ? 'card:none' : k)),
+  nothing: () => (W, s, keys) => { const { any, his } = leaves(s.here); return any && keys.filter((k) => !k.startsWith('place:')).map((k) => (his(k) ? 'none' : /^card:\d$/.test(k) ? 'card:none' : k)) },
   /** Takes no card after a short fight, and none at the start. */
   nocard: () => (W, s, keys) => s.here?.offer?.length && keys.map((k) => (/^card:\d$/.test(k) ? 'card:none' : k)),
   /** Always the part of a captain where he leaves one. */
-  part: (B) => (W, s, keys) => s.here?.one?.part && !keys.includes('part') && hisPart(B, s, keys),
+  part: (B) => (W, s, keys) => { const [part] = leaves(s.here).parts; return part && !tookPart(s, keys) && hisPart(B, s, keys, part) },
   /** `take:guard`, `take:part:ram`: takes that card or part every time a fight, a captain or a foundry shows it. */
   take: (B, id) => (W, s, keys) => {
-    const h = s.here ?? {}, part = id.startsWith('part:') && id.slice(5); if (part) return h.one?.part === part ? !keys.includes('part') && hisPart(B, s, keys) : h.stock?.some((q) => q.id === part) && !keys.includes(`buy:${part}`) && put(W, s, keys, [`buy:${part}`, ...placed(B, s, keys)])
-    const i = (h.offer?.length ? h.offer : h.one?.cards ?? []).indexOf(id); if (i < 0 || keys.includes(`card:${i}`)) return false; const now = `card:${i}`, his = h.offer?.length ? /^card:/ : fromHim(s), at = keys.findIndex((k) => his.test(k)), rest = keys.filter((k, j) => !his.test(k) && !(!h.offer?.length && keys[j - 1] === 'part' && k.startsWith('place:')))
-    rest.splice(at < 0 ? Math.max(0, rest.findIndex((k) => sails.test(k))) : Math.min(at, rest.length), 0, now); return rest
+    const { cards, parts, his, apart } = leaves(s.here), part = id.startsWith('part:') && id.slice(5), held = parts.find((p) => p.id === part)
+    if (held) return !keys.includes(held.key) && hisPart(B, s, keys, held)
+    if (part) return s.here?.stock?.some((q) => q.id === part) && !keys.includes(`buy:${part}`) && put(W, s, keys, [`buy:${part}`, ...placed(B, s, keys)])
+    const card = cards.find((c) => c.id === id); if (!card || keys.includes(card.key)) return false
+    const same = apart ? (k) => /^card:/.test(k) : his, at = keys.findIndex(same), rest = keys.filter((k, i) => !same(k) && !(!apart && same(keys[i - 1] ?? '') && k.startsWith('place:')))
+    rest.splice(at < 0 ? Math.max(0, rest.findIndex((k) => sails.test(k))) : Math.min(at, rest.length), 0, card.key); return rest
   },
   /** Sails round every wreck where another way lies open. */
   nowreck: () => (W, s, keys) => { let q = s, turned = false; const out = []; for (const k of keys) { const [w, lane] = k.split(':'), row = w === 'next' ? s.at : w === 'after' ? s.at + 1 : -1; let to = k; if (s.chart.rows[row]?.[+lane]?.kind === 'wreck') { const o = W.legal(q).map((l) => l.key).find((l) => l.startsWith(`${w}:`) && s.chart.rows[row][+l.split(':')[1]].kind !== 'wreck'); if (o) { to = o; turned = true } } if (to === k && w === 'after' && !W.legal(q).some((l) => l.key === k)) to = W.legal(q).map((l) => l.key).find((l) => l.startsWith('after:')); if (!to) continue; out.push(to); if (to !== 'sail') q = W.step(q, to).state } return turned && out },

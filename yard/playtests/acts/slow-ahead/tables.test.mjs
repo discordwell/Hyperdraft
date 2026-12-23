@@ -42,12 +42,13 @@ test('pairs out of one run are no strangers: the interval over many of them is a
 })
 
 const captain = (did, more) => ({ act: 1, at: 1, kind: 'captain', hull: 9, steel: 0, deck: 12, parts: 0, did, keys: [], ...more })
-/** What a captain leaves, as builds have told it: his cards one of the things to choose from, or a choice of their own beside his part and his crew. */
-const OLD = { one: { cards: ['gun', 'guard'], part: 'ram', crew: 4 } }, NEW = { offer: ['gun', 'guard'], one: { part: 'ram', crew: 4 } }
-test('what a captain leaves is counted in either shape', () => {
+/** What a captain leaves, as builds have told it: his cards one of the things to choose from, a choice of their own beside his part and his crew, and more than one part held out. */
+const OLD = { one: { cards: ['gun', 'guard'], part: 'ram', crew: 4 } }, NEW = { offer: ['gun', 'guard'], one: { part: 'ram', crew: 4 } }, MORE = { offer: ['gun', 'guard'], one: { parts: ['crew', 'ram'], crew: 4 } }
+test('what a captain leaves is counted in every shape', () => {
   const of = (l) => T.stops([run(1, l)], 'strongest'), shown = (l) => Object.fromEntries(T.shown([run(1, l)], 'strongest').map(({ id, shown, took }) => [id, [shown, took]]))
   for (const [l, card, part] of [[[captain(['card:0', 'after:0'], OLD)], 1, 0], [[captain(['part', 'place:0'], OLD)], 0, 1], [[captain(['part', 'place:0', 'card:0'], NEW)], 1, 1], [[captain(['crew', 'card:none'], NEW)], 0, 0]]) assert.deepEqual(shown(l), { gun: [1, card], guard: [1, 0], 'part:ram': [1, part] })
   const m = of([captain(['crew', 'card:1'], NEW)]); assert.deepEqual([m.get('captain: his yard crew (mends)').k, m.get('captain: nothing').k, m.get('captain: a card and not none').k], [1, 0, 1]); assert.equal(m.has('captain: a card of his'), false); assert.equal(of([captain(['none', 'card:1'], NEW)]).get('captain: nothing').k, 1, 'his card is no answer to what else he leaves')
+  assert.deepEqual(shown([captain(['part:1', 'card:none'], MORE)]), { gun: [1, 0], guard: [1, 0], 'part:crew': [1, 0], 'part:ram': [1, 1] }); const p = of([captain(['part:1', 'card:0'], MORE)]); assert.deepEqual([p.get('captain: his part').k, p.get('captain: nothing').k], [1, 0])
 })
 test('a card that is chosen by a fixed list is told from one that is weighed, and what it never takes is named', () => {
   const B = { VALUES: { frigate: 0.6, gun: 0, guard: -0.1, spread: -1 } }, fight = (offer, k) => captain([k], { kind: 'fight', offer }), l = [...Array.from({ length: 40 }, () => fight(['guard', 'frigate2', 'gun'], 'card:1')), fight(['guard', 'spread'], 'card:none')], q = T.ruledCards(B, [run(1, l)], 'strongest')
