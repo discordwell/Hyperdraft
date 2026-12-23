@@ -1,6 +1,6 @@
 /** A creature on the table: cut paper on its feet, with its heart, what it hits for, its cups of light, and what is the matter with it. */
 import type { CSSProperties } from 'react';
-import { Place, Thing, usePlay } from '../../kit';
+import { Place, Thing, useArrival, usePlay } from '../../kit';
 import { place, thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
@@ -14,6 +14,17 @@ function cupsOf(now: Light[], then: Light[] | undefined): { of: Light; state?: '
   if (!then) return now.map((of) => ({ of }));
   const n = Math.max(now.length, then.length);
   return Array.from({ length: n }, (_, i) => (i >= now.length ? { of: then[i], state: 'comes' } : i >= then.length ? { of: now[i], state: 'goes' } : { of: then[i], state: then[i] === now[i] ? undefined : 'comes' }));
+}
+
+/** Its health in its heart, and what a move will leave of it beside that until it has. */
+function Life({ id, ghost, health, left, most, falls, style }: { id: string; ghost: boolean; health: number; left: number; most: number; falls: boolean; style: CSSProperties }) {
+  const { bind, lands } = usePlay<KinBoard>(), { now, then, went, came } = useArrival(health, ghost || (left === health && !falls) ? null : falls ? 0 : left, lands), will = then ?? went;
+  return (
+    <span className="kin-at" data-then={then !== null ? '' : undefined} data-came={came ? '' : undefined} ref={ghost ? undefined : bind(`stat:${id}.health`)} data-good="up" role="img" aria-label={`Health ${now}${then !== null ? `, would be ${then}` : ''}`} style={style}>
+      <Heart share={now / Math.max(1, most)}>{now}</Heart>
+      {will !== null && <em className="kin-will" data-way={will > now ? 'up' : 'down'} data-last={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? '×' : will}</em>}
+    </span>
+  );
 }
 
 export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
@@ -55,7 +66,7 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
   const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0);
   const left = falls ? 0 : known(then?.health) ?? health;
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
-  const struck = play.aimed?.kind === 'attack' && left < health;
+  const struck = play.preview?.move.kind === 'attack' && left < health;
   const room = plan.cup.room[front ? 'front' : 'bench'];
   const rows = front ? (cups.length > 6 ? 2 : 1) : cups.length > 4 ? 2 : 1;
   const cup = Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
@@ -95,16 +106,15 @@ export function Kin({ id, who, spot, ghost = false, behind = false, onPoint }: {
       <span className="kin-cups" data-rows={rows} style={{ ...off(front ? plan.cups[0] : 0, front ? plan.cups[1] : plan.under.cups), width: u(room), '--c': u(cup) } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
-      <span className="kin-at" data-then={left !== health ? '' : undefined} ref={ghost ? undefined : play.bind(`stat:${id}.health`)} data-good="up"
-        style={{ ...off(front ? out * plan.heart[0] : best ? out * plan.under.apart : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties}>
-        <Heart share={left / Math.max(1, most)}>{falls ? '×' : left}</Heart>
-      </span>
-      {(front ? attacks : best ? [best] : []).map((a, i, { length }) => (
-        <span key={i} className="kin-at" data-then={a.damage !== now[attacks.indexOf(a)]?.damage ? '' : undefined}
+      <Life id={id} ghost={ghost} health={health} left={left} most={most} falls={falls}
+        style={{ ...off(front ? out * plan.heart[0] : best ? out * plan.under.apart : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties} />
+      {(front ? attacks : best ? [best] : []).map((a, i, { length }) => { const was = !then || then.form === c.form ? known(now[attacks.indexOf(a)]?.damage) : undefined, n = known(a.damage), comes = was !== undefined && n !== was; return (
+        <span key={i} className="kin-at" data-then={n !== was ? '' : undefined}
           style={{ ...(front ? off(-out * plan.paw[0], plan.paw[1] - (length - 1 - i) * num * 1.12) : off(-out * plan.under.apart, plan.under.heart)), '--s': u(num) } as CSSProperties}>
-          <Paw cost={a.cost} has={list((then ?? c).lights)?.length ?? 0}>{known(a.damage) ?? '?'}</Paw>
+          <Paw cost={a.cost} has={list((then ?? c).lights)?.length ?? 0}>{(comes ? was : n) ?? '?'}</Paw>
+          {comes && <em className="kin-will" data-way={n === undefined || n > was ? 'up' : 'down'}>{n ?? '?'}</em>}
         </span>
-      ))}
+      ); })}
       {haunts.map((g, i) => (
         <span key={i} className="kin-at kin-mark" style={{ ...off(front ? out * (plan.heart[0] - (plan.wide ? 4 : 2)) : out * (plan.wide ? 40 : 15), (front ? plan.heart[1] - num * 0.86 : -8) - i * sign * 1.12), '--s': u(sign) } as CSSProperties}><HauntSign name={g.name} words={g.text} /></span>
       ))}
