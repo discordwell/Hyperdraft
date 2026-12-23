@@ -398,14 +398,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === m.obs) broken.current.clear();
   else for (const x of v?.enemies ?? []) if (x.hp <= 0) broken.current.add(x.uid);
   const climbs = (e: EnemyView): boolean => broken.current.has(e.uid) && (v?.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) > 0;
-  // At the feet of one that has got into another shell stands what is so of that one, though the step is still told.
+  // At the feet of one that has got into another shell stands what is so of that one, and as wide as for that one, though the step is still told.
+  const later = o !== m.obs && signed.into.length > 0 ? encounterOf(m.obs) : null;
   const nowIn = (e: EnemyView): { readonly e: EnemyView; readonly enc: EncounterView } => {
-    const to = o !== m.obs && signed.into.includes(enemyId(e.uid)) ? encounterOf(m.obs) : null, is = to?.enemies.find((x) => x.uid === e.uid);
-    return to === null || is === undefined ? { e, enc } : { e: { ...is, intent: e.intent }, enc: to };
+    const is = signed.into.includes(enemyId(e.uid)) ? later?.enemies.find((x) => x.uid === e.uid) : undefined;
+    return later === null || is === undefined ? { e, enc } : { e: { ...is, intent: e.intent }, enc: later };
   };
   const caption = dress?.caption?.(m) ?? null;
   const hp = m.view?.hp ?? o.run.hp;
-  const plain = layoutOf(box, enc, enemies, framedOf(dress, box, o));
+  const framed = framedOf(dress, box, o), as = layoutOf(box, enc, enemies, framed), to = later === null ? null : layoutOf(box, later, later.enemies, framed);
+  const plain = to === null ? as : { ...as, figures: as.figures.map((f) => (signed.into.includes(f.id) ? to.figures.find((x) => x.id === f.id) : undefined) ?? f) };
   const l = withSigns(plain, new Map<FigureId, Told>([[HERO, { plate: { ...heroPlate(o, then ?? enc, then === null ? v : null, hp), ...(shell === null ? {} : { block: 0 }) }, name: "Dame Gunnora Tull" }], ...enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((x) => ((now) => [enemyId(x.uid), { plate: enemyPlate(now.e, v, enc.intentsHidden, (o as Tried).counts, now.enc), name: now.e.name, foe: true }] as const)(nowIn(x)))]), letters, phone);
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
