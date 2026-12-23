@@ -18,7 +18,8 @@
 // (mechanics/road/stops.ts): each is a stop that waits for its answer (core `StopDoes` event).
 //
 // Counts: three Hard fights an act that has them, and two Pick-ups, so the rider left at the first stands again at the second,
-// each reached by more than one way.
+// each reached by more than one way. From a Hard fight some way on goes round the next one, or passes a Water before it: a
+// run hurt in one can always reach the boss without a second before it could mend.
 //
 // The row scenes (content/seams.ts `ROW_SCENES`): The First Switch on Act 1's story row 1, before the first fight, where
 // Buck climbs aboard with his carriage on every run and holds out three cards to choose from (the train's act `buck`); each act's midpoint on row 6 and its late scene on row 10, Act 1's
@@ -104,5 +105,5 @@ export const CHART: MapRules = {
   scenes: SCENES,
   stopScenes: STOP_SCENES,
   caseRows: OWN_ROWS,
-  counts: { hard: { least: 3, most: 3, ways: 2 }, pickup: { least: 2, most: 2, ways: 2 } },
+  counts: { hard: { least: 3, most: 3, ways: 2, between: "water" }, pickup: { least: 2, most: 2, ways: 2 } },
 };

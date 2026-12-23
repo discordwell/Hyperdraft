@@ -90,6 +90,24 @@ describe("the chart of the line", () => {
       }
   });
 
+  // Regression (2026-12-23): on one sheet in eight a Hard fight led by its every way into the next one with no Water
+  // between. As met on Hard: a Hard fight, then a Wreck as the one way on, then the second Hard fight as the one way on
+  // from that, so a run hurt in the first could neither mend nor go round.
+  it("from every Hard fight some way on goes round the next, or passes a Water before it", () => {
+    const seeds = Array.from({ length: 400 }, (_, i) => i + 1);
+    const held: string[] = [];
+    for (const runSeed of seeds)
+      for (const act of [1, 2, 3] as const) {
+        const run = initialRun(game, { seed: seed(runSeed), difficulty: runSeed % 2 === 0 ? "hard" : "regular" });
+        const m = makeMap(game, { ...run, act }, act);
+        const on = (s: MapStop): MapStop[] => s.to.map((id) => m.stops.find((x) => x.id === id)!);
+        /** Whether a way on from the stop comes to a Water, or the boss, with no Hard fight before it. */
+        const mends = (s: MapStop): boolean => on(s).some((x) => x.kind === "water" || x.kind === LAST_STOP || (x.kind !== "hard" && mends(x)));
+        for (const s of m.stops) if (s.kind === "hard" && !mends(s)) held.push(`seed ${runSeed}, act ${act}: ${s.id}`);
+      }
+    expect(held).toEqual([]);
+  });
+
   it("a line passes about four plain fights an act, two Waters, one or two Unknown stops, and a Wreck, a Shop and a Pick-up on most", () => {
     const met: Record<string, number> = {};
     let lines = 0;
