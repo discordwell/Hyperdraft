@@ -87,7 +87,8 @@ describe("the cues", () => {
       for (let v = 0; v < PATCHES[id].variants; v++) {
         const x = await renderPatch(id, PATCHES[id], v, MIX.busPeak[busOf(id)]);
         const peak = x.reduce((m, y) => Math.max(m, Math.abs(y)), 0);
-        expect(peak, `${id}.${v}`).toBeGreaterThan(0.01);
+        // The hush before a boss is asked for so that all else goes quiet.
+        expect(peak, `${id}.${v}`).toBeGreaterThan(id === "boss.hush" ? 0 : 0.01);
         expect(peak, `${id}.${v}`).toBeLessThanOrEqual(1);
       }
   });
