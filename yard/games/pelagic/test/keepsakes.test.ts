@@ -9,7 +9,7 @@ import { STARTER } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import type { Given, Row, Water } from "./helpers/water.ts";
-import { played } from "./helpers/water.ts";
+import { played, saidAs } from "./helpers/water.ts";
 
 type Held = readonly [given: Omit<Given, "keepsakes">, does: Row[1], after: Row[2]];
 const nothing = (): void => {};
@@ -225,8 +225,13 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "moon-snail-collar": [[{ hand: ["nip", "scraps", "source-glow"] }, (w) => { w.cast("nip", { at: "hunter" }).cast("scraps"); expect(w.paid).toBe(2); w.cast("source-glow"); }, { paid: 2 - 2 - 1 }]],
   // A source you ink with does what all three colours do.
   inkwell: [[{ hand: ["source-glow"], kin: ["kin-squid-1", "kin-isopod-3"] }, (w) => w.ink("source-glow"), { floor: ["ghost 0/3"], dealt: 1, also: (w) => expect(w.mark("kin-isopod-3", "dazzled")).toBe(1) }]],
-  // On a turn you ink, the hunt neither eats nor Calls. (A Hagfish eats on turn 3.)
-  blot: [[{ hand: ["grouper"], kin: ["kin-hagfish-1"], food: 3 }, (w) => w.end().ink("grouper").end(), { food: 3, kin: ["kin-hagfish-1 2/2"] }]],
+  // On a turn you ink, no foe eats, and no kin arrives as your next turn starts. (A Hagfish eats on turn 3.)
+  blot: [
+    [{ hand: ["grouper"], kin: ["kin-hagfish-1"], food: 3 }, (w) => w.end().ink("grouper").end(), { food: 3, kin: ["kin-hagfish-1 2/2"] }],
+    // Regression (who played a run by hand, 2026-12-23): Carmine ate all the same, and his pack as he fell.
+    [{ hunt: "boss-3", health: 200, hand: ["grouper"], floor: ["krill"] }, (w) => { expect(saidAs(w, () => w.ink("grouper").end())).toContain("Blot: the hunter eats nothing this turn."); }, { floor: ["krill 1/1", "ghost 0/3"], also: (w) => expect(w.hurt).toBe(5 + 3 + 2 + 2) }],
+    [{ hunt: "boss-3", health: 1, hand: ["grouper"], floor: ["rockfish^9", "fry", "fry"] }, (w) => w.ink("grouper").end([["fry", "s"], ["fry", "s"], ["rockfish", "s"]]), { also: (w) => expect(w.es.enc.enemies.map((e) => [e.hp, e.maxHp])).toEqual([[98, 98], [3, 3], [3, 3]]) }],
+  ],
 
   // ---- sources and giants
   // When you lay a source, drop 1 food.
@@ -244,7 +249,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "leather-trunk": [[{ hand: ["wreckfish"], food: 1 }, (w) => w.cast("wreckfish", { young: true }).end().end([["wreckfish", "e"]]), { floor: ["wreckfish 4/4"], food: 2 }]],
   // The first time each turn a follower hits the hunter for 6 or more, draw two cards.
   ambergris: [[{ floor: ["wreckfish^2", "wreckfish^2"] }, (w) => w.end([["wreckfish", "s"], ["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2 + 2) }], [{ floor: ["wreckfish^1"] }, (w) => w.end([["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2) }]],
-  // The first follower you cast each fight that costs 4 or more joins with a twin.
+  // The first follower you cast each fight that costs 4 or more joins with a twin. Its printed cost counts, also when you cast it young.
   "twin-pearl": [[{ hand: ["rockfish", "wreckfish", "wreckfish"] }, (w) => w.cast("rockfish").cast("wreckfish").cast("wreckfish"), { floor: ["rockfish 2/2", "wreckfish 4/4", "wreckfish 4/4", "wreckfish 4/4"], paid: 2 + 4 + 4 }]],
 
   // Your biggest follower keeps half of what it has grown for the next fight it joins. (Of 5 that is 2.)
@@ -269,15 +274,18 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     [{ floor: ["rockfish", "grouper"] }, (w) => w.end([["rockfish", "s"], ["grouper", "g>h"]]), { dealt: 2 + 2 }],
     [{ floor: ["grouper"] }, (w) => w.end([["grouper", "g>h"]]), { dealt: 0 }],
   ],
-  // If you lost no health last turn, your followers join Quick.
+  // If you lost 3 health or less last turn, your followers join Quick.
   "white-glove": [
     [{ hand: ["grouper"] }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 2 }],
-    [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
+    [{ hand: ["grouper"], last: { bled: 3 } }, (w) => w.cast("grouper").end([["grouper", "s"]]), { dealt: 2 }],
+    [{ hand: ["grouper"], last: { bled: 4 } }, (w) => w.cast("grouper"), { also: (w) => expect(() => w.end([["grouper", "s"]])).toThrow() }],
   ],
-  // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
+  // Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.
   "scrap-of-glims-light": [
     [{ hand: ["source-glow"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.ink("source-glow"), { floor: ["fry 1/1", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
     [{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }],
+    // Regression (who played a run by hand, 2026-12-23): an Isopod that came over lost its shell, and nothing said so.
+    [{ hand: ["bomber-worm"], kin: ["kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-isopod-1" }).end([["kin-isopod-1", "g>h"]]), { floor: ["bomber-worm 1/2", "kin-isopod-1 1/4"], hurt: 0 }],
   ],
   // As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.
   "glims-rod": [

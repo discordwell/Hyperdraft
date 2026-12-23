@@ -28,8 +28,13 @@ const PAGE_MS = 8_000;
 async function unreached(page: Page): Promise<string[] | null> {
   await opened(page);
   if ((await page.locator('[data-control="rules"]').count()) === 0) return null;
-  // A moment inside a replay stands only on a held clock, over the page the fight at rest has.
-  const frames = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => !f.tags.some((t) => t.startsWith("moment:"))).map((f) => ({ id: f.id, tags: f.tags })));
+  // Not read: a moment inside a replay, which stands only on a held clock; a story's picture, where a game may take no press
+  // but the two that carry it on; and on a phone a card picked up, whose words may stand over the bar until it is put down.
+  const frames = await page.evaluate(() => {
+    const phone = document.querySelector('[data-region="app"][data-form="phone"]') !== null;
+    const left = phone ? /^(moment:|scene|aim:)/ : /^(moment:|scene)/;
+    return (window as unknown as Win).__yard.frames().filter((f) => !f.tags.some((t) => left.test(t))).map((f) => ({ id: f.id, tags: f.tags }));
+  });
   // A page of a game with a drawn stage takes some seconds here, and a big game scripts a hundred of them.
   test.setTimeout(60_000 + frames.length * PAGE_MS);
   const out: string[] = [];

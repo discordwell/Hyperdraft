@@ -139,9 +139,9 @@ type Ahead = {
   readonly back: Body | null;
   /** What a keepsake Dazzles as each turn of hers starts: so many kin, the biggest first; the hunter where there is none, or in every empty place; and what it takes off each kin. */
   readonly dazzles: { readonly kin: number; readonly fills: boolean; readonly hits: number };
-  /** What a keepsake has each guard take off a hunter that has bled in the round; whether those that join after a round she lost nothing in are Quick, and whether the last was one; whether the biggest that waits strikes twice in the next round; whether the first to sink in a round does once more what it did as it joined. */
+  /** What a keepsake has each guard take off a hunter that has bled in the round; how much health she may lose in a round for those that join in the next to be Quick (0: they never are), and whether the last was one; whether the biggest that waits strikes twice in the next round; whether the first to sink in a round does once more what it did as it joined. */
   readonly guardsBite: number;
-  readonly quickens: boolean;
+  readonly quickens: number;
   readonly clean: boolean;
   readonly coils: boolean;
   readonly rejoins: boolean;
@@ -278,7 +278,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     leads: leadsOf(es, s),
     sails: keepsakeStatic(es, s, "sails") > 0, back: backOf(es, s, kin),
     dazzles: { kin: keepsakeStatic(es, s, "dazzles_kin"), fills: keepsakeStatic(es, s, "dazzles_fill") > 0, hits: keepsakeStatic(es, s, "dazzles_hit") },
-    guardsBite: keepsakeStatic(es, s, "guards_bite"), quickens: keepsakeStatic(es, s, "clean_quick") > 0, clean: s.ledger.turn.bled === 0, coils: keepsakeStatic(es, s, "coils") > 0, rejoins: keepsakeStatic(es, s, "rejoins") > 0,
+    guardsBite: keepsakeStatic(es, s, "guards_bite"), quickens: keepsakeStatic(es, s, "clean_quick"), clean: s.ledger.turn.bled <= keepsakeStatic(es, s, "clean_quick"), coils: keepsakeStatic(es, s, "coils") > 0, rejoins: keepsakeStatic(es, s, "rejoins") > 0,
   };
 }
 
@@ -399,7 +399,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
   };
   const joins = (b: Body): void => {
-    if (a.quickens && clean) b.fresh = false;
+    if (a.quickens > 0 && clean) b.fresh = false;
     mine.push(b);
     crowded();
   };
@@ -854,7 +854,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (rises === null) alive = Math.min(alive, Math.max(0, Math.min(1, 0.5 + hunter / (2 * doubt))));
     if (alive <= 0) break;
     turns += alive;
-    clean = through < 0.5;
+    clean = through < a.quickens + 0.5;
     lost += alive * (Math.max(0, through - Math.max(0, kept)) - Math.min(0, kept) + PER_TURN);
     if (own?.word === "clasp" && reached > 0) {
       const n = Math.min(own.most - clasped, reached);
