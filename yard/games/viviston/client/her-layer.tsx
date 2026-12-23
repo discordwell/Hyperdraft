@@ -36,8 +36,12 @@ export type Stand = {
 };
 /** Her place in a band across the window, as large as it holds. */
 export const within = (box: DesignBox, top: number, bottom: number, most = 0.94): Stand => ({ x: box.size.w / 2, y: (top + bottom) / 2, w: Math.min(box.size.w * most, (bottom - top) / made.high), band: [top, bottom] });
+/** How high her body is for her length, from the tips of her back to her belly: her arms hang lower. */
+const BODY = 0.264;
+/** The same, but what fits is her body only: her arms hang down behind what lies on the page under the band (asked for so, 2026-12-23). */
+export const reaching = (box: DesignBox, top: number, bottom: number, body = BODY): Stand => { const w = Math.min(box.size.w * 0.94, (bottom - top) / body), high = w * made.high; return { x: box.size.w / 2, y: top + high / 2, w, band: [top, top + high] }; };
 /** Late in a run she may stand higher than her arms hang: in a band she is then drawn a little smaller and lower, or she would be cut off. */
-const risen = (view: Stand, far = 0): Stand => {
+export const risen = (view: Stand, far = 0): Stand => {
   if (view.band === undefined) return view;
   const up = made.rise(far), w = Math.min(view.w, (view.band[1] - view.band[0]) / (made.high + up));
   return { ...view, w, y: view.y + up * w };
@@ -125,7 +129,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const soft = 14 * box.scale, out = 2 * box.scale;
     el.style.setProperty("--band-top", `${Math.round(top === undefined ? -100 : shown[0])}px`);
     el.style.setProperty("--band-foot", `${Math.round(bottom === undefined ? innerHeight + 100 : shown[1])}px`);
-    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent calc(var(--band-top) - ${out}px), #000 calc(var(--band-top) + ${soft}px), #000 calc(var(--band-foot) - ${soft}px), transparent calc(var(--band-foot) + ${out}px)), radial-gradient(circle at var(--lit-x) var(--lit-y), #000 calc(var(--lit-r) * 1.3), rgb(0 0 0 / calc(1 - var(--dusk))) calc(var(--lit-r) * 3))`;
+    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent calc(var(--band-top) - ${out}px), #000 calc(var(--band-top) + ${soft}px), #000 calc(var(--band-foot) - ${soft}px), transparent calc(var(--band-foot) + ${out}px)), radial-gradient(circle at var(--lit-x) var(--lit-y), #000 calc(var(--lit-r) * 1.3), rgb(0 0 0 / calc(1 - var(--lit) * .2)) calc(var(--lit-r) * 3))`;
   }, [away, top, bottom, box]);
   useLayoutEffect(() => {
     if (away) return;
@@ -137,7 +141,7 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     }, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
-  // The light lies on the part that is pointed at, and the rest of her stands in dusk: whole as she is, it would be too small to be found.
+  // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;
   useEffect(() => {
     if (away || !preview || part === null || view.band === undefined) return;
@@ -149,10 +153,10 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
       if (at === null || Math.hypot(at.x - last.x, at.y - last.y) < 2) return;
       last = at;
       for (const [name, px] of [["--lit-x", at.x], ["--lit-y", at.y], ["--lit-r", Math.max(at.r, 34 * box.scale)]] as const) style.setProperty(name, `${Math.round(px)}px`);
-      style.setProperty("--dusk", "0.42");
+      style.setProperty("--lit", "1");
     };
     follow();
-    return () => { cancelAnimationFrame(frame); style.setProperty("--dusk", "0"); };
+    return () => { cancelAnimationFrame(frame); style.setProperty("--lit", "0"); };
   }, [part, away, preview, view.band === undefined, box]);
   const open = wounds.join();
   useEffect(() => { if (!away) void ship?.tell({ wounds: { ...wounds } }); }, [open, away]);

@@ -48,11 +48,11 @@ export const bodyOf = (obs: Observation): Body => ({ deck: obs.deck, people: obs
 
 /** Where what is chosen from begins, unless a page says otherwise. */
 export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size.h * 0.455);
-/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). */
-export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
+/** Nothing is written over her: what the page is stands above her, and under her what is chosen from (at `rest`). `room`: all of her fits there, or her body and not her hands (`reaching`). */
+export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box: DesignBox, top: number, bottom: number) => Stand = within): Stand {
   const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
   const bottom = rest - (isPhone(box) ? 4 : 12);
-  return within(box, top, bottom);
+  return room(box, top, bottom);
 }
 
 // ---------------------------------------------------------------------------
