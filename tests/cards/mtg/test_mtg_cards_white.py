@@ -243,8 +243,8 @@ def test_authority_of_the_consuls_taps_their_creatures_and_gains_life_for_each()
 
 
 @card_test(MTG, "No Witnesses", text_sha="d2654be11b3e18ab0085c8af78ad4e7d557871a58a99ae5f46102cb8a176a48a")
-@covers("Each player who controls the most creatures investigates. Then destroy all creatures. "
-        "(To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")")
+@covers("Each player who controls the most creatures investigates.", "Then destroy all creatures. (To investigate, create "
+        "a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")")
 def test_no_witnesses_destroys_all_creatures_and_whoever_had_the_most_gets_a_clue():
     for mine, theirs in ((1, 2), (1, 1), (0, 0)):
         t = Table()
