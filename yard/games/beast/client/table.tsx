@@ -59,7 +59,7 @@ import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fa
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -535,6 +535,8 @@ export type LayoutInput = {
   readonly roomDoor?: number;
   /** The Night Guard whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
   readonly atDoor?: number | null;
+  /** The Hall Moth that hangs in the gap of the cage's open door (`CageView.gap`; asked for 2026-12-23, "seen, not read"). */
+  readonly gap?: number | undefined;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
   /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsLaid`); absent in any other. */
@@ -712,6 +714,11 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     const s = stands.get(thingFigure(uid))!;
     stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 6) } });
   }
+  const inGap = gapStand(i, cage, tall);
+  if (inGap !== null) {
+    stands.set(inGap.stand.id, inGap.stand);
+    things.push({ figure: inGap.stand.id, box: boxOf(inGap.stand, size(inGap.uid).reach), uid: inGap.uid, stand: "cage" });
+  }
   const plateW = Math.min(cage.w - 8, PLATE_W);
   const plate: Rect = { x: Math.round(cage.x + (cage.w - plateW) / 2), y: ground + UNDER_FEET, w: Math.round(plateW), h: PILL_H };
   // By his plate, right of his camera on the floor (a count never stands over the dress's drawing).
@@ -842,7 +849,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     if (o === null || encounterOf(o) === null) return null;
     const roster = [...rosterOf(m).filter((uid) => uid !== unseen(m)), ...(deskWaits(m) ? [DESK] : [])];
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
     if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
     const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
@@ -1865,9 +1872,12 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   const next = t.next.intentHidden === true ? null : t.next.intent;
   const moves = movesLine(t.enemy, g, next?.action ?? null);
   const ahead = next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  // Its order starts after the move over it where that one comes once ("After this move comes ..."), and names it nowhere.
+  const now = def.pattern.actions.find((a) => a.id === next?.action)?.name;
+  const order = ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
   const rule = first === undefined ? null : `${first.name}: ${first.says}`;
   const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
-  const ways = [[rule, moves], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
+  const ways = [[rule, order], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
   let words = ways.find(hoverHolds) ?? ways.at(-1)!;
   for (const x of t.asks ? said : said.slice(1)) {
     const more = `${words} ${x.name}: ${x.says}`;
