@@ -1,8 +1,8 @@
 // The rules of a match as match.mjs asks for them: game.mjs, and what is only there with a captain on the other side. In every state the one in the chair is `me`: the captain's is turned(state).
 // All that knows how the other side is kept in the state stands here.
 import * as C from '../shadow/core.mjs'
-import { swap, turned } from '../shadow/duel.mjs'
-import { nearest, partOf } from '../shadow/ships.mjs'
+import { swap, them, turned } from '../shadow/duel.mjs'
+import { heading, nearest, partOf } from '../shadow/ships.mjs'
 import { G } from './game.mjs'
 
 const { D } = C
@@ -31,7 +31,7 @@ function blind(from) {
 }
 /** The cells a torpedo comes to in three turns, `[x, y, the turn, which way it flies]`: the ground stops it, and near the mass it turns. */
 function flies(s, p) {
-  const out = [], q = { ...p }
+  const out = [], q = { ...p, face: p.mine ? heading(s, p) : them(s, () => heading(s, p)) }
   for (let turn = 1; turn <= 3; turn++) {
     const ice = C.rubbleIn(s, turn - 1), [dx, dy] = D[q.face]; for (let i = 0; i < q.run; i++) { q.x += dx; q.y += dy; if (C.inMass(s, q.x, q.y) || ice.includes(q.y * C.W + q.x)) return out; out.push([q.x, q.y, turn, q.face]) }
     if (s.mass && !q.bent && C.fromMass(s, q.x, q.y) <= C.RULES.mass) { const by = Math.sign((s.mass[1] - q.y) * dx - (s.mass[0] - q.x) * dy); if (by) { q.face = (q.face + by + 4) % 4; q.bent = 1 } }
