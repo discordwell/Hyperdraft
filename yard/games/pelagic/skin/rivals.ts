@@ -62,9 +62,10 @@ export function fangtooth({ body, moves }: Rig) {
     const h = x<24 ? 6 : x===30 ? 26 : 22
     chin.tube(p.pearl, [[x,-11,4,2.6],[x-1,h*.43-6,5,1.5],[x-6,h,5,0]])
   }
-  moves.push(({ t, strike, recoil, leave }) => {
+  // Its mouth opens wider for each it sees before it.
+  moves.push(({ t, strike, recoil, leave, n = 0 }) => {
     tail.rotation.y = .49*sin(t*3)+strike*.51
-    chin.rotation.z = -.06*sin(t*2)-.35*strike+.28*recoil
+    chin.rotation.z = -.06*sin(t*2)-.35*strike+.28*recoil-.055*min(7, max(0, n))*(1-.5*strike)
     body.rotation.z += .18+.85*leave
     body.position.x -= 61*leave
   })

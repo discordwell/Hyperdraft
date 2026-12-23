@@ -1148,6 +1148,20 @@ export class Scene {
         this.ring(a.x, a.y, a.w * 0.44);
         this.after(secs, () => (a.play = null));
         return;
+      case "crowds": {
+        // Its eye goes over them, one after another, and its mouth opens as wide as they are many.
+        let i = 0;
+        const all = Math.max(1, this.sparks.crowd.size);
+        for (const [id, q] of this.sparks.crowd) this.after(this.calm ? 0 : (secs * 0.7 * i++) / all, () => {
+          const c = this.actor(FIG.follower(id));
+          q.lit = 1;
+          if (c !== undefined && !c.gone) this.ring(c.x, c.y, c.w * 0.5);
+          a.swell = 0.07;
+        });
+        a.play = { coil: 0.6 };
+        this.after(secs, () => (a.play = null));
+        return;
+      }
       case "unfound": {
         // It goes for the two eyes, and there is mud; it comes back with nothing.
         const id = ofFish(b.who);

@@ -14,6 +14,8 @@ import { struckAt } from "./stand.ts";
 export type Bite = Moving & { n: number; open: number; shut: number };
 /** How bright the light of a Lightfish is, how far it is turned on the glare and not on the hunter itself, and where it shines from. */
 export type Beam = Moving & { open: number; cross: number };
+/** One of hers the Fangtooth counts: its shape, how far that stands in each of its strikes, and how bright the thread from it is lit as it is counted. */
+export type Seen = Moving & { readonly art: string; open: number; lit: number };
 export type SparksNow = {
   readonly bites: Map<number, Bite>;
   /** Whom they have shut on, as far as the replay has told, and when. */
@@ -23,8 +25,10 @@ export type SparksNow = {
   /** The beam of each Lightfish that shines, by its uid; and how far the glare where they cross hides the one behind it. */
   readonly beams: Map<number, Beam>;
   glare: Moving & { hides: number };
+  /** Whom of hers the Fangtooth has before its eyes, by their ids, in the order they came. */
+  readonly crowd: Map<number, Seen>;
 };
-export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 } });
+export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 }, crowd: new Map() });
 
 const wordOf = (h: Pick<Hunter, "own"> | null): string | undefined => h?.own?.word;
 /** One that cuts whoever strikes it, by as many as strike. */
@@ -37,6 +41,15 @@ export const jets = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "j
 export const jetted = (s: Pick<Scene, "sparks">): boolean => s.sparks.jet.at !== null;
 /** Where it is then: small, up in the corner of the water, as far off as it goes. */
 export const farOff = (m: Measure): Pt & { readonly s: number } => ({ x: m.W - 84, y: 58, s: 0.4 });
+
+/** One whose strikes are as much stronger as she has followers. */
+export const crowds = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "crowds";
+/** Whom it will count as its turn begins: hers that will not have sunk by then, and who comes with the card in the hand. */
+export function crowdOf(b: Pick<Board, "fish" | "ghosts" | "hunter">): readonly { readonly id: number; readonly art: string }[] {
+  if (!crowds(b.hunter)) return [];
+  const all = [...b.fish.filter((f) => f.dies !== "now" && f.dies !== "end" && !f.leaves), ...b.ghosts.filter((x) => !x.goes)];
+  return all.map(({ id, art }) => ({ id, art })).slice(0, b.hunter!.own!.will);
+}
 
 /** One that nobody finds while so many of its kin shine before it; whether that is so now; and whether that kin shines. */
 export const behindLights = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "lights";
@@ -75,6 +88,14 @@ export function stepSparks(s: Scene, dt: number): void {
     follow(q, "open", on ? 1 : 0, on ? 7 : 12, dt);
     follow(q, "cross", hidden ? 1 : 0, 6, dt);
     if (!on && q.open < 0.03) now.beams.delete(uid);
+  }
+  const seen = crowdOf(b);
+  for (const f of seen) if (!now.crowd.has(f.id)) now.crowd.set(f.id, { v: {}, art: f.art, open: 0, lit: 0 });
+  for (const [id, q] of now.crowd) {
+    const on = seen.some((f) => f.id === id);
+    follow(q, "open", on ? 1 : 0, on ? 12 : 9, dt, on ? 0.6 : 1);
+    follow(q, "lit", 0, 4, dt);
+    if (!on && (q.open < 0.03 || s.calm)) now.crowd.delete(id);
   }
   const due = new Set(cutBy(b).filter((f) => !now.bitten.has(f.id) && !s.past.dead.has(f.fig) && !(b.playing && s.past.hunt)).map((f) => f.id));
   for (const id of due) if (!now.bites.has(id)) now.bites.set(id, { v: {}, n: 0, open: 0, shut: 0 });

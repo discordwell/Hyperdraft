@@ -21,7 +21,7 @@ import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
-import { paintSparksOver, paintSparksUnder } from "./skin-sparks.ts";
+import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
@@ -130,6 +130,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
 
   paintOwnUnder(g, s, act);
+  paintSparksWater(g, s);
 
   // Her ink, gathered behind her before it goes out.
   if (s.pool !== null) {

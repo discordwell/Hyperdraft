@@ -6,7 +6,7 @@ import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import { drawFlat } from "./cast.ts";
-import { TAU, clamp, lerp, smooth } from "./measure.ts";
+import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { Pt } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
@@ -14,7 +14,7 @@ import type { G } from "./skin-paint.ts";
 import { WATER, dots } from "./skin-paint.ts";
 import type { Bite } from "./sparks.ts";
 import { farOff, glareAt } from "./sparks.ts";
-import { den, hunterSize } from "./stand.ts";
+import { byHunter, den, fishSize, hunterSize, hunterTag } from "./stand.ts";
 
 /** One long tooth, its point at (x, y), standing back from there the way `rot` points. */
 function fang(g: G, x: number, y: number, rot: number, long: number, alpha: number): void {
@@ -204,10 +204,82 @@ function dazzled(g: G, s: Scene, H: Actor): void {
   g.restore();
 }
 
+/** What the Fangtooth sees: a thread from each of hers to its mouth, and what it has of each of them going up it. */
+function looks(g: G, s: Scene, H: Actor): void {
+  const { clock } = s;
+  g.save();
+  g.lineCap = "round";
+  let i = 0;
+  for (const [id, q] of s.sparks.crowd) {
+    const a = s.actor(FIG.follower(id));
+    const k = i++;
+    if (a === undefined || a.gone) continue;
+    const on = clamp(q.open) * clamp(a.fade) * clamp(H.fade) * (1 - clamp(H.dead));
+    const lit = clamp(q.lit);
+    const A = { x: a.x + a.w * 0.36, y: a.y - a.h * 0.22 };
+    const B = { x: H.x - H.w * 0.34, y: H.y + H.h * 0.06 + 7 * (k - 2) };
+    const lift = 34 + 0.05 * Math.abs(B.x - A.x) + 12 * (k % 3);
+    const at = (u: number): Pt => {
+      const v = 1 - u;
+      const w = 7 * Math.sin(u * 15 - clock * 3 + k * 1.7) * Math.sin(Math.PI * u);
+      return { x: v ** 3 * A.x + 3 * v * v * u * lerp(A.x, B.x, 0.34) + 3 * v * u * u * lerp(A.x, B.x, 0.7) + u ** 3 * B.x, y: Math.max(8, v ** 3 * A.y + 3 * v * v * u * (A.y - lift) + 3 * v * u * u * (B.y - lift) + u ** 3 * B.y + w) };
+    };
+    g.strokeStyle = WATER.hers;
+    for (const [w, by] of [[7, 0.16 + 0.4 * lit], [2.4, 0.62 + 0.38 * lit]] as const) {
+      g.globalAlpha = by * on;
+      g.lineWidth = w;
+      g.beginPath();
+      for (let j = 0; j <= 48; j++) {
+        const p = at(j / 48);
+        if (j === 0) g.moveTo(p.x, p.y);
+        else g.lineTo(p.x, p.y);
+      }
+      g.stroke();
+    }
+    g.fillStyle = WATER.onHer;
+    for (let j = 0; j < 5; j++) {
+      const u = (clock * 0.2 + j / 5 + k * 0.13) % 1;
+      const p = at(u);
+      g.globalAlpha = on * smooth(0, 0.08, u) * smooth(1, 0.92, u);
+      g.beginPath();
+      g.arc(p.x, p.y, 3.6 + 2 * lit, 0, TAU);
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
+/** Each of them again in every one of its strikes, small, behind the number: that is what it is stronger by. */
+function counted(g: G, s: Scene, act: Act): void {
+  const from = hunterTag(s.board, s.m);
+  for (const l of s.lanes.values()) {
+    if (!byHunter(l.way.lane.ref) || l.way.lane.hidden || l.open < 0.05) continue;
+    const { way, wide } = l.way;
+    const room = Math.min(clamp(l.stop, 20, way.len), way.len * 0.62) - from - 60;
+    const gap = Math.min(47, room / Math.max(1, s.sparks.crowd.size));
+    let i = 0;
+    for (const q of s.sparks.crowd.values()) {
+      const p = along(way, from + 58 + gap * i++);
+      const h = Math.min(wide * 0.62, (gap * 0.86 * fishSize(q).h) / fishSize(q).w) * clamp(q.open, 0, 1.3) * (1 + 0.5 * clamp(q.lit));
+      const shape = { art: q.art, x: p.x, y: p.y + (s.calm ? 0 : 1.6 * Math.sin(s.clock * 3 + i)), h, rot: Math.atan2(-p.dy, -p.dx), f: -1, roll: 0 };
+      // In a light of its own, for the dark ones.
+      for (const [dx, dy] of [[-1.8, 0], [1.8, 0], [0, -1.8], [0, 1.8]] as const) drawFlat(g, { ...shape, x: shape.x + dx, y: shape.y + dy }, act, clamp(l.open), WATER.onHer);
+      drawFlat(g, shape, act, clamp(l.open));
+    }
+  }
+}
+
+/** In the water behind everything. */
+export function paintSparksWater(g: G, s: Scene): void {
+  const H = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
+  if (H !== undefined && s.sparks.crowd.size > 0) looks(g, s, H);
+}
+
 /** Under the animals. */
 export function paintSparksUnder(g: G, s: Scene, act: Act): void {
   const me = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
   if (me !== undefined && s.sparks.beams.size > 0) beams(g, s, me);
+  if (s.sparks.crowd.size > 0) counted(g, s, act);
   const lair = den(s.board, s.m);
   const { jet } = s.sparks;
   ink(g, lair.x - 10, lair.y + 14, 92, s.clock, Math.max(clamp(jet.ink), 0.62 * clamp(jet.soon)));
