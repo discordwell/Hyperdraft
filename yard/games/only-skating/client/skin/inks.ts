@@ -58,6 +58,20 @@ export const PALETTE = {
   gripPlate: "#563e28",
   gripEdge: "#987849",
   gripFist: "#efd983",
+  // ---- what is stuck on: tape and stickers, dark letters on cream (docs/yard/only-skating/frame.md) ----
+  tape: "#e9dfc6",
+  tapeInk: "#20242c",
+  /** The hairline and the dotted line under a word on it. */
+  tapeLine: "#6b6350",
+  /** Her board's bare wood. */
+  maple: "#c79d63",
+} as const;
+
+/** What a sticker is drawn with beside the page's inks: the cost as one of her wheels, bone round a dark bearing's rim, and each kind's sign dark enough for cream. */
+export const STICKER = {
+  wheel: `radial-gradient(circle closest-side, ${PALETTE.bone} 0 62%, ${PALETTE.ironEdge} 64% 72%, #e2c689 74% 100%)`,
+  wheelOff: `radial-gradient(circle closest-side, #a9a493 0 62%, ${PALETTE.line} 64% 72%, #7c7259 74% 100%)`,
+  ink: { flip: "#2c628c", spin: "#83640f", grind: "#8d541b", hands: "#566a26" },
 } as const;
 
 /** The letters of the names, the numbers and the buttons; where its file has not come, a condensed sans stands for it. */

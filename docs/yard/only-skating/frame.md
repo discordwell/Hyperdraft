@@ -1,0 +1,223 @@
+# Only Skating: the frame
+
+What stands round this game: the strip, the settings, the hand, the reward and the page after a loss, each made of the
+game's own things in its own order and place. Drawn once at 1728 by 934 on 23 December 2026, before anybody builds it. The
+drawing is [frame.html](frame/frame.html): its cuts, plasters, board and letters can be taken over as they stand. It takes
+the card pictures and fonts of a built game from a folder `a/` beside it.
+
+**In one sentence: nothing hangs in the sky. What she has lies on the kerb she skates along, what goes on is always the
+tail at the right, and her deck is the deck of her board.**
+
+| ![the fight](frame/fight.jpg) | ![the reward](frame/reward.jpg) |
+| --- | --- |
+| ![the settings](frame/settings.jpg) | ![after a loss](frame/lost.jpg) |
+
+## A material means one thing
+
+One sees from the stuff what a thing is. This holds for every box of the game, also those not drawn here.
+
+| Stuff | Is | Never |
+| --- | --- | --- |
+| Stone (the kerb) | what she has, sprayed on it through a stencil, as the 720 stands on the pool's wall | a button |
+| Iron (the kerb's edge) | the line, and her parts bolted on | words |
+| Board: ply and grip tape | the way on, and her deck | a box round something |
+| Sticker | a card, everywhere | anything else |
+| Cream tape, dark letters | words: a place's rule, a tooltip, the small ways (RULES, TITLE) | a number of hers |
+| The small radio | the settings | |
+| Glass and brass | his: what the Lord has taken | anything of hers while she rides |
+| Her spray | her own hand: the title, the stencilled numbers, DROP IN AGAIN | his words |
+| Violet on black | the gods', as now | |
+
+The page's inks stay as they are (`client/skin/inks.ts`): iron, slate, bone, her verdigris, rose for light alone. New are
+tape and maple, both already on her board and on the sprayed plate of the title.
+
+## 1. The strip: the kerb
+
+**What it is.** The stone edge every spot has, with an iron rail along it. She rides along it, so the line runs there, and
+what she has is written under her feet.
+
+**What a player needs from it.** In a fight: how much health is left, all the time. Coin, deck, map and settings now and
+then. So health is the largest number on the page, and it stands under her and nowhere else. Today it stands twice.
+
+**In a fight** (y 534 to 694, in place of today's strip, plates and line):
+
+- Iron, y 534 to 590, left to right: act and place small (x 30); the sign of the kind this spot helps (200); the line's
+  tricks as small stickers (from 300); its points; the counts, all as now. From the right end inwards: her parts, 46 px round.
+- Stone, y 590 to 694, **the left half is hers**: health 64 (x 30, digits 60 px high), its plasters (114 to 300), coin (330),
+  deck (466), map (660), `?` (716), radio (752). Block and every mark on her stand under the plasters.
+- **The right half is theirs**: each foe's health and bar under his feet, his marks below it.
+- The stage keeps its 694 px and moves up by the strip's 40, so nobody is drawn larger or smaller. The kerb lies over its lower part, as
+  plates and line do now; 8 px less of it are seen.
+
+**On every other page** the kerb is the foot of the page (y 828 to 934; iron 16 px, stone 90). Her half reads the same, at the
+same x. In the right half: act and place (960), her parts (leftwards from 1490), the tail (1520 to 1710).
+
+**The tail is the way on**, on every page, where RIDE ON is today: a kicktail of grip tape with the ply showing at its edge.
+RIDE ON, Skip, Leave, Walk on, Close, DROP IN AGAIN. One place to look, and the thumb's place on a phone. Undo stays beside it.
+
+**Press.** Deck, map, `?` and radio open what they open now. Stone does nothing; its tooltips stay.
+
+**Debts** crack the small board that is the deck's sign. `debtBoard` draws those cracks already, on a second board beside
+the deck; the two become one. Blessings keep their marks, right of the deck.
+
+**Phone** (844 by 390): iron 32, stone 44, health 34 px high, the same order. `?` is left out: RULES is on the radio. Of the counts only the
+kinds stand there that are above nought, a third larger.
+
+![the phone](frame/phone.jpg)
+
+## 2. The settings: the radio
+
+**What it is.** The small radio the music comes from. It stands on the kerb in every page's row; a press brings it up
+close, standing on the same kerb. What she has stays in sight under it.
+
+Every setting is a part a radio has, so all are on one page and nothing scrolls:
+
+| Today | On the radio |
+| --- | --- |
+| Music, Effects: low, medium, high | two tuning scales with a needle, x 618 to 1122; the needle can be drawn along (the bar asks for that) |
+| Replay speed: normal, fast, instant | the keys play, wind on, skip to the end; the chosen one stays down |
+| Record runs | the red key |
+| Back to the title | the stop key |
+| Sound, Names: on, off; Motion: four steps | three slide switches |
+| Rules, Show the guide again, Credits | strips of tape stuck on its top |
+| Close | the tail |
+
+The words are today's, letter for letter, less the notes under them, which go into the tooltips. **Phone:** no speakers; the two scales side by
+side, the switches in one row, the keys along its foot.
+
+## 3. The hand: stickers
+
+**What it is.** A trick is a sticker, cut out round its picture: bone edge, picture, name on black, the rule on cream.
+
+- **The cut says the kind**: a dome is a spin, a slanted rail a grind, a halfpipe a flip, knuckles a hand trick, a plain
+  square has no kind. Mixing kinds is what a line lives from; now one sees it without reading.
+- **The dearer the trick, the taller its sticker**: 193, 204, 221, 238 px for a cost of 0, 1, 2, 3. So it is no row of equal boxes, and a 900
+  stands out.
+- **Order**: picture, then cost and name, then the rule. The cost is a wheel at the left edge, where a fanned hand shows it,
+  and Energy is the same wheel, larger.
+- Rarity is the edge's ink, as now: bone, brass, bright brass. A fixed card keeps its plus and its double edge.
+- Each lies up to 1.2 degrees askew, always the same for the same card. Held, it straightens.
+- The band: y 694 to 934, dark asphalt, 40 px more than today. Lifting, dragging and playing stay as they are.
+
+The same sticker in the line, in the shop, in the deck, on the reward: one thing, one look.
+
+## 4. The reward: peel one off the wall
+
+**What it is.** Walls in this city are full of stickers. Three hang on the wall of the place she has just cleared. Under them
+lies her board, turned over, with every card she owns on it.
+
+- Three stickers, 316 by 424, at x 232, 706, 1180 and y 40 to 62. No headline: there is none today, and none is needed.
+- Her board, x 199 to 1529, y 512 to 772: her cards 132 by 84, by kind. From 21 cards on they stand in three rows and overlap.
+- **A dashed place on the board** is where the next one goes. Point at a sticker, and the place takes its cut.
+- Taken: it flies there as it flies to the deck now, then the count goes up. Skip: the place stays bare wood.
+
+**What is new for the player:** he sees his deck while he chooses. Today he has to open it. It is a picture, not a word or a button.
+
+**Three parts to choose from** hang on the same wall from three bolts, each on its iron washer; the board below shows its trucks.
+**Phone:** the same page; stickers 200 by 214, the board 500 wide.
+
+## 5. After a loss: his glass
+
+**What it is.** The rich man collects. Whoever falls ends in his museum: her board lies behind glass, with all her cards on it, on a plinth
+with his brass plate. And she has sprayed across it.
+
+- **DROP IN AGAIN** is the tail, at the right as on every page, only larger: x 1050 to 1710, y 744 to 886, its words sprayed on the grip in her
+  can's letters, 70 px high, the difficulty small under them. A press starts the run, as now.
+- **Her paint runs over his glass** in one line, from the left under the board down to the tail, and ends in an arrow. No word, no button.
+- The brass plate, x 270 to 970, y 640 to 846: YOU LOST, then today's lines, no more: where she fell, what was left of a boss, what she was
+  holding, "You still had Boneless".
+- **Her road** is scratched into the plate and breaks off where she fell. (Taken from the other hand.)
+- RULES, CHOOSE HOW HARD and TITLE at the lower left, on tape.
+
+In the first drawing the words stood across the whole glass, without the tail. Fresh eyes (gpt-6.3-astra, shown nothing but the pictures) were
+asked what starts the next run, and answered CHOOSE HOW HARD. So the tail holds here as well.
+
+The board that rolls out alone as she falls is the one that lies there: it stays where it comes to rest, the place goes dark
+behind it, the glass stands round it. Her fall, the board and the road are being built today on another branch;
+this page takes them over. No kerb: she has nothing any more.
+
+**A win keeps its page.** Nothing of his stands on it.
+
+## The numbers
+
+The starting numbers are Slay the Spire's by intent ("for now", `content/index.ts`). What may change today is how one is written.
+
+| Today | Then | When | Why |
+| --- | --- | --- | --- |
+| Heart, 70/70 | A plaster, 64, and seven plasters of ten beside it | today | The most is seen, not written: "70" is gone from the screen. The heart is HOLD FAST's. |
+| Coin | Nuts | today | Its sign has been a hex nut all along. "Bolts" is taken: it is a part. |
+| Brace | Board Up | today | Its picture shows just that: she crouches behind her board and the shots fly off it. |
+| 99 coin | 96 nuts | after Hard is set | A board takes a set of eight. |
+| 75 to take a card out, 25 more each time | 72, and 24 more | after Hard is set | Three sets are the step. The burning barrel stays. |
+| Cards 50, 75, 150; parts 200, 300, 400 | 48, 72, 144; 192, 288, 384 | after Hard is set | The same scale. |
+| Fights 10 to 20, 25 to 35, 95 to 105 | 10 to 19, 24 to 34, 91 to 101 | after Hard is set | The same scale, to the nearest nut. |
+
+**Why the scale leaves the balance alone.** Every price is a multiple of 25, and 25 becomes 24. So every price keeps its exact
+proportion to every other. Only what is not a multiple of 25 is rounded: she starts with 96 where 95.04 would be exact, and a fight
+pays 14.5 on average where 14.4 would. That is about one part in a hundred. It also ends the odd prices: a half price of 37 becomes 36, a fixed card
+at 112 becomes 108. What a part counts in steps of 25 goes along (the
+Sponsor's Sticker takes 24, the Strongbox counts over 144). The small sums cards and parts pay (3, 8, 15, 20, 30) stay as they are. It is still a
+change of the rules, so it waits for whoever sets Hard, and then takes one run of the test players, before and after.
+
+**Does not change:** 70 health in the rules, 3 energy, foes' health and blows, points. Rescaling health would touch every blow in the game for nothing.
+
+## What it needs from yardkit
+
+1. **The settings' page as a game's own**: `views.settings`, given the settings as data (name, choices, value, what a press
+   does) and the ways out. Today `App.tsx` always draws the shell's drawer. The list of settings stays the shell's.
+2. **`SettingsButton` exported, and both it and `RulesButton` with a drawing of the game's inside.** Then the kerb is the game's own bar
+   and keeps the shell's buttons.
+3. **`AgainButton` with `children`** in place of its label's letters, for the sprayed words. Its tooltip and name stay.
+4. **`CardSlots.cut`**, the outline of a card's face by the face and its size, in place of the rounded box, and picture before name. With it every
+   card becomes a sticker at once, the wiki's too. Without it the game wraps its own cards, and only the wiki's stay boxes.
+
+Only the radio has to wait for its hook. Everything else can begin without.
+
+## What must not get lost
+
+- The bar's names on the page (`run-bar`, `parts`, the deck's and the coin's): what flies to the deck and the purse finds them by these.
+- NOW on the parts, tooltips on everything, the terms that open the wiki.
+- `turns.ts` keeps the bar still while a page turns under it: it cuts off the top now, and has to cut off the foot.
+- `BAR_H` stands in two files (`bar.tsx`, `table.tsx`) and is the page's top in fourteen places. The first step makes it the page's foot.
+- No figure is drawn or changed. Each stands in its place on the stage.
+- **One hand.** The drawing here is flat and only shows place and order. Kerb, tail, radio, plinth and plate are modelled and lit like the parts and printed
+  by the same studio (`skin/partkit.ts`, which already has her board from below; `drawCutout`; `skin/render/parts.ts`). Numbers and words lie on them as live
+  text. Models go to the other hand first, by the house's rule for what is seen.
+- **Smooth.** A sticker's edge is a stroke of its cut and the spray a picture used as a mask. The live filters of the drawing are for the drawing alone.
+
+## The order of building
+
+One builder, one after the other. Each step can be landed alone and looks finished alone. The hours are measured on today's
+points of this game, which took 15 to 30 minutes each on full machines, looking at them included.
+
+1. **The kerb on every page but the fight, with the tail.** 0.9 h, its model among them. The most seen change, and all later steps stand on it. The shop's things
+   fit above it (799 px of 828), the Stash's too; the map's page is about 50 px too tall and gives up a row of its key.
+2. **The kerb in the fight.** 0.7 h. Plates, line and strip become one; ten cards in hand and five foes looked at, and the phone.
+3. **The stickers.** 0.6 h. Hand, line, shop, deck.
+4. **The reward.** 0.4 h.
+5. **After a loss.** 0.5 h, once the neighbour's page has landed.
+6. **The radio.** 0.6 h, once yardkit has the first hook (about 0.3 h there).
+7. **Nuts and Board Up.** 0.4 h. Board Up is one line. "Coin" stands in about 180 lines, code and words, the wiki's among them.
+8. **The scale of 24.** 0.2 h and one run of the test players, after Hard is set.
+
+Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A second could take 3 and 4 beside step 2; then it is done in about 3 h.
+
+## What else was thought of
+
+1. **A skateboard as the bar on top**, its buttons grip tape. The first that came. It is everybody's strip, painted.
+2. **Her board standing upright at the left edge**, with everything on it. Good on a phone. But in a fight she stands on that board, and
+   her health would be far from her.
+3. **The kerb.** Chosen: the reason is there in every place she skates, and it puts health under her.
+
+The other hand (gpt-6.3-astra), asked twice without hearing of this: first today's places in other materials, then a board laid across the
+street, nose to tail. It came by itself to the tail as the way on, to the radio and to the museum. From it: the road that breaks off.
+
+## Not sure
+
+- **A board as the deck's sign.** Whoever comes from other card games looks for a stack of cards. Three of her own cards lie on it for
+  that reason. If he does not find it at once, the stack comes back.
+- **"Nuts"** is a joke in every sentence that pays with it. His ear decides. If not, coin stays, with the nut as its sign.
+- **Cream under the words** makes the hand the brightest thing on a dark page. If it outshines the stage, the cream goes two steps darker, not back to slate.
+- **The phone's fight is full.** The same fresh eyes said of the first drawing that not everything on it can be read. The counts are fewer and larger since.
+  What stays small there is the place's rule and what a foe is about to do; step 2 looks at both on a phone's screen.
+- **"Health" could be called skin.** One of the boards already says "No skin left". It would touch every card that heals; it waits for his word.
