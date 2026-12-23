@@ -9,12 +9,13 @@
 // or names the stop where nothing could be pressed. A whole act takes some minutes: two halves run side by side.
 // --run [--regular]: instead of all that one whole run, from the first lesson to the last page, act.mjs `whole`. About ten minutes.
 // --speed [--slow N] [--net MBIT] [--reads S]: instead of all that how long it is from the link to the first press that does something, speed.mjs.
-// --title: takes the picture behind the title, client/title.webp, of the ships as the build has them.
-import { createReadStream, existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+// --title: takes the picture behind the title, client/title.webp, of the first page as the build draws it, at its first moment. Whoever takes it anew looks at it, and builds again.
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
+import { brotliCompressSync } from 'node:zlib'
 import * as fight from '../play/grid/shadow/rules.mjs'
 import { road } from '../play/run/road.mjs'
 import { sail as sailAct, whole } from './act.mjs'
@@ -24,12 +25,14 @@ const yard = resolve(import.meta.dirname, '../../..'), dist = join(yard, 'packag
 const { chromium } = createRequire(join(yard, 'packages/shell/package.json'))('@playwright/test'), cache = join(homedir(), '.cache/ms-playwright')
 const shell = existsSync(cache) ? readdirSync(cache).filter((d) => /^chromium-/.test(d)).sort().reverse().flatMap((d) => readdirSync(join(cache, d)).map((e) => join(cache, d, e, 'chrome'))).find(existsSync) : undefined
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' }
+/** The host sends every script, style sheet and JSON file as the build of the site left it beside itself, pressed with brotli at its hardest (src/server/cache_headers.py). Only --speed asks how long that takes, so only there it is so here, and pressed before anybody waits. */
+const pressed = new Map(); if (process.argv.includes('--speed')) for (const d of ['', 'assets', 'wiki']) for (const f of readdirSync(join(dist, d))) if (/\.(js|css|json)$/.test(f)) pressed.set(join(dist, d, f), brotliCompressSync(readFileSync(join(dist, d, f))))
 const server = createServer((q, r) => { if (q.url === `${AT}runlog`) return r.writeHead(204).end() // the host keeps the runs
-  const p = decodeURIComponent(q.url.split('?')[0]), f = p.startsWith(AT) && join(dist, p.slice(AT.length) || 'index.html'); if (!f || !existsSync(f) || statSync(f).isDirectory()) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': TYPE[extname(f)] ?? 'application/octet-stream', 'cache-control': p.startsWith(`${AT}assets/`) ? 'public, max-age=31536000, immutable' : 'no-cache' }); createReadStream(f).pipe(r) })
+  const p = decodeURIComponent(q.url.split('?')[0]), f = p.startsWith(AT) && join(dist, p.slice(AT.length) || 'index.html'); if (!f || !existsSync(f) || statSync(f).isDirectory()) return r.writeHead(404).end(); const small = /\bbr\b/.test(q.headers['accept-encoding'] ?? '') && pressed.get(f); r.writeHead(200, { 'content-type': TYPE[extname(f)] ?? 'application/octet-stream', 'cache-control': p.startsWith(`${AT}assets/`) ? 'public, max-age=31536000, immutable' : 'no-cache', ...(small && { 'content-encoding': 'br', vary: 'accept-encoding' }) }); if (small) r.end(small); else createReadStream(f).pipe(r) })
 await new Promise((go) => server.listen(0, '127.0.0.1', go))
 const address = `http://127.0.0.1:${server.address().port}${AT}`
 const browser = await chromium.launch({ executablePath: shell, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = []
-const shows = process.argv.includes('--title'), act = arg('--act'), run = process.argv.includes('--run'), begins = `new-${process.argv.includes('--regular') ? 'regular' : 'hard'}`, match = shows || !!act || run || process.argv.includes('--match')
+const shows = process.argv.includes('--title'), act = arg('--act'), run = process.argv.includes('--run'), begins = `new-${process.argv.includes('--regular') ? 'regular' : 'hard'}`, match = !!act || run || process.argv.includes('--match')
 const R = road(fight)
 /** The first run played by lot in which this is so: how it stood there, and one key before. */
 function lot(is) {
@@ -39,7 +42,7 @@ function lot(is) {
 const CELL = 0.03 // of the page's width: what a cell has at least where the board has the eye
 const must = (is, why) => { if (!is) throw new Error(why) }
 check: try {
-  const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 }, deviceScaleFactor: shows ? 1.5 : 1 })
+  const page = await browser.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } })
   page.on('pageerror', (e) => errors.push(String(e.stack).slice(0, 700))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 700))); page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`))
   let n = 0; const shot = async (name) => { if (pictures) await page.screenshot({ path: join(pictures, `${phone ? 'phone' : 'desk'}-${++n}-${name.replaceAll(' ', '-')}.png`) }) }
   const press = (l) => (phone ? l.tap() : l.click()), title = (c) => page.locator(`[data-control="${c}"]`)
@@ -51,7 +54,17 @@ check: try {
   const rest = () => frame().waitForFunction(() => !window.table.busy, null, { timeout: 40000 }).catch(async (e) => { await shot('stuck'); throw new Error(`the page never came to rest: ${JSON.stringify(await T(() => ({ guided: window.table?.guided, on: window.table?.road?.on, place: window.table?.road?.state?.place, busy: window.table?.busy, turn: window.table?.state?.turn, waits: window.table?.state?.waits })).catch((e) => String(e)))}, ${e.message}`) })
 
   if (process.argv.includes('--speed')) { await speed({ page, address, phone, shot }, { slow: +(arg('--slow') ?? 4), net: +(arg('--net') ?? 0), reads: +(arg('--reads') ?? 0) }); if (errors.length) throw new Error(errors.join('\n')); break check }
-  await page.goto(address); await title('new-hard').waitFor(); await page.waitForTimeout(800); await shot('title')
+  await page.goto(address); await title('new-hard').waitFor()
+  // The picture behind the title and what the game draws there are one: at any size of the window nobody sees the one go and the other come.
+  await page.waitForSelector('.sa-gone', { state: 'attached', timeout: 60000 }); await T(() => { window.halted = window.requestAnimationFrame; window.requestAnimationFrame = (f) => { window.next = f; return 0 } }); await page.waitForTimeout(600); await shot('title')
+  const alone = async (which) => { const s = await page.addStyleTag({ content: `[data-region=title],[data-region=page-rules]{visibility:hidden!important}.sa-picture{transition:none!important${which === 'picture' ? ';opacity:1!important;visibility:visible!important' : ''}}` }); await page.waitForTimeout(200); const png = (await page.screenshot()).toString('base64'); await s.evaluate((e) => e.remove()); return png }
+  const live = await alone('live'); if (shows) {
+    const webp = await page.evaluate(async (d) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob()), c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }); c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/webp', 0.8).split(',')[1] }, live)
+    must(!errors.length, errors.join('\n')); writeFileSync(join(import.meta.dirname, '../client/title.webp'), Buffer.from(webp, 'base64')); console.log(`client/title.webp is taken, ${Math.round(webp.length * 0.75 / 1024)} KB: build again`); break check
+  }
+  const apart = await page.evaluate(async (two) => { const [a, b] = await Promise.all(two.map(async (d) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob()), c = Object.assign(document.createElement('canvas'), { width: 432, height: Math.round(432 * i.height / i.width) }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data })); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(...[0, 1, 2].map((k) => Math.abs(a[i + k] - b[i + k]))) > 32) n++; return 400 * n / a.length }, [live, await alone('picture')])
+  console.log(`the picture behind the title differs from the game's in ${apart.toFixed(2)} of 100 points`); must(apart < 0.6, 'the picture behind the title is another one than the game draws: take it anew with --title, and build')
+  await T(() => { window.requestAnimationFrame = window.halted; window.requestAnimationFrame(window.next) })
   await press(title(begins)); await there(); await page.waitForTimeout(2500); await shot('first')
   const over = async () => { must(!errors.length, errors.join('\n')) }
   if (match) {
@@ -60,18 +73,6 @@ check: try {
     const his = async () => (await saved()).match.keys.filter((k) => k.startsWith('his')), ordered = async (n) => { for (let i = 0; i < 150 && (await his()).length < n; i++) await page.waitForTimeout(200); must((await his()).length === n, `he has not ordered ${n} times`); must((await his()).every((k) => k.startsWith('his:')), 'the plain captain ordered: the real one failed'); await rest(); await agree(`after his orders ${n}`) }
     if (run) { await whole({ page, phone, T, saved, mine, agree, again, rest, shot, errors }); await over(); break check }
     if (act) { await sailAct({ page, phone, T, saved, mine, agree, again, rest, shot, errors }, { seed: +(arg('--seed') ?? 3), act: act - 1, from: +(arg('--from') ?? 0), to: +(arg('--to') ?? 99) }); await over(); break check }
-    if (shows) { // the picture behind the title, taken of the look's own ships as a match begins, she whole; whoever takes it anew looks at it
-      const { s } = lot((s) => s.place === 'fight' && s.fight.captain); await again({ ...s, hull: s.of, fight: { ...s.fight, lights: s.fight.lightsMax } }); await ordered(1); await page.waitForTimeout(1500)
-      await T(() => {
-        const t = window.table, him = t.scene.where('him'), style = document.createElement('style'); style.textContent = '.tb > *:not(canvas){visibility:hidden!important}'; document.head.append(style)
-        t.scene.lend(({ cam, space, ship, her }) => {
-          const stays = new Set([her, space.scene.children.find((o) => o !== her && Math.hypot(o.position.x - him[0], o.position.z - him[1]) < 1), ...(ship.stays?.() ?? [])]); for (const o of space.scene.children) if (!o.isLight && !stays.has(o) && o.name !== 'sky' && o.type !== 'Object3D') o.visible = false
-          return { still: false, leave() {}, frame(_, clock) { cam.aspect = innerWidth / innerHeight; cam.fov = 30; cam.near = 20; cam.far = 9000; cam.clearViewOffset(); cam.position.set(her.position.x - 530, 230, her.position.z - 530); cam.lookAt(her.position.x + 200, -60, her.position.z - 50); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); space.aim(cam, her.position.x + 200, her.position.z - 50, 900, { far: 0.3, w: innerWidth, h: innerHeight, px: 1 }); ship.frame(cam, clock); space.render(cam) } }
-        })
-      }); await page.waitForTimeout(3000)
-      const png = (await page.screenshot()).toString('base64'), webp = await page.evaluate(async (d) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${d}`)).blob()), c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }); c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/webp', 0.82).split(',')[1] }, png)
-      await over(); writeFileSync(join(import.meta.dirname, '../client/title.webp'), Buffer.from(webp, 'base64')); console.log(`client/title.webp is taken, ${Math.round(webp.length * 0.75 / 1024)} KB`); break check
-    }
     // a fight that is won with the next key: the page of the stop comes, and the run goes on from it
     const wins = lot((s, was) => was.place === 'fight' && s.place === 'stop'); await again(wins.was); await rest(); await page.waitForTimeout(1500); await T((k) => void window.table.press(k), wins.key); await rest(); await page.waitForTimeout(3500); await shot('won')
     must(await T(() => [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), 'nothing came after a fight that was won'); must((await saved()).place === 'stop', 'the run did not go on after a fight that was won'); await agree('after a fight that was won')

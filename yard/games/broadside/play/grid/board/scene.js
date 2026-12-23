@@ -367,7 +367,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
 
   const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
   return {
-    cards: { ...cards, ...Object.fromEntries(['draw', 'above'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
+    cards: { ...cards, ...Object.fromEntries(['draw', 'above'].map((k) => [k, (...a) => (guest?.apart ? guest.apart(() => cards[k](...a)) : cards[k](...a))])) }, shapes: (great) => ship.shapes(great === 'me' ? 'her' : ship.shipOf(great)), lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me'), him: on.get('him') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
     lift, cast: ship.cast, opens: (cells, under = []) => { const l = cells.map(flat); ship.opens(l, S, under.map(flat)) }, jolt, falls, heaps, mass, sound: (name, later) => sound(name, on.get('me'), later), field, open, hold, lean, dies, get aside() { return aside }, deck, resize, settle, arm, parts, seat: ship.seat, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
