@@ -6,6 +6,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable } from "../../../packages/shell/src/game.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
+import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -24,9 +25,13 @@ export function offTo(was: SkateObs | null, is: SkateObs | null): string | null 
 /** What is told before a step's events. */
 export const waysPanels: CueTable<Shape>["panels"] = (step) => (step.action.t === "travel" && offTo(step.before, step.after) !== null ? [RIDE] : []);
 
+/** What she stands still for with motion off, ms: she is there at once, and it is seen that she is; nothing else moves, so nothing is waited for. */
+const STILL = { ride: PACE.way, card: 0, part: 0 } as const;
+const holds = (what: keyof typeof HOLDS, at: At): Beat => ({ beat: "hold", ms: (at.level === "off" ? STILL : HOLDS)[what], press: "ends" });
+
 /** She rides there (ride.tsx), and the page opens as she stops in the ring. */
-export const panelBeats = (cue: Extract<Cue<GameEvent>, { readonly t: "panel" }>): readonly Beat[] =>
-  cue.panel !== RIDE ? [] : cue.edge === "start" ? [{ beat: "hold", ms: HOLDS.ride, press: "ends" }] : [{ beat: "cut" }];
+export const panelBeats = (cue: Extract<Cue<GameEvent>, { readonly t: "panel" }>, at: At): readonly Beat[] =>
+  cue.panel !== RIDE ? [] : cue.edge === "start" ? [holds("ride", at)] : [{ beat: "cut" }];
 
 /** What of the log is `waysBeats`' wherever it stands, and what is only outside a fight. */
 const TURNS = ["day", "encounterStarted", "runEnded"] as const;
@@ -38,7 +43,7 @@ export function isWays(cue: EventCue, at: At): boolean {
   return (OUTSIDE as readonly string[]).includes(cue.event.e) && at.before != null && at.before.screen.view !== "encounter";
 }
 
-export function waysBeats(cue: EventCue, _at: At): readonly Beat[] {
+export function waysBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   switch (e.e) {
     case "day":
@@ -47,9 +52,9 @@ export function waysBeats(cue: EventCue, _at: At): readonly Beat[] {
       return [{ beat: "cut" }];
     // On its way to the deck, or to its place on the bar (takings.tsx).
     case "cardGained":
-      return [{ beat: "hold", ms: HOLDS.card, press: "ends" }];
+      return [holds("card", at)];
     case "relic":
-      return [{ beat: "hold", ms: HOLDS.part, press: "ends" }];
+      return [holds("part", at)];
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: FIG.hero, amount: e.delta }] : [];
     default:

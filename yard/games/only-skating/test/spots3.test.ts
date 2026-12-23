@@ -378,7 +378,8 @@ describe("The Stairs of Old", () => {
   const S = unhurt(spotFight("a3-famous"));
   it("asks for more than her biggest landing at an ordinary fight, and keeps the number for the next", () => {
     const first = endTurn(game, lineFor(unhurt(spotFight("a3-hook")), 484), `land:${uids(spotFight("a3-hook"))[0]!}`).state;
-    const done = endTurn(game, lineFor(first, 700), `land:${uids(first)[0]!}`).state;
+    const second = endTurn(game, lineFor(first, 700), `land:${uids(first)[0]!}`).state;
+    const done = endTurn(game, lineFor(second, 600), `land:${uids(second)[0]!}`).state;
     const s = nextFight(game, done, fight("a3-famous"));
     expect(viewOf(s).spot.trick!.note).toBe("700 to beat");
     const foe = uids(s)[0]!;
