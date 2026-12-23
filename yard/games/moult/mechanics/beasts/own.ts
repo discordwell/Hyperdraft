@@ -22,8 +22,8 @@ export type Own = {
   in: boolean; flat: boolean; done: boolean;
   /** Whom it has picked: a foe, or null for her. */
   at: EnemyUid | null;
-  /** It is in the middle of its move. */
-  moving?: true;
+  /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
+  moving?: true; moved?: number;
 };
 export type Beasts = {
   foes: Record<string, Own>;

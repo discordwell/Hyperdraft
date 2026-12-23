@@ -208,10 +208,20 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   // Broken by its own blow it is another beast by now, and what that one shows it has not done yet.
   if (move === null || a.mine.moving !== true) return;
   delete a.mine.moving;
+  a.mine.moved = es.enc.turn;
   a.mine.made[move] = (a.mine.made[move] ?? 0) + 1;
   // What she kept it from is begun again: but not a blow it has drawn back, which comes when it said, nor what it only does as the fight opens.
   if (move.startsWith(LUNGE) && !a.drew() && e.cursor.taken > enemyDef(es.game.content, e.enemy).pattern.opener.length) e.cursor.taken -= 1;
   ask(a, (rule, r) => rule.acted?.(a, r, move));
+}
+
+/** A blow it was kept from drawing back is not drawn: it does that again, and strikes the turn after. A blow it is kept from is lost. */
+function keptBack(es: EncSim, s: S): void {
+  for (const e of es.enc.enemies) {
+    if (e.justIn || e.intent?.hesitate !== true) continue;
+    const a = seen(es, s, e);
+    if (a.mine.moved !== es.enc.turn && a.drew()) e.cursor.taken -= 1;
+  }
 }
 
 /** A card she drew: the spit is on it, or a grub bites as it comes up. */
@@ -444,6 +454,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
         askAll(es, s, (rule, r, a) => rule.dusk?.(a, r));
         show(es, s);
         drive(es);
+        keptBack(es, s);
       },
     },
     value: (es, s, worth) => (m.value?.(es, s, worth) ?? 0) + standing(es, s),
