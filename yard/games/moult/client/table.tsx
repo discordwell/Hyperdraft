@@ -15,6 +15,7 @@ import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
 import { figuresOf } from "./hand/figures.ts";
+import { LINE } from "./hand/lay.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
 import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -22,6 +23,8 @@ import { Kept, NextShell } from "./stage/NextShell.tsx";
 import { CAST_AT, grown, inPit, pitOf } from "./stage/told.ts";
 import { backBy, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
 import { frameOf } from "./pages/frame.ts";
+import type { Signs } from "./plates.ts";
+import { GAP, PLATE_LEAST, platesOf, signWide } from "./plates.ts";
 import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
@@ -53,6 +56,8 @@ export type Layout = {
   readonly counters: Rect;
   /** Under the feet of the shell she shed, where it lies and where it stands before her. */
   readonly cast: { readonly lies: Rect; readonly stands: Rect };
+  /** How the signs stand on its plates, once they are known (`withSigns`). */
+  readonly signs?: Signs;
 };
 
 /** Where the band's piles end and the jars begin, how wide a jar is, and where the hand begins after them. */
@@ -68,9 +73,8 @@ export const HAND_H = 232;
 const BAND_H = HAND_H + 14;
 
 const PLATE_W = 230, /** One that stands there alone has room for seven marks in a row: Loy in the last shell has six (2026-12-23). */ PLATE_ALONE = 300;
-/** The narrowest a foe's plate reads at, the one that has four marks in a row, and what is left between two and at the page's edge. */
-const PLATE_LEAST = 132, PLATE_FOUR = 200;
-const GAP = 10;
+/** One that has four marks in a row. */
+const PLATE_FOUR = 200;
 /** The painted border at the leaf's right edge, and a hair of ground before it. */
 const EDGE = 48;
 /** What of the leaf is left beside the frame. */
@@ -172,7 +176,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     const p = placed.get(e.uid)!, mid = p.plate.x + p.plate.w / 2, pw = Math.round(Math.min(p.plate.w, Math.max(PLATE_LEAST, (to - mid) * 2))), px = Math.round(Math.min(mid - pw / 2, to - pw));
     placed.set(e.uid, { ...p, plate: { ...p.plate, x: px, w: pw } });
     return px - GAP;
-  }, rack.x + rack.w / 2 - 34);
+  }, rowEnd(rack));
   // Where that has left a bar beside its beast, all of the row steps over to its bars, as far as there is ground before her.
   const beside = Math.min(STEPS_OVER, Math.max(0, ...sized.map((e) => ((p) => p.feet.x - p.before - (p.plate.x + p.plate.w / 2))(placed.get(e.uid)!))));
   if (beside > 0) for (const [uid, p] of placed) placed.set(uid, { ...p, feet: { ...p.feet, x: Math.round(p.feet.x - beside) }, intent: { ...p.intent, x: Math.round(p.intent.x - beside) } });
@@ -195,6 +199,17 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     shell,
     figures: [slope === null ? her : { ...place(HERO, win.x + w * 0.255 + slope.on * she, she, PLATE_W, -slope.up * she), plate: her.plate }, ...foes.map((e) => ((p: Placed): Placed => ((e.traits ?? []).some((t) => t.id === "shutIn") ? { ...p, intent: { ...p.intent, y: Math.min(p.intent.y, ground - she - 12) } } : p))(placed.get(e.uid as unknown as number)!))],
   };
+}
+
+/** Where the last plate of a row ends: before the jars, in the middle of their column. */
+const rowEnd = (rack: Rect): number => rack.x + rack.w / 2 - 34;
+
+/** A desk's layout with the room its plates' signs need: a row of them below another takes a line of the hand's. */
+export function withSigns(l: Layout, on: ReadonlyMap<FigureId, PlateModel>): Layout {
+  const row = l.figures.filter((f) => on.has(f.id) && f.plate.y === l.figures[0]!.plate.y).sort((a, b) => a.plate.x - b.plate.x);
+  const { plates, ...signs } = platesOf(row.map((f) => ({ plate: f.plate, signs: on.get(f.id)!.statuses.map(signWide) })), l.shell.x + l.shell.w + GAP, rowEnd(l.rack));
+  const down = LINE * (signs.rows - 1), wide = new Map(row.map((f, i) => [f.id, { ...plates[i]!, h: f.plate.h + down }]));
+  return { ...l, signs, figures: l.figures.map((f) => ({ ...f, plate: wide.get(f.id) ?? f.plate })), hand: { ...l.hand, y: l.hand.y + down, h: l.hand.h - down } };
 }
 
 /** The encounter the page draws: the presented observation's. */
