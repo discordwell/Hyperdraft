@@ -149,6 +149,34 @@ it("writes the orders alone where nobody paints, and goes on from the pictures o
   expect(readdirSync(join(world, "six")).filter((f) => f.endsWith(".png"))).toHaveLength(6);
 });
 
+it("a set is a table: one picture told five times is not ordered, a row that changes is painted again, and all stand on one sheet", async () => {
+  const head = "| name | is | does | eye | distance | moment | light | format | brush |\n|---|---|---|---|---|---|---|---|---|";
+  const row = (name: string, eye: string, format = "upright, 4 by 5", does = `${name} rows at an eel`): string => `| ${name} | a rower, arms made long by the work | ${does} | ${eye} | an arm's length for ${name} | ${name} is hit | ${name}'s lamp | ${format} | ${name}'s own |`;
+  const five = ["Ada", "Bo", "Cy", "Di", "Ed"];
+  const people = (...rows: readonly string[]): readonly string[] => ["--set", file("people.md", head, ...rows)];
+  const other = (why: string): readonly string[] => [`same is: ${why}`, `same format: ${why}`];
+  mkdirSync(home, { recursive: true });
+  await expect(yardPicture(...people(row("Ada", "from below")))).rejects.toThrow(/no key picture yet/);
+  writeFileSync(join(home, "key.png"), "his key picture");
+
+  await expect(yardPicture(...people(...five.map((n) => row(n, `from the front, at ${n}'s height`)), ...other("they row")))).rejects.toThrow(/eye: "from the front" 5 times \(Ada, Bo, Cy, Di, Ed\)/);
+  await expect(yardPicture(...people(row("Ada", "from below", undefined, "")))).rejects.toThrow(/Ada does not say "does"/);
+  await expect(yardPicture(...people(row("Ada", "from below"), "same format:"))).rejects.toThrow(/gives no reason/);
+  expect(existsSync(join(world, "sets"))).toBe(false);
+
+  const eyes = ["from the front", "from below", "over the shoulder", "from above", "from the front"];
+  const table = (last: string): readonly string[] => people(...five.map((n, i) => row(n, i === 4 ? last : eyes[i]!, n === "Bo" ? "cut out, upright" : undefined)), ...other("they sit in a row in the fight"));
+  expect(await yardPicture(...table("from the front"))).toBe(0);
+  const first = orders("sets/people") as readonly (Job & { readonly transparent?: true })[];
+  expect(first.map((j) => j.transparent)).toEqual([undefined, true, undefined, undefined, undefined]);
+  expect(first[2]!.prompt).toContain("over the shoulder");
+  expect(readFileSync(join(world, "sets/people.jpg")).length).toBeGreaterThan(1000);
+  expect(readdirSync(painted)).toHaveLength(5);
+  expect(await yardPicture(...table("from the stern"))).toBe(0);
+  expect(readdirSync(painted)).toHaveLength(6);
+  expect(orders("sets/people").map(({ out }, i) => out === first[i]!.out)).toEqual([true, true, true, true, false]);
+});
+
 it("writes no order without his message, nor for a thing that a painter has another picture of", async () => {
   const his = ["--message", file("his.txt", HIS)];
   await expect(yardPicture("--scene", file("scene.txt", SCENE, WHALE))).rejects.toThrow(/holds no message of his/);

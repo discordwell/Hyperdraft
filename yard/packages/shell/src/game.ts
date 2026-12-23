@@ -575,6 +575,8 @@ export type Delivered<E extends GameEvent> = {
   readonly falls?: readonly FallAhead<E>[];
   /** Its fall was seen and heard with the blow it is from: only what its event changes comes here. */
   readonly fell?: true;
+  /** A press took the replay past it (a `pace` or a `hold` that a press ends): all of these come at once. */
+  readonly passed?: true;
 };
 
 /** A fall that goes with a blow: the cue it was, its beats, how long after the blow it begins and how long it holds what follows (ms at Normal). */
@@ -627,6 +629,12 @@ export type Settled = { readonly replay: number; readonly foldOk: boolean; reado
  */
 export type ReplayProgress = { readonly replay: number; readonly t: number; readonly factor: number; readonly rate?: number; /** How long it runs in all, on the same clock as `t`. */ readonly total: number };
 
+/**
+ * What a press did to the playing replay, in ms of the page's clock: `over`, how much of what was to come it passed over;
+ * `by`, how many times as fast the rest goes by from here on.
+ */
+export type Pressed = { readonly replay: number; readonly over: number; readonly by: number };
+
 /** The event player: lays a step's cues on the clock, folds each event as its cue starts, and delivers the cues. */
 export type Replayer<G extends GameShape> = {
   play(replay: Replay<G>): void;
@@ -643,6 +651,8 @@ export type Replayer<G extends GameShape> = {
   setSpeed(speed: Speed): void;
   subscribe(fn: (d: Delivered<EventOf<G>>) => void): () => void;
   onSettle(fn: (s: Settled) => void): () => void;
+  /** Told as a press hurries the playing replay, or ends a hold or a stretch of it: a sound laid ahead of its cue goes by a clock of its own, and goes with it. */
+  onPress?(fn: (p: Pressed) => void): () => void;
   /** The playing replay's clock, or null with none playing: the stage times its moves by it, so a skip carries the stage. */
   progress(): ReplayProgress | null;
   /** The cues of the playing replay yet to run, in order, with when each starts and how long it lasts on its clock. */
@@ -844,6 +854,8 @@ export type SoundAsk = {
   readonly lands?: number;
   /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
   readonly dip?: number;
+  /** How long they stay so before they come back, ms: as long as a boss is on his way in. Absent: 120. */
+  readonly dipFor?: number;
   /**
    * The page's tunes (`GameAudio.bed`) stop as it is asked for, and none begins for this long after it starts, ms: a
    * fanfare the next tune waits for. The page's ground plays on.
@@ -1698,11 +1710,12 @@ export type AudioSound = {
  * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
  * one, that it is a layer of: it joins that one in step, wherever it stands. `enters`: a layer with a beginning that is to
  * be heard (a boss's own part, the last page's tune) starts at it, on the next multiple of so many seconds of the loop it
- * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`).
+ * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`). `level`: how much
+ * louder or softer than it is made it stands beside the game's other beds, dB.
  */
 export type AudioBed =
-  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; draw(ctx: BaseAudioContext): void | Promise<void> };
+  | { readonly files: readonly string[]; readonly level?: number; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true }
+  | { readonly seconds: number; readonly level?: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {
@@ -1720,7 +1733,7 @@ export type AudioMix = {
   readonly riseMs?: number;
   /** How far a page's ground sinks while a tune plays over it (`GameAudio.bed`), dB. Absent: not at all. */
   readonly groundUnder?: number;
-  /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
+  /** What sounds when a replay is skipped or overtaken by the next action rings out whole; absent, it dies away within about a second. What is yet to begin is never heard. */
   readonly ringOn?: boolean;
   /**
    * How far the beds give way to a heavy blow, dB, and to a lighter one by what it takes, coming back within a second. It
@@ -1749,8 +1762,8 @@ export type Touched = { readonly kind: "control" | "card" | "thing"; readonly id
 
 /** The page's beds in the game's own hand, for a game that plays some of its sounds itself (`GameAudio.bedHand`). */
 export type BedHand = {
-  /** They give way under a sound of its own, as `SoundAsk.dip` has them do: so many dB, `after` ms from now, and back by themselves. */
-  sink(dB: number, after?: number): void;
+  /** They give way under a sound of its own, as `SoundAsk.dip` has them do: so many dB, `after` ms from now, for `ms` (absent: 120), and back by themselves. */
+  sink(dB: number, after?: number, ms?: number): void;
   /** They are over, whatever plays gone within `over` ms, and not begun again for as long as the page asks for them. Any other begins as ever. */
   end(over: number): void;
   /** They are not over after all, for what ended them was taken back: they begin again. */
@@ -1840,8 +1853,8 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly at: BedAt; readonly busy: boolean }): void;
   /**
-   * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
-   * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
+   * Draws the interface's sounds, the page's drawn beds and then every other sound before the first press, once the page
+   * waits for none of its pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
    */
   readonly early?: boolean;
   /**

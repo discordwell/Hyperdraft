@@ -98,7 +98,8 @@ describe("Doorhead", () => {
     // The 39 of the one and the 60 of the other came on turn 2, and turn 1 told of neither (2026-12-23).
     const said = (state: GameState) => seen(state).enemies.map((e) => e.traits!.find((t) => (t.id as string) === "next")?.n ?? 0);
     const strikes = (state: GameState) => seen(state).enemies.map((e) => e.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0));
-    const first = facing("a3_embrasure", ["cut"], 60);
+    // Seed 8: the Gunner has one in the claw already.
+    const first = facing("a3_embrasure", ["cut"], 60, 8);
     expect([said(first), strikes(first)]).toEqual([[39, 60], [0, 0]]);
     for (let state = first, turn = 1; turn < 7; turn++) {
       Object.assign(state.run, { hp: 900, maxHp: 900 });
