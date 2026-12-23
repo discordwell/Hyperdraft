@@ -64,13 +64,17 @@ function nameLines(title: string, step: NameStep, across: number): number | null
   return Math.max(...at) <= across && n <= (step.three === true ? 3 : step.wrap ? 2 : 1) ? n : null;
 }
 
-/** How tall a title stands on a face: the largest of its steps that holds it. */
-function barOf(title: string, rarity: Rarity, { w, h }: Size): number {
+/** A title as it stands on a face: the largest of its steps that holds it, and the lines it takes. */
+function titleOn(title: string, rarity: Rarity, { w, h }: Size): { readonly step: NameStep; readonly lines: number } {
   const narrow = w < 136, kept = readsAt({ title }, w, h), name = kept?.title ?? title, across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, w), many = name.includes(" ");
-  const step = (kept === null ? nameSteps(narrow, many) : keptNameSteps(narrow, many, kept.name)).find((s) => nameLines(name, s, across) !== null);
+  const step = (kept === null ? nameSteps(narrow, many) : keptNameSteps(narrow, many, kept.name, kept.whole)).find((s) => nameLines(name, s, across) !== null);
   if (step === undefined) throw new Error(`${title} fits at no size on ${w} by ${h}`);
-  return Math.max(narrow ? 22 : 26, (nameLines(name, step, across)! * NAME_LINE + 2 * NAME_INK) * step.px);
+  return { step, lines: nameLines(name, step, across)! };
 }
+const barOf = (title: string, rarity: Rarity, size: Size): number => {
+  const { step, lines } = titleOn(title, rarity, size);
+  return Math.max(size.w < 136 ? 22 : 26, (lines * NAME_LINE + 2 * NAME_INK) * step.px);
+};
 
 /** A card's words on a face with `across` px for them, as the page sets them (Card.tsx `wordsAt`): the first thing larger, its number larger still, and the rest on from it where its line holds it whole. */
 function wordsOn({ first, rest }: Said, across: number): Settable {
@@ -139,7 +143,7 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     for (const wide of [1, 2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), laidBox(cellAt(DESK.l.course, 1, wide)), "first"), `laid, ${wide} wide`).toEqual([]);
     // In a list a card with no first thing says its first sentence, a px under that where it is a long one (Leave a Gap).
     expect(small(PRINTED, SMALL_LAYOUT, "sentences", 14.5)).toEqual([]);
-    expect(named(PRINTED.filter((c) => small([c], SMALL_LAYOUT, "sentences").length > 0))).toEqual(["lightroom", "staggered", "gap"]);
+    expect(named(PRINTED.filter((c) => small([c], SMALL_LAYOUT, "sentences").length > 0))).toEqual(["lightroom", "gap"]);
   });
 
   it("at 20 px and over a picture on a slab, where a card is met for the first time", () => {
@@ -147,6 +151,20 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab, undefined, undefined, OFFERED.words) }));
     expect(at.filter((x) => x.at.px * k < 20 || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
     expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k), "the one with the longest words").toEqual(["turf"]);
+  });
+});
+
+describe("a card's name", () => {
+  // As asked, 2026-12-23: "no name breaks inside a word. A long one gets smaller in steps down to 12 px, and only there".
+  it("breaks between its words and never inside one, and gets smaller only where a word is too long for the card", () => {
+    const small: Record<string, readonly string[]> = {};
+    for (const n of [5, 8, 10, 12])
+      for (const c of PRINTED.filter((c) => c.wide === 1 && c.tier === 1)) {
+        const { step } = titleOn(c.title, c.rarity, inHand(n));
+        expect(step.syllables, `${c.title} in a hand of ${n}`).toBeUndefined();
+        if (step.px * DESK.glass < 16) small[`${n}`] = [...(small[`${n}`] ?? []), `${c.title} ${step.px}`];
+      }
+    expect(small).toEqual({ 10: ["Counterweight 14"], 12: ["Wheelbarrow 14", "Counterweight 12", "Prospector's Lamp 14"] });
   });
 });
 

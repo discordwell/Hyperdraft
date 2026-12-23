@@ -21,7 +21,6 @@ import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx"
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { DEN, denW } from "../skin/den.ts";
 import { BELT, FRAMED, LIP, WALL } from "../frame/asked.ts";
-import { breaking } from "../breaks.ts";
 import { BAR_H, EM, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -404,30 +403,20 @@ export const TAB_TIGHT_LH = 12;
 
 /** How wide a letter of a name stands as a capital of the display face, in ems, its tracking with it; the rest `EM.caps`. */
 const CAPS: Readonly<Record<string, number>> = { I: 0.36, J: 0.62, E: 0.7, F: 0.66, L: 0.64, T: 0.7, S: 0.72, Y: 0.72, Z: 0.7, M: 0.94, W: 1.04, Q: 0.84, O: 0.84, G: 0.82, "'": 0.3, "-": 0.44, "+": 0.7 };
-/** How far a tab's name is tracked: as the display face everywhere, and not at all at a phone's least size. */
-export const tabTrack = (px: number): string => (px > TEXT_LEAST ? "0.03em" : "0");
+/** How far a tab's name is tracked: as the display face everywhere, and a little under that at a phone's least size, where its words stay whole for it. */
+const track = (px: number): number => (px > TEXT_LEAST ? 0.03 : -0.02);
+export const tabTrack = (px: number): string => `${track(px)}em`;
 /** How wide a word stands on a tab at `px`. */
-export const capsW = (word: string, px: number): number => [...word.toUpperCase()].reduce((a, c) => a + ((CAPS[c] ?? EM.caps) - (px > TEXT_LEAST ? 0 : 0.03)) * px, 0);
+export const capsW = (word: string, px: number): number => [...word.toUpperCase()].reduce((a, c) => a + ((CAPS[c] ?? EM.caps) - 0.03 + track(px)) * px, 0);
 
-/** The lines a name takes in a line `w` wide at `px`, a word broken at a syllable where it must be; Infinity where a syllable is wider than the line. */
+/** The lines a name takes in a line `w` wide at `px`, its words whole; Infinity where one is wider than the line. */
 export function nameLines(name: string, w: number, px: number): number {
-  const space = 0.3 * px;
   let lines = 1, used = 0;
-  for (const word of breaking(name).split(/(?<=-)|\s+/)) {
-    const whole = capsW(word.replaceAll("\u00AD", ""), px), parts = word.split("\u00AD");
-    // A word that a line of its own does not hold begins on the line before it, as the browser breaks it.
-    const begins = whole <= w ? whole : capsW(`${parts[0]}-`, px);
-    if (used > 0) used + space + begins <= w ? (used += space) : (lines++, (used = 0));
-    if (used + whole <= w) {
-      used += whole;
-      continue;
-    }
-    for (const [i, part] of parts.entries()) {
-      const long = capsW(i < parts.length - 1 ? `${part}-` : part, px);
-      if (long > w) return Infinity;
-      if (used + long > w) lines++, (used = 0);
-      used += capsW(part, px);
-    }
+  for (const word of name.split(/(?<=-)|\s+/)) {
+    const wide = capsW(word, px), gap = used > 0 ? 0.3 * px : 0;
+    if (wide > w) return Infinity;
+    if (used + gap + wide <= w) used += gap + wide;
+    else lines++, (used = wide);
   }
   return lines;
 }
@@ -447,13 +436,13 @@ function nameNeed(name: string, t: Setting): number {
 
 /**
  * Each hand card's tab, left to right in the hand's rect (relative to it): as wide as the blocks its card takes, one, two
- * or three (as asked, 2026-12-23), a finger's width a block at least, all in one row. Its name stands whole on it, a long
- * word broken at a syllable, with the first thing its card does under it (as asked, 2026-12-23: a tab says its name and that): in two lines at 12 px, in three, in three at 11 px, nearer to
- * the tab's edge. In a full hand a tab whose name needs more than its blocks has it from the others; where even that has no
+ * or three (as asked, 2026-12-23), a finger's width a block at least, all in one row. Its name stands whole on it, no
+ * word of it broken, with the first thing its card does under it (as asked, 2026-12-23: a tab says its name and that): in
+ * two lines at 12 px, in three, in three at 11 px, nearer to the tab's edge. In a full hand a tab whose name needs more than its blocks has it from the others; where even that has no
  * room, on a small phone, the names go without it, and the row scrolls (`scrolls`): no name is ever cut.
  */
-export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[]): HandTabs & { /** The names, with the places a word may break at. */ readonly names: readonly string[] } {
-  if (names.length === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: TAB_TIGHT_LH + 1, whole: true, scrolls: false, span: 0, first: 0, pad: TAB_PAD, names };
+export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[], takes: readonly number[]): HandTabs {
+  if (names.length === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: TAB_TIGHT_LH + 1, whole: true, scrolls: false, span: 0, first: 0, pad: TAB_PAD };
   const blocks = takes.reduce((a, n) => a + n, 0), high = l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER), room = l.hand.w - (names.length - 1) * TAB_GAP;
   const set = (px: number, lines: number, lh: number, pad: number): Setting => ({ px, lines, lh, pad, first: Math.min(TAB_FIRST.most, high - lines * lh) });
   const all = [TAB_PAD, TAB_PAD / 2].flatMap((pad) => [set(TAB_NAME_PX, 2, TAB_TIGHT_LH + 1, pad), set(TAB_NAME_PX, 3, TAB_TIGHT_LH, pad), set(TEXT_LEAST, 3, TAB_TIGHT_LH, pad)]);
@@ -477,7 +466,7 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
     x += w + TAB_GAP;
     return r;
   });
-  return { slots, px: t.px, lines: t.lines, lh: t.lh, whole: true, scrolls, span, first: t.first, pad: t.pad, names: names.map(breaking) };
+  return { slots, px: t.px, lines: t.lines, lh: t.lh, whole: true, scrolls, span, first: t.first, pad: t.pad };
 }
 /** The most a block of the hand is wide on a phone. */
 const TAB_BLOCK_MOST = 96;

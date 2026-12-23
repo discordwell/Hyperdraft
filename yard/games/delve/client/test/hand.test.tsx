@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { placeAt } from "../../../../packages/shell/src/ui/hand/row.ts";
 import type { Stand } from "../hand.tsx";
-import { drawnAt, handCardBox, handStands, isCovered, rowDrawn } from "../hand.tsx";
+import { drawnAt, handCardBox, handStands, isCovered, keptHand, stacked } from "../hand.tsx";
 import client from "../index.tsx";
 import { HAND_NAMED, HAND_RAISES, cellAt, fightLayout, handFull, handSlots } from "../table.tsx";
 
@@ -75,38 +75,51 @@ for (const { name, l } of PAGES)
 
 describe("a hand the pointer rests in", () => {
   const { l } = PAGES[0]!;
-  const cards = [[11, 1], [12, 2], [13, 1], [14, 1], [15, 3], [16, 1]] as const;
-  const was = rowDrawn(l, cards, null, null), over = (i: number) => was.row.spots[i]!.x + 20;
-  const at = (d: typeof was, uid: number) => d.row.spots[d.row.uids.indexOf(uid)]!.x;
+  type Cards = readonly (readonly [uid: number, takes: number])[];
+  const cards: Cards = [[11, 1], [12, 2], [13, 1], [14, 1], [15, 3], [16, 1]];
+  /** The hand with the pointer on its card at `i`, and the row as it was then. */
+  const read = (i: number, page = l) => {
+    const hand = keptHand(() => undefined), was = hand.lay(page, cards), x = was.spots[i]!.x + 20;
+    hand.kept.reads(cards[i]![0], x);
+    expect(hand.lay(page, cards), "no card moves as the pointer comes").toBe(was);
+    return { ...hand, was, x };
+  };
+  const at = (row: { readonly uids: readonly number[]; readonly spots: readonly { readonly x: number }[] }, uid: number) => row.spots[row.uids.indexOf(uid)]!.x;
 
   it("puts the next card under the pointer when the one there is laid from the middle, and moves none before it", () => {
-    const then = rowDrawn(l, cards.filter(([uid]) => uid !== 13), was, over(2));
-    expect(then.row.uids[placeAt(then.row.spots, over(2) + (then.row.off ?? 0))!]).toBe(14);
+    const { kept, lay, was } = read(2), then = lay(l, cards.filter(([uid]) => uid !== 13));
+    expect(kept.on).toBe(14);
     expect(at(then, 14)).toBe(at(was, 13));
     for (const uid of [11, 12]) expect(at(then, uid)).toBe(at(was, uid));
   });
 
   it("keeps the card under the pointer where it is when another is laid or comes back", () => {
-    const less = rowDrawn(l, cards.filter(([uid]) => uid !== 11), was, over(3)), more = rowDrawn(l, cards, less, over(3));
-    for (const d of [less, more]) expect(at(d, 14)).toBe(at(was, 14));
+    const { kept, lay, was } = read(3);
+    for (const hand of [cards.filter(([uid]) => uid !== 11), cards]) expect(at(lay(l, hand), 14)).toBe(at(was, 14));
+    expect(kept.on).toBe(14);
   });
 
   it("changes no card's size and leaves no gap between two while the pointer rests in it", () => {
     for (const gone of [12, 15]) {
-      const then = rowDrawn(l, cards.filter(([uid]) => uid !== gone), was, over(3)), { uids, spots } = then.row;
+      const { lay, was } = read(3), { uids, spots } = lay(l, cards.filter(([uid]) => uid !== gone));
       for (const [i, uid] of uids.entries()) {
-        expect(Math.abs(spots[i]!.w - was.row.spots[was.row.uids.indexOf(uid)]!.w), `${uid}`).toBeLessThanOrEqual(1);
+        expect(Math.abs(spots[i]!.w - was.spots[was.uids.indexOf(uid)]!.w), `${uid}`).toBeLessThanOrEqual(1);
         if (i > 0) expect(spots[i]!.x - spots[i - 1]!.x - spots[i - 1]!.w, `before ${uid}`).toBeLessThanOrEqual(8);
       }
     }
   });
 
-  it("does not move while nothing changes, and is laid anew in the middle once the pointer has gone or the window changes", () => {
-    const left = cards.filter(([uid]) => uid !== 13), then = rowDrawn(l, left, was, over(2));
-    expect(rowDrawn(l, left, then, over(2) + 5).row).toBe(then.row);
-    const anew = handSlots(l, left.map(([, takes]) => takes));
-    expect(rowDrawn(l, left, then, null).row.spots).toEqual(anew);
-    const other = PAGES[1]!.l;
-    expect(rowDrawn(other, left, then, over(2)).row.spots).toEqual(handSlots(other, left.map(([, takes]) => takes)));
+  it("does not move while nothing changes, and is laid anew in the middle once the pointer has gone for good", () => {
+    const left = cards.filter(([uid]) => uid !== 13), { kept, lay, x } = read(2), then = lay(l, left);
+    kept.reads(14, x + 5);
+    expect(lay(l, left)).toBe(then);
+    kept.left(true);
+    expect(lay(l, left).spots).toEqual(handSlots(l, left.map(([, takes]) => takes)));
+  });
+});
+
+describe("a strip of a crowded hand", () => {
+  it("says the first thing its card does with the number on a line of its own", () => {
+    expect(["Hit 22", "+2 levels", "Guard 9", "Light", "3 Cracks"].map(stacked)).toEqual(["Hit\n22", "+2\nlevels", "Guard\n9", "Light", "3\nCracks"]);
   });
 });

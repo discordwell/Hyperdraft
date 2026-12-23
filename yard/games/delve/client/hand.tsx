@@ -1,11 +1,11 @@
 // The hand on a desk, by the shell's manners of a hand (packages/shell/src/ui/hand/row.ts), asked for so on 2026-12-23: the
 // card pointed at comes up whole and larger, and the others go aside for it; the place in the row answers to the pointer,
 // never the raised card; more cards than stand side by side lie one over the other, each covered by the same width, with
-// their words whole or not there; and the card under the pointer stays there while others are laid and drawn. The look is
-// this game's: a card is as wide as the blocks it takes and stands with its feet in the ground.
+// their words whole or not there; and the card under the pointer stays there while others are laid and drawn (use-row.ts).
+// The look is this game's: a card is as wide as the blocks it takes and stands with its feet in the ground.
 
 import type { CSSProperties, PointerEvent } from "react";
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -13,7 +13,8 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
-import { goAside, inSight, placeAt, stays } from "../../../packages/shell/src/ui/hand/row.ts";
+import { goAside, inSight, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
+import { KeptRow, moved } from "../../../packages/shell/src/ui/hand/use-row.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { Card } from "./card.tsx";
 import { useDragged } from "./course.tsx";
@@ -29,7 +30,7 @@ import { bedrockOf, type Ground } from "./plan.ts";
 import { useMoves } from "./refused.tsx";
 import { ZONE } from "./shape.tsx";
 import type { Faced, FightLayout } from "./table.tsx";
-import { HAND_RAISES, HAND_WIDEST, HAND_WORDS, blockOf, handFull, handSlots } from "./table.tsx";
+import { BLOCKS_GAP, HAND_RAISES, HAND_WIDEST, HAND_WORDS, blockOf, handFull, handSlots } from "./table.tsx";
 
 /** How far a card rises in its place as it is thrown, or while it is picked up and another one is pointed at. */
 const LIFT = 12;
@@ -39,16 +40,23 @@ const OUT = LIP.desk - 4;
 const MARGIN = 6;
 /** The narrowest a card's words are tried on beside its first thing: two or three to a line. */
 const WORDED = 78;
-/** How long after the pointer left the hand the row goes back to the middle, in ms. */
-const CENTRES = 500;
+/** How far a card's notches (skin.tsx `Notches`) stand over the right edge of what is in sight of the one before it, and over its own left one. */
+const NOTCHED = { over: 9, own: 2 } as const;
+/** Where cards lie one over another, their words keep clear of the notches. */
+const CLEAR = `[data-hand-card][data-under] [data-card-zone="${ZONE.hand}"] .card-text { margin: 0 ${NOTCHED.over}px 0 ${NOTCHED.own}px; }`;
+/** The first thing a card does with its number on a line of its own, for a strip too narrow for both at the size they are read at. */
+export const stacked = (first: string): string => first.replace(/ (?=[+\u00d7]?\d)|(?<=\d) /, "\n");
 
 /** Where a card of the hand is drawn: its place in the row, how much of it is in sight there, and how far it is moved and how much larger drawn while a card is raised. */
 export type Stand = { readonly place: Rect; readonly seen: number; readonly by: { readonly x: number; readonly y: number }; readonly k: number };
 
-/** The row with the card at `up` raised, or none; `room`: how wide the row is. */
-export function handStands(spots: readonly Rect[], up: number | null, room: number): readonly Stand[] {
+/** From where to where the row may spread; two cards beside a raised one stand no closer than two blocks of the ground. */
+const roomOf = (wide: number) => ({ left: 0, right: wide, tight: BLOCKS_GAP });
+
+/** The row with the card at `up` raised, or none; `room`: how wide the row is; `pointer`: where across it the pointer is that reads the card. */
+export function handStands(spots: readonly Rect[], up: number | null, room: number, pointer?: number): readonly Stand[] {
   const own = up === null ? undefined : spots[up];
-  const aside = up === null || own === undefined ? null : goAside(spots, up, own.w * HAND_RAISES, { left: 0, right: room });
+  const aside = up === null || own === undefined ? null : goAside(spots, up, own.w * HAND_RAISES, roomOf(room), pointer);
   return spots.map((place, i) => {
     const stand = { place, seen: inSight(spots, i), by: { x: aside?.by[i] ?? 0, y: 0 }, k: 1 };
     return aside === null || i !== up ? stand : { ...stand, by: { x: aside.x - place.x, y: OUT }, k: aside.w / place.w };
@@ -130,7 +138,7 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
   const tip = useSaid(faced.said);
   const moves = useMoves();
   const full = handFull(stand.place), covered = isCovered(stand), selected = aimed || item.firing;
-  const strip = drawnAt(stand);
+  const strip = drawnAt(stand), under = stand.seen < stand.place.w;
   const down = useRef(props.onDown);
   down.current = props.onDown;
   const lifts = props.onDown !== undefined, whole = !covered || raised;
@@ -143,7 +151,7 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
         {covered && (
           <div style={whole ? { visibility: "hidden" } : undefined}>
             {/* All its words where they stand there whole, else the first thing it does alone, as on a strip with no room for a line of them. */}
-            <Card {...shared} face={strip < WORDED ? { ...faced.face, text: "" } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} windowMost={strip < WORDED ? strip : undefined} />
+            <Card {...shared} face={strip < WORDED ? { ...faced.face, text: "", ...(faced.face.first === undefined ? {} : { first: stacked(faced.face.first) }) } : faced.face} w={strip} zone={ZONE.hand} short="first" textLeast={HAND_WORDS} windowMost={strip < WORDED ? strip : undefined} />
           </div>
         )}
         {whole &&
@@ -155,11 +163,11 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
               </CardsLevel>
             </div>
           ) : (
-            <Card {...shared} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} textLeast={words} />
+            <Card key={`${under}`} {...shared} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} textLeast={words} />
           ))}
       </Peekable>
     );
-  }, [item, props.o, full.w, full.h, covered, whole, strip, selected, lifts]);
+  }, [item, props.o, full.w, full.h, covered, under, whole, strip, selected, lifts]);
   return (
     <div
       {...tip}
@@ -169,6 +177,7 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
       aria-pressed={aimed}
       data-hand-card={uid}
       data-raised={raised ? "" : undefined}
+      data-under={under ? "" : undefined}
       onKeyDown={(e) => {
         if (!PICK_KEYS.has(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
         e.preventDefault();
@@ -202,21 +211,28 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
   );
 }
 
-/** A row as it is drawn: what it was laid for, and its cards with the blocks they take. */
-export type Drawn = { readonly box: string; readonly cards: string; readonly row: Row<Rect> };
+/** The hand's row as it stands under a pointer (use-row.ts), and how it is laid for the hand's cards: each its uid and the blocks it takes. */
+export type KeptHand = { readonly kept: KeptRow<Rect>; readonly lay: (l: Pick<FightLayout, "hand" | "card">, cards: readonly (readonly [uid: number, takes: number])[]) => Row<Rect> };
 
 /**
- * The row to draw for these cards: laid anew, in the middle; or, while the pointer rests in it at `x`, the row as it `was`
- * with the card under the pointer where it stood. `cards`: each card's uid and the blocks it takes.
+ * A hand's row: laid in the middle, or, while the pointer rests in it, with the card it reads where that was. Meanwhile no
+ * card changes its size: with fewer of them the blocks stay as narrow as they were. `anew`: as `KeptRow`'s.
  */
-export function rowDrawn(l: Pick<FightLayout, "hand" | "card">, cards: readonly (readonly [uid: number, takes: number])[], was: Drawn | null, x: number | null): Drawn {
-  const room = l.hand.w, box = `${room}:${l.hand.h}:${l.card.w}`, said = cards.map((c) => c.join(":")).join(" ");
-  const now = (most?: number): Row<Rect> => ({ uids: cards.map(([uid]) => uid), spots: handSlots(l, cards.map(([, takes]) => takes), most) });
-  if (x === null || was === null || was.box !== box) return { box, cards: said, row: now() };
-  if (was.cards === said) return was;
-  // Under the pointer no card changes its size: with fewer of them the blocks stay as narrow as they were.
-  const [first] = was.row.spots, takes = Number(was.cards.split(/[: ]/)[1]), anew = now(first === undefined ? undefined : blockOf(first, takes));
-  return { box, cards: said, row: stays(was.row, anew, x, { room: { left: 0, right: room }, wide: HAND_RAISES * Math.max(0, ...anew.spots.map((s) => s.w)) }) };
+export function keptHand(anew: () => void): KeptHand {
+  const kept = new KeptRow<Rect>(anew);
+  let box = "", said = "", spots: readonly Rect[] = [];
+  return {
+    kept,
+    lay: (l, cards) => {
+      const room = `${l.hand.w}:${l.hand.h}:${l.card.w}`, are = cards.join(" "), rests = kept.line !== null, was = kept.now;
+      if (!rests || room !== box || are !== said) {
+        const blocks = rests && room === box ? cards.flatMap(([uid, takes]) => (was.uids.includes(uid) ? [blockOf(was.spots[was.uids.indexOf(uid)]!, takes)] : [])) : [];
+        spots = handSlots(l, cards.map(([, takes]) => takes), blocks.length === 0 ? undefined : Math.max(...blocks));
+        [box, said] = [room, are];
+      }
+      return kept.lay(cards.map(([uid]) => uid), spots, { room: roomOf(l.hand.w), wide: HAND_RAISES * Math.max(0, ...spots.map((r) => r.w)) });
+    },
+  };
 }
 
 /** The hand's cards in their row, and the ground at their feet. `aim`: the card picked up. */
@@ -224,24 +240,27 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
   const { l, items } = props;
   const uids = items.map((c) => c.uid), takes = items.map((c) => c.takes);
   const held = useDragged();
-  const root = useRef<HTMLDivElement>(null), last = useRef<Drawn | null>(null);
-  /** Where in the row the pointer rests; null once it has been away for `CENTRES`. */
-  const x = useRef<number | null>(null), away = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [on, setOn] = useState<number | null>(null), [focused, setFocused] = useState<number | null>(null), [, centre] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => () => clearTimeout(away.current), []);
-
+  const root = useRef<HTMLDivElement>(null), ref = useRef<KeptHand | null>(null);
+  const [focused, setFocused] = useState<number | null>(null), [, draw] = useReducer((n: number) => n + 1, 0);
+  const { kept, lay } = (ref.current ??= keptHand(draw)), row = lay(l, items.map((c) => [c.uid, c.takes] as const));
+  /** What the pointer does to the row, which is drawn anew where that changed it. */
+  const tell = (what: () => void) => {
+    const on = kept.on, was = kept.now;
+    what();
+    if (on !== kept.on || was !== kept.now) draw();
+  };
+  useEffect(() => () => kept.stop(), [kept]);
   // While a card is held over the page the row is left to itself.
-  const rests = held === null ? x.current : null;
-  const drawn = rowDrawn(l, items.map((c) => [c.uid, c.takes] as const), last.current, rests), { row } = drawn;
-  useLayoutEffect(() => {
-    last.current = drawn;
-  });
+  const drags = held !== null;
+  useEffect(() => {
+    if (drags) tell(() => kept.left(true));
+  }, [drags]);
 
-  const under = on === null || rests === null ? null : placeAt(row.spots, rests + (row.off ?? 0));
   const placeOf = (uid: number | null): number | null => (uid === null || !uids.includes(uid) ? null : uids.indexOf(uid));
+  const under = drags ? null : placeOf(kept.on);
   // The one picked up stays up while the pointer goes to its block.
-  const up = held !== null ? null : (under ?? placeOf(focused) ?? placeOf(props.aim));
-  const stands = handStands(row.spots, up, l.hand.w);
+  const up = drags ? null : (under ?? placeOf(focused) ?? placeOf(props.aim));
+  const stands = handStands(row.spots, up, l.hand.w, under === null ? undefined : (kept.x ?? undefined));
   /** The card a press means: of a mouse the one whose place it is in, though another may still be on its way over it. */
   const meant = (e: PointerEvent<HTMLElement>, uid: number): number => (e.nativeEvent.pointerType === "mouse" && under !== null ? uids[under]! : uid);
   return (
@@ -251,21 +270,14 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
         data-zone={ZONE.hand}
         onPointerMove={(e) => {
           // What a card opens over the page is drawn elsewhere, though its moves are told here.
-          if (e.pointerType !== "mouse" || held !== null || !e.currentTarget.contains(e.target as Node)) return;
-          clearTimeout(away.current);
-          x.current = designPoint(e.clientX, e.clientY).x - designRect(e.currentTarget).x;
-          setOn(placeAt(row.spots, x.current + (row.off ?? 0)));
+          if (e.pointerType !== "mouse" || drags || !moved(e) || !e.currentTarget.contains(e.target as Node)) return;
+          const x = designPoint(e.clientX, e.clientY).x - designRect(e.currentTarget).x, i = placeAt(row.spots, x + (row.off ?? 0));
+          tell(() => (i === null ? kept.left() : kept.reads(row.uids[i]!, x)));
         }}
-        onPointerLeave={() => {
-          setOn(null);
-          clearTimeout(away.current);
-          away.current = setTimeout(() => {
-            x.current = null;
-            centre();
-          }, CENTRES);
-        }}
+        onPointerLeave={() => tell(() => kept.left())}
         style={at(l.hand)}
       >
+        <style>{CLEAR}</style>
         <CardsLevel>
           {items.map((c, i) => (
             <HandCard

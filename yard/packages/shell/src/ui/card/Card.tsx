@@ -726,8 +726,8 @@ function wordsAt(text: HTMLElement, px: number): Worded | null {
     for (const broken of [false, true]) {
       text.toggleAttribute("data-broken", broken);
       if (!broken && !goesOn(text)) continue;
-      // The first thing is read in one look, so it stands on one line.
-      const lines = words.querySelector(".card-first")?.getClientRects().length ?? 1;
+      // The first thing is read in one look, so it stands on one line, or on those a game has set it on.
+      const said = words.querySelector(".card-first"), lines = (said?.getClientRects().length ?? 1) - (said?.textContent?.match(/\n/g)?.length ?? 0);
       if ((lines > 1 && step !== steps.at(-1)) || text.scrollWidth > text.clientWidth || wordsPast(text, "across") > WORDS_PAST_FIT) break;
       return { px, first, broken, tall: words.offsetHeight };
     }

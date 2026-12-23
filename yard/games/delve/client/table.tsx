@@ -516,7 +516,7 @@ export const HAND_LEAST = 90;
 export const HAND_NAMED = 68;
 
 /** The room between two cards of the hand. */
-const BLOCKS_GAP = 6;
+export const BLOCKS_GAP = 6;
 
 /** How wide a block of a row of the hand is drawn, by one of its cards and the blocks that takes. */
 export const blockOf = (card: Pick<Rect, "w">, takes: number): number => (card.w + BLOCKS_GAP) / takes - BLOCKS_GAP;
