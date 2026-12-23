@@ -133,7 +133,8 @@ export const acts = [
     plain("lure", "One Small Light", [c.angler], 50, c.lamprey),
     plain("pier", "Last Pier", [[c.pearl, 1], [c.moon, 1]], 5),
     plain("mast", "Dead Mast", [c.heron], 15, c.pearl),
-    plain("pool", "Moon Pools", [c.moon, c.moon], -14),
+    // Regression (players' lead, 2026-12-23): it ended 4 of 8 runs, one from 52 health on turn 2, when both threw Falling Stars at once.
+    plain("pool", "Moon Pools", [c.moon, [c.moon, 1]], -32),
     plain("lights", "Two Lights", [c.angler, c.gloam], -20),
     plain("trench", "The Trench", [[c.urchin, 1], c.lamprey], -22),
     plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
