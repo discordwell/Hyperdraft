@@ -248,6 +248,8 @@ export class ActsRecord {
       for (const uid of laid) did({ key: cardKey(run.deck[uid]?.card), uid }, card(uid));
       this.laid = new Set(laid);
       this.current = null;
+      // Every card some turn's end would lay: one of them left in the hand was left for another. A menu may name one of several alike.
+      const layable = new Set(obs.legal.flatMap((l) => (l.action.t === "endTurn" ? (payloads?.cards(l.action.payload) ?? []) : [])).map(card));
       const most = Math.max(laid.length, ...obs.legal.map((l) => (l.action.t === "endTurn" ? (payloads?.cards(l.action.payload).length ?? 0) : 0)));
       const left = hand.filter((c) => !laid.includes(c.uid));
       const plays = new Set(obs.legal.flatMap((l) => (l.action.t === "play" ? [l.action.card as number] : [])));
@@ -257,8 +259,10 @@ export class ActsRecord {
       row.idle = Math.min(left.length, row.idle + most - laid.length);
       row.energy.left = energy;
       const says = (cs: typeof left): string[] => cs.map((c) => card(c.uid));
-      if (open.length > 0) row.could = says(open);
-      const [might, never] = [left.filter((c) => !plays.has(c.uid) && this.playable.has(c.uid)), left.filter((c) => !this.playable.has(c.uid))];
+      const could = left.filter((c) => plays.has(c.uid) || layable.has(card(c.uid)));
+      if (could.length > 0) row.could = says(could);
+      const rest = left.filter((c) => !could.includes(c));
+      const [might, never] = [rest.filter((c) => this.playable.has(c.uid)), rest.filter((c) => !this.playable.has(c.uid))];
       if (might.length > 0) row.might = says(might);
       if (never.length > 0) row.never = says(never);
       const aside = [...plays].filter((uid) => !hand.some((c) => c.uid === uid));
@@ -686,7 +690,7 @@ export function choiceName(game: Game, obs: Observation, a: Action): string {
       return `better card:${card(a.card)}`;
     case "mech": {
       const shown = "hub" in obs.screen ? obs.screen.hub?.find((h) => h.key === core.actionKey(a))?.name : undefined;
-      return `${buttonKey(a)}${shown === undefined ? "" : ` (${shown})`}`;
+      return `${buttonKey(a)}${shown === undefined ? "" : ` (${shown.replace(/ ?#\d+/g, "")})`}`;
     }
     default:
       return a.t;
