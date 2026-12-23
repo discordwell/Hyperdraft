@@ -134,6 +134,8 @@ const BACK = 165;
 const NEARER: Readonly<Record<string, readonly [number, number, number]>> = { sling: [0.28, 0.5, 1.9], seam: [0.42, 0.45, 1.9], midwife: [0.5, 0.5, 1.6], milkTeeth: [0.4, 0.42, 1.6] };
 /** From so many hands on, their places are too narrow for words anybody can read: a name stands there, and the words are on the card of the hand pointed at (asked for by the lead, 2026-12-23). */
 const CROWD = 7;
+/** How lit a free hand under the pointer is. From half on it is drawn as one that is led, and turns sideways out of its place: it hangs until it is picked up (2026-12-23). */
+const HOVERED = 0.49;
 const around = (i: number, n: number): number => Math.PI / 2 + (i - (n - 1) / 2) * -Math.min(0.95, 2.7 / n);
 
 export class Stage {
@@ -155,7 +157,7 @@ export class Stage {
   /** Where things are drawn, easing to where they belong. */
   readonly pos = new Map<string, { x: number; y: number; vx: number; vy: number; shake: number; seen: number }>();
   private home = new Map<string, Spot>();
-  private mouse: Spot = { x: -999, y: -999 };
+  private mouse: Spot = { x: -999, y: -999 }; /** Where the pointer was in the picture before. */ private moused: Spot = { x: -999, y: -999 };
   /** What is held at the pointer: `by` what was pressed, the rest as in drag.ts. `only`: it was taken up to do this and nothing else. */
   private grab: { readonly by: string; readonly id: string; readonly hand: string | null; readonly load: string | null; readonly only: string | null; readonly from: Spot; stuck: boolean; moved: boolean; /** Where it was taken up with the pointer, and how near to it means never mind. */ start?: Mark } | null = null;
   private aimed: string | null = null;
@@ -470,7 +472,17 @@ export class Stage {
   }
   at = () => (id: string): Spot => (this.pos.has(id) || this.home.has(id) ? this.p(id) : { x: this.w / 2, y: this.h / 2 });
   /** Where a thing is now. A ship that strikes is out of its place, and the hands on it go with it. */
-  private p(id: string): Spot { const q = this.place(id), a = this.astray.size === 0 ? undefined : (this.astray.get(id) ?? (id[0] === "a" && this.view !== null ? this.astray.get(handOf(this.view, id)?.on ?? "") : undefined)); return a === undefined ? q : { x: q.x + a.x, y: q.y + a.y }; }
+  private p(id: string): Spot { const q = this.place(id), a = this.out(id), b = this.raised.get(id); return a === undefined && b === undefined ? q : { x: q.x + (a?.x ?? 0) + (b?.x ?? 0), y: q.y + (a?.y ?? 0) + (b?.y ?? 0) }; }
+  private out(id: string): Away | undefined { return this.astray.size === 0 ? undefined : (this.astray.get(id) ?? (id[0] === "a" && this.view !== null ? this.astray.get(handOf(this.view, id)?.on ?? "") : undefined)); }
+  /** The hand under the pointer comes up at once, and those beside it make room. That is only seen: what is pressed is where it belongs, or it would slip from under the pointer. */
+  private raises(v: Fight, dt: number): void {
+    const row = v.arms.filter((a) => a.on === null && this.grab?.id !== a.id).toSorted((a, b) => (this.home.get(a.id)?.x ?? 0) - (this.home.get(b.id)?.x ?? 0)), at = this.busy ? -1 : row.findIndex((a) => a.id === this.hot);
+    for (const id of [...this.raised.keys(), ...(at < 0 ? [] : row.map((a) => a.id))]) {
+      const i = row.findIndex((a) => a.id === id), by = i - at, goal = at < 0 || i < 0 ? { x: 0, y: 0 } : by === 0 ? { x: 0, y: -16 * this.k } : { x: (Math.sign(by) * 13 * this.k) / Math.abs(by), y: 0 }, was = this.raised.get(id) ?? { x: 0, y: 0 }, k = 1 - Math.exp(-dt * (by === 0 && at >= 0 ? 34 : 15)), now = { x: was.x + (goal.x - was.x) * k, y: was.y + (goal.y - was.y) * k };
+      if (Math.abs(now.x) + Math.abs(now.y) < 0.1 && goal.x === 0 && goal.y === 0) this.raised.delete(id); else this.raised.set(id, now);
+    }
+  }
+  private readonly raised = new Map<string, Spot>();
   private readonly place = (id: string): Spot => this.pos.get(id) ?? this.home.get(id) ?? (id === "d" || id === "o" ? this.pile(id === "d") : id === "city" ? this.window : id[0] === "q" ? this.o.her.place(`person:${id.slice(1)}`) : null) ?? { x: -999, y: -999 };
   private readonly strikes = new Strikes(); /** The ships that are out of their places, and how far. */ private astray: ReadonlyMap<string, Away> = new Map();
   /** What a ship strikes with. Whoever has nothing of its own, and strikes for another, does it with itself. */
@@ -642,7 +654,7 @@ export class Stage {
   private ends(): number { return this.w - (this.phone ? 156 : Math.max(232 * this.z, 202)); }
   private pile(deck: boolean): Spot { return { x: this.w - (deck ? 176 : 78) * this.z, y: this.h - (this.phone ? 62 : 118 * this.z) }; }
   /** Where this belongs; a ship that draws back before its blow, and the hands on it, are drawn that far from there and are taken there. */
-  private met(id: string): Spot | undefined { const h = this.home.get(id); if (h === undefined || this.astray.size === 0) return h; const p = this.p(id), q = this.place(id); return { x: h.x + p.x - q.x, y: h.y + p.y - q.y }; }
+  private met(id: string): Spot | undefined { const h = this.home.get(id), a = this.out(id); return h === undefined || a === undefined ? h : { x: h.x + a.x, y: h.y + a.y }; }
   /** What is under the pointer: hands first, at the places where they belong and not where they are on their way. */
   under(at: Spot, ...but: readonly (string | null)[]): string | null {
     const v = this.view;
@@ -691,7 +703,7 @@ export class Stage {
     if (!this.grab.stuck) this.release();
   }
   private release(): void {
-    if (this.nevermind() && this.over() === null) { this.grab = null; this.rested = this.mouse; return; }
+    if (this.nevermind() && this.over() === null) { this.grab = null; this.rested = this.mouse; this.o.say({ t: "laid" }); return; }
     const m = this.over(), toss = this.tossed(), no = m === null ? (this.refused() ?? (toss === null ? this.missed() : null)) : null;
     this.grab = null; this.rested = this.mouse;
     if (m?.verb === "throw") { const { x, y } = this.p(m.who); this.poised = { id: m.who, at: { x, y }, since: this.now }; }
@@ -795,7 +807,7 @@ export class Stage {
     hit.forEach((h) => { this.lands(h); });
     for (const { id, way } of off) { const q = this.pos.get(id); if (q !== undefined) { q.vx = -way.x * 520 * this.z; q.vy = -way.y * 520 * this.z; } }
     this.passed = dt;
-    const at = (this.home = this.layout(v));
+    const last = this.home, at = (this.home = this.layout(v)), moved = { x: this.mouse.x - this.moused.x, y: this.mouse.y - this.moused.y }; this.moused = { ...this.mouse };
     for (const [id, to] of at) {
       const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on));
       // Whoever throws is still swinging when it lets go.
@@ -805,11 +817,14 @@ export class Stage {
       if (this.drags(id) || !v.arms.some((a) => a.on === id)) this.givers.lets(id, this.now);
       const held = this.givers.carried(id, to, this.now);
       if (held !== null) { Object.assign(q, held, { vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
-      const lifted = (this.lift === id || this.poised?.id === id) && handOf(v, id) === undefined;
-      if (lifted && Math.hypot(to.x - q.x, to.y - q.y) < 180 * this.z) { q.x = to.x; q.y = to.y; q.vx = q.vy = 0; }
+      if (this.drags(id) || this.poised?.id === id || (on !== null && this.drags(on))) {
+        // It goes with the pointer without lag; only where it is brought to something and stands at its edge it slides there. The way it goes tips it over.
+        const had = last.get(id) ?? to, goes = { x: to.x - had.x, y: to.y - had.y }, along = Math.hypot(goes.x - moved.x, goes.y - moved.y) < 3 ? goes : { x: 0, y: 0 }, k = this.o.calm ? 0 : Math.exp(-dt / 0.045), x = to.x + (q.x + along.x - to.x) * k, y = to.y + (q.y + along.y - to.y) * k, tips = 1 - Math.exp(-dt * 14);
+        q.vx += ((x - q.x) / dt - q.vx) * tips; q.vy += ((y - q.y) / dt - q.vy) * tips; q.x = x; q.y = y;
+      }
       else if (this.o.calm) { q.x = to.x; q.y = to.y; }
       else { // a spring with a little weight in it
-        const stiff = lifted ? 480 : handOf(v, id) !== undefined ? 210 : 120, damp = 2 * Math.sqrt(stiff) * 0.82;
+        const stiff = handOf(v, id) !== undefined ? 210 : 120, damp = 2 * Math.sqrt(stiff) * 0.82;
         const steps = Math.max(2, Math.ceil(dt / 0.02)); for (let i = 0; i < steps; i++) { const h = dt / steps; q.vx += ((to.x - q.x) * stiff - q.vx * damp) * h; q.vy += ((to.y - q.y) * stiff - q.vy * damp) * h; q.x += q.vx * h; q.y += q.vy * h; }
       }
       q.shake = Math.max(0, q.shake - dt * 3.4); q.seen = this.now;
@@ -819,7 +834,7 @@ export class Stage {
     this.strikes.ready(this.armed(v), this.o.calm ? Infinity : dt); this.hauls.ready(this.takers(v), this.o.calm ? Infinity : dt);
     this.astray = this.hauls.away(this.now, this.strikes.away(this.now, this.place, this.z), this.place, this.z, (hand) => { if (this.playing !== null) v.arms = v.arms.filter((a) => a.id !== hand); });
     for (const { hand, on } of this.clasps.shut(this.now)) this.clasped(hand, on);
-    this.tightens(v);
+    this.tightens(v); if (!this.o.calm) this.raises(v, dt);
     if (this.flights.ids().length > 0) this.astray = new Map([...this.astray, ...this.flights.ids().map((id) => [id, { x: 0, y: 0, lean: this.o.calm ? 0 : this.flights.lean(id, this.now), how: 1 }] as const)]);
     if (pace.ratio() !== this.dots) this.sharp();
     this.draw(v);
@@ -1682,7 +1697,7 @@ export class Stage {
       const was = this.bound.get(a.id) ?? clear, near = calm ? clear : was + (clear - was) * 0.25, low = aft.y + ((near - aft.x) / (fore.x - aft.x || 1)) * (fore.y - aft.y);
       const side = this.o.her.under(near), sits = rules.arm(v, a), on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on) };
       this.bound.set(a.id, near); this.roots.set(a.id, side?.x ?? near);
-      return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id), shut: next, tremble: slips.has(a.id) ? 1 : a.on === null ? 0 : Math.min(1, 0.7 * this.clasps.pull(a.on, this.now)), tired: a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), limp: benched(a) ? 1 : 0, lit: this.onto === a.id || dragged ? 1 : 0 };
+      return { id: a.id, ...look, ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm: p, on, size: this.palm(a.id) * (1 - (0.006 * (this.raised.get(a.id)?.y ?? 0)) / this.k), shut: next, tremble: slips.has(a.id) ? 1 : a.on === null ? 0 : Math.min(1, 0.7 * this.clasps.pull(a.on, this.now)), tired: a.waits != null ? 1 : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), limp: benched(a) ? 1 : 0, lit: dragged ? 1 : this.onto !== a.id ? 0 : a.on === null ? HOVERED : 1 };
     };
     const list = [...v.arms].sort((a, b) => Number(this.grab?.hand === a.id) - Number(this.grab?.hand === b.id));
     // Between two bodies of hers there is nothing they could grow out of.
