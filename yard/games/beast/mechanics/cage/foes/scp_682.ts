@@ -13,6 +13,7 @@ export const scp682: Foe = {
     "All Fright on it that turn counts, whatever gives it.",
     "Take its move and it neither bites nor grows back.",
   ],
+  brink: (x, th) => (x.inside || th.move == null || th.move === GROWS.move ? null : GROWS.at - (x.me.own?.["took"] ?? 0)),
   puts: { move: GROWS.move, when: (x) => x.move !== null && (x.me.own?.["took"] ?? 0) >= GROWS.at },
   starts: (x) => void delete x.me.own,
   at: {
