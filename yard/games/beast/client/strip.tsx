@@ -13,7 +13,7 @@ import { nameIn } from "./names.ts";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { ZONE } from "./shape.tsx";
 import { Loud, loudOf, withoutLoud } from "./skin.tsx";
-import { faceAcross } from "./skin/pictures.ts";
+import { liesIn } from "./skin/pictures.ts";
 
 /** The white round the picture: at its left and its foot, and between the name and it. */
 const EDGE = 5;
@@ -24,13 +24,6 @@ const NAME_PX = [18, 17, 16, 15, 14, 13, 12, 11, 10, 9] as const, NAME_GOOD = 14
 const LINE = 1.08, NAME_TOP = 6;
 /** On every strip of a row a name has one height, two lines' or on a narrow one three, so that the pictures begin at one height too. */
 const nameTall = (inSight: number): number => (inSight >= 100 ? 35 : 52);
-
-/** Where a picture twice as wide as tall is laid in a window `w` by `h`, as `object-position`'s per cent across, so that what is `at` across it stands in the middle of the window's first `sight` px. */
-export function faceInSight(at: number, sight: number, w: number, h: number): number {
-  const wide = Math.max(w, 2 * h);
-  if (wide <= w) return 50;
-  return Math.round(1000 * Math.min(1, Math.max(0, (sight / 2 - at * wide) / (w - wide)))) / 10;
-}
 
 /** Whether a card is in flight on the effects overlay (the shell hides the card in its place while its copy flies). */
 export function useFlyingCard(uid: number): boolean {
@@ -64,7 +57,7 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
           {set.lines.map((line, i) => <span key={i}>{line}</span>)}
         </span>
         <span data-strip-picture="" style={{ position: "absolute", left: EDGE, top, width: window.w, height: window.h, overflow: "hidden", borderRadius: 2, background: "var(--chip)", display: "grid", placeItems: picture === null ? "center start" : undefined }}>
-          {picture !== null ? <Art artKey={picture} w={window.w} h={window.h} style={{ objectPosition: `${faceInSight(faceAcross(picture), inSight - EDGE - 2, window.w, window.h)}% 50%` }} /> : face.glyph !== null && <span style={{ width: inSight - EDGE - CLEAR, display: "grid", placeItems: "center" }}><Glyph name={face.glyph} size={Math.min(52, inSight - 24)} /></span>}
+          {picture !== null ? <Art artKey={picture} w={window.w} h={window.h} style={{ objectPosition: liesIn(picture, window.w, window.h, inSight - EDGE - 2) }} /> : face.glyph !== null && <span style={{ width: inSight - EDGE - CLEAR, display: "grid", placeItems: "center" }}><Glyph name={face.glyph} size={Math.min(52, inSight - 24)} /></span>}
         </span>
         {loud !== null && (
           <span style={{ position: "absolute", left: EDGE + 5, bottom: EDGE + 5, pointerEvents: "auto" }}>

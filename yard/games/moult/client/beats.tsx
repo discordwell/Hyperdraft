@@ -16,6 +16,7 @@ import type { Blow } from "./stage/blows.ts";
 import { lead } from "./stage/blows.ts";
 import { HANGS, HARDENS, HERS, LAST, MOULT, cardBlow, cardWord, comingOf, liesFor, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
+import type { Why } from "../mechanics/beasts/own.ts";
 import { BY } from "../mechanics/beasts/own.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
@@ -150,7 +151,7 @@ function putsOn(uid: number, e: GameEvent, within: Within): boolean {
 const PLATES: ReadonlySet<string> = new Set([
   "springs", "again", "takesLimb", "staysOn", "shedOff", "climbs", "trips",
   "stops", "disobeys", "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "cracksYou", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
-  "seen", "looksAway", "tasted", "trims", "bursts", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
+  "seen", "looksAway", "tasted", "trims", "sews", "seam", "goesOff", "hair", "bursts", "fastens", "cutsOther", "tears", "bare", "sits", "takesRoot", "climbsOut",
 ]);
 /** And what one of her own things did, over her. */
 const OVER_HER: ReadonlySet<string> = new Set(["paysOwner"]);
@@ -162,11 +163,14 @@ function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly B
   const aloud = words === null ? [] : OVER_HER.has(e.ev) ? [own(`did:${words}`, HERO, 0)] : foe === undefined ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
   return [...happened(e, at), ...aloud];
 }
-/** A foe is about to rise by a rule, its own or another foe's: the rule's title goes over the number that says by how much. */
+/** A foe is about to rise by a rule, its own or another foe's: the rule's title goes over the number that says by how much. What comes to every foe as a fight goes on is no beast's own rule, and has its title here. */
 function titled(rule: string, foe: number, at: At): readonly Beat[] {
+  if (rule === ("drags" satisfies Why)) return [own("by:A long fight", enemyId(foe))];
   const rules = [foeAt(foe, at), ...[at.before, at.obs].flatMap((o) => fightOf(o)?.enemies ?? [])].flatMap((x) => x?.traits ?? []), title = rules.find((r) => r.id === rule)?.name;
   return title === undefined ? [] : [own(`by:${title}`, enemyId(foe))];
 }
+/** The move a beast makes at once by a rule of its own. */
+const AT_ONCE: Readonly<Record<string, string>> = { springs: "jaws", disobeys: "guards", hair: "blow", goesOff: "fires" };
 /** A beast takes the shape a rule has put it in, as it stands once the step is over. */
 function poses(uid: number | undefined, at: At, ms: number): readonly Beat[] {
   const now = uid === undefined ? undefined : fightOf(at.obs)?.enemies.find((e) => e.uid === uid), was = uid === undefined ? undefined : fightOf(at.before)?.enemies.find((e) => e.uid === uid);
@@ -211,11 +215,11 @@ function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readon
     // He is there and back in it before anybody strikes.
     case "dresses": return poses(uid, at, 800);
     case "shuts": case "opens": case "climbs": case "halfCast": case "staysOn": case "shedOff": case "headless": return poses(uid, at, 160);
-    // The jaws go off in the middle of her turn, or the guards are on her: no block of the foe's own says that it strikes.
-    case "springs": case "disobeys": {
+    // The jaws go off in the middle of her turn, the guards are on her, an arm comes down or a gun goes off: no block of the foe's own says that it strikes.
+    case "springs": case "disobeys": case "hair": case "goesOff": {
       const it = uid === undefined ? null : foeAt(uid, at);
       if (foe === null || it === null || e.n === 0) return [];
-      const move: Move = { foe: it.enemy as string, move: e.ev === "springs" ? "jaws" : "guards", hits: 1, most: e.n, through: false };
+      const move: Move = { foe: it.enemy as string, move: AT_ONCE[e.ev]!, hits: 1, most: e.n, through: false };
       return [...(e.ev === "springs" ? poses(uid, at, 0) : []), own(moveWord(move), foe, still ? 0 : lead(moveBlow(move)), { to: HERO })];
     }
     case "eatsShell": return foe === null ? [] : [own("eats", foe, still ? 0 : 760)];
