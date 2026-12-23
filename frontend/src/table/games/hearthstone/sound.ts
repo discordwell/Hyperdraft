@@ -455,10 +455,10 @@ export function cuesOf(d: Doing): Cue[] {
   const look = source ? lookOf(source) : 'Neutral', attack = d.kind === 'attack';
   if (attack && source) put(WINDS[look] ?? 'swing', (BLOW.back + BLOW.drive) * slow - 240, 0, side(d, d.source));
   const lands = new Map<number, { much: number; id: string; many: number }>();
-  let healed = false;
+  let healed = Infinity;
   for (const [id, { much, at: when }] of d.hits) {
     if (d.threw) continue;
-    if (much < 0) { healed = true; continue; }
+    if (much < 0) { healed = Math.min(healed, when); continue; }
     if (attack && id === d.source) continue; // the answer to a blow is one with it
     const t = Math.round(when / 100), was = lands.get(t), weighs = much + (id === mine ? 20 : 0);
     if (!was || weighs > was.much + (was.id === mine ? 20 : 0)) lands.set(t, { much, id, many: (was?.many ?? 0) + 1 });
@@ -473,7 +473,7 @@ export function cuesOf(d: Doing): Cue[] {
     if (life !== null && life > 0 && life <= 12 && much >= 2) put('cracks', when + 60, 0, pan);
   }
   if (attack && !lands.size && d.targets.length && !d.rest) put('graze', (BLOW.back + BLOW.drive) * slow, 0, side(d, d.targets[0]));
-  if (healed && !lands.size) put('heal', d.set ? SET * slow : 0);
+  if (healed < Infinity && !lands.size) put('heal', healed);
   // Gold runs round those that grow: it is heard running, and closes on the moment their numbers change.
   let grows = 0;
   for (const [id, { by: more, at: when }] of d.grown) if (grows < 3) put(more >= 5 ? 'growsGreat' : 'grows', when - RUNS, -3 * grows++, side(d, id));
