@@ -11,7 +11,7 @@
 .pk-m-sun { left: calc(764 * var(--s)); width: calc(200 * var(--s)); height: calc(200 * var(--s)); background: radial-gradient(closest-side, #fffdf0 23%, rgb(255 248 210 / .62) 26%, rgb(255 242 190 / .3) 44%, rgb(255 240 185 / .1) 70%, transparent); transform: translateY(calc((var(--late) * 176 - 40) * var(--s))); transition: transform 3s steps(12); }
 .pk-place .pk-m-clouds { top: 0; height: calc(200 * var(--s)); animation: pk-sky 90s steps(180) infinite alternate; will-change: transform; }
 .pk-place .pk-m :is(.pk-m-land, .pk-m-late) { top: calc(100 * var(--s)); height: calc(794 * var(--s)); }
-.pk-place .pk-m-birds { left: calc(300 * var(--s)); top: calc(250 * var(--s)); width: calc(150 * var(--s)); height: calc(67 * var(--s)); opacity: 0; }
+.pk-place .pk-m .pk-m-birds { left: calc(300 * var(--s)); top: calc(250 * var(--s)); width: calc(150 * var(--s)); height: calc(67 * var(--s)); opacity: 0; }
 /* The near edge. Its front breathes when the clouds move and never between: both take two steps a second. The back of it lies still until a gust: one more sheet that moves cost two thousandths of a second for every picture (2026-12-23). */
 .pk-m-grass { display: flex; bottom: 0; height: calc(200 * var(--s)); }
 .pk-m-grass[data-row='1'] { transform-origin: 50% 100%; animation: pk-m-breath 6s steps(12) infinite alternate; will-change: transform; }
