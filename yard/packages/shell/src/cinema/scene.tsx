@@ -116,8 +116,8 @@ export interface Cinema {
   titleSees?:{ readonly wheel:string; readonly press:string; readonly ms:number };
   /** How bright a blow's light is on the hero, 1 when not given: a hero who is much of the picture is lost in a whole one. */
   blow?:number;
-  /** One strong lamp and what goes with it (keyed.ts `keyed`), in place of the shell's own three lamps; never on the title. */
-  lit?:Lighting;
+  /** One strong lamp and what goes with it (keyed.ts `keyed`), in place of the shell's own three lamps, the same everywhere or by the place; never on the title. */
+  lit?:Lighting|((backdrop:string)=>Lighting);
   /** Whose blows trail light: the hero's alone. Absent: everybody's. */
   trails?:"hero";
   /**
@@ -394,6 +394,9 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
   scene.add(new THREE.HemisphereLight(0xb9dfff,0x65426a,1.15),rim,key);
 }
 
+/** The lamp a fight at this place stands in. */
+export const litAt = (style:Cinema, backdrop:string):Lighting|undefined => typeof style.lit === "function" ? style.lit(backdrop) : style.lit;
+
 export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true || style.front !== undefined, powerPreference:"high-performance"});
   renderer.autoClear = false;
@@ -409,7 +412,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   camera.position.z = 10;
   const lamp = new THREE.PointLight(style.accent, 3, 7);
   actors.add(lamp);
-  const lit = title ? undefined : style.lit;
+  const lit = title ? undefined : litAt(style,backdrop);
   const keyed = lit?.stand({renderer,actors,camera});
   for (const scene of style.lightWorld ? [sky,actors] : [actors]) if (!keyed || scene !== actors) light(scene,style);
   const specks = new THREE.BufferGeometry();

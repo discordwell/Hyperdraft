@@ -13,7 +13,7 @@ export function buildAt<T>(quality: Detail, build: () => T): T {
 }
 export function fineCloth() { return detail === 'close'; }
 
-/** The light a thing is painted for: that of the pictures (cards, stories, the title), or the fight's one lamp (theatre.tsx `LAMP`), under which a figure has its own shadows on it. */
+/** The light a thing is painted for: that of the pictures (cards, stories, the title), or the fight's one lamp (lamp.ts), under which a figure has its own shadows on it. */
 type Light = 'picture' | 'lamp';
 let light: Light = 'picture';
 export function paintedFor<T>(whose: Light, build: () => T): T {

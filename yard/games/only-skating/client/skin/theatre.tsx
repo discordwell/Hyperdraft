@@ -18,7 +18,7 @@ import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { makeShots } from './shots.ts';
 import { paintedFor } from './materials.ts';
-import { LAMP } from './lamp.ts';
+import { lampAt } from './lamp.ts';
 import { bodiesHere } from './figures.ts';
 
 export { step, type Step };
@@ -198,7 +198,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
         return title ? world : withStreet(withMachine(world, name, mode));
       });
     },
-    lit: LAMP,
+    lit: lampAt,
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,

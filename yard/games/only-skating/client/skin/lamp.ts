@@ -1,13 +1,16 @@
-import { keyed } from '../../../../packages/shell/src/cinema/keyed.ts';
+import { keyed, type Lighting } from '../../../../packages/shell/src/cinema/keyed.ts';
+import { spotOf, spotOfPlate } from '../spots.ts';
+import { HOURS } from './hours.ts';
+import type { XYZ } from './spot.ts';
 
 /**
  * The light of a fight: a warm lamp up on her side and in front, the rose of the burning sky as a thin edge from behind
  * right, a cold one from behind left, and little anywhere else. The places' paint takes the same lamp (materials.ts, `LAMP`).
  */
-export const LAMP = keyed({
+const lamp = (rose: XYZ): Lighting => keyed({
   key: { color: 0xfff3e4, power: 3.6, from: [-3.6, 4.6, 4.4] },
   edges: [
-    { color: 0xff4f9e, power: 6.5, from: [1.7, 1.5, -6.2] },
+    { color: 0xff4f9e, power: 6.5, from: rose },
     { color: 0x9cc8ff, power: 1.7, from: [-4.4, 2.2, -3.2] },
   ],
   sky: { above: 0x8fa9d6, below: 0x33262b, power: .8 },
@@ -25,3 +28,11 @@ export const LAMP = keyed({
   },
   exposure: 1.08, glow: .34, widest: 3456,
 });
+
+/** Where the rose stands behind them: low and far, so that it draws a thin edge down one side of each and no more. */
+const ROSE: XYZ = [1.7, 1.5, -6.2], LAMP = lamp(ROSE);
+/** The lamp of a fight's place: an hour whose own ground swallows that edge has it from elsewhere (hours.ts `rose`). */
+export function lampAt(backdrop: string): Lighting {
+  const spot = spotOfPlate(backdrop), own = spot === null ? undefined : HOURS[spotOf(spot).hour]?.rose;
+  return own === undefined ? LAMP : lamp(own);
+}
