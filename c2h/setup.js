@@ -1,0 +1,6 @@
+S.at = async (n, i=0) => page.evaluate(([n,i])=>{const l=[...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].filter(x=>(x.getAttribute('aria-label')||'').startsWith(n)); const e=l[i]; if(!e) return null; const r=e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}},[n,i]);
+S.id = async (id) => page.evaluate(id=>{const e=[...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].find(x=>x.dataset.thing===id); if(!e) return null; const r=e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}},id);
+S.press = async (sel) => { const b=await box(sel); if(!b) return 'no '+sel; await page.mouse.move(b.x,b.y); await wait(200); await page.mouse.down(); await wait(50); await page.mouse.up(); return 'pressed' };
+S.mine = async (max=60) => { for(let i=0;i<max*4;i++){ const s=await state(); if (s.over|| (s.turn==='you'&&!s.watching)) { await wait(400); const q=await state(); if(q.over||(q.turn==='you'&&!q.watching)) return q } await wait(250) } return 'late' };
+S.things = () => page.evaluate(()=>[...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].map(e=>{const r=e.getBoundingClientRect();return [e.dataset.thing,e.getAttribute('aria-label'),Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),Math.round(r.width),Math.round(r.height)].join(' | ')}));
+return 'ok'

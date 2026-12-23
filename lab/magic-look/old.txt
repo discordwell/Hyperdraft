@@ -1,3 +1,5 @@
-attack:69:66 0.09999999403953552
-attack:62:9 0.09999999403953552
-attack:62:26 0.09999999403953552
+attack:69:66 77.79999999701977
+no box attack:62:9 false true
+attack:62:26 93.8999999910593
+no box attack:43:11 true false
+https://hyperdraft.discordwell.com hearthstone 2 things aimed; the preview stands after middle 94 one in ten over 94 longest 94 ms

@@ -20,9 +20,15 @@ for (let seed = 1; seed <= Number(seeds); seed++) {
     const from = play && await box(play.source), to = play && await box(play.targets[0])
     if (play && !(from && to)) console.error('no box', play.id, !!from, !!to); if (from && to) {
       const mid = (b) => [b.x + b.width / 2, b.y + b.height * 0.45], [fx, fy] = mid(from), [tx, ty] = mid(to)
-      await p.mouse.move(fx, fy); await p.mouse.down()
-      for (let i = 1; i <= 12; i++) { await p.mouse.move(fx + (tx - fx) * i / 12, fy + (ty - fy) * i / 12); await p.waitForTimeout(16) }
-      const took = await p.evaluate(() => new Promise((done) => { const t = performance.now(), look = () => (document.querySelector('.t-board .t-then, .t-board .t-fate, .t-board [data-fate]') ? done(performance.now() - t) : performance.now() - t > 900 ? done(null) : requestAnimationFrame(look)); look() }))
+      await p.mouse.move(fx, fy)
+      await p.evaluate((target) => { let on = 0; window.__took = null
+        const seen = () => document.querySelector('.t-board .t-then, .t-board .t-fate')
+        addEventListener('pointermove', (e) => { if (!on && document.elementFromPoint(e.clientX, e.clientY)?.closest(`[data-thing="${target}"]`)) { on = performance.now(); const look = () => { if (seen()) window.__took = performance.now() - on; else if (performance.now() - on < 1500) requestAnimationFrame(look) }; look() } }, { capture: true })
+      }, play.targets[0])
+      await p.mouse.down()
+      for (let i = 1; i <= 10; i++) { await p.mouse.move(fx + (tx - fx) * i / 10, fy + (ty - fy) * i / 10); await p.waitForTimeout(12) }
+      await p.waitForTimeout(700)
+      const took = await p.evaluate(() => window.__took)
       console.error(play.id, took); if (took !== null) all.push(Math.round(took))
       await p.keyboard.press('Escape'); await p.mouse.up(); await p.waitForTimeout(150)
     }

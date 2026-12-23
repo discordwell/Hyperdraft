@@ -1,3 +1,5 @@
-attack:69:66 0.10000000894069672
-attack:62:9 0
-no box attack:62:26 true false
+attack:69:66 44.5
+attack:62:9 0.19999998807907104
+attack:62:26 0
+attack:43:11 90.90000000596046
+http://127.0.0.1:8147 hearthstone 4 things aimed; the preview stands after middle 45 one in ten over 91 longest 91 ms

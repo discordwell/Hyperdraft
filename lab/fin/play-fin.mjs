@@ -13,7 +13,8 @@ let reel = null; if (process.env.FILM) await listenIn(page)
 const tell = (what) => said.set(what, (said.get(what) ?? 0) + 1)
 await page.goto(`${base}/draft/${game}`); await page.waitForSelector('.t-start, .t-door-ready', { timeout: 30000 }); if (!(await page.locator('.t-start').count())) await page.locator('.t-door-ready .t-button').first().click(); await wait(500); await shot(`play-${game}-${size}-door`)
 for (const p of await problems()) if (!p.startsWith('off the side')) tell(`door: ${p}`) // its decks scroll sideways on a phone
-const id = await page.evaluate(async (m) => {
+await page.evaluate((g) => localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])), game)
+const id = process.env.TABLE || await page.evaluate(async (m) => {
   localStorage.setItem('hyperdraft:table:intro', JSON.stringify([m.game])); if (!m.film) localStorage.setItem('hyperdraft:table:pace', '"fast"')
   return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...m, film: undefined }) })).json()).id
 }, { film: !!process.env.FILM, game, level: process.env.LEVEL ?? 'regular', seed: Number(seed), ...(deck ? { deck } : {}), ...(foe ? { foe_deck: foe } : {}) })

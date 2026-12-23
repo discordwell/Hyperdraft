@@ -37,18 +37,24 @@ Object.assign(SCENES, {
 Object.assign(SCENES, { foe: { move: '^End turn', m: { seed: 7, pre: ['^Keep', 'Play Soulstone', '^End turn'] } }, foe2: { move: '^End turn', m: { seed: 7, pre: ['^Keep', 'Play Soulstone', '^End turn', 'Play Mountain', 'Cast Hexing', '^End turn'] } } });
 
 const L = 'sc32_2026_02_03_4th_izzet_lessons_netdeck', UB = 'sc64_2026_02_02_7th_ub_netdeck', AZ = 'azorius_simulacrum_netdeck', JE = 'jeskai_control_netdeck', GO = 'golgari_midrange_netdeck', RE = 'mono_red_netdeck', MG = 'sc32_2026_02_03_1st_mono_green_landfall_netdeck';
-const mine = [...N(4, 'Mountain'), 'Hired Claw', 'Sunspine Lynx'], hand = ['Mountain', 'Shock', 'Hexing Squelcher'];
+const mine = [...N(4, 'Mountain'), 'Hired Claw', 'Sunspine Lynx'], hand = ['Mountain', 'Tersa Lightshatter', 'Hexing Squelcher'];
 Object.assign(SCENES, {
   tkill: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Shoot the Sheriff', 'Swamp'], board: ['Deep-Cavern Bat', ...N(5, 'Swamp')] }, wants: ['Shoot the Sheriff>Sunspine'], decks: [RE, GO] } },
   tburn: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Lightning Strike', 'Shock'], board: ['Hired Claw', ...N(5, 'Mountain')] }, wants: ['Shock>Hired Claw', 'Lightning Strike>You'], decks: [GO, RE] } },
   tsweep: { move: '^End turn', lay: { you: { hand, board: [...mine, 'Hexing Squelcher', 'Nova Hellkite'] }, foe: { hand: ['Day of Judgment', 'Plains'], board: ['Quantum Riddler', ...N(5, 'Plains')] }, wants: ['Day of Judgment'], decks: [RE, AZ] } },
   ysweep: { move: 'Day of@900@460', lay: { you: { hand: ['Day of Judgment', 'Plains'], board: [...N(5, 'Plains')] }, foe: { board: [...mine, 'Hexing Squelcher', 'Nova Hellkite'], hand }, decks: [AZ, RE] } },
-  tcounter: { move: 'Nova@900@460', lay: { you: { hand: ['Nova Hellkite', 'Mountain'], board: [...N(6, 'Mountain'), 'Hired Claw'] }, foe: { hand: ['No More Lies', 'Negate'], board: ['Quantum Riddler', ...N(3, 'Island'), ...N(3, 'Plains')] }, wants: ['No More Lies'], decks: [RE, AZ] } },
+  tcounter: { move: 'Tersa@900@460', lay: { you: { hand: ['Tersa Lightshatter', 'Mountain'], board: [...N(3, 'Mountain'), 'Hired Claw'] }, foe: { hand: ['No More Lies', 'Negate'], board: ['Quantum Riddler', ...N(3, 'Island'), ...N(3, 'Plains')] }, wants: ['No More Lies'], decks: [RE, AZ] } },
   tdraw: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Stock Up', 'Island'], library: N(12, 'Island'), board: ['Gran-Gran', ...N(5, 'Island')] }, wants: ['Stock Up'], decks: [RE, L] } },
   tlost: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Get Lost', 'Seam Rip'], board: ['Quantum Riddler', ...N(5, 'Plains')] }, wants: ['Get Lost>Sunspine', 'Seam Rip'], decks: [RE, AZ] } },
-  thelix: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Lightning Helix', 'Jeskai Revelation'], board: [...N(3, 'Island'), ...N(3, 'Plains'), ...N(3, 'Mountain')] }, wants: ['Jeskai Revelation → Sunspine Lynx, You'], decks: [RE, JE] } },
+  thelix: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Lightning Helix', 'Jeskai Revelation'], board: [...N(3, 'Island'), ...N(3, 'Plains'), ...N(3, 'Mountain')] }, wants: ['Jeskai Revelation>Sunspine Lynx, You'], decks: [RE, JE] } },
   tannex: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Unholy Annex', 'Swamp'], library: N(12, 'Swamp'), board: ['Deep-Cavern Bat', ...N(5, 'Swamp')] }, wants: ['Unholy Annex'], decks: [RE, UB] } },
   tugin: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Ugin, Eye of the Storms'], library: N(12, 'Forest'), board: ['Llanowar Elves', ...N(7, 'Forest')] }, wants: ['Ugin'], decks: [RE, MG] } },
 });
 
+Object.assign(SCENES, {
+  yburn: { move: 'Shock@960@170', lay: { you: { hand: ['Shock', 'Mountain'], board: [...N(4, 'Mountain')] }, foe: { board: ['Hired Claw', ...N(4, 'Mountain')] }, decks: [D[1], D[1]] } },
+  tface: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Lightning Strike', 'Mountain'], board: ['Hired Claw', ...N(5, 'Mountain')] }, wants: ['Lightning Strike>on you$'], decks: [GO, RE] } },
+  tcast: { move: '^End turn', lay: { you: { hand, board: mine }, foe: { hand: ['Qarsi Revenant', 'Swamp'], board: ['Deep-Cavern Bat', ...N(5, 'Swamp')] }, wants: ['Qarsi', 'Swamp'], decks: [RE, GO] } },
+  ykill: { move: 'Shoot@960@170', lay: { you: { hand: ['Shoot the Sheriff', 'Swamp'], board: [...N(4, 'Swamp'), 'Llanowar Elves'] }, foe: { board: ['Sunspine Lynx', ...N(4, 'Mountain')] }, decks: [UB, D[1]] } },
+});
 export { SCENES };

@@ -1,7 +1,0 @@
-match 0000000100000001 (mtg) goes on from its position: its moves lead elsewhere now
-match 0000000100000003 (mtg) goes on from its position: its moves lead elsewhere now
-match 0000000100000004 (mtg) goes on from its position: its moves lead elsewhere now
-match 0000000100000007 (mtg) goes on from its position: its moves lead elsewhere now
-  moves alone: pick:"c0000108" is not a move after 72 moves ['sc32_2026_02_03_4th_izzet_lessons_netdeck', 'azorius_simulacrum_netdeck']
-  moves alone: choose:["c0000075"] is not a move after 60 moves ['sc64_2026_02_02_7th_ub_netdeck', 'jeskai_control_netdeck']
-{'moves': 6, 'same by moves': 6, 'position': 8, 'played on position': 7, 'faults': 0, 'moves lead elsewhere': 6, 'played on moves': 4, 'moves alone fail': 2}
