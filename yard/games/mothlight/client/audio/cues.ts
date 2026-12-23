@@ -90,6 +90,12 @@ function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
 /** A hit on you: by how much of your health it takes, and the sea goes quiet round a hard one. */
 function hurt(e: Event<"hit">, at: At): Ask[] {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
+  if (e.absorbed > 0 && through <= 0) return e.amount > 0 ? [{ sound: "silk.hum", rate: semitones(-Math.min(5, e.absorbed / 5)) }] : [];
+  if (e.absorbed > 0) {
+    const part = share(through, at);
+    const sound = part >= 0.2 ? "hurt.3" : part >= 0.08 ? "hurt.2" : "hurt.1";
+    return [{ sound: "silk.rip", rate: semitones(-Math.min(4, e.absorbed / 6)) }, { sound, after: 120, ...(sound === "hurt.3" ? { gain: 2, dip: 10 } : sound === "hurt.2" ? { rate: semitones(1.5 - 12 * (part - 0.08)), dip: 7 } : { rate: semitones(2 - 40 * part), dip: 4 }) }];
+  }
   if (through <= 0) return e.amount > 0 ? [{ sound: "hurt.held", rate: semitones(-Math.min(5, e.amount / 5)) }] : [];
   const part = share(through, at);
   if (part >= 0.2) return [{ sound: "hurt.3", gain: 2, dip: 10 }];

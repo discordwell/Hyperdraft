@@ -304,7 +304,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       const x = s.x + across * s.size, y = s.y - down + up * s.size;
       group.position.z = Math.max(s.attack, Math.min(1, Math.abs(across) - 0.5)) * 0.75;
       group.updateWorldMatrix(true, true);
-      const spot: Spot = { id: s.id, art: s.art, x, y, size: s.size, foe: a.pip === null };
+      const spot: Spot = { id: s.id, art: s.art, x, y, size: s.size, foe: a.pip === null, block: s.tells?.block ?? 0, ...(s.tells === undefined ? {} : { tells: s.tells }) };
       spots.push(spot);
       if (a.pip !== null) {
         a.pip.lamp.getWorldPosition(at);
@@ -463,5 +463,5 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   };
 }
 
-export type Spot = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly size: number; readonly foe: boolean };
+export type Spot = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly size: number; readonly foe: boolean; readonly block?: number; readonly tells?: Tells };
 export type Spots = { readonly list: readonly Spot[]; readonly lamp: { readonly x: number; readonly y: number }; /** Where the beacon's lamp is. */ readonly beacon: readonly [x: number, y: number]; readonly ground: number; readonly half: number; readonly time: number };

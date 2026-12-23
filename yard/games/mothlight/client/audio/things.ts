@@ -68,6 +68,19 @@ export const THINGS = {
     s.burst({ at: 0.07, dur: 0.008, type: "bandpass", freq: 3300, q: 0.9, attack: 0.0006, peak: 0.4 });
   }),
   "card.drop": fx("ui", 120, -9, 3, (s) => paper(s, 0, 0.1, 1500, 800)),
+  // Silk takes a blow as a low hum, or gives way with a bright thread of glass.
+  "silk.hum": fx("effects", 360, -4, 3, (s) => {
+    room(s, 0.34, 1800, -8, (d) => {
+      warmth(d, 0, hz("D4"), 0.08, 0.38, 0.42);
+      glass(d, 0.01, hz("A5"), 0.24, 0.2);
+      glass(d, 0.08, hz("E5"), 0.28, 0.12);
+    });
+  }),
+  "silk.rip": fx("effects", 520, -3, 3, (s) => {
+    s.grains({ at: 0, span: 0.24, count: 14, dur: [0.003, 0.012], freq: [1300, 3600], q: 1.8, db: [-12, -3] });
+    glass(s, 0.015, s.vary(1600, 0.08), 0.3, 0.38);
+    s.burst({ at: 0.03, dur: 0.18, type: "bandpass", freq: 920, to: 420, q: 0.7, attack: 0.002, peak: 0.6 });
+  }),
   // Burned: the edge takes, and it is ash before it lands.
   "card.burn": fx("effects", 760, -9, 3, (s) => {
     s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 500, to: 1700, q: 0.7, attack: 0.07, peak: 0.9 });

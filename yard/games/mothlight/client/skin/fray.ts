@@ -11,7 +11,7 @@ import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, nailedOn, ripple, rnd, smoke, soft, splash, splintered, strikeOf, silkShell, torn, wardOf, wardShell } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -177,11 +177,18 @@ export function makeFray() {
       land(c, ms);
       if (!still && c.power > 0.6) c.sky.knock += 0.05 * way * c.power * fade(ms / 260) * Math.cos(ms * 0.07);
     }, b.amount);
-    if (b.blocked) show(still, a, t, planked(b.who) ? 760 : 360, b.who, planked(b.who) ? splintered : guarded, b.amount);
-    a.k++;
-    a.left--;
-    a.last = b.who;
-    if (a.left > 0) {
+    if (b.blocked) {
+      const broken = (b.after ?? 0) > 0;
+      show(still, a, t, planked(b.who) ? 760 : broken ? 520 : 420, b.who, planked(b.who) ? splintered : broken ? torn : guarded, b.amount);
+    }
+    // A partial block is two beats. The shield contact owns the attack's hit count, and the wound follows 120 ms later.
+    const wound = !b.blocked && b.after !== undefined;
+    if (!wound) {
+      a.k++;
+      a.left--;
+      a.last = b.who;
+    }
+    if (!wound && a.left > 0) {
       const next = a.at[(a.at.indexOf(b.who) + 1) % a.at.length];
       if (next !== undefined) come(a, t, dur, next, still);
     }
@@ -222,6 +229,12 @@ export function makeFray() {
       live = live.filter((x) => x.t1 > t);
       const pip = stood.get(HERO);
       if (pip === undefined) return;
+      const block = pip.block ?? 0;
+      if (block > 0.02) silkShell(pen, spots, sky, pip, block);
+      for (const foe of spots.list) {
+        const n = foe.tells?.block ?? 0;
+        if (foe.foe && n > 0.02) wardShell(pen, spots, foe, n);
+      }
       for (const x of live) {
         if (x.t0 > t) continue;
         const to = stood.get(x.to), who = stood.get(x.who);

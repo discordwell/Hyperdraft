@@ -101,7 +101,9 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "hit": {
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
       const falls = fallBy(e, cue.t === "event" ? cue.within : []) !== null && weightAt(whoOf(e.target), at) !== "boss";
-      return some({ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }, falls ? { beat: "own", move: say.fells, who: whoOf(e.target), ms: 0 } : null);
+      const who = whoOf(e.target), shield = e.absorbed > 0 ? { beat: "hit" as const, who, amount: e.absorbed, blocked: true, by: null, absorbed: e.absorbed, ...(through > 0 ? { after: 1 } : {}) } : null;
+      const wound = through > 0 ? { beat: "hit" as const, who, amount: through, blocked: false, by: null, absorbed: e.absorbed, ...(e.absorbed > 0 ? { after: 120 } : {}) } : null;
+      return some(shield, wound, falls ? { beat: "own", move: say.fells, who, ms: 0 } : null);
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];

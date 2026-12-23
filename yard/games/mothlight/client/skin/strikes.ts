@@ -704,10 +704,57 @@ export function guarded(c: Cut, ms: number) {
   const p = ms / 360;
   if (p >= 1) return;
   const side = c.to.foe ? -1 : 1, x = c.to.x + side * c.to.size * 0.5, y = c.to.y;
-  for (let i = -1; i <= 1; i++) pane(c, x + side * 0.05 * (1 - abs(i)), y + i * 0.36, 0.48, -side * i * 0.22, fade(p), 0.2 + p);
-  c.pen.put("ring", x, y, 0.5 + 1.2 * out(p), 0.9 + 1.4 * out(p), 0, C.glass, fade(p) * 0.8, 1, 0.1);
-  scatter(c, "shard", [x, y], ms, { n: 8, far: 0.6, size: 0.09, tint: C.glass, add: 0.4, fall: 3, way: side > 0 ? 0 : Math.PI, spread: 2.4 });
-  shine(c, [x, y], 1.6, 0.8 * fade(p), C.glass);
+  const bulge = 1 + 0.28 * sin(min(1, p * 1.8) * Math.PI), wide = c.to.size * (0.42 + 0.08 * min(1, c.amount / 12));
+  c.pen.put("bubble", x, y, wide * bulge, c.to.size * 0.64 * bulge, 0, C.silk, 0.2 * fade(p), 1, p, 2.7);
+  c.pen.put("ring", x, y, wide * (0.9 + 0.8 * out(p)), c.to.size * (0.4 + 0.65 * out(p)), 0, C.pale, fade(p) * 0.7, 1, 0.1, 2.8);
+  for (let i = -1; i <= 1; i++) {
+    const q: P = [x + side * wide * 0.2, y + i * c.to.size * 0.24];
+    c.pen.band([[c.to.x + side * c.to.size * 0.16, c.to.y + i * c.to.size * 0.12], q], () => 0.025 + 0.035 * fade(p), i === 0 ? C.pale : C.silk, () => 0.9 * fade(p), "silk", 1, 2.9);
+  }
+  shine(c, [x, y], 1.8, 0.9 * fade(p), C.silk);
+}
+
+/** Silk held round Pip, or a simpler material shell round a foe. The middle stays open for a face and lantern. */
+export function silkShell(pen: Pen, spots: Spots, sky: Weather, pip: Spot, block: number) {
+  const pulse = 1 + 0.035 * sin(spots.time * 2.4), size = pip.size * pulse;
+  const rings = block < 6 ? 3 : block < 20 ? 5 : 8;
+  const alpha = 0.16 + 0.035 * min(8, rings);
+  pen.put("bubble", pip.x, pip.y, size * 0.68, size * 0.92, 0, C.silk, alpha * 0.45, 1, spots.time, 1.5);
+  for (let i = 0; i < rings; i++) {
+    const phase = i * 0.73 + spots.time * (0.22 + i * 0.01), rx = size * (0.55 + 0.035 * i), ry = size * (0.74 + 0.02 * i);
+    const path = trail(18, (u) => { const a = u * TAU + phase; return [pip.x + cos(a) * rx, pip.y + sin(a) * ry]; });
+    pen.band(path, () => 0.018 + 0.009 * min(1, block / 30), i % 3 === 0 ? C.pale : C.silk, () => alpha * (i % 3 === 0 ? 0.9 : 0.52), "silk", 1, 2.4 + i * 0.02);
+  }
+  const threads = rings + 2;
+  for (let i = 0; i < threads; i++) {
+    const a = (i / threads) * TAU + 0.2 * sin(spots.time * 1.6 + i), path = trail(7, (u) => [pip.x + cos(a + 0.22 * sin(u * 3 + spots.time)) * size * (0.46 + 0.12 * u), pip.y + sin(a) * size * (0.62 + 0.13 * u)]);
+    pen.band(path, () => 0.015 + 0.01 * min(1, block / 20), C.silk, () => alpha * 0.7, "silk", 1, 2.55);
+  }
+  sky.glows.push({ x: pip.x + size * 0.42, y: pip.y, z: 0.5, reach: 1.25 + 0.35 * min(1, block / 12), power: 0.22 + 0.08 * min(1, block / 12), color: color(C.silk) });
+}
+
+/** A foe's Block has its own simple luminous shell, with enough room for its body to read. */
+export function wardShell(pen: Pen, spots: Spots, foe: Spot, block: number) {
+  const act = foe.art.includes("_3_") ? 3 : foe.art.includes("_2_") ? 2 : 1;
+  const material = act === 3 ? C.moon : act === 2 ? C.deep : C.sea;
+  const pulse = 1 + 0.025 * sin(spots.time * 2.1), rx = foe.size * 0.64 * pulse, ry = foe.size * 0.82 * pulse;
+  const n = block < 8 ? 2 : block < 24 ? 3 : 4;
+  pen.put("bubble", foe.x, foe.y, rx, ry, 0, material, 0.07, 1, spots.time, 1.4);
+  for (let i = 0; i < n; i++) {
+    const path = trail(16, (u) => { const a = u * TAU + i * 1.7; return [foe.x + cos(a) * rx, foe.y + sin(a) * ry]; });
+    pen.band(path, () => 0.018, material, () => 0.25, "silk", 1, 2.35);
+  }
+}
+
+/** Silk tears at the point of a partial block, then leaves threads and pale shreds in the water. */
+export function torn(c: Cut, ms: number) {
+  const p = ms / 520, side = c.to.foe ? -1 : 1, x = c.to.x + side * c.to.size * 0.5, y = c.to.y;
+  if (p >= 1) return;
+  const cut: P = [x, y];
+  c.pen.band([[c.to.x, c.to.y + c.to.size * 0.35], cut, [c.to.x + side * c.to.size * 0.16, c.to.y - c.to.size * 0.38]], () => 0.035 * fade(p), C.pale, (u) => fade(p) * (1 - u * 0.3), "silk", 1, 2.9);
+  c.pen.put("burst", x, y, c.to.size * (0.25 + 0.5 * out(p)), c.to.size * (0.25 + 0.5 * out(p)), side, C.pale, 0.7 * fade(p), 1, 0, 2.9);
+  scatter(c, "shard", cut, ms, { n: 12 + Math.min(14, c.amount), far: 0.7 + 0.45 * min(1, c.amount / 12), size: 0.1, tint: C.silk, up: 1.2, fall: 3.8, add: 1, life: 760, way: side > 0 ? 0 : Math.PI, spread: 2.2 });
+  shine(c, cut, 1.9, 1.1 * fade(p), C.silk);
 }
 
 const IRON = tint("#d6e4f2"), PINE = tint("#e8ac62"), OAK = tint("#a5642e");
