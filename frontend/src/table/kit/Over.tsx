@@ -72,8 +72,11 @@ export function Held() {
     copy.removeAttribute('style');
     copy.className = `${lies.className} t-held-card`;
     Object.assign(copy.style, { position: 'absolute', left: `${-w / 2}px`, top: `${-h / 2}px`, bottom: 'auto', width: `${w}px`, height: `${h}px`, margin: '0', transform: 'none' });
+    const shadow = document.createElement('span');
+    shadow.className = 't-held-shadow';
+    Object.assign(shadow.style, { left: copy.style.left, top: copy.style.top, width: copy.style.width, height: copy.style.height });
     own.style.transform = '';
-    own.replaceChildren(copy);
+    own.replaceChildren(shadow, copy);
     own.dataset.from = lies.closest('[data-hand]') ? 'hand' : 'table';
     const drawn = copy.getBoundingClientRect().width / w || 1;
     hung.current = { id: source, n: step?.n, w, drawn, at: { x: r.left + r.width / 2, y: r.top + r.height / 2, vx: 0, vy: 0, grown: r.width / w / drawn || 1 } };
@@ -93,7 +96,7 @@ export function Held() {
       // Down where it will stand, as far as that is seen already; there it waits for the answer.
       const first = { ...has.at }, began = last;
       const spot = (el(`ghost:${source}`) ?? (aim?.startsWith('place:') ? el(aim) : null))?.getBoundingClientRect();
-      const size = (own.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0, small = !!spot?.width && spot.width < size * 1.8;
+      const size = (own.lastElementChild as HTMLElement | null)?.offsetWidth ?? 0, small = !!spot?.width && spot.width < size * 1.8;
       const to = small ? { x: spot!.left + spot!.width / 2, y: spot!.top + spot!.height / 2 } : first;
       const fall = () => {
         const t = calm ? 1 : Math.min(1, (performance.now() - began) / FALL_MS), down = t * t;
@@ -107,7 +110,7 @@ export function Held() {
     const go = () => {
       const now = performance.now(), p = pointer.current;
       if (p) {
-        const to = { x: p.x, y: p.y - (p.touch ? ((own.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) * FINGER : 0) };
+        const to = { x: p.x, y: p.y - (p.touch ? ((own.lastElementChild as HTMLElement | null)?.offsetHeight ?? 0) * FINGER : 0) };
         has.at = calm ? { ...has.at, ...to, grown: 1 } : follow(has.at, to, (now - last) / 1000);
       }
       last = now;
