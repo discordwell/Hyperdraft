@@ -15,6 +15,7 @@ import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAV
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
+import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
 import { layoutOfModel, sceneOf } from "../table.tsx";
 
@@ -419,7 +420,11 @@ describe("A boss's fall", () => {
   it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
     const f = foeFight([{ key, hp: 2 }, { key: other }], [null, null, null, null, "pick"], { lit: true, len: 5 }), boss = foeFigure(f.foes[0]!);
     let down = false;
+    // His fight's music ends with the blow that fells him, once, and not before.
+    const ends: boolean[] = [];
+    takeBeds({ sink() {}, end: () => void ends.push(down), again() {} });
     const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(boss)));
+    expect(ends).toEqual([false]);
     const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), over = seen[seen.findLastIndex(falls) + 1]!;
     const fell = seen.filter((c) => c.beats.some((b) => b.beat === "own" && b.move === BOSS_FALLS)), first = fell[0]!;
     expect(down).toBe(true);
