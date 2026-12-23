@@ -54,11 +54,11 @@ const along = ([a, b, c, d]: readonly [At, At, At, At], t: number): At => { cons
 
 /** Where each container comes to be, the first to go the farthest: a loose string of them, none over another, nor over what is written under them, nor over the names of so many guests. */
 function berths(many: number, box: DesignBox, guests: number): readonly Berth[] {
-  const { trail, wide, long, low } = LOST[isPhone(box) ? 'phone' : 'desk'], { w, h } = box.size, under = guests > 3 && !isPhone(box) ? 426 : h * 0.37;
+  const phone = isPhone(box), { trail, wide, long, low } = LOST[phone ? 'phone' : 'desk'], { w, h } = box.size, under = guests > 3 ? (phone ? 202 : 426) : h * 0.37;
   const all = inTurn(many).map((i, nth) => { const t = many === 1 ? 0.45 : 1 - (0.92 * nth) / (many - 1), [x, y] = along(trail, t), side = (nth % 2 === 0 ? 1 : -1) * hash(`side ${i}`) * wide * w * Math.min(1, many / 5); return { x: x * w + side * 0.5, y: y * h + side, long: long * (0.74 + 0.48 * hash(`near ${i}`)) }; });
   for (let turn = 0; turn < 60; turn++) {
     for (const a of all) for (const b of all) { const dx = (b.x - a.x) || 0.1, dy = b.y - a.y, far = Math.hypot(dx, dy), least = 0.62 * (a.long + b.long); if (a === b || far >= least) continue; const by = (least - far) / far / 5; a.x -= dx * by; a.y -= dy * by; b.x += dx * by; b.y += dy * by; }
-    for (const a of all) { a.x = Math.max(a.long * 0.6, a.x); a.y = Math.min(h * low, Math.max(a.x < w * 0.3 ? under : h * 0.235, a.y)); }
+    for (const a of all) { a.x = Math.max(a.long * 0.6, a.x); a.y = Math.min(h * (phone && a.x < w * 0.25 ? 0.6 : low), Math.max(a.x < w * 0.3 ? under : h * 0.235, a.y)); }
   }
   return all.map(({ x, y, long: l }) => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y, long: l * box.scale }));
 }
@@ -83,7 +83,7 @@ function Road({ obs, box, won }: { readonly obs: Observation; readonly box: Desi
     <div className="lk-road">
       <svg width={w} height={h} aria-hidden="true">{!won && <path d={line(end, 1)} className="ahead" />}{['case', 'body', 'light'].map((name) => <path key={name} d={line(0, end)} pathLength={1} className={name} />)}<circle cx={x} cy={y} r={phone ? 3.4 : 5.5} /></svg>
       {stops.map(({ stop, at: t }, i) => { const [px, py] = at(t); return <Passed key={i} stop={stop} x={px} y={py - size * 0.5} size={Math.min(size, (close * 0.94 * 64) / reach(stop.kind, 64)[0])} wait={t / Math.max(0.01, end)} />; })}
-      <p style={{ left: Math.max(at(0)[0], x - (phone ? 40 : 60)), top: y + (phone ? 4 : 9) }}><b>{obs.day}</b> {END.days(obs.day, won ? null : (CHART.act[obs.act - 1] ?? '').replace(/^The /, 'the '))}</p>
+      <p style={{ left: Math.max(at(0)[0], x - (phone ? /* clear of the names of her hands */ (won ? 40 : 130) : 60)), top: y + (phone ? 4 : 9) }}><b>{obs.day}</b> {END.days(obs.day, won ? null : (CHART.act[obs.act - 1] ?? '').replace(/^The /, 'the '))}</p>
     </div>
   );
 }

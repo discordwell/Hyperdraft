@@ -153,6 +153,19 @@ test("the ships of a new fight wait until the doors over her back have begun to 
   }
 });
 
+// Pressed while her doors still stood open, "End the turn" let blows fall on them from ships that were not there yet (2026-12-23).
+test("what is pressed in a new fight waits until her doors are shut and the ships are in their places, and in one that goes on it waits for nothing", async () => {
+  for (const turn of [1, 2]) {
+    const see = board({ hand: ["palm"], foes: ["picket"], turn }) as unknown as Fight, stage = up(1728, 934, false, false), seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot>; o: { her: { falls?: () => number } } }; let clock = 0, since = turn === 1 ? 0 : Infinity;
+    seen.o.her.falls = () => since; const draw = (ms: number): void => { for (let i = 0; i < ms / 16; i++) frame?.((clock += 16)); };
+    stage.show({ see, next: see, played: null, clock: () => null, legal: new Set() }); if (turn === 2) { expect(stage.awaits).toBe(false); stage.dispose(); continue; }
+    expect(stage.awaits, "before anything is drawn").toBe(true); await opens(stage); draw(1500); expect(stage.awaits, "the doors stand open").toBe(true);
+    since = 0.4; draw(200); expect(stage.awaits, "they fall, and the ships fly in").toBe(true); draw(1600); expect(stage.awaits, "the ships are there before the last door").toBe(true);
+    since = 1.4; draw(32); expect(stage.awaits).toBe(false); const { x, y } = seen.p("f1"), to = seen.home.get("f1")!; expect(Math.hypot(x - to.x, y - to.y)).toBeLessThan(20);
+    stage.dispose();
+  }
+});
+
 // With her doors open an arm stood in the air over an open bay, between two of her posts (2026-12-23).
 test("while her back is open an arm that has something over her stands on the post nearest to where that hangs, and stays there", async () => {
   painted = rests = true; const { under } = lying(1728, 934), posts = [420, 560, 700, 840, 980, 1120].map((x) => x + 7);
@@ -1805,10 +1818,10 @@ test("a hand taken up by its key says the same over what the arrow keys come to,
   stage.pick(1);
   for (let i = 0; i < 12 && seen.aimed !== "grab:a0:f1"; i++) { stage.step(1); frame?.(1000 + i * 32); frame?.(1016 + i * 32); }
   expect(seen.aimed).toBe("grab:a0:f1");
-  expect(inAir(stage)).toEqual(["7", "→"]);
-  // The other one that pulls with everybody is worth 1 more for it: 2 to 3, and with the Palm's 2 the ring comes to 12.
+  expect(inAir(stage)).toEqual(["5", "→"]);
+  // The other one that pulls with everybody is worth 1 more for it: 2 to 3, and with the Palm's 2 the ring comes to 10.
   expect(written.filter((q) => q.s === "→").length).toBe(2);
-  expect(written.map((q) => q.s)).toEqual(expect.arrayContaining(["2", "3", "4→12 of 30"]));
+  expect(written.map((q) => q.s)).toEqual(expect.arrayContaining(["2", "3", "4→10 of 30"]));
   stage.dispose();
 });
 

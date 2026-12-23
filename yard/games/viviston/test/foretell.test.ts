@@ -27,6 +27,12 @@ test("a wound of 5 under a hand of 3 bleeds 2, in words too", () => {
   expect(`${card?.words} ${card?.now}`).toBe(" The hand closes 3 of it. Bleeds 2 as the turn ends.");
 });
 
+// In the lesson a ship that never strikes said that it would, for 15, in the turn after (2026-12-23).
+test("a ship that is kept still for longer than it takes to get ready says nothing of it", () => {
+  const s = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "load", n: 15, in: 1 }] }] }), kept = (still: number): string => { s.foes[0]!.still = still; return says(s, "f1"); };
+  expect([kept(0), kept(1)]).toEqual(["[load]", "[load]"]); expect(kept(2)).toBe("Does nothing this turn.");
+});
+
 test("whatever has been done, the cards say what the end of the turn then does", () => {
   let seen = 0;
   for (let seed = 1; seed <= 40; seed++) {

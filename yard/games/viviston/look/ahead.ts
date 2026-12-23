@@ -5,6 +5,7 @@ import type { Observation } from '../rules/observe.ts';
 import { idle } from '../client/her-layer.tsx';
 import { NAMES, url } from './art.ts';
 import { holds } from './holds.ts';
+import { pageStands } from './needs.ts';
 import { SKINS, dressed, firstOf } from './skins.tsx';
 import { sentFor } from './there.ts';
 
@@ -13,7 +14,7 @@ const ORDER = [/^(hold|hand|box)-/, /^(part|arm)-/, /^who-/] as const;
 const nth = (name: string): number => { const i = ORDER.findIndex((r) => r.test(name)); return i < 0 ? ORDER.length : i; };
 /** All of them, a few at a time and behind everything else. */
 export async function lookAhead(): Promise<void> {
-  const left = [...NAMES].sort((a, b) => nth(a) - nth(b)), next = async (): Promise<void> => { for (let name = left.shift(); name !== undefined; name = left.shift()) await sentFor(url(name), true); };
+  const left = [...NAMES].sort((a, b) => nth(a) - nth(b)), next = async (): Promise<void> => { for (let name = left.shift(); name !== undefined; name = left.shift()) { await pageStands(); await sentFor(url(name), true); } };
   await Promise.all([next(), next(), next()]);
 }
 export function useDocksAhead(obs: Observation | null): void {
