@@ -21,7 +21,7 @@ import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
-import { SLEEPS, TAKES_MS, WALK_MS } from "./pages/times.ts";
+import { SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
 
 /** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
@@ -274,6 +274,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "relic": case "cardGained": case "favor":
       if (at.level === "off" || !["fence", "reward"].includes(within[0]?.block ?? "")) return [];
       return [{ beat: "hold", ms: atOyster(at.before) ? SHUTS_MS : TAKES_MS.goes + TAKES_MS.lands }];
+    case "cardUpgraded":
+      return at.level === "off" ? [] : [{ beat: "hold", ms: UPGRADE_MS, press: "ends" }];
     case "encounterStarted":
     case "encounterEnded":
     case "day":

@@ -55,6 +55,11 @@ ${P} .m-top .m-foot { margin-left: auto; }
 ${P} .m-offer > .m-foot { position: absolute; right: 16px; top: 10px; bottom: auto !important; min-height: 0; }
 ${P} .m-offer .m-foot .m-way { min-height: 44px; }
 ${P} .m-offer .m-deal { padding: 2px 6px 6px; }
+${P} .m-upgrade-pair { gap: 6px; padding: 6px; }
+${P} .m-upgrade-side { gap: 4px; }
+${P} .m-upgrade-side > i { font-size: 14px; }
+${P} .m-upgrade-arrow { font-size: 26px; }
+${P} .m-upgrade-stage .m-upgrade-pair { gap: 10px; padding: 10px; }
 ${P} .m-offer .m-things { gap: 14px; }
 ${P} .m-offer .m-things .m-tile { width: 240px; min-height: 200px; }
 ${P} .m-things[data-as="rows"] { gap: 6px; margin-top: 0; }
