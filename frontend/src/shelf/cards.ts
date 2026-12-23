@@ -34,7 +34,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'A fighting land now falls where your shot hits', at: '2026-12-23T19:25:11Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'What is given is ringed in green', at: '2026-12-23T19:10:21Z' } },
+    news: { said: 'The card you win comes with you', at: '2026-12-23T19:48:06Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'The strongest monsters crack the court as they land', at: '2026-12-23T17:43:44Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
@@ -46,11 +46,11 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Mines hang on chains, and tear loose to strike', at: '2026-12-23T19:33:56Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Guards see the thieves look behind their curtains', at: '2026-12-23T19:08:34Z' } },
+    news: { said: 'Your own card burns into the cell it heats', at: '2026-12-23T20:16:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'Your first parts land one by one', at: '2026-12-23T19:29:57Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'After a Merger the first one is bigger', at: '2026-12-23T16:19:12Z' } },
+    news: { said: 'A Crash goes off like a string of firecrackers', at: '2026-12-23T19:56:46Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */

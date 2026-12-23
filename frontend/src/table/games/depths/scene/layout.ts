@@ -11,6 +11,8 @@ export interface Metrics {
   W: number;
   H: number;
   phone: boolean;
+  /** The height of the plates that say what a shot under a finger comes to. */
+  answer: number;
   /** Where the glass cuts the sea. */
   water: number;
   /** The middle line of each depth. */
@@ -29,17 +31,24 @@ export interface Metrics {
   purse: { right: number; top: number };
 }
 
+/** A window lower than this is a phone on its side (`depths.css` says the same). */
+const LOW = 480;
 export function measure(W: number, H: number): Metrics {
-  const phone = W < 700;
+  const phone = W < 700 || H < LOW;
+  if (phone && W >= 700) { // on its side: all is as small as upright, and the hand lies between the purse and the buttons
+    const water = 102, foot = 84;
+    const pitch = (H - foot - water - 6) / 4.55;
+    return { W, H, phone, answer: 40, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: 156, middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot, purse: { right: 236, top: H - 74 } };
+  }
   if (phone) {
     const water = Math.round(clamp(H * 0.135, 96, 124));
     const foot = 216;
     const pitch = (H - foot - water - 14) / 4.55;
-    return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot + 6, purse: { right: 236, top: H - 74 } };
+    return { W, H, phone, answer: 44, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 18, left: 28, right: W - 6, hand: H - foot + 6, purse: { right: 236, top: H - 74 } };
   }
   const water = Math.round(clamp(H * 0.225, 150, 260));
   const pitch = (H - 142 - water) / 4.52;
-  return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 10 + pitch * (d + (d ? 0.05 : 0))), boat: clamp(Math.min(W * 0.19, H * 0.36), 190, 380), middle: W * 0.545, lead: 36, left: 66, right: W - 22, hand: H - 206, purse: { right: 400, top: H - 108 } };
+  return { W, H, phone, answer: 56, water, pitch, band: DEPTHS.map((d) => water + 10 + pitch * (d + (d ? 0.05 : 0))), boat: clamp(Math.min(W * 0.19, H * 0.36), 190, 380), middle: W * 0.545, lead: 36, left: 66, right: W - 22, hand: H - 206, purse: { right: 400, top: H - 108 } };
 }
 
 /** The light's lower edge on the screen, when it has come to this depth. */
@@ -104,7 +113,7 @@ export class Berths {
         const ids = rows[d][who];
         if (!ids.length) continue;
         const [from, end] = this.span(m, who, needs(d, 'you'), needs(d, 'foe'));
-        const to = d === 4 && !m.phone ? Math.min(end, m.right - 150) : end; // the big button stands there
+        const to = d === 4 && m.W >= 700 ? Math.min(end, m.right - 150) : end; // the big button stands there
         const row = ids.map((id) => {
           const card = board.cards[id];
           return { id, card, seen: howSeen(card, who === 'you'), hull: hullOf(card), long: long(id, who), x: this.want(id, who, d, long(id, who), m, rows, out) * m.W, y: 0 };
