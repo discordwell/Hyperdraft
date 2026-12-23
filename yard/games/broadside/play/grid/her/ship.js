@@ -37,8 +37,12 @@ export function begin(s) {
   space = s; s.covered = true /* sky.js brings the stars */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
   s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); s.scene.add(makeSky(), light, ready()); globalThis.setTimeout(tune, 900)
 }
-/** The seconds of a side of n guns: before anything of it leaves her, from then until the last of it has landed, and the quiet after it. One bay is a short breath; all of them are the hush, the roll and the quiet. */
-export const pace = (n) => { const k = clamp((n - 3) / 4); return { first: lerp(0.5, 0.8, k), span: Math.min(2.6, 0.42 + 0.22 * Math.max(0, n - 2.5)), rest: lerp(0.55, 0.95, k), len: -1 } }
+/** The seconds of a side. rows: for each line of fire the bay it comes from. first: before anything of it leaves her; lands: when the shells of each line are there, counted from then, for one bay is one blow; span: when the last are; rest: the quiet after it.
+ *  One bay is a short breath; all of them are the hush, the roll and the quiet. both: the other great ship fires as well. Then all the guns of both go off in one breath, before the first shell is there, and what they hit goes up after it: nothing fires out of a bay that is gone. (The lead, 2026-12-23.) */
+export const pace = (rows, both = false) => {
+  const n = rows.length, k = clamp((n - 3) / 4), span = Math.min(2.6, 0.42 + 0.22 * Math.max(0, n - 2.5)), of = rows.map((b, i) => rows.slice(0, i).filter((c, j) => c !== rows[j + 1]).length), lands = rows.map((b, i) => (both ? 0.46 + 0.24 * of[i] : (rows.lastIndexOf(b) + 1) / n * span))
+  return { first: both ? 0.7 : lerp(0.5, 0.8, k), span: lands.at(-1) ?? span, rest: lerp(0.55, 0.95, k), len: -1, lands, both }
+}
 
 // ---------------------------------------------------------------- its twelve parts: what it can lose
 const DISTRICTS = [1, -1].flatMap((s) => [-129, -80, -28, 20, 68, 116].map((x) => ({ x, z: s * 24, y: 30 })))
@@ -106,17 +110,17 @@ const FLY = (far) => 0.26 + far / 1300, RIPPLE = 0.06
 const DO = {
   /** lines: [[from, to, side, on, bay]] in the world, from the bow: a gun's own cell, the last one it takes, whether somebody lies there, and the bay it stands in. Without them every loaded bay of `side` fires `cells` far, straight out.
    *  THE WIND-UP: the barrels are drawn in, slam out, and for a breath nothing moves. THE BLOW: one bay goes off, all of it, and she gives way; then the next. What it hits is told when the last line of a bay has its turn: her shells are there by then. */
-  fire(p, { side: name = 'starboard', cells = 3, lines, first = 0.8, span = 2.05 } = {}) {
+  fire(p, { side: name = 'starboard', cells = 3, lines, first = 0.8, lands = null, both = false } = {}) {
     const sign = (w) => (/^(left|port)/.test(w ?? name) ? -1 : 1), full = (l) => { const r = l.filter((b) => b.gun); return r.length ? r : l }
     lines ??= full(p.bays.filter((b) => b.s === sign())).map((b) => [world(p, b.x, b.s * S), world(p, b.x, b.s * S * (1 + cells)), name])
-    const n = lines.length, all = clamp(n / 5), rows = []; if (!p.fired.some((e) => e && clock - e.t0 < 14)) p.slot = 0
+    lands ??= pace(lines.map((_, i) => i)).lands; const n = lines.length, all = clamp(n / 5), rows = []; if (!p.fired.some((e) => e && clock - e.t0 < 14)) p.slot = 0
     lines.forEach(([from, to, w, on = false, bay = null], i) => {
       const [x, z] = own(p, from), s = Math.abs(z) > 30 ? Math.sign(z) : sign(w), b = p.bays[bay] ?? full(p.bays.filter((b) => b.s === s)).sort((a, c) => Math.abs(a.x - x) - Math.abs(c.x - x))[0]
       if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1) to = world(p, x, z + s * 30); if (rows.at(-1)?.b !== b) rows.push({ b, s, guns: [], fly: 0 })
-      const row = rows.at(-1), fly = FLY(Math.hypot(to[0] - from[0], to[1] - from[1]) / p.u); row.guns.push({ b, s, x, on, fly, l: [...from, ...to], k: (p.slot + i) % SHOTS }); row.fly = Math.max(row.fly, fly); row.t = first + (i + 1) / n * span
+      const row = rows.at(-1), fly = FLY(Math.hypot(to[0] - from[0], to[1] - from[1]) / p.u); row.guns.push({ b, s, x, on, fly, l: [...from, ...to], k: (p.slot + i) % SHOTS }); row.fly = Math.max(row.fly, fly); row.t = first + lands[i]
     }); p.slot = (p.slot + n) % SHOTS; voice.hush(first)
-    for (const row of rows) { row.t = Math.max(first * 0.8, row.t - row.fly); row.guns.forEach((e, j) => { e.mine = p.build.muzzles.filter((_, i) => row.guns.length === 1 || (p.build.besides ? (i < 2 ? 0 : row.guns.length === 2 ? 1 : 1 + (i - 2 >> 1)) : i % row.guns.length) === j); e.t = row.t + j * RIPPLE }) }
-    const last = rows.at(-1)?.t ?? 0, len = first + span + 1.2
+    for (const [i, row] of rows.entries()) { const there = row.t; row.t = both ? first + i * Math.min(0.1, 0.24 / rows.length) : Math.max(first * 0.8, there - row.fly); if (both) for (const e of row.guns) e.fly = there - row.t; row.guns.forEach((e, j) => { e.mine = p.build.muzzles.filter((_, i) => row.guns.length === 1 || (p.build.besides ? (i < 2 ? 0 : row.guns.length === 2 ? 1 : 1 + (i - 2 >> 1)) : i % row.guns.length) === j); e.t = row.t + j * RIPPLE }) }
+    const last = rows.at(-1)?.t ?? 0, len = first + (lands.at(-1) ?? 0) + 1.2
     return { len, f(t) {
       for (const { b } of rows) b.draw = calm ? 0 : lerp(0.34 * smooth(0, 0.34, t / first), 0, clamp((t / first - 0.44) / 0.14) ** 2) - 0.05 * smooth(0.56, 0.60, t / first) * (1 - smooth(0.60, 0.80, t / first))
       rows.forEach(({ guns, b, s }, i) => guns.forEach((e, j) => { if (e.gone || t < e.t) return; e.gone = true; e.t0 = clock - (t - e.t); if (!j) { p.backV -= s * 0.085; p.slideV -= s * 24; b.shot = e.t0; b.back = 1 } p.uni.uGun.value[e.k].set(e.x, s * 62); p.fired[e.k] = e; voice.gun(Math.round((84 - e.x) / 98 * 3), s, last - e.t, i === rows.length - 1 && j === guns.length - 1, !!j) }))
