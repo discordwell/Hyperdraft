@@ -6,6 +6,7 @@ import type { Answers, HerBody, Loosens, Sees, Told as ToHer } from "../ship.ts"
 import type { People } from "../peoples.ts";
 import { peopleOf as knownOf } from "../peoples.ts";
 import { Aura } from "./aura.ts";
+import { TURNS, bayAt } from "../../rules/cubicles.ts";
 import { dims } from "../../ship/dead.ts";
 import { weighs } from "../../ship/struck.ts";
 import { pace } from "../../ship/watch.ts";
@@ -448,11 +449,9 @@ export class Stage {
       // On a new run she still has the containers of her last picture for a moment: tied to those, the others would lie on no rack of hers for the whole fight.
       if (hers.length === 0 || hers.length < her.boxes().length) return;
       // Each has the rack it was stacked in as the fight began, also one that is in a hand or gone when the page is opened: it changed its colour (asked for so, 2026-12-23).
-      const { stacks } = this.o.rules.crates, open = her.stacks === true ? stacks.filter((b) => b < (v.bays ?? stacks.length)) : stacks, homeOf = (i: number): number => open[i % open.length] as number;
-      const all = hers.map((_, i) => ({ id: `c${i}`, home: homeOf(i), i })).sort((a, b) => a.home - b.home || a.i - b.i);
-      // In open bays the one that goes first is the last of its bay: that is the highest one, and what stands under her strip goes last (asked for so, 2026-12-23).
-      const theirs = her.stacks === true ? hers.map((q) => ({ ...q, home: homeOf(Number(q.id.slice("box:".length))) })).sort((a, b) => a.home - b.home || (Math.abs(a.y - b.y) > 4 * this.k ? b.y - a.y : a.x - b.x)) : hers;
-      all.forEach((q, i) => { this.berths.set(q.id, theirs[i]!.id); this.paint(q.id); });
+      // In open bays they are counted alike: the third container of the fight is the third of hers, in the same cubicle.
+      const all = v.cubicles ?? TURNS, begun = hers.map((_, i) => ({ id: `c${i}`, home: bayAt(all[i % all.length]!), i })), inLine = her.stacks === true ? [] : begun.toSorted((a, b) => a.home - b.home || a.i - b.i);
+      for (const { id, i } of begun) { this.berths.set(id, her.stacks === true ? `box:${i}` : hers[inLine.findIndex((q) => q.i === i)]!.id); this.paint(id); }
     }
     for (const q of mine) if (!this.paints.has(q.id)) this.paint(q.id);
     // Asked for now, so that it is here when one is torn.

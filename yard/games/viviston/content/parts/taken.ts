@@ -549,7 +549,7 @@ export const goodBoots = part({
 
 export const bagOfBolts = part({
   id: "bagOfBolts", name: "Wire Net", family: "taken", rarity: "uncommon", looks: "net", grip: 3, places: 1, n: { each: 0, spread: 0 },
-  text: "Grabs a whole stack of containers, or all that drifts, as one. It covers the bays on both sides, too.",
+  text: "Grabs every container of a bay, or all that drifts, as one. It covers the bays on both sides, too.",
   job: "picks up the whole floor, and hangs it out before her",
   on: {
     grab: (c, a, n, id, stack, was) => {

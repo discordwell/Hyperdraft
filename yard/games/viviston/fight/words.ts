@@ -105,7 +105,7 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
     case "seize": return `Takes ${nameOf(k, s, x.id ?? "")}.`;
     case "stick": return `Gets hold of ${nameOf(k, s, x.id ?? "")}.`;
     case "cut": return `Takes ${x.n} grip from ${nameOf(k, s, x.id ?? "")}.`;
-    case "lift": return "Takes a container off her highest stack.";
+    case "lift": return "Takes a container out of her fullest bay.";
     case "mend": return `Mends ${x.n}${x.id === undefined || x.id === f.id ? "" : ` on ${nameOf(k, s, x.id)}`}.`;
     case "light": return "Puts out a light.";
     case "leave": return "Leaves.";

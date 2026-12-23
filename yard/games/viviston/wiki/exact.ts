@@ -76,7 +76,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "It is not changed for another hand when it is empty. After it has let go, its grip is whole again next turn.",
   },
   pouch: {
-    as: "Put down or slipped, not thrown or passed. It goes back on the stack it came from. If another hand still holds the container, nothing happens.",
+    as: "Put down or slipped, not thrown or passed. It goes back into its own rack. If another hand still holds the container, nothing happens.",
     own: "The wreck lies on her back like a container, and can be taken up again.",
     metal: "A container that was struck comes back whole all the same.",
   },
@@ -113,7 +113,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   doorstop: {
     as: "Put down or slipped, not thrown or passed. It takes blows there and does not drift, and pays when the fight ends as if a hand held it. A hand can take it again. If it stood nowhere, it stands at the bay it is over, or at an unguarded one. It acts again only when it put something down itself.",
-    own: "Only while no hand is on it. It lies on the lowest stack.",
+    own: "Only while no hand is on it. It goes into the bay with the fewest containers.",
     metal: "While it stands there with no hand on it.",
   },
   frontDoor: {
@@ -234,7 +234,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number.",
   },
   bilgePump: {
-    as: "She is left with 1 blood, and the top container of her highest stack is gone. If her back is empty, one in a hand goes. If there is none at all, she is lost. Each time her blood runs out it costs one.",
+    as: "She is left with 1 blood, and a container from her fullest bay is gone. If her racks are empty, one in a hand goes. If there is none at all, she is lost. Each time her blood runs out it costs one.",
     own: "What is left of it, if it was in a hand and has been struck.",
     metal: "As a throw, with its number. If the last ship breaks by it, she has won.",
   },
@@ -393,7 +393,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   tam: "Once in each fight. The ships are hurt before anything bleeds. The hands on them let go only after the ships have acted, so a ship that was caught does nothing on that turn. A hand on a ship Tam cannot hurt keeps it. A ship that breaks by it leaves its wreck in the hand that held it. An Iron Jaw does not let go.",
   pim: "Not ships.",
   ulla: "The line holds and squeezes as a hand does, needs no place, and never tires. Lines on one ship add up. Alone they can catch it, but it takes a hand to throw it. Only a slip leaves one, not a hand opened by you or by a ship.",
-  keepDry: "The top one and the next in that stack. If there is none, the top one of the nearest stack. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is on our back again, on the lowest stack.",
+  keepDry: "That one and another from the same bay. If there is none, one from the nearest bay. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is on our back again, in the bay with the fewest containers.",
   sixtieth: "Each ship once, and two ships in a fight. A hand that goes over to something else has let go, too. A throw or a slip is no letting go. Other hands can stay on that ship. It does nothing at all that turn: it does not burn us either.",
   lunt: "The first hand that grabs it, for squeezing and for catching, for as long as it holds. No other hand gets this once it has let go. If the same hand comes back to that ship, it has it again.",
   bashir: "Rounded down, by the lights there are when the fight begins.",
@@ -446,7 +446,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   fireship: ["Thrown, it hurts by as much as it would go off for on that turn, and is broken by it."],
   greaser: ["Hands squeeze it first and then slide off. The half is rounded up. A throw or a hit hurts it whole."],
   hospital: ["Throws and hits do hurt it. It mends neither itself nor another Halcyon."],
-  lighter: ["It takes the top one of her highest stack, and none out of a hand. Caught, it takes none. If it is still caught when the hands have tired, it drops what it has."],
+  lighter: ["It takes one from her fullest bay, and none out of a hand. Caught, it takes none. If it is still caught when the hands have tired, it drops what it has."],
   limpet: ["The strongest hand is the one with the most grip, whether it holds something or not. As the turn ends it lets go. It keeps its place and can do nothing until the Boarder is caught or broken."],
   loft: ["The {rest:word} come even if it was caught as it broke."],
   monitor: ["On the {every:nth} turn, and every {every:nth} after it. Broken before that turn ends, it puts out none."],
