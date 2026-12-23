@@ -36,7 +36,8 @@ function star(n: number, r: number, cut: number, seed: number, long: number): Pa
 export function burst(g: G, c: Contact, clock: number): void {
   const t = clock - c.at;
   const on = t - c.hold;
-  const R = 34 + 78 * c.k;
+  // A star larger than this hid who was hit: what is heavier shows in the water it drives.
+  const R = 34 + 78 * Math.min(1, c.k) + 34 * Math.max(0, c.k - 1);
   g.save();
   g.translate(c.x, c.y);
   g.rotate(Math.atan2(c.dy, c.dx));

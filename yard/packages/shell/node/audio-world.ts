@@ -12,9 +12,10 @@ export type Drawn = { readonly sound: AudioSound; readonly variant: number } | {
 
 /**
  * A source the page started: what it plays, when, from how far in, how fast, how loud at the output, and whether its path
- * there is heard. `cut`: when it began to die away and when it stopped, or null while it plays on.
+ * there is heard. `round`: how long each round of one that goes round is, s. `cut`: when it began to die away and when it
+ * stopped, or null while it plays on.
  */
-export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly from: number; readonly rate: number; readonly level: number; readonly heard: boolean; readonly loop: boolean; cut: { readonly from: number; readonly at: number } | null };
+export type Started = { readonly drawn: Drawn | null; readonly at: number; readonly from: number; readonly rate: number; readonly level: number; readonly heard: boolean; readonly loop: boolean; readonly round: number | null; cut: { readonly from: number; readonly at: number } | null };
 
 /** One thing asked of a param: to be `v` at `at`, to have run there by `at`, or to set out for it at `at` with a time constant. */
 type Step = { readonly how: "set" | "ramp" | "target"; readonly v: number; readonly at: number; readonly tc: number };
@@ -188,11 +189,12 @@ export class RecordingWorld implements AudioWorld {
         const src = Object.assign(new Node("source"), {
           buffer: null as Buffer | null,
           loop: false,
+          loopEnd: 0,
           playbackRate: new Param(1),
           onended: null as (() => void) | null,
           start(at = world.now, from = 0) {
             const drawn = src.buffer?.drawn ?? null;
-            mine = { drawn, at, from, rate: src.playbackRate.value, level: levelTo(src, destination), heard: heardFrom(src, destination), loop: src.loop, cut: null };
+            mine = { drawn, at, from, rate: src.playbackRate.value, level: levelTo(src, destination), heard: heardFrom(src, destination), loop: src.loop, round: src.loop ? src.loopEnd || src.buffer!.duration : null, cut: null };
             world.started.push(mine);
             world.playing.push(src);
             if (drawn !== null && "bed" in drawn) world.bedNodes.push({ what: drawn.bed, node: src, stopped: false });

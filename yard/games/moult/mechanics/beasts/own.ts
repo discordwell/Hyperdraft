@@ -61,6 +61,8 @@ export type At = {
   readonly after: (id: string) => readonly Coming[];
   /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. */
   readonly opens: (id: string, move?: string, kept?: Partial<Own>) => { readonly name: string; readonly n: number; readonly times: number };
+  /** A move of another kind it gets up as at once, with nothing on it, as it would land this turn: its first hit and how many. */
+  readonly turnsTo: (id: string, move: string) => { readonly n: number; readonly times: number };
   /** The hardest single hit in the move another foe shows now; 0 for one that does not strike. */
   readonly blowOf: (e: EnemyState) => number;
   /** What a move lands for now, statuses and all: its first hit and how many of them, or all it does together. */

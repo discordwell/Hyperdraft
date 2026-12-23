@@ -18,6 +18,7 @@ import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
 import { promised } from "../../mechanics/things.ts";
 import { wholeOf } from "./frame.ts";
+import { beast } from "./figures.tsx";
 import type { Props } from "./page.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
@@ -26,12 +27,12 @@ import { Page, Said, fieldIn, figureOf, onPhone, pageObs, roomOf, unitOf, useSti
 import type { Span } from "./routes.ts";
 import type { Bough, Point } from "./tree.tsx";
 import { Boughs, ORDER } from "./tree.tsx";
+import { Painting } from "../book/Painting.tsx";
 import type { Rect } from "./lands.tsx";
 import { Ground, LANDS } from "./lands.tsx";
 import { Walker } from "./walker.tsx";
 import { GROWS_MS } from "./times.ts";
-import { fetchStory } from "./coming.ts";
-import { fetchOyster } from "./oyster.tsx";
+import { fetchRoad } from "./coming.ts";
 import { countsFrom, farFrom, reach, through, waysOf } from "./routes.ts";
 
 type Room = { readonly w: number; readonly h: number; readonly u: number; readonly phone: boolean };
@@ -294,11 +295,11 @@ function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly 
   const pays = act === 3 ? "The last fight of the run." : "The last of this act. Win and you are healed, and take one of three relics.";
   const tip = useTip({ title: name, line: pays, ...(first === undefined ? {} : { extra: { key: first.id, wide: 380, node: <div className="m-tells"><dl><div><dt>{first.name}</dt><dd>{first.says}</dd></div></dl></div> } }) });
   const id = foe?.id as string | undefined, pic = useMemo(() => (id === undefined ? undefined : figureOf(id)), [id]);
-  useEffect(() => { if (id !== undefined) fetchStory(act, id); fetchOyster(); }, [act, id]);
+  useEffect(() => { if (id !== undefined) fetchRoad(act, id); }, [act, id]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };
   const body = <>
     <span className="m-crown b-miniature"><Field of={fieldIn(act)} small /><Border k={0.62} of={fieldIn(act)} /></span>
-    {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <img src={pic} alt="" draggable={false} /> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
+    {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <Painting url={pic} lies={{ fit: "fill" }} style={{ aspectRatio: `auto ${beast(id).wide}` }} /> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
     <b>{name}</b>
   </>;
   if (props.actionKey === undefined) return <span {...tip} {...attrs} className="m-boss" role="img" aria-label={name}>{body}</span>;

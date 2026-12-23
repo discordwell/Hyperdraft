@@ -19,7 +19,7 @@ import { game } from "../../content/index.ts";
 import { DRESS } from "../dress.tsx";
 import { atAct, gameOf, packRun } from "../acts.ts";
 import client from "../index.tsx";
-import { chapterAct, seamActAt, seamAt, seamOf, seamPictures } from "../seam.ts";
+import { between, chapterAct, seamActAt, seamAt, seamOf, seamPictures, storySince } from "../seam.ts";
 import { slice } from "../slice.tsx";
 import { scenesNow } from "../views.tsx";
 import type { BeastObs, BeastState, Msg, Shape } from "../shape.tsx";
@@ -114,15 +114,16 @@ describe("the seam that began the act a frame stands in", () => {
 // ---- on the pack's three acts ------------------------------------------------------------------------------------------
 
 /** The step that ends Act 1: a run of the pack from its start, played by the greedy player at full health until a step tells the act's end. */
-function actOneEnds(): { readonly after: GameState; readonly shown: readonly unknown[] } {
+function actOneEnds(): { readonly before: GameState; readonly by: unknown; readonly after: GameState; readonly shown: readonly unknown[] } {
   const r0 = rand(3);
   let s: GameState = newRun(game, { seed: seed(70_003), difficulty: "regular", profile: NEW_PROFILE });
   for (let i = 0; i < 4000; i++) {
     const g = gameOf(s);
     const legal = legalActions(g, s);
-    const r = step(g, s, greedyPolicy(r0, legal, s, g).action, { events: true });
+    const by = greedyPolicy(r0, legal, s, g).action;
+    const r = step(g, s, by, { events: true });
     if (!r.ok) break;
-    if (JSON.stringify(r.events).includes('"e":"actEnded"')) return { after: r.state, shown: r.events };
+    if (JSON.stringify(r.events).includes('"e":"actEnded"')) return { before: s, by, after: r.state, shown: r.events };
     s = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
   }
   throw new Error("no step ended Act 1");
@@ -136,6 +137,77 @@ describe("the seam on the pack's acts", () => {
     expect(told!.pictures.length).toBeGreaterThan(0);
     const o = { ...observe(gameOf(after), after), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
     expect(seamAt(o)).toEqual(told);
+  });
+});
+
+// As asked, 2026-12-23: a scene between acts plays by itself the first time a browser comes to it; after that the act's end
+// goes straight on, and THE STORY holds those seen.
+describe("a scene between acts, once a browser", () => {
+  const store = (): Store<Shape> => {
+    const s = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    s.setSettings({ speed: "instant" });
+    return s;
+  };
+  const over = (s: Store<Shape>): string | null => client.views.over(s.getSnapshot().model!)?.name ?? null;
+
+  it("plays as Act 1 ends, and not again once it was gone through", () => {
+    const { before, by } = actOneEnds();
+    const ends = (s: Store<Shape>): void => {
+      const key = s.getSnapshot().legal.find((l) => JSON.stringify(l.action) === JSON.stringify(by))!.key;
+      expect(s.press(key)).toBeNull();
+      s.settleNow();
+    };
+    const first = store();
+    first.loadFixture(JSON.parse(JSON.stringify(before)) as BeastState);
+    ends(first);
+    expect(over(first)).toBe("scene:1");
+    const pictures = scenesNow(first.getSnapshot().model!).length;
+    for (let i = 1; i < pictures; i++) first.send({ kind: "local", msg: { t: "scene" } });
+    // Not seen until its last picture is gone on from.
+    expect(first.getSnapshot().model!.history?.scenes).toBeUndefined();
+    first.send({ kind: "local", msg: { t: "scene" } });
+    expect(over(first) ?? "").not.toMatch(/^scene/);
+    const kept = first.getSnapshot().model!.history!;
+    expect(kept.scenes).toEqual(["a1-close"]);
+
+    const again = store();
+    again.loadFixture(JSON.parse(JSON.stringify(before)) as BeastState);
+    again.send({ kind: "local", msg: { t: "history", history: kept } });
+    ends(again);
+    expect(scenesNow(again.getSnapshot().model!)).toEqual([]);
+    expect(over(again) ?? "").not.toMatch(/^scene/);
+    expect(again.getSnapshot().model!.obs!.run.act).toBe(2);
+  });
+
+  it("plays what is new of an act's end alone, and is kept by the device with its videos and its book", () => {
+    const ended = event({ e: "actEnded", act: 2, panels: [{ panel: "scene/a2-close", lines: [{ name: "Ruth", says: "Out." }] }] });
+    const started = event({ e: "actStarted", act: 3, name: "The Yard", panels: [{ panel: "scene/a3-open", lines: [{ name: "Ruth", says: "Look." }] }] });
+    const o = obsAt(3, 1);
+    const seen = { videos: [], book: ["warden"], scenes: ["a2-close"] };
+    const local = slice.onStep!({ key: "x", action: { t: "endTurn" }, before: o, after: o, shown: [ended, started], lines: [], ended: null } as never, { ...slice.init(), history: seen });
+    expect(local.seam).toMatchObject({ closing: 0, pictures: [{ picture: "scene/a3-open" }] });
+    const gone = slice.update(local, { t: "scene", to: 1 }, o);
+    expect(gone.history).toEqual({ ...seen, scenes: ["a2-close", "a3-open"] });
+    const device = slice.device!;
+    expect(device.read(JSON.parse(JSON.stringify(device.write(gone))), slice.init()).history).toEqual(gone.history);
+  });
+
+  it("leaves a row's scene out once it was seen", () => {
+    const o = obsAt(3, 1);
+    const at = { ...o, run: { ...o.run, map: { ...o.run.map, scenes: [{ id: "a3-home", panels: [{ panel: "scene/a3-home", lines: [{ name: "Ruth", says: "Home." }] }] }] } } } as unknown as BeastObs;
+    const model = (scenes: readonly string[]) => ({ obs: at, shown: at, seam: null, scene: 0, history: { videos: [], book: [], scenes } }) as never;
+    expect(scenesNow(model([])).map((p) => p.picture)).toEqual(["scene/a3-home"]);
+    expect(scenesNow(model(["a3-home"]))).toEqual([]);
+  });
+
+  it("is in THE STORY once seen, in the story's order, and nothing not seen yet nor of the ending is", () => {
+    const all = between(game).map((x) => x.id);
+    expect(all).toEqual(["a1-close", "a2-close", "a3-open", "a3-home"]);
+    expect(storySince([])).toEqual([]);
+    const of = (seen: readonly string[]) => [...new Set(storySince(seen).map((x) => x.picture))];
+    expect(of(["a3-open", "a1-close"])).toEqual(["scene/a1-close", "scene/a3-open"]);
+    expect(of(all)).toEqual(["scene/a1-close", "scene/a2-close", "scene/a2-close-book", "scene/a3-open", "scene/a3-home"]);
+    expect(storySince(all).every((x) => x.lines.length > 0)).toBe(true);
   });
 });
 

@@ -1,10 +1,12 @@
 import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet, SlotAt } from "../../../packages/shell/src/game.ts";
-import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { marks, pearlCount, type Mark } from "../skin/marks.ts";
 import { p, water } from "../skin/palette.ts";
+import { FACE, PAPER } from "../skin/type.ts";
 import { BodyNumbers } from "./body.tsx";
 import { cardOfFace, coloursOf, headOfFace, pipsOf } from "./cards.tsx";
+import { loadType } from "./faces.ts";
+import "./letters.ts";
 
 export const DRAW = {
   ...p, ground: p.deep, wall: p.ink, line: p.glow, hero: p.pink, enemy: p.hunt,
@@ -113,12 +115,16 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
 }
 
 /**
+ * No line ends on one word by itself where the browser can help it ("A foe that hits it takes / 1.", the lead, 2026-12-23).
  * What a tooltip says of itself stands at 16 px too on a desk, where the shell keeps it a step under its words. And one long
  * word on a row of its own in a hand of eleven ("Siphonophore+"), too wide at the shell's last step (ui/card/name.ts `own`),
  * stands whole, a step smaller and its letters closer.
  */
 const SHEET = `
-[data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-xs) !important; }
+[data-form] { text-wrap-style: pretty; }
+[data-form] :is(.card-text, [data-words="rules"]) { text-wrap-style: balance; }
+[data-form] :is(input, select, textarea) { font-family: inherit; }
+[data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-sm) !important; }
 [data-form="desk"] [data-hand-card] [data-fit-name='9'] { font-size: 13px; letter-spacing: -0.07em !important; }
 `;
 
@@ -143,8 +149,8 @@ const mat: Skin = {
     frame: { page: p.deep, line: p.glow, mark: p.light, trough: p.ink, caption: panel },
   },
   fonts: {
-    faces: { display: 'system-ui, sans-serif', body: 'system-ui, sans-serif', mono: 'Menlo, Consolas, monospace' },
-    load: (fonts) => loadFaces(fonts, []),
+    faces: { display: FACE, body: FACE, card: PAPER, mono: FACE },
+    load: loadType,
   },
   game: {
     wall: p.scale, floor: water.blue.ground, sky: water.blue.high, block: p.lilac,

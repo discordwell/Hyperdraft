@@ -36,6 +36,8 @@ the wiki" (LN537).
   hover, click and right click.
 - **The words of a target while a card is held over it**: `data-tip-over` on the target, `data-tip-clear` on what the player is
   weighing then (the foes' numbers, END TURN). They stand over the target, past what is kept clear, or wait.
+  Where nothing within reach is clear of every `data-tip-clear`, a note hides the smallest share of them. One in which a word's
+  own note is open stays where it is until that is shut.
 - **What takes no press now, and why, in a word or two**: `whyNot("9 short")` on the thing or round it, a shared button's
   `short`, `shortOf(price, purse)` for a price (`src/ui/refused.ts`). A press there gives it a small shake, says the words where
   it was made and opens nothing. A game that refuses in its own way hears `yard-refuses` on the thing and calls
