@@ -400,6 +400,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { voice.cut(); eye.new = !!(B?.open || B?.turns) },
     lift, cast: ship.cast,
+    /** Everybody but her, who has just been put here, comes along his own course into his place in so many seconds. */
+    enters(seconds) { if (calm) return; for (const [id, p] of on) { if (id === 'me' || p.rides || p.wreck) continue; const { x, z, turn } = p.at0, far = S * 9, from = { x: x - Math.cos(turn) * far, z: z - Math.sin(turn) * far, turn }; pose(p, from); loose.add({ p, a: [from.x, from.z], b: [x, z], t0: clock, t1: clock + seconds, ease: quickly, turn: [turn, 0] }) } },
     over: (cells) => { const p = on.get('me'); if (p) ship.over(p, cells && flat(cells.reduce((a, c) => [a[0] + c[0] / cells.length, a[1] + c[1] / cells.length], [0, 0]))) },
     until: (who, bay) => ship.until(on.get(who), bay),
     jolt, falls, heaps, mass,

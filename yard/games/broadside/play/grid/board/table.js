@@ -414,7 +414,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const hit = presses(root, sc)
   const cardsOf = dealer(hand, { sound: (name, later) => sc.sound(name, later), her: () => sc.px(sc.flat(V.me.at)) }); addEventListener('keydown', () => cardsOf.rest(), true)
   // A press while cards are on their way ends that, and falls on what then lies under it: nobody waits for a card, and no press goes by.
-  addEventListener('pointerdown', (e) => { if (!cardsOf.moves) return; cardsOf.rest(); if (e.target.closest?.('.card')) return; /* a card caught on its way is the card that was meant */ const on = document.elementFromPoint(e.clientX, e.clientY); if (!on || on === e.target) return; e.stopImmediatePropagation(); on.dispatchEvent(new PointerEvent(e.type, e)) }, true)
+  addEventListener('pointerdown', (e) => { if (!cardsOf.moves) return; cardsOf.rest(); const on = document.elementFromPoint(e.clientX, e.clientY); if (!on || on === e.target || (e.target.closest?.('.card') && !on.closest('button'))) return; /* a card caught on its way is the card that was meant, but over a button it was the button: 23 December, End turn went by */ e.stopImmediatePropagation(); on.dispatchEvent(new PointerEvent(e.type, e)) }, true)
   /** The one card that stands large: the one that is pressed, or lies under the pointer, or was picked up with a finger or by its number. Once it is carried, or a place is looked at, it is small again and out of the way. */
   const large = lifter(root); let over = null, byKey = false, asks = false, ends = false // asks: the card that is pointed at changes the board (options.near). ends: End turn is pointed at
   function raise() {
@@ -688,6 +688,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (words) { const mine = lastly = () => { lastly = null; root.classList.remove('leads'); words() }; root.classList.add('leads'); setTimeout(() => { if (lastly === mine) mine() }, asked ? 0 : 500); asked = false } else root.classList.add('flies')
     const last = sc.flies(1.7, () => last.classList.add('leaves'), () => { if (words) return lastly?.(); root.classList.remove('flies'); for (const e of root.children) if (e.tagName !== 'CANVAS') e.animate([{ opacity: 0 }, {}], 350) })
     last.className = 'tb-last'; last.addEventListener('animationend', () => last.remove()); canvas.after(last)
+  }
+  /** The picture that was there goes out over the one that is there now. */
+  api.melts = (last) => { last.className = 'tb-last'; canvas.after(last); last.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => last.remove()) }
+  /** The next position while somebody learns: what stood there goes out over it, and whoever sails against her flies in. (The list of 23 December, 9: "One foe goes, the next flies in, 400 ms.") */
+  api.follows = (state, by) => {
+    const last = sc.shot(); begin(state, undefined, by); api.melts(last); sc.enters(0.4); tags.animate([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, {}], 550); hand.animate([{ opacity: 0 }, {}], 300)
   }
   /** From the first page into the run its holder has now. lessons: they come before it. */
   api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); if (loud) sc.hear(true); api.passes(); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }
