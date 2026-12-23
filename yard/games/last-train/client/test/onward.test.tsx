@@ -7,6 +7,7 @@ import type { ActionKey, Committed, ShellState } from "../../../../packages/shel
 import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
@@ -25,17 +26,17 @@ import LIES from "../rail/lies.json" with { type: "json" };
 import { TURNS, TURNS_CSS, turn } from "../turn.tsx";
 import { boxAt, drawnAt } from "./page-at.tsx";
 
-/** The run played by the sim's player to the step that wins its first fight, the state after it, and the fight as it began. */
-function won(): { readonly step: Committed<Shape>; readonly state: LtState; readonly fight: LtState } {
+/** The run played by the sim's player to the step that wins its first fight, the states before and after it, and the fight as it began. */
+function won(): { readonly step: Committed<Shape>; readonly from: LtState; readonly state: LtState; readonly fight: LtState } {
   const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
   let s = engine.newRun({ seed: seedsOf("dev", 1)[0]!, difficulty: "regular", variant: null }, engine.profiles.fresh);
   let fight: LtState | null = null;
   for (let n = 0; n < 500; n++)
     for (const key of player.next(s)) {
-      const c = take(s, key);
+      const from = s, c = take(s, key);
       s = c.state;
       if (c.step.after.inner.screen.view === "encounter") fight ??= s;
-      if (c.step.before.inner.screen.view === "encounter" && c.step.after.inner.screen.view === "reward") return { ...c, fight: fight! };
+      if (c.step.before.inner.screen.view === "encounter" && c.step.after.inner.screen.view === "reward") return { ...c, from, fight: fight! };
     }
   throw new Error("no fight was won");
 }
@@ -90,6 +91,17 @@ describe("the last blow", () => {
       const { hub, k } = lever(size);
       expect(lain.feet.y + nearer! * tall * lain.height).toBeLessThanOrEqual(hub.y - LEVER.press * k);
     }
+  });
+
+  // Regression (a film of a won fight, 2026-12-23): only the last foe of a fight came up out of the blow that felled him,
+  // stood with nothing left, and fell then: his fall has her train begin to run free too, and so kept a moment of its own.
+  it("takes him down as it takes any other, and her train runs free from then on", () => {
+    const { step, from } = WON;
+    const { cues: laid } = layoutReplay<Shape>(engine.present(from), { shown: step.shown, panels: [] }, { engine, cues, obs: step.after, before: step.before, timing: { level: "light", reach: () => 0, going: (_who, _how, kill) => 400 + (kill ?? 0) } }, "normal");
+    const falls = laid.filter((c) => c.beats.some((b) => b.beat === "defeat"));
+    expect(falls.length).toBeGreaterThan(0);
+    for (const c of falls) expect(c.beats.map((b) => b.beat)).toContain("hit");
+    expect(falls.at(-1)!.beats).toContainEqual(expect.objectContaining({ beat: "scenery", cue: "won" }));
   });
 
   it("holds the page for nothing: no beat after the fall waits for him to be gone", () => {

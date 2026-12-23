@@ -110,6 +110,9 @@ const MOVED: Readonly<Record<string, Ask>> = {
 /** The lever pulled by its key: heard as a press on a notch is. The page takes a thing said to be lifted for one held until the pointer lets go, and nothing is held here. */
 export const pullsByKey = (): void => sayTouch("back", { kind: "control", id: LEVER_HEARD.keyed });
 
+/** The lever takes nothing: a notch that can't be paid, or a pull before its arm is home. */
+export const takesNone = (): void => sayTouch("refused", { kind: "control", id: LEVER_HEARD.tooth });
+
 /**
  * What opens or shuts with no control pressed: a thing's words, which a finger's tap or a right click holds open, and the
  * rules, opened by a word in them and shut by Escape or a press beside them.

@@ -388,6 +388,17 @@ describe("a man on a handcar, striking", () => {
       }
   });
 
+  // Regression (a film, 2026-12-23): the Yard Bull's growl was heard for 120 ms over a man at rest, and one frame of a crouch.
+  it("leans back from the start of his attack, where he is heard, until he is off", () => {
+    for (const kind of MEN) {
+      const seen = film(kind, SIZES_SEEN[0]);
+      const rest = seen[0]!.sample;
+      const off = seen.find((s) => s.t > 400 && rest.y - s.sample.y > 4)!.t;
+      expect(off, kind).toBeGreaterThan(560);
+      for (const s of seen) if (s.t >= 500 && s.t < off - 20) expect(Math.abs(s.sample.skew - rest.skew), `${kind}, ${s.t} ms`).toBeGreaterThan(0.04);
+    }
+  });
+
   it("comes down on it once, at rest again within 700 ms of his blow, and the deck goes down under him then", () => {
     for (const kind of MEN) {
       const seen = film(kind, SIZES_SEEN[0]);
