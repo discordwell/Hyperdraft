@@ -35,6 +35,8 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { DiscFace, SubscribeJoke } from "./dress.tsx";
+import { GATE_CARD_W, GateCard } from "./gate-page.tsx";
+import { gateAsked, leaveGate } from "./gate.ts";
 import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO_ART } from "./shape.tsx";
@@ -171,6 +173,8 @@ export function Cover(props: ViewProps<Shape>) {
   const store = useStore();
   const snap = useSnap();
   const asks = snap.shell.screen === "newRun";
+  // The page opened at the last fight's own address lays out three decks for it in the title's place (gate.ts).
+  const [atGate, setAtGate] = useState(gateAsked);
   const words = store.game.words;
   const save = snap.shell.save;
   const credited = (words.credits ?? []).length > 0;
@@ -223,7 +227,7 @@ export function Cover(props: ViewProps<Shape>) {
         <SubscribeJoke beside={saved} />
       </div>
     );
-  const cardIn = phoneCard ?? { x: edge, y: 0, w: cardW, h: 0 };
+  const cardIn = phoneCard ?? { x: edge, y: 0, w: atGate && !asks ? GATE_CARD_W : cardW, h: 0 };
   // He stands clear of the cover's card, on the hall's floor.
   const centre = Math.min(W - edge - boxW * HERO_SPAN, Math.max(W * 0.6, cardIn.x + cardIn.w + 20 + boxW * HERO_SPAN));
   return (
@@ -240,6 +244,8 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
       {asks ? (
         <HowHardCard {...props} paper={card} titleSize={titleSize} />
+      ) : atGate ? (
+        <GateCard paper={card} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(false))} />
       ) : (
         <div data-region="cover" className="col" style={card}>
           <h1 className="display" style={{ margin: 0, fontSize: titleSize, lineHeight: 1, whiteSpace: "nowrap" }}>
