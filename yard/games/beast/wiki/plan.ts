@@ -93,7 +93,7 @@ function more(c: CaseDef): string[] {
   if (hand !== null) return [`${c.name}: one hand long. ${hand}`];
   const step = stepOf(game, c.id);
   if (step === null) return [];
-  const pays = step.pays === "tip" ? "the name of a Fight ahead, or one more card to pick" : paysWords(game, { maxHp: economy.maxHp } as RunState, step.pays);
+  const pays = step.pays === "tip" ? "the name of a Fight ahead, or a second card from the same choice" : paysWords(game, { maxHp: economy.maxHp } as RunState, step.pays);
   return [step.judge.judge === "or-prize" ? `${c.name}: give up its prize money for ${pays}.` : `${c.name}: ${lower(bare(step.does))}, for ${pays}.`];
 }
 const UNKNOWN = new Set<string>(Object.values(map!.kinds).flatMap(({ hidden, does }) => (hidden === true && does.does === "fight" ? (does.cases ?? []) : [])));
@@ -123,12 +123,12 @@ const [first, second] = (["gate_one", "gate_two"] as const).map((k) => enemies[f
 export const own: OwnPlan = {
   steps: { card: ["As found", "Made better"] },
   stops: {
-    fight: { gives: [CELLS, "Some rooms pay a little more for one thing done there."], hidden: drawers(false) },
-    hard: { gives: [CELLS, ...PAST] },
+    fight: { mayPay: true, gives: [CELLS, "Some rooms pay a little more for one thing done there."], hidden: drawers(false) },
+    hard: { mayPay: true, gives: [CELLS, ...PAST] },
     odd: { gives: [ONE_HAND_ROOMS, "You see which it is when you reach it.", CELLS.replace(/^Each/, "In a fight, each")], hidden: drawers(true) },
     rest: { instead: true, gives: [`Sleep, and heal ${shareWords(economy.restHeal)} of your full health (${mulBps(economy.maxHp, economy.restHeal)} as you start), or Ruth makes ${numberWord(economy.studyUpgrades)} of your cards better.`] },
     stores: { gives: ["No fight. You may leave both."] },
-    boss: { gives: [CELLS, BEFORE_LAST] },
+    boss: { mayPay: true, gives: [CELLS, BEFORE_LAST] },
   },
   hidden: {
     [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} has ${first!.hp} nerve. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`] }],

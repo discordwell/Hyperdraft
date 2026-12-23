@@ -26,7 +26,7 @@ import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, putsOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, putsOf, questionOf, saysOf, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
@@ -449,12 +449,12 @@ function observe(es: EncSim, s: Json): Json {
       lit: foeLit(es, c, e.uid),
       night: isNight(es.game, e.enemy),
       snaps: atPoint("snap", { es, c, n: snapsOf(es.game, e.enemy) }),
-      ...(snapsPast(e.enemy) ? { snapsPast: true } : {}),
+      ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
-      ...((says) => (says === null ? {} : { says }))(saysOf(e.enemy, es.run.difficulty === "hard", c.foes?.[e.uid]?.n)),
+      ...((says) => (says === null ? {} : { says }))(saysOf(questionOf(c, e), es.run.difficulty === "hard", c.foes?.[e.uid]?.n)),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
-      ...(countsRow(e.enemy) ? { counts: true } : {}),
+      ...(countsRow(questionOf(c, e)) ? { counts: true } : {}),
     })),
     example: example(es, c),
   };

@@ -113,7 +113,7 @@ export function openSteps(progress: CaseProgress): StepState[] {
  * fall of an elite or a boss. Null for a beat before the last, a case that goes on without him, and a game without the rule.
  */
 export function endsWith(content: Content, id: CaseId, beats: readonly { readonly steps: readonly { readonly key: StepKey; readonly def: StepDef }[] }[], beat: number): StepKey | null {
-  if (content.fallEndsCase !== true || beat !== beats.length - 1 || content.cases[id]?.goesOn !== undefined) return null;
+  if (content.fallEndsCase !== true || content.dealRules?.everybodyGetsUp !== undefined || beat !== beats.length - 1 || content.cases[id]?.goesOn !== undefined) return null;
   const his = beats[beat]?.steps.find(({ def: { goals } }) => {
     const [goal] = goals;
     if (goals.length > 1 || goal.goal !== "defeat" || typeof goal.enemy !== "string") return false;

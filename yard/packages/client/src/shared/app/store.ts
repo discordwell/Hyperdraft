@@ -4,8 +4,8 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
+import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
@@ -94,6 +94,8 @@ export type Hub =
 export type Prologue = ({ readonly phase: "freeze" } | { readonly phase: "black" } | { readonly phase: "panel"; readonly panel: number } | { readonly phase: "act" }) & {
   /** Settings' PROLOGUE: the panels again over the run, which goes on where it was after them. */
   readonly replay?: true;
+  /** A run begun straight from the end of the last, or as a witness tells it: black, then the run, with no act's card between. */
+  readonly straight?: true;
 };
 
 /** A wordless panel as a beat opens (core `beatOpened.panel`: the Ball's rupture, `panel.ball`), until the beat's turn plays. */
@@ -376,7 +378,7 @@ export class Store {
   constructor(deps: StoreDeps) {
     this.deps = deps;
     this.settings = readSettings(deps.storage);
-    this.pageVariant = knownVariant(deps.game, deps.variant);
+    this.pageVariant = this.variantNamed(deps.variant);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
     this.variantChoice = this.firstChoice();
     this.pastNow = firstPast(deps.storage);
@@ -580,7 +582,7 @@ export class Store {
   // -------------------------------------------------------------------------
   // Starting and leaving
 
-  private begin(session: Session, beats: boolean): void {
+  private begin(session: Session, beats: boolean, straight = false): void {
     this.session = session;
     this.sessions++;
     this.appScreen = "game";
@@ -608,7 +610,8 @@ export class Store {
     this.actCard = null;
     this.beatPanel = null;
     this.morning = null;
-    if (beats && session.obs().screen.view === "encounter") {
+    if (beats && straight) this.prologue = { phase: "black", straight: true };
+    else if (beats && session.obs().screen.view === "encounter") {
       // office-and-city.md §1.2: a run opens frozen on its cold open, then cuts back (the panels once a profile), then
       // the fight with the case's name over it; a fixture or the guided cellar goes straight to the fight.
       if (session.mode === "run") this.prologue = { phase: "freeze" };
@@ -657,15 +660,16 @@ export class Store {
     if (p === null || s === null) return;
     const replay = p.replay === true;
     const panels = replay || s.profile.introSeen < INTRO_VERSION ? PROLOGUE_PANELS : 0;
-    const more = replay ? { replay: true as const } : {};
+    const bare = replay || p.straight === true;
+    const more = { ...(replay ? { replay: true as const } : {}), ...(p.straight === true ? { straight: true as const } : {}) };
     let next: Prologue | null;
     if (p.phase === "freeze") next = { phase: "black" };
     else if (toCard || p.phase === "act") next = null;
     // A profile that has seen the intro still gets Act 1's card after black (VOICE.md, the act card; BUILD-WORDS W3: Act 1
     // goes from the act card to its cold open): the words build's lookers (2026-12-09) found a second run with no card.
-    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : replay ? null : { phase: "act" };
+    else if (p.phase === "black") next = panels > 0 ? { phase: "panel", panel: 0, ...more } : bare ? null : { phase: "act" };
     // After the last panel, Act 1's card (story v3 7, 7.1; Her Mark stage 1's look, defect 4); a replay ends on the panels.
-    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : replay ? null : { phase: "act" };
+    else next = p.panel + 1 < panels ? { phase: "panel", panel: p.panel + 1, ...more } : bare ? null : { phase: "act" };
     if (!replay && next !== null && next.phase === "panel" && next.panel === PROLOGUE_PANELS - 1) s.markIntroSeen(INTRO_VERSION);
     this.prologue = next;
     if (next === null && !replay) this.nameTheCase();
@@ -874,16 +878,21 @@ export class Store {
     this.emit();
   }
 
+  /** The variant of this name, or null: a witness's telling is no variant, and no page is of it. */
+  private variantNamed(name: string | null | undefined): TuningName | null {
+    return dealNamed(this.deps.game, name) === null ? knownVariant(this.deps.game, name) : null;
+  }
+
   /** The new-run screen's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
   private firstChoice(): TuningName | null {
     if (this.pageVariant !== null) return this.pageVariant;
     const saved = this.saveLoad.kind === "ok" ? (this.saveLoad.envelope.variant ?? null) : null;
-    return knownVariant(this.deps.game, saved) ?? defaultTuning(this.deps.game);
+    return this.variantNamed(saved) ?? defaultTuning(this.deps.game);
   }
 
   /** The new-run screen chooses the variant the next run starts under (BUILD.md V1). An unknown name changes nothing. */
   chooseVariant(name: TuningName): void {
-    const known = knownVariant(this.deps.game, name);
+    const known = this.variantNamed(name);
     if (known === null || known === this.variantChoice) return;
     this.variantChoice = known;
     this.emit();
@@ -893,9 +902,11 @@ export class Store {
    * A new run under `opts.tuning`, else the new-run screen's choice (BUILD.md V1; "Play again" passes the run's own).
    * A run started under another variant than the page's address names moves the address with it, so a reload loads it.
    */
-  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName } = {}): void {
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture"; readonly tuning?: TuningName; readonly straight?: true } = {}): void {
     const mode = opts.mode ?? "run";
     const tuning = knownVariant(this.deps.game, opts.tuning) ?? this.variantChoice;
+    // A witness's telling lasts one run: the page stays the variant's.
+    const variant = this.variantNamed(tuning);
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
     const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
     const gone = mode === "run" ? this.leaving() : null;
@@ -909,21 +920,41 @@ export class Store {
     );
     if (mode === "run") {
       this.saveLoad = { kind: "none", profile: session.profile };
-      if (tuning !== null) this.variantChoice = tuning;
-      if (tuning !== null && this.pageVariant !== null && tuning !== this.pageVariant) {
-        this.pageVariant = tuning;
-        this.deps.onVariant?.(tuning);
+      if (variant !== null) this.variantChoice = variant;
+      if (variant !== null && this.pageVariant !== null && variant !== this.pageVariant) {
+        this.pageVariant = variant;
+        this.deps.onVariant?.(variant);
       }
     }
-    this.begin(session, true);
+    this.begin(session, true, opts.straight === true);
+  }
+
+  /** The run that has just ended, begun again: its difficulty, and as the same witness tells it. */
+  again(): void {
+    const run = this.session?.obs().run;
+    if (run === undefined) return;
+    this.newRun(run.difficulty, { straight: true, ...(run.tuning === null ? {} : { tuning: run.tuning.name }) });
+  }
+
+  /** The next witness is called: a run on Hard as they tell it, or as Augie does (null). */
+  callWitness(tuning: TuningName | null): void {
+    const own = this.pageVariant ?? defaultTuning(this.deps.game);
+    const to = tuning ?? own;
+    this.newRun("hard", { straight: true, ...(to === null ? {} : { tuning: to }) });
+  }
+
+  /** The witnesses laid out on a page have been called by name. */
+  markCalled(ids: readonly DealId[]): void {
+    this.session?.markCalled(ids);
+    this.emit();
   }
 
   // -------------------------------------------------------------------------
   // The runs this browser remembers (session/past.ts)
 
-  /** Whether a run counts: a player's own, of the game as it is. Not a test's, nor one of another variant. */
+  /** Whether a run counts: a player's own, of the game as it is or as a witness tells it. Not a test's, nor one of another variant. */
   private counts(variant: TuningName | null): boolean {
-    return this.deps.uncounted !== true && variant === tuningOf(this.deps.game);
+    return this.deps.uncounted !== true && (variant === tuningOf(this.deps.game) || dealNamed(this.deps.game, variant) !== null);
   }
 
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
@@ -943,7 +974,7 @@ export class Store {
     const s = this.session;
     if (s !== null) return s.mode === "run" && s.obs().screen.view !== "over" && this.counts(tuningOf(s.game)) ? s.obs().run : null;
     const env = slotEnvelope(this.saveLoad);
-    return env !== null && env.state.screen.screen !== "over" && this.counts(env.variant ?? null) ? env.state.run : null;
+    return env !== null && env.state.screen.screen !== "over" && this.counts(env.variant ?? tuningOf(this.deps.game)) ? env.state.run : null;
   }
 
   /** What a new run costs the count, for the new-run page to say first: the difficulty, and the wins in a row it ends. */
@@ -1000,8 +1031,13 @@ export class Store {
   fromTheTop(tuning: TuningName | null): void {
     this.toTitle();
     this.appScreen = "newRun";
-    this.variantChoice = knownVariant(this.deps.game, tuning) ?? this.firstChoice();
+    this.variantChoice = this.variantNamed(tuning) ?? this.firstChoice();
     this.emit();
+  }
+
+  /** What Strand can prove of the run just lost, or null. */
+  readBack(): string | null {
+    return this.session?.readBack() ?? null;
   }
 
   dismissRoom9(): void {
@@ -1013,6 +1049,17 @@ export class Store {
 
   // -------------------------------------------------------------------------
   // The one path every press takes
+
+  /** Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops them. */
+  pressAll(keys: readonly string[]): string | null {
+    for (const key of keys) {
+      this.timeline.finish();
+      this.inertUntil = 0;
+      const refused = this.press(key);
+      if (refused !== null) return refused;
+    }
+    return null;
+  }
 
   /** Sends one action. Returns the refusal reason, or null when it was accepted. */
   press(key: string): string | null {

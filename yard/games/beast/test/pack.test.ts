@@ -17,14 +17,14 @@ import { CORNERED, BAG, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS
 import type { FightKey, ThingKey } from "../content/keys.ts";
 import { ACT_ENEMIES, pieceCaseId } from "../content/fights.ts";
 import { PLAN } from "../content/map.ts";
-import { NAN_DRAWS, NAN_TEN, TROPHIES } from "../content/relics.ts";
+import { NAN_DRAWS, NAN_SURE, NAN_TEN, TROPHIES } from "../content/relics.ts";
 import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
-import type { BeastTuning, ThingData } from "../mechanics/types.ts";
+import type { BeastTuning, ThingData, TrophyKey } from "../mechanics/types.ts";
 import { BUILT_TROPHY_KEYS, CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
 
 const DEV = seedsOf("dev", 12);
@@ -178,7 +178,7 @@ describe("the probe pack", () => {
       expect([k, moduleRelicText(game, r)]).toEqual([k, expect.stringMatching(/^[A-Z].*\.$/)]);
     }
     const says = (k: (typeof BUILT_TROPHY_KEYS)[number]): string => moduleRelicText(game, game.content.relics[trophyId(k)]!)!;
-    expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("padded"), says("popper"), says("mixed_bag")]).toEqual([
+    expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("popper"), says("mixed_bag")]).toEqual([
       expect.stringContaining(`${CAGE_TUNING.tin} Hype`),
       expect.stringContaining(`Loud ${CAGE_TUNING.bullhorn} more`),
       expect.stringContaining(`${CAGE_TUNING.chalk} Fright for each head past the first`),
@@ -186,14 +186,13 @@ describe("the probe pack", () => {
       expect.stringContaining(`Hype +${CAGE_TUNING.pleaser}`),
       expect.stringContaining(`${CAGE_TUNING.spareKey} health`),
       "Each door leaves standing half the bars it did not need.",
-      "A burst lets things out at three quarters of their nerve, not half.",
       "Every card of Loud 3 or more draws a card as it lands.",
       "A cell pays its prize money once more for each class in it past the first.",
     ]);
   });
 
   it("offers three of Nan's ten things as the run's first choice, drawn by the run, after the first fight's own rewards, under its line (LN125, LN340, LN364; ask T5-nan-take, A3-nan-draw)", () => {
-    expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS });
+    expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS, sureRelics: NAN_SURE.map(trophyId) });
     expect(NAN_DRAWS).toBe(3);
     // A run's first fight, won by the searching player, then its rewards in order until the opening choice comes up.
     const offers = DEV.map((sd) => firstChoiceOf(sd)).filter((o) => o !== null);
@@ -201,11 +200,25 @@ describe("the probe pack", () => {
     for (const o of offers) {
       expect(o.relics).toHaveLength(NAN_DRAWS);
       for (const r of o.relics) expect(NAN_TEN.map(trophyId)).toContain(r);
+      // 2026-12-22: one opening in six held nothing for the deck he has that night.
+      expect(o.relics.some((r) => NAN_SURE.map(trophyId).includes(r as RelicId))).toBe(true);
       expect(o.text).toContain(game.words!.opening!);
     }
     // A3 r2 regression (balance.pool-named-slot, LN340): the opening showed The Biscuit Tin, Old Boombox and Toolbox in
     // every run; drawn, two runs differ.
     expect(new Set(offers.map((o) => [...o.relics].sort().join(","))).size).toBeGreaterThan(1);
+  });
+
+  it("puts in every opening one of four that each do something for the starting deck (2026-12-22)", () => {
+    const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
+    const opens = (held: readonly TrophyKey[]): string => JSON.stringify(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: held.map(trophyId), flags: [], hp: 50 }, 1).screen);
+    // Clicker reads cards the starting deck lacks, so with it a fight opens as with none.
+    expect(opens(["clicker"])).toBe(opens([]));
+    for (const k of NAN_SURE) {
+      expect(NAN_TEN).toContain(k);
+      const { triggers } = game.content.relics[trophyId(k)]!.passives;
+      expect([k, opens([k]) !== opens([]) || triggers.some((t) => JSON.stringify(t).includes("caseClosed"))]).toEqual([k, true]);
+    }
   });
 
   // A fight's tier pays now (A4 r2 fixer, LN540): test/tier-pay.test.ts holds what a Hard fight and a boss pay.

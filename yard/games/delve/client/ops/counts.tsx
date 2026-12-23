@@ -14,12 +14,13 @@ import { REACH, g } from "./line.tsx";
 const steps = (ns: readonly number[]): string => ns.join("/");
 
 export const COUNTS_LINES: Lines<"tierPer" | "countDouble" | "guardPer" | "guardRise"> = {
-  // Capstone "+1×{cairn} →→"; Light the Room "+1/3/6{lamp} →→" for two, three and four lights; laid, the tiers it gives.
+  // Capstone "+1×{cairn} →→"; Light the Room "+0/0/1/3{lamp} →→" for one light to four; laid, the tiers it gives.
+  // 2026-12-22: the counts that give nothing are drawn too. Its "+1/3/6" for two lights and up read as 1 for the first.
   tierPer: (op, _tier, _t, counted) => {
     const arrow = REACH[op.at];
     if (counted !== undefined) return `${g("tier")}+${tierPerTiers(op, counted)} ${arrow}`;
     const from = op.from ?? 1;
-    const by = op.per === "rise" || from > 1 ? steps([from, from + 1, from + 2].map((k) => tierPerTiers(op, k))) : `${op.per}×`;
+    const by = op.per === "rise" || from > 1 ? steps(Array.from({ length: Math.max(3, from + 1) }, (_, i) => tierPerTiers(op, i + 1))) : `${op.per}×`;
     return `${g("tier")}+${by}${g(countGlyph(op.count))} ${arrow}`;
   },
   // Mirror Stone: each light counts twice.

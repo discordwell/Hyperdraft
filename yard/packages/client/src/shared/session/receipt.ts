@@ -55,6 +55,18 @@ function* walk(entries: readonly LogEntry[], but: EventBlock | null = null): Gen
   }
 }
 
+/** What became of the case's find once a full kit's piece to leave was picked, after the case closed (rule 191); null where the step put no piece in or out. */
+export function findSettled(events: readonly EventBlock[]): NonNullable<CaseReceipt["find"]> | null {
+  let refused: FindDef | null = null;
+  for (const x of walk(events)) {
+    if ("block" in x) continue;
+    if (x.e === "piece") return { took: x.piece, replaced: x.replaced };
+    if (x.e === "pieceRefused") refused = x.find;
+    else if (x.e === "gold" && refused !== null) return { refused, gold: x.delta };
+  }
+  return null;
+}
+
 /** The receipt of a step that closed a case with a victory, or null. */
 export function receiptOf(events: readonly EventBlock[], before: Observation, after: Observation): CaseReceipt | null {
   const end = find(events, "encounterEnd");

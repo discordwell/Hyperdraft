@@ -169,7 +169,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       if ("newRun" in spec) {
         // The page's hooks are a boundary: a difficulty core does not know started a run whose HP read NaN (peek look).
         if (spec.newRun.difficulty !== "regular" && spec.newRun.difficulty !== "hard") throw new Error(`no difficulty "${String(spec.newRun.difficulty)}": regular or hard`);
-        store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
+        store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }), ...(spec.newRun.tuning === undefined ? {} : { tuning: spec.newRun.tuning }) });
         // A loaded run starts at its case card: the opening (office-and-city.md §1.2) is a player's, not a test's. Esc
         // takes the freeze to the black line and the black line to the card (story v3 7.1).
         for (let i = 0; i < 3 && store.getSnapshot().prologue !== null; i++) store.advancePrologue(true);

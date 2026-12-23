@@ -10,6 +10,7 @@
 
 import type { CardDef, EnemyDef, RelicDef } from "../../../packages/core/src/index.ts";
 import { glossary } from "../../../packages/content-noir/src/wiki/glossary.ts";
+import { WITNESSES } from "../../../packages/content-noir/src/witnesses/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -168,6 +169,20 @@ const chances = tune.missByDrunk.map((_, d) => d).filter((d) => d >= MISS_FROM);
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(noir),
+  // Who tells the case another way after a win on Hard (content-noir witnesses/), each by what they say of it and its numbers.
+  pages: [
+    {
+      id: "deals",
+      title: "Witnesses",
+      text: [
+        "Win a run on Hard and Lt. Strand calls the next witness. Each of them tells the case another way, and a run begun with one goes their way to its end.",
+        "They're always on Hard, and they count for your wins in a row. Augie can always tell it himself.",
+        "Whoever you win with signs the statement. The new-run page keeps them all, and anybody who's been called can tell it again.",
+        ...Object.values(WITNESSES).map((w) => `${w.name}: ${w.deal.face} ${w.exactly}`),
+      ].join("\n"),
+      asks: ["witness", "witnesses", "next witness", "after I win", "after I win on Hard", "won on Hard", "what do I do after winning", "the way she tells it", "how do I unlock more", ...Object.values(WITNESSES).map((w) => w.name)],
+    },
+  ],
   terms: [
     // ---- the symbols ------------------------------------------------------------------------------------------------------
     symbol("boot", "brute strength", ["A lead's hint counts a step that asks you to beat somebody as boot."]),
@@ -439,7 +454,7 @@ export const terms: GameTerms = {
     row({
       id: "junk",
       short: "A card you can't play or spend, with no symbols. It takes up a place in your hand.",
-      page: ["Some enemies put Junk into your discard pile, or on top of your draw pile.", "Each Junk card says when it leaves your deck.", "On Hard you start with one, the Hangover.", "A Bruise leaves when the case ends.", "A Chalked Palm leaves when the act's boss case closes. The shop can take it out sooner.", "A Hangover never leaves."],
+      page: ["Some enemies put Junk into your discard pile, or on top of your draw pile.", "Each Junk card says when it leaves your deck.", "On Hard you start with one, the Hangover.", "A Bruise leaves when the case ends.", "A Chalked Palm comes with a blow, and only if it gets through your Block. It leaves when the act's boss case closes, or at the shop.", "A Hangover never leaves."],
     }),
 
     // ---- the turn ---------------------------------------------------------------------------------------------------------
@@ -778,7 +793,7 @@ export const terms: GameTerms = {
     row({ id: "consequence", name: "If it goes cold", forms: ["consequences?", "if it goes cold"], short: "Some leads, left alone, change a later case. The lead says how.", page: ["You can't follow the lead after that.", "What happened is written in your casebook."] }),
     row({ id: "flag", name: "Casebook", glyph: "casebook", forms: ["casebook", "flags?"], short: "What you have learned and done this run that a later case will remember.", page: ["Closing a case, filling an optional step, a full red track or a lead gone cold can add to it.", "A lead that is changed by something in it shows the change before you choose.", "What somebody at the office promised you is in it too, open until it is kept, and your open leads."] }),
     row({ id: "kit", short: "The things you carry to the last boss: the book, and up to three more.", page: ["You keep one only in the last act.", "A lead that gives a piece shows it.", "Each piece helps you with one step of the last case.", "If you come with too few, some last cases make up the number for you."] }),
-    row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or it fills 1 circle of a step that asks for its symbol.", "You hold one of each kind.", "A piece from an elite case always goes in, and takes the place of another if the kit is full."] }),
+    row({ id: "piece", short: "One thing in the kit: the book, a bell, a candle, a chant or the chalk.", page: ["Each goes with a symbol: a bell with boot, a candle with lens, a chant with lips and the chalk with key.", "In the last case it is a step of its own, or it fills 1 circle of a step that asks for its symbol.", "You hold one of each kind.", "An elite case gives its piece even when the kit is full. You choose which one stays behind."] }),
     row({
       id: "favor",
       name: "Owes you one",

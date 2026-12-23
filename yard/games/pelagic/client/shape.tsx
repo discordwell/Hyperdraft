@@ -21,10 +21,10 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { Body, EatView, FallView, FollowerView, KinView, PlateNumbers } from "../mechanics/fall/observe.ts";
+import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
-import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
+import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
 import { FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
@@ -122,6 +122,16 @@ export type Outcome = {
   readonly strikers: Readonly<Record<number, StrikerAhead>>;
   /** What her followers' Sting takes as her next turn starts, past all the rest here, and who sinks of it. */
   readonly stings: readonly StingAhead[];
+  /** The place the hunter's ring takes as her next turn starts, and who sinks for want of one; null where none closes. */
+  readonly ring: RingAhead | null;
+  /** The hunter's own rule as it stands when the hunt's turn has ended; null for one with none, or that is gone by then. */
+  readonly own: HunterView["own"];
+  /** Whom of hers the hunter swallows, and who of hers sinks and stands on the hunt's side after it, with the body it has there. */
+  readonly swallows: readonly number[];
+  readonly crosses: readonly { readonly follower: number; readonly body: Body }[];
+  /** Who of hers goes into the hunter's mouth, and what it eats as the hunt's turn begins, in that order (observe.ts `EndView`). */
+  readonly enters: readonly number[];
+  readonly meals: readonly MealView[];
   /** Each foe that shows Eat: how much it gets (0: nothing is left for it by then), and what it becomes. */
   readonly eats: readonly EatView[];
   /** What the hunt's strikes that show take from Maren, all together. */
@@ -336,6 +346,8 @@ export type Local = {
   readonly kept: Kept | null;
   /** Who went home, who came back by themselves and who grew for the run, told under the bar until she travels on (deck.tsx). */
   readonly went: Went | null;
+  /** Whether the newest step was a night's sleep at a Rest, whose den stands over the slope a moment (rest.tsx `Slept`). */
+  readonly slept?: boolean;
 };
 
 /** The cards a step sent home, those it brought back into the deck, and those with a bigger body in the fights to come, by uid. */
@@ -468,6 +480,8 @@ export const ART = {
   ending: (result: "won" | "lost") => `panel/${result}`,
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
   met: (piece: string) => `met/${piece}`,
+  /** The place a stop is, by its name in the skin (skin/stops/index.ts): `stop/rest-1`. */
+  stop: (name: string) => `stop/${name}`,
   /** A fight's place, by depth and the skin's place kind (skin/places.ts `Place`): `bg.blue.fight`, `bg.bottom.ribs`. */
   backdrop: (depth: Depth, place: string) => `bg.${depth}.${place}`,
   /** The run page's slope for an act. */
@@ -602,7 +616,7 @@ export const GLYPHS = [
   // orders (3.1) and the round
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
-  "call", "grow", "tail", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies",
+  "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes", "sword", "lamp",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops, and a Rest's practice

@@ -100,11 +100,11 @@ export const ninthStreet: CaseDef = {
  * "Sometimes there are no enemies and a clock instead: a burning building that deals damage until the symbols are
  * done." The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." So the fire burns every enemy turn and its number
  * changes only when something happens in the picture: more from the moment the door is open, since the open
- * door draws the fire (rule 139). It no longer grows with the turn's number.
+ * door draws the fire (rule 139). What grows is the smoke, on his draw, and the same door lets it out.
  */
 // A hand without Block pays; no person in it, so the calendar (rule 185) does not size it.
-const SMOKE = 6;
-const FLAMES = 10;
+const SMOKE = 4;
+const FLAMES = 8;
 const fire = action("fire", "Smoke", [damage(SMOKE, { target: player })], "flame");
 const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(FLAMES, { target: player })], "flame");
 
@@ -113,7 +113,7 @@ export const tarStreet: CaseDef = {
   place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
   // Whoever else is in the hall, the house is what he fights: nobody's fall gets Lottie out.
   shut: true,
-  mech: says(`You can't beat a fire. It hits you for ${SMOKE} every turn, ${FLAMES} once her door is open, until Lottie is out.`, "It burns you until Lottie is out"),
+  mech: says(`Each turn the smoke takes 1 more card off your draw, till her door is open. The fire hits for ${SMOKE}, or ${FLAMES} once it is.`, "1 card fewer each turn", { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
   // From behind the door: who is left in there if he goes.
   opening: { who: { by: "person", person: LOTTIE }, says: "Who's out there? I can't see my own hands!" },
   people: [],
@@ -127,9 +127,9 @@ export const tarStreet: CaseDef = {
   // whole hall.
   beats: [
     together(step("find_her", "Find her", [symbols(2, "lens", "lips")], { at: 0.12, pose: "lens" })),
-    // Encounter v2 6.3 asks 3 (it was 2): the expert's median goes from 2 turns to 3. His shoulder to the door, a boot
-    // step on an object (the maintainer's ruling 4).
-    together(step("the_jammed_door", "The jammed door", [symbols(3, "boot", "key")], { at: 0.8, pose: "force", subject: { thing: "Lottie's door", at: 0.9 } })),
+    // His shoulder to the door, a boot step on an object (the maintainer's ruling 4). 2, so that on the thin hand the smoke
+    // leaves him it can still go in one turn; from then on he draws all he ever did, and the flames come for him.
+    together(step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")], { at: 0.8, pose: "force", subject: { thing: "Lottie's door", at: 0.9 } })),
     // Lottie in the doorway, coughing; Augie under the window calls her to it and out (screen look 3, defect 7,
     // 2026-12-05: his force pose at 0.7 shoved at Lottie, not at the window high over his head).
     // tune-attrition (2026-12-05): 3 (was 2), so the fire burns a turn longer.
@@ -316,20 +316,20 @@ const yards: Place = { plate: "bg/case/chalk_on_the_water_tower", mirror: false,
 /** The bull on the yard gate, whom the fence step names (rules 35, 37, 146). */
 const GATE_BULL = "the gate bull";
 
+/** What the brakeman's drink costs you, and how many of the yard's men his songs can have standing there. */
+const A_DRINK = 6, YARD_MEN = 3;
+
 /**
  * A1-3, chain 1 of 3. Encounter v2 6.6, staged by hand (batch B2, 2026-12-04),
- * on its own plate (painted since encounter v2 asked for it). The brakeman's
- * talk happened at the bar, so his line is the opening voice. The gate bull (a
- * Yard Bull) lanterns up at the stranger by the tower, and a Ragpicker going
- * through the boots the vanished men left hooks first (lint 16: a bull opens
- * with Lantern Up); their hits alternate, 5, 8, 5. The fence is through the gate
- * bull or over it, the maintainer's ruling 5 ("The Water Tower asks for kills"):
- * Defeat the gate bull, or 3 of boot or key. The bulls turn out of the yard
- * office as the last wave on turn 4 or 5: a Yard Bull and the yard boss (a
- * Mugger), whose club and swing line up for 12 on their second turn. The mark
- * asks 4, so putting the gate bull down on turn 1 does not also read it. Encounter
- * v2 named a Goon beside the bull, 13 after a Grab, over lint 8's 12 for a wave
- * alone. The way through by fighting is all four.
+ * on its own plate. The brakeman's talk happened at the bar, so his line is the
+ * opening voice, and he stands here with his bottle: a drink a turn buys what he
+ * remembers of the mark, and each time he sings, and one more of the yard's men
+ * comes running. The gate bull lanterns up at the stranger by the tower, and a
+ * Ragpicker goes through the boots the vanished men left. The fence is through
+ * the gate bull or over it, the maintainer's ruling 5 ("The Water Tower asks for
+ * kills"): Defeat the gate bull, or 3 of boot or key. The mark read, the yard
+ * boss comes out of the office: whoever has not kept a boot or a key for the
+ * fence meets him with everybody the songs have brought.
  */
 export const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,
@@ -340,6 +340,9 @@ export const waterTower: CaseDef = {
   people: [{ who: BRAKEMAN, at: 0.05 }],
   // Nobody watches the clock here: the mark read, the yard boss comes out of the office.
   grows: GROWS,
+  mech: says(`Buy him a drink, ${A_DRINK} gold, and he remembers 1 of the mark. He sings on it, too, and a yard man comes running.`, "Each drink brings a man", {
+    gold: { price: A_DRINK, steps: [stepKey("the_mark_by_matchlight")], onceATurn: true }, rule: { id: "he_sings", brings: GOON, upTo: YARD_MEN },
+  }),
   enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), { enemy: GOON, cast: { cast: "fixed", name: "the yard man" }, ownStep: null }],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the yard boss" }, ownStep: null }], null, undefined, { via: YARD_OFFICE })],
   scene: { name: "The Water Tower", pattern: null },
@@ -350,9 +353,8 @@ export const waterTower: CaseDef = {
     // In the room: Augie strikes a match at the tower leg and reads the chalk while the gate bull comes at him. The chalk
     // is at eye height on the left leg, so he stands and reads it, turned to it (screen A4, 2026-12-05: `look`, painted
     // facing left by art top-up 3; the crouch read the ground under it).
-    // 4, not encounter v2's 3: with 3, the gate bull put down on turn 1 and the mark read in the same turn closed the case
-    // in one turn in 22% of the expert's fights, and in two in 58% (measured, game2-b2 notes).
-    together(step("the_mark_by_matchlight", "The chalk mark", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", faces: "left", subject: { thing: "the chalk mark", at: { x: 0.29, lift: 0.4 } }, onFill: [call] })),
+    // 5: more than a turn's reading, so that what the brakeman remembers is worth his drink and his song.
+    together(step("the_mark_by_matchlight", "The chalk mark", [symbols(5, "lens", "book")], { at: 0.36, pose: "look", faces: "left", subject: { thing: "the chalk mark", at: { x: 0.29, lift: 0.4 } }, onFill: [call] })),
     // In the room: the camera turns round to the fence, and Augie goes over it, or through the gate bull.
     // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
     { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },

@@ -1,6 +1,6 @@
 // Keys on the run screens (SPEC §6.12): a number focuses that lead, reward or
 // card of the desk, so Enter presses it; R, S and F take an off-duty day; N
-// skips a card reward. Room 9 moves on at any key.
+// skips a card reward. Room 9 goes to the statement at Esc.
 
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf } from "../shared/app/legal.ts";
@@ -63,6 +63,8 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
   const digit = /^[1-9]$/.test(k) ? Number(k) : null;
   switch (snap.screen) {
     case "room9":
+      // A key held over from the last turn begins nothing: Esc alone moves on, to the statement.
+      if (k !== "Escape") return false;
       store.dismissRoom9();
       return true;
     case "board": {
@@ -96,7 +98,7 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
       }
       return false;
     case "study":
-      if (digit !== null && snap.pickedUp === null) return focusNth("[data-region=study] button[data-pick-up]", digit);
+      if (digit !== null && snap.pickedUp === null) return focusNth("[data-region=study] button[data-pick-up], [data-choice=leavePiece] button[data-action-key]", digit);
       return false;
     default:
       return false;

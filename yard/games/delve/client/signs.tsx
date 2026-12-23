@@ -41,7 +41,7 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
     if (kind === undefined) return [];
     if (kind === "laid-pick" && typeof f.mines === "number" && f.at !== undefined) return [{ foe: f.uid, kind: "digs-under", on: { block: f.at } }];
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
-    return f.at === undefined ? [] : [{ foe: f.uid, kind: kind === "lit" && f.up === true ? "raised" : kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
+    return f.at === undefined ? [] : [{ foe: f.uid, kind: kind === "lit" && f.up === true ? "raised" : kind, on: { block: f.at }, ...(f.n === undefined || kind === "faces" ? {} : { n: f.n }) }];
   }),
 ];
 const NOBODY = -1;
@@ -187,6 +187,9 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
   runs: { as: "range", glyph: "bolt", title: "Last shock", rank: 56, blow: true },
   drops: { as: "tag", glyph: "crawler", title: "Drops as it falls", rank: 57, blow: true },
+  // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
+  opens: { as: "tag", glyph: "seam", title: "Its ore is yours", rank: 42, good: true, blow: true },
+  crumbles: { as: "tag", glyph: "seam", title: "Its ore is lost", rank: 43 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
 };
@@ -284,7 +287,7 @@ const TAG = { desk: { h: 38, glyph: 30, px: 28, pad: 7 }, phone: { h: 21, glyph:
 /** A card that does nothing, by a foe or a stone: its mark is a 0. */
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
-const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" ? `−${s.n}` : s.n);
+const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
 /** An Eel's shock along the row: its move's, or the last as it falls. */
 const isShock = (s: Sign): boolean => s.kind === "stretch" || s.kind === "runs";
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */

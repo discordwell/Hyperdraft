@@ -382,14 +382,14 @@ describe("the facts", () => {
     for (const x of e.enemies) want.push(valueField.hp(thingFigure(x.uid as number)), valueField.maxHp(thingFigure(x.uid as number)), valueField.block(thingFigure(x.uid as number)));
     const turn = o.turn;
     if (turn !== null) {
-      want.push(VALUE.discard, VALUE.played, VALUE.bars, VALUE.push, VALUE.short, VALUE.cells, VALUE.caught, VALUE.chalk, VALUE.hits, VALUE.hitsPast);
+      want.push(VALUE.discard, VALUE.played, VALUE.bars, VALUE.push, VALUE.short, VALUE.cells, VALUE.caught, VALUE.chalk);
       if (turn.cage.hype !== null) want.push(VALUE.hype);
       if (turn.cage.noise !== null) want.push(VALUE.noise);
       for (const x of turn.cage.things) {
         want.push(...[VALUE.fright, VALUE.nerve, VALUE.panic, VALUE.thingPush, VALUE.out].map((f) => f(thingFigure(x.uid))));
         if (!x.inCage) want.push(VALUE.frightLeft(thingFigure(x.uid)));
       }
-      for (const end of turn.ends) want.push(VALUE.takes(end.payload), VALUE.lets(end.payload));
+      for (const end of turn.ends) want.push(VALUE.costs(end.payload), VALUE.lets(end.payload));
       turn.dare.open.forEach((_, i) => want.push(VALUE.dareBet(i), VALUE.dareForfeit(i), VALUE.darePays(i)));
     }
     return want;
@@ -402,19 +402,18 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|next-hand|free|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left|cage-panic|next-draw|plays-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks|stays):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days|pays):\d+|pays(-most)?:\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|next-hand|free|in-cells|bars|push|short|hype|noise|chalk|cells|caught|choice-left|cage-panic|next-draw|plays-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(costs|lets|breaks|stays):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days|pays):\d+|pays(-most)?:\d+)$/);
     }
   });
 
-  it("give the cage's numbers, each end's price and the hits after the press as the turn holds them", () => {
+  it("give the cage's numbers, and each end's price in health as the turn holds them", () => {
     const o = obsOf("cells");
     const t = facts.truth(o);
     const c = o.turn!.cage;
     expect([t[VALUE.bars], t[VALUE.push], t[VALUE.short]]).toEqual([c.bars, c.push, c.door.short]);
     const hold = o.turn!.ends.find((e) => e.payload === "hold")!;
     const pressed = o.turn!.ends.find((e) => e.payload === "press")!;
-    expect([t[VALUE.takes("hold")], t[VALUE.takes("press")], t[VALUE.lets("press")]]).toEqual([hold.takes, 0, pressed.out.length]);
-    expect([t[VALUE.hits], t[VALUE.hitsPast]]).toEqual([pressed.hits.total, pressed.hits.afterBlock]);
+    expect([t[VALUE.costs("hold")], t[VALUE.costs("press")], t[VALUE.lets("press")]]).toEqual([hold.takes + hold.hits.afterBlock, pressed.hits.afterBlock, pressed.out.length]);
     const moth = c.things.find((x) => x.inCage)!;
     expect([t[VALUE.fright(thingFigure(moth.uid))], t[VALUE.panic(thingFigure(moth.uid))], t[VALUE.thingPush(thingFigure(moth.uid))]]).toEqual([moth.fright, moth.panic, moth.push]);
     const dare = facts.truth(obsOf("dare"));

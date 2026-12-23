@@ -6,6 +6,7 @@
 // created, moves `from: "deck"`.
 
 import type { CardUid, EnemyUid } from "../ids.ts";
+import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
@@ -263,6 +264,14 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
   for (const h of es.enc.piles.hand.filter((x) => isFleeting(es, x.uid))) vanish(es, h.uid);
+  const { thrown, toTop } = handAtEndOfTurn(es);
+  const forGood = dealRule(es.game, "thrownIsGone") === true;
+  for (const uid of thrown) forGood ? loseForRun(es, uid) : toDiscard(es, uid);
+  for (let i = toTop.length - 1; i >= 0; i--) toDrawTop(es, toTop[i]!);
+}
+
+/** The cards of the hand as it stands that the turn's end throws away, left to right, and those it puts on top of the draw pile. The rest stay. */
+export function handAtEndOfTurn(es: EncSim): { readonly thrown: readonly CardUid[]; readonly toTop: readonly CardUid[] } {
   const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
   const kept = new Set<CardUid>([...mechKeptHand(es), ...candidates.filter((h) => h.free === true || es.enc.turnState.handStays === true).map((h) => h.uid)]);
   const toTop: CardUid[] = [];
@@ -277,9 +286,8 @@ export function discardHandAtEndOfTurn(es: EncSim): void {
       if (keep.to === "drawTop") toTop.push(h.uid);
     }
   }
-  for (const h of candidates) if (!kept.has(h.uid)) toDiscard(es, h.uid);
-  const top = candidates.filter((h) => toTop.includes(h.uid));
-  for (let i = top.length - 1; i >= 0; i--) toDrawTop(es, top[i]!.uid);
+  const uids = candidates.map((h) => h.uid);
+  return { thrown: uids.filter((u) => !kept.has(u)), toTop: uids.filter((u) => toTop.includes(u)) };
 }
 
 /** Where a card is now. A card in no pile (just created, or outside the encounter) is in the "deck". */

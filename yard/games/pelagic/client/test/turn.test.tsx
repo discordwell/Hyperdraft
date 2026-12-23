@@ -17,10 +17,11 @@ import { ready } from "../../mechanics/fall/floor.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import type { OrderChoice, PgObs, PgState } from "../shape.tsx";
+import type { FallPayload, OrderChoice, PgObs, PgState } from "../shape.tsx";
 import { KEY, mechOf, readKey } from "../shape.tsx";
 import { shownStrikes } from "../../mechanics/fall/block.ts";
-import { ahead, orderOf, outcomeOf, putAt, quiet, sameOrder, withOrder } from "../turn.tsx";
+import { ahead, orderOf, ordered, outcomeOf, putAt, quiet, sameOrder, withOrder } from "../turn.tsx";
+import { Water } from "../../test/helpers/water.ts";
 import { loose } from "./loose.ts";
 import { seedTaking } from "./runs.ts";
 
@@ -268,5 +269,17 @@ describe("a draft's order", () => {
     const d = { orders: [{ follower: 4, kind: "s" as const }], spend: [] };
     const g: OrderChoice = { kind: "g", guards: "h" };
     expect(withOrder(withOrder(d, 2, g), 4, { kind: "e" })).toEqual({ ...d, orders: [{ follower: 2, kind: "g", guards: "h" }, { follower: 4, kind: "e" }] });
+  });
+
+  // A guard would else stand before a strike nobody makes, once the one whose blow wakes the Seal is called back.
+  it("takes the guard back with the strike it stood before, where the hunter's strikes hang on her orders", () => {
+    const w = new Water({ hunt: "a2-seal", floor: ["grouper", "rockfish"] });
+    (w.es.enc as { enemies: unknown[] }).enemies = w.es.enc.enemies.filter((e) => e.enemy.startsWith("hunter"));
+    const [a, b] = w.s.followers.map((f) => f.id) as [number, number];
+    const lanes = (d: FallPayload) => outcomeOf(w.state, d)!.strikes.map((x) => x.ref);
+    const strikes = ordered(w.state, { orders: [], spend: [] }, a, { kind: "s" });
+    const guarded = ordered(w.state, strikes, b, { kind: "g", guards: "h" });
+    const back = ordered(w.state, guarded, a, { kind: "w" });
+    expect([lanes(strikes), orderOf(guarded, b), lanes(back), orderOf(back, b)]).toEqual([["h", "h2"], { kind: "g", guards: "h" }, [], { kind: "w" }]);
   });
 });

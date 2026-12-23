@@ -35,7 +35,7 @@ export type FoeFight = {
 const kindOf = (t: Thing): KindKey => (typeof t === "string" ? t : t.kind);
 
 /** The fight in the caves, or on the meadow, at 70 health, the course as long as the row (the caves' five at least, the meadow's four), and nobody asleep by the seam but where `sleeps` says so, as Wren's turn has started. */
-export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly hard?: boolean; readonly meadow?: true; readonly game?: Game; readonly len?: number; /** Every foe is lit, so the caves' dark adds nothing to a hit. */ readonly lit?: boolean; /** One sleeps by the seam, as in the game; else no noise wakes anyone. */ readonly sleeps?: true; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight {
+export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly hard?: boolean; readonly meadow?: true; /** The fight it is, by its id, where a room asks something of its own. */ readonly room?: string; readonly game?: Game; readonly len?: number; /** Every foe is lit, so the caves' dark adds nothing to a hit. */ readonly lit?: boolean; /** One sleeps by the seam, as in the game; else no noise wakes anyone. */ readonly sleeps?: true; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight {
   const game = opts.game ?? pack;
   const cells = row.map((r) => (r === null ? null : typeof r === "object" && "stands" in r ? { thing: r.stands, stands: true } : { thing: r, stands: false }));
   const deck = cells.flatMap((x) => {
@@ -44,7 +44,7 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
     return [{ card: kindId(kindOf(x.thing)), upgraded: tier > 0, tier }];
   });
   const spare = Array.from({ length: 6 }, () => ({ card: kindId("brace"), upgraded: true, tier: 1 }));
-  const s0 = encounterState(game, { caseId: fightId(opts.meadow === true ? 4 : 9), difficulty: opts.hard === true ? "hard" : "regular", soured: false, deck: [...deck, ...spare], relics: [], flags: [], hp: 70 }, 1);
+  const s0 = encounterState(game, { caseId: opts.room === undefined ? fightId(opts.meadow === true ? 4 : 9) : (opts.room as ReturnType<typeof fightId>), difficulty: opts.hard === true ? "hard" : "regular", soured: false, deck: [...deck, ...spare], relics: [], flags: [], hp: 70 }, 1);
   const cards = (Object.keys(s0.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
   let k = 0;
   const uids = cells.map((x) => (x === null ? null : cards[k++]!));

@@ -21,8 +21,8 @@
 // Core lets a module hold a cleared room open CLEARED_MOST (three) times a fight: his second form, the door, and the
 // terminal. The part comes in at the choice, before the door goes, so the room is never cleared there.
 
-import type { EncSim, EnemyUid, FlagId } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, healPlayer, hesitate, loseBlock, resume, setFlag } from "../../../../packages/core/src/index.ts";
+import type { EncSim, EnemyState, EnemyUid, FlagId, GameEvent } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyDef, enemyId, forecastTurn, healPlayer, hesitate, loseBlock, resume, setFlag } from "../../../../packages/core/src/index.ts";
 import { AFTER_FIVE, CLOSING, FIGHT_TURNS, LAST_TURN, SCRIPT, SPIDERS } from "../../content/act3/script.ts";
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageState, GateData, GateStage, GateState } from "../types.ts";
@@ -241,8 +241,46 @@ export function hangKey(es: EncSim, s: CageState): void {
   if (g === undefined || (s.gate?.stage !== "one" && s.gate?.stage !== "two") || es.enc.outcome !== null || keyStepIn(es.game, es.enc.caseId) === 0) return;
   const { hung = 0, turned = 0 } = s.gate.ring ?? {};
   s.gate.ring = { hung: hung + 1, turned };
-  const him = es.enc.enemies.find((e) => (e.enemy as string) === g.risen) ?? es.enc.enemies[0];
+  const him = doorman(es, g);
   if (him !== undefined) cagePort(es, null).emit("keyHung", hung + 1, him.uid);
+}
+
+/** The Doorman, in whichever of his forms stands at the gate: his second, or alone in the room his first. */
+const doorman = (es: EncSim, g: GateData): EnemyState | undefined => es.enc.enemies.find((e) => (e.enemy as string) === g.risen) ?? es.enc.enemies[0];
+
+/**
+ * What the end of the turn does to the Doorman (2026-12-22): all the Fright it brings him, `swings` of it his own door's,
+ * whether that door shuts on him, and whether he unlocks his cell and comes back changed, whichever door it is.
+ * Regression (a fresh player, 2026-12-22): blocking his whole hit gave him 65 Fright and brought in his second form, and
+ * END TURN said only that Block stopped the hit.
+ */
+export type DoorsDo = { readonly on: number; readonly gives: number; readonly swings: number; readonly shuts: boolean; readonly back: boolean };
+
+/** Hears a turn's end on a copy for what it does to the Doorman; null off his fight. `said`: null where it does nothing to him. */
+export function hearDoors(es: EncSim): { readonly hear: (e: GameEvent) => void; readonly said: () => DoorsDo | null } | null {
+  const g = gateOf(es);
+  const { stage } = (es.enc.mech?.[CAGE] as unknown as CageState | null)?.gate ?? {};
+  const him = g === undefined || (stage !== "one" && stage !== "two") ? undefined : doorman(es, g);
+  if (him === undefined) return null;
+  const on = him.uid as number;
+  let [gives, swings, shuts, back] = [0, 0, false, false];
+  const hear = (e: GameEvent): void => {
+    if (e.e !== "mech" || e.by !== CAGE) return;
+    const his = (e.about?.foe as number | undefined) === on;
+    if (his && (e.ev === "swung" || e.ev === "allOne")) gives += e.n;
+    if (his && e.ev === "swung") swings += e.n;
+    if (his && e.ev === "locked") shuts = true;
+    if (e.ev === "unlocked") back = true;
+  };
+  return { hear, said: () => (gives === 0 && !back ? null : { on, gives, swings, shuts, back }) };
+}
+
+/** What ending the turn on `payload` now does to the Doorman. */
+export function doorsAhead(es: EncSim, payload: string): DoorsDo | null {
+  const doors = hearDoors(es);
+  if (doors === null) return null;
+  forecastTurn(es, { payload, listen: doors.hear });
+  return doors.said();
 }
 
 /**
