@@ -24,7 +24,7 @@ export const ENDING_CSS = `
 .hf-road > p { position: absolute; margin: 0; white-space: nowrap; font-size: 17px; transform: translateX(-50%); opacity: 0; } .hf-road > p[data-won="true"] { transform: translateX(-100%); } .hf-road > p > b { font-family: var(--font-display); font-size: 26px; } .hf-road[data-told="true"] > p { opacity: 1; transition: opacity calc(.4s * var(--pace, 1)) calc(1.3s * var(--pace, 1)); }
 
 .hf-became { left: 5%; right: 5%; bottom: 98px; display: flex; align-items: center; justify-content: space-between; gap: 40px; } .hf-had { display: flex; flex-wrap: wrap; gap: 8px; } .hf-had .hf-stamp > b { display: none; }
-.hf-had > span { position: relative; } .hf-had small { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 6px; background: #10181bd9; font-size: 12px; } .hf-had > span, .hf-became > .hf-still-aboard { opacity: 0; transform: translateY(8px); }
+.hf-had > span { position: relative; } .hf-had small { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 6px; background: #10181bd9; font-size: max(var(--least, 0px), 12px); } .hf-had > span, .hf-became > .hf-still-aboard { opacity: 0; transform: translateY(8px); }
 .hf-became[data-told="true"] :is(.hf-had > span, .hf-still-aboard) { opacity: 1; transform: none; transition: opacity calc(.3s * var(--pace, 1)) calc(28ms * var(--pace, 1) * var(--i, 12)), transform calc(.3s * var(--pace, 1)) calc(28ms * var(--pace, 1) * var(--i, 12)) ease-out; }
 .hf-still-aboard { flex: none; display: flex; align-items: center; gap: 6px; font-size: 17px; }
 

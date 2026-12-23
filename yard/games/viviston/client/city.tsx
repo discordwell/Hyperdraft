@@ -91,14 +91,14 @@ function windows(c: CanvasRenderingContext2D, one: Light, r: () => number, size:
 function dark(c: CanvasRenderingContext2D, some: readonly Light[], s: number, near: boolean): void {
   body(c, some, flesh(), near ? 1.25 : 2);
   c.lineCap = "round";
-  for (const [ink, more, up] of [["#0c141899", 1.6, 0], ["#1f2d33", 0, 0], ["#5c737638", -0.6, -0.24]] as const) {
+  for (const [ink, more, up] of [["#0a101399", 1.6, 0], [near ? "#141d21" : "#1f2d33", 0, 0], [near ? "#5c737614" : "#5c737638", -0.6, -0.24]] as const) {
     c.strokeStyle = ink;
     for (const one of some) { const wide = more > 0 ? thick(one) + more : more === 0 ? thick(one) : thick(one) * (1 + more); c.lineWidth = Math.max(0.34 / s, wide); c.save(); c.translate(0, up * thick(one)); branch(c, one); c.restore(); }
   }
   // Windows, some of them with a light of their own.
   const r = dealt("windows");
   for (const one of near ? some : []) for (let i = 7; i > 0; i--) {
-    c.fillStyle = r() < 0.1 ? "#d99a5a88" : r() < 0.5 ? "#8fa9b244" : "#8fa9b222";
+    c.fillStyle = r() < 0.04 ? "#d99a5a55" : r() < 0.5 ? "#8fa9b226" : "#8fa9b212";
     windows(c, one, r, 0.9);
   }
 }
