@@ -180,7 +180,7 @@ function actOf(act: number): Act {
       ...(A.first === "fight" ? ["Every first stop is a fight."] : []),
       ...(A.captains.from > 1 ? [`No captain before stop ${A.captains.from}.`] : []),
       `Every way meets ${A.captains.least} or ${A.captains.most} captains, and at most ${many(A.fights, "short fight")}.`,
-      `Then ${A.end}: ${listed(run.act(act).end.map((id) => run.captain(id).name))}${run.act(act).end.length > 1 ? ", one of them" : ""}.`,
+      `Then ${listed(run.act(act).end.map((id) => run.captain(id).name))}${run.act(act).end.length > 1 ? ", one of them," : ""} at the end.`,
     ],
     ways: [{ name: "The usual way", stops: usual }, ...(count(hardest, "captain") > count(usual, "captain") ? [{ name: "Most captains", stops: hardest }] : [])],
     pays: { fight: steel(FIGHT.steel), captain: steel(CAPTAIN.steel), ...(last ? {} : { [END_STOP]: steel(END.steel) }) },

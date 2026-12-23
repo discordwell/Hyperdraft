@@ -1,8 +1,8 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, draw, drawn, follow, gunsOf, her, inMass, lying, moved, pace, quick, ready, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
-import { along, bays, fights, hurt, mayOut, mines, out, rel, settled, shipIn } from './ships.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, cell, chants, clone, course, draw, drawn, follow, gunsOf, her, inMass, lying, moved, pace, quick, say, scrapes, shoots, shuffle, torpedoes, under, wake } from './core.mjs'
+import { along, bays, fights, hurt, mayOut, mines, out, rails, rel, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
@@ -36,19 +36,19 @@ export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], 
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {} }
   s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, deck: deck.slice() }; s.waits = 1
-  them(s, () => { draw(s, RULES.hand); ready(s) })
+  them(s, () => draw(s, RULES.hand))
 }
 
 // ---------------------------------------------------------------- the end of a turn, for both
 function judge(s) {
   if (s.over) return true
-  if (s.lights <= 0) s.over = 'lost'; else if (s.him.lights <= 0) { s.over = 'won'; say({ t: 'gone', id: 'him', at: [s.him.x, s.him.y], why: 'destroyed' }) }
+  for (const [id, q] of [['him', s.him], ['me', s]]) if (q.lights <= 0) { s.over = id === 'me' ? 'lost' : 'won'; say({ t: 'gone', id, at: [q.x, q.y], why: 'destroyed' }) }
   return !!s.over
 }
 export function match(s, weigh) {
   both(s, () => { if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) } })
   for (let i = 0; i <= Math.max(s.again, s.him.again); i++) fights(s, i)
-  both(s, drawn); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (judge(s)) return s
+  both(s, rails); both(s, drawn); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (judge(s)) return s
   theyGo(s); go(s); if (judge(s)) return s
   moved(s); both(s, bays); come(s)
   s.turn++; both(s, () => { s.aimed = s.aim; s.aim = 0; s.seal = 0; s.fire = 0; s.again = 0; s.rerun = 0; s.dash = 0; s.stuck = 0; s.rung = 0; s.took = {}; s.shut = s.shuts; s.shuts = s.shut.map((q) => (q === 'taken' ? q : null)); s.orders = s.crew; if (s.still) s.still-- })

@@ -37,7 +37,7 @@
   - `hit`: what will be shot at it this turn. `ends`: how it is gone after End turn, or null: `lost`, `fuel`, `home`, `spent`.
   - `cells`, `foes`, `bays`: where it can be sent now: `[[x, y]]`, `[foe or torpedo id]`, `[bay]`.
 - `out`: `[ships out or on their way out, how many may be]`.
-- `me.bays[b]`: `{ bay, side, cells, at, holds, id, card, n, hull, of, shut }`. `holds`: `null`, `'gun'`, `'torpedo'`, `'mine'`, `'out'` (a ship on its way out), `'home'` (a ship coming in: `ship` is its id). `id` the card in it, `n` what a gun brings now. `next`: where what lies in it will be after End turn, `run`: of a torpedo in it, as below. `shut`: why no bay card goes there this turn: `null`, `'steam'` (it has fired), `'hit'`, `'boarded'`.
+- `me.bays[b]`: `{ bay, side, cells, at, holds, id, card, n, hull, of, shut }`. `holds`: `null`, `'gun'`, `'torpedo'`, `'mine'`, `'out'` (a ship on its way out), `'home'` (a ship coming in: `ship` is its id). `id` the card in it, `n` what a gun brings now. `next`: where what lies in it will be after End turn, `run`: of a torpedo in it, as below. `windows` (her own torpedoes, against a captain): `[{ by, in, n }]`, one for each way of `him.cone`: in which turn it meets him if that is what he has sealed, and with what; `in: null` where it passes him by. `reach` (her own guns): `[{ in: 1, cells }, { in: 2, cells }]`: every space it comes to this turn, from each place she passes, and next turn if it has not gone off; small ships that may stand in its way are not reckoned with. For a card in hand over a bay, ask `see(step(state, key).state)`: that is how the page draws it before it is laid. `shut`: why no bay card goes there this turn: `null`, `'steam'` (it has fired), `'hit'`, `'boarded'`.
 - `me.full`: `{ port, starboard }`: three loaded guns on that side, each counts double.
 - `foes[i]`: as before, and `size`, `reached` (what will reach it this turn as things stand), `by` (`[{ id: ship id, 'torpedo' or 'gun', n }]`), `ends` (`null`, `'destroyed'`, `'crushed'`, `'taken'`, `'left'`), `held` (turns it cannot move), `next` (where it lies after End turn).
 - `small`: every small piece for the picture: her ships (`ship: true`), torpedoes, mines. `mine: true` for hers. A torpedo has `run: [{ in, cells, meets, n }]`: turn by turn where it goes, and whom it meets.
@@ -142,7 +142,7 @@ The same as before. **Whatever he or a ship of his does carries `his: 1`, and he
 | `hit { ..., side, armor }` | on a great ship: which side, and how much of `n` its armor has taken. `dmg` is what the hull lost |
 | `ram { by, to, side, dmg, cost, swings }` | `swings`: which way the bow that rams was coming round, 0 for straight on, first the one that rams (for `both`: hers, his). `by: 'both'` for bow against bow. A `shove { id: 'me' or 'him' }` follows for the one that was hit |
 | `gone { why: 'crushed' }` | a small ship lay in the way of the other great ship |
-| `gone { id: 'him', why: 'destroyed' }`, `away` | the end of a match |
+| `gone { id: 'him' or 'me', why: 'destroyed' }`, `away` | the end of a match. The board shows the first as the act `dies`, and what is left of the ship stays |
 | `taken { bay, card }` | a Boarding Pod has a bay: it is out of the match (`shut: 'taken'`) with what lay in it. `bay: null`: it was one of his ships |
 
 ### End turn in a match

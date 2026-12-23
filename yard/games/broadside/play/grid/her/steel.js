@@ -4,7 +4,7 @@ import { FLAT, INK, rgb, vec } from '../pieces/palette.js'
 import { GREAT, LIT_F, LIT_V, U } from './look.js'
 
 /** own: what a ship has of its own, ownU() of look.js; edge: the color of the edge of a slab; kind: '' the hull; 'PART' what moves, drawn as copies: each has its own place and `now`: [1 when its bay is taken, the seconds since it fired (-1: long ago), which bay it is of, 0]; side: whose it is, for what is taken has the color of the others */
-export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMaterial({ lights: true, toneMapped: false, vertexColors: true, side: T.DoubleSide, shadowSide: T.DoubleSide, defines: kind ? { [kind]: 1 } : {}, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...U, ...own, uLine: { value: new T.Vector3(...rgb(edge)) } },
+export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMaterial({ lights: true, toneMapped: false, vertexColors: true, shadowSide: T.DoubleSide, defines: kind ? { [kind]: 1 } : {}, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.lights), ...U, ...own, uLine: { value: new T.Vector3(...rgb(edge)) } },
   vertexShader: /* glsl */`attribute vec4 aMat; varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; ${LIT_V}
     #ifdef PART
       attribute vec4 now;
@@ -16,18 +16,19 @@ export const steel = (own, { edge }, kind = '', side = 'you') => new T.ShaderMat
       vL = l.xyz; vN = normalize(mat3(modelMatrix)*n); vC = color; vKind = floor(aMat.x*8.0 + 0.5); vec4 worldPosition = modelMatrix*l; vec3 transformedNormal = normalize(mat3(viewMatrix)*vN);
       #include <shadowmap_vertex>
       gl_Position = projectionMatrix*viewMatrix*worldPosition; }`,
-  fragmentShader: /* glsl */`varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; uniform vec3 uLine, uSun; uniform float uRun, uHush; ${LIT_F}${GREAT}${FLAT}
+  fragmentShader: /* glsl */`varying vec3 vL, vN, vC; varying vec4 vNow; flat varying float vKind; uniform vec3 uLine, uSun; uniform vec2 uEnd; uniform vec3 uBreak; uniform float uRun, uHush; ${LIT_F}${GREAT}${FLAT}
     float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
     /** which piece of plate this is, when it breaks: pieces with straight sides, each with a number of its own */
     float piece(vec2 p){ vec2 i = floor(p); float d = 9.0, h = 0.0; for(int y = -1; y <= 1; y++) for(int x = -1; x <= 1; x++){ vec2 c = i + vec2(x, y); vec2 o = c + vec2(hash(c), hash(c + 7.3)) - p; float l = dot(o, o); if(l < d){ d = l; h = hash(c + 31.0); } } return h; }
-    void main(){ vec3 N = normalize(vN), c = back(vNow.x > 0.5 && vKind < 2.5 ? ${vec(side === 'you' ? INK.him : INK.hers)} : vC); float k = vKind, up = dot(N, uSun), sun = up > 0.3 ? smoothstep(0.35, 0.65, sunOn(1)) : step(0.0, up) /* so flat to the sun a face throws a shadow on itself, in spots */, well = clamp(living(vL.xz), 0.0, 1.0);
+    void main(){ vec3 N = normalize(vN), c = back(vNow.x > 0.5 && vKind < 2.5 ? ${vec(side === 'you' ? INK.him : INK.hers)} : vC); float k = vKind, up = dot(N, uSun), sun = up > 0.3 ? smoothstep(0.35, 0.65, sunOn(1)) : step(0.0, up) /* so flat to the sun a face throws a shadow on itself, in spots */, well = clamp(living(vL.xz), 0.0, 1.0), over = step(abs(floor(vL.x/24.5)*24.5 + 12.0 - uEnd.x), uEnd.y); vec3 line = mix(uLine, c*0.8, over); // a ship that is lost has no bright edge any more
       if(k > 2.5 && k < 3.5) c = mix(c*0.3, ${vec(INK.lamp)}, step(0.5, well)); // the lamps of an open bay
       else if(k > 5.5 && k < 6.5) { float in1 = min(22.0 - abs(vL.x + 14.0 - 98.0*floor((vL.x + 63.0)/98.0)), abs(vL.z) - 24.0); c = well < 0.5 ? ${vec(INK.space)} : mix(c, ${vec(INK.lamp)}, in1 < 8.0 ? 0.40 : 0.0); } // its floor, and as far as their light goes on it
-      else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, uLine, 0.55*sun) : c; // a gun: dark, and one line of light along it
+      else if(k > 3.5 && k < 4.5) c = N.y > 0.86 ? mix(c, line, 0.55*sun) : c; // a gun: dark, and one line of light along it
       else if(k > 4.5 && k < 5.5) c = vNow.y >= 0.0 && vNow.y < 0.5 ? ${vec(INK.fire)} : c;
-      else if(k > 7.5) c = uLine*(well < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies
+      else if(k > 7.5) c = line*(well < 0.5 ? 0.62 : 1.0); // the edge of a bow is seen even when it is burnt out: it says which way she lies
       else if(k > 6.5) c = uRun > 0.02 ? ${vec(INK.fire)} : c; // the throat of an engine
-      else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, uLine, N, uSun, sun);
+      else if(k > 1.5) c = tone(c, N, uSun, sun); else c = lined(c, line, N, uSun, sun);
       if(k < 2.5) c *= full(vL, 26.0) > 0.22 ? 1.35 : 1.0; // when a gun fires, what lies about it is one tone lighter
-      if(well < 0.5 && vNow.x < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 ? ${vec(INK.fire)} : c*0.42; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
-      gl_FragColor = vec4(c*(1.0 - 0.22*uHush), 1.0); }` })
+      if(well < 0.5 && vNow.x < 0.5 && (k < 2.5 || k > 3.5 && k < 5.0)){ float h = piece(vL.xz*0.062 + vL.y*0.03); c = h > 0.90 ? ${vec(INK.space)} : piece(vL.xz*0.42 + vL.y*0.2) > 0.985 && over < 0.5 ? ${vec(INK.fire)} : c*0.42; } // a part that is burnt out is dark from wall to wall; a few plates of it are gone, and somewhere it still burns
+      float torn = min(abs(vL.x - uBreak.x), abs(vL.x - uBreak.y)) - uBreak.z*(8.0 + 44.0*hash(vec2(floor(vL.z/18.0 + vL.y*0.031), 3.0))*abs(fract(vL.z/18.0 + vL.y*0.031) - 0.5)); c *= (1.0 - 0.22*uHush)*(1.0 - 0.25*over); // where it broke it is hot, and that goes back to the edge and out
+      gl_FragColor = vec4(uBreak.z > 0.0 && torn < 0.0 ? torn < -9.0*uBreak.z ? ${vec(INK.fire)} : uLine : c, 1.0); }` })

@@ -125,7 +125,7 @@ if (asked && process.argv.includes('passes')) {
 } else if (asked) {
   const mark = { fight: 'fight', captain: 'CAPTAIN', signal: 'signal', wreck: 'wreck', quiet: 'quiet', yard: 'yard' }, wide = mark.captain.length + 1
   for (const act of range(ACTS.length)) {
-    const c = chart(process.argv.at(-1), act), lines = [ACTS[act].end.toUpperCase()]
+    const c = chart(process.argv.at(-1), act), lines = ['THE END']
     c.rows.forEach((row, r) => {
       lines.push(row.map((s) => mark[s.kind].padEnd(wide)).join('   '))
       if (c.cross[r]) lines.push(row.map((_, l) => '  |  '.padEnd(wide) + ({ 1: ' / ', [-1]: ' \\ ', 0: '   ' }[c.cross[r][l] ?? 0])).join(''))

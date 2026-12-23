@@ -49,7 +49,7 @@ async function wanders(seed) {
   r.state = R.start(seed, seed % 2 ? 'hard' : 'regular')
   for (let i = 0; i < 1500 && !r.state.end; i++) {
     const s = r.state, keys = R.legal(s), go = keys.find((k) => k.kind === 'go'), key = (go && die() < 0.4 ? go : keys[Math.floor(die() * keys.length)]).key; look('.road'); bad.push(...window.cut().map((q) => `${R.see(s).stop.kind}: ${q}`))
-    if (die() < 0.05) for (const at of [...document.querySelectorAll('.road [data-stop]')].map((e) => e.dataset.stop)) { document.querySelector(`.road [data-stop="${at}"] *`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); look('.tip') }
+    if (die() < 0.05) for (const at of [...document.querySelectorAll('.road [data-stop]')].map((e) => e.dataset.stop)) { document.querySelector(`.road [data-stop="${at}"] *`).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); look('.road .tip') }
     if (key !== 'sail') { r.act(key); continue }
     const t = R.step(s, key).state; r.state = t.place !== 'fight' || t.end ? t : R.stands(t, seed % 3 === 0 && (t.act || t.at > 4) ? { ...t.fight, over: 'lost' } : window.beaten(t.fight), true)
   }
