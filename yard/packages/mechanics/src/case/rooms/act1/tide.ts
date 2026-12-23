@@ -19,6 +19,7 @@ export const tideRule: RoomRule<Tide | null> = {
       const step = theStep(es);
       if (s === null || s.had === null || step === undefined || step.placed > s.had || step.placed === 0) return;
       step.placed -= 1;
+      es.log.emit({ e: "unplaced", step: step.key, n: 1, after: step.placed });
       emitMech(es, "case", "tide", 1, () => `The tide takes 1 off ${step.def.name}.`);
     },
   },

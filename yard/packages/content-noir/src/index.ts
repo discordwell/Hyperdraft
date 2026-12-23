@@ -74,6 +74,7 @@ export * from "./relics/index.ts";
 export * from "./act1/index.ts";
 export * from "./act2/index.ts";
 export * from "./act3/index.ts";
+export { WALKED_DOWN } from "./act3/fights/incline.ts";
 export { wineCellarExample } from "./examples/wine-cellar.ts";
 export { leadBringers, leadCorners, leadHooks, leadPictures } from "./hooks.ts";
 // The city between cases (office-and-city.md §3 to §5): outside `content`, so no hash moves.

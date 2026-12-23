@@ -1,17 +1,9 @@
-// What a page marks and what it leaves plain, read in the page (the kit's GRAMMAR.md; the harness's explanation pass,
-// loops/explain-facts.ts): the words it draws, sentence by sentence, with the runs a term's mark covers; the things that
-// look like they mean something and carry no mark; the symbols it draws and what each stands for; and the cards it shows
-// to pick from. `collectMarks` runs in the page (it is handed to `page.evaluate` whole, so it reads nothing outside
-// itself); the checks it feeds read its record in Node:
-//   screen.keyword-marked                 `sentences` against the game's registry (packages/wiki/src/registry.ts)
-//   screen.hover-tooltip-click-wiki       `unmarked`, the census of things with no mark
-//   screen.right-click-shows-upgrades     `cards`, the faces shown and those marked as a pick
-//   screen.one-symbol-a-kind-everywhere   `symbols`, each drawing with the anchor it stands in
+// What a page marks and what it leaves plain, read in the page (the kit's GRAMMAR.md): the words it draws, sentence by
+// sentence, with the runs a term's mark covers; the things that look like they mean something and carry no mark; the
+// symbols it draws and what each stands for; and the cards it shows to pick from. `collectMarks` runs in the page (it is
+// handed to `page.evaluate` whole, so it reads nothing outside itself).
 
-import type { ExplainFault, ExplainSpot } from "./explain.ts";
-
-/** Bumped when what `collectMarks` reads changes: a record read by another reads again. */
-export const MARKS_VERSION = 3;
+import type { ExplainSpot } from "./explain.ts";
 
 /**
  * A run of a sentence drawn under a term's mark: `[data-term]`, a status chip's `[data-term-of]`, `[data-thing="t:<id>"]`,
@@ -315,7 +307,7 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
   // drawn upgraded is its own (its held explanation may say it has no further upgrade), and an anchor of words with no
   // mark is a `tip`, as the census counts it (`explained`). One out of reach (`hid`) is said, and gives way to one of its
   // key in reach. Regression (harness-words verify r2, on beast): the anchors under a scene's picture and the rest's Go on
-  // were spots like any, so the frame drawing them claimed them (loops/explain-facts.ts `walkFrames`), no walk could take
+  // were spots like any, so the frame drawing them claimed them (a walk takes a spot on one frame), no walk could take
   // them there, and the frames with them in reach were not walked: "Forfeit owed" and 10 more were never shown.
   const spots: SpotSeen[] = [];
   const keys = new Map<string, number>();
@@ -388,198 +380,8 @@ export function collectMarks(scope: "page" | "open" | "words" | void = "page"): 
   return { version: 3, sentences, unmarked, symbols, cards: { faces, picks }, spots, canvases: app.querySelectorAll("canvas").length };
 }
 
-// ---------------------------------------------------------------------------
-// The record the explanation pass writes (loops/explain-facts.ts), as the checks read it.
-
-/** The ways a page is walked: the mouse on the desk, and a finger in Chromium and in WebKit. */
-export const WAYS = ["mouse", "finger-chromium", "finger-webkit"] as const;
-export type Way = (typeof WAYS)[number];
-
-/**
- * The walks, each by the rules it holds (GRAMMAR.md): `show` rules 1 and 6 (a hover or a tap shows; a click on a thing
- * that does nothing else opens its page), `tip` the same on an anchor of words with no mark (LN496: "hovering over
- * something should bring up a tooltip"), `wiki` the way to the page and back to the same moment, `hold` rules 2 and 5,
- * `keys` the same by the keys, `nested` rules 3 and 4, `upgrades` rule 7.
- */
-export type Walk = "show" | "tip" | "wiki" | "hold" | "keys" | "nested" | "upgrades";
-
 /** An upgrade face drawn in a held explanation, as the pack is held to it. */
 export type FaceDrawn = { readonly title: string; readonly cost: string | null; readonly text: string; readonly page: string | null };
 
 /** What a held card's explanation drew: the card (its page, title, whether drawn upgraded, its tier where the face says it) and its upgrade faces, or none said. */
 export type UpgradesDrawn = { readonly card: FaceDrawn & { readonly upgraded: boolean; readonly tier?: number }; readonly faces: readonly FaceDrawn[]; readonly none: boolean };
-
-/**
- * A spot one walk took, and what it found against its rules; `inner`: words inside its held explanation, where the walk
- * read them; `words`: the sentences read inside what it opened (its explanation at each level, its wiki page), each
- * once a way (a sentence another spot's walk read first is not repeated).
- */
-export type WalkedSpot = {
-  readonly frame: string;
-  readonly walk: Walk;
-  readonly spot: ExplainSpot;
-  readonly faults: readonly ExplainFault[];
-  readonly inner?: number;
-  readonly upgrades?: UpgradesDrawn;
-  readonly words?: readonly Sentence[];
-};
-
-/** A plain click or tap on a card offered, once a page: whether it picked (the game moved, or the page did). */
-export type PickTry = { readonly frame: string; readonly kind: string; readonly card: string; readonly picked: boolean };
-
-/**
- * A way in to cards behind a control (a click's `via`, page.ts) pressed by a way: the controls pressed, how many cards
- * offered it opened (`opened`), and whether its ways back (`[data-control="back"]`) left the game where it was (`back`).
- */
-export type BehindTry = { readonly frame: string; readonly via: readonly string[]; readonly opened: number; readonly back: boolean };
-
-/** One way's walk over the frames it took. */
-export type WayRead = {
-  readonly way: Way;
-  readonly size: string;
-  /** The frames walked, in order. */
-  readonly frames: readonly string[];
-  readonly spots: readonly WalkedSpot[];
-  readonly picks: readonly PickTry[];
-  /** The ways in to cards behind a control it pressed (absent in a read made before they were). */
-  readonly behind?: readonly BehindTry[];
-  /** Spots in sight past the sample (`SAMPLE` in loops/explain-facts.ts): by kind, how many were passed over. */
-  readonly sampledOut: Readonly<Record<string, number>>;
-  /** Why the way walked nothing, where it could not (WebKit would not start, a frame would not load). */
-  readonly blind: string | null;
-  readonly failed: readonly string[];
-};
-
-/** A frame's marks, read at the desk's full size; `behind`, how many legal actions it draws behind a control (a click's `via`). */
-export type MarksFrame = { readonly frame: string; readonly kind: string | null; readonly tags: readonly string[]; readonly marks: MarksRead; readonly behind?: number };
-
-/** The facts index's `explain`: the marks of every frame and the ways' walks over the frames at rest. */
-export type ExplainIndex = {
-  readonly walker: string;
-  /** The form the finger ways walked: the phone's, at the first phone size, or the desk's on a touch screen. */
-  readonly form: "phone" | "desk";
-  readonly desk: string;
-  readonly rule: string;
-  readonly frames: readonly MarksFrame[];
-  readonly ways: readonly WayRead[];
-  /** The pages the build's wiki file holds (none where it has no file). */
-  readonly pages: readonly string[];
-  /** Each page's title, by its id (the census reads an anchor's words against them). */
-  readonly titles?: Readonly<Record<string, string>>;
-  /**
-   * Every frame's words at rest read again at each other size a page is drawn at, as at the desk's full size: the desk's
-   * other sizes of the harness's grid, and for a game drawn in the phone form each phone size on a touch screen (a
-   * surface may mark a term at one size and draw it plain at another).
-   */
-  readonly words?: readonly SizeWords[];
-  readonly ms: number;
-};
-
-/** The words of every frame at rest at one window size (`size`) in a form, sentence by sentence, as `collectMarks` reads them. */
-export type SizeWords = { readonly size: string; readonly form: "desk" | "phone"; readonly frames: readonly { readonly frame: string; readonly sentences: readonly Sentence[] }[] };
-
-// ---------------------------------------------------------------------------
-// What a symbol stands for, and where one meaning has two drawings or one drawing two meanings (LN617).
-
-/**
- * The words a card or a foe's intent says one act by, folded to one: a card that attacks and a foe about to hit are
- * drawn alike on purpose (the scaffold's Attack cards draw the hit glyph, its foes' Hit too), and so are a card that
- * does nothing and a foe that skips its move (beast's junk wears the ring of a move lost, client table.tsx `cardNumbers`,
- * as its foe's "Skips its move" does).
- */
-const ACTS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(["attack", "attacks", "hit", "hits", "strike", "strikes", "damage"].map((w) => [w, "attack"])),
-  ...Object.fromEntries(["block", "blocks", "guard", "guards", "defend", "defends", "defence", "defense"].map((w) => [w, "block"])),
-  ...Object.fromEntries(["lost", "skip", "skips", "skipped", "nothing", "idle"].map((w) => [w, "nothing"])),
-};
-
-/** Words that say no more than the act before them ("its move", "twice"). */
-const FILLER: ReadonlySet<string> = new Set(["its", "his", "her", "their", "the", "a", "an", "this", "next", "move", "turn", "for", "times", "twice", "once", "x"]);
-
-/**
- * The meaning a symbol stands for, read from its anchor: a term's page (a word, a status chip, a thing that is a term,
- * an intent or a tip whose title names a term), a thing's page, the word a foe's intent says, and for a glyph on a card
- * face the name the game gives the glyph (`name`; the face's picture where it has no art, shell game.ts `CardFace.glyph`,
- * so it says what the card does, not its kind), else the card's kind. Words that say one act are one meaning (`ACTS`).
- * Null where no anchor says: a tip whose title names no term (its words say more than its symbol: beast draws a foe's
- * "Push: 4" with the foe's class), one of several symbols in one anchor (`part`), none.
- *
- * Regressions (harness-words, 2026-12-20): bench-wiki's hit glyph on its Attack cards and its foe's Hit was called one
- * drawing of two meanings, and beast's cards, each drawing its own glyph, one kind (Skill) drawn ten ways. The fault the
- * check was made for stays one: a card's glyph that is also a foe's intent saying another act.
- */
-export function symbolMeaning(a: SymbolAnchor, termNamed: (title: string) => string | null, name = ""): string | null {
-  const word = (s: string) => s.replace(/\d+/g, " ").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
-  // The act its words say, where they say an act and nothing more ("Skips its move", "Hits twice"; not "Hits a car",
-  // last-train's own act with its own glyph), else the words.
-  const said = (s: string) => {
-    const t = termNamed(s);
-    if (t !== null) return `t:${t}`;
-    const w = word(s);
-    const [first = "", ...rest] = w.split(" ");
-    const act = ACTS[first] !== undefined && rest.every((x) => FILLER.has(x)) ? ACTS[first] : undefined;
-    return w === "" ? null : `word:${act ?? w}`;
-  };
-  switch (a.by) {
-    case "term":
-      return `t:${a.term}`;
-    case "thing":
-      return a.page;
-    case "card":
-      return said(name !== "" ? name : a.kind);
-    case "intent":
-      return said(a.title);
-    case "tip": {
-      const t = termNamed(a.title);
-      return t === null ? null : `t:${t}`;
-    }
-    case "part":
-    case "none":
-      return null;
-  }
-}
-
-/** One drawing of a meaning, where it was drawn. */
-export type Drawn = { readonly drawing: string; readonly name: string; readonly how: SymbolRead["how"]; readonly frames: readonly string[] };
-export type SymbolClashes = {
-  /** A meaning drawn two ways or more. */
-  readonly meanings: readonly { readonly meaning: string; readonly drawn: readonly Drawn[] }[];
-  /** A drawing standing for two meanings or more. */
-  readonly drawings: readonly { readonly drawing: string; readonly name: string; readonly meanings: readonly { readonly meaning: string; readonly frames: readonly string[] }[] }[];
-  /** How many symbols were read with a meaning, and with none. */
-  readonly read: { readonly meant: number; readonly unmeant: number; readonly hows: Readonly<Record<string, number>> };
-};
-
-/** Over the frames' symbols, the meanings drawn two ways and the drawings with two meanings. */
-export function symbolClashes(frames: readonly { readonly frame: string; readonly symbols: readonly SymbolRead[] }[], termNamed: (title: string) => string | null): SymbolClashes {
-  const byMeaning = new Map<string, Map<string, { name: string; how: SymbolRead["how"]; frames: string[] }>>();
-  const byDrawing = new Map<string, { name: string; meanings: Map<string, string[]> }>();
-  let meant = 0;
-  let unmeant = 0;
-  const hows: Record<string, number> = {};
-  for (const f of frames)
-    for (const s of f.symbols) {
-      hows[s.how] = (hows[s.how] ?? 0) + 1;
-      const m = symbolMeaning(s.anchor, termNamed, s.name);
-      if (m === null) {
-        unmeant++;
-        continue;
-      }
-      meant++;
-      const ds = byMeaning.get(m) ?? new Map();
-      byMeaning.set(m, ds);
-      const d = ds.get(s.drawing) ?? { name: s.name, how: s.how, frames: [] };
-      ds.set(s.drawing, d);
-      if (!d.frames.includes(f.frame)) d.frames.push(f.frame);
-      const g = byDrawing.get(s.drawing) ?? { name: s.name, meanings: new Map() };
-      byDrawing.set(s.drawing, g);
-      const fs = g.meanings.get(m) ?? [];
-      g.meanings.set(m, fs);
-      if (!fs.includes(f.frame)) fs.push(f.frame);
-    }
-  return {
-    meanings: [...byMeaning].filter(([, ds]) => ds.size > 1).map(([meaning, ds]) => ({ meaning, drawn: [...ds].map(([drawing, d]) => ({ drawing, name: d.name, how: d.how, frames: d.frames })) })),
-    drawings: [...byDrawing].filter(([, g]) => g.meanings.size > 1).map(([drawing, g]) => ({ drawing, name: g.name, meanings: [...g.meanings].map(([meaning, frames]) => ({ meaning, frames })) })),
-    read: { meant, unmeant, hows },
-  };
-}

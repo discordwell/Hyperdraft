@@ -31,7 +31,7 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
       {asked !== null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
         <div style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14 }}>
           <h2 className="display" style={{ margin: 0, fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
-          <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.lines.map(l => <span key={l} style={{ display: "block" }}>{l}</span>)}</p>
+          <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.line}</p>
           {choice.answers.map(a => <AnswerRow key={a.id} answer={a} ask={() => setAsking(a.id)} />)}
           <ActionButton actionKey={answerKey("on")} className="road-quiet" control="answer-on" moveOn="on" style={{ alignSelf: "flex-end" }}>Sail on</ActionButton>
         </div>

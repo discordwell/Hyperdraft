@@ -281,8 +281,19 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
   // began, at full health; a boss the runs did reach is read as they reached it.
   const reached = starts.filter((s) => s.screen.screen === "encounter" && s.screen.enc.tier === "boss").length;
   if (o.bosses !== undefined && reached < o.bosses) starts.push(...actStarts.flatMap((s, i) => bossStart(game, s, o.difficulty, o.seeds[i % o.seeds.length]!)));
+  return readWaits(game, starts, makePlain, arm, { turns: o.turns, cap: o.cap, contentHash: o.contentHash, runs: o.seeds.length });
+}
+
+/**
+ * Plays every fight of `starts` by the plain player and by the waiter, and reads each tier. `until`: begins no fight past
+ * that moment of the clock (`performance.now()`), so what it read by then is the reading. `modes`: the waiters that try
+ * each fight (default both); safety first alone is some five times quicker, and where it loses little there is a safe
+ * place to wait all the same.
+ */
+export function readWaits(game: Game, starts: readonly GameState[], makePlain: () => Bot, arm: string, o: { readonly turns: number; readonly cap: number; readonly contentHash: string; readonly runs: number; readonly until?: number; readonly modes?: readonly WaitMode[] }): WaitReading {
   const by = new Map<string, { plain: WaitPlay[]; waiter: WaitPlay[]; line: Map<string, number>; lostByPlain: number }>();
   for (const start of starts) {
+    if (o.until !== undefined && performance.now() >= o.until) break;
     if (start.screen.screen !== "encounter") continue;
     const tier = start.screen.enc.tier;
     const row = by.get(tier) ?? { plain: [], waiter: [], line: new Map<string, number>(), lostByPlain: 0 };
@@ -297,7 +308,7 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
     }
     row.plain.push(p);
     // The safest slow line the players find: each waiter plays the fight, and the one that loses less is kept.
-    const tries = (["safe", "search"] as const).map((mode) => {
+    const tries = (o.modes ?? (["safe", "search"] as const)).map((mode) => {
       const w = new Waiter(game, makePlain(), o.turns, mode);
       w.reset();
       return { w, play: playWaitFight(game, start, w, o.cap) };
@@ -329,5 +340,5 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
   const order = ["normal", "elite", "boss"];
   tiers.sort((a, b) => (order.indexOf(a.tier) + 9) % 9 - (order.indexOf(b.tier) + 9) % 9);
   const from = waitsFrom(game);
-  return { tool: "wait", contentHash: o.contentHash, arm, turns: o.turns, ...(from === 1 ? {} : { from }), runs: o.seeds.length, tiers };
+  return { tool: "wait", contentHash: o.contentHash, arm, turns: o.turns, ...(from === 1 ? {} : { from }), runs: o.runs, tiers };
 }

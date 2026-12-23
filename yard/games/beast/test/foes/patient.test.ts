@@ -8,10 +8,12 @@ describe("a Cured Patient", () => {
   it("a card aimed at SCP-049 lands on it while it is loose, and past its nerve that is panic; from the cage it steps in front of nobody", () => {
     const f = foeFight(["scp_049", { key: "patient", fright: 15 }], ["surprise", "surprise"]);
     const g = playIn(f, 0, 0);
-    expect(g.signs.map((s) => s.kind)).toEqual(["stepsIn"]);
+    // What the card does to SCP-049's slip is his (scp_049.test.ts).
+    const its = (x: typeof g) => x.signs.filter((s) => s.foe !== f.things[0]).map((s) => s.kind);
+    expect(its(g)).toEqual(["stepsIn"]);
     expect([lineOf(g, 1).inCage, lineOf(g, 1).panic, viewOf(g).push]).toEqual([true, 3, 3]);
     const h = playIn(g, 1, 0);
-    expect(h.signs).toEqual([]);
+    expect(its(h)).toEqual([]);
     expect(lineOf(h, 0).fright).toBeGreaterThan(lineOf(g, 0).fright + 1);
   });
 

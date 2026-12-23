@@ -1,10 +1,11 @@
 // Running gear in the painting's own pixels. The tyre keeps its highlight while the web turns.
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
-import { figureUrl, paintedId } from "../art.tsx";
+import { drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { gallops, horse } from "./horse.ts";
-import { BOUND, gaitOf, TROLLEY_DECK } from "./ride.ts";
+import { BOUND, TROLLEY_DECK } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
-import { BOOTS, CUTS, TRUCKS } from "./gear-cuts.ts";
+import { CUTS, FLAT_WHEELS } from "./gear-cuts.ts";
+import STANDS from "./stands.json" with { type: "json" };
 import type { Gear, Going, Standing } from "./parts.ts";
 import { FULL_ENGINE, saltOf } from "./parts.ts";
 
@@ -111,26 +112,44 @@ function locomotive(paint: Paint, group: Container, rivalWidth = 0): Run {
   };
 }
 
-function trucks(paint: Paint, id: string, width: number): Run {
-  const idle = TRUCKS[id]!;
-  const attack = TRUCKS[id + "_attack"];
-  const marks = idle.slice(2).map((x) => paint("silver", x, idle[0]!));
+type ByPose<T> = Readonly<Record<string, readonly T[]>>;
+/** A wheel in its figure's own pixels: middle and radius, and its breadth for its height where it is seen from a corner. */
+type Wheel = readonly [x: number, y: number, r: number, narrow?: number];
+/** The wheels each carriage and machine stands on in each of its pictures, left to right. */
+const WHEELS = STANDS.wheels as unknown as Readonly<Record<string, ByPose<Wheel>>>;
+/** The middle and the span of the boots of each who stands on a trolley. */
+const BOOTS = STANDS.boots as unknown as Readonly<Record<string, ByPose<number>>>;
+/** What a figure turns: its wheels' places, or null for one that has none. */
+const wheelsOf = (id: string): ByPose<Wheel> | null => (id === "car_flat" ? { idle: FLAT_WHEELS } : WHEELS[id]) ?? null;
+
+function rolling(paint: Paint, group: Container, id: string, width: number, wheels: ByPose<Wheel>): Run {
+  const most = Math.max(0, ...Object.values(wheels).map((w) => w.length));
+  const marks = Array.from({ length: most }, () => {
+    const face = group.addChild(new Container());
+    return { face, mark: face.addChild(paint("silver", 0, 0)) };
+  });
+  let axles: readonly Wheel[] = [];
   let lastPose = "";
   const travel = odometer(width);
   return (g, at, pose) => {
     if (pose !== lastPose) {
       lastPose = pose;
-      const axles = attack && figureUrl(id, pose) === figureUrl(id, "attack") ? attack : idle;
+      // A picture whose wheels are not known shows them as painted.
+      axles = wheels[drawnPose(id, pose) ?? "idle"] ?? [];
       for (let i = 0; i < marks.length; ++i) {
-        const mark = marks[i]!;
-        mark.position.set(axles[2 + i]!, axles[0]!);
-        mark.scale.set(axles[1]! / 40);
+        const { face } = marks[i]!;
+        const axle = axles[i];
+        face.visible = axle !== undefined;
+        if (axle === undefined) continue;
+        const [x, y, r, narrow = 1] = axle;
+        face.position.set(x, y);
+        face.scale.set(r * narrow / 40, r / 40);
       }
     }
-    const phase = -travel(g, at) / idle[1]!;
-    for (let i = 0; i < marks.length; ++i) {
-      const mark = marks[i]!;
-      mark.rotation = phase + i * 2.4;
+    const way = travel(g, at);
+    for (let i = 0; i < axles.length; ++i) {
+      const { mark } = marks[i]!;
+      mark.rotation = -way / axles[i]![2] + i * 2.4;
       mark.alpha = 0.75 / g.pace;
     }
   };
@@ -142,13 +161,11 @@ function trolley(paint: Paint, id: string, width: number): Run {
   const wheels = [-1, 1].map((side) => ({
     side, rim: paint("flange", 0, 0), mark: paint("silver", 0, 0),
   }));
-  const boots = BOOTS[id]!;
-  const poses = ["idle", "attack", "hit"].map((pose) => SIZES[`char.${id}.${pose}`]!.box[3]);
   const travel = odometer(width);
   return (g, at, pose) => {
-    const index = pose === "attack" ? 1 : pose === "hit" ? 2 : 0;
-    const [x, span] = boots[index]!;
-    const y = poses[index]!;
+    const drawn = drawnPose(id, pose) ?? "idle";
+    const [x, span] = BOOTS[id]![drawn] as readonly [number, number];
+    const y = SIZES[`char.${id}.${drawn}`]!.box[3];
     const unit = width / at.w;
     const lift = TROLLEY_DECK * unit;
     const length = Math.max(span + 36 * unit, width * 0.85);
@@ -249,14 +266,15 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   if (art === "engine") return locomotive(paint, group);
   const id = paintedId(art);
   if (!id) return null;
-  const bounds = SIZES[`char.${id}.idle`]?.box;
-  if (!bounds && id !== "car_flat") return null;
-  const width = id === "car_flat" ? 1144 : bounds![2] - bounds![0];
+  const bounds = id === "car_flat" ? null : figureSheet(id, "idle")?.box;
+  if (bounds === undefined) return null;
+  const width = bounds === null ? 1144 : bounds[2] - bounds[0];
   if (id === "hangman") return locomotive(paint, group, width);
   if (id === "company_town") return town(paint, width);
+  const wheels = wheelsOf(id);
+  if (wheels !== null) return rolling(paint, group, id, width, wheels);
   if (id === "town_model" || id === "model_one") return model(paint, group, width);
-  if (TRUCKS[id]) return trucks(paint, id, width);
-  if (gaitOf(art) === "trolley") return trolley(paint, id, width);
+  if (BOOTS[id] !== undefined) return trolley(paint, id, width);
   return null;
 }
 

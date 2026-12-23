@@ -66,6 +66,20 @@ describe("a day with a case of its own", () => {
     run(1000);
     const door = tagsWith(render(store), { "data-control": "day-case" });
     expect(door).toHaveLength(1);
+    // The map has it at its own place, with the same press, and nothing on it that today cannot be done.
+    store.goHub({ at: "map" });
+    const map = render(store);
+    expect(tagsWith(map, { "data-control": "day-case" })).toHaveLength(1);
+    expect(map).not.toContain("data-ask-off=");
+    store.goHub({ at: "office" });
+    // Regression (2026-12-23): the padlocked books and the shop opened an empty page with no way back on it.
+    for (const off of ["study", "fence"] as const) {
+      store.askDayOff(off);
+      const look = render(store);
+      expect(look, off).toContain('data-day-mark="closed"');
+      expect(tagsWith(look, { "data-control": "look-back" }), off).toHaveLength(1);
+      store.askDayOff(null);
+    }
     // The deck is there to look at first.
     store.openDrawer("deck");
     expect(store.getSnapshot().screen).toBe("board");

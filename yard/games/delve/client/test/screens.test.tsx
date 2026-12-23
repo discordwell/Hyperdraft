@@ -1,6 +1,6 @@
-// The screen list as frames (G2, the frames unit, 2026-12-12; harness/stages/G2.md: "Every line marked `ours` or
+// The screen list as frames (G2, the frames unit, 2026-12-12; "Every line marked `ours` or
 // `changed` has its screen, and a scripted frame that opens it, in the client's `facts.tsx`. A line marked `absent` has
-// none"). The marks are bible/screens.json's, read here as the parity check reads them; parity.ts `PARITY` names the
+// none"). The marks are bible/screens.json's, parity.ts `PARITY` names the
 // frames of each line, and the script makes them, under every variant the page plays. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/screens.test.tsx
 

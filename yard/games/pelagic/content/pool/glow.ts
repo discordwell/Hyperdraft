@@ -1,7 +1,7 @@
 // Glow's cards: many small bodies at once, lights that flash, and a second time for what joins.
 
 import type { Cards } from "./form.ts";
-import { cost, follower, maybe, one, trick } from "./form.ts";
+import { cost, follower, one, trick } from "./form.ts";
 
 export const GLOW: Cards = {
   // ---- common ----------------------------------------------------------------------------------------------------
@@ -139,8 +139,8 @@ export const GLOW: Cards = {
       rule: ["struck if not raked: answer(big_other,it)"],
     },
     practised: {
-      text: "When a foe strikes any follower, your biggest other follower strikes that foe back.",
-      rule: ["struck yours if not raked: answer(big_other,it)"],
+      text: "The first time each turn a foe strikes a follower, your biggest other follower strikes that foe back.",
+      rule: ["struck yours if not raked once: answer(big_other,it)"],
     },
     fact: "When something bites it, it flashes to call a bigger hunter.",
   }),
@@ -279,12 +279,12 @@ export const GLOW: Cards = {
     plain: {
       text: "Rise. When it joins, another follower strikes once more this turn.",
       rule: ["joins: morestrike(aim or big_other,1)"],
-      ask: maybe("mine"),
+      ask: one("mine"),
     },
     practised: {
       text: "Rise. When it joins, another follower strikes once more this turn, and can still guard.",
       rule: ["joins: morestrike(aim or big_other,1); wake(aim or big_other)"],
-      ask: maybe("mine"),
+      ask: one("mine"),
     },
     fact: "Works inside the mouths of fish that could swallow it.",
   }),

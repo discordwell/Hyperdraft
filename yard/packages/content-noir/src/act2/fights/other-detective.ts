@@ -30,7 +30,7 @@ export const otherDetective: Fight = {
     id: OTHER_DETECTIVE, name: "The Other Detective", act: 2, tier: "normal", street: false,
     mech: says(`Four boxes, and the case is hers. ${PRICE.gold} gold and she sits a turn out, ${PRICE.more} more each time.`, "Four boxes, and it is hers"),
     place: { plate: "bg/case/the_other_detective", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: VERA }, says: "I'd have had it by lunch. Ten dollars, and I'll have lunch." },
+    opening: null,
     people: [],
     enemies: [slot(VERA), slot(TORPEDO)],
     waves: [wave([slot(TORPEDO)], 3)],
@@ -50,17 +50,16 @@ export const otherDetective: Fight = {
   leads: [
     {
       def: { id: leadId("a2_38_the_other_detective"), act: 2, kind: "pool", title: "The Other Detective", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: OTHER_DETECTIVE }, reads: [] },
-      says: "Room 512 wants a detective, and it pays double. There's a lady one up there already.",
-      by: "bust/super",
+      says: "Room 512 wants a detective. There's a lady one up there already.",
+      by: "bust/night_man",
       story: { channel: "door", circles: ["flats", "precinct"] },
     },
   ],
   spot: { district: "lantern_row", spot: [0.57, 0.55] },
   story: {
-    speaker: "bust/super", knows: ["flats", "precinct"],
-    cracked: ["You beat her to it! She still tips better than you."],
-    passed: ["You put the lady on the carpet? She tipped me for calling the doctor."],
-    unpaid: ["The lady got it. She tips better than you, too."],
+    speaker: "bust/night_man", knows: ["flats", "precinct"],
+    cracked: [],
+    unpaid: ["The lady got it."],
     hands: {},
   },
 };

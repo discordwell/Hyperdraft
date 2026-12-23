@@ -250,11 +250,12 @@ describe("cards that ask for a different turn", () => {
     expect(feet(end(noir, s)).some((x) => x !== "wild")).toBe(true);
   });
 
-  it("Jimmy takes back what was spent last turn, Paired; upgraded, free", () => {
+  it("Jimmy takes back what was spent last turn, Paired, with the room to pitch one more; upgraded, free", () => {
     const spent = end(noir, setHand(bar("duck", "snoop", "jimmy"), [1, 2, 3]), [1, 2]);
     const held = setHand(spent, [3]);
     const hand = enc(play(noir, held, 3)).piles.hand;
     expect(hand.map((h) => [h.uid, h.paired]).sort()).toEqual([[1, true], [2, true]]);
+    expect([held, play(noir, held, 3), end(noir, play(noir, held, 3))].map((x) => enc(x).turnState.spendDelta)).toEqual([0, 1, 0]);
     const upgraded = edit(held, (x) => { x.run.deck[3 as CardUid] = { ...x.run.deck[3 as CardUid]!, tier: 1 }; });
     expect(enc(play(noir, upgraded, 3)).piles.hand.every((h) => h.free === true)).toBe(true);
   });

@@ -176,7 +176,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
 export function parseCaseData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCaseData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a fight names its place`] };
-  strays(v, ["place", "seam", "litWhen", "over", "asks"], where, out);
+  strays(v, ["place", "seam", "litWhen", "over", "noHole", "asks"], where, out);
   if (!one(PLACES, v["place"])) out.push(`${where}.place is not one of ${PLACES.join(", ")}`);
   const seam = v["seam"];
   if (seam !== undefined) {
@@ -185,6 +185,7 @@ export function parseCaseData(v: Json | undefined, where = "mech.course"): { rea
   }
   if (v["litWhen"] !== undefined && typeof v["litWhen"] !== "string") out.push(`${where}.litWhen is not a flag`);
   if (v["over"] !== undefined && v["over"] !== "last") out.push(`${where}.over is not "last"`);
+  if (v["noHole"] !== undefined && v["noHole"] !== true) out.push(`${where}.noHole is not true`);
   const asks = v["asks"];
   if (asks !== undefined && !(isObj(asks) && Object.values(asks).every((k) => typeof k === "string"))) out.push(`${where}.asks does not name a question for each kind of foe`);
   return out.length === 0 ? { data: v as unknown as CourseCaseData, problems: [] } : { data: null, problems: out };
@@ -463,6 +464,10 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.firstHand >= 0)) at("firstHand", "firstHand is 0 or more");
   if (!(t.spikeWidth >= 1)) at("spikeWidth", "a spike keeps a block or more");
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");
+  list("behindFrom", 3);
+  if (Array.isArray(t.behindFrom) && t.behindFrom.some((n) => !Number.isInteger(n) || n < 0)) at("behindFrom", "behindFrom is a turn for each act, or 0 for never");
+  list("behindPart", 3);
+  if (Array.isArray(t.behindPart) && t.behindPart.some((n) => !(n >= 0 && n <= 1))) at("behindPart", "behindPart is the part of a blow that comes from behind, from 0 to 1, for each act");
   if (!(Number.isInteger(t.wallOffers) && t.wallOffers >= 1)) at("wallOffers", "wallOffers is a whole number, 1 or more: 1 draws a wall as any other card of its rarity");
   // The roads' switches (forks mason-blow and temper-step; types.ts CourseTuning).
   if (!["rising", "square"].includes(t.foldShape)) at("foldShape", `foldShape is "rising" or "square"`);

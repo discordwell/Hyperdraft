@@ -130,3 +130,6 @@ export function smokeAtlas() {
     },
   };
 }
+
+/** The pictures smoke, steam, sparks and light are made of, made once a stage for all that burns on it. */
+export type SmokeAtlas = ReturnType<typeof smokeAtlas>;

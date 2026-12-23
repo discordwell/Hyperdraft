@@ -47,7 +47,7 @@ import { corporaOf, runsHtml, runsText, shellDigest, siteDigest } from "../run/s
 import type { ShellClient } from "../../packages/shell/node/load.ts";
 import { loadShellClient, shellGameIds } from "../../packages/shell/node/load.ts";
 import { replayShellRun } from "../../packages/shell/node/replay.ts";
-import { loadGame } from "./check.ts";
+import { loadGame } from "../run/load-game.ts";
 import { playerOf, shown } from "./owner-runs.ts";
 
 export const about = "every run on disk read back as numbers, each on the build that wrote it (the site's runs)";

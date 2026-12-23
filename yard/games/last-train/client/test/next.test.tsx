@@ -24,7 +24,7 @@ describe("the pictures that come next", () => {
   it("before a run: the introduction, the first day's fight, the starting cards, then the offers, then the act's other foes", () => {
     const list = nextPictures(null);
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(intro).toEqual(["panel.intro_road", "panel.devil_desk", "panel.devil_rides_up"].map((f) => finalUrl(f)));
+    expect(intro).toEqual(["panel.intro_road", "panel.devil_desk", "panel.devil_rides_up", "panel.a1_call"].map((f) => finalUrl(f)));
     expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
     const starter = game.content.starterDeck.map((c) => at(list, art.picture(`card/${String(c)}`)));
     const scene = [art.picture(backdropOf(1)), figureUrl(ART.hero, "idle"), figureUrl(ART.engine, "idle"), figureUrl(ART.foe("heeler"), "idle")].map((u) => at(list, u));

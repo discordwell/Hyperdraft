@@ -13,6 +13,7 @@ import { legalOf } from "../app/legal.ts";
 import { BETWEEN, FIGHT } from "../app/parts.ts";
 import { artBase, artManifest, artStatus, assetErrors } from "../assets/resolve.ts";
 import { fileAt } from "../assets/carried.ts";
+import { aim } from "../ui/aim.ts";
 import type { FixtureSpec } from "./fixtures.ts";
 import { cellarSession, endingSession, exampleSession, firstTurnSession, referenceSession, saveSession, seamSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
@@ -61,6 +62,7 @@ export interface YardHooks {
   stage(uids: readonly number[], optionalFirst?: boolean): void;
   staged(): { readonly spend: readonly number[]; readonly optionalFirst: boolean };
   select(uid: number | null): void;
+  /** Nothing plays, and everything on the page takes a press (shared/ui/aim.ts). */
   idle(): boolean;
   settle(): Promise<void>;
   setSpeed(speed: Speed): void;
@@ -253,7 +255,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     stage: (uids, optionalFirst = false) => store.setStaging(uids as readonly CardUid[], optionalFirst),
     staged: () => store.getSnapshot().staging,
     select: (uid) => store.select(uid as CardUid | null),
-    idle,
+    idle: () => idle() && aim.settled(document, performance.now()),
     settle: async () => {
       store.timeline.finish();
       await untilIdle();

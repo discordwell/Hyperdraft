@@ -11,8 +11,10 @@ spell(M, "moon_spark", "Moon Spark", 1, "Deal {3} damage to a minion. Ember: Dea
       "kamigawa/force_spike", lambda g, me, src, t: g.hit(t, 3, src.id, me, spell=True), "any:minion",
       ember=lambda g, me, card, t: g.hit(t, 1, card.id, me), ember_target="any:character")
 
-spell(M, "star_charts", "Star Charts", 3, "Draw 2 cards. Ember: Draw a card.", "kamigawa/reality_chip_bearer",
-      lambda g, me, src, t: g.draw(me, 2), ember=lambda g, me, card, t: g.draw(me))
+spell(M, "star_charts", "Star Charts", 3, "Burn a card. Its Ember happens twice.", "kamigawa/reality_chip_bearer",
+      lambda g, me, src, t: g.question(me, "star_charts", "Which card do you burn?", cards=g.sides[me].hand, into="hearth"),
+      chosen=lambda g, me, ask, id: g.burn_from_hand(me, id, more=1),
+      playable=lambda g, me: None if len(g.sides[me].hand) > 1 else "You have no other card")
 
 
 def _cold_moon(g, me, src, t):
@@ -46,14 +48,13 @@ minion(M, "cloud_reader", "Cloud Reader", 2, 2, 2, "Your spells deal 1 more dama
 
 
 def _lantern_moth(g, me, m, seat, info):
-    if seat == me:
-        for other in g.sides[1 - me].board[:]:
-            g.hit(other.id, 1, m.id, me)
-        g.hit(foe_hero(g, me), 1, m.id, me)
-        g.settle()
+    for _ in range(3 if seat == me else 0):
+        if not g.over:
+            g.hit(g.pick(foes(g, me)), 1, m.id, me)
+            g.settle()
 
 
-minion(M, "sky_dancer", "Sky Dancer", 3, 2, 4, "After you burn a card, deal 1 damage to all enemies.",
+minion(M, "sky_dancer", "Sky Dancer", 3, 2, 4, "After you burn a card, deal 3 damage split at random among all enemies.",
        "kamigawa/soratami_cloudskater", on={"burned": _lantern_moth}, worth=3)
 
 
@@ -67,15 +68,16 @@ spell(M, "echo", "Echo", 1, "A card in your hearth does its Ember again.", "kami
       target_if=lambda g, me, s: s.card.d.ember is not None,
       ember=lambda g, me, card, t: g.hit(t, 1, card.id, me), ember_target="any:character")
 
-minion(M, "moonlit_warden", "Moonlit Warden", 4, 3, 5, "Freezes whatever it damages.", "kamigawa/soratami_mirror_guard",
-       on={"freezes": True}, worth=1)
+minion(M, "moonlit_warden", "Moonlit Warden", 4, 3, 5,
+       "Freezes whatever it damages. Glow: Your Embers freeze what they damage.", "kamigawa/soratami_mirror_guard",
+       on={"freezes": True}, glow={"chill": True}, worth=1)
 
 minion(M, "mirror_twin", "Mirror Twin", 4, 3, 4, "Your Embers happen twice.", "kamigawa/higure_mirror_reflection",
        on={"embers": 1}, worth=2)
 
-minion(M, "scroll_keeper", "Scroll Keeper", 5, 3, 5, "When played: Take a spell back from your hearth. It costs 3 less.",
+minion(M, "scroll_keeper", "Scroll Keeper", 5, 3, 5, "When played: Copy a spell in your hearth into your hand. It costs 3 less.",
        "kamigawa/tamiyo_field_researcher", target="own:stone", target_if=lambda g, me, s: s.card.d.kind == "spell",
-       play=lambda g, me, m, t: t and g.take_back(me, t, 3))
+       play=lambda g, me, m, t: t and g.give(me, g.make(next(s for s in g.sides[me].hearth if s.card.id == t).card.key)._replace(less=3)))
 
 
 def _moon_queen(g, me, m, t):
@@ -88,6 +90,7 @@ def _moon_queen(g, me, m, t):
             g.ember(me, card, g.pick(at))
 
 
-minion(M, "moon_queen", "The Moon Queen", 8, 6, 6,
-       "When played: Every card in your hearth does its Ember again, at random enemies.",
-       "kamigawa/the_wandering_emperor_cloud_sovereign", play=_moon_queen)
+minion(M, "moon_queen", "The Moon Queen", 9, 6, 6,
+       "Costs 1 less for each Ember in your hearth. When played: They all happen again, at random enemies. When this dies, it becomes a stone in your hearth.",
+       "kamigawa/the_wandering_emperor_cloud_sovereign", play=_moon_queen, dies=to_ashes,
+       price=lambda g, me, card: len(stones(g, me, lambda c: c.d.ember is not None)))

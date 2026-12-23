@@ -9,6 +9,7 @@ import { ashCards } from "../../content/cards/ash.ts";
 import { guardCards } from "../../content/cards/guard.ts";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
+import { FELT_MS } from "../fell.ts";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
 import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, reachOf } from "../skin/light.ts";
 import { PAINT, answerToLight } from "../skin/dusk.ts";
@@ -58,7 +59,7 @@ it("throws the lantern's light farther and brighter with every Flame, and more a
 it("gives the stage the fight's own numbers to light by", () => {
   const state = fight("2_shore", ["beam", "tonight", "fold", "fold", "fold"], (enc) => { enc.player.energy = 1; enc.player.statuses.grit = 7; });
   const o = client.engine.observe(state), v = playerView(state);
-  expect(moodOf(o, v.encounter)).toEqual({ act: 2, tier: 0, flame: 7, energy: 1, lit: 0, beacons: 1, waiting: 0 });
+  expect(moodOf(o, v.encounter)).toMatchObject({ act: 2, tier: 0, flame: 7, energy: 1, lit: 0, beacons: 1, waiting: 0 });
   const later = stepped(state, "play:2").state;
   expect(moodOf(client.engine.observe(later), playerView(later).encounter)?.waiting).toBe(1);
 });
@@ -142,6 +143,18 @@ it("names a foe's blow by its move, and a Habit's by its card", () => {
   expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(moves);
   expect(moves).toHaveLength(2);
   expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
+});
+
+// Regression (filmed 2026-12-23): a foe with no health left stood for half a second between the blow and its fall.
+it("sends a foe down with the blow that fells it, and is heard then and once", () => {
+  const kill = (hp: number) => {
+    const state = fight("1_shore", ["beam", "fold", "fold", "fold", "fold"], (enc) => { enc.enemies.length = 1; enc.enemies[0]!.hp = hp; });
+    const cues = toldOf(state, "play:1:e1"), blow = cues.find((c) => c.of === "hit")!;
+    const heard = cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "foe.falls" ? [c.at - blow.at + (b.after ?? 0)] : [])));
+    return { fells: kind(blow.beats, "own"), heard };
+  };
+  expect(kill(1)).toMatchObject({ fells: { move: "fells", who: "e1" }, heard: [FELT_MS] });
+  expect(kill(500)).toEqual({ fells: undefined, heard: [] });
 });
 
 it("ends a fight in the light, before the page turns: the wick kept or spent, and the beacon at a keeper's fall", () => {

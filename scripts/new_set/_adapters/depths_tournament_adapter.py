@@ -301,7 +301,7 @@ def _collect_card_stats(
 
     Plus a few advisory counters (drawn, dmg_dealt, deaths, triggers_fired,
     in_*_at_end) so the JSON closely tracks the upstream
-    `custom_set_tournament` shape — `aggregate()` in balance_loop relies on
+    `{set_summary, matchup, card_scores}` shape — `aggregate()` in balance_loop relies on
     `cast`, `deck_copies`, `in_play_at_end`, `on_winning_side` for its
     derived metrics, and the rest is useful debug data.
     """
@@ -597,7 +597,7 @@ def _aggregate(
     raw_results: list[dict[str, Any]],
     deck_specs: dict[str, list[CardDefinition]] | None = None,
 ) -> dict[str, Any]:
-    """Mirror `scripts/play/custom_set_tournament.py::aggregate` shape."""
+    """The `{set_summary, matchup, card_scores}` shape."""
     set_record: dict[str, dict[str, int]] = {
         d: {"wins": 0, "losses": 0, "draws": 0, "errors": 0}
         for d in deck_labels

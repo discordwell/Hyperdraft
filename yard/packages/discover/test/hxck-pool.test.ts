@@ -30,7 +30,7 @@ describe("the HX check: a run shown the same cards again and again", () => {
     const defs = game.content.cards as Readonly<Record<string, { readonly rarity: string; readonly type: string }>>;
     const uncommons = Object.keys(defs).filter((id) => defs[id]!.rarity === "uncommon" && defs[id]!.type !== "junk").sort();
     expect(uncommons.length).toBeGreaterThan(30);
-    const run = (seed: number, offers: readonly (readonly string[])[]): SeenRun => ({ seed, result: "won", act: 3, cards: offers.map((ids) => ({ a: 1, s: "normal", ids })), relics: [], revived: 0, closed: 0 });
+    const run = (seed: number, offers: readonly (readonly string[])[]): SeenRun => ({ seed, result: "won", act: 3, cards: offers.map((ids) => ({ a: 1, s: "normal", ids })), relics: [], took: [], revived: 0, closed: 0 });
     // Sticky: two uncommons a run, by the run's seed, shown in each of its eight offers.
     const sticky = Array.from({ length: 300 }, (_, i) => run(i, Array.from({ length: 8 }, () => [uncommons[i % uncommons.length]!, uncommons[(i + 1) % uncommons.length]!])));
     // Even: eight offers of three different uncommons drawn from the whole pool.

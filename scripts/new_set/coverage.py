@@ -5,7 +5,7 @@ The /new-set and /new-game pipelines must guarantee every card in a freshly
 generated set is *exercised at least once* during testing, otherwise the
 balance metrics for that card are NaN and the smoke test gives false
 confidence. This module reads the JSON output of the existing tournament
-runner (`scripts/play/custom_set_tournament.py::aggregate`) and reports
+runner and reports
 which cards never got cast.
 
 JSON contract (input):

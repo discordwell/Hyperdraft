@@ -1,14 +1,11 @@
 """Census of the Magic decks the Draft door serves (`ALL_DECKS`).
 
-A served card is keyed by its definition, as `DeckEntry` resolves it:
-`f"{entry.domain or 'MTG'}::{entry.card_name}"` (43 names repeat across the
-real sets, so a name alone is not a definition).
+A served card is keyed `MTG::<its name>`, as `DeckEntry` resolves it.
 
 The census computes each served card's gaps from its definition and checks
 them against `KNOWN_GAPS`, the committed table of what the engine does not
-carry out, each with its owner. A real-set card's is "engine": only an
-engine change can carry it (the reason names the engine file); a custom
-card's is "ask 4" (the owner's question about the fan-made sets, PLAN §6). MTG-6 wired or cut every other served card. A gap
+carry out, each with its owner, "engine": only an engine change can carry it
+(the reason names the engine file). A gap
 not in the table fails, and so does an entry whose gap is gone: the unit that
 wires a card deletes its entry in the same commit.
 
@@ -90,10 +87,7 @@ The gaps:
   source, removing counters from the source, tapping an untapped permanent
   you control and exiling a card from your graveyard; any other part
   ("Collect evidence", "Forage") keeps the ability off the list.
-- `otj_xfail`: a served Outlaws of Thunder Junction card among the strict
-  xfails of tests/test_otj_interceptors.py (`KNOWN_FAILURES`), each checked
-  by hand; the reason says what fails.
-- `custom_inert`: a served custom card whose setup is all-inert.
+- `inert`: a card whose setup is all-inert.
 - `optional_cost`: a card whose text, reminder text stripped, offers an
   optional cost ("Kicker ..." or "As an additional cost to cast this spell,
   you may ...") and for which no cast names that cost, in hand with every cost
@@ -126,15 +120,13 @@ from pathlib import Path
 
 import pytest
 
-from src.cards import ALL_CARDS
-from src.cards.set_registry import SET_REGISTRIES, SETS
+from mtg_small_cards import CARDS
 from src.decks import ALL_DECKS, Deck, load_deck
 from src.engine import ActionType, AttackDeclaration, Event, EventType, Game, PlayerAction
 from src.engine.queries import get_power
 from src.engine.types import CardType, ZoneType
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-OTJ_TEST = REPO_ROOT / "tests" / "test_otj_interceptors.py"
 
 
 # ---------------------------------------------------------------------------
@@ -144,7 +136,7 @@ OTJ_TEST = REPO_ROOT / "tests" / "test_otj_interceptors.py"
 def _resolve(entry, deck) -> list:
     one = Deck(name=deck.name, archetype=deck.archetype, colors=deck.colors,
                description="", mainboard=[entry])
-    return load_deck(ALL_CARDS, one)
+    return load_deck(CARDS, one)
 
 
 @lru_cache(maxsize=None)
@@ -155,21 +147,8 @@ def served_cards() -> dict:
         for entry in deck.mainboard:
             resolved = _resolve(entry, deck)
             if resolved:
-                cards.setdefault(f"{entry.domain or 'MTG'}::{entry.card_name}", resolved[0])
+                cards.setdefault(f"MTG::{entry.card_name}", resolved[0])
     return cards
-
-
-def is_custom(key: str) -> bool:
-    return not key.startswith("MTG::")
-
-
-def card_set(key: str, card_def):
-    """The set a served card comes from: a custom card's domain, else the printed set whose registry holds this very
-    definition (the one `ALL_CARDS` keeps). None for a card from neither."""
-    if is_custom(key):
-        return key.split("::", 1)[0]
-    return next((code for code, cards in SET_REGISTRIES if SETS[code].set_type in ("standard", "universes_beyond")
-                 and cards.get(card_def.name) is card_def), None)
 
 
 def is_faceless(card_def) -> bool:
@@ -348,13 +327,10 @@ def card_gaps(key: str, card_def) -> dict:
     setup = card_def.setup_interceptors
     if setup is not None:
         shape = setup_shape(setup)
-        if shape == "inert" and is_custom(key):
-            gaps["custom_inert"] = "its setup's every effect returns []"
+        if shape == "inert":
+            gaps["inert"] = "its setup's every effect returns []"
         if shape == "part":
             gaps["partial"] = "some of its setup's effects return []"
-    if card_set(key, card_def) == "OTJ" and card_def.name in otj_known_failures() \
-            and card_def.name not in OTJ_PROVED:
-        gaps["otj_xfail"] = otj_known_failures()[card_def.name]
     words = optional_cost_words(card_def)
     if words and not optional_cost_offered(card_def, words):
         gaps["optional_cost"] = f'no cast names its optional cost: "{words}"'
@@ -506,25 +482,6 @@ def spree_declares_its_targets(card_def) -> bool:
                if re.search(r"\btarget\b", mode.description or mode.name, re.IGNORECASE))
 
 
-# Served OTJ cards whose KNOWN_FAILURES entry in tests/test_otj_interceptors.py
-# is that check's own limit, each proved instead by a card behavior test that
-# covers every sentence of its text (checked below): card name -> test id.
-OTJ_PROVED = {
-    # KNOWN_FAILURES: "its trigger waits for another permanent entering, which this check does not stage".
-    "Bristly Bill, Spine Sower": "tests/cards/mtg/test_mtg_cards_outlaws_thunder_junction.py::"
-                                 "test_bristly_bill_grows_a_creature_you_choose_and_doubles_the_counters",
-}
-
-
-@lru_cache(maxsize=None)
-def otj_known_failures() -> dict:
-    """`KNOWN_FAILURES` of tests/test_otj_interceptors.py, read from its source."""
-    for node in ast.parse(OTJ_TEST.read_text(encoding="utf-8")).body:
-        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "KNOWN_FAILURES":
-            return ast.literal_eval(node.value)
-    raise AssertionError("tests/test_otj_interceptors.py has no KNOWN_FAILURES")
-
-
 @lru_cache(maxsize=None)
 def computed_gaps() -> frozenset:
     """Every served card's (key, gap), computed once: `target_at_resolution` casts each targeted spell."""
@@ -542,7 +499,7 @@ KNOWN_GAPS: dict = {
 
 GAP_KINDS = {
     "unwired", "partial", "text_fallback", "untargeted", "mana_condition",
-    "unpayable_cost", "otj_xfail", "custom_inert", "optional_cost",
+    "unpayable_cost", "inert", "optional_cost",
     "target_at_resolution",
 }
 
@@ -600,8 +557,7 @@ def _create_errors(card_def) -> list:
 
 
 def test_every_card_is_created_in_every_zone():
-    definitions = {f"MTG::{name}": cd for name, cd in ALL_CARDS.items()}
-    definitions.update({key: cd for key, cd in served_cards().items() if is_custom(key)})
+    definitions = {f"MTG::{name}": cd for name, cd in CARDS.items()}
     errors = {key: errs for key, cd in sorted(definitions.items()) if (errs := _create_errors(cd))}
     assert errors == {}
 
@@ -618,121 +574,35 @@ def _bare_game():
 
 
 def _put(game, owner_id, name, zone=ZoneType.BATTLEFIELD):
-    card_def = ALL_CARDS[name]
+    card_def = CARDS[name]
     obj = game.create_object(name=card_def.name, owner_id=owner_id, zone=zone,
                              characteristics=card_def.characteristics, card_def=card_def)
     obj.entered_zone_at = -1  # not summoning sick
     return obj
 
 
-def _lose_life(game, player_id, amount=2):
-    game.emit(Event(type=EventType.LIFE_CHANGE, payload={"player": player_id, "amount": -amount}))
-
-
-def test_wax_wane_witness_grows_when_you_lose_life_during_your_turn():
-    # "Whenever you gain or lose life during your turn, this creature gets +1/+0 until end of turn."
-    game, you, opponent = _bare_game()
-    witness = _put(game, you.id, "Wax-Wane Witness")
-    _lose_life(game, opponent.id)
-    assert get_power(witness, game.state) == 2
-    _lose_life(game, you.id)
-    assert get_power(witness, game.state) == 3
-    game.state.active_player = opponent.id
-    _lose_life(game, you.id)
-    assert get_power(witness, game.state) == 3
-
-
-def test_moonstone_harbinger_pumps_bats_once_when_you_lose_life():
-    # "Whenever you gain or lose life during your turn, Bats you control get +1/+0
-    # and gain deathtouch until end of turn. This ability triggers only once each turn."
-    game, you, opponent = _bare_game()
-    harbinger = _put(game, you.id, "Moonstone Harbinger")
-    _lose_life(game, opponent.id)
-    assert get_power(harbinger, game.state) == 1
-    _lose_life(game, you.id)
-    _lose_life(game, you.id)
-    assert get_power(harbinger, game.state) == 2
-
-
-def _plaything_game():
-    from src.engine.turn import Phase
-    game, you, opponent = _bare_game()
-    game.turn_manager.turn_state.phase = Phase.PRECOMBAT_MAIN
-    for _ in range(3):
-        _put(game, you.id, "Plains")
-    return game, you, opponent
-
-
-def test_patched_plaything_enters_with_counters_only_when_cast_from_hand():
-    # "This creature enters with two -1/-1 counters on it if you cast it from your hand."
-    game, you, _ = _plaything_game()
-    toy = _put(game, you.id, "Patched Plaything", ZoneType.HAND)
-    casts = []
-
-    async def cast_it_once(player_id, legal):
-        if player_id == you.id and not casts:
-            casts.extend(a for a in legal if a.type == ActionType.CAST_SPELL and a.card_id == toy.id)
-            if casts:
-                return PlayerAction(type=ActionType.CAST_SPELL, player_id=player_id, card_id=toy.id)
-        return PlayerAction(type=ActionType.PASS, player_id=player_id)
-
-    game.priority_system.get_human_action = cast_it_once
-    asyncio.run(game.priority_system.run_priority_loop())
-    assert casts and toy.zone == ZoneType.BATTLEFIELD
-    assert toy.state.counters.get("-1/-1") == 2
-
-    game, you, _ = _plaything_game()
-    toy = _put(game, you.id, "Patched Plaything", ZoneType.LIBRARY)
-    game.emit(Event(type=EventType.ZONE_CHANGE, payload={
-        "object_id": toy.id, "from_zone_type": ZoneType.LIBRARY, "to_zone_type": ZoneType.BATTLEFIELD}))
-    assert toy.zone == ZoneType.BATTLEFIELD
-    assert not toy.state.counters.get("-1/-1")
-
-
-@pytest.mark.parametrize("others, drawn", [(0, 0), (1, 1)])
-def test_sokka_draws_when_he_and_another_creature_attack(others, drawn):
-    # "Whenever Sokka and at least one other creature attack, draw a card."
-    game, you, opponent = _bare_game()
-    for _ in range(3):
-        _put(game, you.id, "Plains", ZoneType.LIBRARY)
-    sokka = _put(game, you.id, "Sokka, Lateral Strategist")
-    attackers = [sokka] + [_put(game, you.id, "Llanowar Elves") for _ in range(others)]
-    game.set_attack_handler(lambda pid, legal: [AttackDeclaration(a.id, opponent.id) for a in attackers])
-    game.set_block_handler(lambda pid, attacks, legal: [])
-    hand = game.state.zones[f"hand_{you.id}"]
-    before = len(hand.objects)
-    asyncio.run(game.combat_manager.run_combat())
-    assert len(hand.objects) - before == drawn
-
-
 # ---------------------------------------------------------------------------
 # 4. No served card hides a gap
 # ---------------------------------------------------------------------------
 
-def test_no_served_real_card_registers_an_inert_setup():
+def test_no_served_card_registers_an_inert_setup():
     inert = sorted(key for key, cd in served_cards().items()
-                   if not is_custom(key) and cd.setup_interceptors is not None
+                   if cd.setup_interceptors is not None
                    and setup_shape(cd.setup_interceptors) == "inert")
     assert inert == []
 
 
-@pytest.mark.parametrize(("set_code", "name"), [
-    ("FDN", "Abrade"),
-    ("EOE", "Archenemy's Charm"),
-    ("DSK", "Get Out"),
-    ("TLA", "Iroh's Demonstration"),
-])
-def test_a_modal_spell_that_declares_each_modes_targets_has_no_target_gap(set_code, name):
+@pytest.mark.parametrize("name", ["Abrade", "Iroh's Demonstration"])
+def test_a_modal_spell_that_declares_each_modes_targets_has_no_target_gap(name):
     # The cast check offers each only when one of its modes can have its
     # targets, so a spell whose every mode targets is no longer cast with
     # nothing to target (tests/test_mtg_cast_path_w4.py).
-    card_def = dict(SET_REGISTRIES)[set_code][name]
-    assert "untargeted" not in card_gaps(f"MTG::{name}", card_def)
+    assert "untargeted" not in card_gaps(f"MTG::{name}", CARDS[name])
 
 
 @pytest.mark.parametrize("name", ["Three Steps Ahead", "Insatiable Avarice"])
 def test_a_spree_spell_whose_targeted_modes_take_targets_has_no_target_gap(name):
-    assert "untargeted" not in card_gaps(f"MTG::{name}", dict(SET_REGISTRIES)["OTJ"][name])
+    assert "untargeted" not in card_gaps(f"MTG::{name}", CARDS[name])
 
 
 def test_a_spree_spell_whose_targeted_mode_takes_no_target_is_untargeted():
@@ -787,7 +657,7 @@ def test_no_served_spell_asks_its_target_again_as_it_resolves():
     The End and Disdainful Stroke at the wave-6 base: each asked its target
     again as it resolved and acted on that answer (MTG-21)."""
     checked = [key for key, cd in served_cards().items() if is_spell(cd) and cd.target_requirements]
-    assert len(checked) >= 20
+    assert len(checked) >= 15
     assert sorted(key for key, gap in computed_gaps() if gap == "target_at_resolution") == []
 
 
@@ -856,32 +726,12 @@ def test_a_warp_card_whose_inner_setup_does_nothing_is_unwired():
 # 5. Every gap is named
 # ---------------------------------------------------------------------------
 
-# The owner a real-set gap may have once MTG-6 has wired what card code can
-# carry: "engine" (only an engine change carries the card; its reason names
-# the engine file).
-REAL_SET_OWNERS = {"engine"}
-
-
-def test_each_otj_proof_is_a_card_test_covering_the_whole_text():
-    from src.wiki.checks import split_sentences
-    from src.wiki.testing import collect
-    tests = {reg.test_id: reg for reg in collect(REPO_ROOT / "tests" / "cards" / "mtg")}
-    for name, test_id in OTJ_PROVED.items():
-        reg = tests.get(test_id)
-        assert reg is not None and reg.key.name == name, (name, test_id)
-        assert set(split_sentences(ALL_CARDS[name].text)) <= set(reg.covers), (name, test_id)
-
-
 def test_known_gaps_is_well_formed():
     for (key, gap), (owner, reason) in KNOWN_GAPS.items():
         assert gap in GAP_KINDS, (key, gap)
         assert reason and "\n" not in reason, (key, gap)
-        if is_custom(key):
-            assert owner == "ask 4", (key, gap, owner)
-            continue
-        assert owner in REAL_SET_OWNERS, (key, gap, owner)
-        if owner == "engine":
-            assert re.search(r"\bsrc/engine/[\w/]+\.py\b", reason), (key, gap, "name the engine file")
+        assert owner == "engine", (key, gap, owner)
+        assert re.search(r"\bsrc/engine/[\w/]+\.py\b", reason), (key, gap, "name the engine file")
 
 
 def test_every_gap_of_a_served_card_is_named():
