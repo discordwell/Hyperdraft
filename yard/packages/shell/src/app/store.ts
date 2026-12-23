@@ -825,7 +825,7 @@ export class Store<G extends GameShape> {
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
     if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
-    return { view: { kind: "ok", variant: env.variant }, profile: env.profile, env };
+    return { view: { kind: "ok", variant: env.variant, ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
   }
 
   /** Whether a saved run has ended: nothing is legal in it. */
