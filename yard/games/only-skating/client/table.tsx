@@ -1002,6 +1002,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   at_back: "roped",
   across: "roped",
   behind_pots: "roped",
+  his_only: "roped",
   wet: "wet",
   says_hurt: "letter",
   at_front: "first",
