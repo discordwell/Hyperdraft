@@ -18,14 +18,11 @@ import { EVENTS, betOf } from "../../content/events.ts";
 import { freeOf } from "../../mechanics/course/forge.ts";
 import { numberWord } from "../../mechanics/course/words.ts";
 import { COURSE } from "../../mechanics/types.ts";
-import { game } from "../../content/index.ts";
 import type { Gave } from "../event.ts";
-import { eventPage } from "../event.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { givenBy, nightOf } from "../slice.tsx";
-import { obsOf } from "./deep-run.ts";
 import { choiceKey, eventAt } from "./event-at.ts";
 import { script } from "./scripted.ts";
 
@@ -123,11 +120,6 @@ describe("an event's page shows what the choice taken gave", () => {
 });
 
 describe("what a step gave to keep", () => {
-  /** A state with what the page reads of it, the event's page too. */
-  const seenAt = (s: DelveState): DelveObs => {
-    const event = eventPage(game, s);
-    return { ...obsOf(s), ...(event === null ? {} : { event }) };
-  };
   const frame = (id: string, run: Partial<DelveState["inner"]["run"]> = {}): DelveState => {
     const f = script(null).frames.find((x) => x.id === id);
     if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
@@ -141,7 +133,7 @@ describe("what a step gave to keep", () => {
       if (l.action.t !== "inner" || !is(l.action.action)) return [];
       const r = engine.step(s, l.key);
       if (!r.ok) throw new Error(`${l.key}: ${r.reason}`);
-      return [{ key: l.key as string, before: seenAt(s), after: seenAt(r.state), action: l.action }];
+      return [{ key: l.key as string, before: engine.observe(s), after: engine.observe(r.state), action: l.action }];
     });
   /** The keepsakes and cards a run holds after a step and did not before. */
   const newIn = (before: DelveObs, after: DelveObs) => ({

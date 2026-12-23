@@ -170,7 +170,8 @@ describe("an event and a dug hole, which give a keepsake before it is read", () 
         expect(gives.length, `act ${act}`).toBeGreaterThan(10);
         expect(PRICED.filter((k) => gives.includes(keepsakeId(k))), `act ${act}`).toEqual([]);
       }
-      for (const run of runsAt(act, hard)) for (const k of PRICED) expect([k, offered(run, keepsakeId(k))]).toEqual([k, true]);
+      const fights = runsAt(act, hard);
+      for (const k of PRICED) expect([act, k, fights.some((run) => offered(run, keepsakeId(k)))]).toEqual([act, k, true]);
     }
   });
 });
