@@ -159,9 +159,7 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 .on-one [data-now] { color: rgb(${LAMP}); }
 .on-one [data-on="other"] { font-size: 16px; color: var(--line); }
 [data-region="fight"] [data-region="lantern"] { text-shadow: 0 0 4px rgb(${NIGHT}), 0 1px 3px rgb(${NIGHT}); }
-[data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; border: 2px solid #b9803a; border-radius: 9px; background: linear-gradient(#1f3a70, #10224a); color: #fff6e2; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
-[data-form="desk"] [data-region="fight"] [data-control="undo"]:hover:not(:disabled) { filter: brightness(1.2); }
-[data-form="desk"] [data-region="fight"] [data-control="undo"]:disabled { opacity: 0.5; }
+[data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; }
 
 /* A phone's hand (phone/hand.tsx): a thumb's cards, whose names stand at their feet, so what can't be paid for lies a finger's breadth lower and no more. */
 .ph .glade { left: -260px; right: -260px; bottom: -260px; background: radial-gradient(330px 110px at calc(260px + var(--lamp-x)) 110px, rgba(${LAMP}, 0.24), rgba(${LAMP}, 0.11) 45%, rgba(${LAMP}, 0)), linear-gradient(to bottom, rgba(${NIGHT}, 0) 20px, rgba(${NIGHT}, 0.42) 120px, rgba(${NIGHT}, 0.62) 220px); }

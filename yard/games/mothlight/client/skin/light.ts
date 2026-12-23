@@ -22,6 +22,8 @@ export type Mood = {
   readonly beacon: number;
   /** 0: the lantern Pip stands there with has gone out. */
   readonly alive: number;
+  /** 1: the run is lost, and every light but the foes' eyes is out. */
+  readonly dark: number;
   /** Whose night it is: the act, 1 to 3. */
   readonly act: number;
   /** 0 an ordinary fight, 1 a hard one, 2 the act's keeper. */
@@ -50,7 +52,7 @@ export function nearOf(o: Observation | null): number {
 /** The light behind a page between fights: the lantern as the last one left it, and the act's beacon once its keeper is down. */
 export function moodBehind(o: (Observation & { readonly lantern: Lantern }) | null, covered: boolean, beacon: boolean): Mood {
   const act = o?.run.act ?? 1, lit = o?.lantern.lit ?? 0, last = o?.lantern.last ?? null;
-  return { page: covered ? PAGE.covered : PAGE.open, act, tier: 0, flame: o === null ? 5 : flameOf(lit), energy: -1, lit, beacons: act - 1, waiting: 0, near: nearOf(o), beacon: beacon ? 1 : 0, alive: lit > 0 || last === null ? 1 : 0 };
+  return { page: covered ? PAGE.covered : PAGE.open, act, tier: 0, flame: o === null ? 5 : flameOf(lit), energy: -1, lit, beacons: act - 1, waiting: 0, near: nearOf(o), beacon: beacon ? 1 : 0, alive: lit > 0 || last === null ? 1 : 0, dark: 0 };
 }
 
 const TIERS: Readonly<Record<string, number>> = { normal: 0, elite: 1, boss: 2 };
@@ -61,7 +63,7 @@ export function moodOf(o: Observation & { readonly lantern: Lantern }, v: View["
   const fight = game.content.cases[enc.case.id];
   const act = fight?.act ?? o.run.act;
   return {
-    page: PAGE.fight, beacon: 0, alive: 1,
+    page: PAGE.fight, beacon: 0, alive: 1, dark: 0,
     act, tier: TIERS[fight?.tier ?? "normal"] ?? 0,
     flame: (v?.statuses ?? enc.statuses)["grit"] ?? 0,
     energy: v === null || v.turn === 0 ? -1 : v.energy,
@@ -119,8 +121,8 @@ export const givenAt = (t: number, i: number, lights: number): number => ramp(t,
 
 /** What a cue tells the stage beyond the shell's own beats, as the name of a pose. */
 export const say = {
-  /** A Habit goes off, by its card (or a relic, by no card): `hits` blows of it follow. */
-  again: (card: string | null, hits: number) => `again:${card ?? ""}:${hits}`,
+  /** A Habit goes off, by its card (or a relic, by no card): `hits` blows of it follow, on `all` of them at once. */
+  again: (card: string | null, hits: number, all = false) => `again:${card ?? ""}:${hits}${all ? ":all" : ""}`,
   /** What was set to come last turn comes: `hits` blows of it. */
   later: (hits: number) => `later::${hits}`,
   /** A foe takes a card, and has it from here on. */
@@ -133,8 +135,16 @@ export const say = {
   fells: "fells",
   /** A blow lands: what goes through, what a shield takes of it, the share of all the health of whom it strikes that is, and how heavy it is (heft.ts). */
   struck: (through: number, held: number, share: number, heft: number) => `struck:${through}:${held}:${share.toFixed(3)}:${heft.toFixed(2)}`,
-  /** A blow is drawn back for: how heavy the heaviest of it is, and whether the one who strikes goes there for it. */
-  aims: (heft: number, goes: boolean) => `aims:${heft.toFixed(2)}:${goes ? "goes" : "stays"}`,
+  /** A blow is drawn back for: how heavy the heaviest of it is, whether the one who strikes goes there for it, and for how long what it sends is on its way. */
+  aims: (heft: number, goes: boolean, flies = 0) => `aims:${heft.toFixed(2)}:${goes ? "goes" : "stays"}:${Math.round(flies)}`,
+  /** What a blow brings with it is seen with it. */
+  withBlow: "with-blow",
+  /** A mark is on its way: its sign lands on the plate `lands` ms from here, `late` others on the same one before it. */
+  brings: (mark: string, lands: number, late: number) => `brings:${mark}:${Math.round(lands)}:${late}`,
+  /** A played card helps `n` cards of the hand. */
+  helps: (n: number) => `helps:${n}`,
+  /** Something one has adds to the blow that is drawn back for, `after` ms from here. */
+  adds: (what: Adds["what"], after: number) => `adds:${what}:${Math.round(after)}`,
   /** Health goes with no blow: Bleeding, or a price. */
   bleeds: (n: number) => `bleeds:${n}`,
   /** The sea falls quiet before the blow this move ends in. */
@@ -148,8 +158,23 @@ export function struckOf(move: string): { readonly through: number; readonly hel
   const m = /^struck:(\d+):(\d+):([\d.]+):([\d.]+)$/.exec(move);
   return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]), heft: Number(m[4]) };
 }
+/** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts. */
+export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy"; readonly after: number };
+/** What `say.adds` said; null for another move. */
+export function addsOf(move: string): Adds | null {
+  const m = /^adds:(grit|exposed|bleeding|block|energy):(\d+)$/.exec(move);
+  return m === null ? null : { what: m[1] as Adds["what"], after: Number(m[2]) };
+}
+/** What `say.helps` said; 0 for another move. */
+export const helpsOf = (move: string): number => Number(/^helps:(\d+)$/.exec(move)?.[1] ?? 0);
+/** What `say.brings` said; null for another move. */
+export function bringsOf(move: string): { readonly mark: string; readonly lands: number; readonly late: number } | null {
+  const m = /^brings:(\w+):(\d+):(\d+)$/.exec(move);
+  return m === null ? null : { mark: m[1]!, lands: Number(m[2]), late: Number(m[3]) };
+}
+export type Aims = { readonly heft: number; readonly goes: boolean; readonly flies: number };
 /** What `say.aims` said; null for another move. */
-export function aimsOf(move: string): { readonly heft: number; readonly goes: boolean } | null {
-  const m = /^aims:([\d.]+):(goes|stays)$/.exec(move);
-  return m === null ? null : { heft: Number(m[1]), goes: m[2] === "goes" };
+export function aimsOf(move: string): Aims | null {
+  const m = /^aims:([\d.]+):(goes|stays):(\d+)$/.exec(move);
+  return m === null ? null : { heft: Number(m[1]), goes: m[2] === "goes", flies: Number(m[3]) };
 }

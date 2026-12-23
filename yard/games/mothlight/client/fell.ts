@@ -27,6 +27,8 @@ export function felledByBlow(fall: Of<"defeated">, within: Within): boolean {
 
 /** How long after the blow it begins to go down, in ms: the blow is felt first. */
 export const FELT_MS = 150;
+/** How long it takes to go down into the sea, in ms, from the blow that fells it on or at the end of the time the stage gives its fall. */
+export const SINK_MS = 620;
 
 const isCome = (x: Entry): x is Of<"arrived"> => !("children" in x) && x.e === "arrived";
 
