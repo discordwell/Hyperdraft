@@ -63,7 +63,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", next: "next", sought: "sought" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -251,6 +251,8 @@ export type ShellState = {
   readonly intro: boolean;
   /** While it is drawn, the screen of it drawn now, from 0 (an intro of one page of words has one). */
   readonly introAt: number;
+  /** The names of the story's pictures this browser has been told, in a run (session/told.ts); none in a frame or a test. */
+  readonly told?: ReadonlySet<string>;
 };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
@@ -267,6 +269,8 @@ export type Input<Msg> =
   | { readonly kind: "settings"; readonly patch: Partial<Settings> }
   /** Something looked at between actions, for the run's record. */
   | { readonly kind: "look"; readonly what: string }
+  /** Pictures of the story gone through, by the game's names for them: this browser is not shown them again unasked (`ShellState.told`). */
+  | { readonly kind: "told"; readonly what: readonly string[] }
   /** Opens the shell's new-run page (Regular or Hard, and the variants) without starting a run: the title's NEW RUN. */
   | { readonly kind: "newRunPage" }
   /** Starts a run. `again`: the ending's one press to the next run (ui/Again.tsx), which does not show the run's introduction again. */
@@ -1360,6 +1364,8 @@ export type Intro = {
   readonly who: string;
   /** What the player is doing, and why. */
   readonly doing: string;
+  /** Shown once in a browser, and again when the player asks for the guide or the lesson (session/told.ts). Absent: every new run opens with it. */
+  readonly once?: true;
   /**
    * On a phone, the height in design px of a bar the game draws over the introduction (a run bar on screen at every
    * point of a run, as one game's): the shell stands the introduction under it (app/Intro.tsx `PhoneScreen`).

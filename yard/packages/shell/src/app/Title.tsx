@@ -15,7 +15,7 @@ import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
 import { goingOn } from "./going-on.ts";
 import { SETTINGS_DRAWER } from "./store.ts";
-import { LESSON_LABEL, LESSON_TIP, playLesson } from "../lesson/play.ts";
+import { LESSON_LABEL, askLesson, lessonTip } from "../lesson/play.ts";
 
 /** The title's size on a phone, where the desk's 56 px would take a third of the page's height. */
 const PHONE_TITLE = 40;
@@ -57,7 +57,7 @@ export function Title(props: { readonly more?: ReactNode }) {
       {going?.first === false && onward}
       {!phone && past}
       {store.game.lesson !== undefined && (
-        <TipButton words={LESSON_TIP} data-control="lesson" onClick={() => playLesson(store)}>
+        <TipButton words={lessonTip(store)} data-control="lesson" onClick={() => askLesson(store)}>
           {LESSON_LABEL}
         </TipButton>
       )}

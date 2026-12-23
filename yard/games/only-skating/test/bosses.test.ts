@@ -7,7 +7,8 @@ import { step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fight, foe } from "../content/keys.ts";
 import type { FoeKey } from "../content/keys.ts";
-import { LORD } from "../mechanics/line/spots-bosses.ts";
+import { LEVEL } from "../content/level.ts";
+import { LORD, POT } from "../mechanics/line/spots-bosses.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { viewOf } from "./helpers/spots.ts";
@@ -128,7 +129,7 @@ describe("Lord Alabaster", () => {
     const after = endTurn(game, s, `land:${lord(s).uid}`).state;
     expect([s.run.hp - after.run.hp, lord(after).hp, marks(after)]).toEqual([7, FLOOR[1], 0]);
   });
-  it("is down for good the third time, on her third turn at the soonest: a mark costs her more on each floor, and none as he goes", () => {
+  it("is down for good the third time, on her third turn at the soonest: a mark costs her what his floor says, and nothing as he goes", () => {
     let s = alone(start("a3-boss"));
     const turns: number[] = [];
     const paid: number[] = [];
@@ -139,12 +140,22 @@ describe("Lord Alabaster", () => {
       s = endTurn(game, s, `land:${lord(s).uid}`).state;
       paid.push(hp - s.run.hp);
     }
-    expect([turns, paid, s.run.lastEncounter?.result]).toEqual([[1, 2, 3], [9, 18, 0], "victory"]);
+    expect([turns, paid, s.run.lastEncounter?.result]).toEqual([[1, 2, 3], [9 * LORD.her.hard[0], 9 * LORD.her.hard[1], 0], "victory"]);
   });
   it("can fall to the marks alone, and is off the floor while it is filled in", () => {
     const s = marked(having(alone(start("a3-boss")), 500), 50);
     const after = ride(edit(game, s, (es) => void (es.run.hp = 90)));
     expect([lord(after).hp, marks(after), 90 - after.run.hp]).toEqual([FLOOR[1], 0, 50]);
+  });
+  it("says that he goes down where a landing on another carries on to him and the marks do the rest", () => {
+    const met = marked(having(start("a3-boss"), 500, 900), 7);
+    const cloths = foes(met, "deep_attendant");
+    const s = edit(game, met, (es) => void (es.enc.enemies.find((e) => e.enemy === foe("lord"))!.hp = 7 * LORD.him.hard + 50));
+    const land = viewOf(s).lands.find((l) => l.foe === cloths[0]!.uid)!;
+    expect(land.landing.fells).toEqual(cloths.map((e) => e.uid));
+    expect(land.landing.hurts[lord(s).uid]).toBeGreaterThan(50);
+    expect(land.landing.trick!.says).toBe("7 marks on his floor: you lose 7 health, and he goes down. Then he has them filled in.");
+    expect(lord(endTurn(game, s, `land:${cloths[0]!.uid}`).state).hp).toBe(FLOOR[1]);
   });
   it("goes down for good to the marks on his last floor, and they cost her nothing: the ride says which it will be", () => {
     const on = (floor: number): GameState => edit(game, marked(having(alone(start("a3-boss")), 500), 50), (es) => void ((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).spot.trick!.on = [floor, 0]));
@@ -172,14 +183,14 @@ describe("Suet the Cook", () => {
     const full = having(s, 200, 5000);
     expect([viewOf(full).thing!.each, viewOf(full).thing!.words.includes("It splashes: you lose 1 health.")]).toEqual([150, true]);
     const after = endTurn(game, full, "thing").state;
-    expect([cook(after).hp, after.run.hp]).toEqual([2197 - 150, 90 - 1]);
+    expect([cook(after).hp, after.run.hp]).toEqual([cook(s).hp - 150, 90 - 1]);
   });
   it("has the next pot brought as her turn ends, hotter, by a Greedygut who stands before him and hits her as he comes", () => {
     const s = having(start("a2-boss"), 0, 150);
     const after = endTurn(game, s, "thing").state;
     expect([heat(after), read(game, after).enc.enemies.map((e) => e.enemy)]).toEqual([300, [foe("brute"), foe("cook")]]);
     // The splash, whoever brings it, and Suet's own cleaver, less the Block she had: the two who stood there are gone.
-    expect(after.run.hp).toBe(90 - 1 - (6 + 8 - viewOf(s).closing.next));
+    expect(after.run.hp).toBe(90 - 1 - (POT.swing[1] + Math.round(4 * LEVEL[2].boss.hit) - viewOf(s).closing.next));
   });
   it("gets hotter for each turn she leaves it", () => {
     expect(heat(ride(having(start("a2-boss"), 99)))).toBe(200);
