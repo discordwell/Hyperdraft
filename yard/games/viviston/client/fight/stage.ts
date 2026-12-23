@@ -859,6 +859,8 @@ export class Stage {
   private get inAir(): boolean { const at = this.grab === null || this.outlook?.key !== null || this.nevermind() ? undefined : this.column(this.mouse); return at !== undefined && (at === null || at !== (thingOf(this.view as Fight, this.grab?.load) ?? foeOf(this.view as Fight, this.grab?.load))?.rib); }
   /** The ribs that are struck as this turn ends. */
   private targets(v: Fight): ReadonlySet<number> { return new Set([...v.foes.flatMap((f) => f.acts.map((a) => ((a.in ?? 0) > 0 || a.n === undefined || !this.runs(f, a) ? null : this.aim(f, a)))), ...v.things.map((q) => ((q.air ?? 0) > 0 ? null : q.land))].filter((r) => typeof r === "number")); }
+  /** Where a blow at this rib ends when nothing stands before it: on what it meets in her open bay, and never on the level rib between two storeys (asked for so, 2026-12-23). */
+  private metAt(rib: number): Spot { const met = this.o.her.place(`meets:${rib}`), p = this.rib(rib); return met === null || this.o.her.stacks !== true ? { x: p.x, y: p.y - 52 * this.k } : { x: p.x, y: met.y + 38 * this.z }; }
   /** Shots and shells that come down on a rib, in the order they are drawn from its left: each has its own place there. */
   private landings(v: Fight): Map<string, Spot> {
     const all: { readonly id: string; readonly rib: number; readonly from: number }[] = [];
@@ -866,7 +868,7 @@ export class Stage {
     for (const q of v.things) if (typeof q.land === "number") all.push({ id: q.id, rib: q.land, from: this.p(q.id).x });
     const out = new Map<string, Spot>();
     for (let r = 0; r < RIBS; r++) {
-      const here = all.filter((a) => a.rib === r).sort((a, b) => a.from - b.from), rib = this.rib(r), front = this.before(v, r), y = front === null ? rib.y - 52 * this.k : this.frontOf(r).y - 44 * this.z - (foeOf(v, front) !== undefined ? 22 * this.z : 0);
+      const here = all.filter((a) => a.rib === r).sort((a, b) => a.from - b.from), rib = this.rib(r), front = this.before(v, r), y = front === null ? this.metAt(r).y : this.frontOf(r).y - 44 * this.z - (foeOf(v, front) !== undefined ? 22 * this.z : 0);
       here.forEach((a, i) => out.set(a.id, { x: rib.x + (i - (here.length - 1) / 2) * 46 * this.z, y }));
     }
     return out;
@@ -1706,7 +1708,7 @@ export class Stage {
           // One that a ship before the rib takes ends at that ship's ring, not among its numbers.
           const shield = a.t === "lob" ? undefined : foeOf(then, this.before(then, rib));
           if (shield !== undefined && !this.trial) this.afar.add(id);
-          const to = a.t === "lob" ? { x: this.rib(rib).x + 58 * k, y: this.bar + 250 * k } : shield !== undefined ? rim(shield.id, muzzle) : (lands.get(id) ?? { x: this.rib(rib).x, y: this.rib(rib).y - 52 * k });
+          const to = a.t === "lob" ? { x: this.rib(rib).x + 58 * k, y: this.bar + 250 * k } : shield !== undefined ? rim(shield.id, muzzle) : (lands.get(id) ?? this.metAt(rib));
           const off = waits || !acts || now === undefined, dim = about !== null && !about.has(id) ? 0.22 : 1;
           // One that will not be fired is only shown paling while it is being stopped; a pale number that stays has no meaning.
           if (off && !waits && (come === null || !does(f, a, come, held))) return;
@@ -1719,7 +1721,7 @@ export class Stage {
           // One that comes itself stands there already, as an outline.
           if (!off && !harmless && (weapon === "ram" || weapon === "hammer") && !HEAVY.has(f.kind)) { const at = this.place(f.id), d = goesTo(this.strikesAt(f, to), at, z); this.ghosts.push({ id: f.id, at: { x: at.x + d.x, y: at.y + d.y }, lean: d.lean, seen: (about?.has(id) === true ? 1 : 0.7) * dim * this.legible }); }
           if (!off && !harmless && this.grab === null) fresh.push({ id, by: f.id, rib, to, flies, text: `${n}`, weapon, from: { x: muzzle.x - from.x, y: muzzle.y - from.y } });
-          numbers.push({ id, text: `${n}`, was: a.n, with: weapon, ...(waits ? { note: when(a.in ?? 1) } : harmless ? { note: "does nothing" } : {}), at: !this.trial || a.t === "lob" ? { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z } : /* on its rib, also when something stands before it: over that it hung in the black, and stayed there when it was carried off (asked for so, 2026-12-23) */ { x: lands.get(id)?.x ?? this.rib(rib).x, y: this.rib(rib).y - 52 * k - (harmless ? 34 : 24) * z }, to: muzzle, color: off || harmless ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, harmless ? 0.75 * dim : dim) });
+          numbers.push({ id, text: `${n}`, was: a.n, with: weapon, ...(waits ? { note: when(a.in ?? 1) } : harmless ? { note: "does nothing" } : {}), at: !this.trial || a.t === "lob" ? { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z } : /* on its rib, also when something stands before it: over that it hung in the black, and stayed there when it was carried off (asked for so, 2026-12-23) */ { x: lands.get(id)?.x ?? this.rib(rib).x, y: this.metAt(rib).y - (harmless ? 34 : 24) * z }, to: muzzle, color: off || harmless ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, harmless ? 0.75 * dim : dim) });
         });
       }
       // A shot she has made somebody fire at a ship is seen like theirs, in the light of her own guns (a player had it only in the sum, 2026-12-22).

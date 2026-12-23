@@ -3,11 +3,13 @@ import type { Aboard, Answers, Her, Part, Told, View } from '../client/ship.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { gold } from '../client/fight/gold.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
+import { MAYBE } from '../client/her.ts';
 import { skin } from '../painted/page.ts';
 import { dims, drifts } from '../ship/dead.ts';
-import { clamp, hash, herBack, layer, picture } from './art.ts';
-import { type Bays, placeAt, seat, standsIn } from './bays.ts';
-import { stow, type Stowed } from './stow.ts';
+import { clamp, hash, herBack, layer, picture, url } from './art.ts';
+import { type Bays, type Room, roomIn, standsIn } from './bays.ts';
+import { looseOf } from './parts.ts';
+import { type Grown, stow, type Stowed } from './stow.ts';
 import { FLANK as F, looksOut, onBox, SITS } from './flank.ts';
 
 /** Out of sight for now, or gone. */
@@ -20,7 +22,7 @@ type Place = { readonly x: number; readonly y: number; readonly r: number; /** O
 
 export async function makeHer(host: HTMLElement, { still }: { readonly still: boolean }): Promise<Her> {
   // With her hold open what is in it is on a layer of its own, and what reaches into it on the next: her walls and the rim are before both.
-  const deep = F.bays === undefined ? null : layer(host), behind = F.bays === undefined ? null : await picture(F.bays.behind);
+  const deep = F.bays === undefined ? null : layer(host);
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
   const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cuts = [await picture('wound-small'), await picture('wound-large')] as const;
   const [glow, r] = layer(host), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
@@ -53,17 +55,20 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
       if (q.kind === 'way') continue;
       if (q.id.startsWith('arm:')) { const [x, y] = back(0.14 + 0.72 * clamp(1 - (q.at ?? 0.5))); places.set(q.id, { x, y, r: 26 }); continue; }
       const rack = q.at === undefined ? -1 : clamp(Math.round(((0.83 - q.at) * racks) / 0.66 - 0.5), 0, racks - 1);
-      if (F.bays !== undefined) { if (rack >= 0) places.set(q.id, racked(rack)); }
+      if (F.bays !== undefined) { if (q.berth !== undefined) places.set(q.id, took(roomIn(F.bays, q.berth, berthed()))); }
       else if (rack >= 0) places.set(q.id, berth(Math.floor((rack * F.hold.up * F.hold.across) / Math.max(racks, F.hold.up * F.hold.across))));
       else places.set(q.id, { x: 180 + 1000 * hash(q.id), y: 330, r: 24 });
     }
-    if (F.bays !== undefined) { const here = new Set(stowed()), all = stowed(true); for (const [rack, p] of standsIn(F.bays, all, new Set(all.filter((r) => !here.has(r))))) places.set(`box:${rack}`, { x: p.x, y: p.y, r: p.high * 0.6, half: [p.wide / 2, p.high / 2] }); }
+    if (F.bays !== undefined) for (const [rack, p] of boxesIn(F.bays, stowed(true))) places.set(`box:${rack}`, took(p));
     looksOut(aboard.length).forEach((n, i) => places.set(`person:${aboard[i]!.id}`, { x: F.openings.x[n]!, y: F.openings.y + 20, r: F.openings.wide * 0.6 }));
   }
-  /** In an open bay: over what stands there, for it is empty. */
-  const racked = (rack: number): Place => { const bays = F.bays!, { bay, up } = seat(rack), p = placeAt(bays, bay, Math.min(up, stowed().filter((r) => seat(r).bay === bay).length)); return { x: p.x, y: p.y, r: p.high * 0.6, half: [p.wide / 2, p.high / 2] }; };
+  const took = (p: Room): Place => ({ x: p.x, y: p.y, r: Math.min(p.wide, p.high) * 0.6, half: [p.wide / 2, p.high / 2] });
+  const away = (q: Part): boolean => (q.hurt ?? 0) >= HIDDEN;
+  /** The berths of the parts that stand in her now. What is only thought of has none yet. */
+  const berthed = (): readonly number[] => parts.flatMap((q) => (q.berth === undefined || q.id === MAYBE || away(q) ? [] : [q.berth]));
   /** Her containers, by their racks: all of them, or only those that are in their places now. */
-  const stowed = (all = false): readonly number[] => parts.flatMap((q) => (q.kind === 'container' && q.id.startsWith('box:') && (all || (q.hurt ?? 0) < HIDDEN) ? [Number(q.id.slice(4))] : []));
+  const stowed = (all = false): readonly number[] => parts.flatMap((q) => (q.kind === 'container' && q.id.startsWith('box:') && (all || !away(q)) ? [Number(q.id.slice(4))] : []));
+  const boxesIn = (bays: Bays, racks: readonly number[]): ReturnType<typeof standsIn> => { const here = new Set(stowed()); return standsIn(bays, racks, { gone: new Set(racks.filter((r) => !here.has(r))), berths: berthed() }); };
   /** Her back so far along her, 0 the end of her stern. */
   function back(t: number): readonly [number, number] { const x = t * F.w, l = F.back, i = Math.max(1, l.findIndex((p) => p[0] >= x)), at = x > l.at(-1)![0] ? l.length - 1 : i, [a, b] = [l[at - 1]!, l[at]!], u = clamp((x - a[0]) / (b[0] - a[0])); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
   function aim(): void {
@@ -74,7 +79,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     soon = null; if (view === null) return; aim(); lay();
     const d = Math.min(2, Math.max(1, devicePixelRatio));
     for (const [c, q] of deep === null ? [[canvas, g] as const] : [[canvas, g] as const, deep]) { if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(k * d, 0, 0, k * d, ox * d, oy * d); q.imageSmoothingQuality = 'high'; }
-    if (F.bays !== undefined && deep !== null && behind !== null) inside(deep[1], F.bays, behind); else ribbed();
+    if (F.bays !== undefined && deep !== null) inside(deep[1], F.bays); else ribbed();
     head(g, bright, gape);
     for (const l of glows) if (l.on > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = l.on; g.beginPath(); g.rect(l.x - LAMP.r, 0, LAMP.r * 2, F.h); g.clip(); g.drawImage(rims(l.x), l.x - LAMP.r, 0); g.restore(); }
     // A wound lies askew as it is painted, 520 dots from end to end, and gapes the more the worse it is. From about 12 on it is torn wide open, a picture of its own (asked for so, 2026-12-23). Its rim is her own skin, wherever it opens: it only shades it, with a little of its own light.
@@ -98,10 +103,17 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     g.restore();
   }
   /** What she carries, in her open hold. */
-  function inside(b: CanvasRenderingContext2D, bays: Bays, behind: HTMLImageElement): void {
-    const all = standsIn(bays, stowed(true), new Set(stowed(true).filter((r) => !stowed().includes(r)))), { floor, up, h: H } = F.hold;
-    stow(b, behind, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: parts.find((q) => q.id === id)?.lit ?? 0, ...(far === undefined ? {} : { gold: far }) }; }), F, floor, floor - up * H);
+  function inside(b: CanvasRenderingContext2D, bays: Bays): void {
+    const all = boxesIn(bays, stowed(true)), lit = (id: string): number => parts.find((q) => q.id === id)?.lit ?? 0;
     lamped(b);
+    stow(b, stowed().map((rack): Stowed => { const id = `box:${rack}`, paint = boxPaint(rack, racks), far = golden[id]; return { at: all.get(rack)!, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: lit(id), ...(far === undefined ? {} : { gold: far }) }; }),
+      parts.flatMap((q): Grown[] => { const im = q.berth === undefined || q.id === MAYBE || away(q) ? null : thingOf(q.what ?? ''); return im === null ? [] : [{ at: roomIn(bays, q.berth!, berthed()), picture: im, lit: lit(q.id) }]; }));
+  }
+  /** The picture of a part without its hand; null: it is on its way, and she is drawn again when it is here. What has none is one of her own hands, folded. */
+  const things = new Map<string, HTMLImageElement | null>();
+  function thingOf(what: string): HTMLImageElement | null {
+    const had = things.get(what); if (had !== undefined) return had; things.set(what, null);
+    const im = new Image(); im.src = looseOf(what) ?? url('hand-fist'); im.decode().then(() => { things.set(what, im); void anew(); }, (e: unknown) => console.warn('a part of hers did not come', e)); return null;
   }
   /** A bay is lit from within, behind her ribs, and its edge takes the light (asked for so, 2026-12-23). */
   function lamped(g: CanvasRenderingContext2D): void {
@@ -122,8 +134,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   function shine(): void {
     if (glow.width !== canvas.width || glow.height !== canvas.height) { glow.width = canvas.width; glow.height = canvas.height; }
     const d = canvas.width / Math.max(1, w); r.setTransform(1, 0, 0, 1, 0, 0); r.clearRect(0, 0, glow.width, glow.height); r.setTransform(k * d, 0, 0, k * d, ox * d, oy * d);
-    const { w: W, h: H } = F.hold; let held = false;
-    for (const [id, n] of lit) { const p = id.startsWith('box:') ? places.get(id) : undefined; if (p === undefined) continue; held = true; r.globalAlpha = n; r.drawImage(boxes[paintNumber(boxPaint(Number(id.slice(4)), racks))] ?? boxes[0]!, p.x - W / 2 + 1, p.y - H / 2 + 1, W - 2, H - 2); r.fillStyle = 'rgba(255,222,160,.30)'; r.fillRect(p.x - W / 2 + 1, p.y - H / 2 + 1, W - 2, H - 2); r.strokeStyle = '#ffd27a'; r.lineWidth = 4; r.strokeRect(p.x - W / 2 + 3, p.y - H / 2 + 3, W - 6, H - 6); }
+    let held = false;
+    for (const [id, n] of lit) { const p = id.startsWith('box:') ? places.get(id) : undefined; if (p === undefined) continue; held = true; r.globalAlpha = n; const [a, b] = p.half!; r.drawImage(boxes[paintNumber(boxPaint(Number(id.slice(4)), racks))] ?? boxes[0]!, p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.fillStyle = 'rgba(255,222,160,.30)'; r.fillRect(p.x - a + 1, p.y - b + 1, 2 * a - 2, 2 * b - 2); r.strokeStyle = '#ffd27a'; r.lineWidth = 4; r.strokeRect(p.x - a + 3, p.y - b + 3, 2 * a - 6, 2 * b - 6); }
     if (held) { r.globalAlpha = 1; r.globalCompositeOperation = 'destination-out'; r.drawImage(bright, 0, 0, F.w, F.h); r.globalCompositeOperation = 'source-over'; }
     for (const [id, n] of lit) { const rib = id.startsWith('rib:') ? ribs[Number(id.slice(4))] : undefined; if (rib !== undefined) { r.globalAlpha = n; r.drawImage(rib.picture, rib.left, 0); } }
   }
@@ -153,8 +165,12 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const seen = (): boolean => view !== null && k > 0 && canvas.dataset['her'] === 'here';
   if (!still) { let was = '', then = 0; const move = (): void => { requestAnimationFrame(move); if (host.style.visibility === 'hidden') return; const { x, y, s, turn } = shift(), now = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${s === 1 ? '' : ` rotate(${turn.toFixed(4)}rad) scale(${s.toFixed(4)})`}`; if (now !== was) { if (s !== 1) for (const c of sheets) c.style.transformOrigin = middle().map((q) => `${q.toFixed(1)}px`).join(' '); for (const c of sheets) c.style.transform = now; was = now; } const t = performance.now(); kindle((t - then) / 160); then = t; }; move(); }
   /** `rack:` and its number, whatever is in it: it is counted as the containers are, from the stern. */
-  const rackOf = (id: string): Place => F.bays !== undefined ? racked(Math.max(0, Number(id.slice(5)))) : berth(Math.floor((Math.max(0, Number(id.slice(5))) * F.hold.up * F.hold.across) / Math.max(racks, F.hold.up * F.hold.across)));
-  const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; if (level) return { ...at, r: s.r * k }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s }; };
+  /** What a blow at this rib meets: the upper storey if something stands in it, or else the lower one. */
+  const meets = (rib: number): Place | undefined => { if (F.bays === undefined) return undefined; const { storeys: [low, high] } = F.bays.at[rib]!, on = [...places].some(([id, p]) => p.half !== undefined && id !== MAYBE && !parts.some((q) => q.id === id && away(q)) && Math.abs(p.x - high.x) < high.wide / 2 && Math.abs(p.y - high.y) < high.high / 2); return took(on ? high : low); };
+  /** In an open hold the place of a rack that is empty is where a container would stand that came into it. */
+  const rackOf = (id: string): Place => { const n = Math.max(0, Number(id.slice(5))); return F.bays !== undefined ? took(boxesIn(F.bays, [...new Set([...stowed(true), n])].sort((a, b) => a - b)).get(n)!) : ribRack(n); };
+  const ribRack = (n: number): Place => berth(Math.floor((n * F.hold.up * F.hold.across) / Math.max(racks, F.hold.up * F.hold.across)));
+  const place: Answers['place'] = (id, level = false) => { const s = !seen() ? undefined : id.startsWith('rack:') ? rackOf(id) : id.startsWith('meets:') ? meets(Number(id.slice(6))) : places.get(id); if (s === undefined) return null; const at = { x: ox + s.x * k, y: oy + s.y * k }; if (level) return { ...at, r: s.r * k }; const o = shift(); return { ...moved(at.x, at.y, o), r: s.r * k * o.s }; };
   return {
     place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, Y] = back(t); return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
