@@ -7,7 +7,6 @@ import { HARD, REGULAR } from '../players/match.mjs'
 import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { WORDS } from './words.mjs'
-import { captaining } from '../players/captain.mjs'
 import { plan } from '../board/plan.js'
 import { EDGE, GOLD, HARM, HERS, PLATE, THEIRS, THEN } from '../board/tones.js'
 import CSS from './page.css?inline'
@@ -122,7 +121,7 @@ function soon(t, me, turn) {
 /** The other great ship: his way as certain as hers and never like it, where he can lie the turn after (one of them is true), what lies in his bays, and his armor. */
 function captain(t, him, turn) {
   const { low, high, UP } = t.scene, way = him.shadow.filter((c) => !has(him.cells, c)), arrow = (cells, size, k) => { const mid = cells.reduce((a, c) => [a[0] + c[0] / cells.length, a[1] + c[1] / cells.length], [0, 0]); return { mid, size, k } }
-  for (const c of way) low.poly(t.scene.poly(c), THEIRS, 0.26, 0.35); if (way.length) t.outline(low, way, THEIRS, 1, { w: 2.8, y: 1.1 })
+  for (const c of way) low.poly(t.scene.poly(c), THEIRS, 0.42, 0.35); if (way.length) t.outline(low, way, PLATE, 1, { w: 2.4, y: 1.1 })
   for (const { by, cells } of him.cone ?? []) { const sure = him.cone.length === 1, wide = Math.max(...cells.map((c) => c[0])) - Math.min(...cells.map((c) => c[0])) > 3; t.outline(low, cells, THEIRS, sure ? 0.95 : 0.7, { w: 2.2, dash: 10, y: 0.7 })
     const f = (him.face + (by && wide !== (him.facing[0] !== 0) ? by + 4 : 0)) % 4, d = [[1, 0], [0, 1], [-1, 0], [0, -1]][f], { mid } = arrow(cells); low.tip(t.scene.flat([mid[0] + d[0] * 3, mid[1] + d[1] * 3]), t.scene.face(f), 20, THEIRS, sure ? 1 : 0.6) }
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'him' && h.bay >= 0) shot.set(h.bay, { lost: h.lost })
@@ -136,7 +135,7 @@ function armor(t, g, mine, shows) {
   const { high, flat, UP } = t.scene, bad = mine ? HARM : HERS, at = { port: [0, -1], starboard: [0, 1], bow: [1, 0], stern: [-1, 0] }
   for (const [side, [a, o]] of Object.entries(at)) {
     const { armor: n, reached, through } = g.armor[side], used = Math.min(n, reached), line = (d, w, color, k) => high.line(a ? [flat(from(g, a * (3.5 + d), -1.3)), flat(from(g, a * (3.5 + d), 1.3))] : [flat(from(g, -3.3, o * (1.5 + d))), flat(from(g, 3.1, o * (1.5 + d)))], w, color, k, { y: UP * 0.6 })
-    for (let i = 0; i < n; i++) line(0.12 + i * 0.13, 3.6, i >= n - used ? bad : mine ? EDGE : PLATE, i >= n - used ? 0.95 : 0.8)
+    for (let i = 0; i < n; i++) line(0.12 + i * 0.11, i >= n - used ? 2.4 : 1.5, i >= n - used ? bad : mine ? EDGE : PLATE, i >= n - used ? 1 : 0.6)
     if (!reached && !shows) continue
     const spot = flat(from(g, a * 5, o * 2.5)); t.tag(spot, 0, reached ? `<b>${reached}</b><i>${n}</i>${through ? `<em>−${through}</em>` : ''}` : `<i>${n}</i>`, `armor${mine ? ' hers' : ' his'}${through ? ' through' : ''}${n ? '' : ' bare'}`)
   }
@@ -221,9 +220,9 @@ const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) loca
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on; show(t, () => { seen(true); if (t.road?.back(was)) return; t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
 /** The captain thinks a few milliseconds at a time, so that the turn that is being seen does not stand still. How far he looks stands with him (captains.mjs); on Regular it is one turn. */
-const thinks = (s) => new Promise((done, not) => {
+const thinks = (s) => new Promise((done) => {
   const t = window.table /* not there yet while the first match begins */, hard = (t?.road?.on ? t.road.state.hard : t?.choice.hard ?? 'hard') === 'hard', it = captaining(rules.veiled(rules.turned(s)), s.captain.temper, hard ? { ...HARD, far: s.captain.far ?? HARD.far } : REGULAR)
-  const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { not(e) } }
+  const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders; the plain one does', e); done('his') } }
   more()
 })
 const options = { host: window.host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, rests: (t) => { if (!t.busy) apart(t) }, land, way, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }

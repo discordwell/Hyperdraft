@@ -7,6 +7,8 @@ export const INK = {
   him: '#96302d', himToo: '#74241f', himDark: '#1c0c0e', himEdge: '#f0a08c', // he, the same
   foe: '#c23c33', foeToo: '#8f2b26', foeMark: '#ffb59c',
   lamp: '#ffdf9e', fire: '#fff2d2', // an open bay; an engine that burns, a shot
+  does: '#8ff0c8', harm: '#ff2f45', told: '#ffe39a', // what hers do, and where they can go; what hits her, filled, the strongest thing there is; what is said of the guns
+  craft: '#3d759f', escort: '#5b6a79', ordnance: '#877033', order: '#6a6191', // her cards, by their trade: none of them is his red
   ice: '#a9c6d8', rock: '#8a8580', // rubble, and what drifts far off
 }
 /** how much of its color a face keeps: in a shadow, where it does not look up, and where it looks at the sun; and where the sun stands, for the eye: right, up, near */

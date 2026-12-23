@@ -1,9 +1,9 @@
 // The words of the game: ../names/shadow.json, with the color of each card and the short name its chip carries on her deck.
 import given from '../names/shadow.json' with { type: 'json' }
 import { CARDS, plain } from './cards.mjs'
+import { INK } from '../pieces/palette.js'
 
-const TONE = { craft: '#3f6fa8', escort: '#4f7f63', ordnance: '#a4492f', order: '#9a7424' }
-const toneOf = (K) => (K.order ? TONE.order : !K.ship ? TONE.ordnance : K.fly ? TONE.craft : TONE.escort)
+const toneOf = (K) => (K.order ? INK.order : !K.ship ? INK.ordnance : K.fly ? INK.craft : INK.escort)
 const foe = (id, more = {}) => { const { name, who, text, piece, falls, acts } = given.foes[id]; return { name, who, text, piece, falls, acts, ...more } }
 
 export const NOTES = given.notes
