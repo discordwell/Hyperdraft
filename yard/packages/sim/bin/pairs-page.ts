@@ -65,7 +65,7 @@ export function page(o: PageOf): string {
     const one = f.pair.length === 1;
     const alone = (n: number, first = false): string => (one ? "" : first ? ` (${n} with the better one alone)` : ` (${n})`);
     const decks = `${within(f.start)} fights with the starting deck${alone(f.alone.start.did, true)} and ${within(f.usual)} with usual decks${alone(f.alone.usual.did)}`;
-    if (f.kind === "once") return `Won by turn ${AT_ONCE} in ${decks}, ${one ? "it" : "both"} in the first hand. With the shuffle as it falls: ${shareText(f.decides!.drawn.thinking)}.`;
+    if (f.kind === "once") return `Won by turn ${AT_ONCE} in ${decks}, ${one ? "it" : "both"} in the first hand, for ${n1(m.cost)} health. With the shuffle as it falls: ${shareText(f.decides!.drawn.thinking)}.`;
     const against = one ? (): string => "" : (x: number, show = n1): string => ` (${show(x)} without)`;
     const what =
       f.kind === "lock" ? `The foe does something in ${percent(m.acted)} of its turns${against(w.acted, percent)}, and ${n1(m.lost)} health is lost a turn${against(w.lost)}.`

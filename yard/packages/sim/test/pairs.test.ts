@@ -42,7 +42,7 @@ describe("a census of pairs", () => {
 
 describe("the page of a census of pairs", () => {
   const share = (did: number, of: number) => ({ did, of });
-  const numbers = { turns: 14, lost: 0.2, acted: 0.1, swung: 1, healed: 0, early: 5, late: 5, plays: 3, died: 0 };
+  const numbers = { turns: 14, lost: 0.2, acted: 0.1, swung: 1, healed: 0, early: 5, late: 5, plays: 3, died: 0, cost: 2 };
   const none = { did: 0, of: 6 };
   const found = (pair: string[], did: number, itself: boolean): Found => ({
     pair, kind: "lock", start: share(did, 6), usual: share(did, 6), alone: { start: none, usual: none }, foes: ["g_ox"], tried: ["g_ox", "g_asp"], numbers, without: { ...numbers, lost: 4, acted: 1 }, who: "quick", on: [],

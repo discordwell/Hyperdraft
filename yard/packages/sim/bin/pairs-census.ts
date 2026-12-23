@@ -86,6 +86,8 @@ export type Numbers = {
   readonly late: number;
   readonly plays: number;
   readonly died: number;
+  /** Health gone by the fight's end. */
+  readonly cost: number;
 };
 
 export type Decides = {
@@ -526,6 +528,7 @@ function numbersOf(fs: readonly Fight[]): Numbers {
     late: middle(fs.map(late)),
     plays: m((f) => Math.max(0, ...f.plays)),
     died: m((f) => (f.end === "lost" ? 1 : 0)),
+    cost: m((f) => f.hp0 - (f.end === "lost" ? 0 : f.hp.at(-1)!)),
   };
 }
 
