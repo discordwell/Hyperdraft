@@ -14,6 +14,8 @@ Blue-Eyes in hand is only as good as the card that plays it or throws it away.
 
 Cards of Consonance on The White Stone of Legend: two cards, and a Blue-Eyes to your hand. Trade-In on that Blue-Eyes: two more, and now it lies where Monster Reborn finds it.
 
+Lightning Vortex takes every open monster of theirs for one card of yours: The White Stone of Legend, and a Blue-Eyes comes to your hand, or a Blue-Eyes that Monster Reborn finds later.
+
 Ancient Rules with a Blue-Eyes in hand: 3000 at once, and your summon is still to come. Without one it is a dead card.
 
 Decoy Dragon with a Blue-Eyes in the graveyard: when they attack it, the Blue-Eyes comes out and takes the attack.

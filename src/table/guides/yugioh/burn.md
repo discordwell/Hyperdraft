@@ -18,6 +18,8 @@ Marshmallon goes face-down: whoever attacks it takes 1000, and battle cannot des
 
 Des Koala when their hand is full, Secret Barrel as well.
 
+Raigeki Break takes any one card for one of yours: a small attacker that walks under Messenger of Peace, or Thousand-Eyes Restrict. Give what does nothing now: Lava Golem when they have no two monsters, Des Koala when their hand is empty.
+
 Wave-Motion Cannon grows by 1000 each turn. Give it up when they are about to destroy it, not before.
 
 Chain Strike is 400 for each card in the chain: wait until three are on it.

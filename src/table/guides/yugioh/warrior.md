@@ -22,6 +22,8 @@ Command Knight behind another monster cannot be attacked, and gives everybody 40
 
 Send Warrior Lady of the Wasteland in first: when she falls in battle another fighter comes from the deck.
 
+Book of Moon turns a monster face-down: their attacker in the middle of an attack, or on your turn the big one that Nobleman of Crossout then banishes.
+
 Goblin Attack Force hits for 2300 and then lies flat through your next turn. Attack with him when nothing is left to punish it, or when he finishes them.
 
 ## Traps
@@ -30,7 +32,7 @@ D.D. Warrior Lady banishes the monster she fights whether she wins or loses: sen
 
 ## Against Goat Control
 
-Your hardest match. Even up to turn 12, from turn 16 on they win two in three. Thousand-Eyes Restrict eats your best; then Exiled Force destroys it. The A. Forces and Goblin Attack Force do little here.
+Your hardest match. Even up to turn 12, from turn 16 on they win two in three. Thousand-Eyes Restrict eats your best; then Exiled Force destroys it, or Book of Moon turns it down, and it holds nobody back and falls to any Warrior. The A. Forces and Goblin Attack Force do little here.
 
 ## Against Burn
 

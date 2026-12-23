@@ -22,7 +22,7 @@ Airknight Parshath pierces and draws. When he has hit, or is about to fall, Meta
 
 Magician of Faith takes back Metamorphosis or Graceful Charity.
 
-At the start of each of your turns you may take Sinister Serpent back from the graveyard: it is the card to discard, to Tribe-Infecting Virus above all.
+At the start of each of your turns you may take Sinister Serpent back from the graveyard: it is the card to discard, to Raigeki Break and Tribe-Infecting Virus above all.
 
 ## Traps
 
@@ -42,7 +42,7 @@ The early turns are theirs: from turn 16 on you win 58 in a hundred. Magician of
 
 ## Against Burn
 
-Even, and the haste is yours: from turn 18 on they win. Heavy Storm and Mystical Space Typhoon for the locks, Airknight Parshath or Black Luster Soldier to end it. Scapegoat and Metamorphosis do least here.
+Even, and the haste is yours: from turn 18 on they win. Heavy Storm, Mystical Space Typhoon and Raigeki Break for the locks, Airknight Parshath or Black Luster Soldier to end it. Scapegoat and Metamorphosis do least here.
 
 ## Against Dragons
 
