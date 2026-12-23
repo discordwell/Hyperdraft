@@ -52,7 +52,7 @@ export const ROAD = {
   ],
   ships: Object.fromEntries(Object.entries(CARDS).filter(([, c]) => c.ship).map(([id, c]) => [id, c.hull * (c.flights ?? 1)])), // what goes out and stays, and the hull it has: so much is hers when she breaks it up
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', rack: 'small', patrol: 'small', rail: 'small', magazine: 'great', ram: 'great', deck2: 'great', gundeck: 'great', plates: 'great', escort: 'great', bulkheads: 'great' },
-  ways: ['bowTugs', 'telegraph'], bays: BAYS,
+  ways: ['bowTugs', 'telegraph'], bays: BAYS, seats: { catapult: 0, ...Object.fromEntries(Object.entries(PARTS).map(([id, { bay, bays }]) => [id, bay ?? bays?.[0]]).filter(([, b]) => b !== undefined)) }, // seats: the bay a part does its work at, where it hangs if that is free
   lineups: [...lineups.filter((l) => !CAPTAIN_OF[l.id]), ...captains],
   acts: BY_ACT.map((l, i) => { const a = ACTS[Math.min(i, ACTS.length - 1)] /* an act without short fights of its own has those of the last one that has */; return { first: ids(a.first), kinds: a.kinds.map(ids), ground: WORDS.ground[i], captains: ids(l.filter((m) => !m.captain.stays)), end: ids(l.filter((m) => m.captain.stays)) } }),
   from: Object.fromEntries([...Object.entries(CARDS), ...Object.entries(PARTS)].map(([id, K]) => [id, K.from ?? 1])), // the act a thing can first be met in

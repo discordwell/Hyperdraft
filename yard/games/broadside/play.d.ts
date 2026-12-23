@@ -5,7 +5,7 @@ declare module "*/run/road.mjs" {
   export type Rarity = "plain" | "seldom" | "old";
   export type Stop = { readonly kind: string; readonly id?: string; readonly signal?: string; readonly trade?: number };
   /** What lies at the stop she is at. */
-  export type Here = { readonly offer?: readonly string[]; readonly one?: { readonly part: string | null; readonly crew: number }; readonly part?: string | null; readonly signal?: string; readonly card?: string | null; readonly finds?: readonly { readonly card?: string; readonly part?: string; readonly steel?: number }[]; readonly stock?: readonly { readonly id: string; readonly price: number }[]; readonly goods?: readonly { readonly id: string; readonly price: number }[] };
+  export type Here = { readonly offer?: readonly string[]; /** what a captain leaves besides: one of the parts he holds out, or his crew */ readonly one?: { readonly parts: readonly string[]; readonly crew: number }; readonly part?: string | null; readonly signal?: string; readonly card?: string | null; readonly finds?: readonly { readonly card?: string; readonly part?: string; readonly steel?: number }[]; readonly stock?: readonly { readonly id: string; readonly price: number }[]; readonly goods?: readonly { readonly id: string; readonly price: number }[] };
   /** The run: plain JSON, which only `step` changes. */
   export type Run = {
     readonly v: number; readonly seed: number; readonly hard: Hard;
@@ -127,8 +127,8 @@ declare module "*/run/table.mjs" {
   export const JAM: { readonly at: number; readonly brings: number };
   export const REFUSED: number;
   export const LUCK: { readonly start: number; readonly adds: number };
-  export const CAPTAIN: { readonly steel: number; readonly crew: number; readonly cards: number; readonly odds: Readonly<Record<Rarity, number>> };
-  export const END: { readonly steel: number; readonly cards: number; readonly odds: Odds };
+  export const CAPTAIN: { readonly steel: number; readonly crew: number; readonly parts: number; readonly cards: number; readonly odds: Readonly<Record<Rarity, number>> };
+  export const END: { readonly steel: number; readonly parts: number; readonly cards: number; readonly odds: Odds };
   export const WRECK: { readonly odds: Readonly<Record<"card" | "part" | "steel", number>>; readonly card: Odds; readonly steel: number; readonly looks: readonly number[] };
   export const QUIET: { readonly watches: number; readonly mend: { readonly hull: number }; readonly strip: { readonly hull: number } };
   export const YARD: { readonly parts: number; readonly price: Readonly<Record<"small" | "great", number>>; readonly cards: { readonly odds: Odds; readonly refitted: number; readonly price: Readonly<Record<Rarity, number>> }; readonly plates: { readonly price: number; readonly hull: number }; readonly rebuild: number; readonly strike: number; readonly more: number; readonly dearer: number };
