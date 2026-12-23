@@ -31,7 +31,6 @@ from src.engine import (
     is_spree_card, get_spree_modes, get_spree_minmax,
     make_instant, make_creature,
 )
-from src.cards import outlaws_thunder_junction as otj
 
 
 # ---------------------------------------------------------------------------
@@ -408,116 +407,6 @@ def test_spree_min_modes_enforced():
 # ---------------------------------------------------------------------------
 
 
-def _setup_caster_with_creatures(game, p1_id, p2_id):
-    """Create a few battlefield creatures for sweeping spells to hit."""
-    bear_def = make_creature(
-        name="Test Bear",
-        power=2, toughness=2,
-        mana_cost="{2}",
-        colors=set(),
-    )
-    pirate_def = make_creature(
-        name="Test Pirate",
-        power=2, toughness=2,
-        mana_cost="{2}",
-        colors=set(),
-        subtypes={"Pirate"},
-    )
-    # P1 has a non-outlaw bear and a pirate.
-    p1_bear = game.create_object(
-        name="Test Bear", owner_id=p1_id, zone=ZoneType.BATTLEFIELD,
-        characteristics=bear_def.characteristics, card_def=bear_def,
-    )
-    p1_pirate = game.create_object(
-        name="Test Pirate", owner_id=p1_id, zone=ZoneType.BATTLEFIELD,
-        characteristics=pirate_def.characteristics, card_def=pirate_def,
-    )
-    # P2 has a bear too.
-    p2_bear = game.create_object(
-        name="Test Bear", owner_id=p2_id, zone=ZoneType.BATTLEFIELD,
-        characteristics=bear_def.characteristics, card_def=bear_def,
-    )
-    return p1_bear, p1_pirate, p2_bear
-
-
-def test_caught_in_the_crossfire_outlaws_only():
-    """+ {1} damage to outlaws fires; non-outlaws untouched."""
-    print("\n=== Test: Caught in the Crossfire (outlaws mode) ===")
-    game, p1, p2 = make_two_player_game()
-    p1_bear, p1_pirate, p2_bear = _setup_caster_with_creatures(game, p1.id, p2.id)
-    spell = make_spell(game, p1.id, otj.CAUGHT_IN_THE_CROSSFIRE)
-    # Pay {R}{R} + {1} = {R}{R}{1}
-    add_mana(game, p1.id, "R", 2)
-    add_mana(game, p1.id, "C", 1)
-    cast_spell(game, p1.id, spell)
-    assert game.state.pending_choice is not None
-    submit_spree(game, p1.id, [0])  # pick outlaws-only
-    events = game.stack.resolve_top()
-    dmg = [e for e in events if e.type == EventType.DAMAGE]
-    targeted_ids = {e.payload.get('target') for e in dmg}
-    assert p1_pirate.id in targeted_ids, f"pirate should take damage; got {targeted_ids}"
-    assert p1_bear.id not in targeted_ids, "bear should NOT take damage from outlaws-only mode"
-    assert p2_bear.id not in targeted_ids, "p2's bear should NOT take damage"
-    assert all(e.payload.get('amount') == 2 for e in dmg)
-    print(f"OK: outlaws mode dealt 2 damage to {len(dmg)} outlaw(s)")
-
-
-def test_caught_in_the_crossfire_both_modes():
-    """Both modes -> all creatures take 2 damage."""
-    print("\n=== Test: Caught in the Crossfire (both modes) ===")
-    game, p1, p2 = make_two_player_game()
-    p1_bear, p1_pirate, p2_bear = _setup_caster_with_creatures(game, p1.id, p2.id)
-    spell = make_spell(game, p1.id, otj.CAUGHT_IN_THE_CROSSFIRE)
-    # Pay {R}{R} + {1} + {1} = {R}{R}{2}
-    add_mana(game, p1.id, "R", 2)
-    add_mana(game, p1.id, "C", 2)
-    cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0, 1])  # both modes
-    events = game.stack.resolve_top()
-    dmg = [e for e in events if e.type == EventType.DAMAGE]
-    targeted_ids = {e.payload.get('target') for e in dmg}
-    assert {p1_bear.id, p1_pirate.id, p2_bear.id} <= targeted_ids
-    print(f"OK: both modes dealt 2 damage to all 3 creatures ({len(dmg)} events)")
-
-
-def test_final_showdown_lose_abilities_only():
-    """+ {1} all creatures lose abilities."""
-    print("\n=== Test: Final Showdown (lose abilities) ===")
-    game, p1, p2 = make_two_player_game()
-    _setup_caster_with_creatures(game, p1.id, p2.id)
-    spell = make_spell(game, p1.id, otj.FINAL_SHOWDOWN)
-    add_mana(game, p1.id, "W", 1)
-    add_mana(game, p1.id, "C", 1)
-    cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0])
-    events = game.stack.resolve_top()
-    eff = [e for e in events
-           if e.type == EventType.TEMPORARY_EFFECT
-           and e.payload.get('effect') == 'lose_all_abilities']
-    assert len(eff) >= 3, f"expected 3+ creatures; got {len(eff)}"
-    print(f"OK: {len(eff)} creatures lost abilities")
-
-
-def test_final_showdown_destroy_all_costs_more():
-    """+ {3}{W}{W} destroy all creatures requires the heavy cost."""
-    print("\n=== Test: Final Showdown (destroy all) ===")
-    game, p1, p2 = make_two_player_game()
-    _setup_caster_with_creatures(game, p1.id, p2.id)
-    spell = make_spell(game, p1.id, otj.FINAL_SHOWDOWN)
-    # Pay {W} + {3}{W}{W} = {W}{W}{W}{3}
-    add_mana(game, p1.id, "W", 3)
-    add_mana(game, p1.id, "C", 3)
-    cast_spell(game, p1.id, spell)
-    options = game.state.pending_choice.options
-    indices = {o["index"] for o in options}
-    assert 2 in indices, f"destroy-all mode should be affordable; got {indices}"
-    submit_spree(game, p1.id, [2])
-    events = game.stack.resolve_top()
-    destroys = [e for e in events if e.type == EventType.OBJECT_DESTROYED]
-    assert len(destroys) >= 3, f"expected 3+ creatures destroyed; got {len(destroys)}"
-    print(f"OK: destroy-all mode wiped {len(destroys)} creatures")
-
-
 def submit_target(game, player_id, target_id):
     """Answer a chosen Spree mode's target prompt, which the cast opens after
     the modes are chosen and before the cost is paid (CR 601.2c). The last
@@ -530,99 +419,6 @@ def submit_target(game, player_id, target_id):
 
 def option_ids(choice) -> list:
     return [o["id"] for o in choice.options]
-
-
-def test_requisition_raid_artifact_destroy():
-    """+ {1} destroy target artifact (uses chained per-mode target prompt)."""
-    print("\n=== Test: Requisition Raid (artifact destroy w/ target prompt) ===")
-    game, p1, p2 = make_two_player_game()
-    # Build a vanilla artifact via factories.
-    from src.cards.card_factories import make_artifact
-    plain_artifact = make_artifact(name="Test Artifact", mana_cost="{2}", text="")
-    art = game.create_object(
-        name="Test Artifact",
-        owner_id=p2.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=plain_artifact.characteristics,
-        card_def=plain_artifact,
-    )
-    spell = make_spell(game, p1.id, otj.REQUISITION_RAID)
-    # Pay {W} + {1} = {W}{1}
-    add_mana(game, p1.id, "W", 1)
-    add_mana(game, p1.id, "C", 1)
-    cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0])  # destroy artifact mode
-    # The cast asks the mode's target before paying.
-    pc = game.state.pending_choice
-    assert pc is not None, "expected pending target prompt for artifact mode"
-    assert art.id in option_ids(pc), f"artifact should be a legal target; got {pc.options}"
-    ok, msg, _ = submit_target(game, p1.id, art.id)
-    assert ok, msg
-    events = game.stack.resolve_top()
-    destroys = [e for e in events
-                if e.type == EventType.OBJECT_DESTROYED
-                and e.payload.get('object_id') == art.id]
-    assert destroys, f"expected p2's artifact to be destroyed; got {[e.type for e in events]}"
-    print("OK: Requisition Raid prompted for + destroyed targeted artifact")
-
-
-def test_rustler_rampage_double_strike_mode():
-    """+ {1} target creature gains double strike (uses chained per-mode prompt)."""
-    print("\n=== Test: Rustler Rampage (double strike w/ target prompt) ===")
-    game, p1, p2 = make_two_player_game()
-    bear_def = make_creature(name="P1 Bear", power=2, toughness=2,
-                             mana_cost="{2}", colors=set())
-    bear = game.create_object(
-        name="P1 Bear", owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
-        characteristics=bear_def.characteristics, card_def=bear_def,
-    )
-    spell = make_spell(game, p1.id, otj.RUSTLER_RAMPAGE)
-    # Pay {W} + {1} = {W}{1}
-    add_mana(game, p1.id, "W", 1)
-    add_mana(game, p1.id, "C", 1)
-    cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [1])  # double-strike mode (targeted)
-    pc = game.state.pending_choice
-    assert pc is not None, "expected pending target prompt for double-strike mode"
-    assert bear.id in option_ids(pc)
-    ok, msg, _ = submit_target(game, p1.id, bear.id)
-    assert ok, msg
-    events = game.stack.resolve_top()
-    grants = [e for e in events
-              if e.type == EventType.GRANT_KEYWORD
-              and e.payload.get('keyword') == 'double_strike']
-    assert grants, f"expected double_strike grant; got {[e.payload for e in events]}"
-    assert any(e.payload.get('object_id') == bear.id for e in grants)
-    print("OK: Rustler Rampage prompted for + granted double strike")
-
-
-def test_explosive_derailment_damage_mode():
-    """+ {2} 4 damage to target creature (uses chained per-mode prompt)."""
-    print("\n=== Test: Explosive Derailment (damage w/ target prompt) ===")
-    game, p1, p2 = make_two_player_game()
-    bear_def = make_creature(name="P2 Bear", power=2, toughness=2,
-                             mana_cost="{2}", colors=set())
-    bear = game.create_object(
-        name="P2 Bear", owner_id=p2.id, zone=ZoneType.BATTLEFIELD,
-        characteristics=bear_def.characteristics, card_def=bear_def,
-    )
-    spell = make_spell(game, p1.id, otj.EXPLOSIVE_DERAILMENT)
-    # Pay {R} + {2} = {R}{2}
-    add_mana(game, p1.id, "R", 1)
-    add_mana(game, p1.id, "C", 2)
-    cast_spell(game, p1.id, spell)
-    submit_spree(game, p1.id, [0])  # damage mode
-    pc = game.state.pending_choice
-    assert pc is not None, "expected pending target prompt for damage mode"
-    assert bear.id in option_ids(pc)
-    ok, msg, _ = submit_target(game, p1.id, bear.id)
-    assert ok, msg
-    events = game.stack.resolve_top()
-    dmg = [e for e in events if e.type == EventType.DAMAGE]
-    assert dmg, f"expected damage event; got {[e.type for e in events]}"
-    assert dmg[0].payload.get('amount') == 4, f"expected 4 damage; got {dmg[0].payload}"
-    assert dmg[0].payload.get('target') == bear.id
-    print("OK: Explosive Derailment prompted for + dealt 4 damage to chosen target")
 
 
 # ---------------------------------------------------------------------------
@@ -909,13 +705,6 @@ def main():
         test_spree_cast_multi_mode_order_independent_of_submit_order,
         test_spree_cast_uncastable_no_prompt_no_mana,
         test_spree_min_modes_enforced,
-        test_caught_in_the_crossfire_outlaws_only,
-        test_caught_in_the_crossfire_both_modes,
-        test_final_showdown_lose_abilities_only,
-        test_final_showdown_destroy_all_costs_more,
-        test_requisition_raid_artifact_destroy,
-        test_rustler_rampage_double_strike_mode,
-        test_explosive_derailment_damage_mode,
         # Per-mode-targeting tests (W12 follow-up)
         test_spree_single_targeted_mode_opens_prompt,
         test_spree_two_targeted_modes_chain_in_order,

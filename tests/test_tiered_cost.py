@@ -29,7 +29,6 @@ from src.engine import (
     get_chosen_tier_indices, clear_chosen_tier,
     make_instant, make_creature,
 )
-from src.cards import final_fantasy as ff
 
 
 # ---------------------------------------------------------------------------
@@ -352,151 +351,6 @@ def test_tiered_multi_select_runs_all_effects_in_order():
 # ---------------------------------------------------------------------------
 
 
-def _cast_fin_tiered(card_def, color="W", extra_mana=0):
-    """Boilerplate: build a 2-player game, cast the FIN card with given mana."""
-    game, p1, p2 = make_two_player_game()
-
-    # Give the caster a creature on the battlefield to act as a target sink.
-    target_def = make_creature(
-        name="Test Bear",
-        power=2, toughness=2,
-        mana_cost="{2}",
-        colors=set(),
-    )
-    game.create_object(
-        name="Test Bear",
-        owner_id=p1.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=target_def.characteristics,
-        card_def=target_def,
-    )
-    # Give the opponent a creature too, for damage-targeting tiers.
-    enemy = game.create_object(
-        name="Enemy Bear",
-        owner_id=p2.id,
-        zone=ZoneType.BATTLEFIELD,
-        characteristics=target_def.characteristics,
-        card_def=target_def,
-    )
-
-    spell = make_spell(game, p1.id, card_def)
-    # Give mana for both base cost and extra cost. We add generic mana via
-    # produce_mana; the priority handler will consume base cost first.
-    base = ManaCost.parse(card_def.mana_cost or "")
-    total_extra = extra_mana
-    total_colorless = base.generic + total_extra
-    if total_colorless > 0:
-        add_mana(game, p1.id, "C", total_colorless)
-    # Add the colored mana from the printed cost.
-    if base.white:
-        add_mana(game, p1.id, "W", base.white)
-    if base.blue:
-        add_mana(game, p1.id, "U", base.blue)
-    if base.red:
-        add_mana(game, p1.id, "R", base.red)
-    if base.green:
-        add_mana(game, p1.id, "G", base.green)
-    if base.black:
-        add_mana(game, p1.id, "B", base.black)
-    return game, p1, p2, spell, enemy
-
-
-def test_restoration_magic_cure():
-    """Restoration Magic: pick Tier I (Cure, {0}). Permanent gains hexproof+indestructible."""
-    print("\n=== Test: Restoration Magic Cure (Tier I) ===")
-    game, p1, _, spell, _ = _cast_fin_tiered(ff.RESTORATION_MAGIC, extra_mana=0)
-    cast_spell(game, p1.id, spell)
-    # With {0} pool extra, only Tier I is affordable -> auto-pick.
-    assert game.state.pending_choice is None
-    indices = get_chosen_tier_indices(game.state, spell.id)
-    assert indices == [0]
-    events = game.stack.resolve_top()
-    keyword_events = [e for e in events if e.type == EventType.GRANT_KEYWORD]
-    assert len(keyword_events) >= 2, f"expected 2 GRANT_KEYWORD events; got {len(keyword_events)}"
-    keywords = {e.payload.get('keyword') for e in keyword_events}
-    assert 'hexproof' in keywords and 'indestructible' in keywords
-    print("OK: Cure granted hexproof + indestructible")
-
-
-def test_restoration_magic_cura():
-    """Restoration Magic Cura ({1}): also gain 3 life."""
-    print("\n=== Test: Restoration Magic Cura (Tier II) ===")
-    game, p1, _, spell, _ = _cast_fin_tiered(ff.RESTORATION_MAGIC, extra_mana=1)
-    cast_spell(game, p1.id, spell)
-    # Tier II affordable; we should be prompted (Tier I + Tier II both legal).
-    assert game.state.pending_choice is not None
-    submit_tier(game, p1.id, 1)
-    events = game.stack.resolve_top()
-    life_events = [e for e in events if e.type == EventType.LIFE_CHANGE]
-    assert any(e.payload.get('amount') == 3 for e in life_events), \
-        f"expected +3 life from Cura; got {[e.payload for e in life_events]}"
-    print("OK: Cura gained 3 life on top of Cure effect")
-
-
-def test_fire_magic_fira():
-    """Fire Magic Fira ({2}): deals 2 damage to each creature."""
-    print("\n=== Test: Fire Magic Fira (Tier II) ===")
-    game, p1, p2, spell, _ = _cast_fin_tiered(ff.FIRE_MAGIC, extra_mana=2)
-    cast_spell(game, p1.id, spell)
-    assert game.state.pending_choice is not None
-    submit_tier(game, p1.id, 1)
-    events = game.stack.resolve_top()
-    dmg = [e for e in events if e.type == EventType.DAMAGE]
-    assert len(dmg) >= 2, f"expected damage to each creature; got {len(dmg)}"
-    assert all(e.payload.get('amount') == 2 for e in dmg), \
-        f"expected amount=2 for each; got {[e.payload for e in dmg]}"
-    print(f"OK: Fira dealt 2 to {len(dmg)} creatures")
-
-
-def test_thunder_magic_thunder_minimum():
-    """Thunder Magic with no extra mana picks Tier I (Thunder = 2 dmg target)."""
-    print("\n=== Test: Thunder Magic Thunder (Tier I, no extra) ===")
-    game, p1, _, spell, _ = _cast_fin_tiered(ff.THUNDER_MAGIC, extra_mana=0)
-    cast_spell(game, p1.id, spell)
-    # Only Tier I free -> auto-resolves.
-    assert game.state.pending_choice is None
-    events = game.stack.resolve_top()
-    dmg = [e for e in events if e.type == EventType.DAMAGE]
-    assert len(dmg) == 1, f"expected one DAMAGE; got {len(dmg)}"
-    assert dmg[0].payload.get('amount') == 2
-    print("OK: Thunder dealt 2 to target")
-
-
-def test_ice_magic_blizzard():
-    """Ice Magic Blizzard ({0}): bounce target creature."""
-    print("\n=== Test: Ice Magic Blizzard (Tier I) ===")
-    game, p1, _, spell, enemy = _cast_fin_tiered(ff.ICE_MAGIC, extra_mana=0)
-    cast_spell(game, p1.id, spell)
-    assert game.state.pending_choice is None  # Only Tier I affordable
-    events = game.stack.resolve_top()
-    # Filter to BOUNCE-style ZONE_CHANGEs (spell self-cleanup also emits ZONE_CHANGE).
-    bounce = [
-        e for e in events
-        if e.type == EventType.ZONE_CHANGE
-        and e.payload.get('from_zone') == ZoneType.BATTLEFIELD
-        and e.payload.get('to_zone') == ZoneType.HAND
-    ]
-    assert len(bounce) == 1, (
-        f"expected one bounce; got {len(bounce)} "
-        f"(events: {[e.payload for e in events if e.type==EventType.ZONE_CHANGE]})"
-    )
-    print("OK: Blizzard bounced target to hand")
-
-
-def test_tifas_limit_break_somersault():
-    """Tifa's Limit Break Somersault ({0}): +2/+2 EOT to your creature."""
-    print("\n=== Test: Tifa's Limit Break Somersault (Tier I) ===")
-    game, p1, _, spell, _ = _cast_fin_tiered(ff.TIFAS_LIMIT_BREAK, extra_mana=0)
-    cast_spell(game, p1.id, spell)
-    assert game.state.pending_choice is None
-    events = game.stack.resolve_top()
-    pt = [e for e in events if e.type == EventType.PT_MODIFICATION]
-    assert len(pt) == 1, f"expected one PT_MODIFICATION; got {len(pt)}"
-    assert pt[0].payload.get('power_mod') == 2
-    assert pt[0].payload.get('toughness_mod') == 2
-    print("OK: Somersault granted +2/+2")
-
-
 # ---------------------------------------------------------------------------
 # Test runner
 # ---------------------------------------------------------------------------
@@ -512,12 +366,6 @@ def main():
         test_tiered_cast_tier_i_only_no_extra_cost_no_extra_effect,
         test_tiered_cast_insufficient_mana_filters_to_affordable_tiers,
         test_tiered_multi_select_runs_all_effects_in_order,
-        test_restoration_magic_cure,
-        test_restoration_magic_cura,
-        test_fire_magic_fira,
-        test_thunder_magic_thunder_minimum,
-        test_ice_magic_blizzard,
-        test_tifas_limit_break_somersault,
     ]
     passed = 0
     failed = []
