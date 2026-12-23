@@ -90,9 +90,9 @@ export const stands = (p) => { p.blows = []; p.fired = []; for (const q of p.sla
 export function dies(p) {
   const at = p.met ?? { x: -14, z: 24 }, [gx, gz, when] = p.went ?? [0, 0, -99], k = clock - when < 9 ? 0.5 : 0, c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), order = DISTRICTS.map((d, i) => i).sort((a, b) => Math.abs(DISTRICTS[a].x - at.x) - Math.abs(DISTRICTS[b].x - at.x) || a - b)
   p.stall ??= clock; p.falls ??= Math.sign(at.z) || 1; mends(p); ends(p, at, clock, [(gx * c + gz * n) * k, (gz * c - gx * n) * k]); for (const i of order) if (!p.dark.includes(i)) p.dark.push(i); p.at0.lights = 0; p.at0.hurt = 1; p.at0.sunk = true; p.blows.push({ gone: order, x: at.x, z: at.z, t0: clock, k: 1.6, step: RUNS }); voice[p.kind === 'her' ? 'lost' : 'won'](aside(p, at.x, at.z), RUNS, p.end.breaks); voice[p.end.own.says]?.(aside(p, at.x, at.z), p.end.breaks) // a captain at the end of an act has an end of his own (last.js), and may have a sound for it
-  return { ...at, y: p.build.deck + 4, out: order.map((i) => DISTRICTS[i]), step: RUNS, breaks: { x: p.end.list, at: p.end.list.map((_, j) => p.end.breaks + p.end.lets(j + 1)) } }
+  return { ...at, y: p.build.deck + 4, out: order.map((i) => DISTRICTS[i]), step: RUNS, breaks: { x: p.end.list, at: p.end.list.map((_, j) => p.end.tears(j)) } }
 }
-export const dying = (p) => p.build.last?.dies ?? DIES
+export const dying = (p) => p.build.last?.dies ?? DIES + (p.kind === 'her' ? 0.5 : 0) // hers is the longest
 
 // ---------------------------------------------------------------- the plates of her bow
 const adrift = new Set(), ends1 = (q) => { adrift.delete(q); q.m.removeFromParent(); q.m.geometry.dispose(); q.m.dispose() }
