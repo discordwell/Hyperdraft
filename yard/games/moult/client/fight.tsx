@@ -112,29 +112,31 @@ function FigureTip(props: { readonly name: string; readonly line: string; readon
   return <span {...tip} aria-hidden="true" style={at(props.rect)} />;
 }
 
+/** What is said, done or ordered on the leaf stands on vellum of its own: the ground under it may be the King's black. */
+const VELLUM: CSSProperties = { background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)" };
 /** What somebody in the fight says: beside his head, in the type of an event's words. */
 function Says(props: { readonly words: string; readonly f: Placed; readonly clear: Layout["window"] }) {
   const { f } = props, w = 380;
   const x = Math.max(props.clear.x + 12, f.feet.x - f.before * 0.5 - w - 24), y = Math.max(props.clear.y + 18, f.feet.y - f.height * 0.98);
-  return <p data-region="says" role="status" className="plate" style={{ position: "absolute", left: x, top: y, width: "max-content", maxWidth: w, boxSizing: "border-box", margin: 0, padding: "10px 18px 12px", fontSize: 23, lineHeight: 1.3, textWrap: "pretty", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>&ldquo;{props.words}&rdquo;</p>;
+  return <p data-region="says" role="status" style={{ ...VELLUM, position: "absolute", left: x, top: y, width: "max-content", maxWidth: w, boxSizing: "border-box", margin: 0, padding: "10px 18px 12px", fontSize: 23, lineHeight: 1.3, textWrap: "pretty", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>&ldquo;{props.words}&rdquo;</p>;
 }
 
 /** What a beast's rule has just done, over the beast. */
 function Did(props: { readonly words: string; readonly f: Placed }) {
   const { f } = props;
-  return <p data-region="did" role="status" className="plate" style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.62, translate: "-50% -50%", width: "max-content", margin: 0, padding: "5px 14px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.15, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{props.words}</p>;
+  return <p data-region="did" role="status" style={{ ...VELLUM, position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.62, translate: "-50% -50%", width: "max-content", margin: 0, padding: "5px 14px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.15, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{props.words}</p>;
 }
 
-/** The order of this turn, and of the next, of one that gives them. */
-function Orders(props: { readonly e: EncounterView["enemies"][number]; readonly at: Layout["window"] }) {
+/** The order of this turn, and of the next, of one that gives them: a scroll that hangs from the border between her and it, clear of both. */
+function Orders(props: { readonly e: EncounterView["enemies"][number]; readonly at: Layout["window"]; readonly her: Placed; readonly f: Placed }) {
   const of = (id: string) => (props.e.traits ?? []).find((t) => t.id === id), now = of("order"), next = of("orderNext");
   if (now === undefined) return null;
-  const broken = now.says.startsWith("Broken");
+  const broken = now.says.startsWith("Broken"), from = props.her.feet.x + props.her.height * 0.17, room = props.f.feet.x - props.f.before - 10 - from, w = Math.max(190, Math.min(330, room));
   return (
-    <div data-region="orders" className="plate" role="status" style={{ position: "absolute", left: "50%", translate: "-50% 0", top: props.at.y + 14, padding: "8px 22px 10px", textAlign: "center", zIndex: "var(--z-live)", ...(broken ? { borderColor: "var(--hot)" } : {}) }}>
+    <div data-region="orders" role="status" style={{ ...VELLUM, position: "absolute", left: Math.round(from + (room - w) / 2), width: Math.round(w), boxSizing: "border-box", top: props.at.y + 22, padding: "8px 10px 11px", textAlign: "center", textWrap: "balance", zIndex: "calc(var(--z-live) + 1)", ...(broken ? { borderColor: "var(--hot)" } : {}) }}>
       <span className="display" style={{ display: "block", fontSize: "var(--fs-2xl, 30px)", lineHeight: 1.1, ...(broken ? { color: "var(--hot)", textDecoration: "line-through", textDecorationThickness: 2 } : {}) }}>{now.name}</span>
       <span style={{ display: "block", fontSize: "var(--fs-md)", lineHeight: 1.25 }}>{now.says}</span>
-      {next !== undefined && <span style={{ display: "block", marginTop: 3, fontSize: "var(--fs-sm)", opacity: 0.8 }}>{next.name}</span>}
+      {next !== undefined && <span style={{ display: "block", marginTop: 3, fontSize: "var(--fs-md)", opacity: 0.75 }}>{next.name}</span>}
     </div>
   );
 }
@@ -442,7 +444,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} />)}
+      {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} her={placed(HERO)} f={placed(enemyId(e.uid))} />)}
       {/* One that gives up is gone as it does: it is told where it stood. */}
       {deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} words={d.words} f={f} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} clear={l.window} />}

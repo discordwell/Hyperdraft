@@ -17,7 +17,8 @@ import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { beastOf } from "./stage/beasts.ts";
-import { tallOf } from "./stage/outline.ts";
+import { standIn, tallOf } from "./stage/outline.ts";
+import { PICTURES } from "./stage/pictures.ts";
 import { CAST_AT, grown } from "./stage/told.ts";
 import { reachOf } from "./stage/reach.ts";
 import { phoneLayout } from "./stage/phone.tsx";
@@ -103,6 +104,8 @@ export function standing(enc: EncounterView, v: View["encounter"] | null): reado
 }
 
 type Foe = { readonly uid: number; readonly enemy: string };
+/** How far a foe's picture goes up over its feet, for its height: a claw held up goes higher than its head. */
+const risesOf = (foe: string): number => ((p) => Math.max(1, p.tall * p.foot[1]))(((pic) => PICTURES[pic] ?? standIn(pic))(`foe/${foe.replaceAll("_", "-")}/rest`));
 /** The foes a fight began with, by its case: each keeps its place when another falls. */
 /** Who was there as the fight began, in their order. */
 export const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] } | undefined>>)[caseId]?.enemies ?? []).map((e, i) => ({ uid: i + 1, enemy: e.enemy }));
@@ -120,7 +123,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const bandTop = win.y + win.h - BAND_H;
   const ground = bandTop - UNDER.ground;
   const she = Math.round(win.h * HERO_TALL);
-  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0, wide: readonly [number, number] = [plateW / 2, plateW / 2], slot: readonly [from: number, to: number] = [0, W]): Placed => ({
+  const place = (id: FigureId, x: number, height: number, plateW: number, deep = 0, wide: readonly [number, number] = [plateW / 2, plateW / 2], slot: readonly [from: number, to: number] = [0, W], rises = 1): Placed => ({
     before: wide[0],
     behind: wide[1],
     id,
@@ -128,7 +131,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     height: Math.round(height),
     // Under the feet, and never out of its own slot: one that reaches far to the front has its feet at the slot's far end.
     plate: { x: Math.round(Math.max(slot[0], Math.min(slot[1] - plateW, x - plateW / 2))), y: ground + UNDER.plate, w: Math.round(plateW), h: 50 },
-    intent: { x: Math.round(x), y: Math.max(win.y + UNDER.intent, ground + deep - height - 12) },
+    intent: { x: Math.round(x), y: Math.max(win.y + UNDER.intent, ground + deep - height * rises - 12) },
   });
   // What is in the shell she shed stands over its empty collar, where one sees whose number it is.
   const collar = ground - she * 0.921 * grown((viewOf(enc)?.moults ?? 1) - 1), above = (x: number): Rect => ({ x: Math.round(win.x + w * 0.255 + x * she - 58), y: Math.max(win.y + 34, Math.round(collar - 46)), w: 116, h: 34 });
@@ -143,7 +146,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const top = ground - win.y - UNDER.top;
   const sized = row.map((e) => {
     const hangs = beastOf(e.enemy).hangs;
-    const height = Math.min(hangs === undefined ? top : top / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
+    const height = Math.min(hangs === undefined ? top / risesOf(e.enemy) : top / (1.03 + hangs), she * tallOf(e.enemy)), [before, behind] = reachOf(e.enemy).map((n) => n * height) as [number, number];
     return { ...e, height, before, wide: before + behind };
   });
   // All of each is in the page, side by side: where there are more of them a little before one another, and then smaller.
@@ -160,7 +163,7 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
   const placed = new Map<number, Placed>();
   sized.forEach((e, i) => {
     const slot = slots[i]!, feet = x + (slot - e.wide * k) / 2 + e.before * k;
-    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0, [e.before * k, (e.wide - e.before) * k], [x, x + slot]));
+    placed.set(e.uid, place(enemyId(e.uid), feet, e.height * k, Math.min(PLATE_W, Math.max(PLATE_LEAST, slot - GAP)), row.length > 1 && i % 2 === 1 ? -14 : 0, [e.before * k, (e.wide - e.before) * k], [x, x + slot], beastOf(e.enemy).hangs === undefined ? risesOf(e.enemy) : 1));
     x += slot + GAP;
   });
   return {
