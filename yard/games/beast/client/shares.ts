@@ -45,9 +45,12 @@ const placed = (i: LayoutInput, place: "front" | "back"): number | undefined => 
  * under them never moves while the fight goes on: five spiders come in SCP-3125's room (BRIEF 5.72, 2026-12-21), beside
  * its terminal; its part and the open door stand alone; every other room's row is its whole roster.
  */
-export function rowRoom(i: LayoutInput): { readonly share: number; readonly most: number; readonly last: "script" | "alone" | null } {
+export function rowRoom(i: LayoutInput): { readonly share: number; readonly most: number; readonly last: "script" | "part" | "alone" | null } {
+  const apart = (uid: number) => { const at = i.sizes.get(uid)?.place; return at === "front" || at === "back"; };
+  const alone = i.roster.some((uid) => i.sizes.get(uid)?.place === "alone" && i.stands.get(uid) !== "shut" && i.roster.every((u) => u === uid || apart(u) || i.stands.get(u) === "shut"));
+  // SCP-3125's part, in its room: Ruth's desk stands there already (table.tsx `DESK`), and the floor is where it is for the spiders.
+  if (alone && placed(i, "front") !== undefined) return { share: 0.8, most: 5, last: "part" };
   if (placed(i, "front") !== undefined || placed(i, "back") !== undefined) return { share: 0.8, most: 5, last: "script" };
-  const alone = i.roster.some((uid) => i.sizes.get(uid)?.place === "alone" && i.roster.every((u) => u === uid || i.stands.get(u) === "shut"));
   return alone ? { share: 1, most: 1, last: "alone" } : { share: 1, most: i.roster.length, last: null };
 }
 
@@ -102,7 +105,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   };
   const { last } = rowRoom(i);
   if (last === null) return { row: i.roster, from: left, to: right, spots, ceiling: top };
-  const portal = placed(i, "back"), terminal = placed(i, "front"), script = last === "script";
+  const portal = placed(i, "back"), terminal = placed(i, "front"), part = last === "part", script = part || last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
   const row = i.roster.filter(uid => uid !== terminal && uid !== portal && i.stands.get(uid) !== "shut");
@@ -130,15 +133,18 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   // On the shortest phones put the cells just behind the desk, clear of the attack chips.
   const short = h < 145;
   const bank = !script ? w * .34 : short && terminal !== undefined ? right - edge : w * .54;
-  const slot = bank / Math.max(1, past.length);
+  // They hang where they will for the rest of the fight from his first step into the room, a place kept for its part
+  // (2026-12-23): they stood small on the floor until it was shut in, and were all under the ceiling in the same moment.
+  const slot = bank / Math.max(1, past.length + (part ? 1 : 0));
   const back = !script ? ground : short ? ground - desk - .035 * h : top + Math.min(h * .35, (h - 110) * .65);
   past.forEach((uid, k) => {
     const height = Math.min(h * .23, (back - top) * .84, slot / Math.max(.9, width(uid) + .15));
     place(uid, right - bank + (k + .5) * slot, back, height);
   });
   const from = left;
-  const to = script || !past.length ? edge - (tap ? margin : 0) : right - bank - w * .02;
-  return { row, from, to, spots, ceiling: script && past.length && !short ? back + h * .02 : top };
+  // The part is as tall as the room, so it stands beside the cells and not under them.
+  const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - w * .02;
+  return { row, from, to, spots, ceiling: script && !part && past.length && !short ? back + h * .02 : top };
 }
 
 /**
