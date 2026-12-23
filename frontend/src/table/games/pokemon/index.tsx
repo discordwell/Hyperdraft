@@ -1,8 +1,9 @@
 /** Pokémon: the printed cards on a court that a Stadium card changes. Your Pokémon stand on the left, theirs on the right. */
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
+import { introSeen, markIntro } from '../../memory';
 import type { Move, Step, Who } from '../../types';
 import { Asked, lone, modeName, pickWord } from './Asked';
 import { beat } from './beat';
@@ -13,6 +14,7 @@ import { Cheer, Fx } from './Fx';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
+import lesson from './lesson.json';
 import { Mon, Scan, abilityAimed, ready } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
@@ -24,6 +26,7 @@ import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
 import { TERMS } from './terms';
 import './pokemon.css';
 import './meadow.css';
+import './lesson.css';
 
 const PRIZES = 6;
 const BENCH = 5;
@@ -38,6 +41,8 @@ function Face({ card, size }: FaceProps<Card>) {
 function Prizes({ who, side }: { who: Who; side: Side }) {
   const { bind, preview, board, laid, laying } = usePlay<PokemonBoard>();
   const left = board.turn ? side.prizes_left : 0;
+  const [isNew] = useState(() => !introSeen('pokemon')); // nobody has taught it: neither the lesson nor a match before
+  useEffect(() => { if (board.turn) markIntro('pokemon'); }, [board.turn]);
   const then = preview?.change(`${who}.prizes_left`);
   const goes = laying && who === 'you' ? worth(board, fallen(board, laid)) : then && typeof then.to === 'number' ? left - then.to : 0;
   return (
@@ -46,6 +51,7 @@ function Prizes({ who, side }: { who: Who; side: Side }) {
         <span key={i} data-left={i < left ? '' : undefined} data-goes={i < left && i >= left - goes ? '' : undefined}>{i < left && <Back />}</span>
       ))}
       {board.turn > 0 && <b>{left}</b>}
+      {who === 'you' && isNew && (!board.turn || left === PRIZES) && <em>One for each Pokémon you Knock Out, and six win</em>}
     </div>
   );
 }
@@ -282,6 +288,8 @@ export default defineGame<PokemonBoard>({
   }),
   heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
   reminder,
+  lesson,
+  greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [
     {
       title: 'Energy stays, and one more comes each turn',
