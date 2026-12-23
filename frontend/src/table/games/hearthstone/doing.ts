@@ -176,3 +176,10 @@ export function useSettled<T>(value: T, late: number): T {
   }, [value]);
   return waits > 0 ? held.current.old : value;
 }
+
+/** The moments of a movement as the browser takes them: none before its start or after its end, none before the last one.
+ * Shown fast, what is reckoned back from the blow can fall before the movement begins, and the browser then moves nothing. */
+export function inTime(frames: Keyframe[]): Keyframe[] {
+  let last = 0;
+  return frames.map((f) => (typeof f.offset === 'number' ? { ...f, offset: (last = Math.min(1, Math.max(last, f.offset))) } : f));
+}
