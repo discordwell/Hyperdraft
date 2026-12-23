@@ -561,7 +561,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (gave > 0) raiseMostHealth(es, gave);
       if (heals > 0) healRun(es, heals);
       if (holds(es, "chart")) addCard(es, key("soot"), 0);
-      return { lit, last, ...(run.money === undefined ? {} : { money: run.money }), ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0, s.theirs) };
+      // What the lantern keeps that no fight changes stays (a stranger's run lost its `money`, 2026-12-23); what the last fight's end gave does not.
+      const { gave: _gave, healed: _healed, ...stays } = run;
+      return { ...stays, lit, last, ...(gave > 0 ? { gave } : {}), ...(heals > 0 ? { healed: heals } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0, s.theirs) };
     },
     carried(game, run, fight) {
       const lit = fight?.s?.lit ?? run.lit;
