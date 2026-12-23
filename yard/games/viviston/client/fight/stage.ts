@@ -1876,7 +1876,7 @@ export class Stage {
     this.quills.draw(t, this.now, z, (id) => { const f = foeOf(v, id), p = this.p(id); if (f === undefined) return null; const b = this.bow(f); return { x: p.x + b.x * 0.35, y: p.y + b.y * 0.35 }; }, (id) => metalOf(foeOf(v, id)?.kind ?? "picket"), (id) => this.hulls?.shoots?.(id, t) ?? false); for (const f of v.foes) if (this.strikes.strikes(f.id)) this.hulls?.before?.(f.id, t);
     this.hauls.loose(new Set(v.arms.flatMap((a) => (a.stuck == null ? [] : [a.id])))); for (const a of v.arms) { const f = foeOf(v, a.stuck); if (f !== undefined && /* one that is painted holds it itself */ !this.painted(f.kind)) this.hauls.tie(g, t, a.id, this.wrist(a.id), this.p(f.id), this.now, z, metalOf(f.kind)); }
     // What a great one covers as it lies over her is covered: no letter shines through it (asked for so, 2026-12-23).
-    this.hulls?.covers?.(t);
+    this.clear = 1 - (this.hulls?.covers?.(t) ?? 0);
     this.prey(t, v);
     this.hands(v, end?.events ?? null, about);
     this.places(t, focus, true);
@@ -2426,6 +2426,7 @@ export class Stage {
     const { t, z } = this, px = under(z), lines = even(t, this.o.rules.short(a), this.trial ? SAYS * z : this.pitch(this.seats.among).words, px * z);
     return lines.length > UNDER ? null : { lines, px };
   }
+  /** How much is seen of her where a great one can lie over her: 0 while it does. The names of her hands wait until it is off. */ private clear = 1;
   /** How plainly a word or a number of a hand is seen: none stands on a ship that strikes, and none at all while the Ambush is out (asked for so, 2026-12-23). */
   private readonly bared = new Map<string, number>();
   private bares(id: string, at: Spot, but: string | null): number {
@@ -2496,7 +2497,7 @@ export class Stage {
       if (!spent && !this.shares(v, a) && !along && !(this.finger && this.load !== null && this.drags(a.id))) { const at = this.drags(a.id) ? this.apart(p, read) : (this.onWrist(a) ?? p); if (this.drags(a.id)) this.own = { ...at, r: 24 * z }; this.worth(t, v, a, aim, at, this.grasped(a.on) === undefined ? s * 1.12 : this.figure(s)); if (this.rest !== null && slips.has(a.id) && !this.rest.events.some((e) => e.t === "slip" && e.arm === a.id)) { const px = this.phone ? 12 : 17 * z, y = at.y + 1.05 * s; this.changed(rules.power(v, a), 1, () => plated(t, "slips", at.x, y, px, WARN, "center", "sans"), () => write(t, "slips", at.x, y, px, WARN, "center", "sans")); } }
       // Whose arm it is stands by its place under her also while its hand is away (asked for so by the lead, 2026-12-22).
       const its = a.on === null && this.grab?.id !== a.id ? null : rules.arm(v, a);
-      t.globalAlpha = full * this.bares(a.id, a.on === null && this.grab?.id !== a.id && !spent ? this.label(a, slot) : slot, a.on);
+      t.globalAlpha = full * this.clear * this.bares(a.id, a.on === null && this.grab?.id !== a.id && !spent ? this.label(a, slot) : slot, a.on);
       if (its !== null) write(t, its.name, slot.x, slot.y + (this.phone ? 46 : 112 * this.k), this.fits(its.name, fine(this.phone, z), this.pitch(this.seats.among).name), C.lagoon, "center", "sans");
       if (a.on === null && this.grab?.id !== a.id && !spent) {
         const { name, more, x: mid, y, sits: where } = this.label(a, slot), words = this.phone || (this.o.her.rests === true ? !this.isPointedAt(a) : this.seats.among >= CROWD) ? null : this.worded(v, a);

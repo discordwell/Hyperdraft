@@ -6,7 +6,7 @@ import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { SITS } from './flank.ts';
 import { toolOf } from './grips.ts';
-import { isGreat, shipOf, wreckage } from './ships.ts';
+import { isGreat, isPainted, shipOf, wreckage } from './ships.ts';
 import { splinter } from './splinter.ts';
 import { wanted } from './wanted.ts';
 
@@ -60,11 +60,12 @@ export const wayOf = (kind: string): Way | null => (wanted ? (shipOf(kind, 0)?.w
 
 /** The ships of the Melk are corvettes; the others, and all that is no picture, as before. */
 export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
-  const over = canvas(); host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null;
-  void import('./corvettes.ts').then(async (m) => { it = await m.corvettesOn(over, hulls); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('the corvettes did not come', e));
+  const over = canvas(); host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
+  void import('./corvettes.ts').then(async (m) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); });
   const now = (): Hulls => it ?? hulls;
   return {
-    draw: (...a) => { last = a; now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, shoves: () => now().shoves?.() ?? [], covers: (c) => { now().covers?.(c); }, along: (id) => now().along?.(id) ?? [], slim: (kind, along) => now().slim?.(kind, along) ?? false, outline: (kind) => now().outline?.(kind) ?? null, before: (id, g) => { now().before?.(id, g); }, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
+    // Until they are there nothing is seen in their places: not for a moment those of the old look.
+    draw: (...a) => { last = a; const [all, ...how] = a; if (it === null && late) hulls.draw(all.map((q) => (isPainted(q.kind) && q.ghost !== true ? { ...q, alpha: 0.005 } : q)), ...how); else now().draw(...a); }, falls: (...a) => now().falls?.(...a), breaks: (...a) => now().breaks(...a), struck: (...a) => now().struck?.(...a) ?? false, shields: () => now().shields?.() ?? [], gun: (id) => now().gun(id), there: (kind) => now().there?.(kind) ?? true, way: wayOf, pushed: (id) => now().pushed?.(id) ?? [], great: (kind) => isGreat(kind) || (hulls.great?.(kind) ?? false), goesOff: (id) => now().goesOff?.(id) ?? false, hides: (at, but) => now().hides?.(at, but) ?? false, shoves: () => now().shoves?.() ?? [], covers: (c) => now().covers?.(c) ?? 0, along: (id) => now().along?.(id) ?? [], slim: (kind, along) => now().slim?.(kind, along) ?? false, outline: (kind) => now().outline?.(kind) ?? null, before: (id, g) => { now().before?.(id, g); }, shoots: (id, g) => now().shoots?.(id, g) ?? false, ...(hulls.long === undefined ? {} : { long: (kind) => (now().long ?? hulls.long)?.(kind) as number }),
     size(...a) { size = a; now().size(...a); }, dispose() { over.remove(); now().dispose(); },
   };
 }

@@ -6,7 +6,7 @@ import { clamp, hash, picture, url } from './art.ts';
 import { lights } from './light.ts';
 import { leftOf, paintFront, paintShip, paintWreck, QUIET, type Stands, turnedBy } from './hull.ts';
 import { type Parting, parts, shovedAt, SINKS } from './parting.ts';
-import { forPage, isBeaten, isPainted, type P, PICTURES, type Ship, shipOf } from './ships.ts';
+import { forPage, isBeaten, isPainted, kinOf, type P, picturesOf, type Ship, shipOf } from './ships.ts';
 
 /** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is not painted in this look. */
 export const smallShip = (kind: string, n: number): readonly string[] | null => { const s = shipOf(kind, n); return s === null ? null : forPage(s).toReversed().map(url); };
@@ -14,8 +14,15 @@ export const smallShip = (kind: string, n: number): readonly string[] | null => 
 const TURN = -0.24, CRUSHED = 0.64, BOW = 0.86, RAKE = 0.55, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
 const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 
-export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<Hulls> {
-  const names = ['fire', ...PICTURES], got = await Promise.all(names.map(picture)), had = new Map(names.map((n, i) => [n, got[i]!])), art = (name: string): HTMLImageElement => had.get(name)!, g = over.getContext('2d')!;
+/** `first`: the kinds that are there as the fight begins. */
+export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: readonly string[] = []): Promise<Hulls> {
+  const had = new Map<string, HTMLImageElement>(), art = (name: string): HTMLImageElement => had.get(name)!, g = over.getContext('2d')!, ready = new Set<string>(), asked = new Set<string>();
+  // A ship waits for its own pictures and for nobody else's. Those that may still come in this act are fetched one kind after the other, when the first are there.
+  const brings = async (kind: string): Promise<void> => {
+    if (asked.has(kind)) return; asked.add(kind);
+    try { await Promise.all(picturesOf(kind).map(async (n) => had.set(n, await picture(n)))); ready.add(kind); } catch (e) { console.warn(`no picture of ${kind}`, e); setTimeout(() => asked.delete(kind), 3000); }
+  };
+  const painted = first.filter(isPainted); await Promise.all(painted.map(brings)); void (async () => { for (const kind of painted.slice(0, 1).flatMap(kinOf)) await brings(kind); })();
   const room = new Map<string, number>(), born = new Map<string, Parting>(), seen = new Map<string, Hull>(), which = new Map<string, number>(), near = new Map<string, number>(), jaws = new Map<string, number>(), stowed = new Map<string, number>(), since = new Map<string, { readonly t: number; readonly from: Spot | null }>(); /** How far a great one has come to lie level across her, 0 to 1. */ const level = new Map<string, number>(), wide = new Map<string, number>(); let parting: Parting[] = [], d = 1, shown = false, last = 0, clock = 0;
   const glow = lights(), mine = (q: Hull): boolean => isPainted(q.kind) && q.ghost !== true;
   // No two beside one another are the same.
@@ -49,8 +56,8 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
   /** What it has of ours: as large as in her hands at first, and smaller as it comes to hang where it is kept. */
   function load(q: Hull): NonNullable<Stands['load']> | null {
     const { hangs } = ship(q), had = q.load, takes = q.takes != null && q.takes.t >= 0 ? q.takes : null; if (had == null || (hangs === undefined && takes === null)) return null;
-    const k = size(q), in_ = stowed.get(q.id) ?? 1, of = had.wreck === null ? null : shipOf(had.wreck, 0);
-    return { at: hangs === undefined && takes !== null ? own(q, takes.at) : null, turn: -turned(q) * (1 - (hangs?.along ?? 0) * in_), size: (1 - (1 - (hangs?.size ?? 0.35)) * in_) / k, draw: (c) => { if (of === null) had.draw(c); else paintWreck(c, art, of, 1.7 * q.r); } };
+    const k = size(q), in_ = stowed.get(q.id) ?? 1, of = had.wreck === null ? null : shipOf(had.wreck, 0); if (had.wreck !== null) void brings(had.wreck);
+    return { at: hangs === undefined && takes !== null ? own(q, takes.at) : null, turn: -turned(q) * (1 - (hangs?.along ?? 0) * in_), size: (1 - (1 - (hangs?.size ?? 0.35)) * in_) / k, draw: (c) => { if (of === null) had.draw(c); else if (ready.has(had.wreck!)) paintWreck(c, art, of, 1.7 * q.r); } };
   }
   /** What flies off where steel works in her. */
   function flecks(at: Spot, how: number, way: number, now: number, z: number): void {
@@ -75,6 +82,17 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     const bite = q.blow?.p.bite ?? 0; paintShip(g, art, s, { open, buckled, burst: hold > 0.05 ? clamp(s.great === undefined ? hold * 1.6 : 0.8 * (hold - 0.4) / 0.3) : 0, runs: { teeth: calm ? 0 : -now * 26, fast: q.blow == null ? 0 : clamp((q.blow.t + 0.6) / 0.3) * clamp((0.9 - q.blow.t) / 0.3) }, out: out(q), load: load(q), grown: q.how ?? 0, dark, dusk: s.great === undefined ? 0 : 0.30 * (1 - soft(1, 1.14, large)), white: s.tanks === undefined || q.blow == null ? 0 : clamp((q.blow.t + 0.3) / 0.3) ** 2 });
     if (s.great !== undefined && !calm) for (const { t, from } of since.values()) if (from !== null) gate(s.great.gate, (now - t) / OUT);
     g.filter = 'none'; if (bite > 0.02 && q.blow != null && !calm) flecks(q.blow.to, bite, s.made.t === 'row' ? 0.25 : -Math.PI / 2, now, q.r / 80);
+  }
+  /** One toothed line from the drum of the one to that of the other, drawn tight; whoever is alone lets its end hang. As one of them strikes it is drawn down over her rib, and runs (asked for so, 2026-12-23). */
+  function lines(now: number, calm: boolean): void {
+    const on = [...seen.values()].filter((q) => !q.wreck && ship(q).line !== undefined).toSorted((a, b) => a.at.x - b.at.x), first = on[0]; if (first === undefined) return;
+    const z = first.r / 80, ends = on.map((q) => put(q, ship(q).line!)), a = ends[0]!, b = ends[1] ?? null, blow = on.find((q) => (q.blow?.p.out ?? 0) > 0)?.blow ?? null, sways = calm ? 0 : 5 * Math.sin(now * 1.1), rest = b === null ? { x: a.x + sways * z, y: a.y + 92 * z } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, how = blow?.p.out ?? 0, to = blow === null ? rest : { x: rest.x + (blow.to.x - rest.x) * how, y: rest.y + (blow.to.y - rest.y) * how }, STEP = 9 * z;
+    let along = calm || blow === null ? 0 : now * 520 * z; g.globalAlpha = first.alpha;
+    for (const [p, q] of b === null ? [[a, to]] as const : [[a, to], [to, b]] as const) {
+      const long = Math.hypot(q.x - p.x, q.y - p.y); if (long < 1) continue; g.setTransform(d, 0, 0, d, p.x * d, p.y * d); g.rotate(Math.atan2(q.y - p.y, q.x - p.x)); g.lineCap = 'round'; g.strokeStyle = '#3d3a42'; g.lineWidth = 3.4 * z; g.beginPath(); g.moveTo(0, 0); g.lineTo(long, 0); g.stroke(); g.strokeStyle = '#8d8a90'; g.lineWidth = 1.5 * z; g.stroke();
+      g.fillStyle = '#c9c4c4'; g.beginPath(); for (let x = ((along % STEP) + STEP) % STEP; x < long - 4 * z; x += STEP) { g.moveTo(x, 0.8 * z); g.lineTo(x + 1.6 * z, 6.4 * z); g.lineTo(x + 4.6 * z, 0.8 * z); } g.fill(); along -= long;
+    }
+    g.globalAlpha = 1;
   }
   /** How far that place is from the way between two others. */
   const off = ([x, y]: P, [a, b]: P, [c, e]: P): number => { const u = clamp(((x - a) * (c - a) + (y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2 || 1)); return Math.hypot(x - a - u * (c - a), y - b - u * (e - b)); };
@@ -104,6 +122,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
       // What cannot be seen at all is not reckoned with there: it stays as good as gone.
       all.draw(hulls.flatMap((q) => (mine(q) ? [{ ...q, alpha: 0.005 }] : /* nor is it said beforehand where one of these will stand */ isPainted(q.kind) ? [] : [q])), now, calm); const already = seen.size > 0; seen.clear(); const dt = clamp(now - last, 0, 0.1); last = now;
       for (const q of hulls) if (mine(q)) {
+        if (!ready.has(q.kind)) { void brings(q.kind); continue; }
         // Whoever is there when nobody was before came with the fight; the others come out of the great one.
         if (!since.has(q.id)) { const by = !already || q.wreck || calm || ship(q).great !== undefined ? undefined : hulls.find((p) => mine(p) && !p.wreck && p.far === undefined && ship(p).great !== undefined); since.set(q.id, { t: by === undefined ? -9 : now, from: by === undefined ? null : put(by, ship(by).great!.gate) }); }
         const { t, from } = since.get(q.id)!, on = from === null ? 1 : soft(0, OUT, now - t);
@@ -117,6 +136,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
         jaws.set(q.id, opens !== undefined ? (s.tanks === undefined ? opens : Math.max(opens, jaw)) : (calm ? want : jaw + (want - jaw) * (1 - Math.exp(-dt * 12))));
       }
       glow.sweeps(); parting = parting.filter((p) => now - p.t < p.lasts); if (seen.size === 0 && parting.length === 0 && !shown) return; shown = seen.size > 0 || parting.length > 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, over.width, over.height); g.imageSmoothingQuality = 'high';
+      lines(now, calm);
       // The great one is behind all others, but when it comes down over her.
       for (const q of [...seen.values()].toSorted((a, b) => rank(a) - rank(b))) {
         if (!q.wreck) { draw(q, now, calm); continue; }
@@ -153,7 +173,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
       const q = seen.get(id), great = q === undefined || q.wreck ? undefined : ship(q).great; if (q === undefined || great === undefined || q.knocks == null) return false; const [x, y] = great.root, tip = put(q, ship(q).bow), k = size(q);
       c.save(); c.translate(tip.x, tip.y); c.rotate(turned(q)); c.scale(k, k); c.translate(-ship(q).bow[0], -ship(q).bow[1]); c.beginPath(); c.rect(-4000, -4000, 8000, 8000); c.arc(x, y, UNDER, 0, 7); c.clip('evenodd'); tine(c, great, own(q, q.knocks.to), q.knocks.t); c.restore(); return true;
     },
-    covers(c) { const how = Math.max(0, ...[...seen.values()].map((q) => (rank(q) > 0 ? soft(1.02, 1.12, q.blow?.p.large ?? 1) : 0))); if (how === 0) return; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; c.globalAlpha = how; c.drawImage(over, 0, 0, c.canvas.width, c.canvas.height); c.restore(); },
+    covers(c) { const how = Math.max(0, ...[...seen.values()].map((q) => (rank(q) > 0 ? soft(1.02, 1.12, q.blow?.p.large ?? 1) : 0))); if (how === 0) return 0; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; c.globalAlpha = how; c.drawImage(over, 0, 0, c.canvas.width, c.canvas.height); c.restore(); return how; },
     hides: (at, but) => [...seen.values()].some((q) => q.id !== but && !q.wreck && lies(q, at)) || (all.hides?.(at, but) ?? false),
     there: (kind) => isPainted(kind) || (all.there?.(kind) ?? true),
     ...(all.long === undefined ? {} : { long: (kind: string) => shipOf(kind, 0)?.long.far ?? (all.long as (kind: string) => number)(kind) }),

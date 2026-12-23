@@ -126,7 +126,7 @@ test("the turn that wins the fight ends with the last break, though the page aft
   // The board got nothing to go by then, and the last ship, a boss too, broke like any other (2026-12-23).
   for (const [rank, why] of [["fight", "last"], ["boss", "boss"]] as const) {
     const stage = up(), told: Ev[] = [], s = { ...board({ hand: ["palm:9"], foes: [{ kind: "picket", hull: 3, acts: [] }], on: { a0: "f1" }, turn: 2 }), rank }, done = step(K, s, "end"), see = s as unknown as Fight; let t = 0;
-    expect(done.events.some((e) => e.t === "won")).toBe(true);
+    expect((done.events as readonly Ev[]).some((e) => e.t === "won")).toBe(true);
     stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s)) }); await opens(stage); frame?.(16);
     (stage as unknown as { o: { say: (e: Ev) => void } }).o.say = (e) => void told.push(e);
     stage.show({ see, next: null, played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });

@@ -99,7 +99,7 @@ export type Hulls = {
   /** The lower edge, from left to right, of what is left of a great one that comes down on her as it ends: there her hands push it off her. */
   shoves?(): readonly Spot[];
   /** Takes away from this canvas all that lies where a great one is that has come down over her. */
-  covers?(c: CanvasRenderingContext2D): void;
+  covers?(c: CanvasRenderingContext2D): number;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
   there?(kind: string): boolean;
   /** Where on its plates hands of hers can push against it, while it has her under it; empty: it has not. */

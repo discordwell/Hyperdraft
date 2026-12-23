@@ -64,5 +64,13 @@ export const STOOPS = way(1.5, (t) => ({ ...stoops(t, 0.09), open: up(-0.01, 0.0
 export const SNIPS = way(1.5, (t) => ({ ...stoops(t, 0), open: t < 0 ? -0.4 * up(-0.5, -0.2, t) * (1 - fall(-0.06, 0, t, 1)) + fall(-0.06, 0, t, 1) : 1 - up(0.3, 0.6, t), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), SWIFT);
 /** The Lyrebird stays far: it folds its fan up over itself, and beats once with all of it, flat on (asked for so, 2026-12-23). `open`: 0 as it hangs there, down to -1 folded, 1 spread and through. */
 export const BEATS = way(0, (t) => ({ near: t < 0 ? -0.05 * up(-0.7, -0.2, t) * (1 - fall(-0.16, 0, t, 1)) : 0.035 * up(0, 0.06, t) * (1 - up(0.2, 0.7, t)), open: t < 0 ? -up(-0.7, -0.24, t) * (1 - fall(-0.17, 0, t, 1.6)) + fall(-0.17, 0, t, 1.6) : 1.12 - 0.12 * up(0, 0.08, t) - up(0.18, 0.62, t) }), { stays: 0.2, home: 0.5, still: true });
+/** The two Albatrosses stay up where they are: the line between them is drawn down over a rib, tight, and saws there (asked for so, 2026-12-23). `out`: how far down it is. */
+export const SAWS = way(0, (t) => ({ near: 0, out: t < 0 ? fall(-0.34, 0, t, 1.7) : 1 - up(0.5, 0.85, t), bite: up(-0.02, 0.03, t) * (1 - up(0.42, 0.52, t)) }), { stays: 0.5, home: 0.45, still: true });
+/** The Oxpecker is there as quickly as the others, but stays: it leans on its drill and drinks. */
+export const DRILLS = way(1.5, (t) => ({ ...stoops(t, 0.05), near: t < 0 ? stoops(t, 0.05).near : (1 + 0.05 * up(0, 0.3, t) + 0.006 * Math.sin(t * 70) * (1 - up(0.45, 0.5, t))) * (1 - up(0.5, 0.5 + AWAY, t)), leans: t < 0 ? up(-0.7, -0.3, t) : 1 - up(0.7, 1.1, t), bite: up(-0.02, 0.03, t) * (1 - up(0.4, 0.5, t)) }), { ...SWIFT, stays: 0.5 });
+/** The Magpie lays its loop round what it takes, and is gone. */
+export const NOOSES = way(1.5, (t) => stoops(t, 0), SWIFT);
+/** The Eider goes along her side, softly, with all its edges. */
+export const RUBS: Way = { ...SLIDES, still: true, pose: (t) => ({ ...SLIDES.pose(t), bite: 0.4 * (SLIDES.pose(t).bite ?? 0) }) };
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));
