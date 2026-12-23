@@ -4,8 +4,8 @@
 
 import type { Hand, Pose } from "./blows.ts";
 
-/** `at`: when, a share of all of it; `lies`: how much he still lies over, 1 to 0; `pose` null: as he stands, or, at its start, as his fall left him. `props`: how much of his weight is on the hand that lies under him. */
-export type Risen = { readonly at: number; readonly lies: number; readonly pose: Pose | null; readonly props: number };
+/** `at`: when, a share of all of it; `lies`: how much he still lies over, 1 to 0; `pose` null: as he stands, or, at its start, as his fall left him. `props`: how much of his weight is on the hand that lies under him; `lays`: how much of what he carries still lies there with it. */
+export type Risen = { readonly at: number; readonly lies: number; readonly pose: Pose | null; readonly props: number; readonly lays: number };
 export type Rise = { readonly ms: number; readonly keys: readonly Risen[] };
 
 const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside, up: 0 });
@@ -28,7 +28,7 @@ const HEAVES: Pose = {
 
 export const RISES = {
   /** As one who has done it too often: over a hand, on to a knee, and up along what he carries. */
-  heaves: { ms: 1000, keys: [{ at: 0, lies: 1, pose: null, props: 0 }, { at: 0.32, lies: 0.68, pose: PROPPED, props: 1 }, { at: 0.6, lies: 0, pose: KNEELS, props: 0 }, { at: 0.8, lies: 0, pose: HEAVES, props: 0 }, { at: 1, lies: 0, pose: null, props: 0 }] },
+  heaves: { ms: 1000, keys: [{ at: 0, lies: 1, pose: null, props: 0, lays: 1 }, { at: 0.32, lies: 0.68, pose: PROPPED, props: 1, lays: 1 }, { at: 0.6, lies: 0, pose: KNEELS, props: 0, lays: 0 }, { at: 0.8, lies: 0, pose: HEAVES, props: 0, lays: 0 }, { at: 1, lies: 0, pose: null, props: 0, lays: 0 }] },
 } as const satisfies Readonly<Record<string, Rise>>;
 
 const soft = (u: number): number => u * u * (3 - 2 * u);

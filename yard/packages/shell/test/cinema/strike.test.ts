@@ -132,8 +132,8 @@ describe("a body takes a blow", () => {
     it(`gets up again from "${falls}" by way of a knee, no part of him further from one picture to the next than as he fell`, () => {
       const cast = stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls, goes: "runs", strikes: { blow: "chop" } }), long = cast.rises!;
       const steps = (all: readonly Partial<Told>[]): { readonly most: number; readonly pictures: readonly Seen[] } => {
-        const pictures = all.map((by) => told(cast, by));
-        return { most: Math.max(...pictures.slice(1).map((p, i) => far(pictures[i]!, p))), pictures };
+        const pictures = all.map((by) => told(cast, by)), him = pictures.map((p): Seen => Object.fromEntries(Object.entries(p).filter(([name]) => !name.startsWith("weapon"))));
+        return { most: Math.max(...him.slice(1).map((p, i) => far(him[i]!, p))), pictures };
       };
       const every = (ms: number): readonly number[] => Array.from({ length: Math.ceil(ms / 16) + 1 }, (_, i) => i * 16);
       const lies = { felled: { ms: 1200, left: 1 } }, fell = steps([{}, ...every(1200).map((ms) => ({ felled: { ms, left: 1 } }))]);

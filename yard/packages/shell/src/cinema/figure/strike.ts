@@ -509,15 +509,16 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
         const from = shoulderOf(idle), hand = standsOf(idle.limb.bones[2], root), to = from.clone().add(new THREE.Vector3(toward * SINKS.down, -SINKS.under, SINKS.before).multiplyScalar(tall));
         reaches(idle, hand.at.lerp(to.setY(Math.max(to.y, ground + PALM * tall)), limp), 0);
       }
-      if (striking !== null && striking.as === "bends") {
-        const hand = standsOf(striking.limb.bones[2], root), turn = hand.turn.clone(), high = shoulderOf(striking);
+      const far = Math.max(limp, props);
+      if (striking !== null && striking.as === "bends" && far > 0) {
+        const { bones } = striking.limb, were = bones.map((bone) => bone.quaternion.clone()), hand = standsOf(bones[2], root), high = shoulderOf(striking);
         // The shoulder he lies on is pushed up, not through the floor.
-        move(striking.limb.bones[0], high.clone().setY(lerp(high.y, Math.max(high.y, ground + LIFTS * tall), limp)), root);
+        move(bones[0], high.clone().setY(lerp(high.y, Math.max(high.y, ground + LIFTS * tall), limp)), root);
         const from = shoulderOf(striking), to = new THREE.Vector3(from.x + toward * lerp(LAID, -PROPS, props) * tall, ground + PALM * tall, from.z + PROPS * tall);
         // His elbow out to his side, off the floor: it does not hang where he lies.
-        const at = hand.at.lerp(to, Math.max(limp, props)), elbow = from.clone().add(at).multiplyScalar(0.5).add(new THREE.Vector3(0, ELBOW * tall, 2 * ELBOW * tall));
-        bends(striking.limb, at, elbow, root);
-        put(striking.limb.bones[2], turn, root);
+        bends(striking.limb, to, from.clone().add(to).multiplyScalar(0.5).add(new THREE.Vector3(0, ELBOW * tall, 2 * ELBOW * tall)), root);
+        put(bones[2], hand.turn, root);
+        bones.forEach((bone, i) => bone.quaternion.slerpQuaternions(were[i]!, bone.quaternion.clone(), far));
       }
     },
     holdsOn() {

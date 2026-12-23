@@ -318,7 +318,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     const lying: Fallen = falls.at(LYING_MS, own);
     if (lying.shins !== undefined || falls.feet !== undefined || falls.ends !== undefined) return [];
     rest();
-    fall(lying, 1);
+    fall(lying, 1, null);
     settle(root);
     const inside = model.matrixWorld.clone().invert(), down = new THREE.Vector3(0, -1, 0).transformDirection(inside);
     return LEGS.map((leg) => {
@@ -333,8 +333,11 @@ export function stand(figure: Figure, as: Stands): Cast {
     });
   }
 
-  /** `props`: how much of his weight is on the hand under him as he gets up; `feet`: and how far his feet carry him again, 0 to 1. */
-  function fall(fallen: Fallen, left: number, props = 0, feet = 0): void {
+  /** How what he held lay on the floor. */
+  let lay: THREE.Quaternion | null = null;
+  /** `rise`: as he gets up again, how much of his weight is on the hand under him, how far his feet carry him, and how much of what he held still lies there, 0 to 1. */
+  function fall(fallen: Fallen, left: number, rise: { readonly props: number; readonly feet: number; readonly lays: number } | null): void {
+    const { props, feet } = rise ?? { props: 0, feet: 0 };
     const down = soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left;
     over.rotation.z = faces * fallen.over * left;
     round.rotation.y += -faces * fallen.round * left;
@@ -355,7 +358,10 @@ export function stand(figure: Figure, as: Stands): Cast {
     }
     over.position.y = as.ground - (lowest((1 - (falls.feet ?? (fallen.shins === undefined ? 0.2 : 0.7))) * down * (1 - feet)) - rests);
     if (body && (fallen.limp || props > 0)) body.rests((fallen.limp ?? 0) * left, props, through());
-    if (fallen.drops) drops(fallen.drops * left);
+    if (rise === null) {
+      if (fallen.drops) drops(fallen.drops * left);
+      lay = fallen.drops && dropped ? standsOf(dropped.bone, root).turn.clone() : null;
+    } else if (fallen.drops && rise.lays > 0) drops(rise.lays, lay);
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
   }
 
@@ -375,15 +381,15 @@ export function stand(figure: Figure, as: Stands): Cast {
     const thin = Array.from({ length: 18 }, (_, i) => aside.clone().multiplyScalar(Math.cos((i * Math.PI) / 18)).addScaledVector(up, Math.sin((i * Math.PI) / 18))).reduce((a, b) => (wide(b) < wide(a) ? b : a));
     return { bone, along, thin, points: held.flatMap((mesh) => Array.from({ length: Math.ceil(mesh.geometry.getAttribute("position").count / 7) }, (_, i) => ({ mesh, at: i * 7 }))) };
   }
-  /** What he held on its way out of his hands, `far` of it: on to its flat side before him, shut. */
-  function drops(far: number): void {
+  /** What he held on its way out of his hands, `far` of it: on to its flat side before him, shut; or, as he takes it up again, still `as` it lay. */
+  function drops(far: number, as_: THREE.Quaternion | null = null): void {
     dropped ??= droppedOf();
     if (dropped === null) return;
     const { bone, along, thin, points: held } = dropped;
     jaws?.opens(THREE.MathUtils.lerp(jaws.now(), jaws.by.shut ?? 0, far));
     settle(root);
     const now = standsOf(bone, root), long = along.clone().applyQuaternion(now.turn), up = thin.clone().applyQuaternion(now.turn), to = long.clone().setY(0).normalize(), basis = (x: THREE.Vector3, y: THREE.Vector3): THREE.Quaternion => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
-    const lies = basis(to, new THREE.Vector3(0, Math.sign(up.y) || 1, 0)).multiply(basis(long, up).invert());
+    const lies = as_ === null ? basis(to, new THREE.Vector3(0, Math.sign(up.y) || 1, 0)).multiply(basis(long, up).invert()) : as_.clone().multiply(now.turn.clone().invert());
     put(bone, new THREE.Quaternion().slerp(lies, far).multiply(now.turn), root);
     settle(root);
     out.copy(root.matrixWorld).invert();
@@ -519,7 +525,7 @@ export function stand(figure: Figure, as: Stands): Cast {
         const { legs: sits, trunk: bent, head, hands } = fallen.sinks, k = felled.left;
         body.sinks(falls.ends, { legs: sits * k, trunk: bent * k, head: head * k, hands: hands * k }, far);
       } else if (body && far > 0) body.takes(far);
-      if (felled) fall(fallen!, left, rise ? THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by) : 0, rise ? soft(clamp(felled.up! * 4)) : 0);
+      if (felled) fall(fallen!, left, rise && { props: THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by), feet: soft(clamp(felled.up! * 4)), lays: THREE.MathUtils.lerp(rise.from.lays, rise.to.lays, rise.by) });
       const lands = falls.knocks.at(-1)!.at;
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * left : 0, felled ? (fallen!.shuts ?? 0) * left : 0);
