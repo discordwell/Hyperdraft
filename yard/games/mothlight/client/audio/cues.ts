@@ -19,7 +19,7 @@ import { HEAVY, HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
 import { HURT } from "../skin/tells.ts";
 import { enemyId, marksOf, weightOf } from "../table.tsx";
 import { comesIn, risesIn } from "../rises.tsx";
-import { deedAsks } from "./deeds.ts";
+import { deedAsks } from "./answers.ts";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
 import type { SoundName } from "./table.ts";
