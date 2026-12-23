@@ -27,7 +27,7 @@ export function Face({ card, size }: FaceProps<Card>) {
       <span className="mx-blank" aria-hidden><b>{card.name}</b><Cost of={card.cost} /><small>{card.line}</small><p>{withSigns(card.text)}</p>{card.power !== undefined && <strong>{card.power}/{card.toughness}</strong>}</span>
       <Painting art={drawn(card.face)} width={WIDTH[size]} alt={card.name} />
       {size === 'hand' && card.cost && <Cost of={card.cost} className={`mx-face-cost ${card.printed ? 'mx-changed' : ''}`} />}
-      {size === 'large' && usual && card.power !== undefined && <strong className="mx-face-pt">{card.power}/{card.toughness}</strong>}
+      {(size === 'hand' || (size === 'large' && usual)) && card.power !== undefined && <strong className="mx-face-pt">{card.power}/{card.toughness}</strong>}
       {size === 'hand' && card.prize && <span className="mx-won">Won</span>}
     </div>
   );
