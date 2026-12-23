@@ -1,5 +1,5 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b111c}
-.tb{position:fixed;inset:0;font:500 16px/1.35 Barlow,system-ui,sans-serif;color:#e6ecf6;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
+.tb{position:fixed;inset:0;font:500 16px/1.35 Barlow,system-ui,sans-serif;color:#e6ecf6;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden;overflow:clip/* hidden can still be scrolled, by Tab or whatever brings a card into view: the lifts reach below the glass, and the bar went out over the top */}
 /* Nothing one has to read stands under 16 px at 1728 wide (the owner's helper, 2026-12-23): whatever is written smaller for a smaller window goes through max(its size, --least). */
 .tb{--least:0px}@media (min-width:1400px){.tb:not(.phone){--least:16px}}
 .tb.front>:not(canvas){visibility:hidden!important}
