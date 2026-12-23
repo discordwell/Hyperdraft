@@ -155,6 +155,9 @@ export class DragStore {
   drawn: DrawnCard | null = null;
   /** The card let go over what takes it: it goes from there into his hand (fx/fx.ts `play`) and is not seen in its slot again. */
   private thrown: { readonly uid: CardUid; readonly drawn: DrawnCard } | null = null;
+  /** Where each card of the clip lies there (design pixels): one taken back goes from there. */
+  readonly clipped = new Map<CardUid, Rect>();
+  private fell: { readonly uid: CardUid; readonly r: Rect } | null = null;
   /** The clock time of the last drop, for END TURN's quiet window. */
   lastDropAt = Number.NEGATIVE_INFINITY;
   /** A press that turned into a drag must not also click. */
@@ -197,6 +200,12 @@ export class DragStore {
 
   throws(uid: CardUid): void {
     this.thrown = this.drawn === null ? null : { uid, drawn: this.drawn };
+    this.fell = this.drawn === null ? null : { uid, r: this.drawn.r };
+  }
+
+  /** Where the card `uid` was let go just now, into the clip or out of it; null when it was pressed there. */
+  letGoAt(uid: CardUid, now: number): Rect | null {
+    return this.fell?.uid === uid && now - this.lastDropAt < 100 ? this.fell.r : null;
   }
 
   /** Where the card `uid` was let go, and the throw is over; null when it was not thrown. */

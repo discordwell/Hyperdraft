@@ -4,6 +4,7 @@
 // motion of a game event comes from the effects layer on the replay's clock.
 
 import { PAYS } from "../shared/layout/encounter.ts";
+import { TURNED } from "../shared/timeline/durations.ts";
 import { RAISED } from "./hand-places.ts";
 
 /** The case's file: manila, its front at the top left, a piece of it where symbols are handed in. */
@@ -64,6 +65,13 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 @keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }
 @keyframes enc-tick-even { from, 25% { scale: var(--tick, 1.2); } }
 button.enc-block { --tick: 1.05; }
+/* What a scry turned up comes in as one stack, face down, and is turned over card by card (ScryPanel.tsx). */
+.enc-scry-new { animation: enc-scry-in calc(${TURNED.in}ms * var(--pace)) var(--ease-out); }
+.enc-scry-new > * { animation: enc-scry-up calc(${TURNED.turn / 2}ms * var(--pace)) var(--ease-out) calc((${TURNED.in + TURNED.turn / 2}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+.enc-scry-new > .enc-scry-back { animation: enc-scry-off calc(${TURNED.turn / 2}ms * var(--pace)) ease-in calc((${TURNED.in}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+@keyframes enc-scry-in { from { translate: var(--from) 0; } }
+@keyframes enc-scry-up { from { scale: 0 1; } }
+@keyframes enc-scry-off { to { scale: 0 1; } }
 /* His energy goes dull when it is gone, and fills as his turn comes. */
 [data-energy-burst] .burst-art { transition: filter 90ms; }
 [data-energy="0"] > .burst-art { filter: saturate(0.4) brightness(0.62); }

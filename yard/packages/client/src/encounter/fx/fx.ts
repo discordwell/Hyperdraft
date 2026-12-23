@@ -325,6 +325,11 @@ export class EncounterFx {
     return { symbols, fills };
   }
 
+  /** Whether this replay has still to tell that the top of the deck is turned up: until then its panel stays shut. */
+  scryAhead(): boolean {
+    return this.store.timeline.pending().some(({ cue }) => cue.t === "event" && cue.event.e === "cardMoved" && cue.event.to === "revealed");
+  }
+
   /** What has become of the intent of foe `uid` in this replay; null while it only stands over him. */
   deed(uid: number): Deed | null {
     return this.deeds.get(uid) ?? null;
@@ -575,10 +580,11 @@ export class EncounterFx {
         return;
       }
       case "gathered": {
-        const from = this.locate(`[data-hand-uid="${req.uid}"] > .enc-lift`) ?? this.locate(`[data-hand-uid="${req.uid}"]`);
+        const from = req.off === "hand" ? (this.locate(`[data-hand-uid="${req.uid}"] > .enc-lift`) ?? this.locate(`[data-hand-uid="${req.uid}"]`)) : (this.locate(`[data-scry-card="${req.uid}"] [data-tip-acts]`) ?? this.locate(`[data-scry-out="${req.uid}"]`));
         if (from === null || this.still) return;
         const burns = req.to === "exhausted";
-        const pile = burns ? { ...from, y: from.y - from.h * 0.3 } : this.locate(req.to === "window" ? "[data-region=window]" : `[data-pile="${req.to === "unseen" ? "draw" : "discard"}"]`);
+        // What you know the top of the deck to be lies in the window once it is drawn there; until then on the deck.
+        const pile = burns ? { ...from, y: from.y - from.h * 0.3 } : ((req.to === "window" ? this.locate("[data-region=window]") : null) ?? this.locate(`[data-pile="${req.to === "discard" ? "discard" : "draw"}"]`));
         if (pile === null) return;
         const small = burns ? 1 : 0.3;
         this.items.push({ kind: "card", id: this.id("gathered"), uid: req.uid, face: this.faceOf(req.uid), size: this.size, keys: [{ t: t0, r: from }, { t: t0, r: from }, { t: t0 + dur, r: around(center(pile), from.w * small, from.h * small) }], until: t0 + dur, mini: false, gathered: t0, ...(req.to === "discard" ? { pile: "discard" as const } : {}), ...(burns ? { burn: { from: t0, to: t0 + dur } } : {}) });

@@ -36,6 +36,7 @@ import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
+import { domLocate } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
 import { hunchWith, kindsOf } from "./hunch.ts";
 import { lostWhy, poolWords, receiptRows } from "./plan.ts";
@@ -43,6 +44,7 @@ import type { EncounterModel } from "./model.ts";
 import { GoneNow, PaysNow, SaysShort, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
+import { slideIn } from "./slide.ts";
 import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { ClipFace } from "./ClipFace.tsx";
@@ -209,11 +211,17 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
   const drag = dragOf(store);
   const { m, uid, r } = props;
   const face = m.faceOf(uid)!;
+  const el = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    drag.clipped.set(uid, r);
+    slideIn(el.current, drag.letGoAt(uid, store.clock.now()) ?? domLocate(`[data-ghost-uid="${uid}"]`), r);
+  }, [uid]);
   const tip = useTip({ ...cardWords(face), line: `Spent for ${face.symbols.length === 0 ? "1 wild" : face.symbols.join(", ")} when you end your turn. Press to return it to your hand.` }, { reduced: props.reduced });
   return (
     <button
       type="button"
       {...tip}
+      ref={el}
       className="enc-clip-card"
       data-card-uid={uid}
       data-staged="true"

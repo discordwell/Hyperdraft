@@ -79,7 +79,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // The row's scale as the stage drew it (stage/fit.ts), so what stands by the figures stands by them as drawn.
   const fit = stageFit(store);
   const rowK = useSyncExternalStore(fit.subscribe, fit.get, fit.get);
-  const m = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
+  const drawn = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
+  // What a scry turned up waits until the card that asked for it is in his hand.
+  const m = drawn !== null && drawn.enc.pending?.choice === "scryPlace" && fx.scryAhead() ? { ...drawn, enc: { ...drawn.enc, pending: null } } : drawn;
   const session = store.currentSession();
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
