@@ -410,7 +410,7 @@ describe("a ride and their turn", () => {
   });
 
   it("tells the Mummer's cue by what he does it with, and a cue on a line that rides from one on an empty line", () => {
-    const s0 = fightOf(game, fight("a3-first-play"), STARTER, { act: 3 }), of = (s: GameState) => beatsOf(take(s, "endTurn").laid, "attack").filter((b) => b.with?.startsWith("cue"));
+    const s0 = fightOf(game, fight("a3-first-play"), STARTER, { act: 3 }), of = (s: GameState) => beatsOf(take(s, "endTurn:ride").laid, "attack").filter((b) => b.with?.startsWith("cue"));
     expect(new Set(of(s0).map((b) => b.with))).toEqual(new Set(["cue"]));
     const rides = beatsOf(take(plays(s0, ["ollie"], ["ollie"]).state, "endTurn:ride").laid, "attack").filter((b) => b.with?.startsWith("cue"));
     expect(new Set(rides.map((b) => b.with))).toEqual(new Set(["cueRiding"]));

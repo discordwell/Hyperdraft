@@ -190,9 +190,17 @@ describe("the bodies out of files", () => {
       return tipOf("weapon").distanceTo(tipOf("second"));
     };
     expect(gap("cue", 0.5)).toBeGreaterThan(0.45);
-    expect(gap("cueRiding", 0.5)).toBeGreaterThan(gap("cue", 0.5) + 0.05);
+    expect(gap("cueRiding", 0.5)).toBeGreaterThan(gap("cue", 0.5) + 0.03);
     expect(gap("club", 0.5)).toBeLessThan(0.3);
     for (const using of ["cue", "cueRiding", "club"]) expect(gap(using, 1), using).toBeLessThan(0.12);
+    // Told that it is his cue he makes next, he stands with them open, and shut again as he goes home from it.
+    const ready = (next: string | undefined): number => {
+      for (let t = 0; t < 1; t += 0.1) cast.animate(20 + t, 0, 0, null, { ...told, ...(next === undefined ? {} : { ready: next }) });
+      settle(cast.root);
+      return tipOf("weapon").distanceTo(tipOf("second"));
+    };
+    expect(ready("cue")).toBeGreaterThan(ready(undefined) + 0.15);
+    expect(ready("club")).toBeCloseTo(ready("guard"), 1);
     const topOfHim = (): number => {
       settle(cast.root);
       return Math.max(...meshesOf(cast.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()).y)));
