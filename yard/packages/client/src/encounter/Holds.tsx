@@ -8,8 +8,8 @@ import { cardWords } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
 
-/** The rule's own words for it: who, and your hand in the order he would take it. */
-type Wants = { readonly by: number; readonly cards: readonly CardUid[] };
+/** The rule's own words for it: who, your hand in the order he would take it, and what is said on the card where he does something else than take it. */
+type Wants = { readonly by: number; readonly cards: readonly CardUid[]; readonly says?: string; readonly small?: string };
 /** Cards of your hand the rule has marked, and the word it hangs on them. */
 type Marked = { readonly cards: readonly CardUid[]; readonly says: string };
 
@@ -21,7 +21,7 @@ export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   const out = new Map<CardUid, HandTag>();
   const now = m.live ? (m.enc.mech?.["case"] as { readonly now?: { readonly wants?: Wants | null; readonly marked?: Marked | null } } | null | undefined)?.now : undefined;
   const wanted = now?.wants?.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
-  if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, words: `${m.enemyName(now.wants.by)} takes this`, small: "He takes it" });
+  if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, words: now.wants.says ?? `${m.enemyName(now.wants.by)} takes this`, small: now.wants.small ?? "He takes it" });
   for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, words: now!.marked!.says, small: now!.marked!.says });
   return out;
 }

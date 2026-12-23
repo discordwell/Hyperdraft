@@ -472,6 +472,8 @@ export type TurnState = {
   spendDelta: number;
   /** Cards pitched at an enemy this turn as an answer (engine/answer.ts): each uses one of the turn's spends. Absent while none. */
   answered?: number;
+  /** A symbol was bought this turn (mechanics case/buy.ts). Absent while none was. */
+  bought?: true;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
   bothPlayed: CardUid[];
   /** V19: the Both cards that were Paired as they left the hand to be played. */
@@ -656,7 +658,7 @@ export type EncounterState = {
   spentLast?: readonly CardUid[];
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
-  /** The health the attack just made on you took; absent outside the hook that reads it. */
+  /** The health the attack being made on you has taken so far; absent outside an enemy's move. */
   tookFromYou?: number;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
   down?: DownState[];

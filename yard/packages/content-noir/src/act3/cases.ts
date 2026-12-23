@@ -188,7 +188,7 @@ export const athenaeumChoir: CaseDef = {
 // ---------------------------------------------------------------------------
 // A3-6. Every Death in Harrow (elite, Hard; hint book)
 
-/** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn. */
+/** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn, unless your Block stops the blow. */
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },
