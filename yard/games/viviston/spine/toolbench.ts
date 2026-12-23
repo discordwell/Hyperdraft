@@ -13,7 +13,7 @@ import type { Set1 } from './tool.ts';
 
 /** Two arms cut from a painting as they stand there, without joints: `root` and `up` say where the foot is in the picture, `w` how wide it is. */
 const STILL = [{ n: 'arm1', w: 2.9, root: 0.82, up: 0.95 }, { n: 'arm3', w: 1.95, root: 0.17, up: 0.94 }] as const;
-type Limb = (page: ArmPage, o: { root: [number, number]; wrist: [number, number]; k: number; bend: number; hand: string; aim?: number; grip?: number; over?: boolean }) => unknown;
+type Limb = (page: ArmPage, o: { root: [number, number]; wrist: [number, number]; k: number; bend: number; hand: string; aim?: number; grip?: number; over?: boolean; out?: number }) => { missed?: number };
 /** What the arms do on the bench: where the wrist goes from the shoulder, in units, and which hand. */
 const DOES = [{ to: [-1.75, 0.95], bend: 1, hand: 'hand-hang', aim: 2.7 }, { to: [1.65, 0.36], bend: -1, hand: 'hand-flat', aim: 0.95 }] as const;
 export type Made = { at: V; said: string; sheets: readonly HTMLCanvasElement[]; arms?: { mesh: THREE.Mesh; step(t: number): void } };
@@ -37,7 +37,7 @@ export async function onto(p: Pile, P: Painter, q: URLSearchParams): Promise<Mad
   if (has('arms')) N.arms.forEach((a, i) => { const { n, w, root, up } = STILL[i % 2]!, x = (a.x - 0.5) * L, h = (w * C.size[n]![1]) / C.size[n]![0], H1 = b.half(x), top = b.on(x, H1 * 1.44); card(p, C, n, b.colour(x, H1 * 0.80), (u, v) => { const X = x + (u - root) * w, y = top.p[1] - 0.10 + (up - v) * h, t = Math.min(1, Math.max(0, (up - v) * 2.2, (Math.abs(u - root) - 0.16) * 3.2)), k = t * t * (3 - 2 * t), z = b.front(X, y) + 0.05; return [X, y, flat ? 0.01 : z + (top.p[2] + 0.12 - z) * k]; }, 40); });
   let arms: Made['arms']; if (moves) {
     const from = (n: string) => import(/* the arms are another bench's: they are read from beside the pictures */ `${new URL('./in/', location.href).href}${n}.js`), { limb } = (await from('limbs')) as { limb: Limb }, { U } = (await from('units')) as { U: Record<string, Unit> }, J = new Joints(b, C, N.arms, mid, P.material); for (const [n, u] of Object.entries((await (await fetch('./in/units.json')).json()) as Record<string, Omit<Unit, 'name'>>)) U[n] = { ...u, name: n, ...(u.front ? { front: { ...u, name: `${n}.front` } } : {}) };
-    const step = (t: number) => { J.begin(); N.arms.forEach((_, i) => { const j: Joint = J.joint(i), d = DOES[i % 2]!, s = Math.sin(t * 1.7 + i * 2); limb(J.page, { root: j.root, wrist: [j.root[0] + (d.to[0] + 0.12 * s) * 100, j.root[1] - (d.to[1] + 0.10 * Math.cos(t * 1.3 + i)) * 100], k: j.k, bend: -d.bend, hand: d.hand, aim: d.aim + 0.12 * s, grip: 0.15 + 0.15 * s }); }); J.end(); }; step(0); arms = { mesh: J.mesh, step };
+    const step = (t: number) => { J.begin(); N.arms.forEach((_, i) => { const j: Joint = J.joint(i), d = DOES[i % 2]!, s = Math.sin(t * 1.7 + i * 2); const r = limb(J.page, { root: j.root, out: j.out, wrist: [j.root[0] + (d.to[0] + 0.12 * s) * 100, j.root[1] - (d.to[1] + 0.10 * Math.cos(t * 1.3 + i)) * 100], k: j.k, bend: -d.bend, hand: d.hand, aim: d.aim + 0.12 * s, grip: 0.15 + 0.15 * s }); if (t === 0 && (r.missed ?? 0) > 2) console.log(`built: arm ${i} falls short of its wrist by ${Math.round(r.missed!)} dots`); }); J.end(); }; step(0); arms = { mesh: J.mesh, step };
   }
   for (const s of H.says) console.log('built: the picture', s); return { sheets: [H.sheet, ...C.sheets], at: mid, said: `picture ${Math.round(H.ms)} ms, her solid ${Math.round(t1 - t0)} ms, what is on it ${Math.round(performance.now() - t1)} ms`, ...(arms ? { arms } : {}) };
 }
