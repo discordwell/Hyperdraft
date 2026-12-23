@@ -12,3 +12,13 @@ yugioh compiled
 64 modules compiled
 hearthstone plays: 1
 yugioh plays: 0
+draft plays: 1
+finance plays: 0
+kindling plays: 1
+minecraft plays: 1
+depths plays: 0
+clankers plays: 0
+scp plays: 1
+pokemon plays: 0
+mtg plays: 0
+881 passed, 9 skipped in 99.28s (0:01:39)
