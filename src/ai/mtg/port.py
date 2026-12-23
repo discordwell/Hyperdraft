@@ -71,6 +71,7 @@ from typing import Any, Iterable, Optional
 from src.ai.core.fork import redeal_pools
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.mtg import stops
+from src.ai.mtg.worth import note
 from src.engine.abilities import enter_hand
 from src.engine.combat import AttackDeclaration, BlockDeclaration
 from src.engine.mana import ManaCost
@@ -79,9 +80,10 @@ from src.engine.stack import StackItemType
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
 from src.engine.spree import castable_spree_modes, get_spree_minmax, is_spree_card, spree_mode_targets
 from src.engine.spree import total_with_modes
+from src.engine.steady import steady
 from src.engine.targeting import Target, TargetingSystem, TargetRequirement
 from src.engine.turn import Phase, Step
-from src.engine.types import Event, EventType, ZoneType
+from src.engine.types import CardType, Event, EventType, ZoneType
 
 CURSOR = "_mtg_port"
 MAX_LISTED = 4096  # the most actions one decision lists (the puzzle loader's _MAX_LISTED)
@@ -150,7 +152,8 @@ def _cursor(game: Any) -> dict[str, Any]:
 
 def _new_cursor(game: Any, seg: str) -> dict[str, Any]:
     cur = {"seg": seg, "window": None, "decision": None, "extra": False, "first": [], "regular": [],
-           "mull": None, "seen": {pid: [] for pid in game.state.players}, "people": {}, "script": None, "rush": None}
+           "mull": None, "seen": {pid: [] for pid in game.state.players}, "people": {}, "script": None, "rush": None,
+           "look": False}
     setattr(game.state, CURSOR, cur)
     return cur
 
@@ -236,10 +239,39 @@ def rush(world: Any, seat: str) -> None:
     made for it."""
     cur = _cursor(world)
     asked = _order_said(world)
-    cur.update(people={}, rush=seat)
+    cur.update(people={}, rush=seat, look=False)
     if asked:
         _decided(world)
         _advance(world)
+
+
+def look(world: Any) -> None:
+    """From here on, and in every copy of this copy, both seats play, each asked only when our bots would do something:
+    in its main phases, at attacks and blocks and once they are made, at the other's end step, and with a counterspell in
+    hand when the other's spell is next; outside its own turn only with a land untapped. It saves the list of what they
+    may do at every other step."""
+    cur = _cursor(world)
+    asked = _order_said(world)
+    cur.update(people={}, rush=None, look=True)
+    if asked:
+        _decided(world)
+        _advance(world)
+
+
+def _concerns(game: Any, holder: str) -> bool:
+    """In a look: whether ``holder`` is asked now (the moments of ``Bot._moment``)."""
+    tm, state = game.turn_manager, game.state
+    if not game.stack.is_empty():
+        return stops.controller_of(game.stack.top()) != holder and any(
+            note(state.objects[o].name).when == "answer" for o in state.zones[f"hand_{holder}"].objects)
+    if _priority_kind(game, holder) == "main":
+        return True
+    if not any(o.controller == holder and not o.state.tapped and CardType.LAND in o.characteristics.types
+               for o in map(state.objects.get, state.zones["battlefield"].objects)):
+        return False
+    fight = bool(game.combat_manager.combat_state.attackers)
+    return fight and tm.step == Step.DECLARE_BLOCKERS or tm.active_player != holder and (
+        tm.step == Step.END_STEP or fight and tm.step == Step.DECLARE_ATTACKERS)
 
 
 def _order_said(world: Any) -> bool:
@@ -630,6 +662,12 @@ def _window_step(game: Any) -> None:
     if script is not None or rushed is not None:
         _take(game, PlayerAction(type=ActionType.PASS, player_id=holder), [])
         return
+    if cur.get("look"):
+        if _concerns(game, holder):
+            _decide(cur, holder, _priority_kind(game, holder))
+        else:
+            _take(game, PlayerAction(type=ActionType.PASS, player_id=holder), [])
+        return
     legal = ps.get_legal_actions(holder)
     offers = [la for la in legal if _offerable(game, la)]
     person = stops.person_of(cur, holder)
@@ -891,10 +929,15 @@ def _spree_variants(game: Any, seat: str, card: Any) -> list[tuple[tuple[int, ..
 def priority_actions(game: Any, seat: str, legal: Optional[list] = None) -> list[Action]:
     """A priority decision's actions: Pass, then each action the engine offers ``seat`` (``legal``, when the caller
     holds the list) but the mana abilities auto-pay taps, a cast once per legal choice of targets, X and Spree modes."""
-    ps, state = game.priority_system, game.state
+    with steady(game.state):
+        return _priority_actions(game, seat, game.priority_system.get_legal_actions(seat) if legal is None else legal)
+
+
+def _priority_actions(game: Any, seat: str, legal: list) -> list[Action]:
+    state = game.state
     forced = _forced_pass_key(game)
     out = [Action("pass", "Pass", "pass", chance=_pass_is_chance(game, seat))]
-    for la in ps.get_legal_actions(seat) if legal is None else legal:
+    for la in legal:
         if not _offerable(game, la):
             continue
         probe = PlayerAction(type=la.type, player_id=seat, card_id=la.card_id, source_id=la.source_id,

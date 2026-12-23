@@ -18,7 +18,10 @@ from tests.ai.mtg.puzzle_setup import _player_ref, build, load_positions, matche
 
 POSITIONS = load_positions()
 JUDGEMENT = ("mtg-curves-out", "mtg-lynx-waits-for-nonbasics", "mtg-stays-untapped-on-own-turn", "mtg-no-overextend-into-wrath",
-             "mtg-creature-after-combat", "mtg-basic-before-shockland")
+             "mtg-creature-after-combat", "mtg-basic-before-shockland",
+             # Since Hard plays its lines on through the other side's turn (2026-12-23): with Azorius' lands untapped it keeps
+             # the Hellkite until they are not, and one time in five it sends Hired Claw ahead of the Squelcher.
+             "mtg-hellkite-warps-in", "mtg-leads-with-squelcher")
 
 
 def port_to_loader(built, action) -> dict:
