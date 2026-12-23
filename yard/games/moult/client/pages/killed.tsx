@@ -24,7 +24,7 @@ export const greatOne = (foes: readonly string[]): string | null => foes.find((f
 const MADE = { hard: [1, 1], would: 0, drawn: 1, lag: [0, 0], cracked: false, numb: false, leaking: false, dice: 0 } as const;
 
 /** One as it lies, and how far its ink goes from its feet, for each px of its height on the stage. */
-type Body = { readonly foe: string; readonly look: Pick<Look, "pic" | "s" | "arm">; readonly left: number; readonly right: number; readonly up: number; readonly down: number };
+type Body = { readonly foe: string; readonly look: Pick<Look, "pic" | "s" | "arm" | "alive">; readonly left: number; readonly right: number; readonly up: number; readonly down: number };
 /** Where one lies: its feet, and how tall it would stand, px. */
 type Put = { readonly x: number; readonly y: number; readonly tall: number };
 

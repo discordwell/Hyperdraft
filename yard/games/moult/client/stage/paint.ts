@@ -263,6 +263,12 @@ float scraped(float k) {
   float goes = clamp(k * 1.7 - 0.7 * hash(vec2(n, 5.0)), 0.0, 1.0), side = mod(n, 2.0) * 2.0 - 1.0;
   return step(p.x * side + 0.08 * (noise(vec2(p.x * 3.0, band * 9.0)) - 0.5), mix(-1.3, 1.3, goes));
 }
+// Where one who is not dead ends and what was his begins, from the top down (beasts/kinds.ts, "alive").
+uniform vec2 uAlive[8];
+float alive() {
+  for (int i = 0; i < 7; i++) { vec2 p = uAlive[i], q = uAlive[i + 1]; if (vUv.y <= q.y) return step(vUv.x, mix(p.x, q.x, clamp((vUv.y - p.y) / max(q.y - p.y, 0.001), 0.0, 1.0))); }
+  return 0.0;
+}
 void main() {
   if (vUp < 0.0 && uTone.w > 0.5) discard;
   // Its feet are in the sand, which lies against it a little higher here and there.
@@ -350,7 +356,7 @@ void main() {
     float off = scarred() * (1.0 - 0.85 * line);
     full = mix(full, mix(mix(skin, INK, 0.55 * pen(vUv)), full, 0.1), off);
   }
-  vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y)));
+  vec3 col = mix(draft, full, laid * (1.0 - scraped(uDone.y) * (1.0 - alive())));
   col = mix(mix(col, LINE, lag * laid), skin, uPale);
   col = mix(col, INK, 1.0 - smoothstep(0.006, 0.006 + px, vBody.y - sand));
   a *= uTone.z * mix(1.0, pen(vUv) * trace, gone);
@@ -407,6 +413,7 @@ void main() { if (uPlain) { o = vec4(vInk.rgb * vInk.a, vInk.a); return; } vec4 
 
 type Program = { readonly p: WebGLProgram; readonly u: (name: string) => WebGLUniformLocation | null };
 type Tex = { readonly t: WebGLTexture; ready: boolean };
+const DEAD = new Float32Array(16);
 const BIT_FLOATS = 8;
 const BITS_MOST = 6000;
 
@@ -622,6 +629,7 @@ export function painter(canvas: HTMLCanvasElement, again: () => void): Painter {
     g.uniform1f(p.u("uSunk"), l.sunk ?? 0);
     g.uniform3f(p.u("uHard"), m.hard[0], m.hard[1], m.would);
     g.uniform4fv(p.u("uScars[0]"), scarsOf(l, wide));
+    g.uniform2fv(p.u("uAlive[0]"), l.alive === undefined ? DEAD : l.alive.flat());
     g.uniform3f(p.u("uState"), m.cracked ? 1 : 0, m.numb ? 1 : 0, m.leaking ? 1 : 0);
   }
   function mesh(p: Program, l: Look, t: number, pad = BOOK ? PAD : 0): void {
