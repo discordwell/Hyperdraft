@@ -177,7 +177,8 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
   // The fittings hang on the car's side between the cards' prices and the row under them, and end before the lever.
   const [from, foot, apart] = [deck + 12 * s + 46, button.y - 12 * s, 14 * u];
   const pw = Math.min(500 * s, (leverAt(box).r.x - 14 * s - x0 - apart * (fittings.length - 1)) / Math.max(1, fittings.length));
-  const column = Math.min(m.column * s, pw * 0.36);
+  // Never narrower than a price of three figures: it hangs under the picture and touches no word.
+  const column = Math.min(m.column * s, Math.max(100, pw * 0.36));
   // As large as they have room for, the words before the names over them.
   const sizes = m.words.flatMap((words) => m.name.map((n) => ({ words, name: Math.max(16, Math.round(n * s)) })));
   const px = sizes.find((p) => fittings.every((f) => plateNeeds(f, pw, p.words, m, column, p.name) <= foot - from)) ?? { words: 11, name: 16 };
