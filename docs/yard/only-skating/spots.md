@@ -66,9 +66,12 @@ and one that has been had is dim.
   sentence.
 - Pointed at, or tapped, it shows the exact rule and what it pays, in the words the map and the wiki use.
 
-**The mark** is chalk on the thing itself: on the bell, on the knight's breastplate, on the licence. It stands where the
-stage's set gives a point for it (`sign`), once that set is drawn: a ring in the air round nothing says nothing. It lights when what is on the line would do the trick, and the board's edge
-lights with it.
+**The mark** is a ring chalked on the thing itself, as a skater who was here before would have left it: on the bell, on the
+engine's door, in ink round the price on her poster. The stage lays it on whatever stands at the spot's `sign` (`near` on a
+phone), in the thing's own perspective and light, and it goes with the thing when that moves (`client/skin/chalk.ts`).
+It wakes, gone over again in the page's bright colour, when what is on the line would do the trick, and the board's edge
+lights with it; it is struck through as the trick is done, and rubbed out once it can't be. A ring in the air round
+nothing says nothing: `render/spots.ts --where` says how much of one lies on something.
 
 **The button.** Whatever would do it says so before she does it: Land wears the trick's name on its top edge, as it
 wears an Ultimate's, and so does Ride. The preview says the outcome in the same breath as the damage: "Fells the
@@ -520,11 +523,13 @@ in the drain says nothing about them:
   Two rides are a way past both: nobody else comes.
 
 ### 4. The Licensed (`a2-seal`, ledges)
-> **Land on a Privateer and leave him standing: you take his licence.**
+> **Each landing costs 4 health, till you land on a Privateer and leave him up.**
 - **On the stage:** she rides the counter of a licence office, dragged out into the mud. Named first: the `stamp` over
   it, rubber, as tall as a house. She goes by at arm's length and the licence is in her hand; the stamp comes down on it
   once, by itself. He looks at his hand.
-- **The rule:** once, while a Privateer stands, whoever else has fallen: a landing named on him that doesn't fell him.
+- **The rule:** she has no licence to land here, and each landing costs her 4 health, Block or no Block, unless it wins
+  the fight. Once, while a Privateer stands, whoever else has fallen: a landing named on him that doesn't fell him. She
+  has his, and that landing and all after it are free.
 - **Why:** the licence is a paper in his hand, and whoever has it may charge the others.
 - **Pays:** for the rest of the act no Privateer charges her for riding, and each new one
   she meets gives her 15 coin as he comes in, starting with this fight's second.
@@ -536,16 +541,20 @@ in the drain says nothing about them:
 - **Played:** 1.5 health for it, a little more than nothing without.
 - **Rows:** 4 without, 5 with. Taken in three of twelve by a player who doesn't look for it; for one who takes it
   whatever else is there, 15.
-- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 42, 9, 16, 2, 0, 0
-  before; 29, 9, 25, 6, 0, 0 with the blow as he steps in, 5.1 health on average for 2.5, and the dearest 26.
+- **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it, and 69 before; none,
+  under 5, 5 to 14, 15 to 35, over 35, dead): 42, 9, 16, 2, 0, 0 before; 29, 9, 25, 6, 0, 0 with the blow of the one who
+  steps in; 3, 5, 14, 12, 0, 0 with the charge for landing. 11.4 health on average, 12 in the middle, the dearest 30, 2.9
+  turns.
 
 ### 5. More Licences (`a2-bigger`, rail; comes back after The Licensed)
-> **He reads for two turns, then hits twice. Land on him: he starts again.**
+> **A page costs 5 health, and after two he hits twice. Land on him: page one.**
 - **On the stage:** the same counter with a second storey of `forms` on it. His finger goes along the top one and his
   lips move. She goes by, they come down on him, and he starts from the top.
 - **The rule:** the place's own, all fight. A Privateer with a paper does nothing until it is read out: the first has
-  two pages, the one who comes in later has one, and a page is a turn. After that he hits twice, every turn. A landing
-  named on him that leaves him up sends him back to the first page. With the licence from The Licensed in her bag, he
+  two pages, the one who comes in later has one, and a page is a turn. Each page costs her 5 health, Block or no Block,
+  whether she rides or lands on somebody else; and whoever comes in later reads her one as he comes. After that he hits
+  twice, every turn. A landing named on him that leaves him up sends him back to the first page, and is the turn he
+  doesn't read. With the licence from The Licensed in her bag, he
   reads hers first: one page more.
 - **Why:** he may rob anybody as long as he has read them the licence first, and he is a man who does it by the book.
 - **Pays:** a man who never gets to begin.
@@ -558,6 +567,10 @@ in the drain says nothing about them:
   the reader every turn anyway.
 - **Rows:** 4 before, with one Trooper and no paper; 4 with the paper and the second Trooper. With the second Trooper
   and no paper it would be 8.
+- **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it, and 69 before; none,
+  under 5, 5 to 14, 15 to 35, over 35, dead): 42, 13, 8, 2, 1, 3 before, 3.6 health on average;
+  0, 4, 20, 8, 0, 2 now, 11.5 health on average, 10 in the middle, 2.9 turns. The two dead came to it with 17 health, and
+  with 33 and a debt that took 23 of them.
 
 ### 6. The Crater (`a2-bowl`, bowl)
 > **Each ride before you land: hits reach you a third less, and more prize.**
@@ -604,12 +617,13 @@ in the drain says nothing about them:
   more than 23 of it in one turn. The dead one came with 17 health.
 
 ### 8. The Bought (`a2-debt`, ramp; comes back after The Floating Man)
-> **End your turn on his trick and he doesn't hit. Three times and he's out.**
+> **End on his trick: he can't hit, and the third time he's out. Else 4 health.**
 - **On the stage:** the same two guns, burnt, and him going up and down the one that points at the sky. Named first: the
   `letters` O, W and E, cut in its barrel. They catch fire one after another.
 - **The rule:** all fight. Each turn the front one does a trick, of a kind she has in her hand, and its sign stands over
-  him. If the last trick she plays that turn is of that kind, he takes a letter, and doesn't hit. At the E he is out of
-  the fight, and her oldest debt goes with him, as if she had paid it: its Bailiff is on her side from then on. If she
+  him. If the last trick she plays that turn is of that kind, he takes a letter, and doesn't hit. If it isn't, the turn
+  is his: 4 health, Block or no Block, unless the landing wins the fight. At the E he is out of
+  the fight, and her oldest debt goes with him, as if she had paid it, and its Bailiff with it. If she
   owes nothing he leaves 40 coin.
 - **Why:** it is the game skaters play with each other, and he was one before he was bought.
 - **Pays:** that.
@@ -621,8 +635,10 @@ in the drain says nothing about them:
 - **Tried:** 9.3 health today, 5.9 with the game there, 7.0 for a player who plays it every time. 3.6 turns, then 4.4.
 - **Rows:** 8 without, 3 with. The game is its own Block: a turn that ends on his trick is a turn he doesn't hit. He
   spells it out once in twelve; a player who goes for it, in six, for 5.
-- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 45, 10, 10, 3, 0, 1
-  before; 33, 15, 16, 4, 0, 1 with the blow as he steps in, 3.9 health on average for 2.4. The dead one owed the gods.
+- **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it, and 69 before; none,
+  under 5, 5 to 14, 15 to 35, over 35, dead): 45, 10, 10, 3, 0, 1 before; 33, 15, 16, 4, 0, 1 with the blow of the one who
+  steps in; 5, 14, 9, 5, 0, 1 with a turn that is his. 8.0 health on average, 4 in the middle, 2.9 turns. The dead one is
+  the same in all three, and owed the gods.
 
 ### 9. Gravy (`a2-gravy`, rail)
 > **Every eighth card you play: 80 to each of them, 12 to you.**
@@ -717,10 +733,11 @@ in the drain says nothing about them:
   1.9, 3.7 turns for 1.8, and never more than 17 in one turn. The dearest let 160 and more fall on the pots.
 
 ### 13. Acquired (`a2-rubble`, stairs)
-> **Leave a Crawler up and it eats a step. Six gone: the fight is over.**
+> **He's behind the Crawlers. One left up eats a step: six gone, and it's over.**
 - **On the stage:** the bitten stair again, six `steps` left of it and a rope round them. It gets shorter from the
   bottom. He goes up one and asks again. At the end there are two posts and a rope with nothing in it.
-- **The rule:** all fight. A Crawler that is up at the end of a turn eats a step, and doesn't bite. When the last has
+- **The rule:** all fight. The Attendant stands behind them: no landing reaches him past a Crawler, nor runs on to him
+  from one. A Crawler that is up at the end of a turn eats a step, and doesn't bite. When the last has
   gone, and the Attendant still stands, the fight is over.
 - **Why:** he is here for the stair and they eat stairs; with nothing left to lift he has no more business here than
   they have.
@@ -730,13 +747,16 @@ in the drain says nothing about them:
 - **There:** a Crater Attendant (128) and two Crawlers (36), who call one more a turn; then three Crawlers, if she fells
   them all, who bite her for 4 each as they come in.
 - **The turn:** two steps, then three, then the last: three turns under his 13, 15 and 21. *A flip deck* has 187 and *a
-  grind deck* 166, and either fells him now, and that is an ordinary fight with an ordinary card. To wait, the grind
-  deck puts up Block and lands on nobody who eats. The flip deck has to spend three turns being careful, and isn't.
-- **Clears on turn 1:** 200, and is through in two turns. The rope is for whoever waits.
+  grind deck* 166, and either takes both Crawlers now and him the next turn, for one 13 or 15, and an ordinary card. To
+  wait, the grind deck puts up Block and lands on nobody who eats. The flip deck has to spend three turns being careful,
+  and isn't.
+- **Clears on turn 1:** nobody does; he is there for a turn at the least. The rope is for whoever waits.
 - **Rows:** 6 without, 5 with. He never takes the rope; a player who waits for it every time has it in ten of twelve,
   for 13.
-- **What a meeting costs** (as Gravy's, 52 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 29, 15, 7, 1, 0, 0
-  before; 20, 14, 15, 3, 0, 0 with the bites as they come in, 4.3 health on average for 1.8, and the dearest 27.
+- **What a meeting costs** (34 boards of whole runs on Hard, each by the player who brought it, and 52 before; none,
+  under 5, 5 to 14, 15 to 35, over 35, dead): 29, 15, 7, 1, 0, 0 before; 20, 14, 15, 3, 0, 0 with the bites of those who
+  come in; 11, 5, 13, 3, 1, 1 with him behind them. 7.0 health on average, 5 in the middle, 3.3 turns. The dead one came to
+  it with 33 health and a debt that took 20 of them.
 
 ### 14. The Flyover (`a2-gap`, gap)
 > **One is across the gap. Land for 90 to 120: 6 health, and no more come.**
