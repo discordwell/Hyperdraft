@@ -128,8 +128,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Two rats. 2026-12-22: there were three. On the same decks the room costs 9 health on Hard where it cost 20.
   { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
 
-  // Row 2 (the bible's day 2). Three typewriters typing the same page.
-  { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"], hardDoor: true },
+  // Row 2 (the bible's day 2). Three typewriters typing the same page. 2026-12-23: one more at the door on Hard made it 12
+  // health for the test player with a person's habits, where it cost 7, so nobody stands there.
+  { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
   // Clerks in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hardDoor: true, hides: ["clerk"] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.
