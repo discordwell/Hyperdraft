@@ -26,6 +26,7 @@ import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/sto
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
+import { secondOnHard } from "../second.ts";
 import { bossOpening } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { Act3Key } from "./foes.ts";
@@ -167,7 +168,10 @@ function caseOf(f: Act3Fight): CaseDef {
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
   const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }];
+  const waves: WaveDef[] = [
+    ...(f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }]),
+    ...(f.kind === "elite" ? [secondOnHard(act3Slots([HALL_SENDS.plain]))] : []),
+  ];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },

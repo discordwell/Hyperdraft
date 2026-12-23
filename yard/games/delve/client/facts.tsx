@@ -1060,9 +1060,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     }
   });
 
+  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act);
+  // A hard room on Hard: its second foe waits past the light, with his name and his turn over him.
+  moment("a hard room's second foe", () => push("fight-second", enter(cases.find((c) => c.waves.some((w) => w.hardOnly === true))!, { variant, difficulty: "hard" })));
+
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the
   // staging question reads these.
-  const cases = Object.values(game.content.cases).sort((a, b) => a.act - b.act);
   for (const c of cases) moment(`fight ${c.id}`, () => push(`encounter-${c.id}`, enter(c, { variant }), [STAGING_TAG]));
   return { frames: out, missed };
 }
