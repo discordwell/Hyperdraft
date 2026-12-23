@@ -11,7 +11,7 @@ import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { FELT_MS } from "../fell.ts";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
-import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf } from "../skin/light.ts";
+import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say } from "../skin/light.ts";
 import { PAINT, answerToLight } from "../skin/dusk.ts";
 import { makeFoe } from "../skin/foes.ts";
 import { OWNS } from "../skin/rares.ts";
@@ -161,7 +161,7 @@ it("sends a foe down with the blow that fells it, and is heard then and once", (
     const state = fight("1_shore", ["beam", "fold", "fold", "fold", "fold"], (enc) => { enc.enemies.length = 1; enc.enemies[0]!.hp = hp; });
     const cues = toldOf(state, "play:1:e1"), blow = cues.find((c) => c.of === "hit")!;
     const heard = cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "foe.falls" ? [c.at - blow.at + (b.after ?? 0)] : [])));
-    return { fells: kind(blow.beats, "own"), heard };
+    return { fells: blow.beats.find((b) => b.beat === "own" && b.move === say.fells), heard };
   };
   expect(kill(1)).toMatchObject({ fells: { move: "fells", who: "e1" }, heard: [FELT_MS] });
   expect(kill(500)).toEqual({ fells: undefined, heard: [] });

@@ -207,7 +207,7 @@ function happen({ e, takes, last }: Beat, s: Stage, v: Fight, later: readonly Be
       if (rib === null || ribAt === null) break;
       const through = e.t === "wound", to = through ? rib : s.front(ribAt); if (!seen.has(e)) s.marks(e.by ?? "", { x: to.x, y: to.y - 34 * z }, "#ffb3a5");
       if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
-      if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 16); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `+${n}`, color: "#ff7a68", from: now, life: 1 }); if (room !== null) s.struck(ribAt, n, room); }
+      if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 6 + Math.min(24, Math.round(1.2 * n))); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `+${n}`, color: "#ff7a68", from: now, life: 1 }); if (room !== null) s.struck(ribAt, n, room); }
       else { if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); } s.shake(id, 1); bits(to, "#e8dccb", 9); }
       break;
     }

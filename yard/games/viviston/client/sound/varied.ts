@@ -18,7 +18,7 @@ const within = (rate: number): number => Math.max(LOW, Math.min(HIGH, rate));
 export function varied(id: Sound, rate: number = 1, after: number = 0, now: number = performance.now() + after): number {
   if (steady(id)) return rate;
   const was = last.get(id);
-  if (was !== undefined && now - was.at < MOMENT) return was.rate;
+  if (was !== undefined && Math.abs(now - was.at) < MOMENT) return was.rate;
   let by = 1;
   if (was !== undefined) {
     // Anywhere but near the last time: what is left under it, and over it.

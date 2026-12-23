@@ -44,8 +44,11 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-sign { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); transition: transform .15s; }
 .pl-sign[data-whose] { --ring: 4px; } .pl-sign[data-whose="melk"] { --rim: var(--melk); } .pl-sign[data-whose="bitaxi"] { --rim: var(--bitaxi); } .pl-sign[data-whose="court"] { --rim: var(--court); }
 .pl-stop[data-lit="true"] .pl-sign, .pl-stop:hover:not(span) .pl-sign { transform: translate(-50%, -50%) scale(1.14); } .pl-stop[data-lit="true"] .pl-sign:not([data-whose]) { --ring: 3px; --rim: var(--wine); }
-.pl-ships { position: absolute; left: 50%; top: 50%; } .pl-ships > i { position: absolute; transform: translate(-50%, -50%); } .pl-ships > i > * { display: block; max-width: none; }
+.pl-ships { position: absolute; left: 50%; top: 50%; } .pl-ships > i { position: absolute; transform: translate(-50%, -50%); } .pl-ships > i > *, .pl-floats > * { display: block; max-width: none; }
 .pl-craft { filter: drop-shadow(0 0 2px rgb(248 244 236 / .9)) drop-shadow(0 0 5px rgb(248 244 236 / .6)); } .pl-craft[data-dead] { filter: saturate(.25); }
+/* What waits there floats, each in its own time (rocks.ts). The picture moves, its place does not. */
+.pl-floats { animation: pl-rises 3s cubic-bezier(.37, 0, .63, 1) infinite alternate, pl-drifts 4s cubic-bezier(.37, 0, .63, 1) infinite alternate, pl-rolls 3.5s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
+@keyframes pl-rises { from { translate: 0 var(--up); } to { translate: 0 calc(-1 * var(--up)); } } @keyframes pl-drifts { from { transform: translateX(var(--over)); } to { transform: translateX(calc(-1 * var(--over))); } } @keyframes pl-rolls { from { rotate: var(--roll); } to { rotate: calc(-1 * var(--roll)); } }
 .pl-been { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgb(42 22 32 / .5); background: #e4ded4; }
 .pl-stop[data-here="true"] .pl-been { width: 20px; height: 20px; border: 3px solid var(--wine); background: var(--chalk); box-shadow: 0 0 0 3px rgb(248 244 236 / .6); }
 .pl-tag { position: absolute; z-index: 2; transform: translate(-50%, -100%); padding: 1px 11px 4px; white-space: nowrap; background: linear-gradient(172deg, var(--chalk), var(--cream)); border-radius: 9px 12px 8px 13px / 11px 8px 12px 9px; box-shadow: 0 3px 9px var(--shade); pointer-events: none; text-align: center; font-size: 15px; } .pl-tag b { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-right: 7px; }
@@ -58,7 +61,10 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 
 .pl-city { position: absolute; text-align: center; padding: 6px 6px 5px; background: #fff; box-shadow: 0 5px 14px rgb(20 33 31 / .42); transform: rotate(1.6deg); } .pl-city b { display: block; font-family: var(--font-display); font-size: 21px; line-height: 1; margin-top: 2px; white-space: nowrap; } .pl-city small { display: block; font-size: 14px; line-height: 1.15; margin-top: 3px; text-wrap: balance; }
 .pl-city > span { display: grid; overflow: hidden; background: #020203 46% 50% / cover; } .pl-city i { background: #020203; opacity: 0; filter: blur(3px); margin: -3px; transition: opacity 1s; } .pl-city i[data-lit="false"] { opacity: .84; }
+/* A lit quarter has windows behind which somebody moves: long still, then less light for a moment. */
+.pl-city i[data-lit="true"] { animation-iteration-count: infinite; animation-timing-function: ease-in-out; } @keyframes pl-dims { 0%, 88% { opacity: 0; } 91% { opacity: var(--dims); } 93% { opacity: calc(.4 * var(--dims)); } 95% { opacity: var(--dims); } 100% { opacity: 0; } } @keyframes pl-dips { 0%, 40% { opacity: 0; } 43% { opacity: var(--dims); } 50% { opacity: calc(.8 * var(--dims)); } 53%, 100% { opacity: 0; } }
 .pl-city i:is([data-goes="true"], [data-comes="true"]) { animation: pl-goes .55s infinite alternate; } @keyframes pl-goes { from { opacity: .1; } to { opacity: .8; } }
+.pl[data-still] :is(.pl-floats, .pl-city i:not([data-goes="true"], [data-comes="true"])) { animation: none !important; }
 
 .pl-told { position: absolute; left: 190px; max-width: calc(100% - 214px); bottom: 16px; height: 190px; width: fit-content; min-width: 470px; padding: 16px 24px; display: flex; gap: 30px; align-items: stretch; color: var(--ink); background: linear-gradient(172deg, var(--chalk), var(--cream) 38%, #e0d7c8); border-radius: 14px 20px 12px 22px / 18px 12px 20px 14px; box-shadow: 0 1px 0 rgb(255 255 255 / .7) inset, 0 14px 34px rgb(20 33 31 / .42), 0 2px 5px var(--shade); box-sizing: border-box; }
 :is(.pl, .pl-told) .hf-bad { color: var(--cost); } :is(.pl, .pl-told) .hf-good { color: var(--does); }
@@ -89,5 +95,5 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .hf[data-form="phone"] .pl-told h2 { font-size: 18px; } .hf[data-form="phone"] .pl-told h3 { font-size: 12px; margin-bottom: 2px !important; } .hf[data-form="phone"] .pl-days { font-size: 14px; } .hf[data-form="phone"] .pl-own { font-size: 14px; }
 .hf[data-form="phone"] .pl-there { flex: none; gap: 2px; font-size: 12.5px; } .hf[data-form="phone"] .pl-there .hf-go { align-self: flex-start; margin-top: 4px; }
 .hf[data-form="phone"] .pl-last { align-self: flex-start; max-width: none; font-size: 14px; } .hf[data-form="phone"] .pl-last p + p { margin-top: 1px; } .hf[data-form="phone"] .pl-who { gap: 2px 10px; justify-content: flex-start; } .hf[data-form="phone"] .pl-who > span { flex-direction: row; gap: 5px; } .hf[data-form="phone"] .pl-who b { font-size: 12px; } .hf[data-form="phone"] .pl-may .hf-row { gap: 4px 8px; }
-@media (prefers-reduced-motion: reduce) { .pl-ground > canvas + canvas { animation: none; } .pl *, .pl-told * { transition: none !important; } .pl-city i:is([data-goes="true"], [data-comes="true"]) { animation: none; opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .pl-ground > canvas + canvas, .pl-floats { animation: none; } .pl *, .pl-told * { transition: none !important; } .pl-city i:is([data-goes="true"], [data-comes="true"]) { animation: none; opacity: .5; } }
 `;

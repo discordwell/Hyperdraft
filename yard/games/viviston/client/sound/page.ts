@@ -1,7 +1,7 @@
 // The pages: her fingertips, a day, the radio.
 
 import type { Drawn } from "./flesh.ts";
-import { gust, some, thud } from "./flesh.ts";
+import { gust, some, stretch, thud } from "./flesh.ts";
 import type { Bench } from "./kit.ts";
 import { fall, hz, line, radio } from "./kit.ts";
 
@@ -15,6 +15,16 @@ function open(b: Bench, from: number, until: number, loud: number, to: AudioNode
 const OTHER = [69, 71, 69, 66, 64, 62] as const;
 
 export const PAGE = {
+  /** Her hand closes on the title, and there is only water in it: skin, tendon, and it is shut. It is drawn before anybody presses, for it answers the first press there is. */
+  closes: {
+    bus: "ui", takes: 3, ms: 700, level: -1,
+    draw: (b, take, out) => {
+      thud(b, 0.006, 124 + take * 7, 60, 0.13, 0.6, out);
+      gust(b, [[0, 0], [0.02, 0.5], [0.1, 0.16], [0.26, 0]], "bandpass", [[0, 640], [0.26, 280]], 0.9, out);
+      stretch(b, 0.02, 0.42, [[0, 150 + take * 13], [0.42, 270 + take * 22]], [[0, 26], [0.16, 110], [0.25, 48], [0.42, 6]], 0.5, out);
+      thud(b, 0.2 + take * 0.014, 104 - take * 5, 46, 0.24, 0.85, out);
+    },
+  },
   /** Something taken up: skin on skin. */
   take: {
     bus: "ui", takes: 3, ms: 220, level: -2,
