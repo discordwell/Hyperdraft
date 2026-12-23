@@ -76,7 +76,7 @@ export const PARTS = {
   deck2: { out: 7, hull: 1, hand: 4, from: 2 }, // hull: every ship has so much more
   bunkers: { fuel: 2, go: 1 }, // go: every ship goes so much further. A hit on a bay costs her hull as well
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
-  ram: { beside: 2, hits: 6, more: 3 }, // beside: to every foe that lies against her when she has gone. hits: to whom she only shoves aside. A hit on her bow costs double. more: in a match, on a ram of hers, and the ram costs her nothing
+  ram: { beside: 2, hits: 6, more: 2 }, // beside: to every foe that lies against her when she has gone. hits: to whom she only shoves aside. A hit on her bow costs double. more: in a match, on a ram of hers, and the ram costs her nothing
   magazine: { bays: [0, 3], hits: 2, run: -1 }, // bays: a Torpedo lies in each when a fight begins
   bowTugs: {}, // once a fight the wheel answers this turn, for all three orders
   telegraph: { slow: 1, fast: 4 },
