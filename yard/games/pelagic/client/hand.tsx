@@ -234,7 +234,12 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   // Of a card that goes on creatures alone, no press by the edge of a ring opens the words of the creature under it.
   const under = table ? ['[data-region="water"] *'] : namesOf(view).map((name) => `[data-figure-of="${name}"]`);
   const through = under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`;
-  return <style>{`[data-drag-ghost] { will-change: transform; } ${through}`}</style>;
+  // Where it would come young, what of its card does not count yet is grey: its words, its grown numbers and their price
+  // (the lead, 2026-12-23, of a stranger who played a young Wreckfish for the food its words give: "Let the card, as it is
+  // dragged as a small one, show that").
+  const of = `:is([data-drag-ghost="${view.card}"], [data-hand-card="${view.card}"])`;
+  const small = props.card.key?.endsWith(">young") !== true ? "" : `${of} .card-text, ${of} .card-text :not([data-term="young"]) { color: var(--not-yet) !important; border-color: transparent !important; } ${of} [data-body], ${of} [data-cost] > span:not([data-cost-young]) { opacity: 0.3; } ${of} { --not-yet: color-mix(in srgb, var(--on-card) 30%, transparent); } ${of} [data-cost-young] > span:first-child { visibility: hidden; }`;
+  return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 
 /** The narrowest card in whose top a price of two and a follower's numbers stand side by side. */

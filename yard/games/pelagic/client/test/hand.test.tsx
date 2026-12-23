@@ -26,6 +26,7 @@ import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import { playsIn } from "../hand.tsx";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { meant, ownWords } from "../meant.ts";
 import { giveInk, inkKey, inkOf } from "../play.ts";
 import client from "../index.tsx";
@@ -34,6 +35,7 @@ import { mechOf } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
 import { rulesTexts } from "../words.ts";
 import { layoutFor, slotsOf } from "../table.tsx";
+import { NO_DRAFT } from "../turn.tsx";
 import { modelOf } from "./told.ts";
 
 type State = Shape["state"];
@@ -238,6 +240,25 @@ describe("a card given to her ink", () => {
 });
 
 describe("a card carried", () => {
+  it("that would come young shows what of it does not count yet, and one that comes whole does not", () => {
+    // Regression (a stranger's whole run, 2026-12-23): a Wreckfish was played young for the food its words give, and gave none.
+    const box = boxOf(1728, 934, "desk");
+    const page = (mana: number, over: string): string => {
+      const w = new Water({ hunt: "a1-first-stragglers", hand: ["wreckfish"] });
+      Object.assign(w.s.mana, { glow: mana, drift: 0, heat: 0, any: 0 });
+      const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+      drags.set({ uid: 1, from: "hand", x: 900, y: 300, grab: { x: 60, y: 60 }, w: 190, h: 240, over });
+      handNow.set({ uid: 1, by: "drag", over, key: null, marked: [] });
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: store.getSnapshot().model, send: () => null, box }))));
+    };
+    try {
+      expect([page(1, "stage"), page(6, "way:young"), page(6, "way:whole")].map((x) => x.includes("--not-yet"))).toEqual([true, true, false]);
+    } finally {
+      drags.set(null);
+      handNow.set(null);
+    }
+  });
+
   it("over a foe is drawn small with its picture and its name, and the page stands", () => {
     // Regression (2026-12-23): the first card carried to a foe took the whole page down.
     const store = storeOf(firstFight());

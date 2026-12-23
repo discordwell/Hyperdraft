@@ -193,7 +193,7 @@ export type Drop = { x: number; y: number; s: string; readonly good: boolean; ag
 export type Tally = "grow" | "hit" | "hurt" | "food";
 /** Something thrown across the water; a cloud of the ink's going out; what it left on a foe. */
 export type Shot = { readonly from: Pt; readonly to: Pt; readonly at: number; readonly secs: number; readonly w: number; readonly hers: boolean };
-export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number; /** Where what Drift gives draws together, and the ghost it draws together into. */ readonly into: (Pt & { readonly who: FigureId | null }) | null };
+export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number; /** Where what Drift gives draws together, and the ghost it draws together into; `room`: one the full floor has no place for. */ readonly into: (Pt & { readonly who: FigureId | null; readonly room?: boolean }) | null };
 /** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
 /** Something of the hunter's own that comes and goes, by what it is on: a line from its tail to one of hers, the foam in a place its ring has closed. */
@@ -594,7 +594,8 @@ export class Scene {
     });
     const here = new Set<FigureId>(["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...hersOn(b), ...b.kin.map((k) => k.fig)]);
     if (telling) this.told = true;
-    else if (!b.playing) for (const id of [...this.actors.keys()]) if (!here.has(id)) this.actors.delete(id);
+    // One that sank last of all ends its fall, as in `tidy` (2026-12-23: a ghost with no place was gone in the middle of its sinking).
+    else if (!b.playing) for (const [id, a] of [...this.actors]) if (!here.has(id) && (fresh || this.calm || a.gone || !this.past.dead.has(id))) this.actors.delete(id);
     // One that died and stands again, after an UNDO, is itself again.
     if (!telling && !b.playing) for (const id of here) if (this.past.dead.delete(id)) Object.assign(this.actors.get(id) ?? {}, { play: null, tween: null });
     // The food as it lies.
@@ -1056,7 +1057,8 @@ export class Scene {
       case "room": {
         // The floor is full: this one makes room, pushed aside to the heap's edge, where it goes down.
         a.play = { dead: 0.7, tense: 0, doze: 0 };
-        this.glide(a, { ...edgeAt(m, this.roomed++ % 3), rot: -0.3 }, Math.max(0.16, secs), (t) => 1 - (1 - t) ** 2);
+        a.away = false;
+        this.glide(a, { ...edgeAt(m, this.roomed++ % 3), rot: -0.3 }, Math.min(0.3, Math.max(0.16, secs)), (t) => 1 - (1 - t) ** 2);
         return;
       }
       case "leave": {
@@ -1192,7 +1194,8 @@ export class Scene {
         // What Drift gives draws together where its ghost will be.
         const drawn = this.clouds.map((c) => c.into?.who);
         const ghost = colour !== "drift" ? undefined : [...this.actors.values()].find((q) => q.out && inInk(q) && !drawn.includes(q.id));
-        const into = ghost === undefined ? { x: m.maren.x + 90, y: m.maren.y + 50, who: null } : { x: ghost.goal.x, y: ghost.goal.y, who: ghost.id };
+        // One the floor has no place for is seen to come: at her side, where it goes down (a stranger's whole run, 2026-12-23: the ink was given, and no ghost was seen).
+        const into = n > 0 ? { ...edgeAt(m, this.roomed % 3), who: null, room: true } : ghost === undefined ? { x: m.maren.x + 90, y: m.maren.y + 50, who: null } : { x: ghost.goal.x, y: ghost.goal.y, who: ghost.id };
         this.clouds.push({ at: this.clock, colour, seed: this.made++, into: colour === "drift" ? into : null });
         // The flash runs off one that has no eyes for it.
         if (colour === "glow") for (const k of this.board.kin) if (k.blind && !this.past.dead.has(k.fig)) this.glows.push({ who: k.fig, kind: "off", at: this.clock + 0.14 });
@@ -2157,6 +2160,11 @@ export class Scene {
       }
       // A ghost is what the ink has drawn together into, where that is.
       if (this.clouds.some((c) => c.into?.who === id)) Object.assign(a, { x: a.goal.x, y: a.goal.y, s: 0.5, fade: 0.4, v: {} });
+      const brief = !inInk(a) ? undefined : this.clouds.findLast((c) => c.into?.room === true)?.into;
+      if (brief != null) {
+        Object.assign(a, { x: brief.x, y: brief.y, s: 0.5, fade: 0.4, v: {}, away: false });
+        Object.assign(a.goal, { x: brief.x, y: brief.y });
+      }
       if (from !== undefined && from.id !== FIG.hero) from.swell = -0.12;
     }
     if (kin && !this.calm) this.glide(a, { x: a.goal.x, y: a.goal.y }, Math.max(0.3, secs * 1.6), (t) => 1 - (1 - t) ** 2);
@@ -2454,7 +2462,8 @@ export class Scene {
     }
     a.play = { dead: 1, fade: 1, tense: 0, reach: 0, hit: 0 };
     this.fizz(a.x, a.y, 6);
-    this.glide(a, { x: lerp(a.x, this.m.food.x, 0.2), y: this.m.food.y - 34, rot: a.rot + (a.side === "hers" ? -0.3 : -0.6) }, 0.5, (t) => t ** 1.6);
+    // One that made room lies by the heap already, and is still seen to go down.
+    this.glide(a, { x: lerp(a.x, this.m.food.x, 0.2), y: Math.min(this.m.H - 8, Math.max(this.m.food.y - 34, a.y + 40)), rot: a.rot + (a.side === "hers" ? -0.3 : -0.6) }, 0.5, (t) => t ** 1.6);
     this.after(this.calm ? 0 : 0.5, () => {
       a.gone = true;
       this.fizz(a.x, a.y, 9);
