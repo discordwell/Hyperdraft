@@ -1,72 +1,130 @@
 // The front of the piano, which is the frame of every page but the fight and the map: a picture where the player looks over it, the black
-// board with what this page is in gold, and under it the keys, which are what can be done here. What a press does is the page's own.
+// board with what this page is in gold, and under it the keys, which are what can be done here. What there is to take stands on the board's
+// upper edge; a card is a key like the others, risen. What a press does is the page's own.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { INK, MAKER } from "./skin.tsx";
 
 /** Which white keys have a black one at their right, from C on. */
 const SHARP = [true, true, false, true, true, true, false] as const;
 
-/** One thing that can be done here, on a white key. `first`: the one to press if in doubt. `picked`: it lies down, chosen; absent for a key that chooses nothing. `shut`: why it can't be pressed. */
-export type Item = {
-  readonly control: string; readonly tip: { readonly title: string; readonly line: string }; readonly says: ReactNode; readonly go: () => void;
-  readonly first?: boolean; readonly moveOn?: string; readonly picked?: boolean; readonly setting?: string;
-};
+/** Where a key lies, for the button that is it. */
+export type On = { readonly className: string; readonly style: CSSProperties };
+/** A key that something is on. `span`: so many white keys are one. `cost`: on a black key at its back, as on a card. `lip`: on its front edge. */
+type Worded = { readonly id: string; readonly span?: number; readonly says: ReactNode; readonly cost?: ReactNode; readonly lip?: ReactNode; readonly first?: boolean; readonly button: (on: On, held: ReactNode) => ReactNode };
+/** A card: a key risen over the others, drawn by itself. `gone`: it was taken, and the place is empty. */
+type Risen = { readonly id: string; readonly span: number; readonly gone?: boolean; readonly card: (size: Size, lip: number) => ReactNode; readonly button: (on: On, held: ReactNode) => ReactNode };
+export type Item = Worded | Risen;
 
+/** A key that sends nothing to the run. `picked`: it lies down, chosen; absent for one that chooses nothing. */
+export const press = (p: Pick<Worded, "says" | "span" | "first"> & { readonly control: string; readonly tip: TipWords; readonly go: () => void; readonly moveOn?: string; readonly picked?: boolean; readonly setting?: string }): Item => ({
+  id: p.control, says: <>{p.picked !== undefined && <span aria-hidden="true" className="pid-lamp" />}{p.says}</>, ...(p.span === undefined ? {} : { span: p.span }), ...(p.first === undefined ? {} : { first: p.first }),
+  button: (on, held) => <TipButton key={p.control} words={p.tip} data-control={p.control} data-move-on={p.moveOn} data-setting={p.setting} {...(p.picked === undefined ? {} : { role: "radio", "aria-checked": p.picked, "data-selected": p.picked ? "true" : undefined })} onClick={p.go} {...on}>{held}</TipButton>,
+});
+/** A key that is an act of the run. One that can't be done now lies pressed down; `why` says why. */
+export const act = (p: Omit<Worded, "id" | "button"> & { readonly at: string; readonly why?: string | undefined; readonly control?: string; readonly moveOn?: string }): Item => ({
+  ...p, id: p.at,
+  button: (on, held) => <ActionButton key={p.at} actionKey={p.at} reason={p.why} control={p.control} moveOn={p.moveOn} {...on}>{held}</ActionButton>,
+});
+
+const FACE = `linear-gradient(180deg, ${INK.bone} 0, ${INK.ivory} 14%, ${INK.ivory} 90%, ${INK.bone} 91%, #b9ac93 100%)`;
 const CSS = `
-.pid-white { position: absolute; bottom: 0; top: 0; border: none !important; border-radius: 0 0 9px 9px !important; margin: 0; padding: 0 8px 26px !important; min-width: 0 !important; display: flex; align-items: flex-end; justify-content: center; background: linear-gradient(180deg, ${INK.bone} 0, ${INK.ivory} 14%, ${INK.ivory} 90%, ${INK.bone} 91%, #b9ac93 100%) !important; box-shadow: inset -2px 0 0 #b9ac93, inset 2px 0 0 #fff6; color: ${INK.lacquer} !important; transition: transform 70ms ease-out, filter 90ms; }
-button.pid-white:hover { filter: brightness(1.06); transform: translateY(5px); }
-button.pid-white:active { transform: translateY(13px); filter: brightness(0.94); }
+.pid-white { position: absolute; bottom: 0; top: 0; border: none !important; border-radius: 0 0 9px 9px !important; margin: 0; padding: 0 4px !important; min-width: 0 !important; display: block; background: ${FACE} !important; box-shadow: inset -2px 0 0 #b9ac93, inset 2px 0 0 #fff6; color: ${INK.lacquer} !important; opacity: 1 !important; transition: transform 70ms ease-out, filter 90ms; }
+.pid-says { position: absolute; left: 4px; right: 4px; bottom: calc(10% + 10px); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.pid-plain { display: flex !important; align-items: flex-end; justify-content: center; padding-bottom: calc(10% + 14px) !important; }
+.pid-lip { position: absolute; left: 0; right: 0; bottom: 0; height: 10%; display: flex; align-items: center; justify-content: center; }
+.pid-cost { position: absolute; top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; min-width: 54%; padding: 14px 16px 12px; border-radius: 0 0 7px 7px; background: linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 88%, ${INK.lacquer} 100%); box-shadow: 3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852; color: ${INK.ivory}; text-align: center; }
+button.pid-white:not(:disabled):hover { filter: brightness(1.06); transform: translateY(5px); }
+button.pid-white:not(:disabled):is(:active, [data-down]) { transform: translateY(13px); filter: brightness(0.94); }
 .pid-first { background: linear-gradient(180deg, ${INK.bone} 0, ${INK.lamp} 14%, ${INK.lamp} 90%, ${INK.ochre} 91%, ${INK.brass} 100%) !important; }
-.pid-white[aria-checked="true"] { transform: translateY(12px); background: linear-gradient(180deg, ${INK.shade} 0, ${INK.bone} 12%, ${INK.bone} 100%) !important; box-shadow: inset 0 10px 14px -6px ${INK.lacquer}, inset -2px 0 0 #b9ac93; }
-.pid-lamp { display: block; width: 14px; height: 14px; margin: 0 auto 8px; border-radius: 50%; border: 2px solid ${INK.lacquer}; }
+.pid-white[aria-checked="true"], .pid-white:disabled { transform: translateY(12px); background: linear-gradient(180deg, ${INK.shade} 0, ${INK.bone} 12%, ${INK.bone} 100%) !important; box-shadow: inset 0 10px 14px -6px ${INK.lacquer}, inset -2px 0 0 #b9ac93; }
+.pid-lamp { display: block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid ${INK.lacquer}; }
 [aria-checked="true"] > * > .pid-lamp { background: ${INK.rust}; }
+.pid-risen { position: absolute; bottom: 0; z-index: 1; border: none !important; padding: 0 !important; margin: 0; min-width: 0 !important; background: none !important; text-transform: none !important; opacity: 1 !important; transition: transform 90ms ease-out; }
+button.pid-risen:not(:disabled):hover { transform: translateY(9px); }
+button.pid-risen:not(:disabled):active { transform: translateY(18px); }
+button.pid-risen[data-down] { transform: translateY(46px); }
+button.pid-risen:disabled { transform: translateY(26px); }
+.pid-stands { border: none !important; background: none !important; padding: 0 !important; min-width: 0 !important; min-height: 0 !important; text-transform: none !important; opacity: 1 !important; color: ${INK.lacquer} !important; letter-spacing: normal !important; transition: transform 90ms ease-out; }
+button.pid-stands:not(:disabled):hover { transform: translateY(-6px); }
+button.pid-stands:not(:disabled):is(:active, [data-down]) { transform: translateY(4px); }
+button.pid-stands:disabled { filter: brightness(0.74) saturate(0.7); }
 `;
 
+/** How deep the keys are, in shares of the page: as they lie on the first page, with trades on them, with cards among them. */
+const DEEP = { plain: 0.27, trades: 0.38, cards: 0.43 } as const;
+/** How far a card stands up over the other keys, and how high its front is, in shares of the keys. */
+const RISES = 0.1, FRONT = 0.12;
+
 /** How the page is cut: how high the keys are, and the board over them. */
-export const cutOf = (h: number, phone: boolean): { readonly keys: number; readonly board: number } => ({ keys: Math.round(h * (phone ? 0.36 : 0.27)), board: Math.round(h * (phone ? 0.26 : 0.19)) });
+export const cutOf = (h: number, phone: boolean, keys: keyof typeof DEEP = "plain"): { readonly keys: number; readonly board: number } => ({ keys: Math.round(h * (phone ? 0.36 : DEEP[keys])), board: Math.round(h * (phone ? 0.26 : 0.19)) });
 
 export function Front(props: {
-  readonly size: Size; readonly picture: string; readonly title: string; readonly says?: ReactNode; readonly items: readonly Item[];
+  readonly size: Size; readonly picture: string; readonly title: string; readonly says?: ReactNode;
+  /** From left to right; null is a key with nothing on it. What is left of the keyboard lies at both sides. */
+  readonly items: readonly (Item | null)[];
+  readonly keys?: keyof typeof DEEP;
+  /** The name of the keyboard as a part of the page (`data-region`). */
+  readonly region?: string;
+  /** At the right end of the board. */
+  readonly corner?: ReactNode;
+  /** What stands on the board's upper edge. */
+  readonly stands?: ReactNode;
   /** What stands in the picture. */ readonly children?: ReactNode;
 }) {
   const { w, h } = props.size;
   const { items } = props;
   const phone = useForm() === "phone";
-  const { keys: deep, board } = cutOf(h, phone);
-  const keys = Math.max(phone ? 9 : 13, items.length + 2);
+  const { keys: deep, board } = cutOf(h, phone, props.keys);
+  const spans = items.map((x) => x?.span ?? 1);
+  const wide = spans.reduce((a, b) => a + b, 0);
+  const keys = Math.max(phone ? 9 : 13, wide);
   const each = w / keys;
-  const from = Math.floor((keys - items.length) / 2);
-  const type = phone ? 15 : 21;
+  const rises = props.keys === "cards" ? Math.round(deep * RISES) : 0;
+  const front = Math.round(deep * FRONT) + 6;
+  const type = Math.min(21, Math.max(15, Math.round(each * 0.17)));
+  let at = Math.floor((keys - wide) / 2);
+  const laid = items.map((item, i) => ((from) => ({ item, from, span: spans[i]! }))((at += spans[i]!) - spans[i]!));
+  /** Where two white keys meet: a black one lies there if the scale has one, and never on a key that is one of several. */
+  const inside = new Set(laid.flatMap(({ from, span }) => Array.from({ length: span - 1 }, (_, i) => from + i + 1)));
+  const blank = (i: number) => !laid.some(({ item, from, span }) => item !== null && i >= from && i < from + span);
+  const name = phone ? 34 : Math.min(78, Math.round(h * 0.086));
   return (
     <>
       <style>{CSS}</style>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0 }}><Art artKey={props.picture} w={w} h={h - deep - board + 8} /></div>
       {props.children !== undefined && <div style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: deep + board, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>{props.children}</div>}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 10, textAlign: "center" }}>
-        <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: phone ? 34 : 78, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
-        {props.says !== undefined && props.says !== null && <p data-words="story" style={{ margin: 0, maxWidth: phone ? 560 : 900, fontSize: phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</p>}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: deep, height: board, boxSizing: "border-box", paddingBottom: rises, background: `linear-gradient(180deg, #34323c 0, ${INK.lacquer} 9%, #221f29 60%, ${INK.lacquer} 100%)`, borderTop: `3px solid #4a4852`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 10, textAlign: "center" }}>
+        <h1 className="display" style={{ margin: 0, fontFamily: MAKER, fontWeight: 900, fontSize: name, lineHeight: 1, letterSpacing: "0.03em", textTransform: "none", color: INK.lamp }}>{props.title}</h1>
+        {props.says !== undefined && props.says !== null && <div data-words="story" style={{ maxWidth: phone ? 560 : 900, fontSize: phone ? 14 : 20, lineHeight: 1.25, color: INK.bone, textWrap: "balance" }}>{props.says}</div>}
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, overflow: "hidden", borderTop: `5px solid ${INK.rust}`, background: INK.lacquer }}>
-        {Array.from({ length: keys }, (_, i) => {
-          const item = items[i - from];
-          const place = { left: i * each, width: each + 0.5, fontSize: type, lineHeight: 1.15 } as const;
-          if (item === undefined) return <span key={i} aria-hidden="true" className="pid-white" style={place} />;
-          return (
-            <TipButton
-              key={item.control} words={item.tip} data-control={item.control} data-move-on={item.moveOn} data-setting={item.setting}
-              {...(item.picked === undefined ? {} : { role: "radio", "aria-checked": item.picked, "data-selected": item.picked ? "true" : undefined })}
-              onClick={item.go} className={`pid-white${item.first === true ? " pid-first" : ""}`} style={place}
-            >
-              <span style={{ display: "block", textAlign: "center" }}>{item.picked !== undefined && <span aria-hidden="true" className="pid-lamp" />}{item.says}</span>
-            </TipButton>
-          );
+      {props.stands !== undefined && <div style={{ position: "absolute", left: 0, right: 0, bottom: deep + board - 3, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 36 }}>{props.stands}</div>}
+      {props.corner !== undefined && <div style={{ position: "absolute", right: 24, bottom: deep + rises, height: board - rises, display: "flex", alignItems: "center" }}>{props.corner}</div>}
+      <div data-region={props.region} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: deep, borderTop: `5px solid ${INK.rust}`, background: INK.lacquer }}>
+        {Array.from({ length: keys }, (_, i) => blank(i) && <span key={i} aria-hidden="true" className="pid-white" style={{ left: i * each, width: each + 0.5 }} />)}
+        {laid.map(({ item, from, span }) => {
+          if (item === null) return null;
+          const place = { left: from * each, width: span * each + 0.5 } as const;
+          if ("card" in item) {
+            // The gap left by a card that was taken: what lies under the keys.
+            if (item.gone === true) return <span key={item.id} aria-hidden="true" style={{ position: "absolute", top: 0, bottom: 0, ...place, background: `linear-gradient(180deg, ${INK.hole} 0, ${INK.lacquer} 70%, #2b2932 100%)`, boxShadow: "inset 8px 0 12px -4px #000, inset -8px 0 12px -4px #000" }} />;
+            const size = { w: Math.floor(place.width) - 4, h: deep + rises };
+            return item.button({ className: "pid-risen", style: { left: place.left + 2, width: size.w, height: size.h } }, item.card(size, front));
+          }
+          return item.button({ className: `pid-white${item.first === true ? " pid-first" : ""}`, style: { ...place, fontSize: type, lineHeight: 1.15 } }, (
+            <>
+              {item.cost !== undefined && <span className="pid-cost">{item.cost}</span>}
+              <span className="pid-says">{item.says}</span>
+              {item.lip !== undefined && <span className="pid-lip">{item.lip}</span>}
+            </>
+          ));
         })}
-        {Array.from({ length: keys - 1 }, (_, i) => SHARP[i % 7] && <span key={i} aria-hidden="true" style={{ position: "absolute", left: (i + 1) * each - each * 0.3, top: 0, width: each * 0.6, height: "50%", borderRadius: "0 0 6px 6px", background: `linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%)`, boxShadow: "3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852", pointerEvents: "none" }} />)}
+        {Array.from({ length: keys - 1 }, (_, i) => SHARP[i % 7] && !inside.has(i + 1) && <span key={i} aria-hidden="true" style={{ position: "absolute", left: (i + 1) * each - each * 0.3, top: 0, width: each * 0.6, height: "50%", borderRadius: "0 0 6px 6px", background: `linear-gradient(180deg, ${INK.lacquer} 0 80%, #3b3942 86%, ${INK.lacquer} 100%)`, boxShadow: "3px 5px 7px rgb(0 0 0 / 0.45), inset 3px 0 0 #4a4852", pointerEvents: "none" }} />)}
       </div>
     </>
   );

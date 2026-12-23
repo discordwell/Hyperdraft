@@ -1,21 +1,25 @@
-// What the pages share: a card's and an artifact's face, the run bar, and a page under it with its picture behind.
+// What the pages share: a card's and a thing's face, the run bar, the page on the piano's front (front.tsx), and what stands or lies on it.
 
-import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { ActionKey, CardFace, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
-import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { ThingHeld, thingPage } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES } from "../content/index.ts";
+import { LIP } from "../content/says.ts";
 import { WAY, words } from "../content/words.ts";
 import type { Shape } from "./engine.ts";
+import { Front, type Item } from "./front.tsx";
 import { Key } from "./key.tsx";
+import { HUE, INK } from "./skin.tsx";
 
 export type Props = ViewProps<Shape>;
 export const BAR_H = 36;
@@ -68,34 +72,14 @@ export function Bar(props: Props) {
   );
 }
 
-/** What a page holds, drawn smaller where the window is too low for it, so that no way on is ever cut off. */
-function Fitted(props: { readonly room: number; readonly children: ReactNode }) {
-  const held = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState(1);
-  useLayoutEffect(() => setSize(Math.min(1, props.room / (held.current?.offsetHeight ?? props.room))));
-  return <div ref={held} className="col" style={{ flex: "none", alignItems: "center", gap: 24, transform: size < 1 ? `scale(${size})` : undefined }}>{props.children}</div>;
-}
-
-/** A page of the run: its picture, the bar over it, what it holds in the middle and UNDO in its corner. */
-export function Page(props: Props & { readonly region: string; readonly picture: string; readonly title?: string; readonly says?: ReactNode; readonly children: ReactNode; readonly bare?: boolean }) {
-  const { w, h } = props.box.size;
+/** A page of the run: the front of the piano under the bar, what can be done on its keys, and UNDO at the end of its board. */
+export function Page(props: Props & Omit<ComponentProps<typeof Front>, "size" | "corner"> & { readonly at: string; readonly bare?: boolean }) {
+  const { at, bare, box, model: _, send: _send, ...front } = props;
   return (
-    <>
-      <Behind picture={props.picture} w={w} h={h} />
-      {props.bare !== true && <Bar {...props} />}
-      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-        <Fitted room={h - BAR_H - 48}>
-          {props.title !== undefined && (
-            <div style={{ textAlign: "center" }}>
-              <h1 className="display" style={{ fontSize: "var(--fs-title)", margin: 0 }}>{props.title}</h1>
-              {props.says !== undefined && <p data-words="story" style={{ margin: "8px auto 0", maxWidth: 640, fontSize: "var(--fs-lg)" }}>{props.says}</p>}
-            </div>
-          )}
-          {props.children}
-        </Fitted>
-      </div>
-      {props.bare !== true && <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />}
-    </>
+    <div data-region={at} style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer, color: INK.ivory }}>
+      <Front {...front} size={box.size} {...(bare === true ? {} : { corner: <UndoButton style={{ width: 64, height: 56, fontSize: 16 }} /> })} />
+      {bare !== true && <Bar {...props} />}
+    </div>
   );
 }
 
@@ -103,21 +87,46 @@ export const Behind = (props: { readonly picture: string; readonly w: number; re
   <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0.55 }}><Art artKey={props.picture} w={props.w} h={props.h} /></div>
 );
 
-/** A button that is only what it holds: a card, a picture. */
-const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" };
-
-const CARD = { w: 210, h: 292 } as const;
-export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string }) {
-  return (
-    <ActionButton actionKey={props.at} style={BARE}>
-      <Key face={faceOf(props.id, props.level, props.uid)} {...CARD} zone={props.zone} tips />
-    </ActionButton>
-  );
-}
-
-export const GoOn = (props: { readonly at: string; readonly word: string }) => (
-  <ActionButton actionKey={props.at} moveOn="leave" style={{ minWidth: 160, minHeight: 52, fontSize: "var(--fs-lg)" }}>{props.word}</ActionButton>
+/** What a thing or a card takes, on the front edge of its key. `late`: there is no time left for it. */
+export const Price = (props: { readonly n: number; readonly sale?: boolean; readonly late?: boolean }) => (
+  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 20, lineHeight: 1, color: props.late === true ? INK.rust : INK.lacquer, whiteSpace: "nowrap" }}><Glyph name="gold" size={20} />{props.n}{props.late === true ? `, ${LIP.late}` : props.sale === true ? `, ${LIP.half}` : ""}</span>
 );
+
+/** A card among the keys: as wide as two of them and risen over them. */
+export const cardKey = (p: { readonly at: string; readonly id: string; readonly level: number; readonly uid: number; readonly zone: string; readonly says?: ReactNode; readonly shut?: string | undefined; readonly gone?: boolean }): Item => ({
+  id: p.at, span: 2, gone: p.gone === true,
+  card: ({ w, h }, front) => <Key face={faceOf(p.id, p.level, p.uid)} w={w} h={h} zone={p.zone} playable={p.shut === undefined} front={{ h: front, says: p.says }} tips />,
+  button: (on, held) => <ActionButton key={p.at} actionKey={p.at} reason={p.shut} {...on}>{held}</ActionButton>,
+});
+
+/** Whose end a thing weighs on, by what it says of itself. */
+const weighsOn = (line: string): string | undefined => (/weighs/.test(line) ? HUE[line.startsWith("His") ? 0 : 1] : undefined);
+/** What a thing does, a line for each: what it helps, and with a weight before it what it weighs. */
+const Does = (props: { readonly text: string }) => (
+  <span data-words="rules" style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 19, lineHeight: 1.25 }}>
+    {props.text.split(/(?<=\.)\s+/).map((line) => ((ink) => <span key={line} style={ink === undefined ? undefined : { color: ink, fontWeight: 600 }}>{ink !== undefined && <Glyph name="down" size={17} />} <RulesText text={line} size={19} tips /></span>)(weighsOn(line)))}
+  </span>
+);
+
+/** Something that stands on the piano, along the upper edge of its board, with a paper beside it that says what it is. `at`: what taking it up sends; absent, it is up there already. */
+export function Standing(props: { readonly id: string; readonly h: number; readonly at?: string; readonly shut?: string | undefined; readonly says?: ReactNode; readonly gone?: boolean }) {
+  const thing = thingOf(props.id);
+  const tip = useTip({ title: thing.name, line: thing.text }, { page: thingPage(thing) });
+  const held = (
+    <span style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
+      <span aria-hidden="true" style={{ width: props.h, height: props.h, flex: "none" }}><Art artKey={thing.picture} w={props.h} h={props.h} fit="contain" /></span>
+      <span style={{ boxSizing: "border-box", width: 300, marginBottom: 18, padding: "12px 16px 14px", display: "flex", flexDirection: "column", gap: 6, textAlign: "left", whiteSpace: "normal", background: INK.ivory, color: INK.lacquer, borderRadius: 4, boxShadow: "0 6px 14px rgb(0 0 0 / 0.35)" }}>
+        <span className="display" style={{ fontSize: 26, lineHeight: 1.05, textTransform: "uppercase" }}>{thing.name}</span>
+        <Does text={thing.text} />
+        {props.says}
+      </span>
+    </span>
+  );
+  // What was taken leaves its place empty, and nothing beside it moves.
+  if (props.gone === true) return <span aria-hidden="true" style={{ visibility: "hidden" }}>{held}</span>;
+  if (props.at === undefined) return <span className="pid-stands" data-held={thing.picture}>{held}</span>;
+  return <span data-offer={thing.picture} style={{ display: "flex" }}><ActionButton actionKey={props.at} reason={props.shut} tip={props.shut === undefined ? tip : undefined} className="pid-stands">{held}</ActionButton></span>;
+}
 
 /** Cards looked at in a drawer: like ones stand once, with how many there are. */
 export function Pile(props: { readonly cards: readonly { readonly id: string; readonly level: number }[]; readonly zone: string }) {
@@ -128,7 +137,7 @@ export function Pile(props: { readonly cards: readonly { readonly id: string; re
     <div className="row" data-zone={props.zone} style={{ gap: 8, marginTop: 8 }}>
       {each.map(({ face, n }) => (
         <span key={face.title} style={{ position: "relative", display: "inline-flex" }}>
-          <Key face={face} w={150} h={210} zone={props.zone} tips />
+          <Key face={face} w={190} h={272} zone={props.zone} tips />
           {n > 1 && <b className="display" style={{ position: "absolute", right: 4, bottom: 4, padding: "0 6px", borderRadius: 6, background: "var(--ink)", color: "var(--paper)" }}>x{n}</b>}
         </span>
       ))}

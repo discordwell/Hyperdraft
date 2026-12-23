@@ -2,7 +2,7 @@
 // The game as the shell takes it: its rules, its look, its pages, and which page the run is on. Its id, title and hook
 // are the manifest's, which the build hands in.
 
-import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Beat, Gesture, MotionLevel, Route } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -11,7 +11,7 @@ import { playOf } from "../fight/board.tsx";
 import { CARDS } from "../fight/cards.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
-import type { Model, Shape } from "./engine.ts";
+import type { Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
@@ -40,6 +40,10 @@ function gesture(at: string): Gesture {
   if (at.startsWith("pick:")) return { kind: "click", at: press, via: [`[data-control="${TAKE_OUT.pick(uidOf(at.slice(5)))}"]`] };
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
 }
+
+/** How long a key that was taken is seen to go down before the page goes on. */
+const SINKS_MS = 170;
+const sinks = (e: PageEvent, level: MotionLevel = "light"): readonly Beat[] => (level !== "off" && ((e.e === "card" && e.what === "added") || e.e === "artifact") ? [{ beat: "hold", ms: SINKS_MS }] : []);
 
 export default defineGame<Shape>({
   id,
@@ -73,7 +77,7 @@ export default defineGame<Shape>({
     cancel: (local) => (local.up === null ? null : { up: null }),
   },
   // The fight's moments stand as long as they say, and each asks for its sounds; everything else is there at once.
-  cues: { panels: () => [], beats: (cue, at) => (cue.t === "event" ? cueOf(cue.event, at.before ?? null, at.level) : []) },
+  cues: { panels: () => [], beats: (cue, at) => (cue.t === "event" ? [...cueOf(cue.event, at.before ?? null, at.level), ...sinks(cue.event, at.level)] : []) },
   gestures: (l) => gesture(l.key),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },

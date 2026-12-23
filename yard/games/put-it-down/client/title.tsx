@@ -15,7 +15,7 @@ import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Pa
 import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { Front, type Item } from "./front.tsx";
+import { Front, type Item, press } from "./front.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 
@@ -25,14 +25,14 @@ export function TitlePage({ box: { size } }: Props) {
   const { words } = store.game;
   const { save } = snap.shell;
   const going = goingOn(save);
-  const onward: Item | null = going === null ? null : { control: "continue", tip: going.words, says: <>{going.label}<GoesOn going={going} /></>, go: () => store.send({ kind: "continue" }), first: going.first, moveOn: "continue" };
+  const onward: Item | null = going === null ? null : press({ control: "continue", tip: going.words, says: <>{going.label}<GoesOn going={going} /></>, go: () => store.send({ kind: "continue" }), first: going.first, moveOn: "continue" });
   const items: readonly Item[] = [
-    ...(onward?.first === true ? [onward] : []),
-    { control: "new-run", tip: { title: "New run", line: "Choose how hard, then start a run from the beginning." }, says: "NEW RUN", go: () => store.send({ kind: "newRunPage" }), first: onward?.first !== true, moveOn: "new-run" },
-    ...(onward?.first === false ? [onward] : []),
-    ...(store.game.lesson === undefined ? [] : [{ control: "lesson", tip: LESSON_TIP, says: LESSON_LABEL, go: () => playLesson(store) }]),
-    { control: "settings", tip: SETTINGS_TIP, says: "SETTINGS", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) },
-    { control: "rules", tip: RULES_TIP, says: "RULES", go: () => openWiki() },
+    ...(onward !== null && going?.first === true ? [onward] : []),
+    press({ control: "new-run", tip: { title: "New run", line: "Choose how hard, then start a run from the beginning." }, says: "NEW RUN", go: () => store.send({ kind: "newRunPage" }), first: going?.first !== true, moveOn: "new-run" }),
+    ...(onward !== null && going?.first === false ? [onward] : []),
+    ...(store.game.lesson === undefined ? [] : [press({ control: "lesson", tip: LESSON_TIP, says: LESSON_LABEL, go: () => playLesson(store) })]),
+    press({ control: "settings", tip: SETTINGS_TIP, says: "SETTINGS", go: () => store.send({ kind: "drawer", open: SETTINGS_DRAWER }) }),
+    press({ control: "rules", tip: RULES_TIP, says: "RULES", go: () => openWiki() }),
   ];
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer }}>
@@ -53,9 +53,9 @@ export function NewRunPage({ box: { size }, send }: Props) {
   const hard = difficulty === "hard";
   const laid = hard && (store.dealsNow()?.offered.length ?? 0) > 0;
   const items: readonly Item[] = [
-    { control: "back", tip: { title: "Back", line: "Return to the title." }, says: "BACK", go: () => store.send({ kind: "title" }) },
-    ...HOW.map(({ v, says, title }): Item => ({ control: v, setting: `difficulty-${v}`, tip: { title, line: difficultyLine(words, v) }, says, go: () => setDifficulty(v), picked: difficulty === v })),
-    ...(laid ? [] : [{ control: "start", tip: { title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}.` }, says: "START", go: () => store.send({ kind: "newRun", difficulty, variant }), first: true, moveOn: "start" }]),
+    press({ control: "back", tip: { title: "Back", line: "Return to the title." }, says: "BACK", go: () => store.send({ kind: "title" }) }),
+    ...HOW.map(({ v, says, title }) => press({ control: v, setting: `difficulty-${v}`, tip: { title, line: difficultyLine(words, v) }, says, go: () => setDifficulty(v), picked: difficulty === v })),
+    ...(laid ? [] : [press({ control: "start", tip: { title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}.` }, says: "START", go: () => store.send({ kind: "newRun", difficulty, variant }), first: true, moveOn: "start" })]),
   ];
   return (
     <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer, color: INK.ivory }}>
