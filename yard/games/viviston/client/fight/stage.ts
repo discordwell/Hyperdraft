@@ -51,6 +51,8 @@ let keyed = false;
 const HERS = "#ffe6a3";
 /** What she will be sorry for if she does nothing about it. */
 const WARN = "#ff9384";
+/** How many plates an act in the hand has at most. */
+const PLATES = 3;
 const when = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
 
 /** What the board needs of her: where a part of her is in the window, and the marks a fight leaves. */
@@ -1029,8 +1031,13 @@ export class Stage {
   private rest: Tried | null = null;
   /** Writes a number of the end of this turn; `was`: what it is without the act in the hand, `up`: more of it is good for her. */
   private then(t: CanvasRenderingContext2D, text: string, was: number, is: number, up: boolean, x: number, y: number, px: number, color: string, align: CanvasTextAlign = "center", face: Face = "serif"): void {
-    if (this.rest === null || was === is) write(t, text, x, y, px, color, align, face); else plated(t, text, x, y, px, is > was === up ? C.good : WARN, align, face);
+    if (this.rest === null || was === is) write(t, text, x, y, px, color, align, face); else this.changed(Math.abs(is - was), t.globalAlpha, () => plated(t, text, x, y, px, is > was === up ? C.good : WARN, align, face), () => write(t, text, x, y, px, color, align, face));
   }
+  /** What the act in the hand changes, in this frame: no more than three plates stand at once, those of the largest changes, and the rest is written as ever (asked for so, 2026-12-23). */
+  private readonly changes: { readonly size: number; readonly draw: (plate: boolean) => void }[] = [];
+  private changed(size: number, alpha: number, plate: () => void, plain: () => void): void { this.changes.push({ size, draw: (plates) => { const { t } = this; t.save(); t.setLineDash([]); t.globalAlpha = alpha; (plates ? plate : plain)(); t.restore(); } }); }
+  /** `other`: how much else stands on a plate of its own. */
+  private plates(other: number): void { this.changes.sort((a, b) => b.size - a.size).forEach((q, i) => { q.draw(i < PLATES - other); }); }
   /** Whether a ship does this as the turn ends. Nothing on the board speaks of an act that will not be done. */
   private runs(f: Foe, a: Act): boolean { return this.fate !== null && does(f, a, this.fate.end, this.fate.held); }
   /** The shots her hands make others fire at a ship as the turn ends: a caught one in the Captain's Chair at whoever is weakest. */
@@ -1058,7 +1065,7 @@ export class Stage {
     }
     g.save(); t.save();
     if (this.quake > 0) { const q = this.quake * 7 * k; for (const c of [g, t]) c.translate(Math.sin(this.now * 83) * q, Math.cos(this.now * 71) * q * 0.7); this.quake = Math.max(0, this.quake - 0.045); }
-    this.ghosts.length = 0; this.afar.clear();
+    this.ghosts.length = 0; this.afar.clear(); this.changes.length = 0;
     // the blows, along the way each ship will come, each with its number and the mark of its weapon at that end
     const lands = this.landings(then), numbers: { readonly id: string; readonly text: string; readonly at: Spot; readonly to: Spot; readonly color: string; readonly alpha: number; readonly note?: string; readonly px?: number; /** How large it is without the act in the hand. */ readonly was?: number; /** What it is struck with: its mark stands over the number. */ readonly with?: Weapon }[] = [], dimmed = (id: string): boolean => about !== null && !about.has(id);
     const standing = this.stands(v), seen = standing.filter((f) => !this.bare(f));
@@ -1172,6 +1179,7 @@ export class Stage {
     this.gap(t, v);
     if (!busy) this.wayOut(t);
     this.teach(t, v);
+    this.plates([...this.signs.keys()].filter((k) => k.endsWith(" next") && this.rest !== null && !rules.next(v)?.free.has(k.slice(0, -5))).length);
     this.word(t, v);
     this.effects(t, this.fx.filter((e) => e.k !== "dust"));
     if (this.cold) this.warm(t);
@@ -1464,9 +1472,9 @@ export class Stage {
     const z = this.z, n = thingOf(this.outlook?.then ?? (this.view as Fight), id)?.n ?? 0, end = this.outlook?.end, left = end == null ? n : (thingOf(end.state, id)?.n ?? 0);
     // Below the name of a ship that stands over it.
     const names = this.titles((this.view as Fight).foes), y = at.y + ([0, 12, 24, -12, -24, 36, 48].find((dy) => names.every((q) => Math.abs(q.y - at.y - dy * z) > 25 * z || Math.abs(q.x - at.x) > 76 * z)) ?? 0) * z;
-    t.save(); t.setLineDash([]); t.globalAlpha = 1; write(t, n, at.x - (left === n ? 0 : 16 * z), y, 34 * z); if (left !== n) plated(t, left > 0 ? `→${left}` : "✕", at.x + 6 * z, y, 26 * z, left > n ? C.good : WARN, "left", left > 0 ? "serif" : "sans");
+    t.save(); t.setLineDash([]); t.globalAlpha = 1; write(t, n, at.x - (left === n ? 0 : 16 * z), y, 34 * z); if (left !== n) this.then(t, left > 0 ? `→${left}` : "✕", n, left, true, at.x + 6 * z, y, 26 * z, left > n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
     const says = this.unpaid.has(id) ? "not paid" : left === n && this.leaves.has(id) ? "comes loose this turn" : null;
-    if (says !== null) plated(t, says, at.x, y + 30 * z, this.phone ? 11 : 15 * z, WARN, "center", "sans");
+    if (says !== null) { const px = this.phone ? 11 : 15 * z; this.changed(0, 1, () => plated(t, says, at.x, y + 30 * z, px, WARN, "center", "sans"), () => write(t, says, at.x, y + 30 * z, px, "#ffb3a5", "center", "sans")); }
     t.restore();
   }
   /** From the place before a rib down to that rib, as a path. */
@@ -1599,7 +1607,7 @@ export class Stage {
       t.save(); t.globalAlpha = benched(a) ? 0.45 : a.waits != null ? 0.6 : 1;
       const along = this.grab !== null && !this.drags(a.id) && a.on !== null && this.drags(a.on) && [...this.incoming.values()].some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 44 * z);
       // The hands that come along with what is dragged pass under the numbers that stay where they were.
-      if (!this.shares(v, a) && !along) { const at = this.drags(a.id) ? this.apart(p, read) : p; if (this.drags(a.id)) this.own = { ...at, r: 24 * z }; this.worth(t, v, a, aim, at, s * 1.12); if (this.rest !== null && slips.has(a.id) && !this.rest.events.some((e) => e.t === "slip" && e.arm === a.id)) plated(t, "slips", at.x, at.y + 1.05 * s, this.phone ? 11 : 17 * z, WARN, "center", "sans"); }
+      if (!this.shares(v, a) && !along) { const at = this.drags(a.id) ? this.apart(p, read) : p; if (this.drags(a.id)) this.own = { ...at, r: 24 * z }; this.worth(t, v, a, aim, at, s * 1.12); if (this.rest !== null && slips.has(a.id) && !this.rest.events.some((e) => e.t === "slip" && e.arm === a.id)) { const px = this.phone ? 11 : 17 * z, y = at.y + 1.05 * s; this.changed(rules.power(v, a), 1, () => plated(t, "slips", at.x, y, px, WARN, "center", "sans"), () => write(t, "slips", at.x, y, px, WARN, "center", "sans")); } }
       // Whose arm it is stands by its place under her also while its hand is away (asked for so by the lead, 2026-12-22).
       const its = a.on === null && this.grab?.id !== a.id ? null : rules.arm(v, a);
       if (its !== null) write(t, its.name, slot.x, slot.y + (this.phone ? 46 : 112 * this.k), this.fits(its.name, this.phone ? 10 : 15 * z, pitch(this.w, z, this.seats.among, this.phone).name), C.lagoon, "center", "sans");
@@ -1657,7 +1665,7 @@ export class Stage {
       t.save(); t.font = font(big); let from = x + 34 * z + t.measureText(`→${after}`).width + 0.9 * px; t.font = font(px); const till = from + 0.6 * px + t.measureText(word).width; t.restore();
       const beside = told && v.arms.every((a) => a.on !== null || this.p(a.id).x - 2.4 * this.palm(a.id) > till), at = beside ? y - 52 * z : up - 0.9 * px;
       if (!beside) { from = x + 42 * z; up = at - 0.5 * px; }
-      drop(t, from, at, 0.34 * px); this.then(t, word, low + high, least + more, false, from + 0.6 * px, at, px, grave ? C.hurt : "#ff9384", "left");
+      drop(t, from, at, 0.34 * px); this.then(t, word, (low + high) / 2, (least + more) / 2, false, from + 0.6 * px, at, px, grave ? C.hurt : "#ff9384", "left");
       this.later = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: from + i * px, y: at, r: 0.75 * px }));
     }
     // One a turn from each ship looks like nothing: what they take together is said (asked for so by the lead, 2026-12-22). Of a single ship its own word says it.
