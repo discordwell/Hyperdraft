@@ -47,8 +47,9 @@ const idle = (then: () => void): (() => void) => {
 };
 /** The rest is made while nobody has moved the pointer for so long, in ms: a drawing may take some frames' time, and she would see what she points at come late. */
 const STILL = 400;
-/** One thing to make, and what it gives is made right after it, each as a thing of its own. */
-export type Thing = () => void | readonly Thing[];
+/** One thing to make, and what it gives is made right after it, each as a thing of its own. False: what it waits for is not there yet, and it is asked again a little later. */
+export type Thing = () => void | boolean | readonly Thing[];
+const AGAIN = 60;
 /** Makes these while the page is at rest, each between two frames, so that no frame has two to make; and then the `rest`, while she keeps still. Ends with what it gives. */
 export function inTurn(things: readonly Thing[], rest: readonly Thing[] = []): () => void {
   const left = [...things, ...rest];
@@ -63,7 +64,9 @@ export function inTurn(things: readonly Thing[], rest: readonly Thing[] = []): (
   const next = (): void => {
     const still = performance.now() - moved;
     if (left.length <= behind && still < STILL) return soon(STILL - still);
-    const late = left.length <= behind, more = left.shift()?.();
+    const late = left.length <= behind, more = left[0]?.();
+    if (more === false) return soon(AGAIN);
+    left.shift();
     if (Array.isArray(more)) left.unshift(...(more as readonly Thing[]));
     if (late) behind = left.length;
     if (left.length > 0) end = idle(next);
@@ -82,5 +85,5 @@ export function useHuntReady(o: PgObs | null, toFoot: boolean): void {
   const { it } = useLater(DEEP);
   const water = it === null || o === null ? null : it.nextWater(o, toFoot);
   const cards = [...new Set(o?.run.deck.map((c) => c.card as string))].join(" ");
-  useEffect(() => (it === null || water === null ? undefined : inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" ")), ...it.huntLearned], it.cardWindowsLeft())), [it, water, cards]);
+  useEffect(() => (it === null || water === null ? undefined : inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" "))], it.cardWindowsLeft())), [it, water, cards]);
 }

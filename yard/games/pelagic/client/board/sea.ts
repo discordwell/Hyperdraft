@@ -4,7 +4,7 @@
 import * as T from "three";
 import { makeWorld } from "../../skin/seabed.ts";
 import type { Glass } from "./glass.ts";
-import { discard, glass, isWhole, learn, putBy } from "./glass.ts";
+import { discard, glass, isWhole, learnt, putBy, sized, widen } from "./glass.ts";
 
 export type Sea = { readonly canvas: HTMLCanvasElement; size(w: number, h: number, ratio: number): boolean; draw(time: number): void; destroy(): void };
 
@@ -20,7 +20,11 @@ function release(root: T.Object3D): void {
   });
 }
 
-const cameraOf = (): T.PerspectiveCamera => new T.PerspectiveCamera(53.13, 1, 0.05, 250);
+function cameraOf(): T.PerspectiveCamera {
+  const camera = new T.PerspectiveCamera(53.13, 2.5, 0.05, 250);
+  camera.position.z = 5;
+  return camera;
+}
 
 function place(backdrop: string): Place {
   const had = left !== null && isWhole(left.on) ? left : null;
@@ -46,15 +50,23 @@ function leave(p: Place): void {
   left = p;
 }
 
-/** Makes the place before the hunt that stands in it. */
-export const readySea = (backdrop: string): void => leave(place(backdrop));
-export const learnSea = (): void => void (left !== null && learn(left.on));
+/** Makes the place before the hunt that stands in it (cast.ts `readyCast`). */
+export function readySea(backdrop: string, large: boolean): void {
+  leave(place(backdrop));
+  if (large && left !== null) widen(left.on);
+}
+export const learnSea = (): boolean => left === null || learnt(left.on);
+/** And draws it once, off the page (cast.ts `readyOne`). */
+export function drawSea(): void {
+  if (left === null) return;
+  left.world.animate(0);
+  left.on.renderer.render(left.scene, cameraOf());
+}
 
 export function sea3d(backdrop: string): Sea {
   const p = place(backdrop);
   const { renderer, canvas } = p.on;
   const camera = cameraOf();
-  camera.position.z = 5;
   let W = 0;
   let H = 0;
   return {
@@ -65,7 +77,7 @@ export function sea3d(backdrop: string): Sea {
       if (nw === W && nh === H) return false;
       W = nw;
       H = nh;
-      renderer.setSize(W, H, false);
+      sized(p.on, W, H);
       camera.aspect = W / H;
       camera.updateProjectionMatrix();
       return true;
