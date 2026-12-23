@@ -8,7 +8,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { GOES, RUSHES, feltMs, force, holdMs, throughMs } from "../blow.ts";
 import { FIG } from "../shape.tsx";
 import type { Pt, Step, Way } from "./measure.ts";
-import { TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
+import { SHUT, TAU, along, clamp, lerp, reachX, smooth } from "./measure.ts";
 import type { Actor, Drop, LaneNow, Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import type { Dot, Spot } from "./cast.ts";
@@ -203,7 +203,7 @@ export const whenAt = (p: number): number => clamp(p) ** (1 / 1.8);
 /** Whoever struck draws back from it, and one of hers has done with that and goes back to its place. */
 function leaves(s: Scene, by: Actor, q: Heading, k: number, secs: number, on: () => boolean): void {
   const to = { x: by.x - q.dx * (90 + 60 * k), y: by.y - q.dy * 90 - 14, rot: turnOf(q, by.side === "hers") + 0.06 };
-  by.play = { strike: 0.25, coil: 0, ...to };
+  by.play = { strike: SHUT, coil: 0, ...to };
   s.glide(by, to, secs * 1.1, late);
   if (by.side === "hers") s.after(secs * 0.8, () => on() && !by.gone && (by.play = null));
 }
@@ -268,6 +268,13 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const bound = a.tween?.by !== undefined || now.past === a.id;
   if (!bound) Object.assign(a, { play: { ...a.play, hit: 1 }, tween: null });
   if (n > 0 && does !== null) marked(s, a, q, k, by, does);
+  // Its jaws shut on whoever it bites, while the water holds.
+  if (by?.side === "hunt" && does === "darts" && next === undefined && !by.gone) s.after(hold * 0.45, () => {
+    if (!on()) return;
+    const at = bodyAt(by, s.fore(by.art).shut, { x: q.x + q.dx * 14, y: q.y + q.dy * 14 }, by.rot);
+    by.play = { ...by.play, ...at, strike: SHUT };
+    Object.assign(by, at, { strike: SHUT });
+  });
   const shove = (120 + 420 * k) * (her ? 1 : 0.6);
   Object.assign(now.give.v, { x: q.dx * shove, y: q.dy * shove + 60 * k });
   s.after(hold, () => {
