@@ -321,7 +321,9 @@ export function CityMap(props: { readonly frame: Frame }) {
   const phone = isPhone(props.frame);
   const nameSpot = (d: CityDistrict) => {
     const m = onPicture(pic, labelSpot(town, d));
-    return phone ? { x: m.x, y: Math.max(m.y, PHONE.tap * 1.5 + 4) } : m;
+    if (phone) return { x: m.x, y: Math.max(m.y, PHONE.tap * 1.5 + 4) };
+    // His block lies on the foot of the Narrows: its name stands above the block.
+    return m.x - 60 < his.column && m.y + 20 > his.block.y ? { x: Math.max(m.x, 70), y: his.block.y - 24 } : m;
   };
   const names = DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
   const news = way === null ? dayLine(snap.lastEvents, content) : [];

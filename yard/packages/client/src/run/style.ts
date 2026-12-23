@@ -5,7 +5,7 @@
 
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
-import { HIS_CSS } from "../shared/ui/His.tsx";
+import { HIS_CSS } from "../shared/ui/his/style.ts";
 import { FIRST, frontCss } from "./front.ts";
 import { PAD_CSS } from "./pocket/style.ts";
 

@@ -264,7 +264,7 @@ function CalendarLeaf(props: { readonly day: number; readonly at: number; readon
 
 /** Where on the painted office the calendar's paper hangs, and how high the sill of its window lies, in shares of the picture; and what a px of the drawing is there. */
 const PAPER = { x: 0.6085, y: 0.1535, w: 0.0905, h: 0.214 } as const;
-const SILL = { x: 0.742, y: 0.5085, w: 0.236, size: 0.0345 } as const;
+const SILL = { x: 0.742, y: 0.571, w: 0.236, size: 0.0345 } as const;
 const DRAWN_W = 1799;
 
 /** Today's leaf on the wall's own calendar, what he keeps on the window sill, and the cards of those who owe him one under the calendar. */

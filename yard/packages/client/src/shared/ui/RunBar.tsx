@@ -31,9 +31,9 @@ export function useSwell(at: Landing | undefined): { readonly ref: (el: HTMLElem
 /**
  * The variant the run plays, when it is not the game's default (BUILD.md V1; owner 2026-12-06, BRIEF 5.11: "let me play
  * both the loose and the extra loose ones"): its title under his leaf. The tooltip names the build's commit. A witness's telling is no variant: it
- * is their face, first on the relic shelf (`TellerFace`).
+ * is their photograph on the leaf (`TellerPhoto`).
  */
-export function VariantMark() {
+export function VariantMark(props: { readonly fight?: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const v = (snap.shown ?? snap.obs)?.run.tuning ?? null;
@@ -43,7 +43,7 @@ export function VariantMark() {
   if (v === null || v.isDefault || v.deal !== undefined) return null;
   return (
     <span {...tip} className="spot" data-variant={v.name} role="img" aria-label={v.title} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap } : {}) }}>
-      {v.title.toUpperCase()}
+      {props.fight === true ? <Sym name="plus" size={16} /> : v.title.toUpperCase()}
     </span>
   );
 }
