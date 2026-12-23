@@ -80,9 +80,11 @@ and 18, and 18 and 14 for the marks.
   that price alone.
 - **The kinds this place favours go into the sign**, at its end, each with what it gives: a grind the shield and +3, a hand
   trick the hit that closes in and −1 (for each Grip), a flip one more kept at the turn's end, a spin +⅓ in place of +¼.
-  The picture over her health goes: it has no number, and in the 57 fights with a rule of their own the kind gives nothing.
-  There it stands in the sign only while a card or a part of hers reads it. The Provost, The Walking Cathedral, The
-  Unbending and The Huntsman have a sign of these kinds alone; New Boots has a bare floor and no sign.
+  It counts in eight fights with a rule of their own (The Pay Wagon; Old No; Suet the Cook; The Teeming, Grown; The
+  Oathless; Private View; Lord Alabaster; The Last Park) and in four without one: The Provost, The Walking Cathedral, The
+  Unbending and The Huntsman have a sign of these kinds alone. In the other 49 the kind gives nothing, and it stands in the
+  sign only while a card or a part of hers reads it. New Boots has a bare floor and no sign. The picture over her health
+  goes.
 - The ring on the thing, the numbers chalked on the stage and the prices on LAND and RIDE ON stay as they are.
 
 **Pointed at, or held with a finger,** the sentence unfolds again where it stood, as large as at the start. Under it, small:
@@ -214,7 +216,8 @@ Measured in all 57 fights as they open, each written out as a still page in the 
 
 "Nothing" is not her head, no foe's head, no sign over a foe and nobody who is next in. One fight wants a size of its own:
 in the Last Park at 1024 a man stands close to her, and the sentence takes three lines of 22 px, no wider than 330 with its
-thing. What a still page doesn't show is the drawn stage behind it and the fold itself, so whoever builds it looks at both
+thing. Its sign has all four kinds in it, and may not be wider than that either. (The signs here were measured without the
+kinds: each adds about 70 on a desk and 50 on a phone, in the eight fights where it counts.) What a still page doesn't show is the drawn stage behind it and the fold itself, so whoever builds it looks at both
 in play.
 
 ## Every other word on a page
