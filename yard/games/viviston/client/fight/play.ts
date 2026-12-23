@@ -3,7 +3,7 @@
 
 import type { Spot } from "./arms-types.ts";
 import type { Leaves } from "./ends.ts";
-import { DEATH, STILL } from "./ends.ts";
+import { DEATH, STILL, homes } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
 import type { Ev, Fight, Hand, Thing } from "./seam.ts";
@@ -12,7 +12,7 @@ import type { Stage } from "./stage.ts";
 import { weighs } from "../../ship/struck.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
-const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: 190, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 150, block: 300, wound: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, won: 1250, lost: DEATH.over, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
+const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: 190, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 150, block: 300, wound: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, lost: DEATH.over, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
 const MOST = 2900;
 /** After the last thing, until the page goes on. */
 const TAIL = 260;
@@ -22,15 +22,17 @@ const BRISK = 0.72;
 const ALONE = 0.3;
 /** A scratch is short: there is one for every ship, every turn. */
 const ofItself = (e: Ev): number => (e.t === "hurt" && e.by === "hands" ? 90 : e.t === "act" && e.act === "graze" ? 80 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
+/** The fight is won. Where the last ship broke in the same turn her opened hands have their time first. */
+const wins = (e: Ev, events: readonly Ev[]): number => (events.some((q) => q.t === "break") ? 1250 : homes(e.n ?? 0) - TAIL);
 /** What happens where nothing has to be watched: it is there at once. */
 const QUIET = new Set(["grab", "put", "letgo", "draw", "gone"]);
-/** Until what she throws hits: a ship is heavier than a thing, and what flies on from one to the next is on its way already. And how soon after the hit the next thing happens. */
-const HEAVY = 500, LIGHT = 420, ON = 240, HIT = 100;
+/** Until what she throws hits: a ship is the heaviest, a thing takes the longer the harder it hits, and what flies on from one to the next is on its way already. And how soon after the hit the next thing happens. */
+const HEAVY = 500, light = (n: number): number => Math.min(420, 250 + 8 * n), ON = 240, HIT = 100;
 /** What happens in the air or in the hit itself takes no time of its own: for each such event the throw it belongs to, and how long after that it comes. */
 type Tossed = { readonly flies: ReadonlyMap<Ev, number>; readonly along: ReadonlyMap<Ev, { readonly of: Ev; readonly after: number }> };
 function tosses(events: readonly Ev[]): Tossed {
   const flies = new Map<Ev, number>(), along = new Map<Ev, { readonly of: Ev; readonly after: number }>(), throws = events.filter((e) => e.t === "throw");
-  for (const e of throws) flies.set(e, throws.find((q) => q.id === e.id) !== e ? ON : e.id?.[0] === "f" ? HEAVY : LIGHT);
+  for (const e of throws) flies.set(e, throws.find((q) => q.id === e.id) !== e ? ON : e.id?.[0] === "f" ? HEAVY : light(e.n ?? 0));
   let of: Ev | null = null;
   for (const e of events) {
     if (e.t === "throw") of = e;
@@ -50,8 +52,8 @@ type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; reado
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
 export function beats(events: readonly Ev[], leaves: Leaves | null = null): { readonly list: readonly Beat[]; readonly ms: number } {
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
-  const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) ? 0 : ofItself(e); };
-  if (events.every((e) => QUIET.has(e.t) || (TAKES[e.t] === undefined && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
+  const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) ? 0 : e.t === "won" ? wins(e, events) : ofItself(e); };
+  if (events.every((e) => QUIET.has(e.t) || (TAKES[e.t] === undefined && e.t !== "won" && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it; and so she dies, one wound after another.
   const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || (dies && e.t === "bleed" && e.rib != null);
   const own = (e: Ev): number => (slow(e) ? 0 : takes(e)), sum = (some: readonly Ev[]): number => some.reduce((n, e) => n + own(e), 0), k = Math.min(1, MOST / Math.max(1, sum(events)));

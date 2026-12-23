@@ -5,6 +5,7 @@ import type { People } from "../peoples.ts";
 import type { Weapon } from "../weapons.ts";
 import type { G, P, Part, Shape } from "./castings.ts";
 import { bar, outline, put } from "./castings.ts";
+import { FALLS, HAMMER, PRESS } from "./forms.ts";
 import type { Metal } from "./metal.ts";
 /** How things stand at one moment of a blow. */
 export type Pose = {
@@ -60,23 +61,9 @@ const SAW = {
   y: -34, disc: { pts: TEETH, holes: Array.from({ length: 7 }, (_, i): Shape => turned([[23, -1.6], [33, 1.6], [33, 3.4], [22, 0.2]], (i / 7) * Math.PI * 2)), keen: [[0, 88]], ground: 6.5, bevel: 1.4, spins: true, relief: (x, y) => { const r = Math.hypot(x, y); return r > 36 ? 0 : r > 19 ? 0.9 : 2.2; } },
   arm: { pts: turned([[-10, -9], [8, -12], [68, -1], [68, 30], [6, 11], [-10, 9]], -0.86) }, foot: { pts: turned(box(66, -13, 13, 54), -0.86) }, hub: disc(11, 22),
 } as const satisfies Readonly<Record<string, number | Part>>;
-/** The beam lies level as it strikes, its pivot at 0. */
-const HAMMER = {
-  beam: { pts: [[-86, -8], [0, -12], [72, -9], [72, 9], [0, 12], [-86, 8]] }, heavy: { pts: [[62, -29], [78, -31], [94, -24], [106, -8], [107, 8], [96, 23], [78, 31], [62, 29]], bevel: 5 },
-  head: { pts: [[-119, -50], [-73, -50], [-74, -34], [-78, -28], [-74, -22], [-74, 22], [-78, 28], [-74, 34], [-73, 50], [-119, 50], [-118, 34], [-114, 28], [-118, 22], [-118, -22], [-114, -28], [-118, -34]], bevel: 4, keen: [[8, 9]], ground: 9 }, boss: { pts: box(-111, -14, 28, 28) },
-  foot: { pts: turned([[-9, 0], [9, 0], [44, 82], [56, 84], [56, 100], [-56, 100], [-56, 84], [-44, 82]], -2.3), holes: [turned([[0, 26], [24, 80], [-24, 80]], -2.3)], worn: 0.2 }, hub: disc(16), pin: disc(7, 18, 2.4),
-} as const satisfies Readonly<Record<string, Part>>;
 const BEAK = 7.6, RAM = {
   beak: { pts: laid(BEAK, -13.2, [[-12.7, -3.3], [-13.2, -2.9], [-13.2, -1.5], [-9.4, 0.3], [-6.9, 2.6], [-6, 4.4], [-4.4, 4.4], [-4.1, 3.3], [-2.9, 3], [-2.9, -3], [-4.1, -3.3], [-4.4, -4.6], [-7.4, -4.6]]), bevel: 5, keen: [[0, 3]], ground: 10 },
   neck: { pts: box(-15.2, 0, 30.4, 90), length: true }, rail: { pts: box(-3.8, 0, 7.6, 90), length: true, bevel: 2 },
-} as const satisfies Readonly<Record<string, Part>>;
-const JAW = 8.6, PRESS = {
-  frame: { pts: laid(JAW, -4.4, [[-6.6, 9.6], [8.6, 9.6], [8.6, -9.6], [-6.6, -9.6], [-6.6, -7.6], [4, -7], [5.2, -6], [5.2, 6], [4, 7], [-6.6, 7.6]]), bevel: 4 },
-  block: { pts: laid(JAW, -4.4, [[-6.7, 0.2], [1.9, 0.2], [1.7, 1.2], [1.7, 3.8], [-6.4, 3.8], [-6.4, 1.2]]), keen: [[0, 1]], ground: 8 }, rod: { pts: box(-0.6 * JAW, 0, 1.2 * JAW, 60), length: true, body: "turned" },
-} as const satisfies Readonly<Record<string, Part>>;
-const FALLS = {
-  post: { pts: [[43, -206], [59, -206], [59, 8], [66, 24], [38, 24], [43, 8]] }, beam: { pts: [[-74, -214], [74, -214], [74, -196], [58, -178], [-58, -178], [-74, -196]], bevel: 4 },
-  slab: { pts: [[-45, -96], [45, -96], [45, 0], [-45, -46]], keen: [[2, 3]], ground: 11 }, band: { pts: box(-45, -96, 90, 20) },
 } as const satisfies Readonly<Record<string, Part>>;
 const BALL: Part = { pts: [[-13, -34], [13, -34], [31, -21], [41, 0], [36, 22], [18, 38], [-14, 39], [-34, 24], [-41, 2], [-31, -21]], body: "ball", bevel: 5 }, STRAP: Part = { pts: turned(box(-42, -7, 84, 11), 0.25), bevel: 2 };
 const LANCE: Part = { pts: round(6.2, -19, [[-19, 0.04], [-14, 0.5], [-6, 1], [-2, 1.25], [-1.9, 1.5], [-1.3, 1.5], [-1.2, 1.3], [0.9, 1.4], [1, 1.7], [1.5, 1.7], [1.6, 1.45], [5, 1.8], [6.5, 2.5], [7.9, 3.6], [8.8, 4.9], [9.2, 4.9], [8.6, 1.5], [12.6, 1.5], [12.6, 2.3], [15.6, 2.3], [16.1, 1.8]]), body: "turned", bevel: 1.6, keen: [[0, 2], [39, 42]], ground: 3 }, POLE: Part = { pts: box(-8, 0, 16, 90), length: true, body: "turned" };
@@ -118,7 +105,7 @@ export const BLOWS: Readonly<Record<Weapon, Blow>> = {
   hammer: {
     sets: 0.7, stays: 0.25, home: 0.55, stand: [96, -50], turns: 0.1,
     pose: (t) => ({ near: comes(t, 0.7, 0.25, 0.55), turn: t < 0 ? (1.15 + 0.6 * up(-0.6, -0.32, t) + 0.12 * up(-0.32, -0.14, t)) * (1 - fall(-0.14, 0, t, 2)) : 0.07 * Math.sin(clamp(t / 0.25) * Math.PI) + 1.15 * up(0.25, 0.75, t) }),
-    draw: (g, p, _now, m) => { g.save(); g.translate(96, -50); put(g, m, HAMMER.foot); g.rotate(p.turn ?? 0); for (const part of [HAMMER.beam, HAMMER.heavy, HAMMER.head, HAMMER.boss, HAMMER.hub, HAMMER.pin]) put(g, m, part); g.restore(); },
+    draw: (g, p, _now, m) => { g.save(); g.translate(96, -50); put(g, m, HAMMER.foot); g.rotate(p.turn ?? 0); for (const part of [HAMMER.haft, HAMMER.heavy, HAMMER.head, HAMMER.cheek, HAMMER.hub, HAMMER.pin]) put(g, m, part); g.restore(); },
     mark: [box(-11, 1, 22, 10), box(-2.5, -12, 5, 12)],
   },
   // It comes along her side running, and stays for a moment.
@@ -132,14 +119,14 @@ export const BLOWS: Readonly<Record<Weapon, Blow>> = {
   press: {
     sets: 0.7, stays: 0.55, home: 0.5, stand: [0, -108], folds: 0, turns: 0.6,
     pose: (t) => ({ near: comes(t, 0.7, 0.55, 0.5), open: 1 - fall(-0.24, 0, t, 1.8) + up(0.5, 0.75, t), late: 1 - fall(-0.12, 0.1, t, 1.8) + up(0.5, 0.75, t) }),
-    draw: (g, p, _now, m) => { for (const [side, how] of [[-1, p.open ?? 1], [1, p.late ?? p.open ?? 1]] as const) at(g, 0, 0, () => { const off = 3.4 * how * JAW; for (const x of [-4.2, -0.6]) at(g, 0, (-4.4 - x) * JAW, () => { g.rotate(-Math.PI / 2); bar(g, m, PRESS.rod, 3.6 * JAW + off, 8 * JAW); }); at(g, off, 0, () => put(g, m, PRESS.block)); }, side); put(g, m, PRESS.frame); },
+    draw: (g, p, _now, m) => { put(g, m, PRESS.yoke); for (const [side, how] of [[-1, p.open ?? 1], [1, p.late ?? p.open ?? 1]] as const) at(g, 0, 0, () => { const off = 29 * how; at(g, 0, -18, () => { g.rotate(-Math.PI / 2); bar(g, m, PRESS.rod, 36 + off, 74); g.translate(0, 50); put(g, m, PRESS.sleeve); }); at(g, off, 0, () => put(g, m, PRESS.jaw)); put(g, m, PRESS.heel); }, side); put(g, m, PRESS.crown); },
     mark: [box(-12, -9, 7, 18), box(5, -9, 7, 18), box(-2, -6, 4, 12)],
   },
   // Between its posts a slab drops, exactly straight.
   guillotine: {
     sets: 0.7, stays: 0.45, home: 0.5, stand: [0, -202], folds: 0, turns: 0.05,
     pose: (t) => ({ near: comes(t, 0.7, 0.55, 0.5), open: t < 0 ? 1 + 0.08 * up(-0.4, -0.18, t) - 1.08 * fall(-0.15, 0, t, 2.2) : up(0.45, 0.8, t) }),
-    draw: (g, p, _now, m) => { at(g, 0, 14 - 90 * (p.open ?? 1), () => { put(g, m, FALLS.slab); put(g, m, FALLS.band); }); for (const side of [1, -1]) at(g, 0, 0, () => put(g, m, FALLS.post), side); put(g, m, FALLS.beam); },
+    draw: (g, p, _now, m) => { put(g, m, FALLS.back); at(g, 0, 14 - 90 * (p.open ?? 1), () => { put(g, m, FALLS.slab); put(g, m, FALLS.load); }); for (const side of [1, -1]) at(g, 0, 0, () => put(g, m, FALLS.post), side); put(g, m, FALLS.crown); },
     mark: [box(-12, -12, 3.5, 24), box(8.5, -12, 3.5, 24), [[-6.5, -10], [6.5, -10], [6.5, 7], [-6.5, 0]]],
   },
   // It swings past once on its chain.

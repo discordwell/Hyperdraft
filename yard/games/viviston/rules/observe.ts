@@ -134,8 +134,8 @@ export type Page =
   | { readonly at: "signal"; readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** What she has right after the press, exactly; null when it cannot be made. A gain that waits for a fight or for who goes home is not in it yet. */ readonly after: After | null } & Can)[] }
   /** Blood that comes back on the way to the next act. */
   | { readonly at: "seam"; readonly mends: number }
-  /** `arrived`: containers for Viviston. */
-  | { readonly at: "end"; readonly won: boolean; readonly arrived: number };
+  /** `arrived`: containers for Viviston. `wounds`: how deep, at each rib, those are that she died with. */
+  | { readonly at: "end"; readonly won: boolean; readonly arrived: number; readonly wounds: readonly number[] };
 
 export type Observation = {
   readonly difficulty: Difficulty;
@@ -344,7 +344,7 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
     case "seam":
       return { at: "seam", mends: Math.round(missing * numbers.mend[s.difficulty]) };
     case "end":
-      return { at: "end", won: place.won, arrived: place.won ? s.containers : 0 };
+      return { at: "end", won: place.won, arrived: place.won ? s.containers : 0, wounds: place.wounds };
   }
 }
 
