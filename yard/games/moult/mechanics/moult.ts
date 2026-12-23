@@ -748,10 +748,10 @@ function echo(effect: Effect, whole: number, hits: number): Effect {
   });
 }
 const SIZE: Extract<Op, { op: "damage" }>["amount"] = { base: 0, per: 1, of: { count: "mech", id: MOULT, of: "size" satisfies CountOf } };
-/** What she wears makes the card being played happen twice. */
-export function twiceOver(es: EncSim, effect: Effect): Effect {
+/** What she wears makes the card being played happen twice; or, with `blows`, its blows land twice and the rest of it happens once. */
+export function twiceOver(es: EncSim, effect: Effect, blows = false): Effect {
   fightOf(es)!.swings *= 2;
-  return echo(effect, 2, 1);
+  return blows ? echo(effect, 1, 2) : echo(effect, 2, 1);
 }
 
 /** Takes the Shell a card cost beside the energy paid for it. */
