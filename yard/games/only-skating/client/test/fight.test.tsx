@@ -492,7 +492,7 @@ describe("the line's terms", () => {
     for (const [value, term] of [["grip", TERM.grip], ["closing", TERM.closing], ["line", TERM.line]] as const) {
       const t = tagsWith(m, "data-value-of").find((x) => x.value === value)!;
       const at = m.indexOf(t.tag);
-      const open = m.slice(0, at).lastIndexOf("<span");
+      const open = m.lastIndexOf("<span", m.lastIndexOf('role="img"', at));
       expect(m.slice(open, at), value).toContain(`data-term-of="${term}"`);
     }
     // Every id the line anchors is one of the game's terms.
