@@ -9,7 +9,7 @@ import type { Way } from "./index.ts";
 const PULLS: readonly (readonly Way[])[] = [["long"], ["butter", "quick"], ["short", "suits"]];
 const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] as const;
 /** Cards that do next to nothing until another card is there. */
-const LATER: ReadonlySet<string> = new Set(["topple", "makedo", "holding", "milk", "one", "inside", "stretch", "lot"]);
+const LATER: ReadonlySet<string> = new Set(["makedo", "holding", "one", "inside", "stretch", "lot"]);
 const MOST = 5;
 
 /** The cards she has taken so far. */

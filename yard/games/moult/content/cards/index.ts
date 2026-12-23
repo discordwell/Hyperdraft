@@ -14,13 +14,13 @@ export const cards: CardDef[] = [...blowCards, ...shellCards, ...moultCards, ...
 export type Way = "long" | "quick" | "butter" | "short" | "suits";
 export const leans: Readonly<Record<string, readonly Way[]>> = {
   crusher: ["long"], eyes: ["quick"], cut: [], plate: [],
-  bigger: ["long"], legs: ["butter"], paper: ["quick"], twogrew: ["short", "quick"], set: ["butter"], tomorrow: ["quick"], slab: [], over: ["butter"], miss: ["short", "suits"], mend: [], rivet: ["long"], shutin: ["suits"],
+  bigger: ["long"], legs: ["butter"], paper: ["quick"], twogrew: ["quick", "short"], set: ["butter"], tomorrow: ["quick"], slab: [], over: ["butter"], miss: ["short", "suits"], mend: [], rivet: ["long"], shutin: ["suits"],
   pickin: [], behind: ["long"], busy: ["quick", "butter"], front: ["butter"], room: ["butter", "quick"], scab: ["butter", "long"], pay: ["long"], letthem: ["long"], halfway: ["long"], already: ["quick"], skin: ["quick", "long"], skinoff: ["quick"], drop: ["butter"], tryon: ["suits"],
   same: ["long"], stick: ["butter"], stool: ["quick"], rap: ["quick", "butter"], takedoor: ["long"], pad: ["long"], tight: ["long"], chin: ["butter"], count: ["butter"], better: ["short"], fifth: ["short"], clout: ["suits"], drag: ["suits"],
   joint: [], nut: [], dead: [], show: [], grip: ["butter"], comeon: ["butter"], notyet: ["long"], backout: ["long"], door: ["quick", "butter"],
   brace: ["long"], cover: ["quick"], elbow: ["long"], buckram: ["butter"], pick: ["long", "butter"], shoulder: ["long", "suits"], back: ["long"], sit: ["long"], nail: ["long", "butter"], straps: ["long"], rivets: ["long"], isthat: ["long"], barely: ["long"],
   stretch: ["quick", "long"], first: ["quick"], swing: ["quick"], split: ["quick"], half: ["long"], holdit: ["quick"], spall: ["quick"], lot: ["quick", "long"], cant: ["quick", "butter"],
   slip: ["butter"], left: ["butter"], under: ["butter"], stripped: ["butter"], teneral: ["butter"],
-  arm: ["short"], eatone: ["short"], four: ["short"], makedo: ["short"], chew: ["short"], one: ["short"], after: ["short"], holding: ["short"], milk: ["short", "quick"],
+  arm: ["short"], eatone: ["short"], four: ["short"], makedo: ["short"], chew: ["short"], one: ["short"], after: ["short"], holding: ["short"], milk: ["quick"],
   claw: ["suits"], worry: ["suits"], eat: ["suits"], stand: ["suits"], topple: ["suits"], climb: ["suits", "long"], inside: ["suits"], rope: ["suits"],
 };

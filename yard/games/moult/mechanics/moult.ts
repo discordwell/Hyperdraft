@@ -23,8 +23,8 @@ type Event = { readonly ev: Happened; readonly n: number; readonly foe?: EnemyUi
 const DEEPEST = 4;
 
 export type Fight = {
-  /** What her shell holds; at most this from now on, once a card has said so; it may not come off until it is full. */
-  holds: number; cap: number | null; strapped: boolean;
+  /** What her shell holds; at most this from now on, once a card has said so. */
+  holds: number; cap: number | null;
   /** Shell shed this turn, in the last moult, in the biggest and in all of the fight; moults this turn and this fight; of the turn's own, how many are used. */
   shedNow: number; shedLast: number; shedMost: number; shedFight: number; moultsNow: number; moults: number; own: number;
   /** What the card being played cost her: a card in the hand is worded with its own price here (`asPaid`), so what asks this in `hitBonus` shows in its number. */
@@ -144,7 +144,7 @@ const worth = (es: EncSim, n: number, per: number = TUNING.per): number => Math.
 export function mightOf(es: EncSim, s: Fight, n: number, per: number = TUNING.per): number {
   if (holdsRule(es, "broken") || (s.moults === 0 && holdsRule(es, "borrowed"))) return 0;
   const again = s.moultsNow > 0 ? Math.max(1, ...inHandSides(es).map((side) => side.splits ?? 1)) : 1;
-  return worth(es, n, Math.min(per, s.tightPer ?? per, ...rules(es, "per"))) * again;
+  return worth(es, n, Math.min(per, s.tightPer ?? per)) * again;
 }
 const inHandSides = (es: EncSim): Side[] => es.enc.piles.hand.map((h) => sideOf(es, h.uid));
 
@@ -213,7 +213,6 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, skin 
   const shed = skin ?? worn + more;
   const might = mightOf(es, s, shed, per);
   const back = s.lost;
-  const extra = back === 0 ? 0 : (holdsRule(es, "twoLimbs") ? back : 0) + rules(es, "spareLimb").length;
   if (skin === null) loseBlock(es, PLAYER, worn - Math.min(worn, sum(es, "keeps")));
   s.shedLast = shed;
   s.shedNow += shed;
@@ -225,13 +224,13 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, skin 
   s.holds = Math.max(0, s.holds + (holdsRule(es, "thins") ? -sum(es, "thins") : TUNING.grows));
   s.lost = 0;
   s.sprouts = 0;
-  s.grown += extra;
+  s.grown += sum(es, "grows");
   s.tight = 0;
   s.tightPer = null;
   if (holdsRule(es, "oil")) s.oil = true;
   emitMech(es, MOULT, "moult", shed, () => (might > 0 ? `She climbs out. ${shed} Shell off, ${might} Might.` : `She climbs out. ${shed} Shell off.`));
   if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
-  if (back > 0) for (const attacks of rules(es, "milk")) s.milk.push({ hits: back + extra, attacks });
+  for (const attacks of rules(es, "milk")) s.milk.push({ hits: 1, attacks });
   const after = eyesOf(s, shed);
   s.eyes = 0;
   s.eyesHalf = [];
@@ -239,7 +238,7 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, skin 
   for (const uid of es.enc.piles.discard.filter((c) => sideOf(es, c).returns === true)) if (es.enc.piles.hand.length < es.game.content.economy.handCap) toHandOrDiscard(es, uid);
   turn(es, s, smellers(es), "smells it.");
   later(es, s, "moulted", shed);
-  for (let k = 0; k < back + extra; k++) later(es, s, "regrown", 1);
+  for (let k = 0; k < back; k++) later(es, s, "regrown", 1);
   const left = s.owed + s.due, hurts = (s.owed > 0 && s.waiting === 2) || (s.due > 0 && s.dueHurts);
   if (left > 0) emitMech(es, MOULT, "leftIn", left, () => "It stays in the old shell.");
   s.owed = 0;
@@ -256,13 +255,13 @@ function climbs(es: EncSim, ev: Does, n = 1): void {
 const MANY = 30;
 /** The turn's own moults she has left, and what one costs now. */
 export const ownMoults = (es: EncSim, s: Fight): number => (holdsRule(es, "often") || inHandSides(es).some((side) => side.splits !== undefined) ? MANY : 1 + sum(es, "moults")) - s.own;
-export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || (holdsRule(es, "firstFree") && fightOf(es)?.own === 0) ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
+export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
 
 /** Why nothing can make her moult now, or null. */
 function whyStuck(es: EncSim, s: Fight, counts = es.enc.player.block): string | null {
   if (holdsRule(es, "riveted")) return "You have riveted it shut.";
   if (counts === 0) return "You have no Shell to climb out of.";
-  return s.strapped ? "You cannot moult until your shell is full." : null;
+  return null;
 }
 function whyNotMoult(es: EncSim, s: Fight): string | null {
   const stuck = whyStuck(es, s);
@@ -360,8 +359,6 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   holdsAtMost: (es, s, n) => { s.cap = Math.min(s.cap ?? n, n); trim(es, s); },
   straps(es, s, n) {
     s.holds *= n;
-    s.strapped = true;
-    fills(es, s);
   },
   strip: (es, s, n) => void (s.dropped += loseBlock(es, PLAYER, n)),
   stripAll: (es, s) => void (s.dropped += loseBlock(es, PLAYER, es.enc.player.block)),
@@ -503,7 +500,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     if (es.enc.outcome === null) moult(es, s, TUNING.per, { skin: n });
   },
   tryOn: (es, s, n) => layCast(es, s, s.fell * n),
-  boundless: (_es, s) => { s.boundless = true; s.strapped = false; },
+  boundless: (_es, s) => void (s.boundless = true),
   turned(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.turned.push({ foe, might: false }); },
   turnedMight(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.turned.push({ foe, might: true }); },
   tomorrow: (_es, s, n) => void (s.waiting = Math.max(s.waiting, n) as 1 | 2),
@@ -545,11 +542,6 @@ function through(es: EncSim, uid: EnemyUid, n: number, ctx: EffectCtx): void {
 function trim(es: EncSim, s: Fight): void {
   const over = es.enc.player.block - holdsNow(s);
   if (over > 0) loseBlock(es, PLAYER, over);
-  fills(es, s);
-}
-/** A shell let out to its last hole can come off once it is full. */
-function fills(es: EncSim, s: Fight): void {
-  if (es.enc.player.block >= holdsNow(s)) s.strapped = false;
 }
 
 const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) => number } = {
@@ -600,8 +592,8 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   rapped: (es, s, ctx) => (3 + es.enc.player.statuses.grit) * (2 ** (s.raps[cardOf(ctx) ?? -1] ?? 0) - 1),
   stuffed: (_es, s) => s.stuffed,
   space: (es, s) => (holdsNow(s) === ANY ? 0 : Math.max(0, holdsNow(s) - es.enc.player.block)),
-  wornTens: (es) => Math.floor(es.enc.player.block / 10),
-  wornSixes: (es) => Math.floor(es.enc.player.block / 6),
+  wornFives: (es) => Math.floor(es.enc.player.block / 5),
+  wornThrees: (es) => Math.floor(es.enc.player.block / 3),
   health: (es) => es.run.hp,
   mightAtThree: (es, s) => (whyStuck(es, s) === null ? mightOf(es, s, es.enc.player.block, 3) : 0),
   halfAtFive: (es) => worth(es, Math.floor(es.enc.player.block / 2)),
@@ -725,7 +717,7 @@ export type MoultView = {
   readonly decoys: number; readonly held: readonly { readonly foe: EnemyUid; readonly n: number }[];
   /** The next attack happens so many times, each of its hits so often. A standing cast is tied to her. */
   readonly next: { readonly happens: number; readonly hits: number }; readonly roped: boolean;
-  readonly busy: readonly EnemyUid[]; readonly strapped: boolean;
+  readonly busy: readonly EnemyUid[];
   /** Her shell holds any amount (`holds` is then a number too big to draw). Damage to her health that waits, and when it lands: as this turn ends, or as the next does. */
   readonly boundless: boolean; readonly owed: number; readonly due: number;
   /** Foes shut in a cast, and the Shell they have still to break. */
@@ -749,7 +741,7 @@ const options = (): readonly string[] => [""];
 const mechanic: Mechanic<Fight & Json> = {
   id: MOULT, role: "defining", secondWay: false, writes: ["statuses", "block", "hp", "energy"], tuning: {}, rules: RULES, check: () => [],
   init: (es) => ({
-    holds: TUNING.holds + sum(es, "holds"), cap: null, strapped: false,
+    holds: TUNING.holds + sum(es, "holds"), cap: null,
     shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
     cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], grips: [], held: [], elbows: [], smelt: [], busy: [],
     again: 0, twice: 0, milk: [], softAttacks: 0, swings: 1, ending: false, staying: false, carry: 0,
@@ -802,10 +794,8 @@ const mechanic: Mechanic<Fight & Json> = {
     },
   },
   foeDeals: (es, s, foe, amount) => {
-    const cracks = es.enc.player.statuses.exposed;
     const might = s.turned.some((t) => t.foe === foe && t.might) ? es.enc.player.statuses.grit : 0;
-    const sized = (amount + might + (soft(es) ? sum(es, "softHurt") : 0)) * 2 ** s.doubled.filter((x) => x === foe).length;
-    return holdsRule(es, "worse") && cracks > 1 ? Math.floor((sized * (3 + cracks)) / 4) : sized;
+    return (amount + might + (soft(es) ? sum(es, "softHurt") : 0)) * 2 ** s.doubled.filter((x) => x === foe).length;
   },
   foeHit: (es, _s, hit) => worse(es, hit.foe, hit.amount),
   beforeBlock(es, s, hit) {
@@ -945,7 +935,6 @@ const mechanic: Mechanic<Fight & Json> = {
       return Math.min(n, room);
     },
     blockGained(es, s, n) {
-      fills(es, s);
       later(es, s, "shell", n);
     },
     cardExhausted(es, s) {
@@ -1018,7 +1007,6 @@ const mechanic: Mechanic<Fight & Json> = {
       if (es.enc.outcome === null) readHealth(es, s);
       if (!holdsRule(es, "unhealed")) return;
       for (const e of es.enc.enemies) if (e.statuses.exposed > 0) e.exposedFresh = true;
-      if (es.enc.player.statuses.exposed > 0) es.enc.player.statuses.exposed += 1;
     },
   },
   value: (es, s) => leftStanding(es, s0(s)),
@@ -1029,7 +1017,7 @@ const mechanic: Mechanic<Fight & Json> = {
     moult: { why: whyNotMoult(es, s), cost: moultCost(es), might: mightOf(es, s, es.enc.player.block), left: ownMoults(es, s), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
     limbs: limbsOf(s), lost: s.lost, fewer: missing(s), cast: s.cast, stand: s.stand, eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips,
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,
-    decoys: s.decoys.length, held: s.held.map(({ foe, n }) => ({ foe, n })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy, strapped: s.strapped,
+    decoys: s.decoys.length, held: s.held.map(({ foe, n }) => ({ foe, n })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
     boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight,
   } satisfies MoultView) as unknown as Json,
   narrate: (view) => {

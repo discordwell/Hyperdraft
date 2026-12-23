@@ -17,7 +17,7 @@ export type Does =
   | "eyes" | "eyesHalf"
   /** The next time she is hit she moults first and the empty shell takes the hit (n 1), and falls on whoever threw it (n 2). */
   | "decoy"
-  /** A shell holds n more, or less, for the rest of the fight; n at most from now on; n times as much, and no moult until it is full. */
+  /** A shell holds n more, or less, for the rest of the fight; n at most from now on; n times as much. */
   | "holds" | "holdsAtMost" | "straps"
   /** She loses n Shell; all of it (`dropped` is what went). No moult: no Might. */
   | "strip" | "stripAll"
@@ -135,8 +135,8 @@ export type CountOf =
   | "aimCracks" | "metNow" | "metEver" | "aimEights"
   /** 1 for every 3 Shell in the cast. Cards played this turn before this one; 1 where this is the first. What this card adds to its 3 and her Might by having been played this turn: twice as much each time. */
   | "castThirds" | "before" | "opens" | "rapped"
-  /** Cards stuffed in by the card being played. The room left in a shell that has an end. 1 for every 10 Shell she wears, or for every 6. Her health. Foes on the board. */
-  | "stuffed" | "space" | "wornTens" | "wornSixes" | "health"
+  /** Cards stuffed in by the card being played. The room left in a shell that has an end. 1 for every 5 Shell she wears, or for every 3. Her health. Foes on the board. */
+  | "stuffed" | "space" | "wornFives" | "wornThrees" | "health"
   /** The Might a moult gives now, half of her Shell shed for it, at 1 for every 5 or for every 3. */
   | "mightAtThree" | "halfAtFive" | "halfAtThree"
   /** The number that came with what just happened: Shell shed, Shell gained, health lost. */
@@ -178,23 +178,23 @@ export type Rule =
   | "unsmelt"
   /** A new cast keeps the Shell of the one before it; Shell knocked off her goes into the cast. */
   | "nest" | "nestKnocked"
-  /** For each limb a moult grows back, her next n attacks hit once more. */
+  /** After a moult her next n attacks hit once more. */
   | "milk"
   /** Every hit on her is smaller by her Might (n 1), and the foe takes the difference (n 2). */
   | "barely"
-  /** A moult costs her n energy; gives 1 Might for every n Shell. */
-  | "dear" | "per"
+  /** A moult costs her n energy. */
+  | "dear"
   /** Shell they break gives her 1 Might for every n, and a moult gives none. */
   | "broken"
-  /** She can moult as often as she can pay for it; the first of a turn costs nothing. Each takes n off what her shell holds, and adds nothing. */
-  | "often" | "firstFree" | "thins"
-  /** A moult with limbs lost grows one more back; every one as two. */
-  | "spareLimb" | "twoLimbs"
+  /** She can moult as often as she can pay for it. Each takes n off what her shell holds, and adds nothing. */
+  | "often" | "thins"
+  /** A moult grows her n more limbs, for the rest of the fight. */
+  | "grows"
   /** She gains no more Shell. No hit takes more than n health off her. */
   | "noShell" | "most"
   /** Cards she has no energy for cost n Shell for each she lacks (n), and that Shell gives Might as shed Shell does. */
   | "pays" | "paysShed"
-  /** Cracked wears off nobody; each past the first makes a hit a quarter bigger again. */
+  /** Cracked does not wear off a foe; each past the first makes a hit on it a quarter bigger again. */
   | "unhealed" | "worse"
   /** She cannot moult. */
   | "riveted";
