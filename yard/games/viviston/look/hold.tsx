@@ -25,6 +25,7 @@ import { point } from "../client/point.ts";
 import type { Mark as Place } from "../client/ship.ts";
 import { sound } from "../client/sound/mouth.ts";
 import { useCarry } from "./carry.tsx";
+import { FLANK } from "./flank.ts";
 import type { InHand } from "./hands.tsx";
 import { Hands } from "./hands.tsx";
 import type { HandSpot } from "./hold-lay.ts";
@@ -51,7 +52,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const laid = layOf(box, page.wrecks, shown, open.filter((i) => i !== shown), obs.arms.length), { waiting } = laid;
   // What is painted in her hand is tall and narrow, and its grip stands beside it.
   const up = laid.up.map((t) => (wholeOf(t) === null ? t : { ...t, thing: { ...t.thing, w: Math.min(t.thing.w, t.thing.h * 0.8) } }));
-  const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : goal === "racks" ? page.strip.open && !page.feasts : true);
+  const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* on her open bays a part goes into any of them, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ FLANK.bays !== undefined && t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
   const buttonOf = (t: HandSpot, goal: Goal): HTMLButtonElement | null => root.current?.querySelector<HTMLButtonElement>(`.hf-put[data-action-key="${keyOf(t, goal)}"]`) ?? null;
   const { carried, at, root, thing, place, page: pressed, back } = useCarry<Goal>({
     busy: model.shell.busy,

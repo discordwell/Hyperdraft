@@ -18,19 +18,19 @@ export type Laid = { readonly thing: Sized; readonly middle: number; readonly wo
 export type Asks = { readonly laid: readonly Laid[]; readonly stand: Stand; readonly foot: { readonly x: number; readonly up: number; readonly stacks: boolean }; readonly edge: 'left' | 'right' | null; readonly narrow: boolean; readonly back: Sized | null };
 
 /** So wide the words beside a picture are at the least; so far in the answers begin that stand beside Undo; so much black is round an object, which is never cut. */
-const COLUMN = { desk: 350, phone: 300 } as const, BESIDE = { desk: 455, phone: 304 } as const, ROUND = { desk: 28, phone: 8 } as const;
+const COLUMN = { desk: 350, phone: 300 } as const, BESIDE = { desk: 455, phone: 312 } as const, ROUND = { desk: 28, phone: 8 } as const;
 
 export const layOf = (box: DesignBox, all: readonly One[], bar: number, refuse: boolean): Asks => (all.length === 1 ? alone(all[0]!, box, bar) : together(all, box, bar, refuse));
 
 function alone({ shot, aspect }: One, { size: { w, h }, form }: DesignBox, bar: number): Asks {
   const phone = form === 'phone', at = phone ? 'phone' : 'desk', place = shot?.is === 'place' ? shot : null, round = place?.whole === true ? ROUND[at] : 0, most = Math.min(w - COLUMN[at], (2 / 3) * w) - 2 * round;
   // At the most two thirds of the page: what is broader is cut at its sides, and where all of it has to be seen it is less high (asked for so, 2026-12-23).
-  const [from, , must] = place === null || round > 0 ? [0, 0, 1] : (place.body ?? place.clear), full = (h - bar - 2 * round) * aspect, /* but not for a strip of black */ k = most / must > 0.92 * full && round === 0 ? full : Math.min(full, most / must), wide = Math.min(k, Math.max(most, must * k)), high = k / aspect, out = k - wide, middle = out < 1 ? 0.5 : Math.max(0, Math.min(1, ((from + must / 2) * k - wide / 2) / out));
+  const [from, , must] = place === null || round > 0 ? [0, 0, 1] : (place.body ?? place.clear), full = (h - bar - 2 * round) * aspect, /* but not for a strip of black */ k = most / must > 0.84 * full && round === 0 ? full : Math.min(full, most / must), wide = Math.min(k, Math.max(most, must * k)), high = k / aspect, out = k - wide, middle = out < 1 ? 0.5 : Math.max(0, Math.min(1, ((from + must / 2) * k - wide / 2) / out));
   const left = shot !== null && over(shot, 'left') && !over(shot, 'right'), thing: Sized = { x: left ? round + wide / 2 : w - round - wide / 2, y: (bar + h) / 2, w: wide, h: high };
   const free = w - wide - 2 * round, begins = left ? w - free : 0, narrow = free < (phone ? 400 : 620), /* beside one another they would lie on the picture */ stacks = free < (phone ? 510 : 840);
   const [near, far] = phone ? [20, 12] : narrow ? [58, 26] : [90, 40], pad = left ? { before: phone ? 16 : 40, after: near } : { before: near, after: far }, words: CSSProperties = { left: begins + pad.before, top: phone ? 46 : h * 0.14, width: Math.min(phone ? 360 : 640, free - pad.before - pad.after) };
   // One answer over the other stands over Undo too on a desk.
-  const mid = begins + free / 2, aside = stacks ? (phone ? 197 : 0) : BESIDE[at], x = left ? Math.min(mid, w - aside) : Math.max(mid, aside), below = phone ? (stacks ? 107 : 62) : stacks ? 238 : 104, long = Math.min((phone ? 0.42 : 0.46) * w, 0.86 * free);
+  const mid = begins + free / 2, aside = stacks ? (phone ? 164 : 0) : BESIDE[at], x = left ? Math.min(mid, w - aside) : Math.max(mid, aside), below = phone ? (stacks ? 107 : 62) : stacks ? 238 : 104, long = Math.min((phone ? 0.42 : 0.46) * w, 0.86 * free);
   return { laid: [{ thing, middle, words }], stand: { x: mid, y: Math.min(h * 0.7, h - below - UNDER_HER * long), w: long }, foot: { x, up: stacks && !phone ? 84 : 0, stacks }, edge: left ? 'left' : 'right', narrow, back: null };
 }
 
@@ -38,7 +38,7 @@ function together(all: readonly One[], { size: { w, h }, form }: DesignBox, bar:
   const n = all.length, phone = form === 'phone', gap = phone ? 14 : 40, side = phone ? 14 : 58, room = w - 2 * side - gap * (n - 1), least = Math.min(phone ? 200 : 330, room / n), sum = (of: readonly number[]): number => of.reduce((a, b) => a + b, 0);
   const colsAt = (high: number): readonly number[] => all.map((one) => Math.max(least, high * one.aspect));
   let high = (h - bar) * (phone ? 0.36 : 0.5); while (sum(colsAt(high)) > room + 1 && high > 60) high -= 2;
-  const cols = colsAt(high), under = bar + high + (phone ? 6 : 16), size = phone ? 12 : 17, tall = Math.max(...all.map(({ says }, i) => (phone ? 34 : 64) + size * (phone ? 1.18 : 1.3) * sum(says.map((p) => rowsOf(p, cols[i]! - (phone ? 34 : 60), size))))), answers = under + tall + (phone ? 6 : 14);
+  const cols = colsAt(high), under = bar + high + (phone ? 6 : 16), size = phone ? 12 : 17, tall = Math.max(...all.map(({ says }, i) => (phone ? 34 : 64) + size * (phone ? 1.18 : 1.3) * sum(says.map((p) => rowsOf(p, 0.88 * (cols[i]! - (phone ? 34 : 60)), size))))), answers = under + tall + (phone ? 6 : 14);
   // What is left at the foot is her back, and before it the words under the answers.
   const back = Math.min(answers + (phone ? 40 + 18 : 46 + 40) + (refuse ? (phone ? 44 : 54) : 0), h - (phone ? 26 : 50)), long = 0.72 * w;
   let x = (w - sum(cols) - gap * (n - 1)) / 2;

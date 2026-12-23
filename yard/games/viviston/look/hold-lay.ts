@@ -4,6 +4,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { CardOffer } from "../rules/types.ts";
 import type { InRow, Sized } from "./row.ts";
 import { rowOf } from "./row.ts";
+import { standsOf, uprightsAt } from "./stand.ts";
 
 /** One thing in her hands: a part that can be had, or (`card` null) the wreck it is on. */
 export type HandSpot = InRow & {
@@ -24,14 +25,14 @@ export function layOf(box: Pick<DesignBox, "size" | "form">, wrecks: readonly He
   const phone = box.form === "phone", { w, h } = box.size, now = wrecks[shown];
   if (now === undefined) return { up: [], waiting: [] };
   // What waits is by her stern, where nothing is held up: her last arm has it. Of three wrecks and more every other one is over her brow, if she has an arm to spare there, and that arm lies behind the others (asked for so, 2026-12-23).
-  const cards: readonly (CardOffer | null)[] = [...now.parts, null], aside = wrecks.length > 1 && (waits.length > 0 || arms > cards.length) ? 1 : 0, both = wrecks.length > 2 && arms >= cards.length + 2, row = rowOf(box, cards.length, Math.max(1, arms - aside - (both ? aside : 0)));
+  const cards: readonly (CardOffer | null)[] = [...now.parts, null], aside = wrecks.length > 1 && (waits.length > 0 || arms > cards.length) ? 1 : 0, both = wrecks.length > 2 && arms >= cards.length + 2, over = uprightsAt(standsOf(box)).slice(aside, both ? -1 : undefined), row = rowOf(box, cards.length, Math.max(1, arms - aside - (both ? aside : 0)), undefined, /* over the uprights that are left for them */ over.length === 0 ? undefined : (over[0]!.x + over.at(-1)!.x) / 2);
   const up = row.map((place, i): HandSpot => ({ ...place, arm: place.arm === null ? null : place.arm + aside, id: `${shown}:${cards[i]?.id ?? "wreck"}`, wreck: shown, foe: now.foe, card: cards[i] ?? null, waits: false }));
   const wide = phone ? 64 : 150, tall = wide * 0.56, words = phone ? 74 : 132, high = phone ? 32 : 46;
   // Each has its place for as long as it waits, and none moves over to the other end when one is dealt with; what comes after another lies in the same hand.
   const slot = (wreck: number): number => (wreck + wrecks.length - 1) % wrecks.length, atBow = (wreck: number): boolean => both && slot(wreck) % 2 === 1;
   const waiting = waits.map((wreck): HandSpot => {
     const bow = atBow(wreck), far = waits.filter((x) => atBow(x) === bow && slot(x) < slot(wreck)).length, arm = bow ? arms - 1 : 0;
-    const thing: Sized = { x: bow ? Math.min(w * 0.862, w - 8 - words - wide / 2) : w * 0.196, y: h * (bow ? 0.565 : 0.572) - far * Math.max(high + 4, tall * 0.62), w: wide, h: tall };
+    const thing: Sized = { x: bow ? Math.min(w * 0.862, w - 8 - words - wide / 2) : phone ? w * 0.196 : w * 0.146, y: h * (phone ? (bow ? 0.565 : 0.572) : 0.49) - far * Math.max(high + 4, tall * 0.62), w: wide, h: tall };
     return { id: `${wreck}:wreck`, wreck, foe: wrecks[wreck]?.foe ?? "", card: null, words: 0, arm, waits: true, thing, /* its name and what it is good for stand beside it, out over the dark: over it lies the next one, and under it is her skin */ all: { ...thing, x: thing.x + ((bow ? 1 : -1) * words) / 2, w: wide + words, h: Math.max(44, high) }, end: bow ? "bow" : "stern" };
   });
   return { up, waiting };
