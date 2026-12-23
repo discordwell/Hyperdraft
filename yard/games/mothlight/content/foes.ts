@@ -109,7 +109,7 @@ const harbour = {
 
 const choir = {
   barnacle: foe(2, "crab", "Barnacle", "regular", 72, [{ is: "crust", n: 6 }], ["Pincer", hit(12)], ["Tuck in", block(8), hit(7)], ["Scuttle", hit(7, 2)]),
-  chime: foe(2, "jelly", "Blue Chime", "regular", 58, [], ["Peal", hit(7), shield(11)], ["Sting", on("bleeding"), hit(7)]),
+  chime: foe(2, "jelly", "Blue Chime", "regular", 58, [{ is: "rings", n: 2 }], ["Peal", hit(7), shield(11)], ["Sting", on("bleeding"), hit(7)]),
   gull: foe(2, "gull", "Choir Gull", "regular", 112, [{ is: "answers" }],
     { after: ["Updraft", flame(3), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
   acolyte: foe(2, "wax", "Wax Acolyte", "regular", 84, [{ is: "fears" }], ["Snuff", hit(16)], ["Drip", hit(7, 2)]),
@@ -144,14 +144,14 @@ const sound = {
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
   angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "drinks", n: 5 }], ["Lure", hit(11)], ["Bite", hit(16)]),
-  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "fears" }], ["Close in", hit(26)], ["Smother", on("bleeding"), hit(18)]),
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Close in", hit(26)], ["Smother", on("bleeding"), hit(18)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
   weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(30)]),
-  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends" }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
+  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends", n: 8 }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
   ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(28), on("shaken")], ["Breach", hit(15, 2)], ["Swallow the sun", flame(3), hit(21)]),
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
-  mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
+  mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "last" }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
   // A thin deck of one good blow has to find another: many copies of a small one do half after the first.
   nautilus: foe(3, "nautilus", "The Nautilus", "elite", 280, [{ is: "learns" }], ["Jet", hit(25), on("shaken")], ["Ninety arms", hit(6, 5)], ["Hood", block(22), flame(1), hit(18)], ["Beak", hit(42)]),
 };

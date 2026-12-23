@@ -63,14 +63,14 @@ export const relics = [
   relic("star", "North Star", "boss", "1 more energy each turn. Your lantern holds only 1 light.", [more(1), rule("star", 1)], true),
   relic("chart", "Star Chart", "boss", "Draw 2 more cards each turn. Every fight you win puts a Soot in your deck.", [cards(2), rule("chart")]),
   relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 1 fewer card each turn.", [more(2), cards(-1)]),
-  relic("candle", "Black Candle", "boss", "The first card each turn that brings you to 1 energy happens twice. Draw 1 fewer card each turn.", [rule("candle"), cards(-1)]),
+  relic("candle", "Black Candle", "boss", "The first card each turn that brings you to 1 energy happens twice. A Power does not. Draw 1 fewer card each turn.", [rule("candle"), cards(-1)]),
   relic("crown", "Coral Crown", "boss", "1 more energy each turn. On turn 1, every foe gains 2 Flame.", [more(1), first(feeds(2))]),
   relic("bell", "Drowned Bell", "boss", "On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade.", [first(status("bleeding", 3, "allEnemies")), { mod: "statusesStay", side: "enemies" }]),
   relic("coat", "Storm Glass", "boss", "Your hand stays when your turn ends.", [keep("all")]),
   // With seven of these a run was shown six, and every run chose among the same (three guests, 2026-12-23). Each gives up something the others keep.
-  relic("ballast", "Ballast Stone", "boss", "Cards that cost 2 or more cost 1 less. Cards that cost nothing cost 1.", [rule("ballast")]),
-  relic("grate", "Ember Grate", "boss", "1 more energy each turn. Cards left in your hand when your turn ends burn.", [more(1), rule("grate")]),
+  relic("ballast", "Ballast Stone", "boss", "1 more energy each turn. Cards that cost nothing cost 1.", [more(1), rule("ballast")]),
+  relic("grate", "Ember Grate", "boss", "Cards left in your hand when your turn ends burn. For each, gain 1 Flame.", [rule("grate")]),
   relic("glass", "Burning Glass", "boss", "Whenever a card gives you Block, gain 1 more for each Flame you have. When your turn starts, lose half your Flame.", [on("cardBlock", [block(just(heat))]), rule("glass")]),
   relic("wreck", "Wrecker's Lamp", "boss", "Foes come with a fifth of their health gone. Fights pay no gold.", [rule("wreck", 5), { mod: "economy", field: "noFightGold", set: 1 }]),
-  relic("chain", "Anchor Chain", "boss", "Half your Block stays when your turn starts. You cannot rest.", [rule("chain", 2), { mod: "economy", field: "noRest", set: 1 }]),
+  relic("chain", "Anchor Chain", "boss", "Your Block stays from turn to turn. You cannot rest.", [rule("chain"), { mod: "economy", field: "noRest", set: 1 }]),
 ];

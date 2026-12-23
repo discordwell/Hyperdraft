@@ -525,6 +525,8 @@ describe("9. Block that stays, and what Block stops", () => {
     const s = play(withEnergy(fight(["still", "fold", "beam", "wake", "dust", ...FILL, ...FILL]), 4), "play:1", "play:2", "endTurn:");
     expect(s.run.hp).toBe(500);
     expect(page(s).block).toBe(nums("still")[0]! + cocoon());
+    // What is held back comes harder.
+    expect(page(s).enemies.map((e) => e.statuses["grit"])).toEqual(page(s).enemies.map(() => 3));
     expect(hand(s).slice(0, 3)).toEqual(["First Light", "Afterglow", "Wing Dust"]);
   });
 
@@ -559,6 +561,9 @@ describe("10. Happens twice", () => {
     const candle = play(fight(["twins", "fold", "fold", "fold", ...FILL], { relics: ["candle"] }), "play:2", "play:1", "play:3");
     expect([page(candle).block, page(candle).mech]).toMatchObject([3 * cocoon(), { wick: { twice: 1 } }]);
     expect(page(play(candle, "play:4")).block).toBe(5 * cocoon());
+    // A Power lasts the whole fight, and the candle passes it over for the next card.
+    const power = play(fight(["fold", "red", "match", "fold", "fold", ...FILL], { relics: ["candle"] }), "play:1", "play:2");
+    expect(page(power).habits).toHaveLength(1);
     // A card that spends down to 1 has nothing to spend again: the candle leaves it alone, and Twin Stars does not know better.
     const words = play(fight(["fold", "cupped", "fold", ...FILL], { relics: ["candle"] }), "play:2");
     expect(page(words)).toMatchObject({ energy: 1, block: 2 * nums("cupped")[1]! });
@@ -908,21 +913,21 @@ describe("When every card that can hurt a foe has burned", () => {
 });
 
 describe("What a beacon gives, for something given up", () => {
-  it("the Ballast Stone makes a dear card cheaper and a free one cost 1, wherever its cost is shown", () => {
+  it("the Ballast Stone makes a free card cost 1, wherever its cost is shown", () => {
     const all = ["mirror", "stream", "fold", "firefly", "match", ...FILL], s = fight(all, { relics: ["ballast"] }), plain = fight(all);
     const shift = page(plain).hand.map((c, i) => [c.cost, page(s).hand[i]!.cost]);
-    for (const [was, now] of shift) expect(now).toBe(was === 0 ? 1 : was! > 1 ? was! - 1 : was);
+    for (const [was, now] of shift) expect(now).toBe(was === 0 ? 1 : was);
     expect(new Set(shift.map(([was]) => was)).size).toBeGreaterThan(2);
+    expect(page(s).energy).toBe(page(plain).energy + 1);
   });
-  it("the Ember Grate burns what the turn's end throws away, and what stays does not burn", () => {
+  it("the Ember Grate burns what the turn's end throws away for a Flame each, and what stays does not burn", () => {
     const after = (...relics: string[]) => {
       const s = play(quiet(withEnergy(fight([...FILL, ...FILL], { relics }), 2)), "play:1", "play:2", "endTurn:");
-      return enc(s).piles.exhausted.length;
+      return [enc(s).piles.exhausted.length, flame(s)];
     };
-    expect(after()).toBe(0);
-    expect(after("grate")).toBe(3);
-    expect(after("grate", "coat")).toBe(0);
-    expect(page(fight(FILL, { relics: ["grate"] })).energy).toBe(page(fight(FILL)).energy + 1);
+    const [, plain] = after();
+    expect(after("grate")).toEqual([3, plain! + 3]);
+    expect(after("grate", "coat")).toEqual([0, plain]);
   });
   it("under the Ember Grate no card is left for a foe that hits harder for each", () => {
     const [plain, s] = [[], ["grate"]].map((relics) => play(withEnergy(fight([...FILL, ...FILL], { relics, room: "2_deep" }), 0)));
@@ -949,8 +954,8 @@ describe("What a beacon gives, for something given up", () => {
     expect(pay([])).toBeGreaterThan(0);
     expect(pay(["wreck"])).toBe(0);
   });
-  it("the Anchor Chain keeps half your Block for your next turn", () => {
+  it("the Anchor Chain keeps your Block for your next turn", () => {
     const kept = (relics: string[]) => { const s = fight([...FILL, ...FILL], { relics }); enc(s).player.block = 21; return page(play(quiet(s), "endTurn:")).block; };
-    expect([kept([]), kept(["chain"])]).toEqual([0, 10]);
+    expect([kept([]), kept(["chain"])]).toEqual([0, 21]);
   });
 });

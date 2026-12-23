@@ -58,7 +58,7 @@ function page(state: GameState) {
   if (s.view !== "encounter") throw new Error(s.view);
   return s;
 }
-type Stood = { hp: number; statuses: { bleeding: number } };
+type Stood = { hp: number; statuses: { bleeding: number }; intent: { hesitate: boolean } | null };
 const legalOf = (state: GameState): string[] => observe(game, state).legal.map((l) => l.key);
 const foesOf = (state: GameState): Stood[] => (state.screen as unknown as { enc: { enemies: Stood[] } }).enc.enemies;
 const foes = (state: GameState): readonly EnemyView[] => page(state).enemies;
@@ -471,15 +471,62 @@ describe("what it takes from you", () => {
     expect(page(back).hand.map((c) => c.uid)).toContain(held);
   });
 
-  it("the Lamprey mends what its hits take, and Block keeps it from it", () => {
-    const s = fight("3_trench", [...FILL, ...FILL], { hp: 200, foes: [112, 60] });
-    const hurt = end(s);
-    const latch = shown(foes(s)[1]!);
-    expect(hps(hurt)[1]).toBe(60 + latch);
-    // The Urchin strikes first, so three Cocoons alone would all go to it.
-    const safe = play(s, "play:1", "play:2", "play:3");
-    (safe.screen as { enc: { player: { block: number } } }).enc.player.block = 30;
-    expect(hps(end(safe))[1]).toBeLessThan(60 + latch);
+  it("the Lamprey mends with each card that costs nothing, and with no other", () => {
+    const s = fight("3_trench", ["flash", "fold", "fold", "flash", "fold", ...FILL], { hp: 200, foes: [112, 60] });
+    expect(marks(s, 1)).toEqual({ mends: 8 });
+    expect(hps(play(s, "play:2"))[1]).toBe(60);
+    expect(hps(play(s, "play:1:e2"))[1]).toBe(60 - 5 + 8);
+    expect(hps(play(s, "play:1:e1", "play:2", "play:4:e1"))[1]).toBe(60 + 16);
+    expect(hps(end(s))[1]).toBe(60);
+  });
+
+  // Three guests of three won on Hard with hands of 300 and more, and the late foes fell before they had moved (2026-12-23).
+  describe("the last stand of the Gloam", () => {
+    const FLASHES = ["flash", "flash", "fold", "fold", "fold", ...FILL];
+    const down = () => play(fight("3_shoal", FLASHES, { hp: 200, foes: [5], lit: 1 }), "play:1:e1");
+
+    it("a hit that would fell it leaves it its move, and nothing hurts it until then", () => {
+      const s = fight("3_shoal", FLASHES, { hp: 200, foes: [5], lit: 1 });
+      expect(plateOf(s)["last"]).toMatch(/^If a hit fells it/);
+      expect([names(down()), hps(down()), shown(foes(down())[0]!)]).toEqual([["Gloam"], [1], shown(foes(s)[0]!)]);
+      expect(plateOf(down())["last"]).toMatch(/^It is down/);
+      expect(hps(play(down(), "play:2:e1"))).toEqual([1]);
+    });
+
+    it("then it falls, and who comes next has not moved", () => {
+      const over = end(down());
+      expect(names(over)).toEqual(["Black Urchin"]);
+      expect(over.run.hp).toBe(200 - shown(foes(down())[0]!));
+    });
+
+    it("Bleeding ends it before its move", () => {
+      const s = structuredClone(down());
+      foesOf(s)[0]!.statuses.bleeding = 1;
+      const over = end(s);
+      expect([names(over), over.run.hp]).toEqual([["Black Urchin"], 200]);
+    });
+
+    it("one that has lost its move falls as your turn ends", () => {
+      const s = structuredClone(down());
+      foesOf(s)[0]!.intent = { ...foesOf(s)[0]!.intent!, hesitate: true };
+      const over = end(s);
+      expect([names(over), over.run.hp]).toEqual([["Black Urchin"], 200]);
+    });
+
+    it("one just in has no move to make, and falls at once", () => {
+      const s = fight("3_drop", ["flash", "flash", "flash", ...FILL], { hp: 200, foes: [5], lit: 1 });
+      const came = play(s, "play:1:e1");
+      expect(names(came)).toEqual(["Gloam"]);
+      const weak = structuredClone(came);
+      Object.assign(foesOf(weak)[0]!, { hp: 5, block: 0 });
+      expect(play(weak, `play:2:e${foes(weak)[0]!.uid}`).screen.screen).not.toBe("encounter");
+    });
+  });
+
+  it("the Blue Chime rings: every foe gains Flame as your second turn starts, and as each after it does", () => {
+    const s = fight("2_pier", FILL, { hp: 300, lit: 1 }), grit = (state: GameState) => foes(state).map((e) => e.statuses["grit"] ?? 0);
+    const two = play(s, "endTurn:");
+    expect([grit(s), grit(two), grit(play(two, "endTurn:"))]).toEqual([[0, 0], [2, 2], [4, 4]]);
   });
 
   it("the Noon Eater takes Flame with a hit that hurts, and none through Block", () => {
@@ -608,9 +655,9 @@ describe("what comes of felling it", () => {
     expect(foes(play(s, "play:1:e1")).map(shown)).toEqual(rest.map((n) => n - 1));
   });
 
-  it("the Mourner burns for each that falls beside it, and the Precentor's choir leaves with him", () => {
-    const wake = fight("3_wake", ["flash", ...FILL], { foes: [190, 5], lit: 1 });
-    expect(foes(play(wake, "play:1:e2"))[0]!.statuses["grit"]).toBe(4);
+  it("a Dewbell burns for each that falls beside it, and the Precentor's choir leaves with him", () => {
+    const pool = fight("1_pool", ["flash", ...FILL], { foes: [30, 5] });
+    expect(foes(play(pool, "play:1:e2"))[0]!.statuses["grit"]).toBe(2);
     const choir = fight("2_stalls", ["flash", ...FILL], { foes: [5] }), there = foes(choir).map((e) => e.uid);
     expect(foes(play(choir, "play:1:e1")).filter((e) => there.includes(e.uid))).toEqual([]);
   });

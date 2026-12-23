@@ -345,7 +345,9 @@ function give(es: EncSim, to: readonly EnemyUid[], ctx: EffectCtx): void {
 function again(es: EncSim, s: Fight, ctx: EffectCtx): void {
   const p = s.play;
   // What spends all but 1 has nothing left to spend a second time, so the candle waits for a card that has.
-  const candle = p.landed && p.spent === 0 && !s.candled && holds(es, "candle"), free = p.third || candle;
+  // A Power doubled held for the whole fight, and two of them settled it by turn 2 (a guest, 2026-12-23).
+  const power = ctx.source.src === "card" && defOf(es.game, es.run, ctx.source.card).type === "habit";
+  const candle = p.landed && p.spent === 0 && !power && !s.candled && holds(es, "candle"), free = p.third || candle;
   if (ctx.source.src !== "card" || p.again || !(free || p.twins)) return;
   // Twin Stars waits for a card that would not happen twice without it.
   if (!free) s.twice -= 1;
@@ -487,9 +489,9 @@ const BALLAST = relicId("moth_ballast");
 const evened = new WeakMap<CardFace, CardFace>();
 /** Every card under the Ballast Stone, with the cost it has from then on wherever it is shown. */
 function ballasted(run: Pick<RunState, "relics">, face: CardFace): CardFace {
-  if (face.cost === null || face.cost === 1 || !run.relics.includes(BALLAST)) return face;
+  if (face.cost !== 0 || !run.relics.includes(BALLAST)) return face;
   let out = evened.get(face);
-  if (out === undefined) evened.set(face, (out = { ...face, cost: face.cost === 0 ? 1 : face.cost - 1 }));
+  if (out === undefined) evened.set(face, (out = { ...face, cost: 1 }));
   return out;
 }
 function sweeping(run: Pick<RunState, "relics">, card: CardId, face: CardFace): CardFace {
@@ -632,7 +634,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     if (times === undefined || to === null || foe.hp > 0) return;
     for (const id of MARKS) if (foe.statuses[id] > 0) applyStatus(es, { unit: "enemy", uid: to }, id, times * foe.statuses[id], { ...SELF, source: { src: "relic", relic: relicId("moth_gaff") } });
   },
-  keepsBlock: (es, s) => (s.raft > 0 ? es.enc.player.block : holds(es, "chain") ? Math.floor(es.enc.player.block / 2) : 0),
+  keepsBlock: (es, s) => (s.raft > 0 || holds(es, "chain") ? es.enc.player.block : 0),
   keepsHand: (es, s) => (s.hold || handStays(es.game) ? es.enc.piles.hand.map((h) => h.uid) : []),
   handChoice: {
     take(es, s, _ev, card) {
@@ -730,7 +732,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       fireHook(es, { on: "turnEnd" });
       drive(es);
       if (holds(es, "grate")) {
-        for (const uid of handAtEndOfTurn(es).thrown) toExhausted(es, uid);
+        const { thrown } = handAtEndOfTurn(es);
+        for (const uid of thrown) toExhausted(es, uid);
+        kindle(es, thrown.length);
         burnedWords(es, s);
         drive(es);
       }
