@@ -3,7 +3,14 @@ import type { About } from '../../module';
 import type { Beat, Page, Step, Who } from '../../types';
 import { KIND_WORD } from './Face';
 import { DOOR_WORD } from './marks';
-import { known, placeName, placeNumber, sideOf, type Card, type Scp } from './types';
+import { known, placeName, placeNumber, sideOf, type Card, type Lie, type Scp, type Suspect } from './types';
+
+/** The least and the most the lies a curtain may hide would take. `most`: what a board from before they were listed says. */
+export function spanOf(lies: Lie[] | undefined, what: 'burns' | 'money', most = 0): [number, number] {
+  const all = Array.isArray(lies) ? lies.map((l) => l[what]) : [];
+  return all.length ? [Math.min(...all), Math.max(...all)] : [most, most];
+}
+export const span = ([least, most]: [number, number]): string => (least === most ? `${most}` : `${least}–${most}`);
 
 export const TERMS: Record<string, string> = {
   heat: 'Red light behind a curtain. A monster with enough heat can be locked up. A lie burns one card more for each heat on it.',
@@ -29,7 +36,7 @@ export const SAYS = {
   heat: (need?: number) => `${TERMS.heat}${need ? ` This one needs ${need}.` : ''}`,
   office: TERMS.office,
   empty: 'An empty cell. Any card can be laid here, face down.',
-  lie: (n: number) => `A lie. Whoever opens it burns ${n}.`,
+  lie: (n: number, money: number) => `A lie. Whoever opens it burns ${n}${money ? ` and loses ${money} money` : ''}.`,
   nights: (n: number) => `Nights it has been in this cell: ${n}.`,
   noNight: 'It must stay here for a night before you can lock it up.',
   lockedUp: (n: number) => `Monsters locked up. At ${n} points the guards win.`,
@@ -37,9 +44,10 @@ export const SAYS = {
   deck: (whose: string) => `${whose} deck.`,
   gone: 'Thrown away. When the deck is empty, these are shuffled into a new one.',
   strength: 'Its strength. Power breaks it, and every money paid adds 1 to the power.',
-  risk: (n: number) => `What a lie would burn now: ${n}.`,
+  risk: (cards: string, money: string) => `What a lie would take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.`,
   purse: 'Money for the doors of this break-in only.',
-  suspect: (name: string, need: number, worth: number, hot: boolean) => `${name}. Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
+  suspect: ({ name, text, need, worth }: Suspect, hot: boolean) => `${name}. ${text ? `${text} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
+  lies: ({ name, text }: Lie) => (name ? `${name}. ${text}` : 'Any other card that is no monster.'),
 };
 
 /** A card you do not know: what it can be is all there is to say. */
