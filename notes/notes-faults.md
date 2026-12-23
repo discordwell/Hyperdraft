@@ -16,3 +16,8 @@ One line for each fault of small-faults.md: what it was, what I did, or why not.
 35. MENDED: "Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins."
 39. MENDED (text game): the pile is called "Gone until the fight ends". Such a card is in her deck again after the fight.
 40. MENDED: "Still to come, until he falls: ..." (Broadbill: until his sword breaks off; Glim: until her light goes out). The page's tag over the kin to come says "None come once he falls."
+9. MENDED. A follower that waits at the far left stands clear of the window's edge, its bubble too. Seen at both sizes.
+5. MENDED. The spent cards that a held card opens take the room that is left: the food, the kin and her life stay in sight. On a phone, with four cards or more, two kin are still partly under them.
+4. MENDED. Whoever joins as her next turn starts (King Crab by Bit of Amber) stands pale on her floor before END TURN. A kin that the held card brings (Undertow on a Black Swallower that holds one) stands pale at the right edge under "Now". Seen at both sizes.
+1. MENDED. On a phone the title stands beside LEAVE and the cards are narrower: the eyes, the teeth and the shrimps are seen, each price and each card's last line too (they were under the strip).
+13. MENDED on top of the lead's: LEAVE is lit where she can pay for nothing.

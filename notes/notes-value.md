@@ -300,3 +300,16 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - Swap at Glim, 48 seeds: hand's cards and keepsakes 5.5, hand's cards with as few keepsakes as the bot 16.0, unpractised 6.6, bot's cards with hand's keepsakes 4.7, bot's both 20.6.
 - /tmp/a1/glim.sh (w2: Glim twice, then Carmine to /tmp/carm-value.json), then /tmp/a1/road-own.sh (w2, waits for /tmp/glim.done) from ~/wt/value-road at 6283df731. x.sh stopped after xr3-H; xr3-B/-Bkeep/-Hfew/-Hplain not run.
 - Ink: middling.ts learns what a card or keepsake does as she inks (Deeds.inks), value.ts plays inks out (twice, fewer, Inkwell's three clouds). Uncommitted in ~/wt/value, scratch commit in ~/wt/value-ink. First try on hand-2.1: 21.8 to 15.6 (10 seeds). Trial tool /tmp/a1/m.sh <w> <worktree> <out> <measure flags>.
+
+## 03:48 Carmine, ink 2 and 3, the roads
+- Carmine 8053f23db7, hand-3.1..4, seeds 36000-36009: 18.0 +-3.1; by deck 43/5/7/17; none lost. /tmp/carm-value.json.
+- Ink cause: Shape in the Ink was worth 0 in the hand (its deeds as a kept trick are nothing), so the outlook counted it as a card to ink away. Now: worth of what it does as she inks, kept tricks from the hand take hold in the rough fight, Squid's twice and one fewer, Inkwell's three clouds, sources kept for ink from 3 laid on (RICH_MANA).
+- ink2 (value-ink 21df2a558c): hand-2.1 at Glim 21.8 to 16.2 on the same ten, 11.9 on 20; hand-3.1 at Carmine 43 to 27.4 on the same ten, Lizardfish 3.6. ink3 = RICH_MANA 3 instead of 4. Queue /tmp/a1/inkq.sh on w1, log /tmp/inkq.out (ink3, ink0, ink0c, ink3c, ink3m, ink0m).
+- Roads: road-bold w3 (272 to 301), road-bold2 w2 (287 to 301, the same arm from the other end; stop road-bold once it reaches 287), road-own w2 (272 to 301), all 6283df731. The lock hands out 4 slots a machine: SLOTS=8 in front of strong.sh. The first four bold runs: 4 won, lowest health 46 to 69.
+- diag.ts: a hand's fight turn by turn beside the bot's choice with what the leaf says of each.
+
+## 03:59 By the lead's word: no whole runs till he names the next build; 4 processes at most
+- road-own stopped with 5 rows (/tmp/road-own.jsonl, 5 won); road-bold2 stopped (0); road-bold (w3) stops itself at 8 Carmines by /tmp/a1/boldstop.sh (out /tmp/boldstop.out). The players measured both roads on 8053f23db7: bold 21 of 22, own 15 of the same 22.
+- ~/coordinator/boss-tools/mkdecksbold.py writes decksbold.json. Found: decksmix/decksall/decks30 had the sim kit's hash as "kit", so no allies at Carmine (the lead has mended his files).
+- Ink: on pelagic/value (merged with screen 9d7ffec078), not landed, not pushed. ink3 at Glim, hand-2.1: 7.5 +-2.1 on 20. Queue /tmp/a1/inkq3.sh on w2 with 4 processes, /tmp/inkq3.out: ink0, ink0c, ink3c, ink3m, ink0m. Then the suite, then land.
+- ~/wt/value-old = 8053f23db7 (the bot before), ~/wt/value-ink = the same rules with the ink mend.
