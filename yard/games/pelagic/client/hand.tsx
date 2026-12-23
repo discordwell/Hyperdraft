@@ -4,11 +4,11 @@
 // Not in the yard's hand: a button beside its question. BACK of the spend step is fight.tsx's own.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -225,12 +225,19 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
   return { w, h, above: place.startsWith("way:") ? way : above };
 };
 
+const carriedOver = (): boolean => {
+  const d = drags.get();
+  return d !== null && d.from === "hand" && d.over !== null && d.over !== DROP.stage;
+};
+
 /**
- * Whether the held card is over a place of its own, where it is drawn small (`heldOver`): there it is its picture and its
+ * Whether the card carried is over a place of its own, where it is drawn small (`heldOver`): there it is its picture and its
  * name. The yard's hand draws the whole card at that size, its words a blur and its picture gone, but in a game with a
- * face of its own (`draw`).
+ * face of its own (`draw`). Asked of the drag itself, for the size goes by that. Regression (2026-12-23): asked of what the
+ * hand holds, it came a step later, and the whole card was drawn small once; with its name kept at 16 px, which no card so
+ * narrow has room for, that took the page down at the first card carried to a foe.
  */
-export const isSmall = (card: CardHeld | null): boolean => card !== null && card.now.over !== null && card.now.over !== DROP.stage;
+export const useSmall = (): boolean => useSyncExternalStore(drags.subscribe, carriedOver, carriedOver);
 
 /**
  * The layer the places lie on, under the creatures' numbers; over all of the table for a card that takes one of the spent
