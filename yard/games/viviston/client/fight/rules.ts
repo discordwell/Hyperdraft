@@ -126,6 +126,8 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   }
   // Another hand can shut a wound that this one cannot: "There is nothing to hold here." sent a player away from it (2026-12-22; the words were asked for so by the lead).
   if (a !== undefined && a.on === null) { const d = e.def(a); if (d.on.canGrab?.(e, a, d.n, "w0") === false) return foe !== undefined && barred(s, foe.id).hit ? no(HAD[foe.kind] ?? said(foe.kind), others) : no("This hand holds nothing. It only hits.", others); }
+  // "Pull it to a ship, a wound or a container." sent Overdrive, brought to an empty hand, away to a ship, where it gives nothing (asked for so, 2026-12-23).
+  if (a !== undefined && rules.forHand(a as unknown as Hand) && e.hand(to)?.on === null) return no("That hand is empty. Let it hold something first, then put this one on it.", s.arms.filter((q) => q.id !== who && q.on !== null).map((q) => q.id));
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
   const flies = e.foe(who), under = e.thing(to);
   if (flies !== undefined && foe !== undefined) return !e.caught(flies) ? no("Catch it first. Then it can be thrown.") : flies.tame ? null : no(foeOf(rules.ends(f).state, flies.id) === undefined ? "Caught this turn, and it breaks as the turn ends." : "Caught this turn. Hold on, and throw it next turn.");
@@ -156,14 +158,6 @@ function decks(s: State): State[] {
   const by = (up: 1 | -1): State => ({ ...s, dice: up + 7, deck: [...order(up, s.gone), ...order(up, s.deck)], gone: [] });
   return [by(1), by(-1), ...Array.from({ length: 16 }, (_, seed) => guess(door.known, s, seed + 1))];
 }
-/** The same turn once for every way that what is fired from nowhere can come: two shots, 25. */
-function aimed(s: State): State[] {
-  for (const x of s.foes) {
-    const i = x.acts.findIndex((a) => a.t === "shot" && a.rib === null);
-    if (i >= 0) return Array.from({ length: RULES.ribs }, (_, rib) => rib).flatMap((rib) => aimed({ ...s, foes: s.foes.map((q) => (q === x ? { ...x, acts: x.acts.map((a, k) => (k === i ? { ...a, rib } : a)) } : q)) }));
-  }
-  return [s];
-}
 const nexts = new WeakMap<Fight, Next | null>();
 function begins(f: Fight): Next | null {
   if (f.over !== null || rules.ends(f).state.over !== null) return null;
@@ -174,10 +168,7 @@ function begins(f: Fight): Next | null {
   const free = f.foes.flatMap((x) => (rules.caught(f, x) && sure(({ at, ask: q }) => foeOf(at, x.id) !== undefined && !q.caught(x.id)) === true ? [[x.id, { grip: sure(({ ask: q }) => q.gripOn(x.id)), pull: sure(({ ask: q }) => (q.pull(x.id) >= 90 ? null : q.pull(x.id))) }] as const] : []));
   const grips = f.arms.flatMap((a) => { const g = a.on === null ? null : sure(({ at, ask: q }) => (handOf(at, a.id)?.on == null ? null : q.power(a.id))); return g === null ? [] : [[a.id, g] as const]; });
   const came = all.map((q) => q.came);
-  // Her wounds do not ask which cards come, but they do ask where a shot goes that nobody knows the aim of: each rib is tried (a tester planned a turn on one that was made up, 2026-12-22).
-  const [first] = decks(state(f)), taken = (s: State): number[] => { const at = step(door.known, s, "end").state; return at.over !== null ? [] : [forecast(door.known, at).events.reduce<number>((n, e) => n + ((e as Ev).t === "bleed" ? ((e as Ev).n ?? 0) : 0), 0)]; };
-  const costs = first === undefined ? [] : aimed(first).flatMap(taken);
-  return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), bleeds: costs.length === 0 ? [0, 0] : [Math.min(...costs), Math.max(...costs)] };
+  return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips) };
 }
 /** What somebody aboard takes off a ship as the turn ends: 9 went from every ship at the end of a third turn, and only that person's own card said why (2026-12-22). */
 function aboard(f: Fight, x: Foe): { readonly name: string; readonly n: number }[] {
@@ -247,6 +238,7 @@ export const rules: Rules = {
   fresh: (a) => { const { card, way } = a as unknown as Arm, it = CARDS[card]; return (way === "both" ? it?.both : way === null ? it : it?.ways?.[way])?.grip ?? 3; },
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
   changes: (f, a) => may(f).some((key) => { const [verb, by, to = ""] = key.split(":"); return verb === "move" && by === a.id && handOf(f, to) === undefined; }),
+  forHand: (a) => { const { card, way } = a as unknown as Arm, it = PARTS[card]; return it?.gives === "hand" && !(way === "both" ? [it.own, it.metal] : way === null ? [] : [it[way]]).some((w) => w?.gives === "anywhere"); },
   tosses: (a) => { const { card, way } = a as unknown as Arm, kit = door.known.parts.get(card); return kit !== undefined && kit[way ?? "base"].on.tosses !== undefined; },
   arm(f, a) {
     const kind = state(f).places[(a as unknown as Arm).at], it = kind === undefined ? undefined : (ARMS as Readonly<Record<string, { readonly looks: string; readonly fight?: { readonly text: string; readonly n: object } }>>)[kind];
@@ -321,6 +313,8 @@ export const rules: Rules = {
     }
     return says;
   },
+  cargo: book.numbers.start.containers,
+  relights: book.numbers.relights,
   dark: RULES.dark,
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   over(f) {

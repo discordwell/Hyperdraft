@@ -3,7 +3,7 @@
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { tongue } from "../content/game.ts";
+import { book, tongue } from "../content/game.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { Can, Observation, Room } from "../rules/observe.ts";
 import { SIEGE, harderAt } from "../rules/siege.ts";
@@ -279,7 +279,7 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
 
 /** `has`: her containers, those in her hands too, which take no rack. */
 function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; readonly has: number; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
-  const tip = useTip(BAR.racks);
+  const tip = useTip(BAR.racks(book.numbers.relights));
   const body = { ...bodyOf(obs), containers: has };
   const racks = racksOf(body);
   const { maybe } = usePoint();
