@@ -19,6 +19,7 @@ import type { Dress } from "./dress.tsx";
 import { WentNote } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
+import { useHoming } from "./homing.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
 
@@ -226,6 +227,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
  */
 export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode }) {
+  useHoming();
   const o = pageObs(props.m);
   if (o === null) return null;
   const dress = props.dress === undefined ? DRESS : props.dress;

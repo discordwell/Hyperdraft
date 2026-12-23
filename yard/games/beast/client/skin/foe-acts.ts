@@ -9,6 +9,7 @@
 import type { SignKind } from "../../mechanics/types.ts";
 import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
 import { ease, type FoePose, heave, leap, swell, trip } from "./foe-pose.ts";
+import { ROOM_ACTS, isRoomAct } from "./room-acts.ts";
 
 /** How far into an act what the rule does lands, in ms at Normal. */
 export const FOE_LEAD = 300;
@@ -270,6 +271,11 @@ export const STANCES = {
 
   // ---- SCP-106 behind a card of the hand (2026-12-23; mechanics/cage/foes/scp_106.ts): his arm is in the wall up to the elbow (elites2.ts).
   in_wall: ofItsBody,
+  // The room's side door while whoever waited at it comes in (side_door.ts swings it open).
+  let_in: ofItsBody,
+
+  // ---- each place behind the first in the spiders' line (2026-12-23; shares.ts `lineUp`): how far back it is drawn (`farBack`).
+  behind_1: ofItsBody, behind_2: ofItsBody, behind_3: ofItsBody, behind_4: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
@@ -278,8 +284,8 @@ export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).inclu
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
-/** Whether a stance is a number drawn on a body, a key, a card in a memory or an arm in a wall, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "in_wall" || /^(key|lit|mem)_\d$/.test(so);
+/** Whether a stance is a number drawn on a body, a key, a card in a memory, an arm in a wall, a door let open or a place in a line, and no way to stand. */
+export const isKey = (so: Stance): boolean => so === "in_wall" || so === "let_in" || /^(key|lit|mem|behind)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -287,6 +293,14 @@ export const keysOn = (ring: { readonly hung: number; readonly turned: number } 
 export const memoryOn = (held: number | undefined): readonly Stance[] => ([1, 2, 3] as const).filter((n) => n <= (held ?? 0)).map((n) => `mem_${n}` as const);
 /** SCP-106's arm in the wall while he is behind a card, as a word of his art key. */
 export const inWall = (behind: unknown): readonly Stance[] => (behind === undefined ? [] : ["in_wall"]);
+/** The place `nth` in the spiders' line as a word of its art key: none for the first, who stands in front. */
+export const inLine = (nth: number): readonly Stance[] => (nth === 0 ? [] : [(["behind_1", "behind_2", "behind_3", "behind_4"] as const)[Math.min(nth, 4) - 1]!]);
+/**
+ * How far back a thing stands, in its own heights: the 3D stage draws by depth and not by order, so each place in the line
+ * is clear behind all of the one before it, and before the star (theatre.tsx).
+ */
+const BACK: Readonly<Partial<Record<Stance, number>>> = { behind_1: 1.4, behind_2: 3.1, behind_3: 5.1, behind_4: 7.2 };
+export const farBack = (so: Stance): number => BACK[so] ?? 0;
 /**
  * How the Doorman stands before each move of his two forms, by its name (content/act3/things.ts), so his body says what
  * comes next: a bow, his door flapping, his bell, three gloves up, his little door open for whoever comes in, or, before
@@ -373,7 +387,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : isAct(name) ? FOE_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

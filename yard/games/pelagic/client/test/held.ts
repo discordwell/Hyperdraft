@@ -7,7 +7,7 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { cardOf } from "../../mechanics/fall/data.ts";
 import type { FallView, HandView } from "../../mechanics/fall/observe.ts";
-import type { HandHeld, PgState, Shape } from "../shape.tsx";
+import type { PgState, Shape } from "../shape.tsx";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 
 type Engine = GameClient<Shape>["engine"];
@@ -19,6 +19,8 @@ const has = (id: string, kw: string): boolean => cardOf(game, id as CardId)?.fac
 export const GUESTS: readonly string[] = Object.keys(game.content.cards).filter((id) => has(id, "guest"));
 /** Every card of the pack that is let go on something, or in more ways than one: it asks for something to name, may come young, or is a guest. */
 export const ASKING: readonly string[] = Object.keys(game.content.cards).filter((id) => cardOf(game, id as CardId)?.faces.some((f) => f.ask !== undefined) === true || has(id, "young") || has(id, "guest"));
+/** One card of each kind with nothing to name and one way in. */
+export const PLAIN: readonly string[] = [...new Map(Object.keys(game.content.cards).filter((id) => !ASKING.includes(id)).map((id) => [cardOf(game, id as CardId)?.kind, id])).values()];
 
 /** A turn with fish, kin, sources and a spent pile, the fullest that the greedy player comes to in a short while. */
 export function busyTurn(e: Engine): PgState {
@@ -56,17 +58,29 @@ export function holding(s: PgState, card: string, tier = 0): { readonly s: PgSta
   return { s: { ...s, inner: inner as unknown as PgState["inner"] }, uid };
 }
 
-/** The plays to try of a card, by `playKey` (client/play.ts): at one of what it can name, at two where it takes any number, at two foes, aboard two of hers, with none, and young. */
-export function playsToTry(e: Engine, s: PgState, h: HandView, playKey: (held: HandHeld) => string): string[] {
-  const held: HandHeld = { card: h.card, way: { way: "whole" }, foe: null, things: [] };
-  const things = [...h.aims.followers.map((id) => ({ t: "f", id }) as const), ...h.aims.cards.map((id) => ({ t: "c", id }) as const), ...h.aims.sources.map((id) => ({ t: "s", id }) as const)];
+/** The turn with copies of its hand's first card (of the deck's, where the hand is empty) dealt in, to two past the hand's limit: END TURN asks which are spent. */
+export function overLimit(e: Engine, s: PgState): PgState {
+  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } } };
+  const { hand } = inner.screen.enc.piles;
+  const first = inner.run.deck[String(hand[0]?.uid)] ?? Object.values(inner.run.deck)[0]!;
+  let uid = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
+  for (const { handLimit } = fallView(e, s); hand.length < handLimit + 2; uid++) {
+    inner.run.deck[String(uid)] = { ...structuredClone(first), uid };
+    hand.push({ uid, paired: false });
+  }
+  return { ...s, inner: inner as unknown as PgState["inner"] };
+}
+
+/** The plays to try of a card, by client/play.ts: at one of what it can name, at two where it takes any number, at two foes, aboard two of hers, with none where it need not name one, and young. */
+export function playsToTry(e: Engine, s: PgState, h: HandView, { namesOf, playKey }: Pick<typeof import("../play.ts"), "namesOf" | "playKey">): string[] {
+  const [foes, things] = [namesOf(h).slice(0, h.aims.foes.length), namesOf(h).slice(h.aims.foes.length)];
   const all = [
-    ...things.slice(0, 1).map((x) => playKey({ ...held, things: [x] })),
-    ...((h.asks?.most === "any" || h.asks?.least === 2) && things.length > 1 ? [playKey({ ...held, things: things.slice(0, 2) })] : []),
-    ...h.aims.foes.slice(-2).map((foe) => playKey({ ...held, foe })),
-    ...h.aboard.slice(0, 2).map((host) => playKey({ ...held, way: { way: "guest", host } })),
-    playKey(held),
-    ...(h.young === null ? [] : [playKey({ ...held, way: { way: "young" } })]),
+    ...things.slice(0, 1).map((x) => playKey(h.card, [x])),
+    ...((h.asks?.most === "any" || h.asks?.least === 2) && things.length > 1 ? [playKey(h.card, things.slice(0, 2))] : []),
+    ...foes.slice(-2).map((foe) => playKey(h.card, [foe])),
+    ...h.aboard.slice(0, 2).map((host) => playKey(h.card, [], { way: "guest", host })),
+    ...((h.asks?.least ?? 0) > 0 ? [] : [playKey(h.card)]),
+    ...(h.young === null ? [] : [playKey(h.card, [], { way: "young" })]),
   ];
   return [...new Set(all)].filter((k) => e.step(s, k as never).ok);
 }

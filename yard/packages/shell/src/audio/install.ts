@@ -68,7 +68,8 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     try {
       const now = store.replayer.progress();
       const p = now?.replay === d.replay ? now : null;
-      player.onCue(d, soundsOf(audio, d), p === null ? 0 : (p.t - d.at) / Math.max(p.factor, 0.01), p === null ? 1 : p.factor / (p.rate ?? 1));
+      const rate = p?.rate ?? 1;
+      player.onCue(d, soundsOf(audio, d), p === null ? 0 : (p.t - d.at) / rate, p === null ? 1 : p.factor / rate, d.dur / rate);
     } catch (e) {
       player.noteError(`cue ${d.seq}: ${String(e)}`);
     }
@@ -82,12 +83,13 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
     player.setSettings(s.shell.settings);
     // What the page shows, not where the step has got to: a boss's music goes on until the blow that ends him lands.
     const obs = s.shell.screen === "game" ? s.shown : null;
-    player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     const over = overNow(store);
     const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs, obs === null ? null : s.model) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
     on = page;
     under = over;
     shows = s.model;
+    // After the hooks: what a game notes of a page that went, its music knows.
+    player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
     for (const a of turned === null ? [] : "sound" in turned ? [turned] : turned) player.onPage(a);
   };
   store.subscribe(follow);

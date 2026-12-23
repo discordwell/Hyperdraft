@@ -28,14 +28,15 @@ import type { Snapshot, Store } from "./store.ts";
 /** What stands on the glass: the page, and what lies over it. */
 export type Stands = { readonly page: string; readonly over: string | null };
 
-/** What a snapshot of the store draws: its page by its kind, a service by its own name, with the page's part (game.ts `Route`), and the topmost of what lies over it. */
+/** What a snapshot of the store draws: its page by its kind, a service by its own name, with the page's part (game.ts `Route`; in the lesson its board, and which try at it), and the topmost of what lies over it. */
 export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "over">, { shell, model }: Pick<Snapshot<G>, "shell" | "model">): Stands {
   const drawer = shell.drawer === null ? null : `drawer:${shell.drawer}`;
   if (shell.screen !== "game") return { page: shell.screen, over: drawer };
   const route = views.route(model, shell);
   const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  return { page: route.part === undefined ? page : `${page}:${route.part}`, over: drawer ?? (shell.intro ? "intro" : panel === null ? null : `over:${panel.name}`) };
+  const l = shell.boards ?? null, part = l === null ? route.part : `lesson-${l.at}-${l.wrong}`;
+  return { page: part === undefined ? page : `${page}:${part}`, over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
 }
 
 /** How long a turn takes at Normal, in ms: from one page to another, and where only what lies over a page comes or goes. */
@@ -130,14 +131,17 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   function turn(how: NonNullable<ReturnType<typeof turnOf>>): void {
     const mine = ++turns;
     goes = true;
+    // One made under the last one's picture: the page that goes now stands still for its own.
+    if (store.turning !== null) world!.dress(null);
     store.turning = "goes";
     const go = clock.stand();
-    world!.dress(how);
     const change = () => {
       if (!goes || mine !== turns) return;
       goes = false;
       store.turning = "comes";
       shown = read();
+      // From here on and not before: the sheet moves the page that comes, and would have moved the one that goes out of its picture.
+      world!.dress(how);
       world!.draw(tell);
     };
     const t = world!.begin(change);

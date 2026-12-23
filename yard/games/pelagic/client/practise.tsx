@@ -42,7 +42,7 @@ export function practices(o: PgObs): readonly StepCard[] {
 function Cost(props: { readonly n: number; readonly on: readonly ActionKey[] }) {
   const claim = props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: props.on });
   return (
-    <span {...claim} role="img" aria-label={`${props.n} catch`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+    <span {...claim} role="img" data-price="" aria-label={`${props.n} catch`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <Glyph name="catch" size={18} />
       <span>{props.n}</span>
     </span>
@@ -59,7 +59,7 @@ export function PractiseButton(props: ViewProps<Shape>) {
   const l = stopLayout(props.box, o, true);
   if (!can && o.run.gold >= price) return null;
   return (
-    <div data-region="removal" className="col" style={{ alignItems: "center", gap: 2 }}>
+    <div data-region="removal" className="col" {...(can ? {} : { "data-short": "" })} style={{ alignItems: "center", gap: 2 }}>
       <UiButton control={CONTROL.removal} tip={tip} label={PRACTISE_WORDS.title} disabled={!can} onClick={() => props.send({ kind: "local", msg: { t: "removal", open: true } })} style={{ minHeight: l.tap, display: "inline-flex", alignItems: "center", gap: 10 }}>
         <span>{PRACTISE_WORDS.practise}</span>
         <Cost n={price} on={cards.map((c) => c.key)} />

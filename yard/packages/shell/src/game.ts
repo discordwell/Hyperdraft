@@ -16,8 +16,11 @@ import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
+import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { Counts } from "./ui/count.ts";
+import type { HandMoves } from "./ui/hand/way.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
@@ -96,6 +99,8 @@ export type Envelope<G extends GameShape> = {
   readonly won?: true;
   /** What the runs remembered here need of this one (session/past.ts): absent in a save of before they were. */
   readonly run?: RunKept;
+  /** The page's first script when it was written, whose name is another in each build. */
+  readonly by?: string;
 };
 
 export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[] };
@@ -114,6 +119,8 @@ export type EnvelopeExpect = {
   readonly schema: number;
   contentHash(variant: string | null): string | null;
   migrateSave?(state: unknown, previousHash: string, currentHash: string): unknown;
+  /** This page's first script (`Envelope.by`): a save another wrote is carried over, whatever its content. Absent: only one of other content is. */
+  readonly by?: string | undefined;
 };
 
 /**
@@ -166,19 +173,22 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   if (variant !== null && typeof variant !== "string") return refused("the save's variant is not a name", SAVE_REFUSED.unread, profile);
   const hash = expect.contentHash(variant);
   if (hash === null) return refused(`this build has no variant ${String(variant)}`, SAVE_REFUSED.variant, profile);
-  if (e.contentHash !== hash) {
+  // A build may keep more of a fight than the last one did and leave the content alone: its save is carried over too, or,
+  // where the game cannot, opened as stored. Regression (a game's lead, 2026-12-23): opened raw, the page went blank at the
+  // first blow.
+  const same = e.contentHash === hash;
+  if (!same || (expect.by !== undefined && e.by !== expect.by)) {
     const previous = e.contentHash;
-    const stale = refused("the save is of another build's content", SAVE_REFUSED.version, profile);
-    if (typeof previous !== "string" || !expect.migrateSave) return stale;
-    const state = expect.migrateSave(e.state, previous, hash);
-    if (state == null) return stale;
-    const undo = undoOf<G>(e.undo);
-    const base = undo && expect.migrateSave(undo.base, previous, hash);
-    e.undo = base == null || !undo ? null : { ...undo, base };
-    e.state = state;
+    const state = typeof previous !== "string" || !expect.migrateSave ? null : expect.migrateSave(e.state, previous, hash);
+    if (state != null) {
+      const undo = undoOf<G>(e.undo);
+      const base = undo && expect.migrateSave!(undo.base, previous as string, hash);
+      e.undo = base == null || !undo ? null : { ...undo, base };
+      e.state = state;
+    } else if (!same) return refused("the save is of another build's content", SAVE_REFUSED.version, profile);
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
-  // Trusted from here: this build's schema and content hash say this build wrote it.
+  // Trusted from here: it is of this build's schema and content, or the game carried it over.
   return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)) } };
 }
 
@@ -241,12 +251,17 @@ export type ShellState = {
   readonly intro: boolean;
   /** While it is drawn, the screen of it drawn now, from 0 (an intro of one page of words has one). */
   readonly introAt: number;
-  /** The lesson on the page (GameClient.lesson): the step it is at, how often that was tried wrong; absent or null outside it. */
-  readonly lesson?: LessonNow | null;
+  /** The lesson on the page (GameClient.boards): the step it is at, how often that was tried wrong; absent or null outside it. */
+  readonly boards?: BoardsNow | null;
+  /** The step of the lesson on the page (`GameClient.coached`), from 0, and how often he went wrong at it; null outside it. */
+  readonly coached: CoachedAt | null;
 };
 
 /** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. */
-export type LessonNow = { readonly at: number; readonly of: number; readonly wrong: number };
+export type BoardsNow = { readonly at: number; readonly of: number; readonly wrong: number };
+
+/** Where the lesson on the page is: its step, from 0 (past the last while its `end` stands), and his wrong tries at it. */
+export type CoachedAt = { readonly at: number; readonly wrong: number };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
 export type Input<Msg> =
@@ -268,8 +283,8 @@ export type Input<Msg> =
   | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null; readonly again?: true }
   /** Opens one of the game's starts (Engine.starts) by its name. */
   | { readonly kind: "start"; readonly name: string }
-  /** Opens the game's lesson (GameClient.lesson) at its first step, or leaves it for where the player came from. */
-  | { readonly kind: "lesson"; readonly open: boolean }
+  /** Opens the game's lesson (GameClient.boards) at its first step, or leaves it for where the player came from. */
+  | { readonly kind: "boards"; readonly open: boolean }
   | { readonly kind: "continue" }
   | { readonly kind: "title" };
 
@@ -524,6 +539,22 @@ export type Delivered<E extends GameEvent> = {
    * move into an attack: a stage carries a figure to where its next blow lands, on the frame it lands.
    */
   readonly blows?: Readonly<Record<FigureId, readonly BlowAhead[]>>;
+  /** The card a play that starts here takes out of the hand, where the overlay flies it (stage/fx/fx.ts). */
+  readonly plays?: CardPlayed;
+};
+
+/** A card on its way out of the hand: to the figures its play acts on, and on to where it ends. */
+export type CardPlayed = {
+  readonly uid: number;
+  /** Who takes its first effect; empty where it acts on nobody, and then it goes to `by`, who plays it. */
+  readonly on: readonly FigureId[];
+  readonly by: FigureId | null;
+  /** When it is there, ms after the play's cue on the replay's clock; no effect of it lands sooner. */
+  readonly there: number;
+  /** When it goes on: as its first effect lands, or as the hand has it back. */
+  readonly leaves: number;
+  /** Where it ends, by the name a `card` beat gives it: a pile, or the hand; null for a card that lies in neither. */
+  readonly to: string | null;
 };
 
 /** A blow the replay has laid out: on whom, when it lands, its hit's window and the pause it holds (ms, the replay's clock). */
@@ -573,6 +604,8 @@ export type Replayer<G extends GameShape> = {
   onSettle(fn: (s: Settled) => void): () => void;
   /** The playing replay's clock, or null with none playing: the stage times its moves by it, so a skip carries the stage. */
   progress(): ReplayProgress | null;
+  /** The cues of the playing replay yet to run, in order, with when each starts and how long it lasts on its clock. */
+  coming(): readonly Pick<Delivered<EventOf<G>>, "cue" | "beats" | "at" | "dur">[];
   /**
    * How long `who` needs before its blow on `at` lands, in ms at Normal (a step out of the row, a dash), as the stage
    * measures it from where the figures stand; null with no stage, and then no blow waits.
@@ -589,6 +622,11 @@ export type Replayer<G extends GameShape> = {
    * the last walk has ended.
    */
   setPlaced(placed: (() => boolean) | null): void;
+  /**
+   * How long a card played out of the hand flies to where it acts, in ms at Normal, 0 for one that does not fly; null for
+   * none. Its play's first effect waits for it, and a `card` beat of the game's own that takes it to a pile is this flight.
+   */
+  setPlays?(plays: ((uid: number) => number) | null): void;
   /** Folds that did not end on the expected view, newest last. */
   readonly errors: readonly string[];
 };
@@ -625,6 +663,12 @@ export type Swing = "blow" | "shot" | "throw" | "bite" | "sweep" | "raise";
 
 /** A way open on the body of `of`, whom one steps out of: `ahead` of its middle toward the way it faces and `up` from its feet, each a share of its height, and `fits`, the share of its height that stands in the opening. */
 export type WayOut = { readonly of: FigureId; readonly ahead: number; readonly up: number; readonly fits: number };
+/**
+ * A move of the figure's own by which it comes into the picture or goes out of it (cinema/scene.tsx `Cast.plays`), in place
+ * of a walk to or from the edge: it runs for `ms` from its own place, aimed `at` another, and is drawn from its first
+ * moment to its last. The replay goes on after `waits` of it (absent: all of it). With motion off it is there, or gone.
+ */
+export type OwnMove = { readonly pose: string; readonly ms: number; readonly at?: readonly FigureId[]; readonly waits?: number };
 /** How a figure goes down (Beat "defeat"). */
 export type FallHow = "fall" | "flee" | "down";
 
@@ -645,10 +689,10 @@ export type Beat =
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
-  /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
-  | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
-  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's. */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number }
+  /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body, or, with `by`, by a move of its own; or, one that fell, gets up `from` the floor where it lay. */
+  | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut; readonly by?: OwnMove }
+  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's. `by`: it goes by a move of its own. */
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly by?: OwnMove }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -712,6 +756,12 @@ export type SoundAsk = {
    * move, with a drawing's (`scenery`), or with a sound before it. The `hold` that waits for it is `real` too.
    */
   readonly real?: true;
+  /**
+   * The ms of it, as drawn, that falls as its cue ends, in place of `after`: a swing's loudest, or its whole length for a
+   * sound that ends there. An attack's cue ends as its first blow lands, however far the stage has him step for it. In a
+   * cue shorter than that the sound comes in part way.
+   */
+  readonly lands?: number;
   /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
   readonly dip?: number;
   /**
@@ -835,7 +885,12 @@ export type StageScene = {
    * they were, but for those named, which go on slowly (breathing) on a stage of the game's own. Absent: it is played on.
    */
   readonly quiet?: { readonly alive: readonly FigureId[] };
+  /** A cut of the camera to a part of the stage, for a scene told in it, on a stage drawn in 3D (cinema/). Absent: all of it. */
+  readonly shot?: Shot;
 };
+
+/** What a cut shows: a part of the stage in its own px, of the stage's shape (it may reach past its edge), and who is in it. Nobody else is drawn. */
+export type Shot = { readonly part: Rect; readonly who: readonly FigureId[] };
 
 /**
  * How a figure takes a hit: a flash toward the skin's stage flash, or none; or `own`, one that answers with its own body
@@ -1451,14 +1506,14 @@ export type SoundBus = "effects" | "ui";
 
 /**
  * A sound, drawn in the page by the game's own synth: each take (`variant`) is drawn into an offline context's
- * destination, `ms` long at 48 kHz, then levelled to its bus's peak less `level` dB, or to the momentary ceiling under
+ * destination, `ms` long at 48 kHz, then levelled to its bus's peak and `level` dB, or to the momentary ceiling under
  * that peak, whichever is lower, as the shared renderer levels it for the audio report. Takes play in turn.
  */
 export type AudioSound = {
   readonly bus: SoundBus;
   readonly variants: number;
   readonly ms: number;
-  /** dB under the bus's peak: a frequent tick sits under a heavy blow. */
+  /** dB added to the bus's peak: a frequent tick, below zero, sits under a heavy blow. */
   readonly level: number;
   draw(ctx: BaseAudioContext, variant: number): void;
 };
@@ -1469,11 +1524,13 @@ export type AudioSound = {
  * several tasks, so that the page never stops for it. With `tail`, it is drawn that much longer and what runs past its
  * end is laid over its start, so a note let go at the end rings on into the next round and the loop has no join. `rate`:
  * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
- * one, that it is a layer of: it joins that one in step, wherever it stands.
+ * one, that it is a layer of: it joins that one in step, wherever it stands. `enters`: a layer with a beginning that is to
+ * be heard (a boss's own part, the last page's tune) starts at it, on the next multiple of so many seconds of the loop it
+ * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`).
  */
 export type AudioBed =
   | { readonly files: readonly string[] }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; draw(ctx: BaseAudioContext): void | Promise<void> };
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {
@@ -1635,6 +1692,20 @@ export type GameClient<G extends GameShape> = {
    */
   readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
   /**
+   * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
+   * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
+   * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. A card played
+   * goes to where it acts in `plays`, and on to its pile. 0 for none of it. Absent: the shell's. `false`: each stands where
+   * the page puts it at once, and a card played flies only by a `card` beat of the game's.
+   */
+  readonly handMoves?: false | Partial<HandMoves>;
+  /**
+   * How long a number that a step changes takes to count to what it is (ui/numbers.ts; `COUNTS`): `each` ms for every one,
+   * `most` in all, at Normal. It is every whole number marked `data-value-of`. Absent: the shell's. `false`: each stands
+   * as it is at once.
+   */
+  readonly counts?: false | Partial<Counts>;
+  /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
    * the run, on its last. Absent: a run is remembered by its result alone.
@@ -1662,12 +1733,23 @@ export type GameClient<G extends GameShape> = {
    */
   readonly tutorial?: readonly TutorialStep<G>[];
   /**
-   * The first steps, played before a browser's first run (app/Lesson.tsx): small boards of the game's own, each one thing
+   * The first steps, played before a browser's first run (app/Boards.tsx): small boards of the game's own, each one thing
    * to do, said in one sentence and done by doing it. They open over the run just begun, once on a device and only for
    * somebody who has not played; Settings opens them again; SKIP ends them at any moment. Nothing in them is saved or
    * counted. Absent: no lesson.
    */
-  readonly lesson?: readonly LessonStep<G>[];
+  readonly boards?: readonly LessonBoard<G>[];
+  /**
+   * The first lesson (lesson/play.ts): a few steps on the game's own board, one thing to do and one sentence each, Skip
+   * always there. It lies on the page before this browser's first fight and never returns unasked (Settings plays it
+   * again), and the run waits under it. For a fight that a few words beside it (`tutorial`) do not teach. Absent: none.
+   */
+  readonly lesson?: Lesson<G>;
+  /**
+   * The lesson (wiki/Coached.tsx): a few steps on the real fight page, each done by doing it. A browser's first run opens
+   * on it, once its introduction is gone through; Settings opens it again. Absent: no lesson.
+   */
+  readonly coached?: Coached<G>;
   /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
   readonly wiki?: WikiParts<G>;
   /**
@@ -1745,13 +1827,23 @@ export type TutorialStep<G extends GameShape = GameShape> = {
   done(seen: TutorialSeen<G>): boolean;
 };
 
+/**
+ * The one first lesson a game has, of the three kinds there are: the kit's (`lesson`), small boards of its own (`boards`),
+ * or steps on its fight page (`coached`). Two would lie over one page, and each reads the same mark on the device.
+ */
+export function lessonOf<G extends GameShape>(game: Pick<GameClient<G>, "lesson" | "boards" | "coached">): "lesson" | "boards" | "coached" | null {
+  const has = (["lesson", "boards", "coached"] as const).filter((k) => game[k] !== undefined);
+  if (has.length > 1) throw new Error(`a game has one first lesson, and this one has ${has.join(" and ")}`);
+  return has[0] ?? null;
+}
+
 /** The most words a step of the lesson says. */
 export const LESSON_WORDS = 8;
-/** After this many wrong tries a step shows its move (`LessonSeen.shown`). */
+/** After this many wrong tries a step shows its move (`BoardSeen.shown`, `CoachedStep.puzzle`). */
 export const LESSON_TRIES = 2;
 
 /** What a step of the lesson reads to say what to touch. */
-export type LessonSeen<G extends GameShape = GameShape> = {
+export type BoardSeen<G extends GameShape = GameShape> = {
   readonly model: ModelOf<G>;
   readonly obs: ObsOf<G> | null;
   readonly input: "mouse" | "touch" | "keys";
@@ -1760,16 +1852,48 @@ export type LessonSeen<G extends GameShape = GameShape> = {
 };
 
 /**
- * One step of the lesson (`GameClient.lesson`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
+ * One step of the lesson (`GameClient.boards`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
  * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
  * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
  */
-export type LessonStep<G extends GameShape = GameShape> = {
+export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
-  says(input: LessonSeen<G>["input"]): string;
-  at(seen: LessonSeen<G>): readonly string[];
+  says(input: BoardSeen<G>["input"]): string;
+  at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
+};
+
+/**
+ * A lesson (`GameClient.coached`): positions the game stands up, played on its own fight page by its own engine. It keeps
+ * nothing of what is played in it, and his run waits as it stood.
+ */
+export type Coached<G extends GameShape = GameShape> = { readonly steps: readonly CoachedStep<G>[]; readonly end?: CoachedEnd };
+
+/**
+ * What a lesson done ends on (the coordinator, 2026-12-23: "let it be a moment"): drawn over the picture's window, with
+ * one sentence, until a press or `ms` later; then his run begins. `picture`: the art key it draws, fetched ahead.
+ */
+export type CoachedEnd = { readonly says: string; readonly ms: number; readonly picture: string; readonly View: ComponentType<{ readonly w: number; readonly h: number }> };
+
+/**
+ * One step of a lesson: one thing to do, one sentence (`says`, at most eight words), and what it points at (`at`),
+ * as a guide's step has them. It is read with the page at rest. `begins`: the position it opens on where the
+ * one he comes with does not serve (`serves`); the first step has one. `done`: whether he has done it. `missed`: whether
+ * it can no longer be done from here; the page then goes back to where the step began. `from`: the observation it began
+ * on. `puzzle`: what it points at is shown only after `LESSON_TRIES` wrong tries. `teaches`: the ids of the first
+ * fight's guide's steps that need not be said once this one is done.
+ */
+export type CoachedStep<G extends GameShape = GameShape> = {
+  readonly id: string;
+  says(seen: TutorialSeen<G>): string;
+  readonly at: string | ((seen: TutorialSeen<G>) => string);
+  readonly begins?: () => StateOf<G>;
+  serves?(seen: TutorialSeen<G>): boolean;
+  done(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;
+  missed(seen: TutorialSeen<G>, from: ObsOf<G>): boolean;
+  readonly puzzle?: true;
+  readonly teaches?: readonly string[];
 };
 
 /** What a refused action's Why sends as the fight's state (the ask endpoint's `state`, kind "why"): small, the game's own words. */

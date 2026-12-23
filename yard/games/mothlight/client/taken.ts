@@ -7,6 +7,9 @@ import { copyOf, fly, middle } from "./turning.ts";
 /** How long a thing takes to where it goes, and a number to answer, in ms at the plain speed. */
 const GOES_MS = 560, BUMP_MS = 300;
 
+/** Where a page has a fire: that page may be gone, and another with it there, as the card gets to it. */
+const FIRE = ".road-flare";
+
 /** A number that has taken something in swells, and is as it was. */
 export function bump(at: Element | null, pace: number): void {
   const item = at?.closest("button, [role=img], [data-region]") ?? at;
@@ -23,8 +26,9 @@ const thingOf = (pressed: Element): HTMLElement | null => {
 export function takeAway(pressed: Element, page: HTMLElement, pace: number): void {
   const thing = thingOf(pressed), home = page.parentElement;
   if (pace === 0 || thing === null || home === null || typeof thing.animate !== "function") return;
-  const burns = pressed.closest('[data-zone="burn"]') !== null;
-  const at = burns ? page.querySelector("[data-fire]") : document.querySelector(thing.matches(".card") ? '[data-value-of="deck"]' : '[data-region="run-bar"] [data-region="relics"], [data-value-of="deck"]');
+  // A phone's card is read over the page that burns it.
+  const burns = (page.contains(pressed) ? pressed.closest('[data-zone="burn"]') : page.querySelector('[data-zone="burn"]')) !== null;
+  const at = burns ? page.querySelector(FIRE) : document.querySelector(thing.matches(".card") ? '[data-value-of="deck"]' : '[data-region="run-bar"] [data-region="relics"], [data-value-of="deck"]');
   const k = home.offsetWidth === 0 ? 1 : home.getBoundingClientRect().width / home.offsetWidth, r = thing.getBoundingClientRect(), from = middle(thing, home);
   const w = r.width / k, h = r.height / k, big = thing.offsetWidth === 0 ? 1 : w / thing.offsetWidth;
   const copy = copyOf(thing), held = document.createElement("div");
@@ -36,11 +40,11 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number): voi
   home.append(held);
   const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home);
   const way = fly(held, to.x - from.x, to.y - from.y, GOES_MS * pace, burns ? 0.3 : 0.1);
-  void way.finished.then(() => { held.remove(); if (!burns) bump(at, pace); else if (at !== null) flare(at, pace); }, () => held.remove());
+  void way.finished.then(() => { held.remove(); if (!burns) bump(at, pace); else if (at !== null) flare(at.isConnected ? at : document.querySelector(FIRE), pace); }, () => held.remove());
 }
 
 /** The fire takes what it was given. */
-function flare(at: Element, pace: number): void {
+function flare(at: Element | null, pace: number): void {
   if (at instanceof HTMLElement && typeof at.animate === "function") at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" });
 }
 

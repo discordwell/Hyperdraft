@@ -360,7 +360,8 @@ export const lies = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k
  */
 type Lies = "top" | "dives" | "ahead";
 const LIES: Readonly<Record<string, Lies>> = { gannets: "top", snake_mackerel: "dives", blackfish: "ahead" };
-const animal = (art: string): string => subjectOf(art)?.id ?? art;
+/** Whose drawing it is, on whichever side it stands. */
+export const animal = (art: string): string => subjectOf(art)?.id ?? art;
 const liesOf = (h: Pick<Hunter, "art"> | null): Lies | undefined => (h === null ? undefined : LIES[animal(h.art)]);
 export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "top";
 /** One that dives, on any turn: its blow comes straight up from under it. */
