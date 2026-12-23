@@ -47,18 +47,18 @@ if (typeof window !== "undefined") {
 }
 
 /** When it starts, in ms from now, and how much louder or softer than drawn, in dB. `step`: it is one of several that climb, the first is 0: exactly so much higher than the one before. */
-export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate"> & { readonly step?: number };
+export type How = Pick<SoundAsk, "after" | "gain" | "dip" | "rate"> & { readonly step?: number; /** So many dB under what it would be otherwise. */ readonly less?: number };
 /** And whose ship it is that she feels (client/peoples.ts); the Melk when it is not said. */
 export type Whose = How & { readonly whose?: People };
 /** How much higher each of several is that climb: most of a semitone. */
 const STEP = 1.05;
 /** Says it, never twice alike in a row (varied.ts). The music, which the shell plays, gives way by `dip`. */
-export function say(sound: Sound, { rate = 1, step, dip = 0, ...how }: How = {}): void {
+export function say(sound: Sound, { rate = 1, step, dip = 0, less = 0, ...how }: How = {}): void {
   if (mouth === null || document.hidden) return;
   const set = settings();
   mouth.setSettings(set);
   needs(sound);
-  mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how, rate: step === undefined ? varied(sound, rate, how.after) : rate * STEP ** step }], 0);
+  mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how, gain: (how.gain ?? 0) - less, rate: step === undefined ? varied(sound, rate, how.after) : rate * STEP ** step }], 0);
   if (dip > 0 && set.effects > 0) hand?.sink(dip, how.after);
 }
 
@@ -228,6 +228,8 @@ export const sound = {
   wound: (harm = 8, how: How = {}): void => say("wound", { gain: [-6, -2.5, 0][size(harm, 6, 14) - 1]!, dip: harm >= 6 ? 4 : 0, ...how }),
   /** A blow has driven all of her down: she rings with it for two seconds. */
   deep: (harm = 17, how: How = {}): void => say("deep", { gain: harm >= 24 ? 2 : 0, dip: 5, ...how }),
+  /** A blunt blow has got through, and cost her so much at once: louder and lower the more it is, from 3 to 30, and nothing of it goes on (asked for so, 2026-12-23). */
+  batter(harm = 8, { rate = 1, ...how }: How = {}): void { const k = Math.max(0, Math.min(1, (harm - 3) / 27)) ** 0.7; say("batter", { gain: mix(-7, 1.5, k), dip: mix(2, 8, k), ...how, rate: rate * mix(1.09, 0.9, k) }); },
   shut: (how?: How): void => say("shut", how),
   seal: (how?: How): void => say("seal", how),
   /** She holds her breath: somebody is about to strike. */
@@ -236,6 +238,8 @@ export const sound = {
   leaves: (how?: How): void => say(NEW_LOOK ? "box.leaves" : "leaves", how),
   /** One is put on its rack. */
   rack: (how?: How): void => say(NEW_LOOK ? "box.stands" : "rack", how),
+  /** A hand of hers puts a container or a wreck away in one of her cubicles, in the middle of a fight or after it (asked for so, 2026-12-23). */
+  stows: (what: "box" | "wreck", how?: How): void => say(NEW_LOOK ? `stows.${what}` : what === "box" ? "rack" : "lay", how),
   /** The blast doors along her back fall shut as a fight begins, or open when it is won: said as the first of their ten leaves moves; when each comes to rest is in look/doors.ts. `all`: nothing on the page moves, they are shut at once, and only the lock is heard (asked for so, 2026-12-23). */
   doors: (shut: boolean, { all = false, ...how }: How & { readonly all?: boolean } = {}): void => { if (shut || !all) say(!shut ? "doors.open" : all ? "doors.lock" : "doors.shut", { ...how, after: AHEAD + (how.after ?? 0) }); },
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
@@ -273,6 +277,8 @@ export const sound = {
   // Them. `harm`: what it does. `whose`: by ear one knows who it is.
   /** One of them comes alongside. */
   comes: (how: Whose = {}): void => theirs("comes", how),
+  /** One more comes in the middle of a fight: it has its place 0.6 s later (asked for so, 2026-12-23). */
+  arrives: (how: Whose = {}): void => { say("arrives", { dip: 6 }); theirs("comes", { gain: 4, after: 250, ...how }); },
   /** A weapon of theirs in one of her ribs. */
   blow: (weapon: Weapon, harm = 8, { whose = "melk", ...how }: Whose = {}): void => lands(blowOf(weapon, whose), harm, how),
   /** And in the new look what each of them has there: it strikes her with it, or takes something. */
