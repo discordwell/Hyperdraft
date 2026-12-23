@@ -10,12 +10,12 @@ import { TALL_STEPS, tallWindow, windowWhole } from "../../../../packages/shell/
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { engine, pagesNext } from "../engine.tsx";
-import { frames } from "../facts.tsx";
 import client from "../index.tsx";
-import { offeredOn, stillAt, wantedOn } from "../offered.tsx";
+import { aheadOf, offeredOn, stillAt, wantedOn } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { stillKey, stillSize } from "../skin/stills.ts";
+import { script } from "./scripted.ts";
 
 const box = (viewport: Size, form: "desk" | "phone") => {
   const b = boxFor(viewport, form);
@@ -23,7 +23,7 @@ const box = (viewport: Size, form: "desk" | "phone") => {
   return b.box;
 };
 const DESK = box({ w: 1280, h: 800 }, "desk"), PHONE = box({ w: 844, h: 390 }, "phone");
-const scripted = frames.scripted(null);
+const scripted = script(null).frames;
 const save = (id: string): DelveState => structuredClone(scripted.find((f) => f.id === id)!.save as DelveState);
 
 describe("the cards offered next", () => {
@@ -48,10 +48,10 @@ describe("the cards offered next", () => {
     const all = (does: string) => {
       const [kind] = Object.entries(game.content.map!.kinds).find(([, k]) => k.does.does === does)!;
       const stops = map.stops.map((x) => (next.includes(x) ? { ...x, kind: kind as typeof x.kind } : x));
-      return engine.observe({ ...s, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, stops } } } });
+      return { ...s, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, stops } } } };
     };
-    for (const does of ["event", "either"]) expect(pagesNext(all(does)), does).toEqual([]);
-    const at = all("fence");
+    for (const does of ["event", "either"]) expect(pagesNext(engine.observe(all(does))), does).toEqual([]);
+    const at = engine.observe(all("fence"));
     expect(pagesNext(at)).toHaveLength(next.length);
     for (const open of pagesNext(at)) {
       const page = open()!, cards = offeredOn(page, DESK).map((c) => c.card);
@@ -59,6 +59,12 @@ describe("the cards offered next", () => {
       expect(cards.length).toBeGreaterThan(3);
       expect(offeredOn(page, PHONE).map((c) => c.card)).toEqual(cards);
     }
+    // And the map's own page looks for them, standing at rest.
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer });
+    store.loadFixture(all("fence"));
+    store.settleNow();
+    const ahead = [...aheadOf(store.getSnapshot().model, DESK)].flatMap((x) => (x !== null && "cards" in x ? x.cards : []));
+    expect(ahead).toEqual(expect.arrayContaining([...offeredOn(pagesNext(at)[0]!()!, DESK)]));
   });
 
   // A picture asked for at another size would be drawn again, and jump, as the page opens.

@@ -131,7 +131,7 @@ button.boat-thing:is(:hover, :focus-visible) { color: rgb(${LAMP}) !important; }
 /* Several small ones side by side, on a phone. */
 .boat-thing .boat-small { position: absolute; left: 50%; transform: translateX(-50%); aspect-ratio: 1; }
 .boat-small > img { width: 100%; height: 100%; }
-.boat-n { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; white-space: nowrap; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.95), 0 0 5px rgba(10, 6, 16, 0.8); }
+.boat-n { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; white-space: nowrap; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 6px rgba(10, 6, 16, 0.8); }
 .boat-n > span + span { margin-left: 0.5em; }
 .boat-thing { transition: opacity 240ms ease-out; }
 .boat-thing[data-none] { opacity: 0; pointer-events: none; }

@@ -114,7 +114,7 @@ export function Climbs(props: { readonly climb: ReturnType<typeof useClimb>; rea
       {props.children}
       {!over && (
         <div data-shaft="" style={{ position: "absolute", left: 0, bottom: (way.grass - shaft.h) * cell, width: shaft.w * cell, height: shaft.h * cell, pointerEvents: "none" }}>
-          <Painted {...picture} w={shaft.w} h={shaft.h} cell={cell} bare="transparent" comes="at once" />
+          <Painted {...picture} w={shaft.w} h={shaft.h} cell={cell} bare="transparent" comes="with its page" />
         </div>
       )}
     </div>

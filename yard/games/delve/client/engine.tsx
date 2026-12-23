@@ -598,6 +598,25 @@ export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
   });
 }
 
+/** Is this the act's map, open for her next stop? */
+export const onMap = (o: DelveObs): boolean => o.inner.screen.view === "board" && o.event === undefined && o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel");
+
+/**
+ * The act's map behind the ways on from here, each way stepped only when it is called; null where one leads elsewhere, to
+ * another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
+ * ways lead off it, or from a fight.
+ */
+export function mapsNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+  const s = seen.get(o)?.state, view = o.inner.screen.view;
+  if (s === undefined || view === "encounter" || view === "over" || onMap(o)) return [];
+  // What leaves a page before what is taken there, and that before what is done there.
+  const last = ({ action: a }: Legal<Shape>): number => (a.t !== "inner" ? 2 : /^(skip|leave)/.test(a.action.t) ? 0 : a.action.t.startsWith("take") ? 1 : 2);
+  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => () => {
+    const r = stepOf(s, l.action), next = r.ok ? engine.observe(r.state) : null;
+    return next !== null && onMap(next) ? next : null;
+  });
+}
+
 /** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
   if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
@@ -618,6 +637,16 @@ function wallMendedBy(e: GameEvent): { readonly uid: number; readonly n: number;
   if (e.e !== "mech" || uid === undefined) return null;
   if (e.ev === "mended" || e.ev === "stood") return { uid, n: e.n, stood: e.ev === "stood" };
   return e.ev === "robbed" || e.ev === "walled" ? { uid, n: -e.n, stood: false } : null;
+}
+
+/** The page's observation of a state; `reads` as `turnOf` takes it. */
+function observed(s: DelveState, reads: "all" | "forecast"): DelveObs {
+  const g = gameOf(s);
+  const inner = observe(g, s.inner);
+  const turn = turnOf(g, s.inner, s.row, reads, inner);
+  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
+  seen.set(o, { state: s, ifs: new Map() });
+  return o;
 }
 
 export const engine: Engine<Shape> = {
@@ -646,14 +675,8 @@ export const engine: Engine<Shape> = {
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
-  observe: (s) => {
-    const g = gameOf(s);
-    const inner = observe(g, s.inner);
-    const turn = turnOf(g, s.inner, s.row);
-    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
-    seen.set(o, { state: s, ifs: new Map() });
-    return o;
-  },
+  observe: (s) => observed(s, "all"),
+  counted: (s) => observed(s, "forecast"),
   legal: (o) => o.legal,
   step: (s, key) => {
     const a = actionOf(s, key);

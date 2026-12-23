@@ -345,7 +345,7 @@ describe("a finger's open words", () => {
       expect(markup).toContain(">MORE</button>");
       // Touchable, and never past the box's edges.
       const tip = tagsWith(markup, { id: "yard-tip" })[0]!;
-      for (const rule of ["pointer-events:auto", "max-width:min(300px, calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);
+      for (const rule of ["pointer-events:auto", "max-width:min(calc(var(--fs-sm) * 300 / 14), calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);
     } finally {
       pageTips.clear();
     }

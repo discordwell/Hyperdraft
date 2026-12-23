@@ -14,7 +14,8 @@ import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
 import type { MapHeads } from "./shape.tsx";
 import { artOf, stopOf } from "./lastdig.tsx";
-import { Cells, Painted, cellOf } from "./painted.tsx";
+import type { Picture } from "./painted.tsx";
+import { Cells, Painted, cellOf, paintAhead } from "./painted.tsx";
 import { HALL_MORE } from "./phone/pages.tsx";
 import { GROUND, INK, RUN } from "./skin.tsx";
 import { PLACE } from "./skin/cut.ts";
@@ -175,14 +176,24 @@ function Wren(props: { readonly hill: Hill; readonly cell: number; readonly walk
   );
 }
 
-/** The act's rock over `room`, the whole of the page under its bar, and Wren on it; `walk` where she goes to a stop now. */
-export function HillPicture(props: { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form; readonly walk?: Walk | null }) {
-  const { room, places, act, walk = null } = props, cell = cellOf(room.h, usePixels(), CELLS[props.form]);
-  const hill = hillOf(props.map, props.open, act, props.dug, props.heads ?? {}, places, room, cell);
+/** What the act's rock is drawn from, over `room`, the whole of the page under its bar. */
+export type Rock = { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
+/** The picture of it, on a screen of `px` of its own pixels to one of the page's. */
+function rockPicture(rock: Rock, px: number): Picture & { readonly hill: Hill; readonly cell: number } {
+  const { map, open, act, dug, heads, places, room, form } = rock, cell = cellOf(room.h, px, CELLS[form]);
+  const hill = hillOf(map, open, act, dug, heads ?? {}, places, room, cell);
+  return { region: "section", of: JSON.stringify(hill), parts: () => hillMap(hill), hill, cell };
+}
+/** Paints an act's rock before its page comes: while what she comes from still stands (offered.tsx). */
+export const paintRockAhead = (rock: Rock, px: number): void => paintAhead(rockPicture(rock, px));
+
+/** The act's rock on its page, and Wren on it; `walk` where she goes to a stop now. */
+export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
+  const { room, places, act, walk = null } = props, { hill, cell, ...picture } = rockPicture(props, usePixels());
   const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? GROUND.fell.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
   return (
     <div data-section={PLACE[act - 1]} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h }}>
-      <Painted region="section" w={hill.w} h={hill.h} cell={cell} of={JSON.stringify(hill)} parts={() => hillMap(hill)} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="at once">
+      <Painted {...picture} w={hill.w} h={hill.h} cell={cell} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="with its page">
         <Wren hill={hill} cell={cell} walk={walk === null ? null : { ...walk, to: props.map.stops.findIndex((s) => s.id === walk.to) }} />
       </Painted>
     </div>

@@ -5,7 +5,8 @@ import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import CAST from "../pictures/cast.json";
-import { lostTo } from "../road/ending.tsx";
+import { endsOf, lostTo } from "../road/ending.tsx";
+import { pictureOf } from "../road/place.tsx";
 import { before, castIn, fileOf } from "../road/skin/pictures/cast.ts";
 import { paintings, picture } from "../road/skin/pictures/index.ts";
 
@@ -40,6 +41,19 @@ describe("who stands in the paintings", () => {
       expect(who).toEqual([/_(rib|heart)$/.test(foe) ? "moth_3_whale" : foe, "pip"]);
     }
     expect([lostTo(null), lostTo("nobody")]).toEqual(["lost", "lost"]);
+  });
+
+  // Regression (a film of a run's end, 2026-12-23): the last page stood empty for four seconds. The chart painted the page
+  // of a run lost to nobody, and every foe has one of its own.
+  it("needs no paint of its own for the foe on the last page, and the fight asks for every page it may end on", () => {
+    const paint = (svg: string) => svg.replace(/<metadata id="cast">.*?<\/metadata>/, "").replace(/<!--cast \d+-->/g, "");
+    for (const act of [1, 2, 3] as const) for (const foe of Object.keys(game.content.enemies)) {
+      expect(paint(picture(lostTo(foe), act)) === paint(picture("lost", act)), `${foe} in act ${act}`).toBe(true);
+      const page = pictureOf(lostTo(foe), act);
+      expect(page.paint?.key).toBe(pictureOf("lost", act).key);
+      expect(endsOf(["nobody", foe], act, false).map((p) => p.key)).toContain(page.key);
+    }
+    expect(endsOf([], 3, true).map((p) => p.key)).toContain(pictureOf("won", 3).key);
   });
 
   it("lays over a figure only what is painted after it", () => {
