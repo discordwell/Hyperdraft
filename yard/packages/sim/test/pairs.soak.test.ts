@@ -16,7 +16,7 @@ const usualOf = (game: Game): Usual[] => [1, 2].flatMap((seed) => usualRuns(game
 function censusOf(game: Game, salt: number): Promise<CensusResult> {
   const usual = usualOf(game);
   const play: Play = async (_, units) => units.map((u) => u.jobs.map((j) => playFight(game, usual, j, u.pair)));
-  return census({ things: thingsOf(game, []), cases: casesOf(game), usual, health: {}, salt, sizes: { shuffles: 2, second: 16, third: 8, last: 8 } }, play);
+  return census({ things: thingsOf(game, []), cases: casesOf(game), usual, health: {}, salt, sizes: { shuffles: 2, more: 60, second: 24, third: 8, last: 8 } }, play);
 }
 
 const named = (r: CensusResult): string[] => r.found.map((f) => `${f.kind}: ${[...f.pair].sort().join(" + ")}`).sort();
