@@ -91,7 +91,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
     return { to: verb === "eat" ? (onHer()?.mouth ?? null) : null };
   };
   // Under the name of every wreck, with the signs of the drops at her mouth and her racks (asked for so, 2026-12-23).
-  const worth = (foe: string): ReactNode => <Worth foe={foe} blood={page.eat} containers={page.strip.n} both={page.feasts} open={page.feasts || page.strip.open} small={phone} />;
+  const worth = (foe: string, named = false): ReactNode => <Worth foe={foe} named={named} blood={page.eat} containers={page.strip.n} both={page.feasts} open={page.feasts || page.strip.open} small={phone} />;
   const placed = (t: Sized): CSSProperties => ({ left: t.x - t.w / 2, top: t.y - t.h / 2, width: t.w, height: t.h });
   const letters = lettersOf(up, phone);
   const off = (t: HandSpot): object => (now !== null && now.id !== t.id ? { "data-off": "" } : {});
@@ -113,7 +113,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
             </span>
           ))}
         </section>
-        {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(now === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} /><b>{nameOf(t.foe)}</b>{worth(t.foe)}</button>)}
+        {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(now === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} />{worth(t.foe, true)}</button>)}
         <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} obs={obs} says={{
           ribs: <>{looked?.card != null && faceOf(looked.card).name}{page.graft.overboard && <small><Exchange obs={obs} room={page.graft} /></small>}</>,
           mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u>{page.feasts && page.strip.n > 0 && <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>}</>,
@@ -128,9 +128,10 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   );
 }
 /** What a wreck is good for: so much blood, or, where she `both` eats and strips, and so many containers. */
-function Worth({ foe, blood, containers, both, open, small }: { readonly foe: string; readonly blood: number; readonly containers: number; readonly both: boolean; /** She has a rack for them. */ readonly open: boolean; readonly small: boolean }) {
+function Worth({ foe, named, blood, containers, both, open, small }: { readonly foe: string; /** Its name is over it and is one target with it: else a finger on the name takes the nearest number, which may be the next wreck's. */ readonly named: boolean; readonly blood: number; readonly containers: number; readonly both: boolean; /** She has a rack for them. */ readonly open: boolean; readonly small: boolean }) {
   const tip = useTip({ title: nameOf(foe), line: WRECKS.worth(blood, open ? containers : null, both) }, { focusable: false, /* a tap on it is the wreck's, and a finger that is held explains */ acts: true });
-  return <span className="hf-worth" {...tip} aria-label={[...(blood > 0 ? [`${blood} blood`] : []), ...(open && containers > 0 ? [`${containers} container${containers === 1 ? "" : "s"}`] : [])].join(both ? " and " : ", or ")}>{blood > 0 && <><Mark name="blood" size={small ? 11 : 17} />{blood}</>}{open && blood > 0 && containers > 0 && <i>{both ? "and" : "or"}</i>}{open && containers > 0 && <><Icon id="box" size={small ? 13 : 20} />{containers}</>}</span>;
+  const goods = <span className="hf-worth" {...(named ? {} : tip)} aria-label={[...(blood > 0 ? [`${blood} blood`] : []), ...(open && containers > 0 ? [`${containers} container${containers === 1 ? "" : "s"}`] : [])].join(both ? " and " : ", or ")}>{blood > 0 && <><Mark name="blood" size={small ? 11 : 17} />{blood}</>}{open && blood > 0 && containers > 0 && <i>{both ? "and" : "or"}</i>}{open && containers > 0 && <><Icon id="box" size={small ? 13 : 20} />{containers}</>}</span>;
+  return named ? <span className="hf-called" {...tip}><b>{nameOf(foe)}</b>{goods}</span> : goods;
 }
 const keyOf = (t: HandSpot, goal: Goal): string => `${DOES[goal]}:${t.wreck}${goal === "ribs" ? `:${t.card?.id}` : ""}`;
 /** Whether this is one of the first two times that the page is there. */
