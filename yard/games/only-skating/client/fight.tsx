@@ -504,7 +504,7 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
 export const PARK_RULE = {
   start: "At 1 health she stops. Land on her again.",
   hangs: "What holds her up hits harder every turn. Land on her again.",
-  receiver: "It takes the Block you have left, and hits you with half.",
+  receiver: "It hits you with your own cards, and takes the Block you have left.",
 } as const;
 
 /** What one of the Last Park's two says in the fight (the bible's `a4-boss`), as captions under their name. */
@@ -723,7 +723,7 @@ export function Fight(props: Props) {
             {/* What he meant to do is over on the frame that fells him. */}
             {plate.hp > 0 && (
               <span style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
-                {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} at={null} size={34} />}
+                {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <LosesTurn on={stopped.has(uid)} size={30}>
                   <IntentRow figure={plate.figure} intent={intentOf(e, enc)} u={1} />
                 </LosesTurn>

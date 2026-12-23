@@ -158,6 +158,43 @@ function drain(s: Synth): void {
   }
 }
 
+/** How many beats the drum's loop has, and how long each is, s. */
+const BEATS = 8, BEAT = 1.36;
+
+/**
+ * At a boss's gate the song stops, and there is one drum: a big one with its skin let slack, struck once and once more
+ * lightly, as men are walked to a wall by it. The last beat of the round has the sticks run in front of it.
+ */
+function gate(s: Synth): void {
+  const yard = room(far(s, 1500, 1), { long: 2.2, wet: 0.55, bright: 900, near: 0.03 });
+  const drum = (t: number, k: number) => {
+    push(yard, t, 96, 52, 0.55, k * 0.9);
+    // The skin's own note over it: what a small loudspeaker has of the drum.
+    push(yard, t, 212, 138, 0.3, k * 0.5);
+    yard.burst({ at: t, dur: 0.09, type: "lowpass", freq: s.vary(430, 0.08), q: 0.8, attack: 0.001, peak: k * 1.5 });
+    knock(yard, t, 760, k * 0.7, 0.018, 0.8);
+  };
+  const start = 0.04;
+  for (let i = 0; i < BEATS; i++) {
+    const t = start + i * BEAT;
+    drum(t, i % 4 === 0 ? 0.62 : 0.5);
+    if (i % 2 === 1) drum(t + BEAT / 2, 0.2);
+  }
+  // The sticks on a slack snare, gathering to the round's first beat.
+  const sticks = aside(yard, 0.25), from = start + (BEATS - 1) * BEAT + BEAT / 2;
+  for (let i = 0; i < 9; i++) sticks.burst({ at: from + (i * BEAT) / 2 / 9, dur: 0.05, type: "bandpass", freq: s.vary(1150, 0.1), q: 0.7, attack: 0.001, peak: 0.09 + 0.03 * i });
+}
+
+/** The drum at a boss's gate: a tune, over the air of the place. */
+export const GATE: Readonly<Record<"drum.gate", AudioBed>> = {
+  "drum.gate": {
+    seconds: BEATS * BEAT,
+    tail: 3,
+    rate: AIR_RATE,
+    draw: (ctx) => gate(at(new Synth(ctx, takeSeed("drum.gate", 0)), 0.42)),
+  },
+};
+
 const air = (id: string, loud: number, lay: (s: Synth) => void): AudioBed => ({
   seconds: LONG,
   tail: TAIL,

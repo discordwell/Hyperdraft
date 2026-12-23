@@ -8,7 +8,7 @@
 // stood before the arm until it died (`hung` counts those turns: 0, or the player does not know the fight).
 //
 //   node games/only-skating/players/last-park.ts --gather --runs 60 [--from 0] [--hard|--regular] --out gate.jsonl
-//   node games/only-skating/players/last-park.ts --play gate.jsonl [--arms chosen,swapped,starter] [--shuffles 2] [--set '{"hp":2000}'] [--out rows.jsonl]
+//   node games/only-skating/players/last-park.ts --play gate.jsonl [--arms chosen,swapped,starter] [--shuffles 2] [--set '{"parts":[800,1200]}'] [--out rows.jsonl]
 //   node games/only-skating/players/last-park.ts --read rows.jsonl [more.jsonl]
 //
 // Three arms of the same arrivals, on the same shuffles: her deck as she chose it; every card she took or bought changed

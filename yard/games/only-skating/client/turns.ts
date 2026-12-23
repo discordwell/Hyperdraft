@@ -111,7 +111,7 @@ ${drawers}
 @keyframes skate-rides-in { from { opacity: 0; translate: -48px 0; } }
 @keyframes skate-behind-her { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
 ${behindHer} { mask: linear-gradient(to right, transparent 45%, black 55%) 0 0 / 220% 100% no-repeat; animation: skate-behind-her var(--turn-ms) linear both; }
-[data-leaves] > * { transition: translate var(--short) var(--ride-ease), opacity var(--short) linear; translate: -72px 0; opacity: 0; }
+[data-rides-out] > * { transition: translate var(--short) var(--ride-ease), opacity var(--short) linear; translate: -72px 0; opacity: 0; }
 ${words("title", "newRun", "title", "new-run", "> *")}
 ${words("newRun", "title", "new-run", "title", ":is(p, button)")}
 `;
