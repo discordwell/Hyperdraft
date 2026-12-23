@@ -47,6 +47,7 @@ export default defineGame<Hearthstone>({
     '--t-font': "'Nine Fires Text', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
   },
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: DoorWindow,
   DeckFace: DeckWindow,

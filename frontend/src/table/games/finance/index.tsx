@@ -35,6 +35,7 @@ export default defineGame<FinanceBoard>({
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Besley:wght@500;600;700;800;900&display=swap',
   Board: FinanceTable,
+  dealsItself: true,
   Face,
   Picture: Door,
   DeckFace: DeckBalloon,

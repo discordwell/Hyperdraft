@@ -5,10 +5,11 @@
 import { Component } from 'react';
 import { usePlay, type Play } from '../here';
 import type { Beat, Board, Step } from '../types';
-import { changeAt, diesByDefault, fatesOf, zonesOf } from './compare';
+import { say } from '../audio';
+import { changeAt, dealsHand, diesByDefault, fatesOf, handOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
-import { drawn, goesDown, heavyOf } from './carry';
+import { DRAWN_MS, drawn, goesDown, heavyOf, leavesDeck } from './carry';
 import { beside, flies } from './flies';
 import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
 
@@ -80,6 +81,7 @@ export function awayBy(el: HTMLElement, x: number, y: number, grown: number): { 
 
 const HAND = /(^|\.)hand(\.|$)/i;
 const APART_MS = 85; // cards drawn together come one after another
+const TOUCHES_MS = 50; // so long into its sound (`dealt`) a card touches the table
 const GOES_MS = 340; // from where a card was read to what it is for
 const STANDS_MS = 90; // whoever brings something with it as it comes stands first
 const LIES_MS = 260; // what dies is seen to die before the others close up
@@ -161,10 +163,59 @@ export function landingOf(play: Pick<Play, 'game' | 'table' | 'el'>, prev: Drawn
   return landsAt(game, blow, begins ? beatMs : pace ? pace * SWINGS : undefined) || 0;
 }
 
-class Mover extends Component<Drawn & { play: Play }> {
+/** The match begins, and what is in the hand has yet to come there. */
+interface Begins {
+  /** Something lies over the board still: nothing is dealt behind it. */
+  covered?: boolean;
+  /** It begins now, though moves were made in it already (a lesson). */
+  opens?: boolean;
+  /** Cards are on their way out of the deck, or wait there for the board to be seen; and no more. */
+  onDeals?: (on: boolean) => void;
+}
+
+class Mover extends Component<Drawn & Begins & { play: Play }> {
   private over: HTMLDivElement | null = null;
+  /** The first hand: it waits in the deck, or its cards leave it. */
+  private dealing: 'waits' | 'leaves' | null = null;
+  private then: { frame?: number; timer?: ReturnType<typeof setTimeout> } = {};
+  /** What is on its way to the hand. */
+  private flights = new Map<string, Animation>();
   /** The card held up over the board that is about to change. */
   private up: { id: string; rect: DOMRect; face: HTMLElement } | null = null;
+
+  componentDidMount() {
+    const { step, play, opens, covered } = this.props;
+    if ((step?.n !== 0 && !opens) || play.game.dealsItself || play.table.lookingBack || still() || typeof document.body.animate !== 'function' || !handOf(play.board).length) return;
+    this.deals('waits');
+    if (!covered) this.deals('leaves');
+  }
+
+  componentWillUnmount() {
+    if (this.dealing) this.deals(null);
+  }
+
+  /** What is in the hand in the first picture has come there: out of the deck, one after the other, turning over on the way, each heard as it lies down. */
+  private deals(on: Mover['dealing']) {
+    const { play, onDeals } = this.props, table = play.el('zone:board')?.closest<HTMLElement>('.t-play');
+    cancelAnimationFrame(this.then.frame ?? 0);
+    clearTimeout(this.then.timer);
+    this.dealing = on;
+    if (on === 'waits' && table) table.dataset.deals = '';
+    if (on !== 'leaves') {
+      if (on === null) delete table?.dataset.deals;
+      onDeals?.(on !== null);
+      return;
+    }
+    this.then.frame = requestAnimationFrame(() => { // everything has its place by then
+      const cards = handOf(this.props.play.board).flatMap((id) => {
+        const el = play.el(thing(id)), to = el?.getBoundingClientRect();
+        return el && to?.width ? [{ id, el, to }] : [];
+      });
+      delete table?.dataset.deals;
+      cards.forEach(({ id, el, to }, i) => this.comesToHand(id, el, to, this.deck('you.hand'), leavesDeck(i, cards.length), true));
+      this.then.timer = setTimeout(() => this.deals(null), leavesDeck(cards.length - 1, cards.length));
+    });
+  }
 
   getSnapshotBeforeUpdate(prev: Drawn): Snapshot {
     const { step, board, play } = this.props;
@@ -193,8 +244,11 @@ class Mover extends Component<Drawn & { play: Play }> {
     return stood;
   }
 
-  componentDidUpdate(prev: Drawn, _state: unknown, stood: Snapshot) {
-    const { step, board: now, beat, play } = this.props;
+  componentDidUpdate(prev: Drawn & Begins, _state: unknown, stood: Snapshot) {
+    const { step, board: now, beat, play, covered } = this.props, holds = play.hold?.source;
+    if (this.dealing === 'waits' && prev.covered && !covered) this.deals('leaves');
+    if (this.dealing === 'leaves' && (holds || play.table.busy)) this.deals(null); // nobody waits for it
+    if (holds) this.flights.get(holds)?.finish();
     const begins = beat !== null && beat !== prev.beat;
     if (begins && prev.board === now) this.lunge(beat, null);
     if (prev.board === now) return;
@@ -214,15 +268,21 @@ class Mover extends Component<Drawn & { play: Play }> {
 
     // Things slide from where they stood to where they stand, and new ones come from the hand that played them.
     const zones = zonesOf(prev.board), falls = new Set([...fates].flatMap(([id, f]) => (f.kind === 'dies' && f.from && stood.get(thing(id))?.gone?.dataset.down === undefined ? [f.from] : []))); // `data-down`: its game has seen it fall already, and nobody waits for it
-    const up = this.up;
+    const up = this.up, comes = [...stands.keys()].filter((key) => key.startsWith('thing:') && next && HAND.test(fates.get(key.slice(6))?.to ?? '') && !stood.has(key)); // to a hand, and nobody has seen it before
+    const hand = !play.game.dealsItself && dealsHand(prev.board, now, play.table.steps?.[0]?.board ?? prev.board);
     let nth = 0, many = 0, taken = false; // something came out of the card held up
     for (const [key, to] of stands) {
       const el = play.el(key)!;
       if (!key.startsWith('thing:') || typeof el.animate !== 'function' || !to.width || ownWay(el)) continue;
-      const id = key.slice(6), fate = fates.get(id), dealt = next && !!fate?.to && HAND.test(fate.to) && !stood.has(key);
+      const id = key.slice(6), fate = fates.get(id), dealt = comes.includes(key);
       const shown = landed?.id === id ? landed.rect : next && fate ? stood.get(`held:${id}`)?.rect : undefined; // out of the card held up, unless a beat has laid it down already
       if (shown && up?.id === id) taken = true;
-      const seen = shown ?? stood.get(key)?.rect ?? (dealt ? this.deck(fate!.to!) : undefined);
+      if (dealt && !shown) {
+        this.comesToHand(id, el, to, this.deck(fate!.to), lands + (hand ? leavesDeck(nth, comes.length) : nth * APART_MS), hand);
+        nth++;
+        continue;
+      }
+      const seen = shown ?? stood.get(key)?.rect;
       const out = !seen && next && fate && !dealt ? play.game.outOf?.(id, step, prev.board, now) : null, made = out ? this.lies(out, stood) : null;
       if (made) { // nobody has played it: out of a pile, or out of who makes it, who stands first
         const b = centre(to), grown = Math.max(0.2, Math.min(1.2, made.w / to.width)), { x, y } = awayBy(el, made.x - b.x, made.y - b.y, grown);
@@ -237,8 +297,6 @@ class Mover extends Component<Drawn & { play: Play }> {
         const played = next && !!fate?.to && !HAND.test(fate.to) && (!!shown || (fate.from !== null && HAND.test(fate.from)));
         if (played && !el.dataset.leap) {
           this.goesDown(el, id, to, a.x - b.x, a.y - b.y, grown);
-        } else if (dealt && !shown && this.over) {
-          this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, lands + nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
           // It is still in the air and has only another place to come down on.
@@ -250,10 +308,7 @@ class Mover extends Component<Drawn & { play: Play }> {
           );
         }
       } else if (next) {
-        el.animate(
-          dealt ? [{ opacity: 0, translate: '0 45%' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }],
-          { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)', delay: dealt ? lands + nth++ * APART_MS : 0, fill: 'backwards' },
-        );
+        el.animate([{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' });
       }
     }
     if (!next || !this.over) return;
@@ -366,18 +421,32 @@ class Mover extends Component<Drawn & { play: Play }> {
     return { x: x - dx, y: y - dy, w: el.offsetWidth, waits: Math.max(0, Math.min(700, ends)) + STANDS_MS };
   }
 
+  /** It comes to a hand; where no deck of its side is to be seen, from below. `heard`: one of a whole hand, and each of those is heard as it lies down. */
+  private comesToHand(id: string, el: HTMLElement, to: DOMRect, deck: DOMRect | undefined, delay: number, heard: boolean) {
+    let flies: Animation, ms = 260;
+    if (deck?.width && this.over) {
+      const a = centre(deck), b = centre(to), away = { x: a.x - b.x, y: a.y - b.y }, grown = Math.min(3, Math.max(0.3, deck.width / to.width));
+      ms = DRAWN_MS;
+      flies = this.draws(el, to, away, awayBy(el, away.x, away.y, grown), grown, delay);
+    } else flies = fromNow(el.animate([{ opacity: 0, translate: '0 45%' }, { opacity: 1, translate: '0 0' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.25,1)', delay, fill: 'backwards' }));
+    this.flights.set(id, flies);
+    flies.onfinish = flies.oncancel = () => this.flights.delete(id);
+    if (heard) say('dealt', { after: (delay + ms - TOUCHES_MS) / 1000, pan: (centre(to).x / window.innerWidth - 0.5) * 0.8 });
+  }
+
   /** Drawn from the deck: its back goes first, and it turns over on the way. */
-  private draws(el: HTMLElement, to: DOMRect, from: { x: number; y: number }, moved: { x: number; y: number }, grown: number, delay: number) {
+  private draws(el: HTMLElement, to: DOMRect, from: { x: number; y: number }, moved: { x: number; y: number }, grown: number, delay: number): Animation {
     const { face, ms } = drawn(moved.x, moved.y, grown), { back } = drawn(from.x, from.y, grown);
-    el.animate(face, { duration: ms, delay, fill: 'backwards' });
+    const comes = fromNow(el.animate(face, { duration: ms, delay, fill: 'backwards' }));
     const sample = this.over?.querySelector<HTMLElement>('.t-moving-back');
-    if (!sample) return;
+    if (!sample) return comes;
     const flies = copyOf(sample), w = el.offsetWidth, h = el.offsetHeight;
     flies.hidden = false;
     Object.assign(flies.style, { left: `${centre(to).x - w / 2}px`, top: `${centre(to).y - h / 2}px`, width: `${w}px`, height: `${h}px` });
     this.over!.append(flies);
-    const goes = flies.animate(back, { duration: ms / 2, delay, fill: 'backwards' });
+    const goes = fromNow(flies.animate(back, { duration: ms / 2, delay, fill: 'backwards' }));
     goes.onfinish = goes.oncancel = () => flies.remove();
+    return comes;
   }
 
   /** Where a thing comes from and how much larger it was, as its own animation must say it: one that lies in another thing
@@ -422,7 +491,7 @@ class Mover extends Component<Drawn & { play: Play }> {
   }
 }
 
-export function Motion() {
+export function Motion(begins: Begins) {
   const play = usePlay();
-  return <Mover step={play.table.step} board={play.board} beat={play.table.beat} play={play} />;
+  return <Mover {...begins} step={play.table.step} board={play.board} beat={play.table.beat} play={play} />;
 }

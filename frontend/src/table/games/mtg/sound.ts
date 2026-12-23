@@ -212,10 +212,12 @@ const voices: Record<string, Voice> = {
     gut(s, 0, note('D3'), 0.6, 0.8);
     gut(s, 0.07, note('F3'), 0.5, 0.5);
   }, 1),
-  deal: v(760, -10, (s) => {
-    for (let i = 0; i < 6; i++) cloth(s, i * 0.1, 0.09, 2300, 700, 0.8);
-    threads(s, 0, 0.62, 14, 1600, 3400, 0.3);
-  }, 1),
+  dealt: v(230, -12, (s) => { // one of the first hand comes to lie on the wool
+    cloth(s, 0, 0.07, 2300, 1200, 0.5);
+    threads(s, 0, 0.05, 3, 1600, 3400, 0.3);
+    cloth(s, 0.05, 0.1, 1700, 500, 0.9);
+    thud(s, 0.05, s.vary(140, 0.05), 0.09, 0.4);
+  }),
   begin: v(1900, -4, (s) => s.hall(1.2, 1500, -12, () => { // the loom is set going
     wood(s, 0, 165, 0.8, 0.14);
     beam(s, 0.13, 100, 1);

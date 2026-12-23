@@ -176,7 +176,7 @@ function Office({ who, seen }: { who: 'you' | 'foe'; seen: Scp }) {
 }
 
 function Upstairs({ s }: { s: Site }) {
-  const { board, table } = usePlay<Scp>(), h = s.house, who = sideOf(board, 'guards'), side = board[who];
+  const { board, table, bind } = usePlay<Scp>(), h = s.house, who = sideOf(board, 'guards'), side = board[who];
   const rooms = side.table.length <= h.posts.length ? h.posts : side.table.map((_, i): Rect => {
     const [x0, y0] = h.posts[0], x1 = h.posts[h.posts.length - 1][2], w = (x1 - x0) / side.table.length;
     return [x0 + i * w, y0, x0 + (i + 1) * w - 4, h.posts[0][3]];
@@ -188,7 +188,7 @@ function Upstairs({ s }: { s: Site }) {
       <Thing id={side.boss} className="scp-room" style={box(h.boss)}><Painting art={board.cards[side.boss]?.art} width={130} focus="50% 20%" /></Thing>
       {side.table.map((id, i) => <Thing key={id} id={id} className="scp-room" style={box(rooms[i])}><Painting art={board.cards[id]?.art} width={112} /></Thing>)}
       {h.deck && (
-        <div className="scp-room scp-pile" style={box(h.deck)} data-move={draw?.id}>
+        <div ref={draw ? bind(`zone:${who}.library`) : undefined} className="scp-room scp-pile" style={box(h.deck)} data-move={draw?.id}>
           {draw ? <MoveButton move={draw} twice className="scp-bare"><Back side="guards" /></MoveButton> : <Pile of={`${who}.library`} label={who === 'you' ? 'Your deck' : 'Their deck'}><Back side="guards" /></Pile>}
         </div>
       )}

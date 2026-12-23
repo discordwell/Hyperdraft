@@ -116,6 +116,7 @@ export default defineGame<DuelBoard>({
     '--t-display': "Optima, Candara, 'Gill Sans', Lato, 'Noto Sans', sans-serif", '--t-font': "Optima, Candara, 'Gill Sans', Lato, 'Noto Sans', sans-serif",
   },
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: Court,
   DeckFace: DeckStone,
