@@ -94,8 +94,8 @@ const toRead = (said: Said | null): boolean => said !== null && (said.ev === "aw
 export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Said | null): Said | null {
   const c = d.cue;
   if (c.t === "event" && c.event.e === "mech" && c.event.by === DEBT) {
-    const ev = SAID[c.event.ev];
-    if (ev !== undefined) return { ev, n: c.event.n };
+    const ev = SAID[c.event.ev], foe = c.event.about?.foe;
+    if (ev !== undefined) return { ev, n: c.event.n, ...(ev === "letGo" && foe !== undefined ? { foe: foe as number } : {}) };
   }
   if (c.t === "event" && c.event.e === "mech" && c.event.by === LINE) {
     const ev = SAID_TO_READ[c.event.ev];

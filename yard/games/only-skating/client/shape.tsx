@@ -192,7 +192,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * for a debt left unpaid; and the last fight's two turns, Velvet held up at 1 and the Receiver come out of her, which
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
-export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number };
+export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "hangs" | "receiver" | "enough"; readonly n: number; /** The Bailiff of a debt let go, who is on his way out while it is said. */ readonly foe?: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
@@ -688,7 +688,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header
 // turn.tsx      also `upgradesOf: UpgradesOf` and `upgradeFaces`, the shell's `GameClient.upgradesOf` (T7 r5)
 // grid.tsx      `layerOf`, `mapGlyphs`, `stopsOpen` and the zine page's marks
-// bar.tsx       `RunBar` (RunBarProps): health, coin, parts, the gods' eight places and the debts, deck, map, on every page of a run
+// kerb-bar.tsx  `KerbBar`: health, coin, deck, parts, the gods' marks and the debts, map, on every page of a run; kerb-fight.tsx `FightKerb` in a fight
 // offer.tsx     `Offer` (OfferProps): the gods' blessings and Walk on, wherever `screen.hub` holds them
 // views.tsx     `viewsOf(dress)`, `route`; each view picks `PHONE_PAGES`' page on a phone box
 // behind.ts     what a route left behind, on the map's stops
@@ -746,9 +746,6 @@ export type FightLayout = {
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace) => FightLayout;
 /** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for. */
 export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number };
-
-/** The run bar's place on a page (bar.tsx). */
-export type RunBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
 export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };

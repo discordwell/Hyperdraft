@@ -759,12 +759,13 @@ function harmOf(a: End["after"], hp: number | null, own = 0): { readonly sign: G
   return { sign: "health", says: `−${a.takes}` };
 }
 type HarmSaid = ReturnType<typeof harmOf>;
-/** A row with `Harm` in it moves to the right for what it took until now, so that both stand in its middle, `wide` px at most. */
-function harmMoves(now: HarmSaid, then: HarmSaid | null, glyph: number, font: number, wide = Number.POSITIVE_INFINITY): CSSProperties {
-  if (then === null || (now.sign === then.sign && now.says === then.says)) return {};
-  const was = (now.says.length + ARROW) * EM.digit * 0.85 * font + 4 + (now.sign === then.sign ? 0 : glyph);
-  const is = glyph + 4 + then.says.length * EM.digit * font;
-  const k = Math.min(1, wide / (was + is));
+/** A row with `Harm` in it moves to the right for what it took until now, so that both stand in its middle, `wide` px at most with what stands after them (`beside`). */
+function harmMoves(now: HarmSaid, then: HarmSaid | null, glyph: number, font: number, wide = Number.POSITIVE_INFINITY, beside = 0): CSSProperties {
+  const moves = then !== null && (now.sign !== then.sign || now.says !== then.says);
+  const was = moves ? (now.says.length + ARROW) * EM.digit * 0.85 * font + 4 + (now.sign === then.sign ? 0 : glyph) : 0;
+  const is = glyph + 4 + (moves ? then : now).says.length * EM.digit * font;
+  const k = Math.min(1, wide / (was + is + beside));
+  if (!moves) return k === 1 ? {} : { transform: `scale(${k})` };
   return { transform: `translateX(${(k * was) / 2}px) scale(${k})` };
 }
 /** `then`: what it does with the card looked at, where the end is still hers to take. */
@@ -1075,15 +1076,16 @@ const EDGE_OFF = 5;
 /**
  * A word on the top edge of a button that ends the turn: the Ultimate a landing lands, the spot's trick (`trick`) by its
  * name, and the run's longest line (`best`), each over as many of the others as stand there (`over`). On a phone the Ultimate is the button's first row; `edge` keeps
- * the other on the edge there.
+ * the other on the edge there. `beside`: it ends this far in from the button's right, where something stands over it.
+ * Regression (2026-12-23, by finger at 844 by 390): "Down the stairs" lay over half of UNDO, whose word read "NDO".
  */
-export function EdgeWord(props: { readonly word: string; readonly trick?: boolean; readonly best?: boolean; readonly over?: number; readonly phone?: boolean; readonly edge?: boolean; /** The card looked at would spoil it. */ readonly goes?: boolean; /** The card looked at would make it so. */ readonly comes?: boolean }) {
+export function EdgeWord(props: { readonly word: string; readonly trick?: boolean; readonly best?: boolean; readonly over?: number; readonly phone?: boolean; readonly edge?: boolean; readonly beside?: number | undefined; /** The card looked at would spoil it. */ readonly goes?: boolean; /** The card looked at would make it so. */ readonly comes?: boolean }) {
   const trick = props.trick === true;
   const small = props.phone === true || props.edge === true;
   const onEdge = trick || props.best === true;
   const ink: CSSProperties = props.best === true ? { background: "var(--game-brass)", color: "var(--ink)", border: "2px solid var(--ink)" } : trick ? { background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)" } : { background: "var(--game-spin)", color: "var(--ink)" };
   return (
-    <span className="display" data-words="line" {...(trick ? { "data-does-trick": "" } : {})} style={{ whiteSpace: "nowrap", borderRadius: 4, ...ink, ...(small && !onEdge ? { fontSize: PHONE.text, lineHeight: 1, padding: "0 4px" } : { position: "absolute", bottom: `calc(100% + ${EDGE_OFF + (props.over ?? 0) * (small ? 15 : 21)}px)`, left: "50%", transform: "translateX(-50%)", padding: small ? "0 4px" : "1px 6px", fontSize: small ? PHONE.text : "var(--fs-sm)", lineHeight: small ? 1.1 : undefined, zIndex: 1 }), ...(props.goes === true ? { textDecoration: "line-through", opacity: 0.6 } : {}), ...(props.comes === true ? { animation: wouldCome().animation } : {}) }}>
+    <span className="display" data-words="line" {...(trick ? { "data-does-trick": "" } : {})} style={{ whiteSpace: "nowrap", borderRadius: 4, ...ink, ...(small && !onEdge ? { fontSize: PHONE.text, lineHeight: 1, padding: "0 4px" } : { position: "absolute", bottom: `calc(100% + ${EDGE_OFF + (props.over ?? 0) * (small ? 15 : 21)}px)`, ...(props.beside === undefined ? { left: "50%", transform: "translateX(-50%)" } : { right: props.beside }), padding: small ? "0 4px" : "1px 6px", fontSize: small ? PHONE.text : "var(--fs-sm)", lineHeight: small ? 1.1 : undefined, zIndex: 1 }), ...(props.goes === true ? { textDecoration: "line-through", opacity: 0.6 } : {}), ...(props.comes === true ? { animation: wouldCome().animation } : {}) }}>
       {props.word}
     </span>
   );
@@ -1188,8 +1190,14 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
   const [fall, thenFall] = [wipeIn(priced?.after ?? null, hp), thenAfter === undefined ? undefined : wipeIn(thenAfter, hp)];
   const [hits, thenHits] = [hitsOf(priced?.after ?? null, hp), thenAfter === undefined ? undefined : hitsOf(thenAfter, hp)];
   const falls = Math.max(fall, thenFall ?? 0);
+  // The signs after it, each with its number. Regression (2026-12-23, by finger at 844 by 390): only one of them was
+  // counted, and with three the last number stood past the button, off the page's edge.
+  const besideHarm = KEPT_BADGES.filter((g) => badges.includes(g) || thenBadges.includes(g)).reduce((sum, g) => {
+    const n = g === "wipeout" ? falls : g === "closing" ? Math.max(closes, thenCloses) : 0;
+    return sum + 21 + (n === 0 ? 0 : 1 + (1 + String(n).length) * 9);
+  }, priced?.stops === undefined ? 0 : 21);
   // What it took until now steps aside to the left, where the bolts are.
-  const moves = priced === null ? {} : harmMoves(harmOf(hits, hp, priced.own), thenHits === undefined ? null : harmOf(thenHits, hp, thenOwn), 15, 18, STICKER_W - 34 - (badges.length + thenBadges.length > 0 ? 21 : 0) - (falls === 0 ? 0 : (1 + String(falls).length) * 10));
+  const moves = priced === null ? {} : harmMoves(harmOf(hits, hp, priced.own), thenHits === undefined ? null : harmOf(thenHits, hp, thenOwn), 15, 18, STICKER_W - 20, besideHarm);
   const lit = off === null && !quiet && props.ready !== false;
   const look: CSSProperties = { position: "relative", boxSizing: "border-box", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off !== null ? { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" } : lit ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-base) solid var(--game-iron-edge)" }) };
   const body = (
@@ -1216,7 +1224,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** What the ri
           ))}
         </span>
       )}
-      {priced?.trick !== undefined && <EdgeWord word={priced.trick.name} trick edge={props.noteBeside !== undefined} goes={then?.trick === false} />}
+      {priced?.trick !== undefined && <EdgeWord word={priced.trick.name} trick edge={props.noteBeside !== undefined} beside={props.noteBeside?.right} goes={then?.trick === false} />}
       {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
     </>
   );

@@ -104,6 +104,11 @@ ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
+/** The plate of a Bailiff who has been paid goes as he does (fallen.tsx `PLATE_GOES`). */
+const leaves = `
+@keyframes skate-plate-goes { to { opacity: 0; } }
+`;
+
 /**
  * The kerb (kerb.tsx, kerb-bar.tsx). The rules' and the settings' buttons are the shell's own: they stand after the map in
  * the row's order, bare, and the radio lies on the settings' sign. The way on is the whole of its tail.
@@ -143,4 +148,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, refused, buttons, kerb, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, refused, buttons, kerb, title, newRun, picture, story, TURNS].join("\n");

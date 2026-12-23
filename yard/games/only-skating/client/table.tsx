@@ -35,9 +35,9 @@ import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
-import { DEBT_MEANS, godName, owedWords } from "./offer.tsx";
+import { godName } from "./offer.tsx";
 import { besideHer, phoneLayoutOf } from "./phone/table.ts";
-import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, Model, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
+import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
@@ -85,8 +85,8 @@ const LINE_TO = 0.7;
 const EDGE = 16;
 const GAP = 12;
 const PLATE_W = 210;
-/** The least a foe's part of the stone is wide: three figures of health and the bar. */
-const PLATE_HOLDS = 104;
+/** A foe's part of the stone in a crowd, while there is room for every one: three figures of health, and a bar as long as the next one's. */
+const PLATE_HOLDS = 158;
 /**
  * The stone is hers up to here and theirs from here on, as a share of the width: the same all through a fight, whoever
  * falls or comes in. On a page too narrow for both, five of them stand beside each other first; where a place stands one
@@ -439,12 +439,13 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   } satisfies FightLayout;
 };
 
+/** Half a foe's row of three signs, the most he shows of what he will do. */
+const INTENT_HALF = 90;
 /**
  * Where a line said over the stage stands (fight.tsx `SaidOver`): the top of the stage over Scuff, from the window's
  * edge to where the first foe's intent and plate stand, so it covers no intent, plate, card or control, and Scuff, the
  * shortest of the cast, stands under it.
  */
-const INTENT_HALF = 40;
 export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox): Rect {
   const to = Math.round(Math.min(box.size.w * FOES_FROM, ...l.foes.map((f) => Math.min(f.plate.x, f.feet.x - INTENT_HALF)))) - GAP;
   return { x: EDGE, y: l.stage.y + GAP, w: Math.max(0, to - EDGE), h: Math.round(l.stage.h * 0.3) };

@@ -23,12 +23,12 @@ import type { Gets, LineChip } from "../line.tsx";
 import { Stuck, stuckLook } from "../line.tsx";
 import { KIND_INK } from "../skin.tsx";
 import { Taking } from "../num.tsx";
-import { COUNTS, GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, useKnock, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, spotEaten, spotLine, sumOf, sumWords, written } from "../line.tsx";
+import { GOD_TRICK_WORDS, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, useKnock, LINE_UID, SPOT_WORDS, ULTIMATE, closingWords, landingAt, landings, spotEaten, spotLine, sumOf, sumWords, written } from "../line.tsx";
 import type { Aside, N } from "../num.tsx";
 import { Num, UNSURE, wouldCome } from "../num.tsx";
 import type { Numbers } from "../would.ts";
 import { figure, partsSaid, wholeFigure } from "../sum.tsx";
-import type { GlyphName, Kind, LineTurn, LineView, SpotShape } from "../shape.tsx";
+import type { GlyphName, Kind, LineTurn, LineView } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, spotGlyph } from "../shape.tsx";
 import { KERB, LINE_CELL } from "./table.ts";
 
