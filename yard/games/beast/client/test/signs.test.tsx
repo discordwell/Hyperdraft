@@ -474,11 +474,11 @@ describe("SCP-049's slip", () => {
     const markup = page(g, held, w, h);
     const fits = markup.slice(markup.indexOf('data-zone="hand"')).split(/(?= data-card-uid=")/).flatMap((part) => (part.includes("data-fits=") ? [g.hand.findIndex((u) => String(u) === / data-card-uid="(\d+)"/.exec(part)?.[1])] : []));
     const at = markup.indexOf("data-slip=");
-    return { fits: [...new Set(fits)].sort(), signs: [...markup.slice(at).matchAll(/data-sign="(\w+)"/g)].slice(0, 3).map((m) => m[1]), filled: / data-slip-filled="(\d)"/.exec(markup)?.[1], then: / data-slip-then="(\d)"/.exec(markup)?.[1] };
+    return { fits: [...new Set(fits)].sort(), signs: [...markup.slice(at).matchAll(/data-sign="(\w+)"/g)].slice(0, slip(g).signs.length).map((m) => m[1]), filled: / data-slip-filled="(\d)"/.exec(markup)?.[1], then: / data-slip-then="(\d)"/.exec(markup)?.[1] };
   };
   const SIZES = [[1728, 934], [844, 390]] as const;
 
-  it("is in his hand with its three signs, and the cards that fit the next one are ticked", () => {
+  it("is in his hand with its four signs, and the cards that fit the next one are ticked", () => {
     for (const [w, h] of SIZES) {
       expect(drawn(f, null, w, h), `${w}`).toEqual({ fits: of(first!, f), signs: [...slip(f).signs], filled: "0", then: undefined });
       const g = playIn(f, of(first!, f)[0]!, first === "loud" ? 0 : null);

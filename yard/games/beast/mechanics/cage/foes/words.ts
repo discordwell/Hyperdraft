@@ -92,7 +92,7 @@ const slipText = (x: Asking): readonly string[] => {
   const slip = x.foe?.slip;
   if (slip === undefined) return [];
   const { signs, filled } = slip;
-  const so = filled === signs.length ? "all of it is filled" : (["none of it is filled", "the first is filled", "the first two are filled"] as const)[filled];
+  const so = filled === signs.length ? "all of it is filled" : (["none of it is filled", "the first is filled", "the first two are filled", "the first three are filled"] as const)[filled];
   return [`His slip asks for ${signs.map((s) => (s === "loud" ? "Loud" : s)).join(", ")}, and ${so}.`];
 };
 

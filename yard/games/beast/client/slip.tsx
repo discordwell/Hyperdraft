@@ -1,5 +1,5 @@
 // SCP-049's slip (mechanics/cage/foes/scp_049.ts; 2026-12-23), on the desk's stage and a phone's: the paper in his hand
-// with its three signs down it, a box by each with a tick in it once it is filled, and the one that is next lit. With a
+// with its signs down it, a box by each with a tick in it once it is filled, and the one that is next lit. With a
 // card held it stands as playing it would leave it, what is new in his dashed chalk, as what would be is everywhere. The
 // cards of the hand that fit the next sign wear that tick too, so nobody has to work out which are quiet.
 
@@ -38,23 +38,26 @@ export function slipTip(slip: Slip, then: number | null): { readonly title: stri
   if (filled === signs.length) return { title: "His slip is full", line: "He's writing it down, so he makes no move this turn. He holds out a new one next turn." };
   if (then === signs.length) return { title: "This card fills his slip", line: "He writes it down and makes no move this turn. His patients still make theirs." };
   if (then === 0) return { title: "This card doesn't fit his slip", line: "It does all it says, and the slip starts again from its first sign." };
-  return { title: `His slip: ${then ?? filled} of ${signs.length}`, line: "Play three cards in a row that fit its signs, top to bottom, quiet or Loud, and he makes no move that turn. What's filled stays for next turn." };
+  return { title: `His slip: ${then ?? filled} of ${signs.length}`, line: "Play cards in a row that fit all its signs, top to bottom, quiet or Loud, and he makes no move this turn. Next turn he holds out a new one." };
 }
 
-/** How big the slip is drawn, before `u`. */
-export const SLIP = { w: 74, h: 116 } as const;
+/** How big a slip of so many signs is drawn, before `u`. */
+export const slipSize = (signs: number): { readonly w: number; readonly h: number } => ({ w: 74, h: 14 + 34 * signs });
 
 /** Where it hangs from his fingers, by his figure's box. */
-export const slipAt = (figure: Rect, u: number): { readonly x: number; readonly y: number } => ({ x: figure.x + figure.w * 0.04 - SLIP.w * u * 0.6, y: figure.y + figure.h * 0.42 });
+const slipAt = (figure: Rect, signs: number, u: number): Rect => {
+  const { w, h } = slipSize(signs);
+  return { x: figure.x + figure.w * 0.04 - w * u * 0.6, y: figure.y + figure.h * 0.42 - Math.max(0, h - 116) * u * 0.6, w: w * u, h: h * u };
+};
 
 /** The slip in his hand. `then`: how much of it would be filled once the card held is played, null for no change. */
-export function HeldSlip(props: { readonly who: string; readonly uid: number; readonly slip: Slip; readonly then: number | null; readonly at: { readonly x: number; readonly y: number }; readonly u: number }) {
-  const { slip, then, at, u } = props;
+export function HeldSlip(props: { readonly who: string; readonly uid: number; readonly slip: Slip; readonly then: number | null; /** His figure's box. */ readonly figure: Rect; readonly u: number }) {
+  const { slip, then, u } = props;
   const { signs, filled } = slip;
   const tip = useTip(slipTip(slip, then));
   const stands = then ?? filled;
   const full = filled === signs.length;
-  const box: Rect = { x: at.x, y: at.y, w: SLIP.w * u, h: SLIP.h * u };
+  const box = slipAt(props.figure, signs.length, u);
   const row = (sign: Slip["signs"][number], i: number): ReactNode => {
     const was = i < filled, will = i < stands;
     const next = !full && i === stands;
@@ -80,7 +83,7 @@ export function HeldSlip(props: { readonly who: string; readonly uid: number; re
 /** The slip on a phone, by his figure's box, and as the card held would leave it. */
 export function PhoneSlip(props: { readonly who: string; readonly uid: number; readonly slip: Slip; readonly figure: Rect; readonly does: readonly FoeSign[] }) {
   const u = 0.62;
-  return <HeldSlip who={props.who} uid={props.uid} slip={props.slip} then={filledBy(props.slip, props.does, props.uid)} at={slipAt(props.figure, u)} u={u} />;
+  return <HeldSlip who={props.who} uid={props.uid} slip={props.slip} then={filledBy(props.slip, props.does, props.uid)} figure={props.figure} u={u} />;
 }
 
 /** On a card of the hand that fits the next sign, at its top edge's left end: the tick it would put on the slip. */

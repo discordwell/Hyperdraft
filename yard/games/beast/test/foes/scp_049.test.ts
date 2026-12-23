@@ -52,11 +52,11 @@ describe("SCP-049", () => {
     expect(asShown(now).lost).toBeGreaterThan(0);
   });
 
-  it("keeps what is filled for the next turn, fills one slip a turn, and then holds out another", () => {
+  it("holds out a new slip each turn, with nothing of the last one filled, and fills one a turn", () => {
     const hand = [L, Q, L, Q, L] as const;
     const f = holding([L, Q, L], hand, { hp: 200 });
-    const kept = asShown(played(f, hand, [0, 1]).now).after;
-    expect(slipOf(kept)).toEqual({ signs: [L, Q, L], filled: 2 });
+    const half = asShown(played(f, hand, [0, 1]).now).after;
+    expect(slipOf(half)).toEqual({ signs: slipOf(asShown(f).after)!.signs, filled: 0 });
     const { now, filled } = played(f, hand, [0, 1, 2, 3, 4]);
     expect(filled).toEqual([1, 2, 3, 3, 3]);
     const next = asShown(now).after;
@@ -84,11 +84,7 @@ describe("SCP-049", () => {
     let f = foeFight(["scp_049"], hand.map((x) => (x === L ? "surprise" : "duck")), { hp: 200 });
     seen.add(String(slipOf(f)!.signs));
     for (let turn = 0; turn < 6; turn++) {
-      const s = structuredClone(f.s);
-      if (s.screen.screen !== "encounter") break;
-      const me = (s.screen.enc.mech as unknown as { cage: { foes: Record<number, { slip: Slip }> } }).cage.foes[f.things[0]!]!;
-      me.slip = { ...me.slip, filled: 3 };
-      f = asShown({ ...f, s }).after;
+      f = asShown(f).after;
       seen.add(String(slipOf(f)!.signs));
     }
     expect(seen.size).toBeGreaterThan(2);

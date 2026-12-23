@@ -163,11 +163,11 @@ describe("how a thing stands while its rule holds it so", () => {
   });
 
   it("has SCP-049 bowed over his slip once it is full", () => {
-    let f = foeFight(["scp_049"], ["duck", "duck", "surprise", "surprise"]);
+    let f = foeFight(["scp_049"], ["duck", "duck", "duck", "surprise", "surprise", "surprise"]);
     expect(stance(f)).not.toEqual(["writes"]);
     for (const sign of lineOf(f, 0).foe!.slip!.signs) {
       const left = f.s.screen.screen === "encounter" ? f.s.screen.enc.piles.hand.map((h) => f.hand.indexOf(h.uid)) : [];
-      f = playIn(f, left.find((i) => (sign === "loud") === i > 1)!, sign === "loud" ? 0 : null);
+      f = playIn(f, left.find((i) => (sign === "loud") === i > 2)!, sign === "loud" ? 0 : null);
     }
     expect(stance(f)).toEqual(["writes"]);
   });
