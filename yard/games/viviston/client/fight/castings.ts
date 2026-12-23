@@ -26,7 +26,7 @@ const ROOM = 7, FALLS: P = [1.5, 2.1];
 /** How far inside its broken edge a line runs round a plate, and a bolt sits; and how large that is. */
 const INSET = 2.4, BOLT = 1.05;
 /** So many ways to be turned in a full turn, each lit for itself. */
-const WAYS = 72, SPUN = 18;
+const WAYS = 72, SPUN = 18; /** So many of them are kept. */ const KEPT = 24;
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const smooth = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hash = (x: number, y: number): number => { const h = Math.imul(Math.imul(x + 77, 374761393) ^ Math.imul(y + 77, 668265263), 1274126177); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
@@ -113,19 +113,22 @@ function shadow(whole: Uint8ClampedArray, w: number, h: number, k: number, lengt
 /** Made for the next power of two above the size it is seen at. */
 function castingOf(m: Stock, part: Part, seen: number): Casting | null {
   const k = 2 ** Math.ceil(Math.log2(clamp(seen, 0.26, 4)) - 0.04); let sizes = m.made.get(part); if (sizes === undefined) m.made.set(part, (sizes = new Map())); const had = sizes.get(k); if (had !== undefined) return had;
-  const c = within(() => make(part, m, k)); if (c !== null) sizes.set(k, c); return c ?? sizes.values().next().value ?? null;
+  const c = within(() => make(part, m, k)); if (c !== null) sizes.set(k, c); return c;
 }
+/** What it is until it is cast: its outline, in the tone of its ship. */
+const flat = (g: G, part: Part, m: Metal, from: number, to: number): void => { const y = Math.max(-1e4, from); g.save(); g.beginPath(); g.rect(-1e4, y, 2e4, Math.min(1e4, to) - y); g.clip(); g.beginPath(); for (const s of [part.pts, ...(part.holes ?? [])]) outline(g, s); g.fillStyle = m?.tone ?? "#4b4a48"; g.fill("evenodd"); g.restore(); };
 /** Draws a part where it stands. `from`, `to`: of a length only what lies between these two, in points along y. */
 export function put(g: G, m: Metal, part: Part, from = -Infinity, to = Infinity): void {
-  const q = g.getTransform(), turn = q.a * q.d - q.b * q.c, size = Math.sqrt(Math.abs(turn)); if (size < 1e-3) return; const c = m === null ? null : castingOf(m, part, size); if (c === null) return;
-  const high = c.h / c.k, y0 = Math.max(0, from - c.y), y1 = Math.min(high, to - c.y); if (y1 <= y0) return;
-  // Which way it is turned, and whether it is seen from behind: each has its own picture.
-  const ways = part.spins === true ? SPUN : WAYS, way = ((Math.round((Math.atan2(q.b, q.a) / (2 * Math.PI)) * ways) % ways) + ways) % ways, key = turn < 0 ? -1 - way : way; let lit = c.lit.get(key);
-  if (lit === undefined) {
-    const a = (way / ways) * 2 * Math.PI, cos = Math.cos(a), sin = Math.sin(a), side = Math.sign(turn), lies = ([x, y]: P): P => [cos * x + sin * y, side * (cos * y - sin * x)], [sx, sy] = lies(SUN), [fx, fy] = lies(FALLS), made = within(() => light(c, sx, sy, fx, fy));
-    if (made !== null) c.lit.set(key, made); lit = made ?? c.lit.values().next().value; if (lit === undefined) return;
+  const q = g.getTransform(), turn = q.a * q.d - q.b * q.c, size = Math.sqrt(Math.abs(turn)); if (size < 1e-3) return; if (m === null) return flat(g, part, m, from, to);
+  // Which way it is turned, and whether it is seen from behind: each has its own picture. One that is not made yet is seen as another of it is, lit from a little to the side or of another size.
+  const ways = part.spins === true ? SPUN : WAYS, way = ((Math.round((Math.atan2(q.b, q.a) / (2 * Math.PI)) * ways) % ways) + ways) % ways, key = turn < 0 ? -1 - way : way; let c = castingOf(m, part, size), lit = c?.lit.get(key);
+  if (c !== null && lit === undefined) {
+    const of = c, a = (way / ways) * 2 * Math.PI, cos = Math.cos(a), sin = Math.sin(a), side = Math.sign(turn), lies = ([x, y]: P): P => [cos * x + sin * y, side * (cos * y - sin * x)], [sx, sy] = lies(SUN), [fx, fy] = lies(FALLS), made = within(() => light(of, sx, sy, fx, fy));
+    if (made !== null) { if (of.lit.size >= KEPT) of.lit.delete(of.lit.keys().next().value as number); of.lit.set(key, made); lit = made; }
   }
-  g.drawImage(lit, 0, y0 * c.k, c.w, (y1 - y0) * c.k, c.x, c.y + y0, c.w / c.k, y1 - y0);
+  if (lit === undefined) for (const o of [...(c === null ? [] : [c]), ...(m.made.get(part)?.values() ?? [])]) { lit = o.lit.get(key) ?? o.lit.values().next().value; if (lit !== undefined) { c = o; break; } }
+  if (c === null || lit === undefined) return flat(g, part, m, from, to);
+  const high = c.h / c.k, y0 = Math.max(0, from - c.y), y1 = Math.min(high, to - c.y); if (y1 > y0) g.drawImage(lit, 0, y0 * c.k, c.w, (y1 - y0) * c.k, c.x, c.y + y0, c.w / c.k, y1 - y0);
 }
 /** A bar of any length from y = `from` to `to`, laid down length by length. */
 export function bar(g: G, m: Metal, part: Part, from: number, to: number): void {

@@ -41,6 +41,7 @@ import { flickers, floats } from "./rocks.ts";
 import { Said } from "./steps/said.tsx";
 import type { Moored } from "./ships.ts";
 import { HULL, moor } from "./ships.ts";
+import { sound } from "./sound/mouth.ts";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
 
@@ -183,6 +184,8 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
 }
 
 /** A stop the mouse is crossing while the card of another is open, and where on it the mouse is. */
+/** So long the chart's music takes to die, ms. */
+const DIES = 500;
 type Passing = { readonly id: string; x: number; y: number };
 /** Pixels in 60 ms: slower than that, and the mouse has come to a stop and doesn't only pass it. */
 const SLOW = 10;
@@ -227,6 +230,8 @@ export function ChartPage(props: Props) {
     });
     const all = legs.reduce((sum, x) => sum + x.days, 0);
     const [first, last] = [sails.way[0] ?? "", sails.way.at(-1) ?? ""];
+    // Toward the ship that lies across the way out the music dies as she sets out: she comes to it in silence (asked for so, 2026-12-23).
+    if (stops.find((x) => x.id === last)?.kind === "boss") sound.still(DIES);
     const [out, home] = [berthAt(first), berthAt(last)];
     const t0 = performance.now(), long = Math.max(1, wayMs(all) * quick());
     let frame = 0;

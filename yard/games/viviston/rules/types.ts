@@ -277,7 +277,8 @@ export type Place =
   | { readonly at: "signal"; readonly id: string }
   /** Between two acts. Key: `on`. */
   | { readonly at: "seam" }
-  | { readonly at: "end"; readonly won: boolean };
+  /** `wounds`: what she died with, bow to stern; none where she arrived. */
+  | { readonly at: "end"; readonly won: boolean; readonly wounds: readonly number[] };
 
 /** One line of what happened to her, for the last pages, the voices and the tables; the rules never read it. */
 export type Line = { readonly act: number; readonly day: number } & (

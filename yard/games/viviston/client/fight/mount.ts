@@ -111,6 +111,9 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     else return;
     e.preventDefault(); e.stopImmediatePropagation();
   };
+  // Whoever does anything while a boss comes waits for nothing more, wherever it is pressed.
+  const hurry = (): void => stage.hurry();
+  addEventListener("pointerdown", hurry, true); addEventListener("keydown", hurry, true);
   addEventListener("keydown", key, true);
   const where = (e: PointerEvent): void => { pointer = { x: e.clientX, y: e.clientY }; };
   addEventListener("pointermove", where, true);
@@ -118,6 +121,6 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     stage,
     show: (s) => stage.show(s),
     size(w, h, bar, isPhone) { phone = isPhone; note.dataset["form"] = card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
-    dispose() { removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
+    dispose() { removeEventListener("pointerdown", hurry, true); removeEventListener("keydown", hurry, true); removeEventListener("keydown", key, true); removeEventListener("pointermove", where, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
   };
 }

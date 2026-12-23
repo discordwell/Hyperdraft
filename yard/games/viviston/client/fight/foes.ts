@@ -32,6 +32,9 @@ export function picture(slot: string): HTMLImageElement | null {
   return im.complete && im.naturalWidth > 0 ? im : null;
 }
 
+/** Settles when it is here and unpacked, or will not come. */
+export async function comes(slot: string): Promise<void> { picture(slot); await images.get(slot)?.decode().catch(() => undefined); }
+
 const trace = (g: CanvasRenderingContext2D, p: P, r: number): void => { g.beginPath(); p.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * r, y * r) : g.lineTo(x * r, y * r))); g.closePath(); };
 
 /** A ship, its middle at 0,0. `lit`: 0 to 1, its edges catch the light. */

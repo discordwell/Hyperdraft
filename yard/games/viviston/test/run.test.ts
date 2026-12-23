@@ -11,6 +11,7 @@ import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import { layGraveyard, layWrecks, shownAt } from "../rules/stock.ts";
 import type { Place, RunState } from "../rules/types.ts";
+import { broughtUp } from "../rules/older.ts";
 import { runOf } from "../rules/run.ts";
 import { begin, find, must, otherDice, press, quick, quickDoor, wander } from "./quick.ts";
 
@@ -669,6 +670,13 @@ test("lights that went out in the last fight are out on the last page, lost or w
     const r = four.step(from, key);
     expect(r.ok && [four.ended(r.state), r.state.lights], `${ends}, act ${from.act}`).toEqual([ends, from.lights - 4]);
   }
+});
+
+// 2026-12-23: once the last page was loaded anew she lay on it without a wound.
+test("the last page of a lost run knows the wounds she died with, and one saved without them opens too", () => {
+  const lost = press(find(isAt("fight")), "f:lose");
+  expect(pageOf(lost)).toMatchObject({ at: "end", won: false, wounds: [0, 6, 0, 0, 14] });
+  expect(pageOf(broughtUp(book, { ...lost, place: { at: "end", won: false } } as unknown as RunState))).toMatchObject({ at: "end", won: false, wounds: [] });
 });
 
 describe("the content", () => {
