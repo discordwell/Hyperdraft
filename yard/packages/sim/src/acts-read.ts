@@ -29,11 +29,14 @@ export function foughtOf(rows: readonly ActsRow[]): Fought[] {
 const sum = <T>(xs: readonly T[], f: (x: T) => number): number => xs.reduce((n, x) => n + f(x), 0);
 export const mean = (xs: readonly number[]): number => (xs.length === 0 ? NaN : sum(xs, (x) => x) / xs.length);
 
+/** Student's 97.5% point by degrees of freedom, from 1: a mean of six fights is far less sure than 1.96 would have it. */
+const STUDENT = [12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23];
+
 /** Half the width of a mean's 95% interval. */
 export function give(xs: readonly number[]): number {
   if (xs.length < 2) return NaN;
-  const m = mean(xs);
-  return 1.96 * Math.sqrt(sum(xs, (x) => (x - m) ** 2) / (xs.length - 1) / xs.length);
+  const [m, free] = [mean(xs), xs.length - 1];
+  return (STUDENT[free - 1] ?? 1.96 + 2.4 / free) * Math.sqrt(sum(xs, (x) => (x - m) ** 2) / free / xs.length);
 }
 
 export type Stratum = {

@@ -24,7 +24,7 @@ it("tells health, foes' acts and fights won, and turns the pair round where the 
 
 it("measures a thing against what an ordinary one did for the same fight", () => {
   expect(worthOf(rows, ["hook"])[0]!.beside!.mean).toBe((10 - 4 + (20 - 2)) / 2);
-  expect(givenTable(worthOf(rows, ["hook"])).split("\n")[2]).toContain("| bell | 2 | +15.0 ±9.8 | +12.0 ±11.8 | +2.0 | 2 / 1 |");
+  expect(givenTable(worthOf(rows, ["hook"])).split("\n")[2]).toContain("| bell | 2 | +15.0 ±63.6 | +12.0 ±76.3 | +2.0 | 2 / 1 |");
 });
 
 it("measures by no fight in which most of the ordinary ones were not played", () => {

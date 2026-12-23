@@ -6,7 +6,7 @@ import type { ActsFight } from "../bin/acts-fights.ts";
 import type { TurnRow } from "../src/acts.ts";
 import { boardsOf, gainOf } from "../src/acts-gain.ts";
 import type { ActsRow } from "../src/acts-read.ts";
-import { gap, oneWay, strata, things } from "../src/acts-read.ts";
+import { gap, give, oneWay, strata, things } from "../src/acts-read.ts";
 
 const turn = (o: { readonly day?: number; readonly turn: number; readonly did: string[]; readonly foes: number; readonly dead?: number } & Partial<Pick<TurnRow, "by" | "could" | "aside" | "buttons">>): TurnRow => {
   const { day = 1, turn: n, did, foes, dead = 0, ...rest } = o;
@@ -79,4 +79,10 @@ describe("a thing taken away", () => {
     expect(list.map((b) => b.case)).toEqual(["1normal", "2normal", "3normal", "1elite", "2elite", "3elite", "1normal", "2normal", "3normal", "1boss", "2boss", "3boss"]);
     expect(boardsOf(usual, cases, 40).slice(0, 12)).toEqual(list);
   });
+});
+
+it("gives a mean of few fights the wide interval of few", () => {
+  // Three values with a standard error of 1/√3: Student's 4.3 of them, where many would have 1.96.
+  expect(give([1, 2, 3])).toBeCloseTo(4.3 / Math.sqrt(3), 6);
+  expect(give(Array.from({ length: 400 }, (_, i) => i % 2))).toBeCloseTo(0.049, 3);
 });
