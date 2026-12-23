@@ -16,7 +16,7 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { heldBy } from "../mechanics/line/fit.ts";
-import { wholeFight } from "../mechanics/saved.ts";
+import { wholeSave } from "../mechanics/saved.ts";
 import { lineRunOf } from "../mechanics/state.ts";
 import type { Chance } from "./chance.ts";
 import { chanceOf } from "./chance.ts";
@@ -51,7 +51,7 @@ export const engine: Engine<Shape> = {
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   // A run an earlier build saved goes on where this one can still show it and play it (the game says `anyBuild`).
-  migrateSave: (state) => continueRetired(game, wholeFight(game, state as GameState)),
+  migrateSave: (state) => continueRetired(game, wholeSave(game, state as GameState)),
   observe: (state) => {
     const g = played(state);
     const obs = observe(g, state);

@@ -868,6 +868,7 @@ const PERSON_W = 220;
 const FIGURES: Readonly<Record<string, FigureSpec>> = {
   // ---- the Levy (conscripts) ----
   trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(LEVY({ h: 192 }), p, PERSON_W / 2)) },
+  unpaid: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(LEVY({ h: 192 }), p, PERSON_W / 2)) },
   sergeant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person({ ...LEVY({ h: 205, extra: stripes }), holdBack: orderPaper }, p, PERSON_W / 2)) },
   front_trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(LEVY({ h: 192, extra: blanket }), p, PERSON_W / 2)) },
   deep_trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person({ ...LEVY({ h: 186, hold: crutch }), arms: { idle: [20, -10], attack: [70, -30] } }, p, PERSON_W / 2)) },

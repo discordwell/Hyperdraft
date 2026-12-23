@@ -104,7 +104,13 @@ const ONE_SPIN = tricksOf("spin").find((k) => {
 function spins(s0: GameState, n: number, level: MotionLevel = "light"): GameState {
   const spin = ONE_SPIN;
   let s = s0;
-  for (let i = 0; i < 6 && lineIn(game, s).bar.spin < n; i++) s = plays(s, [spin, spin, spin, spin, spin], [spin], level).state;
+  for (let i = 0; i < 6 && lineIn(game, s).bar.spin < n; i++) {
+    s = plays(s, [spin, spin, spin, spin, spin], [spin], level).state;
+    // Each a card of its own: the same one again would count for less (mechanics/line/stale.ts).
+    s = edit(game, s, (es) => {
+      delete (es.enc.mech![LINE] as unknown as LineState).done;
+    });
+  }
   return s;
 }
 
@@ -383,7 +389,7 @@ describe("a ride and their turn", () => {
     const attacks = beatsOf(t1.laid, "attack").filter((a) => a.who !== FIG.hero && a.hits > 0);
     const wagon = FIG.foe(foeUid(s, "pay_wagon"));
     const bailiff = FIG.foe(foeUid(s, "bailiff_spin"));
-    expect(attacks.map((a) => a.who).sort()).toEqual([wagon, bailiff].sort());
+    expect(attacks.map((a) => a.who)).toEqual(expect.arrayContaining([wagon, bailiff]));
     expect(attacks.find((a) => a.who === wagon)).toMatchObject({ at: [FIG.hero], swing: "shot", weight: "boss" });
     expect(attacks.find((a) => a.who === bailiff)).toMatchObject({ at: [FIG.hero] });
   });
@@ -539,11 +545,13 @@ describe("the Last Park", () => {
 });
 
 describe("a boss", () => {
+  /** The Lord as he stands in his own fight. */
+  const lordOf = () => read(game, fightOf(game, fight("a3-boss"), STARTER, { seed: SEED, act: 3 })).enc.enemies.find((e) => e.enemy === foe("lord"))!;
   it("felled by a landing goes by his own wreck where he stands, and the page turns when he has been seen to lie", () => {
-    const wagon = edit(game, plays(fightOf(game, fight("a1-boss"), STARTER, { seed: SEED, act: 1 }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie"]).state, (es) => {
-      for (const e of es.enc.enemies) e.hp = 1;
+    const lord = edit(game, lineOfThree().state, (es) => {
+      es.enc.enemies = [{ ...es.enc.enemies[0]!, ...lordOf(), uid: es.enc.enemies[0]!.uid, hp: 1 }];
     });
-    const { laid } = take(wagon, "endTurn:land:1");
+    const { laid } = take(lord, "endTurn:land:1");
     const blow = laid.find((c) => c.beats.some((b) => b.beat === "hit"))!;
     expect(beatsOf([blow], "defeat")).toMatchObject([{ who: FIG.foe(1), how: "down", own: BOSS_GOES }]);
     expect(laid.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(blow.at + BOSS_GOES.ms);

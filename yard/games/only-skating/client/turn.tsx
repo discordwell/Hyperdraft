@@ -165,6 +165,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
     letsGo: (land ?? thing)?.letsGo ?? 0,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
+    ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
     brings: land?.brings ?? false,
     wins: r.won,
     took,
@@ -244,7 +245,7 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
   if (line === null) return [];
   return line.seized.map((x) => {
     const c = obs.run.deck.find((d) => (d.uid as number) === x.uid);
-    return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c) };
+    return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c), ...(x.since === undefined ? {} : { aTurn: true as const }) };
   });
 }
 

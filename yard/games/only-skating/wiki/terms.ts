@@ -38,6 +38,7 @@ import { featsOf, featsOn } from "../mechanics/feats.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
 import { cardFxOf, cardLineOf } from "../mechanics/line/data.ts";
 import { COUNTS, touches } from "../mechanics/line/effects.ts";
+import { stepsSaid } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, STYLE, numberWord } from "../mechanics/line/words.ts";
 import type { BarRead, Kind } from "../mechanics/types.ts";
@@ -429,6 +430,7 @@ export function termsFor(g: Game): GameTerms {
     mark("heckled", "Heckled"),
     mark("shorthanded", "Shorthanded"),
     mark("framed", "Framed"),
+    { id: "stale", name: "Stale", kind: "term", forms: ["stale"], short: `The same card again in one line counts ${stepsSaid(t)}. The cards it draws and the energy it gives stay whole.`, rules: only("line.stale"), glyph: "stale" },
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
     // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and in which acts it lets a debt go.

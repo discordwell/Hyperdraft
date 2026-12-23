@@ -47,6 +47,7 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
+import { staleLine } from "../mechanics/line/stale.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid, said, whole, wholeFigure } from "./sum.tsx";
@@ -292,7 +293,7 @@ const CHIP_LEAST = 24;
 const CHIP_FIGURE = 10;
 
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; readonly says?: string; readonly framed?: string };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -371,7 +372,7 @@ function Times(props: { readonly line: LineView; readonly would?: string | undef
 }
 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
-export type Stamp = { readonly glyph: GlyphName; readonly says: string | null };
+export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer. */ readonly line?: string };
 
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its
@@ -411,6 +412,8 @@ export function useKnock(cards: number): { readonly current: HTMLDivElement | nu
   }, [cards]);
   return row;
 }
+/** A stale trick is worn: the ink rubbed thin, more so the staler it is, with its edge broken. */
+const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, borderStyle: "dashed", backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
 
 /** One card in the line: its kind's symbol and its points, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number }) {
@@ -418,9 +421,9 @@ function CardChip(props: { readonly card: LineChip; readonly w: number }) {
   const adds = `+${figure(t.points)}`;
   const glyph = props.w >= 40 ? 18 : 14;
   const what = t.plain ? "A plain card: its points add after the multiplier." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: its points are multiplied when you land.`;
-  const tip = useTip({ title: t.name, line: `${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
+  const tip = useTip({ title: t.name, line: `${t.stale === undefined ? "" : `${staleLine(t.stale)} `}${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
   return (
-    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: t.framed === undefined ? "var(--stroke-hair) solid var(--chip-frame)" : FRAMED_EDGE }}>
+    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: t.framed === undefined ? "var(--stroke-hair) solid var(--chip-frame)" : FRAMED_EDGE, ...(t.stale === undefined ? {} : wornLook(t.stale)) }} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })}>
       <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={glyph} />
       {props.w >= glyph + 4 + adds.length * CHIP_FIGURE && <span>{adds}</span>}
     </span>
@@ -615,8 +618,8 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
       >
         <Spot line={v} />
         <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
-          {chips.map((t) => (
-            <CardChip key={t.uid} card={t} w={shown.w} />
+          {chips.map((t, i) => (
+            <CardChip key={`${t.uid}:${chips.slice(0, i).filter((x) => x.uid === t.uid).length}`} card={t} w={shown.w} />
           ))}
           {piled.length > 0 && <MoreChip cards={piled} />}
           {gets !== null && !props.cards.some((c) => c.uid === gets.uid) && <Place key="next" gets={gets} w={shown.w} />}
@@ -905,6 +908,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
   const gone: CSSProperties = props.then === null ? { opacity: 0.35 } : {};
   const told = (now: number | null, n: N | null): CSSProperties => (now === n ? {} : wouldCome(WOULD_ON_PAPER));
   const sign = (n: N | null): ReactNode => (n === UNSURE ? <Glyph name="unknown" size={phone ? 11 : 15} /> : n);
+  const under = !phone && e.ultimates.length > 0 ? 1 : 0;
   return (
     <ActionButton
       actionKey={e.key}
@@ -952,13 +956,22 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
         </span>
       )}
       {!phone && e.ultimates.length > 0 && <EdgeWord word={ULTIMATE} />}
-      {e.trick !== undefined && <EdgeWord word={e.trick.name} trick over={!phone && e.ultimates.length > 0} edge={phone} goes={then?.trick === false} />}
+      {e.trick !== undefined && <EdgeWord word={e.trick.name} trick over={under} edge={phone} goes={then?.trick === false} />}
+      <BestLine end={e} then={then} over={under + (e.trick === undefined ? 0 : 1)} phone={phone} />
       {e.goesOn === true && <GoesOn size={phone ? 18 : 30} />}
       {claimsOf(e).map((s, i) => (
         <Claim key={i} says={s} />
       ))}
     </ActionButton>
   );
+}
+
+/** That a landing would be the longest line of the run, which the golden hand comes for (`mechanics/line/hand.ts`), with the tricks in it: as it stands, or as the card looked at makes it. */
+export function BestLine(props: { readonly end: Pick<End, "longest">; readonly then: EndNumbers | null; readonly over: number; readonly phone: boolean }): ReactNode {
+  const now = props.end.longest ?? 0;
+  const then = props.then === null || props.then.longest === UNSURE ? now : (props.then.longest ?? 0);
+  const n = Math.max(now, then);
+  return n === 0 ? null : <EdgeWord word={`Best line: ${n}`} best over={props.over} edge={props.phone} comes={then > now} goes={then < now} />;
 }
 
 /** The part that leaves her turn going on after this landing, on the button's corner. */
@@ -972,16 +985,17 @@ function GoesOn(props: { readonly size: number }) {
 }
 
 /**
- * A word on the top edge of a button that ends the turn: the Ultimate a landing lands, and the spot's trick (`trick`) by
- * its name, over the Ultimate where both stand (`over`). On a phone the Ultimate is the button's first row; `edge` keeps
+ * A word on the top edge of a button that ends the turn: the Ultimate a landing lands, the spot's trick (`trick`) by its
+ * name, and the run's longest line (`best`), each over as many of the others as stand there (`over`). On a phone the Ultimate is the button's first row; `edge` keeps
  * the other on the edge there.
  */
-export function EdgeWord(props: { readonly word: string; readonly trick?: boolean; readonly over?: boolean; readonly phone?: boolean; readonly edge?: boolean; /** The card looked at would spoil it. */ readonly goes?: boolean }) {
+export function EdgeWord(props: { readonly word: string; readonly trick?: boolean; readonly best?: boolean; readonly over?: number; readonly phone?: boolean; readonly edge?: boolean; /** The card looked at would spoil it. */ readonly goes?: boolean; /** The card looked at would make it so. */ readonly comes?: boolean }) {
   const trick = props.trick === true;
   const small = props.phone === true || props.edge === true;
-  const ink: CSSProperties = trick ? { background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)" } : { background: "var(--game-spin)", color: "var(--ink)" };
+  const onEdge = trick || props.best === true;
+  const ink: CSSProperties = props.best === true ? { background: "var(--game-brass)", color: "var(--ink)", border: "2px solid var(--ink)" } : trick ? { background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--hot)" } : { background: "var(--game-spin)", color: "var(--ink)" };
   return (
-    <span className="display" data-words="line" {...(trick ? { "data-does-trick": "" } : {})} style={{ whiteSpace: "nowrap", borderRadius: 4, ...ink, ...(small && !trick ? { fontSize: PHONE.text, lineHeight: 1, padding: "0 4px" } : { position: "absolute", bottom: `calc(100% + ${props.over === true ? 19 : 0}px)`, left: "50%", transform: "translateX(-50%)", padding: small ? "0 4px" : "1px 6px", fontSize: small ? PHONE.text : "var(--fs-sm)", lineHeight: small ? 1.1 : undefined, zIndex: 1 }), ...(props.goes === true ? { textDecoration: "line-through", opacity: 0.6 } : {}) }}>
+    <span className="display" data-words="line" {...(trick ? { "data-does-trick": "" } : {})} style={{ whiteSpace: "nowrap", borderRadius: 4, ...ink, ...(small && !onEdge ? { fontSize: PHONE.text, lineHeight: 1, padding: "0 4px" } : { position: "absolute", bottom: `calc(100% + ${(props.over ?? 0) * (small ? 15 : 21)}px)`, left: "50%", transform: "translateX(-50%)", padding: small ? "0 4px" : "1px 6px", fontSize: small ? PHONE.text : "var(--fs-sm)", lineHeight: small ? 1.1 : undefined, zIndex: 1 }), ...(props.goes === true ? { textDecoration: "line-through", opacity: 0.6 } : {}), ...(props.comes === true ? { animation: wouldCome().animation } : {}) }}>
       {props.word}
     </span>
   );

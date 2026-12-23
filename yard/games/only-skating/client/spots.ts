@@ -28,8 +28,11 @@ export type Spot = SetLevels & {
   readonly lit?: readonly number[];
   /** Something of the place hangs over each man who came in here, so whoever is left keeps his place when another goes. */
   readonly keeps?: true;
-  /** Where the spot's trick is chalked, on the thing it is done to: the stage lays it on whatever surface is there (skin/chalk.ts). */
-  readonly sign: Sign;
+  /**
+   * Where the spot's trick is chalked, on the thing it is done to: the stage lays it on whatever surface is there
+   * (skin/chalk.ts). Null where that is somebody in the row, who has his own plate and button.
+   */
+  readonly sign: Sign | null;
   /** The same on a phone, where her line lies over the top of the stage and the plates over its foot. */
   readonly near?: Sign;
   /** What moves here when the spot's trick is done, by the names spot-play.ts `play` takes: its set draws every one. */
@@ -91,7 +94,7 @@ export const SPOTS = {
   // Twelve statues of the Unbending in a row, and one empty plinth.
   parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, near: { x: 0.393, y: 0.42 }, moves: [] },
   // The only gate, its portcullis over the wagon.
-  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: { x: 0.396, y: 0.6 }, near: { x: 0.507, y: 0.6, size: 0.8 }, moves: [] },
+  gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: null, moves: [] },
 
   // ---- The undercity.
 
@@ -135,7 +138,7 @@ export const SPOTS = {
   // The road ending in the air, a lorry hanging off it.
   flyover: { in: "no-mans-land", fights: ["a2-gap"], rides: "the crash barrier to the broken end", hour: "high-wind", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.704 }], sign: { x: 0.362, y: 0.27 }, near: { x: 0.362, y: 0.38 }, moves: ["gap", "lorry"] },
   // One girder across a pit, and the pit looks back.
-  girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: [] },
+  girder: { in: "no-mans-land", fights: ["a2-road"], rides: "the girder", hour: "black-eyes", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4, y: 0.5 }, moves: ["eyes"] },
   // A dead tree hung with skateboards, all with teeth marks.
   wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.412, y: 0.42, size: 0.72 }, near: { x: 0.408, y: 0.42, size: 0.6 }, moves: [] },
   // The pot that covers four lanes.
@@ -170,15 +173,15 @@ export const SPOTS = {
   // A ticket machine and its number, seven figures long.
   queue: { in: "deep-end", fights: ["a3-next"], rides: "the brass bar of the queue, wound down into a bowl", hour: "strip-light", hero: { x: 0.165, y: 0.582 }, floor: 0.732, perches: [{ x: 0.85, y: 0.662 }], lit: [0.592, 0.867], sign: { x: 0.31, y: 0.42 }, near: { x: 0.335, y: 0.42 }, moves: ["number"] },
   // A thing under a cloth, and nobody has lifted it.
-  buffet: { in: "deep-end", fights: ["a3-private"], rides: "the long table, between the glasses", hour: "chandelier", hero: { x: 0.165, y: 0.594 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.428, y: 0.3 }, near: { x: 0.428, y: 0.36 }, moves: [] },
+  buffet: { in: "deep-end", fights: ["a3-private"], rides: "the long table, between the glasses", hour: "chandelier", hero: { x: 0.165, y: 0.594 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.428, y: 0.3 }, near: { x: 0.428, y: 0.36 }, moves: ["cloth"] },
   // A stone hand as big as a bus that has let go of a sword.
-  sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.74, y: 0.664 }], lit: [0.74], sign: { x: 0.424, y: 0.4 }, moves: [] },
+  sword: { in: "deep-end", fights: ["a3-oath"], rides: "the sword, flat", hour: "cold-behind", hero: { x: 0.165, y: 0.596 }, floor: 0.734, perches: [{ x: 0.74, y: 0.664 }], lit: [0.74], sign: { x: 0.424, y: 0.4 }, moves: ["hand", "fist"] },
   // A room with everything taken, pale shapes where it hung.
   empty: { in: "deep-end", fights: ["a3-early"], rides: "the last radiator", hour: "bare-bulb", hero: { x: 0.165, y: 0.592 }, floor: 0.732, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.414, y: 0.32 }, moves: ["shapes"] },
   // Twelve steps under glass, and a rail everybody has seen a picture of.
   "old-stairs": { in: "deep-end", fights: ["a3-famous"], rides: "the low wall down the side of them", hour: "flashbulb", hero: { x: 0.165, y: 0.588 }, floor: 0.734, perches: [{ x: 0.85, y: 0.664 }], lit: [0.592, 0.867], sign: { x: 0.312, y: 0.682 }, near: { x: 0.424, y: 0.5 }, moves: ["wall"] },
   // The Deep End itself, the sand carts tipping into it.
-  pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.408, y: 0.5 }, near: { x: 0.4, y: 0.49 }, moves: [] },
+  pool: { in: "deep-end", fights: ["a3-boss"], rides: "the coping", hour: "sand-dust", hero: { x: 0.165, y: 0.584 }, floor: 0.734, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.408, y: 0.5 }, near: { x: 0.4, y: 0.49 }, moves: ["marks", "sand1", "sand2"] },
 } as const satisfies Readonly<Record<string, Spot>>;
 
 export type SpotId = keyof typeof SPOTS;
@@ -195,10 +198,10 @@ export const spotOfFight = (key: string): SpotId | null => BY_FIGHT.get(key) ?? 
 export const PHONE_WIDE = 2.8;
 /** Under her line on a phone. */
 const CLEAR = 0.34;
-/** Where a spot's trick is chalked on a stage so many times as wide as it is high. */
-export function signOf(id: SpotId, wide: number): Sign {
+/** Where a spot's trick is chalked on a stage so many times as wide as it is high, or null where nothing of the place is. */
+export function signOf(id: SpotId, wide: number): Sign | null {
   const s = spotOf(id);
-  if (wide <= PHONE_WIDE) return s.sign;
+  if (wide <= PHONE_WIDE || s.sign === null) return s.sign;
   return s.near ?? { ...s.sign, y: Math.max(s.sign.y, CLEAR) };
 }
 

@@ -123,8 +123,8 @@ export const PROOFS: Proofs = {
         const s = at("stash", n).screen;
         return s.screen === "reward" && s.queue[0]?.choice === "thing" ? s.queue[0].options : [];
       });
-      expect(stashes).toContainEqual({ gives: "deck", does: "remove", n: 2 });
-      expect(a).toContain("may offer to take two");
+      expect(stashes).toContainEqual({ gives: "deck", does: "remove", n: 1 });
+      expect(a).toContain("may offer to take one");
     },
   },
   pebble: {

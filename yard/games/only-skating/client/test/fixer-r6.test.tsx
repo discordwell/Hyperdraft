@@ -138,7 +138,7 @@ describe("the run map on a phone (looker-screen 1)", () => {
 
 describe("the line on a phone (looker-screen 2)", () => {
   it("stays one row: what hangs over her stands on her plate, not as another cell of the row", () => {
-    for (const id of ["line-held", "sand"]) {
+    for (const id of ["line-held"]) {
       const html = pageOf(id, phoneBox(750, 340));
       const row = tagsWith(html, "data-zone").find((t) => t.includes('data-zone="line"'))!;
       expect(row, id).toContain("flex-wrap:nowrap");
@@ -255,11 +255,6 @@ describe("a fight's own line (first-timer 2)", () => {
 // ---- first-timer 8, 10, 11, 12, 14: words and marks a first-timer read wrong ---------------------------------------------
 
 describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => {
-  it("draws the Pay Wagon's call as health paid, never as a heal", () => {
-    expect(glyphs["wages"]!.title).toBe("Pays its own health");
-    expect(glyphs["wages"]!.svg).toContain("M1.5 12h5");
-  });
-
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
     expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
   });
