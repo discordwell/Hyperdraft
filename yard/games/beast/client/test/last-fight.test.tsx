@@ -164,7 +164,7 @@ describe("the Doorman lets himself out", () => {
       };
       for (const [told, kind] of [[(x: GameEvent) => x.e === "defeated", "down"], [arrives("beast_a3_gate_two"), "fighter"]] as const) {
         const { figures, page } = at.after(told);
-        expect(figures.find((f) => f.id === was), name).toMatchObject({ kind, feet: { x }, height: stood.height });
+        expect(figures.find((f) => f.id === was), name).toMatchObject({ kind, feet: { x: expect.closeTo(x, 6) }, height: stood.height });
         expect(page, name).toContain(`data-his-cell="${kind === "down" ? "shut" : "open"}"`);
         cage(page);
         const l = at.laid();

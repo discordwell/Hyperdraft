@@ -25,9 +25,8 @@ import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/
 import { whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { Fill } from "../../../../packages/shell/src/ui/plate/Fill.tsx";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
-import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusRow } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { BarItem } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OVER, TIP_SPARE, TIP_PRESS_MS, TIP_SLOP, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
@@ -38,7 +37,7 @@ import { terms } from "../../wiki/terms.ts";
 
 /** What a dare is, as the dare term's popout says it. */
 const DARE_LINE = terms.terms.find((t) => t.id === "dare")?.short ?? "";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
@@ -49,7 +48,6 @@ import { CHALK, PALETTE } from "../skin.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
 import type { Dress } from "../dress.tsx";
 import { PhoneFinder, Shade } from "../finder.tsx";
-import { LOOK } from "../look.ts";
 import { HANGS, Peg, Rail, useSwings } from "../rail.tsx";
 import type { DoorsDo } from "../../mechanics/cage/gate.ts";
 import { ENTER_TIP } from "../../mechanics/cage/words.ts";
@@ -58,10 +56,9 @@ import { OwnDoor } from "../own-door.tsx";
 import { floorOf, litBy } from "../skin/brush.ts";
 import { givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { goesOn, openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
-import { Fear, lowPlate } from "../low-health.tsx";
+import { openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt, goesOn } from "../fight.tsx";
+import { Fear } from "../low-health.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
-import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
 import { ownSign, wornBy } from "../plate-signs.ts";
 import { rodsOf, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
@@ -83,8 +80,8 @@ import type { BarsThen, OverAgain, Signed, SignsProps } from "../signs.tsx";
 import { AtTheDoor, ComesBack, Due, GetsOut, IN_THE_ROOM, Machine, Misses, NewBars, OtherDoorway, OutAtTheGate, Pulls, Threads, WhoGoes, clerksIn, cutOf, doorwayOf, endingOf, endsHeld, overAgain, overAgainTab, slipRed, sureOf } from "../signs.tsx";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
-import { PhoneHeld, phoneDress } from "./views.tsx";
-import { phoneBar } from "./bar.tsx";
+import { PhoneHeld, channelOf } from "./views.tsx";
+import { BAR_ITEM, phoneBar, rightCorner } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
 import { CageBars, Slammed, filled, rising, useRises } from "../door.tsx";
@@ -104,7 +101,7 @@ import { staysUp } from "../skin/no.ts";
 import { Tape } from "../tape.tsx";
 import { ScriptOver, inCut, GateSays } from "../script-stage.tsx";
 import { holdsOne } from "../../mechanics/cage/deals.ts";
-import { DeckItem, deckSays } from "../bag.tsx";
+import { deckSays } from "../bag.tsx";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
 
 type Props = ViewProps<Shape>;
@@ -315,26 +312,21 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       onClick={(e) => e.target === e.currentTarget && b.choice === null && aim !== null && drop()}
     >
       <PhoneStyle />
-      {LOOK === null ? <FightBar bits={b} /> : <FightCorners bits={b} />}
+      <FightCorners bits={b} />
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
       <FloorOn backdrop={backdrop} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
-      {LOOK !== null && <Shade ground={floorOf(backdrop).far} w={l.size.w} words={PHONE.bar} />}
+      <Shade ground={floorOf(backdrop).far} w={l.size.w} words={PHONE.bar} gap={false} />
       <Fear hp={b.heroModel.hp} max={b.heroModel.maxHp} bars={b.cage?.bars ?? 0} />
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...box(l.stage), pointerEvents: "none" }} />
       {b.lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={false} whole={b.on!.things.length > 0} onClick={() => b.freeAim !== null && act(b.freeAim.key)} />}
       {b.on?.him === true && <AimRing figure={HERO} box={l.phone.heroColumn} over={false} />}
       {b.on?.cage === true && <AimRing figure="cage" box={l.phone.cageColumn} over={false} />}
-      {LOOK === null && dress?.mark !== undefined && <div aria-hidden="true" style={{ ...box(l.phone.mark), pointerEvents: "none" }}>{dress.mark(l.phone.mark.w)}</div>}
       {b.lens !== null && <OnLens lens={b.lens} first={b.firstOn} onLands={() => send({ kind: "local", msg: { t: "heard", what: "marks" } })} />}
       {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
       <PhoneFallen bits={b} />
       <NumbersOf figure={HERO} box={figureBox(hero, "")} />
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-        {LOOK === null ? (
-          <Plate plate={b.heroModel} name="You" rect={l.heroPlate} u={PHONE.u} style={lowPlate(b.heroModel.hp, b.heroModel.maxHp)} />
-        ) : (
-          b.heroModel.statuses.length > 0 && <div className="plate" style={{ position: "absolute", left: l.heroPlate.x, top: l.heroPlate.y - 26, padding: 2 }}><StatusRow figure={HERO} statuses={b.heroModel.statuses} u={PHONE.u} /></div>
-        )}
+        {b.heroModel.statuses.length > 0 && <div className="plate" style={{ position: "absolute", left: l.heroPlate.x, top: l.heroPlate.y - 26, padding: 2 }}><StatusRow figure={HERO} statuses={b.heroModel.statuses} u={PHONE.u} /></div>}
       </div>
       {noted && (
         <div style={{ ...box(notesR), display: "flex", alignItems: "flex-start", justifyContent: "flex-end", flexWrap: "wrap", gap: 4, zIndex: "var(--z-live)", pointerEvents: "none" }}>
@@ -344,7 +336,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </div>
       )}
       <style>{platesRule(m)}</style>
-      {b.preview !== null && <HeroAfter preview={b.preview} block={m.view?.encounter?.block ?? enc.block} hp={m.view?.hp ?? b.o.run.hp} plate={{ ...l.heroPlate, y: l.heroPlate.y + 3 }} />}
+      {b.preview !== null && <HeroAfter preview={b.preview} block={m.view?.encounter?.block ?? enc.block} hp={m.view?.hp ?? b.o.run.hp} plate={{ ...rightCorner(l.size.w).health, y: PHONE.bar + 56 }} />}
       {/* What a column reads (his counts, the corner's dares, the cage's plate) is read by its column's tap: under a finger
           these are words, not presses. */}
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
@@ -490,9 +482,11 @@ function GhostSays(props: { readonly thing: CageThing | null; readonly then: Lin
 
 // ---- the bar ----------------------------------------------------------------------------------------------------------
 
-/** The same in the look that is being tried (look.ts), in the picture's corners: the piles stand by the hand, in his health's old place. */
+/** The picture's corners in a fight on a phone (phone/bar.tsx), and his two piles, which stand by the hand. */
 function FightCorners(props: { readonly bits: PhoneFightBits }) {
   const { o, l, dress, send, held, come, heroModel } = props.bits;
+  const unsaved = useSnap().shell.saveError !== null;
+  const bar = phoneBar(l.size, { fight: true, trophies: o.run.relics.length, behind: behindCount(gameAt(o), o) !== null, owed: false, cells: false, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved });
   const n = (x: number | null) => (x === null ? undefined : x);
   const toPlay = playsLeft(gameAt(o), encounterOf(o));
   const piles = (
@@ -511,8 +505,9 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
     <>
       <PhoneFinder
         size={l.size}
+        bar={bar}
         live={heroModel.hp > 0}
-        channel={props.bits.barDress === null ? null : (phoneDress(props.bits.barDress, props.bits.barObs, true).items[0] ?? null)}
+        channel={props.bits.barDress === null ? [] : channelOf(props.bits.barDress, props.bits.barObs, bar.folds)}
         plate={{ ...heroModel, statuses: [] }}
         variant={o.run.tuning?.name ?? null}
         money={{ gold: o.run.gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE } }}
@@ -520,54 +515,14 @@ function FightCorners(props: { readonly bits: PhoneFightBits }) {
         held={
           <>
             <PhoneHeld o={o} />
-            <LeftBehind o={o} />
+            {!bar.folds.includes("behind") && <LeftBehind o={o} />}
           </>
         }
-        more={<UndoButton style={{ minHeight: TAP, minWidth: 56, padding: "0 6px", ...unlessCome(come, "undo") }} />}
+        first={<UndoButton style={{ minHeight: TAP, width: BAR_ITEM.undo, padding: "0 6px", ...unlessCome(come, "undo") }} />}
         map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: false, open: () => send({ kind: "drawer", open: "map" }) }}
       />
       <div className="display" style={{ ...box({ ...l.piles.draw, w: l.piles.discard.x + l.piles.discard.w - l.piles.draw.x }), display: "flex", alignItems: "center", gap: 4, zIndex: "var(--z-live)" }}>{piles}</div>
     </>
-  );
-}
-
-/** The fight's bar on a phone: the dress, prize money and trophies at its left; the piles, UNDO, the deck and the map at its right (phone/bar.tsx). */
-function FightBar(props: { readonly bits: PhoneFightBits }) {
-  const { o, l, dress, barDress, send, held, come, m, cage } = props.bits;
-  // The Route line under the bar is not drawn on a phone (its 22 px are the stage's): its word is the map's.
-  const folds = phoneBar(l.size, { fight: true, trophies: o.run.relics.length, behind: behindCount(gameAt(o), o) !== null, owed: false, cells: false, map: o.run.map !== undefined, out: held.out.length > 0, used: (held.exhausted ?? 0) > 0, variant: (o.run.tuning?.name ?? null) !== null, chapter: dress?.middle !== undefined }).folds;
-  const dressed = barDress === null ? {} : { dress: phoneDress(barDress, props.bits.barObs, folds.includes("dress")) };
-  const n = (x: number | null) => (x === null ? undefined : x);
-  const toPlay = playsLeft(gameAt(o), encounterOf(o));
-  return (
-    <RunBar
-      style={{ ...box(l.bar), visibility: "visible" }}
-      {...dressed}
-      {...(dress === null || folds.includes("chapter") ? {} : { middle: dress.middle?.(o, chapterAct(m)) })}
-      left={
-        <>
-          <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
-          <PhoneHeld o={o} />
-          <LeftBehind o={o} />
-        </>
-      }
-      right={
-        <>
-          {toPlay !== null ? (
-            <span data-zone={ZONE.draw} style={{ display: "inline-flex" }}>
-              <BarItem glyph="played" n={toPlay.left} valueOf={VALUE.playsLeft} label={playsLeftTip(toPlay.left, toPlay.limit).title} tip={playsLeftTip(toPlay.left, toPlay.limit)} />
-            </span>
-          ) : (
-          <PileItem pile="draw" words={PILE_TIPS.draw} n={n(held.draw)} open={() => send({ kind: "drawer", open: DRAWER.draw })} />
-          )}
-          <PileItem pile="discard" words={pileTip("discard", gameAt(o))} usedWords={pileTip("exhausted", gameAt(o))} n={n(held.discard)} open={() => send({ kind: "drawer", open: DRAWER.discard })} out={held.out.map((c) => c.name)} used={held.exhausted ?? 0} style={unlessCome(come, "discard", "played", "exhausted")} />
-          <UndoButton style={{ minHeight: TAP, minWidth: 56, padding: "0 6px", ...unlessCome(come, "undo") }} />
-          <DeckItem o={o} open={() => send({ kind: "drawer", open: "deck" })} fight />
-          {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
-        </>
-      }
-      variant={folds.includes("variant") ? null : (o.run.tuning?.name ?? null)}
-    />
   );
 }
 
