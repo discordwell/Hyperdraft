@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { beside, between, slowly, stands } from './flight.js'
 
-const BOW = 170, LONG = 178, WIDTH = 0.80, NEAR = 600, HIGH = 96 // how far ahead her bow is, how long half of him is with his engines, and how much of the width of the picture he takes when he is nearest; how far the eye is from him then, and how high over the board
+const BOW = 170, LONG = 178, WIDTH = 0.80, NEAR = 600, HIGH = 130 // how far ahead her bow is, how long half of him is with his engines, and how much of the width of the picture he takes when he is nearest; how far the eye is from him then, and how high over the board
 /** How long he goes by, when the eye leaves her bow and how long it takes to where the board has it, in seconds: for a captain on the way, and for him who holds the end of an act. (The lead, 2026-12-23: 1.2 and 2, the first card 1.6 and 2.5 after he begins.) */
 export const PACE = [{ seconds: 1.2, rises: 0.65, rise: 0.95 }, { seconds: 2, rises: 1.35, rise: 1.1 }]
 const clamp = (q) => Math.min(1, Math.max(0, q)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, q) => { q = clamp((q - a) / (b - a)); return q * q * (3 - 2 * q) }

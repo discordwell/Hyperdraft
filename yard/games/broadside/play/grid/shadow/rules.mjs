@@ -52,7 +52,7 @@ export const ROAD = {
   ],
   ships: Object.fromEntries(Object.entries(CARDS).filter(([, c]) => c.ship).map(([id, c]) => [id, c.hull * (c.flights ?? 1)])), // what goes out and stays, and the hull it has: so much is hers when she breaks it up
   parts: { catapult: 'small', crew: 'small', bunkers: 'small', rack: 'small', patrol: 'small', rail: 'small', magazine: 'great', ram: 'great', deck2: 'great', gundeck: 'great', plates: 'great', escort: 'great', bulkheads: 'great' },
-  ways: ['bowTugs', 'telegraph'], bays: BAYS,
+  ways: ['bowTugs', 'telegraph'], bays: BAYS, seats: { catapult: 0, ...Object.fromEntries(Object.entries(PARTS).map(([id, { bay, bays }]) => [id, bay ?? bays?.[0]]).filter(([, b]) => b !== undefined)) }, // seats: the bay a part does its work at, where it hangs if that is free
   lineups: [...lineups.filter((l) => !CAPTAIN_OF[l.id]), ...captains],
   acts: BY_ACT.map((l, i) => { const a = ACTS[Math.min(i, ACTS.length - 1)] /* an act without short fights of its own has those of the last one that has */; return { first: ids(a.first), kinds: a.kinds.map(ids), ground: WORDS.ground[i], captains: ids(l.filter((m) => !m.captain.stays)), end: ids(l.filter((m) => m.captain.stays)) } }),
   from: Object.fromEntries([...Object.entries(CARDS), ...Object.entries(PARTS)].map(([id, K]) => [id, K.from ?? 1])), // the act a thing can first be met in
@@ -197,13 +197,13 @@ function given(s, by) {
   if (!swings.has(s)) swings.set(s, new Map()); const m = swings.get(s)
   if (!m.has(by)) m.set(by, by ? { ...s, him: { ...s.him, helm: { by, in: 2 } } } : unsealed(s)); return m.get(by)
 }
-/** Where a torpedo goes in the next turns, as things stand: [{ in, cells, meets, n }]. by: the swing he is taken to have sealed. */
+/** Where a torpedo goes in the next turns, as things stand: [{ in, cells, meets, n, breaks, broken }]. breaks: whom it breaks on the way and runs on over; broken: [{ at, n }], where that is and with how much, for each who has hull. by: the swing he is taken to have sealed. */
 function runOf(s, id, far = 3, by = 0) {
   const out = []; let q = given(s, by), dx = 0, dy = 0
   for (let i = 1; i <= far && !q.over; i++) {
-    const a = ahead(q), cells = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
-    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'go' && e.id === id) cells.push(put(e.at)); if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
-    out.push({ in: i, cells, meets, n }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
+    const a = ahead(q), cells = [], breaks = [], broken = [], put = ([x, y]) => [x + dx, y + dy]; let meets = null, n = 0
+    for (const e of a.events) { if (e.t === 'new' && e.piece.id === id) cells.push(put(e.piece.at)); if (e.t === 'go' && e.id === id) { if (meets) { breaks.push(meets); if (n) broken.push({ at: cells.pop(), n }); meets = null; n = 0 } cells.push(put(e.at)) } if (e.t === 'held' && e.id === id) meets = e.by; if (meets && !n && e.t === 'hit' && e.to === meets) { n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } if (!meets && e.t === 'hit' && e.by === id) { meets = e.to; n = e.n ?? e.dmg + e.stopped; cells.push(put(e.cell)) } /* it lay there, and a bow went into it */ }
+    out.push({ in: i, cells, meets, n, ...(breaks.length && { breaks, broken }) }); dx += a.dx; dy += a.dy; q = a.after; if (!q.torps.some((p) => sid(p) === id)) break
   }
   return out
 }
@@ -304,7 +304,7 @@ function greatOf(s, a, his) {
   if (s.still === 1) orders.push({ text: `${his ? 'lies' : 'she lies'} still after the ram`, in: 1 })
   if (s.fire) orders.push({ text: 'every loaded gun fires', in: 1 })
   if (s.seal) orders.push({ text: `${CARDS.seal.armor} more armor on every side${s.seal === 1 ? ', nothing leaves the bays' : ''}`, in: 1 })
-  const aims = (n) => `the guns reach ${CARDS.hold.reach === 8 ? 'eight' : CARDS.hold.reach} spaces and bring ${CARDS.hold.adds} more${n === 2 ? ', and stay loaded' : ''}`; if (s.aim) orders.push({ text: `next turn ${aims(s.aim)}`, in: 1 })
+  const aims = (n) => `the guns reach ${CARDS.hold.reach === 8 ? 'eight' : CARDS.hold.reach} spaces and bring ${CARDS.hold.adds} more${n === 2 ? ', and stay loaded' : ''}`; if (s.aim) orders.push({ text: 'each loaded gun stops a torpedo or ship at its side', in: 1 }, { text: `next turn ${aims(s.aim)}`, in: 1 })
   if (s.aimed) orders.push({ text: aims(s.aimed), in: 1 })
   if (s.again) orders.push({ text: 'every ship that is out works twice', in: 1 })
   if (s.rerun) orders.push({ text: `every torpedo ${his ? 'of theirs' : 'of yours'} runs twice`, in: 1 })

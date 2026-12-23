@@ -180,9 +180,11 @@ export const armorAt = (s, side) => (s.him ? platesOf(s, side) : has(s, 'plates'
 export function loses(s, n) { if (has(s, 'bulkheads')) { const had = s.took.hull ?? 0; n = Math.max(0, Math.min(n, PARTS.bulkheads.most - had)); s.took.hull = had + n } s.lights -= n; return n }
 /** Does this blow cost her bow a plate? before: what had reached it this turn. A sealed ship's shutters lie over the plates: what they stop leaves those whole. The plate is off from the next turn on (./duel.mjs), so what comes in one turn meets the same armor in whatever order it comes. */
 function strips(s, before, n) { const over = sealing(s), plates = platesOf(s, 'bow'), off = s.took.plates ?? 0; if (off >= Math.min(RULES.strips, plates) || before >= over + plates || before + n <= over) return null; s.took.plates = off + 1; return plates - off - 1 }
+/** The bay that takes what flies along face `way` onto her cell [x, y]; -1 at her bow and her stern. */
+export function bayHit(s, x, y, way) { const [dx, dy] = D[s.face], rel = (way - s.face + 4) % 4; return rel % 2 ? (rel === 1 ? 0 : 3) + bayAt((x - s.x) * dx + (y - s.y) * dy) : -1 }
 /** A shot that flies along face `way` and lands on her cell [x, y]: what lies in that bay takes it whole; an empty bay, her bow and her stern cost hull. A bay that was hit is shut next turn. */
 export function hitHer(s, x, y, way, n, by, through = false) {
-  const [dx, dy] = D[s.face], t = (x - s.x) * dx + (y - s.y) * dy, rel = (way - s.face + 4) % 4, across = rel % 2 === 1, b = across ? (rel === 1 ? 0 : 3) + bayAt(t) : -1
+  const rel = (way - s.face + 4) % 4, b = bayHit(s, x, y, way), across = b >= 0
   const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false }, c = across ? s.bays[b] : null
   if (s.him || s.seal || has(s, 'plates')) { // armor: what reaches a side in a turn is added up, and the first of it does nothing
     const side = e.side = SIDES[rel], before = s.took[side] ?? 0, stood = Math.max(0, armorAt(s, side) - before), left = s.him && side === 'bow' ? strips(s, before, n) : null; if (left !== null) e.plate = left /* one is off, so many are left */; s.took[side] = before + n; e.n = n; e.armor = Math.min(n, stood); n -= e.armor; if (s.him && by?.[0] !== 'f' && by !== 'rubble') e.his = 1
@@ -319,6 +321,16 @@ export const lying = (s) => {
 export function gunsOf(s) {
   const brings = s.bays.map((c, b) => count(s, b)), full = [fullSide(s, 0), fullSide(s, 3)]
   say({ t: 'brings', n: brings.slice(), full: { port: full[0], starboard: full[1] } }); return { brings, full }
+}
+/** Under Hold Fire each loaded gun stops one torpedo or small ship that strikes at its side, the nearest gun first, and stays loaded: a torpedo is gone, a ship takes what the gun brings and does not strike. b: the bay it would strike. The bay of the gun that does it, -1 for none; it does it once a turn.
+ *  (The lead, 2026-12-23: "Hold Fire does something at once". A bigger Fire next turn alone was laid in 2 of 100 turns.) */
+export function parry(s, b) {
+  if (!s.aim || b < 0) return -1
+  const q = b - (b % 3), c = [b, q + 1, q, q + 2].find((i) => gunOn(s, i) && !s.took[`gun${i}`]); if (c !== undefined) s.took[`gun${c}`] = 1; return c ?? -1
+}
+/** Gun c does it. at: where the torpedo or the flight is. */
+export function parries(s, c, at) {
+  const o = c < 3 ? -1 : 1; say({ t: 'gun', id: 'me', side: c < 3 ? 'port' : 'starboard', bay: c, from: cell(s, ROWS[c % 3][1] ?? ROWS[c % 3][0], o), face: (s.face + (c < 3 ? 3 : 1)) % 4, cells: [at], shot: 1, full: false, card: s.bays[c]?.card ?? 'gun' })
 }
 /** Told to fire, or a gun that needs no telling: under Hold Fire that one waits as well. */
 const goesOff = (s, b) => !!s.fire || (!!gunOn(s, b).itself && !s.aim)
