@@ -1,7 +1,7 @@
 // What the things' own rules say (2026-12-22): the line of each sign, in the log and the text game as it happens and on
 // the page's marks before it does, and the sentences more than one thing's rule needs.
 
-import type { FoeSign, SignKind } from "../../types.ts";
+import type { FoeSign, SignKind, Slip } from "../../types.ts";
 import { MEMORY } from "./scp_079.ts";
 
 /** The card of his hand a thing is behind, and the one it goes to next, null for none. */
@@ -41,6 +41,9 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   copies: ({ who, n }) => `${who} copies your card, and pushes ${n} harder from now on.`,
   overflows: ({ on, n }) => `One card too many for ${on}'s memory: it takes ${n} more Fright.`,
   comesUp: ({ who, on }) => `${who} comes up behind ${on}.`,
+  ticks: ({ who, n }) => `${who} ticks off sign ${n} on his slip.`,
+  blots: ({ who }) => `Your card doesn't fit, so ${who} starts his slip again.`,
+  fills: ({ who }) => `The slip is full: ${who} writes it down, and makes no move.`,
   caught: ({ on, n }) => `Your card catches ${on} behind it: he takes ${n} more Fright.`,
   refines: ({ who, on }) => `${who} hands ${on} out upgraded, for this fight.`,
   doubles: ({ who, on, n }) => `${who} hands ${on} out as two, each Loud ${n} more, for this fight.`,
@@ -84,12 +87,21 @@ const behindText = (x: Asking): readonly string[] => {
   return at === undefined ? [] : [`He is behind ${at.name} now${at.next === null ? "" : `, and ${at.next.name} is next`}.`];
 };
 
-type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind }; readonly worn?: true; readonly inCage: boolean };
+/** What his slip asks for and how much of it is filled (cage/foes/scp_049.ts). */
+const slipText = (x: Asking): readonly string[] => {
+  const slip = x.foe?.slip;
+  if (slip === undefined) return [];
+  const { signs, filled } = slip;
+  const so = filled === signs.length ? "all of it is filled" : (["none of it is filled", "the first is filled", "the first two are filled"] as const)[filled];
+  return [`His slip asks for ${signs.map((s) => (s === "loud" ? "Loud" : s)).join(", ")}, and ${so}.`];
+};
+
+type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind; readonly slip?: Slip }; readonly worn?: true; readonly inCage: boolean };
 
 /** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
 export const asksText = (x: Asking): readonly string[] => [
   ...(x.plain === true ? [PLAIN] : []),
-  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x)]),
+  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x), ...slipText(x)]),
   ...(x.worn === true ? [WORN] : []),
 ];
 

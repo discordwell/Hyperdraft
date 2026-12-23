@@ -110,6 +110,10 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // SCP-106 sinks out of sight and comes up again as he goes from card to card; caught, he is jerked up out of his stain and shakes.
   comesUp: { ms: 460, aim: "none", at: (t) => ({ tall: 1 - 0.3 * trip(t, 0, 150, 200, 440), wide: 1 + 0.12 * trip(t, 0, 150, 200, 440) }) },
   caught: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.2) + leap(t, L + 40, 620, 0.06), tip: 0.15 * sin(t / 18) * trip(t, 40, L, 560, 820), tall: 1 + 0.14 * trip(t, 0, 180, 420, 820) }) },
+  // SCP-049 dabs a sign off his slip; at a card that does not fit he draws himself up and shakes his beak; and with the slip full he bows over it.
+  ticks: { ms: 420, aim: "none", at: (t) => ({ attack: 0.35 * trip(t, 0, 140, 180, 420), tip: 0.05 * trip(t, 0, 140, 180, 420) }) },
+  blots: { ms: 640, aim: "none", at: (t) => ({ tall: 1 + 0.06 * trip(t, 0, 160, 420, 640), spin: 0.22 * sin((t / 640) * 6 * PI) * swell(t, 0, 240, 640) }) },
+  fills: { ms: 760, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.08), tall: 1 - 0.08 * trip(t, L - 40, L + 80, 560, 760), tip: 0.1 * trip(t, L - 40, L + 80, 560, 760) }) },
   overflows: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.16) + leap(t, L + 40, 620, 0.07), tip: 0.13 * sin(t / 19) * trip(t, 60, L, 560, 820), wide: 1 + 0.12 * swell(t, L - 60, L + 40, 620), attack: 0.9 * trip(t, 120, L, 520, 820) }) },
   // The Kennel Dog barks twice, all of it off the floor.
   barks: { ms: 600, aim: "none", at: (t) => ({ attack: swell(t, 20, 130, 240) + swell(t, 250, 360, 540), up: leap(t, 20, 230, 0.16) + leap(t, 250, 470, 0.2), across: -0.1 * (swell(t, 20, 130, 240) + swell(t, 250, 360, 540)) }) },
@@ -187,6 +191,8 @@ export const STANCES = {
   // SCP-035 once whoever wore it has run in (2026-12-22): the coat goes down empty, and the mask lies on the floor with its face
   // up (elites3.ts lays it there).
   fell: (t: number): FoePose => ({ tall: 1 - 0.5 * ease(t, 40, 300) - 0.05 * swell(t, 260, 340, 460), wide: 1 + 0.12 * ease(t, 60, 320) }),
+  // SCP-049 while he writes a full slip down (2026-12-23): bowed over it, his hand going along the lines (elites2.ts).
+  writes: (t: number): FoePose => ({ tip: 0.07 * ease(t, 0, 320), tall: 1 - 0.05 * ease(t, 0, 320) }),
   // SCP-096 (2026-12-22): it sits with its back to him and its face in its hands, and shakes, until he aims a card at it; then
   // it is up and turned to him, a step nearer, its mouth open (its legs, its arms and its jaw are elites1.ts's).
   sobs: (t: number): FoePose => ({ spin: 2.35 * ease(t, 0, 300), across: 0.05 * ease(t, 0, 300), tall: 1 + 0.012 * sin(t / 260) }),

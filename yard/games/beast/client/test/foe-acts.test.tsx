@@ -162,6 +162,16 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([f, playIn(f, 1), playIn(f, 0, 0)].map(on)).toEqual([true, true, false]);
   });
 
+  it("has SCP-049 bowed over his slip once it is full", () => {
+    let f = foeFight(["scp_049"], ["duck", "duck", "surprise", "surprise"]);
+    expect(stance(f)).not.toEqual(["writes"]);
+    for (const sign of lineOf(f, 0).foe!.slip!.signs) {
+      const left = f.s.screen.screen === "encounter" ? f.s.screen.enc.piles.hand.map((h) => f.hand.indexOf(h.uid)) : [];
+      f = playIn(f, left.find((i) => (sign === "loud") === i > 1)!, sign === "loud" ? 0 : null);
+    }
+    expect(stance(f)).toEqual(["writes"]);
+  });
+
   // Regression (2026-12-22): off 1:1 its dial went to and fro between 1:1 and Fine, so on Rough it still pointed at the
   // one setting its rule is about.
   it("has SCP-914's dial at the setting of its next move", () => {
