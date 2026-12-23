@@ -10,8 +10,8 @@ import { game } from "../content/index.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { layPayload } from "../mechanics/train/lays.ts";
 import { freshTrain } from "../mechanics/train/turn.ts";
-import type { Lay, TrainRun, TrainState } from "../mechanics/types.ts";
-import { TRAIN, at } from "../mechanics/types.ts";
+import type { AshState, Lay, TrainRun, TrainState } from "../mechanics/types.ts";
+import { ASH, TRAIN, at } from "../mechanics/types.ts";
 import type { LtState } from "./shape.tsx";
 
 /** What the page of 22 December 2026, 22:00, and those before it kept of a run: the cards laid stood beside the pack's state. */
@@ -20,13 +20,13 @@ type Left = Omit<LtState, "inner"> & { readonly inner: GameState; readonly lays?
 type OldTrain = Partial<Omit<TrainState, "turn" | "run" | "fight">> & {
   readonly fight?: TrainState["fight"];
   readonly run: { readonly fired: Record<string, number>; readonly heatBy: Record<string, number>; readonly damage: Record<string, number> };
-  readonly turn: { readonly woke: readonly number[]; readonly laid: readonly number[]; readonly drawn: number; readonly drawnPast: number; readonly repeats: number; readonly boilers: number; readonly highballs: readonly number[]; readonly thrown: number; readonly played: number; readonly hitFoes: readonly number[]; readonly aimed: boolean };
+  readonly turn: { readonly woke: readonly number[]; readonly laid: readonly number[]; readonly drawn: number; readonly drawnPast: number; readonly repeats: number; readonly boilers: number; readonly highballs: readonly number[]; readonly played: number; readonly hitFoes: readonly number[]; readonly aimed: boolean };
 };
 
 /** 2026-12-22, the grown game: a fight's train keeps the order its cards coupled in, what each thing has been counted, and what is there next turn. */
 function trainNow(old: OldTrain): TrainState {
   const fresh = freshTrain(old.flatcars!, old.cab ?? 0);
-  const { woke, laid, drawn, drawnPast, repeats, boilers, highballs, thrown, played, hitFoes, aimed } = old.turn;
+  const { woke, laid, drawn, drawnPast, repeats, boilers, highballs, played, hitFoes, aimed } = old.turn;
   const { flatcars: _f, turn: _t, run, fight: _g, next, ...kept } = old;
   return {
     ...fresh,
@@ -41,9 +41,7 @@ function trainNow(old: OldTrain): TrainState {
       acted: Object.fromEntries(woke.map((uid) => [String(uid), Math.max(1, run.fired[String(uid)] ?? 1)])),
       laid: [...laid],
       boilers,
-      highballs: [...highballs],
       highballed: highballs.length,
-      thrown,
       hitFoes: [...hitFoes],
       aimed,
     },
@@ -100,6 +98,10 @@ export function asKeptNow(saved: Left): { readonly state: LtState; readonly lays
   if (screen.screen === "encounter") {
     const fought = (screen.enc.mech as Record<string, unknown>)[TRAIN] as OldTrain | TrainState;
     if (fought.order === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [TRAIN]: trainNow(fought as OldTrain) as never } } };
+    // 2026-12-23, the ash pan: a Cinder a card had thrown and not billed yet drops into it. Those on the draw pile lie where they were.
+    const ash = (screen.enc.mech as Record<string, unknown>)[ASH] as Pick<AshState, "thrown"> & Partial<AshState>;
+    const thrown = (fought.turn as { readonly thrown?: number }).thrown ?? 0;
+    if (ash.pan === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [ASH]: { pan: thrown, thrown: ash.thrown + thrown } as never } } };
   }
   // 2026-12-23: an act has no card of its own, its name being on its chart.
   const seam = page.seam.filter((p) => !p.panel.startsWith("act/"));

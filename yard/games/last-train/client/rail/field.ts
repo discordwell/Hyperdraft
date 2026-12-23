@@ -6,12 +6,12 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable, Rect } from "../../../../packages/shell/src/game.ts";
-import type { FieldSeen } from "../last-field.ts";
-import { FIELD, ROLLS, downAt, fieldLoads, fieldUp } from "../last-field.ts";
+import type { FieldSeen, VehicleOff } from "../last-field.ts";
+import { FIELD, fieldLoads, fieldUp, herdAt } from "../last-field.ts";
 import type { Outlines } from "./outline.ts";
 
 export class Field {
-  /** The painting, and who still rides, behind the train; and who has left it. */
+  /** The painting, and who rides in the cab or the coal, behind the train; and before it who rides on a carriage, and who has left it. */
   readonly back = new Container();
   readonly front = new Container();
   private readonly painting = new Sprite();
@@ -90,8 +90,8 @@ export class Field {
     return this.rolls;
   }
 
-  /** `off`: how far she still is from where she stops, px; `since`: ms since she stopped, or null while she rolls. */
-  draw(off: number, since: number | null, clock: number, moving: boolean): void {
+  /** `since`: ms since she stopped, or null while she rolls; `off`: how far each of her vehicles stands off its place now. */
+  draw(since: number | null, clock: number, moving: boolean, off: VehicleOff): void {
     const s = this.seen;
     this.back.visible = this.front.visible = s !== null && this.ready;
     if (s === null || !this.ready) return;
@@ -101,17 +101,16 @@ export class Field {
     s.herd.forEach((g, i) => {
       const o = this.outlines.of(g.art)!.art;
       const sprite = (this.herd[i] ??= new Sprite());
-      sprite.zIndex = i;
       sprite.texture = o.texture;
       sprite.anchor.set((o.left + o.right) / 2 / o.texture.width, o.bottom / o.texture.height);
-      const ms = since === null ? -1 : since - i * ROLLS.apart * s.speed;
-      const at = downAt(g, moving ? ms : Number.POSITIVE_INFINITY, moving && this.rolls ? ROLLS.down * s.speed : 0);
-      const rides = moving && this.rolls && ms <= 0;
-      const to = rides ? this.riding : this.front;
+      const at = herdAt(g, i, since, moving && this.rolls ? s.speed : 0, off);
+      // On a carriage she stands before what it carries, and behind everybody who is down already; in the cab and in the coal, behind their sides.
+      const to = at.rides && typeof g.from.on !== "number" ? this.riding : this.front;
       if (sprite.parent !== to) to.addChild(sprite);
+      sprite.zIndex = at.rides ? i - s.herd.length : i;
       const k = at.h / (o.bottom - o.top);
-      const breath = moving && !rides ? 0.006 * Math.sin(clock / 620 + i * 1.7) : 0;
-      sprite.position.set((rides ? g.from.x : at.x) + off, rides ? g.from.feet : at.y);
+      const breath = moving && !at.rides ? 0.006 * Math.sin(clock / 620 + i * 1.7) : 0;
+      sprite.position.set(at.x, at.y);
       sprite.scale.set(k * (1 + at.gives * 0.6 - breath * 0.4), k * (1 - at.gives + breath));
     });
     for (const x of this.herd.slice(s.herd.length)) x.removeFromParent();

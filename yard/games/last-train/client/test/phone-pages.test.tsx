@@ -291,7 +291,7 @@ describe("the pages between fights on a phone", () => {
         const { markup } = onPhone(id, size, "touch");
         const where = `${id} ${size.w}x${size.h}`;
         // The anchors sized by their words alone: the piles' counts, the pay, the prices, a Berth's heading.
-        const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
+        const sized = /^(Draw pile|Discard pile|Ash pan|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
         if (id === "reward" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);

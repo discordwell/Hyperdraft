@@ -118,8 +118,8 @@ function Won(props: Props & { readonly o: Observation }) {
   const form = props.box.form ?? "desk";
   const comes = useComes(props);
   const past = pastOf(props.box);
-  const l = wonLayout(size, past, form, (pageObs(props.model)?.aboard ?? []).map((a) => a.key).filter(isRider));
   const cars = trainBuilt(props.model);
+  const l = wonLayout(size, past, form, (pageObs(props.model)?.aboard ?? []).map((a) => a.key).filter(isRider), cars);
   const { cars: c, k, rail } = l;
   const whole = (key: string, r: Rect): ReactNode => (
     <div style={at(r)}>

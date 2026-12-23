@@ -8,7 +8,7 @@
 // | 1 | bare | lays Coal Shovel on 1 and Steam Hammer on 2, plays a Brace | 3 Heat, then the Hammer's 16; the Gang lays Drag 1 |
 // | 2 | Shovel: Heat 4; the Hammer sits out | lays Salvage Crew on 4, plays two Headbutts | the crew has nothing to hear |
 // | 3 | Heat 7, the Hammer 16, Heat 5; the crew sits out | two Headbutts, highballs | the whole train: the Hammer 16, and the card the crew draws is kept for turn 4; Drag gone, then 1 |
-// | 4 | two Cinders and one card more in the hand; the Hammer 16 | two Headbutts, highballs | the Hammer fells the Gang |
+// | 4 | the card the crew kept shuffles, and is one of the Highball's three Cinders; the Hammer 16 | two Headbutts, highballs | the Hammer fells the Gang |
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameEvent, GameState, LogEntry, RngKey } from "../../../packages/core/src/index.ts";
@@ -32,6 +32,10 @@ const [SHOVEL, HAMMER, CREW] = [11, 12, 13] as const;
 const FIRST: readonly number[] = [SHOVEL, HAMMER, HB[0], BR[0], BR[1], CREW, HB[1], HB[2], HB[3], BR[2], HB[4], BR[3], BR[4]];
 /** The discard pile shuffled at turn 3's draw (turn 1's Brace, Headbutt and Brace; turn 2's three Headbutts and Brace): two Headbutts for turn 3, then turn 4's, the crew's card among them. */
 const SECOND: readonly number[] = [HB[0], HB[1], BR[0], BR[1], HB[2], HB[3], BR[2]];
+/** The three Cinders of turn 3's Highball, the next uids, as they leave the ash pan. */
+const CINDERS = [14, 15, 16] as const;
+/** The discard pile shuffled at turn 4's sixth card, turn 3's hand, and the Cinders of the pan with it. */
+const THIRD: readonly number[] = [CINDERS[0], CINDERS[1], HB[4], BR[3], BR[4], HB[0], HB[1], CINDERS[2]];
 
 const shuffle = (n: number): RngKey => rngKeys.shuffle(encounterKey(CASE, null), n);
 const read = (g: Game, s: GameState): EncSim => encSim({ game: g, state: s, log: createLog(false) });
@@ -112,6 +116,7 @@ function replay(g: Game): { readonly turns: readonly Reading[]; readonly atFour:
   s = play(g, s, HB[2], true);
   s = cloneState(s);
   (s.run.forced as Record<string, unknown>)[shuffle(2)] = { forced: "order", uids: SECOND };
+  (s.run.forced as Record<string, unknown>)[shuffle(3)] = { forced: "order", uids: THIRD };
   s = act(g, s, `endTurn:${CREW}@4`);
   // Turn 3: two Headbutts, then a highball with the last energy.
   turns.push(reading(g, s));
@@ -185,22 +190,22 @@ describe("section 9's fight, card for card", () => {
   });
 
   it("a card the crew draws as turn 3 ends is in turn 4's hand, over its five", () => {
-    expect(t4.hand.filter((k) => k !== "cinder")).toEqual(kinds("brace", "brace", "headbutt", "headbutt"));
+    expect(t4.hand.filter((k) => k !== "cinder")).toEqual(kinds("brace", "brace", "brace", "headbutt", "headbutt"));
     expect(t4.hand).toHaveLength(5 + 1);
   });
 
-  it("promise 10: the highball's three carriages throw two Cinders, on top of turn 4's draw; the fight ends at the whistle and none burns; none is left after it", () => {
-    expect(t4.hand.filter((k) => k === "cinder")).toHaveLength(2);
+  it("promise 10: the highball's three carriages drop three Cinders into the ash pan; turn 4's sixth card shuffles them in and is one of them; the fight ends at the whistle and none burns; none is left after it", () => {
+    expect(t4.hand.filter((k) => k === "cinder")).toHaveLength(1);
     expect(wonAt(end)).toBe(t4.hp);
     expect(Object.values(end.run.deck).some((c) => c.card === CINDER)).toBe(false);
   });
 
-  it("promise 10: two Cinders held at a plain whistle on turn 4 burn for 2 each as the turn ends, before the Gang hits", () => {
+  it("promise 10: the Cinder held at a plain whistle on turn 4 burns for 2 as the turn ends, before the Gang hits", () => {
     const plain = legalAction(game, atFour, "endTurn:")!;
     const r = step(game, atFour, plain.action, { events: true });
     if (!r.ok) throw new Error("the plain end was refused");
     const lost = flat(r.events).flatMap((e) => (e.e === "hp" && e.unit.unit === "player" ? [e] : []));
-    expect(lost[0]).toMatchObject({ delta: -2 * 2, by: { src: "card" } });
+    expect(lost[0]).toMatchObject({ delta: -2, by: { src: "card" } });
     expect(lost.slice(1).every((e) => e.by?.src !== "card")).toBe(true);
     expect(lost.length).toBeGreaterThan(1);
   });

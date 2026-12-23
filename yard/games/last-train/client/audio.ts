@@ -30,11 +30,7 @@ import { turnedBack } from "../../../packages/shell/src/ui/hand/way.ts";
 /** Every sound the game has. */
 export type Sound = TrainSound | HandSound | SharedSound;
 
-/** A card new to the deck that lands on the draw pile is a Cinder: the ash alone puts one there. */
-const landed = (e: LtEvent): boolean => e.e === "cardMoved" && (e as { from?: unknown }).from === ZONE.deck && ["window", "unseen"].includes(String((e as { to?: unknown }).to));
-
 function eventSound(e: LtEvent): Sound | null {
-  if (landed(e)) return "ash.cinder";
   // A fight won is heard as its last foe falls (beats.tsx).
   if (e.e === "encounterEnded") return null;
   // A run lost is a train that stops (beats.tsx); one won has the Devil's fall, and then its music (beds.ts).
