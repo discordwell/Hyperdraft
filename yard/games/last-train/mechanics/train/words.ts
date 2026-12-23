@@ -26,6 +26,7 @@ import { relicRules, relicSays } from "./bolted.ts";
 import { cardData, dataOf } from "./data.ts";
 import { faceWords } from "./face.ts";
 import { ownAt, ownWords } from "./own.ts";
+import { plainer } from "./plainer.ts";
 import type { Face, Place } from "./rows.ts";
 import { numberWord, times } from "./say.ts";
 import { tierOf } from "./side.ts";
@@ -74,8 +75,8 @@ function burnWith(game: Game, relics: readonly string[]): number {
  * many words that its picture was a strip.
  */
 export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null): string {
-  const held = a.cinders === "burn" ? `In your hand as your turn ends, it burns you for ${burn}.` : "In your hand as your turn ends, it goes to your discard pile and stays.";
-  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Lay it for ${t.layFloor} as a dead carriage.`;
+  const held = a.cinders === "burn" ? `Held as your turn ends, it burns you for ${burn}.` : "In your hand as your turn ends, it goes to your discard pile and stays.";
+  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Couple for ${t.layFloor}: It does nothing.`;
 }
 
 /**
@@ -85,7 +86,7 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
  */
 export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING): string {
   const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
-  return `${stays} Can't be played; lay it for ${t.layFloor} as a dead carriage.`;
+  return `Can't be played. ${stays} Couple for ${t.layFloor}: It does nothing.`;
 }
 
 /** An empty boxcar's words: nobody plays or lays one. */
@@ -98,13 +99,13 @@ export function cardWords(game: Game, card: CardDef, tier: number, held: readonl
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game));
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
-  return d === null ? null : dataWords(d, tier, trainTuning(game), (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game));
+  return d === null ? null : plainer(dataWords(d, tier, trainTuning(game), (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game)));
 }
 
 /** A card's words where it stands on the train, or would: its Couple side at its tier, read at the place, and whether it is alight there; null for a card with no train data (a dead carriage). */
 export function carWords(game: Game, key: string, tier: number, place: Place): string | null {
   const d = dataOf(game)(key);
-  return d === null ? null : `${sideWords(d, "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, place.alightTimes ?? 2, place.goesOut)}`;
+  return d === null ? null : `${plainer(sideWords(d, "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place))}${aflame(place.alight, place.alightTimes ?? 2, place.goesOut)}`;
 }
 
 /** A fitting's words: its own sentence where it has one, else its rules', as a carriage would say them. */

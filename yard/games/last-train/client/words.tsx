@@ -10,8 +10,8 @@ import type { Miss, Step } from "./lesson.ts";
 
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
-  attack: "Play it at a foe, or lay it on a carriage to activate each pass.",
-  skill: "Play it for what it does, or lay it on a carriage to activate each pass.",
+  attack: "Play it at a foe, or couple it: it works every turn.",
+  skill: "Play it for what it does, or couple it: it works every turn.",
   junk: "It can't be played. It takes a place in your hand.",
 };
 
@@ -32,23 +32,14 @@ const TRAIN = trainTuning(game);
 
 // ---- the lever ---------------------------------------------------------------------------------------------------------
 
-/**
- * What End turn does, in the turn's own order (whistle.ts). Regression (early slice, verifier r3 finding 2): it said the
- * cars fire in order and then the foes act, so a Brace car's Block was looked for before a hit that came first.
- */
-export const END_TURN_LINE = `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate once" : ""}, then the foes act. Your whole train activates as your next turn starts, after the draw.`;
-
-/**
- * What a Highball does, in the same order: `passes`, the passes it makes. Regression (a player's run, 2026-12-23): it said
- * one more pass with Till the Cows Come Home coupled, which makes it two.
- */
-export const highballLine = (passes: number): string => `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes ${passes === 1 ? "one more pass" : `${passes} more passes`} before the foes act, and your Drag is gone.`;
-
-const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
-
-/** What Wide open does, and what it costs him later (shape.tsx `FightObs.makes`). Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
+/** What End turn does, in the turn's own order. */
+export const END_TURN_LINE = "The foes go, then your train.";
+const often = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+/** What a Highball does, in the same order: `passes`, the times the train goes before the foes. */
+export const highballLine = (passes: number): string => `Your train goes${passes === 1 ? "" : ` ${often(passes)}`}, then the foes, then your train again.`;
+/** What Wide open does, and what it costs him later. */
 export const wideLine = (m: { readonly passes: number; readonly alight: number; readonly turns: number }): string =>
-  `Sets your whole train alight. Every carriage activates ${often(m.passes * m.alight)} now and ${often(m.alight)} ${m.turns === 1 ? "next turn" : `on each of your next ${m.turns} turns`}, then burns up: it is destroyed and deals ${TRAIN.burnUp} damage to every foe.`;
+  `Your train goes ${often(m.passes * m.alight)}, then the foes, then your train ${often(m.alight)}${m.turns === 1 ? "" : ` on each of ${m.turns} turns`}. Then it burns up: ${TRAIN.burnUp} damage to every foe.`;
 
 /** Why it can't be pulled again: all there is to say of it then. */
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
@@ -57,16 +48,13 @@ export const ALIGHT_ALREADY = "Your whole train is alight already.";
 export const IDLE_LINE = "No carriage is coupled yet, so played now it does nothing.";
 
 /** The Cinders a pull throws. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
-export const throwsLine = (cinders: number): string => ` It throws ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your next hand.`;
+export const throwsLine = (cinders: number): string => cinders === 0 ? "" : ` ${cinders === 1 ? "1 Cinder comes" : `${cinders} Cinders come`} into your next hand.`;
 
 /** The arm's grip, pointed at: the two ways to pull it. */
 export const LEVER_GRIP = { mouse: "Pull it to a notch and let go, or press the notch itself.", touch: "Pull it to a notch and let go, or tap the notch itself.", keys: "Press a notch to end the turn there." } as const;
 
 /** What Runaway Boiler does as the turn ends there. */
 export const burnsLine = (n: number): string => (n === 0 ? "" : ` Your boiler burns you for ${n}.`);
-
-/** The two notches past End turn, in a few words beside the lever, on a device that has had the first fight's lesson. */
-export const LEVER_REMINDER = ["Further: one more pass.", "All the way: alight."] as const;
 
 // ---- the first fight's lesson --------------------------------------------------------------------------------------------
 
@@ -79,17 +67,17 @@ export function lessonLine(step: Step, kind: InputKind, now: { readonly highball
     case "lay":
       return `${drag} a card onto a carriage. It works every turn.`;
     case "end":
-      return now.rides ? "Pull to END TURN: your train activates, then they hit." : "Pull to END TURN, then they hit.";
+      return now.rides ? "Pull to END TURN: your train works, then they hit." : "Pull to END TURN, then they hit.";
     case "after":
       return "The health Daisy will have when this turn ends.";
     case "highball":
-      return `HIGHBALL: your train activates once more, for ${now.highball === 0 ? "no" : now.highball} energy.`;
+      return `HIGHBALL: your train works once more, for ${now.highball === 0 ? "no" : now.highball} energy.`;
     case "wide":
       return "WIDE OPEN: twice now, twice next turn, then burns up.";
   }
 }
 /** What the turn just ended was ended without, beside AGAIN. */
-export const MISSED: Readonly<Record<Miss, string>> = { lay: "Nothing on the train: nothing activated.", foe: "Energy left over: no card played on a foe." };
+export const MISSED: Readonly<Record<Miss, string>> = { lay: "Nothing on the train: it did nothing.", foe: "Energy left over: no card played on a foe." };
 export const TURN_AGAIN = { word: "AGAIN", tip: { title: "Play that turn again", line: "The same hand, the same foes." } } as const;
 export const SKIP_LESSON = { word: "SKIP", tip: { title: "Skip the lesson", line: "It can be shown again from the rules." } } as const;
 /** The line in the rules that has the lesson again. */
