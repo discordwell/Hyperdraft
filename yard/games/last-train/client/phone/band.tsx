@@ -3,7 +3,9 @@
 // bar (its face and its whole words) that leaves its places live under it.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useEffect } from "react";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { ActionKey, Rect } from "../../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -30,6 +32,7 @@ import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import { Bolt, RIM, Signs, holesPath, signRows, slipPath } from "../ticket.tsx";
+import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
 import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, TAB_SIGN, TAB_STUB, nameRoom, phoneCardSheet, sheetHolds, sheetRoom, signsIn } from "./fight.tsx";
@@ -71,8 +74,10 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
   const ground = parts === null ? "var(--stub)" : "var(--ground)";
   const ink = parts === null ? "var(--game-ink-plum-deep)" : "var(--on-card)";
   const paint = face.id === "cinder" ? "ash" : (paintOf(face.id ?? null) ?? "bone");
+  // A tap on a card that can go nowhere opens its sheet to read, and the shell tells no touch of it.
+  const refuses = no ? () => sayTouch("refused", { kind: "card", id: String(face.uid), zone: ZONE.hand }) : undefined;
   return (
-    <span data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
+    <span onClick={refuses} data-card-uid={face.uid} data-card-zone={ZONE.hand} data-tab="" data-ticket="slip" data-no={no ? "" : undefined} data-lit={up ? "" : undefined} data-selected={up ? "true" : undefined} {...(card.says == null ? {} : saysAttrs(card.says))} style={{ position: "relative", display: "block", width: w, height: h, transform: up ? "translateY(-4px)" : undefined, transition: "transform var(--t-fast)", "--stock": `var(--game-stock-${paint})` } as CSSProperties}>
       <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: 7, strokeLinejoin: "round" }} />
         <path d={out} style={{ fill: "none", stroke: "var(--game-ink-plum-deep)", strokeWidth: 4, strokeLinejoin: "round" }} />
@@ -139,6 +144,16 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
 export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly idle: boolean; readonly why: string | null; readonly close: () => void }) {
   const closeTip = useTip(SHEET_CLOSE);
   const { card } = props;
+  // Put back, a card that was held is heard for itself. One only read is shut by any press beside it (ui/hand/Hand.tsx `pinned`).
+  const reads = !props.held;
+  useEffect(() => {
+    if (!reads) return;
+    const beside = (e: PointerEvent): void => {
+      if (e.target instanceof Element && e.target.closest("[data-hand-card], [data-own-look]") === null) putsAway(e);
+    };
+    window.addEventListener("pointerdown", beside, { capture: true });
+    return () => window.removeEventListener("pointerdown", beside, { capture: true });
+  }, [reads]);
   const label = cardLabel(card);
   // A picked card says what to do next (LN4015); one only read, why it can go nowhere now, the name beginning the sentence
   // ("Brace costs 1 energy, and you have none left.").
@@ -179,7 +194,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
           <RulesText text={card.text} size={px} tips />
         </div>
       </div>
-      <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={props.close} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
+      <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={() => (reads && putsAway(), props.close())} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
       <CardPage face={faceOf(card)} style={rel(s.page)} />

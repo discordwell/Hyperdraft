@@ -63,8 +63,6 @@ export const CARD_CSS = `
 [data-ticket] [data-side="0"] + [data-side="1"] { margin-top: 0; padding-top: .56em; }
 [data-side-name] { font-family: ${FAMILY.cut}; font-style: italic; font-weight: 800; font-stretch: ${CUT_WIDE.most}; text-transform: uppercase; letter-spacing: .02em; word-spacing: .08em; margin-right: .3em; }
 /* A number the page counts keeps its figures one width: what stands beside it stays where it is. */
-/* What the shell sets small on a desk (a tooltip, a setting's note, who speaks) stands at 16 px on a window 1728 wide, as every sentence does. */
-[data-form="desk"] { --fs-xs: 15.5px; --fs-sm: 15.5px; }
 /* The line a question is typed on is the game's too: its letters, on bone. */
 [data-wiki-question] { font-family: var(--font-body); background: var(--game-ink-bone); color: ${DEEP}; border: 2px solid ${DEEP}; border-radius: 5px; }
 [data-wiki-question]::placeholder { color: color-mix(in srgb, ${DEEP} 72%, var(--game-ink-bone)); opacity: 1; }
@@ -78,8 +76,8 @@ export const CARD_CSS = `
 .small { text-wrap: pretty; }
 [data-value-of], [data-region="run-bar"] { font-variant-numeric: tabular-nums; }
 /* The game's own words: heavier, and underlined under the pointer, for they say what they mean. */
-:root .kw { font-variant-caps: normal; letter-spacing: normal; font-weight: ${WORDS_HEAVY.own}; }
-:root [data-side-name] .kw { font-weight: inherit; letter-spacing: inherit; }
+:root .kw { font-weight: ${WORDS_HEAVY.own}; }
+:root [data-side-name] .kw { font-weight: inherit; }
 :root .kw:not(.kw-link, .kw-in) { border-bottom: none; }
 @media (hover: hover) { :root .kw:not(.kw-link, .kw-in, .kw-chip):hover { text-decoration: underline; text-decoration-thickness: .09em; text-underline-offset: .16em; } }
 /* What an upgrade changes in the words is heavier, and lemon on the dark part, with no ground of its own: the letters stand too close for one. */

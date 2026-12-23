@@ -140,6 +140,20 @@ const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.obser
 const handOf = (s: LtState): number[] => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : []);
 
 describe("a fight opens once it can be seen", () => {
+  // Regression (a film, 2026-12-23): 2.9 s went by from the press to a card in the hand. The foes came one after another, and
+  // the hand waited until the last of them was drawn; no press hurried any of it.
+  it("deals the hand as the foes ride in, however many come and whether they are drawn yet or not", async () => {
+    // Her first, which Buck's cards are left for.
+    const s = newRun(game, { seed: seed(21), difficulty: "regular" });
+    const key = observe(game, s).legal.find((l) => l.key.endsWith(":pass"))!.key as string as ActionKey;
+    const { store, run } = opened(s);
+    store.press(key);
+    store.setPresent([FIG.hero]);
+    await run(RUN.all + 700);
+    expect(foesShown(store).length).toBeGreaterThan(0);
+    expect(turnShown(store)).toBe(1);
+  });
+
   it("plays nothing of the fight behind the pictures over it, however long they stand", () =>
     straightOn(async () => {
       const { state, key } = beforePicture();
@@ -192,6 +206,39 @@ describe("a fight opens once it can be seen", () => {
     expect(turnShown(store)).toBe(0);
     await run(4000);
     expect(turnShown(store)).toBeGreaterThan(0);
+  });
+});
+
+describe("a turn hurried to its end", () => {
+  // Regression (a film, 2026-12-23): END TURN pressed again and again went past the winning shot, the blow and the fall.
+  it("stops at the shot that wins the fight, and shows it at its own pace once the page has drawn what stood before it", async () => {
+    let s = newRun(game, { seed: seed(21), difficulty: "regular" });
+    s = structuredClone(take(s, observe(game, s).legal.find((l) => l.key.endsWith(":pass"))!.key).state);
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    // Everyone falls to one shot, and a carriage is laid for each of them.
+    const foes = s.screen.enc.enemies;
+    for (const e of foes) (e as { hp: number }).hp = 1;
+    const shoots = s.screen.enc.piles.hand.filter((h) => String(s.run.deck[h.uid as never]!["card" as never]) === (card("headbutt") as string));
+    expect(shoots.length).toBeGreaterThanOrEqual(foes.length);
+    const { store, run } = opened(s);
+    store.setPresent([FIG.hero, ...foesShown(store)]);
+    for (const [i] of foes.entries()) {
+      store.press(layKey({ card: shoots[i]!.uid as unknown as number, flatcar: i + 1 }));
+      await run(1500);
+    }
+    const alive = (): number => (store.getSnapshot().model.view?.inner.encounter?.enemies ?? []).filter((e) => e.hp > 0).length;
+    expect(alive()).toBe(foes.length);
+    for (let i = 0; i < 4; i++) store.press("endTurn:" as ActionKey);
+    expect(store.getSnapshot().model.near).toBe(true);
+    expect(alive()).toBe(1);
+    await run(300);
+    expect(alive(), "it waits for the page").toBe(1);
+    sendOf(store)({ kind: "local", msg: { t: "near" } });
+    await run(150);
+    expect(alive(), "the shot is on its way").toBe(1);
+    await run(1500);
+    expect(alive()).toBe(0);
+    expect(store.getSnapshot().model.land).toBeDefined();
   });
 });
 

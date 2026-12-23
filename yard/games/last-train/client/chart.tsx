@@ -857,12 +857,12 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
   return owes.length === 0 ? null : (
     <div data-region="owes" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
       {whole.map((x) => (
-        <div key={x} style={slip}>
+        <div key={x} data-owed={x} style={slip}>
           <Owes said={x} />
         </div>
       ))}
       {more.length > 0 && (
-        <span {...tip} style={{ ...slip, fontSize: 15.5, lineHeight: "19px" }}>
+        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: 15.5, lineHeight: "19px" }}>
           And {more.length} more
         </span>
       )}

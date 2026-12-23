@@ -11,7 +11,7 @@ function anchor(tips: Tips, title: string, acts: boolean) {
   const el = { isConnected: true } as HTMLElement;
   const took = { n: 0 };
   const words: TipWords = { title, line: `${title}'s line.` };
-  const press: Press = { id: tips.id(), el, from: el, words: () => words, acts, took: () => void took.n++ };
+  const press: Press = { id: tips.id(), el, from: el, words: () => words, acts, took: () => void took.n++, untook: () => void took.n-- };
   return { press, took };
 }
 
@@ -110,6 +110,41 @@ describe("a lift that waits behind a busy page", () => {
     expect(open(tips)).toBeNull();
     free(100);
     expect(open(tips)).toBe("End turn");
+  });
+
+  // Regression (a film by finger on a slow machine, 2026-12-23): the lift of a tap on a title's button was heard later than
+  // the timer waits for it. The tap opened the button's words, began no run, and the next one only closed them.
+  it("decides by its own time even after the hold was told: the words close and the click is the control's", () => {
+    const win = new EventTarget();
+    const tips = new Tips({ win, doc: new EventTarget() });
+    const run = anchor(tips, "Regular", true);
+    const finger = (type: string, timeStamp: number) => {
+      const e = Object.assign(new Event(type), { pointerType: "touch", pointerId: 7, clientX: 100, clientY: 100 });
+      Object.defineProperty(e, "timeStamp", { value: timeStamp });
+      win.dispatchEvent(e);
+    };
+    const click = () => {
+      const e = new Event("click", { cancelable: true });
+      win.dispatchEvent(e);
+      return !e.defaultPrevented && run.took.n === 0;
+    };
+    finger("pointerdown", 0);
+    tips.touchDown(run.press, at(0));
+    busy(600);
+    free(100);
+    expect(open(tips), "the hold was told").toBe("Regular");
+    finger("pointerup", 60);
+    expect(open(tips)).toBeNull();
+    expect(click(), "the tap presses").toBe(true);
+    // A finger that did stay reads, however late its lift is heard, and presses nothing.
+    now = 0;
+    finger("pointerdown", 0);
+    tips.touchDown(run.press, at(0));
+    busy(600);
+    free(100);
+    finger("pointerup", TIP_PRESS_MS + 50);
+    expect(open(tips)).toBe("Regular");
+    expect(click(), "the hold's release presses nothing").toBe(false);
   });
 
   it("tells a hold once and on time on a page that is not busy, and never one called off", () => {

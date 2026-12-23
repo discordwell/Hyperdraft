@@ -1,11 +1,9 @@
 // A card drawn large: laid out once at the size its words are fitted at, then all of it scaled, so its words grow with it.
 
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
-import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { upgradesOf, withArt } from "../pack.tsx";
 import { useTipOn } from "./meaning.tsx";
@@ -93,43 +91,11 @@ export function useLevel(all: RefObject<HTMLElement | null>): void {
   });
 }
 
-export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly gone?: boolean; /** What it is to the run, for its way to the deck (goes.tsx). */ readonly id: string; /** Another was taken: it drops out of the page. */ readonly drops?: boolean };
-
-/** Cards laid out to take one of, each its own press. */
-export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; readonly laid?: number }) {
-  const { scale, gap, cols } = props.fit;
-  const all = useRef<HTMLDivElement>(null);
-  useLevel(all);
-  return (
-    <div ref={all} className="m-deal" data-zone={props.zone} data-glide="" style={{ gap, maxWidth: cols * FACE.w * scale + (cols - 1) * gap + 24 }}>
-      {props.cards.map((c, i) => (
-        <div key={c.face.uid} data-gone={c.gone === true ? "" : undefined} data-drops={c.drops === true ? "" : undefined} className="m-dealt" style={{ ["--nth" as string]: i }}>
-          <Pick card={c} scale={scale} zone={props.zone} laid={props.laid} />
-          {c.under}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** How one sees what a card becomes: with a finger it is there already, since what opened its words was a hold (ui/Tip.tsx). */
-const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-click to see it upgraded.");
+export const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-click to see it upgraded.");
 
 /** A card to read, with what its words mean on pointing at it. */
 export function Read(props: Parameters<typeof Face>[0]) {
   const tip = useTipOn({ title: props.face.title, line: (upgradesOf(props.face)?.length ?? 0) > 0 ? upgradeHint(useForm()) : "", held: "" }, props.face.text);
   return <span {...tip} className="m-read"><Face {...props} /></span>;
-}
-
-/** A card to take, or to make better: the press on it is the action. */
-export function Pick(props: { readonly card: Dealt; readonly scale: number; readonly zone: string; readonly laid?: number | undefined }) {
-  const { face, k } = props.card;
-  const store = useStore();
-  const better = (upgradesOf(face)?.length ?? 0) > 0;
-  const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: better ? upgradeHint(useForm()) : "", held: "" }, face.text);
-  return (
-    <ActionButton actionKey={k} className="m-card" tip={tip}>
-      <Face face={face} scale={props.scale} zone={props.zone} laid={props.laid} goes={`card:${props.card.id}`} />
-    </ActionButton>
-  );
 }

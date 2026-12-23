@@ -3,7 +3,7 @@
 // Normal; what the page moves takes them as style variables at the player's own speed, none of them with motion off.
 
 import { useLayoutEffect } from "react";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -44,15 +44,30 @@ const cssName = (key: string): string => `--${key.replace(/[A-Z]/g, (c) => `-${c
 export const paceOf = (s: Pick<Settings, "speed" | "motion">): number => (levelOf(s.motion) === "off" ? 0 : speedFactor[s.speed]);
 
 /** The style variables at these settings: `--grab`, `--let-go`, `--way` and the rest in ms, `--ride-ease` and `--fall-ease` the curves. */
-export function paceVars(settings: Pick<Settings, "speed" | "motion">): Readonly<Record<string, string>> {
-  const k = paceOf(settings);
+export function paceVars(settings: Pick<Settings, "speed" | "motion">, still = false): Readonly<Record<string, string>> {
+  const k = still ? 0 : paceOf(settings);
   return { ...Object.fromEntries(Object.entries(PACE).map(([key, ms]) => [cssName(key), `${ms * k}ms`])), "--ride-ease": CURVE.ride, "--fall-ease": CURVE.fall };
 }
 
-/** Keeps them on the page's root; whoever draws a page calls it once. */
+/** Keeps them on the page's root; whoever draws a page calls it once. None of it moves on a page whose clock is held. */
 export function usePaceVars(): void {
+  const store = useStore();
   const { speed, motion } = useSnap().shell.settings;
   useLayoutEffect(() => {
-    for (const [name, value] of Object.entries(paceVars({ speed, motion }))) document.documentElement.style.setProperty(name, value);
-  }, [speed, motion]);
+    for (const [name, value] of Object.entries(paceVars({ speed, motion }, store.clock.frozen()))) document.documentElement.style.setProperty(name, value);
+  }, [store, speed, motion]);
+}
+
+/** How long a ms at Normal is on the page now: 0 where nothing moves. */
+export function pageRate(): number {
+  const ms = Number.parseFloat(document.documentElement.style.getPropertyValue("--short"));
+  return Number.isFinite(ms) ? ms / PACE.short : 0;
+}
+
+/** Something comes down onto its place from `from` times its size and stops dead, `after` a wait it is not seen in. */
+export function comesDown(el: Element | null, from: number, after = 0): void {
+  const k = pageRate();
+  if (k === 0 || el === null) return;
+  if (after > 0) el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: after * k });
+  el.animate([{ scale: from }, { scale: 1 }], { duration: PACE.short * k, delay: after * k, easing: CURVE.fall });
 }

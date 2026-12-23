@@ -14,7 +14,7 @@ import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { speedFactor } from "../../stage/timing.ts";
-import { PHONE, pressRoom } from "../../theme/css.ts";
+import { METRICS, PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
@@ -58,12 +58,15 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
  */
 export function usePlateText(): (px: number) => number {
   const phone = useForm() === "phone";
-  const least = useStore().skin.tokens.plate.least ?? 0;
+  const least = useDeskLeast();
   return (px) => Math.max(phone ? PHONE.text : least, px);
 }
 
+/** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is. */
+export const useDeskLeast = (): number => useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs;
+
 /** The size of a health's most, after its number. */
-const mostSize = (u: number, still: boolean): number => Math.max(12, (still ? 15.5 : 14) * u);
+const mostSize = (u: number): number => Math.max(12, 14 * u);
 
 /** A digit's width in a hung plate's row, as a share of its size. */
 const ROW_DIGIT = 0.5;
@@ -82,7 +85,7 @@ export function rowFit(w: number, max: number, u: number, fs: (px: number) => nu
   const n = String(max).length;
   const gap = 6 * u;
   const least = 11 * u + 4 + n * fs(22 * u) * ROW_DIGIT + 8 * u + gap + Math.max(38 * u, 12 * u + n * fs(20 * u) * ROW_DIGIT);
-  const most = (n + 0.6) * fs(mostSize(u, true)) * ROW_DIGIT;
+  const most = (n + 0.6) * fs(mostSize(u)) * ROW_DIGIT;
   const bar = gap + BAR_LEAST * u;
   const low = w < least + most + bar;
   const shield = low ? LOW_SHIELD * u : u;
@@ -101,7 +104,7 @@ export function HpNumbers(props: { readonly figure: FigureId; readonly hp: numbe
         {props.hp}
       </span>
       {props.bare !== true && (
-        <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: fs(mostSize(props.u, props.still === true)) }}>
+        <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: fs(mostSize(props.u)) }}>
           /{props.max}
         </span>
       )}
