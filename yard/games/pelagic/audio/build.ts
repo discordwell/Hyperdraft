@@ -11,7 +11,7 @@ import { parseEbur } from "../../../packages/client/tools/audio/measure.ts";
 import { limit } from "../../../packages/client/tools/audio/music.ts";
 import type { Bed } from "./beds.ts";
 import { BEDS } from "./beds.ts";
-import { SCORES } from "./scores.ts";
+import { score } from "./scores.ts";
 import { TAPE_RATE, Tape } from "./tape.ts";
 
 /** No sample over this, dB, which leaves the encoders room to overshoot. */
@@ -29,11 +29,23 @@ function ffmpeg(args: readonly string[], x: Float32Array): string {
 
 const measure = (x: Float32Array) => parseEbur(ffmpeg(["-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], x));
 
+/** How long a voice is let ring past its round, s: the room is seven seconds long, and nearly gone by then. */
+const RINGS = 6;
+
+/** What was played past `seconds` laid over the start: a round that goes into itself. */
+function round(x: Float32Array, seconds: number): Float32Array {
+  const n = Math.round(seconds * TAPE_RATE) * 2;
+  const out = x.slice(0, n);
+  for (let i = n; i < x.length; i++) out[i % n]! += x[i]!;
+  return out;
+}
+
 /** A bed's samples as they are encoded, two channels interleaved at TAPE_RATE. */
 export function play(b: Bed): Float32Array {
-  const tape = new Tape(b.id, b.seconds);
-  SCORES[b.id](tape);
-  const x = tape.finish({ wet: 0.9, open: 0.25, close: 5 });
+  const voice = b.over !== undefined;
+  const tape = new Tape(b.id, b.seconds + (voice ? RINGS : 0));
+  score(b, tape);
+  const x = voice ? round(tape.finish({ wet: 0.9, open: 0, close: 0.5 }), b.seconds) : tape.finish({ wet: 0.9, open: 0.25, close: 5 });
   const gain = 10 ** ((b.lufs - measure(x).integrated) / 20);
   for (let i = 0; i < x.length; i++) x[i]! *= gain;
   limit(x, 2, CEILING);
@@ -52,7 +64,7 @@ export function buildBed(b: Bed, to: string): string {
   encode("webm", ["-c:a", "libopus", "-b:a", "24k", "-vbr", "on"]);
   encode("m4a", ["-c:a", "aac", "-b:a", "40k", "-movflags", "+faststart"]);
   const m = measure(x);
-  return `${b.id}: ${b.seconds} s, ${m.integrated} LUFS, ${m.truePeak} dBTP`;
+  return `${b.id}: ${b.seconds.toFixed(1)} s, ${m.integrated} LUFS, ${m.truePeak} dBTP`;
 }
 
 async function main(argv: string[]): Promise<void> {
