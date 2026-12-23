@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView } from "../../src/stage/actors.ts";
 import { Director } from "../../src/stage/director.ts";
-import type { StageTokens } from "../../src/stage/effects.ts";
+import type { StageTokens } from "../../src/stage/light.ts";
 import { sample } from "../../src/stage/rig.ts";
 import { scene, tableEnv } from "./fixture.ts";
 

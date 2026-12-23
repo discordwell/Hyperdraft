@@ -771,7 +771,9 @@ def hits_for(s: State) -> dict[str, int]:
         _set_out(c)
     _brace(c)
     a, d = c.active, 1 - c.active
-    return {x: power(c, i, find(c, x)[1]) for i, xs in ((a, c.sent), (d, c.blocks.values())) for x in xs}
+    hits = {x: power(c, a, find(c, x)[1]) for x in c.sent}
+    hits.update({b: power(c, d, find(c, b)[1]) for b in c.blocks.values()})
+    return hits
 
 
 def turn_ended(s: State) -> State:

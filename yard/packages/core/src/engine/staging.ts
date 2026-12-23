@@ -7,7 +7,7 @@ import type { CaseDef, EnemySlot, Line } from "../content.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
-import { caseDef } from "./lookup.ts";
+import { caseHere } from "../run/jobs.ts";
 import { openBeatIndex, openSteps, progressSteps } from "../query.ts";
 import { beatLine, beatStart, peopleIn, stepLine } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
@@ -45,8 +45,9 @@ function lineSaid(es: EncSim, def: CaseDef, line: Line | null): Line | null {
  * step long done; a Defeat takes no symbols, so "the step he last put symbols
  * on" never moved him there). While a step that takes symbols is open, he stays
  * at the step he last put symbols on, and his next spend moves him.
+ * `over`: the steps of the beat before that nobody filled, where the room goes on without them.
  */
-export function openNextBeat(es: EncSim, was: number): void {
+export function openNextBeat(es: EncSim, was: number, over: readonly StepKey[] = []): void {
   const { enc } = es;
   const open = openBeatIndex(enc.progress.beats);
   if (enc.outcome !== null || open === -1) return;
@@ -56,7 +57,7 @@ export function openNextBeat(es: EncSim, was: number): void {
     if (fight && !left.some((s) => s.key === enc.stage.augie)) workStep(es, left[0]!.key);
     return;
   }
-  const def = caseDef(es.game.content, enc.caseId);
+  const def = caseHere(es);
   const beat = def.beats[open];
   if (beat === undefined) return;
   enc.stage.augie = beatStart(def, open);
@@ -66,7 +67,7 @@ export function openNextBeat(es: EncSim, was: number): void {
   if (enc.outcome !== null) return;
   const line = lineSaid(es, def, beatLine(def, open));
   if (line !== null) enc.stage.line = open;
-  es.log.emit({ e: "beatOpened", beat: open, augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line, ...(beat.panel === undefined ? {} : { panel: beat.panel }) });
+  es.log.emit({ e: "beatOpened", beat: open, ...(over.length === 0 ? {} : { over }), augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line, ...(beat.panel === undefined ? {} : { panel: beat.panel }) });
 }
 
 /** A beat's onOpen, as the case's own effect, on a stack of its own so an effect it interrupts resumes after it. */
@@ -81,12 +82,12 @@ function runOnOpen(es: EncSim, effect: Effect): void {
 /**
  * Rules 175 and 184 as a main step of beat `beat` fills, read the moment it fills (before its on-fill effect): its own
  * line if it has one whose speaker is still in the fight (Hale's as the paymaster's book fills; Her Mark 4b ruling 10),
- * which shows until your next action, and the bystanders in that beat's picture whose `until` it is, who leave it now.
+ * which shows until your next action (somebody lost says nothing), and the bystanders in that beat's picture whose `until` it is, who leave it now.
  */
-export function stepFilledStaging(es: EncSim, key: StepKey, beat: number): { readonly line?: Line; readonly leaves?: readonly PersonId[] } {
+export function stepFilledStaging(es: EncSim, key: StepKey, beat: number, lost = false): { readonly line?: Line; readonly leaves?: readonly PersonId[] } {
   const { enc } = es;
-  const def = caseDef(es.game.content, enc.caseId);
-  const line = lineSaid(es, def, stepLine(def, key));
+  const def = caseHere(es);
+  const line = lost ? null : lineSaid(es, def, stepLine(def, key));
   if (line !== null) enc.stage.line = { step: key };
   // The step itself is marked filled already: those leaving are the ones it now takes out of the picture.
   const filled = new Set(progressSteps(enc.progress).filter((s) => s.filled && s.key !== key).map((s) => s.key));

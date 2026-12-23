@@ -207,8 +207,16 @@ def turn_of(bot: Bot, st: C.State) -> C.State:
     return after
 
 
+#: The two lists as they were on that day: the deal hangs on them.
+MISSED_LISTS = ("""mossling:4 eightlet:3 munch:3 alleyreaper:2 greenwolf:2 callback:2 wake:3 bargain:2 spring:2 secondhelping:3 harvest:2
+snuff:1 lullaby:1 homesick:1 lure:2 rotstone:4 tangle:3""",
+                """rattle:4 cackle:4 sip:4 alleyreaper:2 firecracker:3 temper:3 pack:3 bargain:2 lure:2 snuff:1 homesick:1 wake:2 callback:3
+showstone:4 redtent:2""")
+
+
 def test_hard_plays_the_win_it_holds():
-    st = new_game(("fen", "tent"), 248889810).st
+    lists = [[card for x in said.split() for card in [x.split(":")[0]] * int(x.split(":")[1])] for said in MISSED_LISTS]
+    st = C.new_state(BOOK, (lists[0], lists[1]), 248889810)
     for id in MISSED:
         C.do(st, next(m for m in C.moves(st) if move_id(m) == id))
     assert all(turn_of(Bot("p2", HARD, random.Random(seed)), st).winner == 1 for seed in range(60))
@@ -235,6 +243,17 @@ def test_a_win_counts_as_sure_only_by_what_its_side_can_see_and_against_every_an
     assert winning(st, 2000) is None, "they send the healthy one"
     st.sides[1].bench[1].hurt = 3
     assert winning(st, 2000) == (C.Move("play", "h0", ("x1",)),), "whoever they send falls to the attack"
+
+
+def test_both_fronts_fall_in_their_turn_and_the_search_for_a_win_ends_there():
+    # Hard stopped here (2026-12-23): it looked for its own win in what was their move, seven times in 4800 matches.
+    st = scene("furnace", "sizzle", bench=["sizzle"], foe_bench=["furnace"])  # theirs has an attack more than ours
+    st.sides[1].bench[0].lights = ("ember",) * 4
+    st.active, st.phase = 1, "promote"
+    st.sides[0].front = st.sides[1].front = None
+    assert C.to_move(st) == (0, "promote")
+    assert winning(st, 2000) is None
+    assert Bot("p0", HARD, random.Random(1)).move(st) in C.moves(st)
 
 
 def test_who_is_asked_in_the_middle_of_their_turn_is_told_that_the_attack_is_still_to_come():

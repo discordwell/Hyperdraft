@@ -1,8 +1,27 @@
 {
-  "painted": ["idle", "attack", "hit"],
-  "roles": {
-    "boss": ["contact", "defeat"]
-  },
-  "enemies": {},
-  "code": ["roll", "pop", "knock", "recover", "split", "hover", "spin", "seven_twenty", "land", "bail", "ask_them", "bail_out", "boardslide", "boneless", "borrowed_air", "brace", "carve", "crooked_grind", "everybody_falls", "fifty_fifty", "five_forty", "frontside_180", "hang_on", "heelflip", "kick_turn", "kickflip", "late_flip", "lockdown", "melon", "mixtape", "nosegrind", "ollie", "owe_it", "pop_out", "pressure_flip", "roll_away", "scout_the_spot", "sign_here", "stalefish", "tail_grab", "three_sixty", "wind_up"]
+ "//": "The pose plan (packet-vigil.md section 8): painted, the poses every foe is rendered in as a final; code, the poses and moves made in code (client/skin/poses.ts), never a final of their own. A card's trick is made from the card itself (client/skin/plays.ts), and the 2D stage draws the final of its kind (client/art.tsx poseOfCard).",
+ "painted": [
+  "idle",
+  "attack",
+  "hit"
+ ],
+ "roles": {},
+ "enemies": {},
+ "code": [
+  "roll",
+  "pop",
+  "flip",
+  "spin",
+  "grab",
+  "grind",
+  "land",
+  "defeat",
+  "seven_twenty",
+  "bail",
+  "recover",
+  "strike",
+  "sit",
+  "march",
+  "hang"
+ ]
 }

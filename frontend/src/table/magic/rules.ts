@@ -33,7 +33,7 @@ const VERBS: [RegExp, string][] = [
 export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'>): string {
   if (NO_NEWS.includes(step.kind) || (step.kind === 'resolve' && /'s ability happens$/.test(step.label))) return '';
   const foe = step.by === 'foe';
-  const said = (step.kind === 'act' ? `Use ${step.label.split(': ')[0]}` : step.label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
+  const said = (step.kind === 'act' ? `Use ${step.label.split(': ')[0]}${/ → .*$/.exec(step.label)?.[0] ?? ''}` : step.label).replace(/ → (.*)$/, (_, at: string) => ` on ${foe ? at.replace(/\btheir\b/g, 'their own').replace(/\bthem\b/g, 'themselves') : at.replace(/\byou\b/g, 'yourself')}`);
   const verb = VERBS.find(([from]) => from.test(said));
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
@@ -73,6 +73,6 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   },
   modeGroup: (move) => (move.x !== null && move.label.includes('tapping a creature') ? 'Tapping a creature' : undefined),
   cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
-  dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
+  dies: (from, to, card) => /creatures|others|lanes/.test(from) && (to === null ? !!card.token : /graveyard|exile/.test(to)), // any other that is nowhere went back to a hand
   saysGone: (step, name) => / exiled\b/.test(step.label) && step.label.includes(name), // "their Badgermole Cub exiled"
 };

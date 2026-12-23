@@ -1,27 +1,27 @@
-// The run page between fights (packages/shell/src/game.ts `Views.run`, `Views.layer`; B5.27-run-page): the Devil's
-// chart of the act's line, pinned up in the cab (story 6.1; packet section 4, its direction as the T6 referee's finding
-// 5 corrects it). Plum ink on bone paper, one station a day, the line climbing from the yards at the bottom right to the
-// boss drawn whole at the top left, since the train heads left and the way out of Cow Hell is up.
+// The run page between fights (packages/shell/src/game.ts `Views.run`, `Views.layer`; B5.27-run-page): the act's chart
+// (sheet/Sheet.tsx) drawn from the run's own map (core run/map.ts `MapView`; content/map.ts `CHART`), and what the page
+// says and asks round it.
 //
-// - The days passed: the way taken blacked with soot, each station with what was taken there (`Local.taken`).
-// - Today: the engine on her station in a lamp's glow, and each way open today on its own siding out of the station and
-//   back into the next, its sign a control with the way's key: a fight with its trouble mark and its pay, a hard fight
-//   marked so with the fitting it pays drawn on it (B5.24-harder-shown), the water tower with its heal, the engine shed,
-//   the shop, rolling on. A way shut today is washed out, a raspberry disc past its switch. A day with one way on is the
-//   line running on, never drawn as a choice (LN379).
-// - The days ahead: each day whose fight the rules fix by its sign and its name, the boss drawn whole at the top left
-//   with its name (never the bare word, LN276), from the board's own view of the act ahead (core `AheadView`), which the
-//   layer hands to `RunLayer.ahead` (`screen.map-shows-ahead`).
-// - A Berth's card (the train's act between fights) is a row of the deck's cards under the chart, each the act's control.
+// - Every stop of the act and every path between them, the whole act at once, so a route through it can be planned
+//   (BRIEF 5.27, the owner's golden rule); the stops open now are the page's controls, one a legal `travel` each.
+// - Where a fight's foes stand (core `CaseDef.marks`, carried on each stop's view before it is chosen; LN360) is drawn by
+//   the stop's own picture and said by its words.
+// - What the stop stood on offers before the next row stands on a board beside her engine: Water's choice (a drink or the
+//   engine shed), what the last step set or picked up, and any other legal action as a plain control. A Berth's cards
+//   stand in a row under the chart. A stop that asks something of her has a page of its own in the chart's place
+//   (stop.tsx).
 //
-// Words at rest are the ways' and the fixed days' names and the key's; every other word is a tooltip. Colours are the
-// skin's tokens only (the art unit's skin.tsx: chart-paper, chart-ink, soot, lamp, shut, devil), each with a shell
-// token behind it.
+// The line runs left, as the train does over the chart: the act's twelve rows from the right to the end of the line at the
+// left. On a phone held sideways it is the same chart (phone/chart.tsx `PhoneRunBody`).
 
 import type { CSSProperties, ReactNode } from "react";
-import type { Action, Observation } from "../../../packages/core/src/index.ts";
-import { wordsOf } from "../../../packages/core/src/index.ts";
-import type { DesignBox, Legal, Point, Rect, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useRef } from "react";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
+import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -29,22 +29,40 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
-import { NARROW } from "../../../packages/shell/src/layout/screens.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { PLOT_LINE, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
+import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import type { CaseData, Trouble } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
-import type { BerthSet, GlyphName, LtObs, Model, Shape, Stop, StopKind } from "./shape.tsx";
+import { RIDERS } from "../content/riders.ts";
+import { BERTH, BERTH_CARRIAGES } from "../content/keys.ts";
+import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
+import { numberWord } from "../mechanics/train/say.ts";
+import type { Trouble } from "../mechanics/types.ts";
+import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
-import { BERTHS } from "../content/keys.ts";
+import { BILL, trainNow } from "./road.tsx";
+import { Standing, TrainAlone } from "./staged.tsx";
+import { StopPage, stopOf } from "./stop.tsx";
+import { Sheet } from "./sheet/Sheet.tsx";
+import type { SheetProps, StopSaid } from "./sheet/Sheet.tsx";
+import { INK as INKS } from "./skin.tsx";
+import { TrainPiece } from "./sheet/pictures.tsx";
+import type { StopState } from "./sheet/layout.ts";
+import { stripFor } from "./strip.tsx";
+import { PhoneRunBody } from "./phone/chart.tsx";
+import { PhoneIntroRoom } from "./phone/intro.tsx";
+import { TAP } from "./phone/rect.tsx";
 
 type Props = ViewProps<Shape>;
-type Board = Extract<Observation["screen"], { readonly view: "board" }>;
 
 // ---- the game's words ----------------------------------------------------------------------------------------------
 
@@ -60,217 +78,215 @@ const W = wordsOf(game);
 /** The game's word for its relics: fittings. Its money is said plainly on a control (WORDS rule 9). */
 const RELIC = W.relic ?? "relic";
 
-/**
- * The chart's station names, the story's (docs/yard/last-train/story/synthesis.md section 9, "station names for the
- * chart's stops"), a day each where the story gives one; said in a station's tooltip.
- */
-const STATIONS: Readonly<Record<number, readonly string[]>> = {
-  1: ["Pen Ultimate", "Cud Junction", "Brand Crossing", "Lowing Bend", "Hornswoggle Siding", "Tally Point"],
-  2: ["Whey Station", "Haystack Row", "Churn Yard", "Creamery Spur"],
-  3: ["Graze Mesa", "Cowbell Gap", "Horn Rock", "Round-Up Ridge"],
-};
-
-const stationName = (act: number, day: number): string | null => STATIONS[act]?.[day - 1] ?? null;
-
-/** The chart's key: each kind of stop by its sign, in the bible's words for the key (story 6.1), and the trouble marks. */
-const KEY_WORDS: Readonly<Partial<Record<GlyphName, string>>> = {
-  hit: bible("chart/key/fight"),
-  elite: bible("chart/key/hard-fight"),
-  water: bible("chart/key/water"),
-  shop: bible("chart/key/shop"),
-  shed: W.dayOffName.study,
-  on: cap(W.passDay),
-  ahead: bible("chart/mark/ahead"),
-  alongside: bible("chart/mark/alongside"),
-  aboard: bible("chart/mark/aboard"),
-};
+/** The hero's name, the word the chart marks her stop with. */
+export const HERO = W.hero ?? "Daisy";
 
 function cap(s: string): string {
   return s.length === 0 ? s : s[0]!.toUpperCase() + s.slice(1);
 }
 
-/** What each trouble mark says in its tooltip. */
-const TROUBLE_LINE: Readonly<Record<Trouble, string>> = {
-  ahead: "The trouble is on the line ahead of the engine.",
-  alongside: "The trouble rides alongside the train.",
-  aboard: "The trouble climbs aboard and goes for your cars.",
-};
+// ---- the chart's inks ----------------------------------------------------------------------------------------------
 
-// ---- reading the pack ------------------------------------------------------------------------------------------------
+export const INK = "var(--game-chart-ink, var(--on-paper))";
+export const LAMP = "var(--game-lamp, var(--focus))";
+/** The cab wall the chart is pinned on (the kept style's chart: iron plates, slate). */
+export const CAB_WALL = "var(--game-cab-wall, var(--ground))";
 
-type CaseLike = { readonly id: string; readonly name: string; readonly act: number; readonly tier: string; readonly mech?: Readonly<Record<string, unknown>>; readonly enemies: readonly { readonly enemy: string }[] };
-const CASES = Object.values(game.content.cases) as unknown as readonly CaseLike[];
+/** The page's inset: the sheet's and the rows' under it. */
+const PAD = 16;
 
-/** Where a fight's trouble comes from, by its case (the case's `mech.train.trouble`), or null. */
-function troubleOfCase(c: CaseLike | undefined): Trouble | null {
-  return (c?.mech?.[TRAIN] as CaseData | undefined)?.trouble ?? null;
-}
+// ---- the run layer -------------------------------------------------------------------------------------------------
 
-/** The case a lead leads to. */
-function caseOfLead(lead: string): CaseLike | undefined {
-  const l = (game.content.leads as Readonly<Record<string, { readonly target: { readonly kind: string; readonly case?: string } } | undefined>>)[lead];
-  const id = l?.target.kind === "case" ? l.target.case : undefined;
-  return CASES.find((c) => c.id === id);
-}
-
-/** A case of the act by its name (a day ahead names its case or its lead's title, which is the case's name). */
-const caseNamed = (act: number, name: string): CaseLike | undefined => CASES.find((c) => c.act === act && c.name === name);
-
-/** The act's boss case: the one the board names, else the act's own. */
-function bossCase(act: number, name: string | null): CaseLike | undefined {
-  const def = game.content.acts[act - 1];
-  return (name === null ? undefined : CASES.find((c) => c.act === act && c.tier === "boss" && c.name === name)) ?? CASES.find((c) => c.id === (def?.boss.fallback as string | undefined));
-}
-
-/** The act's cold open, the fight of its first day. */
-const coldOpen = (act: number): CaseLike | undefined => CASES.find((c) => c.id === (game.content.acts[act - 1]?.coldOpens[0] as string | undefined));
-
-// ---- the run layer ---------------------------------------------------------------------------------------------------
-
-const GLYPH_OF: Readonly<Record<StopKind, GlyphName>> = {
-  fight: "hit",
-  hard: "elite",
-  boss: "last",
-  late: "hit",
-  midpoint: "hit",
-  water: "water",
-  shed: "shed",
-  shop: "shop",
-  on: "on",
-  berth: "berth",
-  passed: "passed",
-};
-
-const stop = (s: Omit<Stop, "glyph">): Stop => ({ ...s, glyph: GLYPH_OF[s.kind] });
+/** The run's map as the presented page's observation holds it, or null off a run on a map. */
+export const mapOf = (o: Observation | null | undefined): NonNullable<Observation["run"]["map"]> | null => o?.run.map ?? null;
 
 /**
- * What a fight pays, as its sign's tooltip says it: the money as the reward page says it was paid ("Paid 15"), then
- * the fitting and the card. Regression (T7 r1 p1, looker-screen 12, first-timer 6): the board's own words said "30 scrip,
- * a fitting and a card", where the bar and the reward say money, and nothing said what a fitting is.
+ * The run layer's state (game.ts `Views.layer`): the act's map as the engine shows it (core `MapView`, a superset of the
+ * shell's `MapFacts`). A run on a map passes no places and opens none of its own: the map's stops and the page's
+ * `travel` actions are the layer (`stopsOpen`). The map is the presented page's own, so it stays drawn while a step taken
+ * on it plays.
  */
-export function paysLine(pay: { readonly gold: number; readonly relic: boolean; readonly card: boolean } | undefined): string | null {
-  if (pay === undefined) return null;
-  const parts = [...(pay.gold > 0 ? [`${pay.gold}`] : []), ...(pay.relic ? [`a ${RELIC}`] : []), ...(pay.card ? ["a card"] : [])];
+export function layerOf(m: Model): RunLayer<string> {
+  const map = mapOf(pageObs(m)?.inner);
+  return map === null ? { passed: [], open: [] } : { passed: [], open: [], map };
+}
+
+/** The map's stops open now, each by the legal action that goes there (a `travel`). */
+export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<string, ActionKey>> {
+  return Object.fromEntries(legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [[l.action.action.stop as string, l.key] as const] : [])));
+}
+
+/**
+ * Each kind of stop drawn by a glyph of the game's, by what the chassis does there: a fight, a hard fight, Water (a
+ * drink or the engine shed), the shop, a Wreck's fittings, a Pick-up's flatcar; the end of the line its own, and a stop
+ * hidden on purpose the unknown's, before and after it is reached.
+ */
+export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
+  const kinds = game.content.map?.kinds ?? {};
+  const of = Object.entries(kinds).map(([k, d]): readonly [string, GlyphName] => {
+    const does = d.does;
+    switch (does.does) {
+      case "fight":
+        return [k, does.tier === "elite" ? "elite" : "hit"];
+      case "rest":
+      case "either":
+        return [k, "water"];
+      case "study":
+        return [k, "shed"];
+      case "fence":
+        return [k, "shop"];
+      case "prize":
+        return [k, "relic"];
+      case "mech":
+        return [k, "on"];
+      case "event":
+        return [k, k === "pickup" ? "flatcar" : k === "find" ? "relic" : "unknown"];
+    }
+  });
+  return { ...Object.fromEntries(of), [LAST_STOP]: "last", [UNKNOWN_STOP]: "unknown" };
+}
+
+/**
+ * What a fight pays, as its stop's tooltip says it: the money as the reward page says it was paid ("Paid 15"), then the
+ * fitting and the card. Regression (T7 r1 p1, looker-screen 12, first-timer 6): the board's own words said "30 scrip, a
+ * fitting and a card", where the bar and the reward say money.
+ */
+export function paysLine(pay: { readonly gold: number; readonly relic: boolean; readonly card: boolean }, more: readonly string[] = [], gold: { readonly lo: number; readonly hi: number } | null = null): string | null {
+  // A tier whose gold is drawn from a range says the range, never its middle alone (LN540; core `rewardText`).
+  const money = gold !== null && gold.lo < gold.hi ? `${gold.lo} to ${gold.hi}` : `${pay.gold}`;
+  const parts = [...(pay.gold > 0 ? [money] : []), ...(pay.relic ? [`a ${RELIC}`] : []), ...(pay.card ? ["a card"] : []), ...more];
   if (parts.length === 0) return null;
   return `pays ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`}`;
 }
 
-/** What a fitting is, said where a fight or the shop first offers one. */
-export const FITTING_LINE = `A ${RELIC} is a part for your train, kept all run.`;
+/** The gold a fight stop pays, as its tier's range (core `goldRange`): the boss's at the end of the line; null for a stop that is no fight. */
+export function goldOfStop(kind: string): { readonly lo: number; readonly hi: number } | null {
+  if (kind === LAST_STOP) return goldRange(game.content.economy, "boss");
+  const does = game.content.map?.kinds[kind]?.does;
+  return does?.does === "fight" ? goldRange(game.content.economy, does.tier) : null;
+}
 
-/** A fight's stop: its name, its trouble mark and its pay, marked hard where it is the act's harder fight. */
-function fightStop(act: number, day: number, name: string, hard: boolean, trouble: Trouble | null, pays: string | null): Stop {
-  const mark = hard ? `, ${W.eliteLead}` : "";
-  const where = trouble === null ? "" : ` ${cap(KEY_WORDS[trouble] ?? trouble)}.`;
-  const fitting = pays !== null && pays.includes(`a ${RELIC}`) ? ` ${FITTING_LINE}` : "";
-  return stop({ kind: hard ? "hard" : "fight", act, day, name, trouble, pays, tip: { title: `${name}${mark}${pays === null ? "" : `: ${pays}`}`, line: `${hard ? "A harder fight." : "A fight."}${where}${fitting}` } });
+/** The game's word for its money (content words `money`), which the engine's sentences say and a control never does. */
+const MONEY = new RegExp(`\\b${W.money ?? "gold"}\\b`, "g");
+
+/**
+ * What a stop hidden on purpose says before it is reached. Regression (2026-12-22, the wiki's check at a desk): its
+ * tooltip said only that a press marks it, and no page explained it.
+ */
+export const UNKNOWN_SAYS = "you see what it is when you get there";
+
+/**
+ * The map as its stops' tooltips say it (RunMap `stopSays`): a fight's pay from its data (`paysLine`), and every other
+ * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
+ */
+export function chartWords(map: MapFacts, act: number | null = null): MapFacts {
+  // The last stop says who waits there, under its kind, which the chart's key explains. Regression (a player's look,
+  // 2026-12-21): it said "End of the line" alone on the Devil's own chart, even when pointed at.
+  const boss = act === null ? undefined : bossName(act);
+  return {
+    ...map,
+    stops: map.stops.map((s) => {
+      const more = ((s as { readonly modules?: readonly { readonly words: string }[] }).modules ?? []).map((m) => m.words);
+      const says = s.kind === UNKNOWN_STOP ? UNKNOWN_SAYS : s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
+      return { ...s, says, ...(s.kind === LAST_STOP && boss !== undefined ? { name: boss } : {}) };
+    }),
+  };
+}
+
+/** Who waits at the end of an act's line, by the name of his fight ("The Devil Himself"). */
+export function bossName(act: number): string | undefined {
+  const a = game.content.acts.find((x) => x.act === act);
+  return a === undefined ? undefined : game.content.cases[a.boss.fallback]?.name;
+}
+
+/** The trouble marks a stop can carry (content/fights.ts, a case's `marks`: story strings chart/mark/*), by trouble. */
+const TROUBLES: readonly Trouble[] = ["ahead", "alongside", "aboard"];
+
+/** The trouble a mark says, by the story's words for it; null for a mark of other words. */
+export function troubleOfMark(mark: string): Trouble | null {
+  return TROUBLES.find((t) => bible(`chart/mark/${t}`) === mark) ?? null;
+}
+
+/** The marks of a stop (core `MapStopView.marks`). */
+const marksOf = (s: MapFacts["stops"][number]): readonly string[] => (s as { readonly marks?: readonly string[] }).marks ?? [];
+
+/** Where a fight's foes stand, by its marks (content/fights.ts): what its stop's picture shows; null for a stop with none. */
+export const foesOf = (s: MapFacts["stops"][number]): Trouble | null => marksOf(s).map(troubleOfMark).find((t) => t !== null) ?? null;
+
+/** Who waits at the end of an act's line: his picture's key, his name and his page (null for a foe the wiki keeps to itself). */
+export function waitingAt(act: number): { readonly foe: string; readonly art: string; readonly name: string; readonly page: string | null } {
+  const boss = game.content.acts.find((x) => x.act === act)?.boss.fallback;
+  const foe = String(boss === undefined ? "" : (game.content.cases[boss]?.enemies[0]?.enemy ?? ""));
+  return { foe, art: `char/${foe}/idle`, name: bossName(act) ?? "", page: foePage(foe) };
+}
+
+/** Which of the open stops of one kind it is: a row's stops stand over each other. "" for the only one. */
+function whichOf(map: MapFacts, id: string): string {
+  const kind = map.stops.find((s) => s.id === id)!.kind;
+  const same = map.stops.filter((s) => s.kind === kind && (map.next ?? []).includes(s.id)).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
+  if (same.length < 2) return "";
+  const i = same.findIndex((s) => s.id === id);
+  return i === 0 ? ", the upper one" : i === same.length - 1 ? ", the lower one" : ", the middle one";
 }
 
 /**
- * A fight open today, how long it waits: by the day it must be fought, where the board's view of the act ahead fixes
- * one for it (a midpoint, Hard's first harder fight), else the last day its lead stays open. Regression (early slice,
- * verifier r4 finding 2): on day 3 of a Hard run the Brand Inspector's stop gave no last day, and day 4 went straight
- * into it after a water stop; only the day ahead's own station said so.
+ * What foes who stand there do, in a few words, as the wiki has it. Regression (a player's look, 2026-12-23): where a
+ * fight's foes stand is all that tells one plain fight from another, and what it means was two explanations away.
  */
-function lastDayLine(board: { readonly ahead?: { readonly days: readonly { readonly day: number; readonly kind: string; readonly name: string }[] } } | null, names: readonly string[], lastDay: number | null): string {
-  const by = board?.ahead?.days.find((d) => (d.kind === "midpoint" || d.kind === "harder") && names.includes(d.name));
-  if (by !== undefined) return ` It must be fought by day ${by.day}.`;
-  return lastDay === null ? "" : ` Open till day ${lastDay}.`;
-}
+const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them lay Drag", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
 
-/** A way open today (a legal action of the board), as a stop of the chart; null for an action that is no way on. */
-export function wayOf(o: Observation, a: Action): Stop | null {
-  const act = o.run.act;
-  const day = o.run.day;
-  const board = o.screen.view === "board" ? o.screen : null;
-  switch (a.t) {
-    case "follow": {
-      const lead = board?.leads.find((l) => l.lead === a.lead);
-      const c = caseOfLead(a.lead);
-      const name = lead?.title ?? c?.name ?? "A fight";
-      const s = fightStop(act, day, name, lead?.harder === true || c?.tier === "elite", troubleOfCase(c), lead === undefined ? null : paysLine(lead.pays[0]));
-      return { ...s, tip: { ...s.tip, line: `${s.tip.line}${lastDayLine(board, [name, c?.name ?? name], lead?.lastDay ?? null)}` } };
-    }
-    case "offDuty": {
-      const then = shutsTomorrow(day) ? ` ${SHUTS_TOMORROW}` : "";
-      if (a.what === "rest") {
-        const heal = board?.restHeals ?? 0;
-        return stop({ kind: "water", act, day, name: W.dayOffName.rest, trouble: null, pays: null, tip: { title: `${W.dayOffName.rest}: heal ${heal}`, line: `Clinker swings the spout across, and Daisy gets a long drink.${then}` } });
-      }
-      if (a.what === "study") return stop({ kind: "shed", act, day, name: W.dayOffName.study, trouble: null, pays: null, tip: { title: W.dayOffName.study, line: `Work one card of your deck up a tier.${then}` } });
-      return stop({ kind: "shop", act, day, name: W.dayOffName.fence, trouble: null, pays: null, tip: { title: W.dayOffName.fence, line: `The Cash Cow's handcar runs alongside: cards and ${RELIC}s to buy, and a card taken off your hands. ${FITTING_LINE}${then}` } });
-    }
-    case "walkBeat":
-      return stop({ kind: "on", act, day, name: cap(W.passDay), trouble: null, pays: null, tip: { title: cap(W.passDay), line: "On to the next station." } });
-    case "mech": {
-      const hub = (board?.hub ?? []).find((h) => h.key === `mech:${a.id}:${a.payload}`);
-      const name = hub?.name ?? "Berth";
-      return stop({ kind: "berth", act, day, name, trouble: null, pays: null, tip: { title: name, line: "The card rides on that flatcar, coupled free from the first turn of every fight." } });
-    }
-    default:
-      return null;
-  }
-}
+/** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
+const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
+
+/** How a stop stands on the way she plans: marked on it, how many of its stops going there would close, and whether she has marked one before. */
+export type Planned = Parameters<SheetProps["said"]>[2];
 
 /**
- * Whether a stop taken today shuts tomorrow's (core days.ts `offDutyBar`, "yesterday": under the economy's
- * `offDutyWhen: "afterLead"` no two stops run on two days running), and tomorrow is a day the ways are chosen on.
- * Regression (T7 r2 looker-rules 5, first-timer 5): the chart said so only on the day after the stop, so a route that
- * took the shop on day 3 found day 4's stops shut with the boss on day 6.
+ * What a stop of the chart says (`map` as `chartWords` has it): what is won there, where its foes stand and how it stands
+ * for her now, in its tooltip and to a screen reader.
  */
-export function shutsTomorrow(day: number): boolean {
-  return game.content.economy.offDutyWhen === "afterLead" && day + 1 < game.content.economy.daysPerAct;
+export function stopSaid(map: MapFacts, act: number, id: string, state: StopState, plan: Planned): StopSaid {
+  const s = map.stops.find((x) => x.id === id)!;
+  const last = s.kind === LAST_STOP;
+  const boss = last ? waitingAt(act) : null;
+  const word = boss !== null ? boss.name : (map.kinds[s.kind] ?? s.kind);
+  const foes = marksOf(s);
+  // What a fight pays stands beside its name; what any other stop is, in the line under it.
+  const says = stopSays(s);
+  // That a press marks a stop is said until she has marked one. Going to a stop off the way she plans says what is lost by
+  // it. Regression (a player's look, 2026-12-23): she went to one, and the plan was gone without a word.
+  const mark = plan.marked ? PLOT_LINE.marked : plan.taught ? "" : PLOT_LINE.mark;
+  const lost = plan.leaves === 0 ? "" : `Go here and you can't reach ${plan.leaves > 1 ? "every stop" : "the stop"} you marked.`;
+  const now: Readonly<Record<StopState, string>> = { here: `${HERO} is here.`, taken: "Done.", open: lost, ahead: mark, shut: "No way goes there now." };
+  const sentence = (x: string): string => (x === "" || /[.!?\u201d"]$/.test(x) ? x : `${x}.`);
+  const ahead = state === "open" || state === "ahead";
+  const trouble = foesOf(s);
+  const stand = trouble === null || !ahead ? foes : foes.map((x) => `${x}: ${FOES_DO[trouble]}`);
+  const told = ahead && KNOWN(s) && TELLS !== undefined ? `${TELLS} knows what it is.` : "";
+  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
+  const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
+  const where = foes.map((x) => `, ${x.toLowerCase()}`).join("");
+  // To whoever cannot see it, the name says what is won there and what was left there too.
+  const more = [s.pays !== undefined && (state === "open" || state === "ahead") ? says : "", s.left?.says ?? "", s.waits?.says ?? ""].filter((x) => x !== "").map((x) => `, ${x.replace(/[.]$/, "")}`).join("");
+  const stop = `Stop ${(s.row ?? 0) + 1}: ${named}${where}${more}`;
+  const label: Readonly<Record<StopState, string>> = {
+    here: `${stop}, ${HERO} is here`,
+    taken: `${stop}, done`,
+    open: `Go to ${last ? word : `the ${named}${whichOf(map, id)}`}${where}${more}${lost === "" ? "" : ", away from the way you plan"}`,
+    ahead: `${stop}, ahead${plan.marked ? ", marked on the way you plan" : ""}`,
+    shut: `${stop}, no way goes there now`,
+  };
+  return {
+    tip: { title: s.pays === undefined || says === "" ? word : `${word}: ${says}`, line },
+    label: label[state],
+    ...(boss === null ? {} : { page: boss.page }),
+    // An Unknown she has been told of says what stands there while a way leads to it.
+    ...(KNOWN(s) && state !== "shut" ? { name: s.name! } : {}),
+  };
 }
-export const SHUTS_TOMORROW = "A stop today shuts the stops tomorrow: no stopping two days running.";
 
-/**
- * The words before a fixed day's fight that is also one of today's ways. Regression (T7 r2 looker-screen 9, first-timer
- * 12): the Rustlers were drawn as day 4's way and again by name on day 5, and the act read as two fights. "Last day:"
- * read cold as a day gone by (the T7 r2 cold read, 2 of 3 readers).
- */
-export const LAST_DAY = "Last chance:";
-
-/** Whether an action ends the day (a way on), as against an act between fights (a Berth's card). */
-const endsDay = (a: Action): boolean => a.t === "follow" || a.t === "offDuty" || a.t === "walkBeat";
-
-/** A day passed, as the chart draws it: what was taken there, else the act's cold open on day 1, else a passed day. */
-function passedStop(m: Pick<Model, "taken">, act: number, day: number): Stop {
-  const took = [...m.taken].reverse().find((t) => t.act === act && t.day === day && endsDay(t.action));
-  const a = took?.action;
-  if (a?.t === "follow") {
-    const c = caseOfLead(a.lead);
-    const name = c?.name ?? "A fight";
-    return { ...fightStop(act, day, name, c?.tier === "elite", troubleOfCase(c), null), tip: { title: `Day ${day}: ${name}`, line: "Fought here." } };
-  }
-  if (a?.t === "offDuty") {
-    const kind: StopKind = a.what === "rest" ? "water" : a.what === "study" ? "shed" : "shop";
-    const name = W.dayOffName[a.what];
-    return stop({ kind, act, day, name, trouble: null, pays: null, tip: { title: `Day ${day}: ${name}`, line: "Stopped here." } });
-  }
-  if (a?.t === "walkBeat") return stop({ kind: "on", act, day, name: cap(W.passDay), trouble: null, pays: null, tip: { title: `Day ${day}`, line: "Rolled on through." } });
-  const open = day === 1 ? coldOpen(act) : undefined;
-  if (open !== undefined) return { ...fightStop(act, day, open.name, false, troubleOfCase(open), null), tip: { title: `Day ${day}: ${open.name}`, line: "Fought here." } };
-  return stop({ kind: "passed", act, day, name: "", trouble: null, pays: null, tip: { title: `Day ${day}`, line: "Passed." } });
-}
-
-/**
- * The run layer's state (game.ts `Views.layer`): a stop for each day of the act passed, each way open today by its
- * key, and the board's own view of the act ahead.
- */
-export function layerOf(m: Model): RunLayer<Stop> {
-  const lt = pageObs(m);
-  const o = lt?.inner ?? null;
-  if (o === null) return { passed: [], open: [] };
-  const act = o.run.act;
-  const passed = Array.from({ length: Math.max(0, o.run.day - 1) }, (_, i) => passedStop(m, act, i + 1));
-  const open = m.legal.flatMap((l) => {
-    if (l.action.t !== "inner") return [];
-    const place = wayOf(o, l.action.action);
-    return place === null ? [] : [{ key: l.key, place }];
-  });
-  const ahead = o.screen.view === "board" ? o.screen.ahead : undefined;
-  return { passed, open, ...(ahead === undefined ? {} : { ahead }) };
-}
+/** Whether a stop is one of the road's that says its own name: an Unknown the run knows. */
+const KNOWN = (s: MapFacts["stops"][number]): boolean => s.kind === UNKNOWN_STOP && s.been === undefined && s.name !== undefined;
 
 // ---- the run bar -----------------------------------------------------------------------------------------------------
 
@@ -289,804 +305,496 @@ export const BAR_LAYER = "calc(var(--z-flight) + 1)";
 /** A fitting's picture on the bar, as tall as the bar lets it stand (early slice, verifier r2: at 24 it read as a dot). */
 export const FITTING = 30;
 
+/** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
+export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][] }) {
+  if (props.things.length === 0) return null;
+  return (
+    <span data-region="relics" style={{ display: "flex", alignItems: "center", gap: 4, flex: "0 1 auto", minWidth: 0 }}>
+      {props.things.map((thing) => (
+        <span key={thing.picture} style={{ display: "flex", flex: "0 1 auto", minWidth: 0 }}>
+          <ThingHeld thing={thing} size={FITTING} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** On a phone: the room the bar's money, health, deck, Rules and Settings take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
+const BAR_ITEMS = { w: 430, held: TAP + 14 } as const;
+/** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
+const DAY_W = 78;
+/** The days of an act: its last is the boss's. */
+export const DAYS = game.content.economy.daysPerAct;
+const TRAIN_LEAST = 150;
+
 /**
  * The run bar on every page of a run between fights and at its end (LN294): the scrip (`valueOf "gold"`) first, Daisy's
  * health, the deck (which opens the drawer) and each fitting bolted on, its picture saying its name and what it does.
  */
-export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape> }) {
+export function TrainBar(props: { readonly model: Model; readonly send: Send<Shape>; /** Her whole train in the bar's middle: a phone's chart, which has no strip of land over it. */ readonly train?: boolean }) {
+  const box = useDesignBox();
   const o = pageObs(props.model)?.inner;
   if (o === undefined) return null;
   const hp = props.model.view?.inner.hp ?? o.run.hp;
   const deck = keptDeck(o.run.deck).length;
+  const phoneTrain = props.train === true && box?.form === "phone";
+  const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
+  // How far along the act she is, as a fight's bar says it. Regression (a player's look, 2026-12-23): the fight said 4/12
+  // and the chart said it nowhere but by the parts of its foot, which nobody read as days.
+  const day = !phoneTrain || all - DAY_W >= TRAIN_LEAST;
+  const room = day ? all - DAY_W : all;
   return (
-    <RunBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
-      left={
-        <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
-          <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
-        </>
-      }
-      right={
-        <>
-          <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a flatcar." }} />
-          {o.run.relics.map((r) => (
-            <ThingHeld key={r.relic} thing={heldOf(pageObs(props.model), r)} size={FITTING} />
-          ))}
-        </>
-      }
-      variant={o.run.tuning?.name ?? null}
-    />
+    <>
+      <PhoneIntroRoom />
+      <RunBar
+        {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} w={Math.min(room, 460)} h={TAP} /> } : {})}
+        style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
+        left={
+          <>
+            <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
+            {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
+            <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
+          </>
+        }
+        right={
+          <>
+            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
+            <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
+            {(pageObs(props.model)?.aboard ?? []).map((r) => (
+              <RiderHeld key={r.key} rider={r} />
+            ))}
+          </>
+        }
+        variant={o.run.tuning?.name ?? null}
+      />
+    </>
+  );
+}
+
+/** A rider aboard, as the bars draw her: her whole figure, and her name and what she does for the train. On a phone she is a tap's size. */
+export function RiderHeld(props: { readonly rider: Aboard }) {
+  const { key, name, text } = props.rider;
+  const phone = useForm() === "phone";
+  const tip = useTip({ title: name, line: text }, { page: "t:pick-up" });
+  return (
+    <span {...tip} role="img" aria-label={name} data-held={`rider/${key}`} style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: phone ? TAP : FITTING + 8, height: phone ? TAP : FITTING, ...(phone ? { margin: "0 -4px" } : {}) }}>
+      <Art artKey={`char/${key}/idle`} w={FITTING + 8} h={FITTING} fit="contain" alt="" />
+    </span>
   );
 }
 
 /**
- * A fitting as the bars draw it: its picture, its name and what it does; a Berth with its card names the card it holds
- * ("Second Berth: Armour Plate"). Regression (early slice, verifier r3 finding 4): after a Berth's pick nothing on any
+ * A fitting as the bars draw it: its picture, its name and what it does; the Berth with its card names the card it holds
+ * ("First-Class Berth: Armour Plate"). Regression (early slice, verifier r3 finding 4): after a Berth's pick nothing on any
  * page said which card rode its flatcar.
  */
 export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly relic: string; readonly name: string; readonly text: string }): Thing {
-  const flatcar = BERTHS[r.relic as keyof typeof BERTHS];
-  const uid = flatcar === undefined ? undefined : o?.berths?.find((b) => b.flatcar === flatcar)?.card;
-  const card = uid === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
-  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on flatcar ${flatcar} in every fight. ${r.text}` };
+  const held = r.relic === BERTH ? o?.berths?.[0] : undefined;
+  const card = held === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === held.card);
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${held!.flatcar} in every fight. ${r.text}` };
 }
 
-// ---- the chart's plan --------------------------------------------------------------------------------------------------
+// ---- what the stop stood on offers ---------------------------------------------------------------------------------
 
-/** The paper's inset from the page, a station's radius, a way's sign disc, the widest label and a label's height. */
-const PAD = 16;
-const STATION = 32;
-const DISC = 46;
-const LABEL_W = 176;
-const LABEL_H = 22;
-const GAP = 6;
-const KEY_ROW = 24;
-const KEY_W = 172;
-const ENGINE = { w: 96, h: 40 } as const;
+/** Water's choice (core `choosingAt`, the board's `offDuty` actions while it waits): each thing the stop offers. */
+export type ChoiceItem = { readonly key: ActionKey; readonly what: "rest" | "study" | "fence" };
 
-/** What the chart's plan is made from: the act's days, today, today's ways and the days ahead with a label. */
-export type ChartInput = {
-  readonly days: number;
-  readonly today: number;
-  /** Today's sidings, open ways then shut ones, in reading order. */
-  readonly lanes: number;
-  /** How many of today's sidings, the last ones, are ways shut, each with the Devil's disc past its switch. */
-  readonly shut: number;
-  /** One way on today: drawn on the line itself, the shut ways on sidings below it (LN379). */
-  readonly runOn: boolean;
-  /** The days ahead drawn with a name beside their station (not the boss's, drawn by its picture). */
-  readonly named: readonly number[];
-  readonly keyRows: number;
-  /** Room kept above and below the paper on the page (the bar, a rest's note, a Berth's row of cards). */
-  readonly top: number;
-  readonly bottom: number;
+/** What the run page draws besides the map: each legal action once, by the part that draws it. */
+export type RunParts = {
+  readonly stops: Readonly<Record<string, ActionKey>>;
+  readonly choice: readonly ChoiceItem[];
+  readonly berth: readonly BerthItem[];
+  /** Every other legal action (a forced act of the train's alone, say), each a plain control by the engine's name for it. */
+  readonly plain: readonly ActionKey[];
 };
 
-export type Lane = { readonly at: Point; readonly side: "right" | "left"; readonly box: Rect; readonly offset: number };
-
-export type ChartPlan = {
-  readonly paper: Rect;
-  /** The Devil's disc on each way shut today, at its centre: on its siding just past the switch, clear of every sign. */
-  readonly discs: readonly Point[];
-  /** Each day's station, from day 1. */
-  readonly stations: readonly Point[];
-  readonly lanes: readonly Lane[];
-  /** The fixed days' names beside their stations. */
-  readonly labels: readonly { readonly day: number; readonly box: Rect }[];
-  readonly boss: Rect;
-  readonly bossLabel: Rect;
-  readonly key: Rect;
-  readonly engine: Rect;
-  /** The act's name and the Devil's brand, in the top right corner. */
-  readonly title: Rect;
-  /** The way along today's stretch and across it (unit vectors). */
-  readonly u: Point;
-  readonly v: Point;
-};
-
-const add = (a: Point, b: Point, k = 1): Point => ({ x: a.x + b.x * k, y: a.y + b.y * k });
-const around = (c: Point, w: number, h: number): Rect => ({ x: c.x - w / 2, y: c.y - h / 2, w, h });
-
-/** The area two rects share. */
-export function overlap(a: Rect, b: Rect): number {
-  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-  return w > 0 && h > 0 ? w * h : 0;
-}
-
-/** The area of `a` outside `within`. */
-const outside = (a: Rect, within: Rect): number => a.w * a.h - overlap(a, within);
-
-/** A sign's box: its disc at `at`, its label beside it on `side`. */
-const signBox = (at: Point, side: "right" | "left"): Rect => ({ x: side === "right" ? at.x - DISC / 2 : at.x - DISC / 2 - GAP - LABEL_W, y: at.y - DISC / 2, w: DISC + GAP + LABEL_W, h: DISC });
-
-/**
- * The design boxes the shell draws a page in run from 1024 by 768 to 1440 by 900 (shell layout/screens.ts `NARROW`,
- * `WIDE`): its corners and middle. The sidings' spacing, shift and sides are chosen once over these, from the input alone,
- * so a sign moves only as far as the window does (screen.resize-sweep: chosen again at each size, a sign jumped 173 px
- * across its station between two frames of a drag, when a nearer size picked another shift or side).
- */
-const BOXES: readonly { readonly w: number; readonly h: number }[] = [1024, 1128, 1232, 1280, 1336, 1440].flatMap((w) => [768, 834, 900].map((h) => ({ w, h })));
-/** Room kept round each sign when the sidings are chosen, so a choice clear at every box of `BOXES` is clear between them. */
-const SIGN_ROOM = 4;
-
-/** The chart's line and fixed parts at one size: everything but today's sidings. */
-type Frame = Omit<ChartPlan, "lanes" | "discs"> & { readonly from: Point; readonly to: Point; readonly mid: Point; readonly fixed: readonly Rect[]; readonly inner: Rect };
-
-function frameOf(size: { readonly w: number; readonly h: number }, input: ChartInput): Frame {
-  const paper: Rect = { x: PAD, y: input.top + PAD / 2, w: size.w - 2 * PAD, h: size.h - input.top - input.bottom - PAD };
-  const n = Math.max(2, input.days);
-  const today = Math.max(1, Math.min(n, input.today));
-  const stretch = Math.min(today, n - 1);
-  const A: Point = { x: paper.x + 0.84 * paper.w, y: paper.y + 0.84 * paper.h };
-  const B: Point = { x: paper.x + 0.32 * paper.w, y: paper.y + 0.24 * paper.h };
-  const weights = Array.from({ length: n - 1 }, (_, i) => (i + 1 === stretch ? 3 : 1));
-  const total = weights.reduce((s, x) => s + x, 0);
-  const stations: Point[] = [];
-  let run = 0;
-  for (let d = 1; d <= n; d++) {
-    stations.push(add(A, { x: B.x - A.x, y: B.y - A.y }, run / total));
-    run += weights[d - 1] ?? 0;
-  }
-  const from = stations[stretch - 1]!;
-  const to = stations[stretch]!;
-  const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
-  const u: Point = { x: (to.x - from.x) / len, y: (to.y - from.y) / len };
-  const v: Point = { x: -u.y, y: u.x };
-  const mid: Point = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-
-  const boss: Rect = { x: paper.x + 12, y: paper.y + 12, w: Math.max(80, B.x - 40 - (paper.x + 12)), h: Math.max(80, B.y + 30 - (paper.y + 12)) };
-  const bossLabel: Rect = { x: boss.x, y: boss.y + boss.h + 4, w: boss.w, h: LABEL_H };
-  const keyH = input.keyRows * KEY_ROW + 12;
-  const key: Rect = { x: paper.x + 12, y: paper.y + paper.h - 12 - keyH, w: KEY_W, h: keyH };
-  const title: Rect = { x: paper.x + paper.w - 12 - 220, y: paper.y + 12, w: 220, h: 64 };
-  const labels = input.named.filter((d) => d > today && d < n).map((d) => {
-    const s = stations[d - 1]!;
-    return { day: d, box: { x: s.x - STATION / 2 - 8 - LABEL_W, y: s.y + 4, w: LABEL_W, h: LABEL_H } };
-  });
-  // The engine stands where she is: just behind today's station, lifted off the line to the side the sidings leave
-  // free, so it covers no station and no mark.
-  const engine = around(add(add(from, u, -(ENGINE.w / 2 + STATION / 2 + 6)), v, ENGINE.h / 2 + 14), ENGINE.w, ENGINE.h);
-
-  // The key's words ("Hard fight" among them) stand clear of every sign's column by two signs' height, so no plain way
-  // reads as marked hard by the words under it (screen.harder-way reads what a way's column draws).
-  const keyZone: Rect = { x: key.x, y: key.y - 2 * DISC - 8, w: key.w, h: key.h + 2 * DISC + 8 };
-  const fixed: Rect[] = [...stations.map((s) => around(s, STATION + 8, STATION + 8)), ...labels.map((l) => l.box), boss, bossLabel, keyZone, title, engine];
-  const inner: Rect = { x: paper.x + 6, y: paper.y + 6, w: paper.w - 12, h: paper.h - 12 };
-  return { paper, stations, labels, boss, bossLabel, key, engine, title, u, v, from, to, mid, fixed, inner };
-}
-
-/** The Devil's disc's radius. */
-const DISC_R = 7;
-/** The key's line for the Devil's disc on a way shut. */
-export const SHUT_KEY = "Shut today";
-
-/**
- * Where along its siding's first stretch, from today's station to its switch, the Devil's disc may stand on a way shut:
- * just past the switch, nearer the station or further on where a sign's words would cover it there.
- */
-const DISC_AT = [0.6, 0.45, 0.75, 0.32, 0.88] as const;
-
-/** The Devil's disc on a way shut: `t` along its siding's first stretch (on the line itself for a siding with no offset). */
-function discOf(f: Pick<Frame, "from" | "to" | "v">, offset: number, t: number): Point {
-  const ps = sidingPoints(f.from, f.to, f.v, offset);
-  return add(ps[0]!, { x: ps[1]!.x - ps[0]!.x, y: ps[1]!.y - ps[0]!.y }, t);
-}
-
-const discBox = (p: Point): Rect => around(p, 2 * DISC_R + 2 * SIGN_ROOM, 2 * DISC_R + 2 * SIGN_ROOM);
-
-/** Today's sidings at one size, by the choice made for every size: each lane's offset off the line and the side of its label. */
-function lanesAt(f: Frame, offsets: readonly number[], sides: readonly ("right" | "left")[]): Lane[] {
-  return offsets.map((offset, i) => {
-    const at = add(f.mid, f.v, offset);
-    const side = sides[i]!;
-    return { at, side, box: signBox(at, side), offset };
-  });
-}
-
-/** How far today's sidings at one size fall off the paper or over the chart's other parts and each other. */
-function costAt(f: Frame, lanes: readonly Lane[]): number {
-  const roomy = (r: Rect): Rect => ({ x: r.x - SIGN_ROOM, y: r.y - SIGN_ROOM, w: r.w + 2 * SIGN_ROOM, h: r.h + 2 * SIGN_ROOM });
-  let c = 0;
-  for (const [i, l] of lanes.entries()) {
-    const box = roomy(l.box);
-    c += outside(l.box, f.inner) * 4;
-    for (const x of f.fixed) c += overlap(box, x);
-    for (const o of lanes.slice(i + 1)) c += overlap(box, o.box) * 2;
-  }
-  return c;
-}
-
-/**
- * How far a way shut's disc at `t` falls under a sign, a day's name or the chart's other parts at one size (T6 referee
- * finding 6, a station's name over a shut way's disc; on the slice's own chart, a sign's words over one on days 4 and 5
- * with four or five ways, at every size).
- */
-function discCost(f: Frame, lanes: readonly Lane[], offset: number, t: number): number {
-  const d = discBox(discOf(f, offset, t));
-  let c = 0;
-  for (const l of lanes) c += overlap(d, l.box);
-  for (const x of f.fixed) c += overlap(d, x);
-  return c;
-}
-
-/** Today's sidings: each lane's offset and its label's side, and where on each way shut its disc stands (`DISC_AT`). */
-type Sidings = { readonly offsets: readonly number[]; readonly sides: readonly ("right" | "left")[]; readonly discAt: readonly number[] };
-const popcount = (m: number): number => (m === 0 ? 0 : (m & 1) + popcount(m >> 1));
-const CHOSEN = new Map<string, Sidings>();
-
-/**
- * Today's sidings for an input, chosen over every design box at once (`BOXES`): the widest spacing and the least shift
- * that keeps every sign clear at all of them, each label on the side its offset prefers unless that side leaves the
- * paper at some box and the other does not, and each way shut's disc where it stands clear at all of them. Pure, and
- * the same at every size of the window.
- */
-function sidingsOf(input: ChartInput): Sidings {
-  const memo = JSON.stringify(input);
-  const had = CHOSEN.get(memo);
-  if (had !== undefined) return had;
-  const frames = BOXES.map((b) => frameOf(b, input));
-  const k = input.lanes;
-  const shut = Math.max(0, Math.min(input.shut, k));
-  const offsetsOf = (spacing: number, shift: number): number[] =>
-    Array.from({ length: k }, (_, i) => (input.runOn ? -i * spacing : ((k - 1) / 2 - i) * spacing) + (input.runOn && i === 0 ? 0 : shift));
-  // Each label on the side its offset prefers; then, where that is not clear everywhere, each lane's label turned in
-  // turn, then every turn of them, until the sidings stand clear at every box.
-  const preferred = (offsets: readonly number[]): ("right" | "left")[] => offsets.map((offset) => (offset >= 0 ? "right" : "left"));
-  const turned = (sides: readonly ("right" | "left")[], mask: number): ("right" | "left")[] => sides.map((x, i) => ((mask >> i) & 1 ? (x === "right" ? "left" : "right") : x));
-  const masks = Array.from({ length: 1 << k }, (_, m) => m).sort((a, b) => popcount(a) - popcount(b) || a - b);
-  let best: { s: Sidings; cost: number; rank: number } | null = null;
-  search: for (const spacing of [104, 92, 80, 70, 62, 56, 50, 116, 128]) {
-    for (const step of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8, 10, -10, 12, -12, 14, -14, 16, -16]) {
-      const offsets = offsetsOf(spacing, step * 10);
-      for (const mask of masks) {
-        const sides = turned(preferred(offsets), mask);
-        const laid = frames.map((f) => lanesAt(f, offsets, sides));
-        let c = frames.reduce((sum, f, j) => sum + costAt(f, laid[j]!), 0);
-        const rank = Math.abs(step) / 2 + (104 - spacing) / 6 + popcount(mask);
-        if (best !== null && (c > best.cost || (c === best.cost && rank >= best.rank))) continue;
-        // Each way shut's disc where it is clearest over every box, nearest just past its switch.
-        const discAt: number[] = [];
-        for (let i = k - shut; i < k; i++) {
-          const costs = DISC_AT.map((t) => frames.reduce((sum, f, j) => sum + discCost(f, laid[j]!, offsets[i]!, t), 0));
-          const at = costs.indexOf(Math.min(...costs));
-          discAt.push(DISC_AT[at]!);
-          c += costs[at]!;
-        }
-        if (best === null || c < best.cost || (c === best.cost && rank < best.rank)) best = { s: { offsets, sides, discAt }, cost: c, rank };
-        if (c === 0) break search;
+/** The run page's parts read from the legal actions. */
+export function runParts(m: Model): RunParts {
+  const choice: ChoiceItem[] = [];
+  const berth: BerthItem[] = [];
+  const plain: ActionKey[] = [];
+  for (const l of m.legal) {
+    const a = l.action.t === "inner" ? l.action.action : null;
+    if (a?.t === "travel") continue;
+    if (a?.t === "offDuty") {
+      choice.push({ key: l.key, what: a.what });
+      continue;
+    }
+    if (a?.t === "mech") {
+      const b = berthOfPayload(a.payload);
+      if (b !== null) {
+        berth.push({ key: l.key, ...b });
+        continue;
       }
     }
+    // Buck's cards are drawn as cards, over the page (gift.tsx).
+    if (a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`)) continue;
+    plain.push(l.key);
   }
-  const s = best?.s ?? { offsets: [], sides: [], discAt: [] };
-  CHOSEN.set(memo, s);
-  return s;
+  return { stops: stopsOpen(m.legal), choice, berth, plain };
 }
+
+/** A control on the board beside her: lit as a stop she can go to is, the board wide. */
+const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: 50, padding: "4px 12px", justifyContent: "flex-start", textTransform: "none", fontSize: 18, background: INKS.lemon, color: INKS.plum, border: `2px solid ${INKS.plum}`, borderRadius: 7, lineHeight: 1.15 };
+const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: 15 };
+
+/** What the water tower gave her as she drank (pages.tsx `Rest`): the health, and what Clinker says, a sentence a caption. */
+export type Drink = { readonly heal: number; readonly says: readonly Said[] };
 
 /**
- * Where everything on the chart stands, in design px of the page (pure: the same size and input give the same plan).
- * Today's stretch of line is three times as long as any other, so its sidings have room; each sign stands clear of
- * every station, label, the boss, the key and every other sign where the paper has room for it, at every design box.
+ * The board beside her on the chart: a drink just taken, what the stop she stands at offers, what the last step set or
+ * picked up, and every other legal action. Null where there is nothing to say. Its height is reckoned from what is on it.
  */
-export function chartPlan(size: { readonly w: number; readonly h: number }, input: ChartInput): ChartPlan {
-  const f = frameOf(size, input);
-  const { offsets, sides, discAt } = sidingsOf(input);
-  const { paper, stations, labels, boss, bossLabel, key, engine, title, u, v } = f;
-  const lanes = lanesAt(f, offsets, sides);
-  const discs = discAt.map((t, i) => discOf(f, lanes[lanes.length - discAt.length + i]!.offset, t));
-  return { paper, discs, stations, lanes, labels, boss, bossLabel, key, engine, title, u, v };
+export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: Drink | null = null): SheetProps["board"] {
+  const rows: { readonly h: number; readonly node: ReactNode }[] = [];
+  const button = phone ? BOARD_BUTTON_PHONE : BOARD_BUTTON;
+  if (drink !== null) rows.push({ h: phone ? 92 : 104, node: <DrinkNote key="drink" drink={drink} phone={phone} /> });
+  if (parts.choice.length > 0) {
+    const { word } = stopWords(o);
+    const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
+    rows.push({
+      h: (phone ? 18 : 28) + parts.choice.length * ((phone ? 6 : 8) + (phone ? TAP : 50)),
+      node: (
+        <div key="choice" data-region="stop-choice" style={{ display: "flex", flexDirection: "column", gap: phone ? 6 : 8 }}>
+          <span className="display" style={{ fontSize: phone ? 15 : 22, lineHeight: phone ? "18px" : "28px", textAlign: "center" }}>
+            <Words text={word} />
+          </span>
+          {parts.choice.map((c) => (
+            <ChoiceButton key={c.key} item={c} heal={heal} one={parts.choice.length > 1} style={button} />
+          ))}
+        </div>
+      ),
+    });
+  }
+  if (m.picked !== undefined) rows.push({ h: phone ? TAP : 48, node: <PickedNote key="picked" flatcars={m.picked} phone={phone} /> });
+  if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? TAP : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
+  if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
+  if (rows.length === 0) return null;
+  const [around, gap] = phone ? [16, 6] : [26, 8];
+  // A note alone takes less of a phone's chart than a choice or a drink does.
+  const note = drink === null && parts.choice.length === 0 && parts.plain.length === 0;
+  return { node: rows.map((r) => r.node), w: phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
 }
 
-// ---- the chart, drawn ------------------------------------------------------------------------------------------------
-
-const INK = "var(--game-chart-ink, var(--on-paper))";
-const PAPER = "var(--game-chart-paper, var(--paper))";
-const SOOT = "var(--game-soot, var(--ink))";
-const LAMP = "var(--game-lamp, var(--focus))";
-const SHUT = "var(--game-shut, var(--line))";
-const DEVIL = "var(--game-devil, var(--hot))";
-/** The country under the line, by the act it charts (skin.tsx `chart-range-<act>`, `chart-ground-<act>`, `chart-creek`). */
-const RANGE = (act: number): string => `var(--game-chart-range-${act}, var(--line))`;
-const GROUND = (act: number): string => `var(--game-chart-ground-${act}, var(--line))`;
-const CREEK = "var(--game-chart-creek, var(--line))";
-/** The cab wall the chart is pinned on (the kept style's chart: iron plates, slate). */
-const CAB_WALL = "var(--game-cab-wall, var(--ground))";
-
-/** A printed slip under words the chart prints over its washes: the paper's own, so the ink reads on it. */
-const SLIP: CSSProperties = { background: PAPER, borderRadius: 3, padding: "0 6px", boxShadow: `0 0 0 1px ${INK}` };
-
-/** The creek's width. */
-const CREEK_W = 20;
-
-/** The fractions the country's skyline and its low ground rise and fall by: fixed, so the chart draws the same each time. */
-const LAY_OF_LAND = [0.42, 0.9, 0.16, 0.63, 0.31, 0.78, 0.05, 0.57, 0.95, 0.24, 0.69, 0.12, 0.85, 0.38, 0.6, 0.2] as const;
-
-/**
- * The act's country on the sheet, as the kept style's chart draws it (compose/chart.py; packet section 4): the range
- * along the top in washes of the act's night, the low ground along the foot, and a creek winding across it. Each the
- * points of a polygon, or of a line, on the paper.
- */
-export function countryOf(paper: Rect): { readonly range: string; readonly ground: string; readonly creek: string } {
-  const { x, y, w, h } = paper;
-  const n = LAY_OF_LAND.length - 1;
-  const range = [`${x},${y + h * 0.15}`, ...LAY_OF_LAND.slice(1, n).map((r, i) => `${x + (w * (i + 1)) / n},${y + h * (0.06 + 0.08 * r)}`), `${x + w},${y + h * 0.05}`, `${x + w},${y}`, `${x},${y}`];
-  const ground = [`${x},${y + h * 0.78}`, ...LAY_OF_LAND.slice(1, n).map((r, i) => `${x + (w * (i + 1)) / n},${y + h * (0.8 + 0.08 * r)}`), `${x + w},${y + h * 0.83}`, `${x + w},${y + h}`, `${x},${y + h}`];
-  // The creek runs from the sheet's left edge to its right, its banks inside the paper.
-  const creek = Array.from({ length: 41 }, (_, i) => `${x + CREEK_W / 2 + ((w - CREEK_W) * i) / 40},${y + h * (0.91 + 0.035 * Math.sin((i / 40) * 9))}`);
-  return { range: range.join(" "), ground: ground.join(" "), creek: creek.join(" ") };
-}
-
-/** Something drawn on the chart that says what it is when pointed at: a station, a mark, the boss. */
-function Marked(props: { readonly tip: TipWords; readonly label: string; readonly style: CSSProperties; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> }) {
-  const tip = useTip(props.tip);
+/** A drink taken: what it healed, and Clinker, who swings the spout across, with his line. */
+function DrinkNote(props: { readonly drink: Drink; readonly phone: boolean }) {
+  const { drink, phone } = props;
+  const tip = useTip({ title: `Healed ${drink.heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
+  const [w, h] = phone ? [34, 46] : [54, 72];
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={props.label} style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", ...props.style }}>
-      {props.children}
-    </span>
-  );
-}
-
-const at = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
-
-/** A day's sign as the key and the stations draw it. */
-function glyphOfDay(kind: string): GlyphName {
-  return kind === "boss" ? "last" : kind === "harder" ? "elite" : "hit";
-}
-
-/** A station: a disc in soot (passed), lit (today) or in ink (ahead), with the sign of what was or will be there. */
-function Station(props: { readonly at: Point; readonly day: number; readonly state: "passed" | "today" | "ahead"; readonly glyph: GlyphName | null; readonly tip: TipWords }) {
-  const fill = props.state === "passed" ? SOOT : props.state === "today" ? LAMP : PAPER;
-  const ink = props.state === "passed" ? PAPER : INK;
-  return (
-    <Marked tip={props.tip} label={props.tip.title} attrs={{ "data-station": String(props.day), "data-station-state": props.state }} style={{ ...at(around(props.at, STATION, STATION)), borderRadius: "50%", background: fill, color: ink, boxShadow: `0 0 0 3px ${INK}` }}>
-      {props.glyph !== null && <Glyph name={props.glyph} size={20} />}
-    </Marked>
-  );
-}
-
-/** A trouble mark: where a fight's trouble comes from, by its sign, printed in the Devil's raspberry as on his own chart. */
-function TroubleMark(props: { readonly trouble: Trouble; readonly size?: number }) {
-  const word = KEY_WORDS[props.trouble] ?? props.trouble;
-  return (
-    <span style={{ display: "inline-flex", color: DEVIL }}>
-      <Glyph name={props.trouble} size={props.size ?? 18} title={word} />
-    </span>
-  );
-}
-
-/** What a fight pays, drawn on its sign: the scrip and, for a hard fight, the fitting. */
-function PayMarks(props: { readonly o: Observation; readonly lead: string }) {
-  const board = props.o.screen.view === "board" ? props.o.screen : null;
-  const pay = board?.leads.find((l) => l.lead === props.lead)?.pays[0];
-  if (pay === undefined) return null;
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-      {pay.relic && <Glyph name="relic" size={18} title={cap(RELIC)} />}
-      {pay.gold > 0 && (
-        <>
-          <Glyph name="gold" size={16} title="Money" />
-          <span>{pay.gold}</span>
-        </>
-      )}
-    </span>
-  );
-}
-
-/** A way open today: its sign on its siding, the control that takes it. */
-function WaySign(props: { readonly o: Observation; readonly way: { readonly key: string; readonly place: Stop }; readonly lane: Lane; readonly action: Action }) {
-  const s = props.way.place;
-  const tip = useTip(s.tip);
-  const right = props.lane.side === "right";
-  const heal = props.o.screen.view === "board" ? props.o.screen.restHeals : 0;
-  const label: ReactNode =
-    s.kind === "water" ? (
-      // What the water does, said on its sign: Daisy's health rises by the board's own heal (B5.29-page-says).
-      <span className="display" style={{ fontSize: "var(--fs-lg)" }} {...saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [props.way.key] })}>
-        +<span data-value-of={VALUE.restHeal}>{heal}</span>
-      </span>
-    ) : s.kind === "fight" || s.kind === "hard" ? (
-      // Its name over its marks: where the trouble comes from, and what it pays.
-      <span style={{ display: "flex", flexDirection: "column", alignItems: right ? "flex-start" : "flex-end", lineHeight: 1.2 }}>
-        <span>{s.name}</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          {s.trouble !== null && <TroubleMark trouble={s.trouble} size={16} />}
-          {props.action.t === "follow" && <PayMarks o={props.o} lead={props.action.lead} />}
+    <div data-region="rest-note" style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 10 }}>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
+        <span {...tip} role="img" aria-label={`Healed ${drink.heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, minWidth: phone ? TAP : 0, minHeight: phone ? TAP : 0, fontSize: phone ? 18 : 26, lineHeight: 1.1, color: INKS.plum }}>
+          <Glyph name="water" size={phone ? 18 : 26} />
+          <span>+{drink.heal}</span>
+        </span>
+        <span data-region="rest-stoker" style={{ display: "block", width: w, height: h }}>
+          <Art artKey="char/stoker/idle" w={w} h={h} fit="contain" alt="" />
         </span>
       </span>
-    ) : null;
+      <div data-said="rest" style={{ flex: 1, minWidth: 0, fontSize: phone ? 12 : 15, lineHeight: 1.25 }}>
+        {drink.says.map((x) => (
+          <p key={x.text} data-caption="" style={{ margin: 0, textWrap: "balance" }}>
+            {x.by !== null && (
+              <span className="display" data-words="screen" style={{ display: "block" }}>
+                {x.by}
+              </span>
+            )}
+            <span data-words="story">{x.text}</span>
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One of the choices a stop gives. `one`: there are others, and she takes one of them. Its tooltip says what its face does
+ * not, and stands over none of the choices. Regression (a player's look, 2026-12-23): it said the face's words again, over
+ * the other choice.
+ */
+export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: number; readonly one: boolean; readonly style?: CSSProperties }) {
+  const { key, what } = props.item;
+  const name = W.dayOffName[what];
+  const more = [what === "study" ? "You pick the card." : what === "rest" ? `Heals ${HERO}.` : "", props.one ? "You take one of these here." : ""].filter((x) => x !== "").join(" ");
+  const tip = useTip({ title: name, line: more === "" ? cap(W.dayOffAction[what]) : more });
+  const glyph: GlyphName = what === "rest" ? "water" : what === "study" ? "shed" : "shop";
   return (
-    <ActionButton
-      actionKey={props.way.key}
-      tip={tip}
-      moveOn={s.kind === "fight" || s.kind === "hard" ? "fight" : s.kind}
-      attrs={{ "data-way": s.kind }}
-      style={{ position: "absolute", ...at(props.lane.box), display: "flex", flexDirection: right ? "row" : "row-reverse", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", color: INK, textTransform: "none", letterSpacing: 0 }}
-    >
-      <span style={{ flex: "none", width: DISC, height: DISC, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: LAMP, color: INK, boxShadow: `0 0 0 3px ${INK}, 0 0 14px 4px ${LAMP}` }}>
-        <Glyph name={s.glyph} size={28} />
-      </span>
-      {label !== null && (
-        <span style={{ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 4, background: PAPER, color: INK, fontFamily: "var(--font-body)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap", boxShadow: `0 0 0 1px ${INK}` }}>{label}</span>
+    <ActionButton actionKey={key} tip={tip} moveOn={what} attrs={{ "data-choice": what, "data-tip-clear": "" }} style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, padding: "4px 16px", textTransform: "none", ...props.style }}>
+      <Glyph name={glyph} size={28} />
+      {what === "rest" ? (
+        // What the drink does, said on its control: Daisy's health rises by the board's own heal (B5.29-page-says).
+        <span {...saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: props.heal, on: [key] })} style={CHOICE_WORDS}>
+          <span className="display">{name}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
+            <Glyph name="health" size={16} />
+            <span>
+              +<span data-value-of={VALUE.restHeal}>{props.heal}</span>
+            </span>
+          </span>
+        </span>
+      ) : (
+        // Regression (a player's run, 2026-12-22): it said its name alone, and what it does was behind a hover.
+        <span style={CHOICE_WORDS}>
+          <span className="display">{name}</span>
+          <span style={{ fontSize: 13 }}>{cap(W.dayOffAction[what])}</span>
+        </span>
       )}
     </ActionButton>
   );
 }
 
-/** A way shut today, washed out, with what shut it when pointed at: no control. */
-function ShutSign(props: { readonly lane: Lane; readonly glyphs: readonly GlyphName[]; readonly tip: TipWords; readonly name: string | null }) {
-  const right = props.lane.side === "right";
+const CHOICE_WORDS: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1, whiteSpace: "nowrap" };
+
+/** The other legal actions, each a plain control by the engine's own name for it. */
+function PlainActs(props: { readonly keys: readonly ActionKey[]; readonly style: CSSProperties }) {
+  const store = useStore();
   return (
-    <Marked tip={props.tip} label={props.tip.title} attrs={{ "data-way": "shut" }} style={{ ...at(props.lane.box), flexDirection: right ? "row" : "row-reverse", justifyContent: "flex-start", gap: GAP, color: SHUT }}>
-      <span style={{ flex: "none", width: props.glyphs.length > 1 ? props.glyphs.length * 22 + 14 : DISC, height: props.glyphs.length > 1 ? 34 : DISC, borderRadius: DISC / 2, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, background: PAPER, border: `2px dashed ${SHUT}` }}>
-        {props.glyphs.map((g) => (
-          <Glyph key={g} name={g} size={props.glyphs.length > 1 ? 18 : 24} />
-        ))}
-      </span>
-      {props.name !== null && <span style={{ fontFamily: "var(--font-body)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap", color: INK, opacity: 0.55 }}>{props.name}</span>}
-    </Marked>
-  );
-}
-
-/** The Devil's brand: a bar with a horn curving up at each end (packet section 6), stamped in raspberry. */
-function Brand(props: { readonly x: number; readonly y: number }) {
-  const { x, y } = props;
-  return (
-    <g transform={`translate(${x} ${y}) rotate(-8)`} fill="none" stroke={DEVIL} strokeWidth={6} strokeLinecap="round" opacity={0.85}>
-      <path d="M -26 0 L 26 0" />
-      <path d="M -26 0 C -38 -4 -40 -18 -32 -28" />
-      <path d="M 26 0 C 38 -4 40 -18 32 -28" />
-    </g>
-  );
-}
-
-/** A siding's path: out of today's station, along its offset, and back into the next. */
-/**
- * A siding's corners: out of today's station through its switch, along the line at its offset (its sign at the middle
- * of the run), and back into the next station. A siding on the line itself is the line.
- */
-function sidingPoints(from: Point, to: Point, v: Point, offset: number): readonly Point[] {
-  if (Math.abs(offset) < 1) return [from, to];
-  const along = { x: to.x - from.x, y: to.y - from.y };
-  return [from, add(add(from, along, 0.22), v, offset), add(add(from, along, 0.78), v, offset), to];
-}
-
-const pointsOf = (ps: readonly Point[]): string => ps.map((p) => `${p.x},${p.y}`).join(" ");
-
-/** What the page shows of today's ways: each way open, each way shut, and whether the line simply runs on. */
-type Today = {
-  readonly open: readonly { readonly key: string; readonly place: Stop; readonly action: Action }[];
-  readonly shut: readonly { readonly glyphs: readonly GlyphName[]; readonly tip: TipWords; readonly name: string | null }[];
-  readonly berth: readonly BerthItem[];
-};
-
-/**
- * Why the stops are shut today, in the game's words: the board's reason (core observe.ts `offDutyNotText`) speaks of a
- * "day off", a "lead" and a "cold open", which no player of this game reads (ask T7-early-shut-words asks for the
- * reason as data or in the game's words). Until then each of its two sentences is said here as a player would say it.
- */
-const SHUT_WHY: Readonly<Record<string, string>> = {
-  "No day off until you have followed a lead after the cold open": "Take one more fight first; then the stops open.",
-  "No day off two days running": "No stopping two days running.",
-};
-
-/** Today's ways from the layer and the board: what is open, what is shut and why, and a Berth's cards. */
-function todayOf(o: Observation, layer: RunLayer<Stop>, legal: readonly Legal<Shape>[]): Today {
-  const actionOf = (key: string): Action | null => {
-    const l = legal.find((x) => x.key === key);
-    return l?.action.t === "inner" ? l.action.action : null;
-  };
-  const open: Today["open"][number][] = [];
-  const berth: Today["berth"][number][] = [];
-  for (const w of layer.open) {
-    const a = actionOf(w.key);
-    if (a === null) continue;
-    const b = a.t === "mech" ? berthOfPayload(a.payload) : null;
-    if (b !== null) berth.push({ key: w.key, ...b });
-    else if (a.t !== "mech") open.push({ key: w.key, place: w.place, action: a });
-  }
-  const shut: Today["shut"][number][] = [];
-  const board = o.screen.view === "board" ? o.screen : null;
-  if (board !== null) {
-    const followed = new Set(open.flatMap((w) => (w.action.t === "follow" ? [w.action.lead as string] : [])));
-    for (const l of board.leads)
-      if (!followed.has(l.lead)) shut.push({ glyphs: [l.harder === true ? "elite" : "hit"], name: l.title, tip: { title: `${l.title}: not today`, line: board.mustFollow === null ? "This way is shut today." : "Another way must be taken today." } });
-    const stopsOpen = open.some((w) => w.action.t === "offDuty");
-    if (!stopsOpen && board.offDutyLeft > 0 && board.offDutyNot !== null) shut.push({ glyphs: ["water", "shed", "shop"], name: null, tip: { title: `${cap(W.daysOff)} shut today`, line: SHUT_WHY[board.offDutyNot] ?? "Shut today." } });
-  }
-  return { open, shut, berth };
-}
-
-/** What a day ahead can still hold, read off the board as it stands today: each open fight that is open till then, and the stops left. */
-export type DayWays = { readonly day: number; readonly fights: readonly { readonly title: string; readonly harder: boolean; readonly lastDay: number }[]; readonly stops: number };
-
-/**
- * Each day ahead whose fight the rules do not fix, with what it can still hold: every fight on the board today that
- * stays open till that day (its `lastDay`), and the stops the act has left to take (`offDutyUsable`). A fight that turns
- * up later is not known yet. The engine's own view of the days ahead fixes only some days (core `AheadView`; ask
- * T7-early-ahead-days asks it for each day); until it says more, the chart reads each day off the board's fights.
- * Regression (early slice, verifier r2 finding 2): after the first fight, days 3 to 5 were blank stations whose tooltip
- * said "The ways open here show when you reach it", so no route through the act could be planned (LN22).
- */
-export function daysAhead(o: Observation): readonly DayWays[] {
-  const b = o.screen.view === "board" ? o.screen : null;
-  if (b === null) return [];
-  const days = game.content.economy.daysPerAct;
-  const fixed = new Set((b.ahead?.days ?? []).map((d) => d.day));
-  const stops = b.noDaysOff === true ? 0 : b.offDutyUsable;
-  const out: DayWays[] = [];
-  for (let d = o.run.day + 1; d <= days; d++) {
-    if (fixed.has(d)) continue;
-    out.push({ day: d, fights: b.leads.filter((l) => l.lastDay >= d).map((l) => ({ title: l.title, harder: l.harder === true, lastDay: l.lastDay })), stops });
-  }
-  return out;
-}
-
-/** The signs of what a day ahead can hold: a fight, a hard fight, the stops. */
-function waysGlyphs(w: DayWays): readonly GlyphName[] {
-  return [...(w.fights.some((f) => !f.harder) ? (["hit"] as const) : []), ...(w.fights.some((f) => f.harder) ? (["elite"] as const) : []), ...(w.stops > 0 ? (["water", "shed", "shop"] as const) : [])];
-}
-
-/** A day ahead's tooltip line: what it can still hold, each fight with the last day it stays open. */
-function waysLine(w: DayWays): string {
-  const fights = w.fights.map((f) => `${f.title}${f.harder ? `, ${W.eliteLead}` : ""} (open till day ${f.lastDay})`);
-  const names = [W.dayOffName.rest, W.dayOffName.study, W.dayOffName.fence].map((x) => x.toLowerCase());
-  const two = game.content.economy.offDutyWhen === "afterLead" ? ", never two days running" : "";
-  const stops = w.stops > 0 ? [`a ${W.dayOff ?? "stop"} at the ${names[0]}, the ${names[1]} or the ${names[2]} (${w.stops} left this act${two})`] : [];
-  const can = [...fights, ...stops];
-  return `${can.length === 0 ? "Nothing on the line yet reaches this day." : `It can still hold: ${can.join("; ")}.`} More fights may turn up by then.`;
-}
-
-/** The chart: the act's line, its stations, today's ways, the days ahead and the boss, the key. */
-export function Chart(props: { readonly model: Model; readonly box: DesignBox; readonly top: number; readonly berthed?: BerthSet | undefined }) {
-  const m = props.model;
-  const o = pageObs(m)?.inner;
-  if (o === undefined) return null;
-  const layer = layerOf(m);
-  const act = o.run.act;
-  const days = game.content.economy.daysPerAct;
-  const today = Math.min(o.run.day, days);
-  const t = todayOf(o, layer, m.legal);
-  const ahead = layer.ahead?.days ?? [];
-  const bossDay = ahead.find((d) => d.kind === "boss");
-  const boss = bossCase(act, bossDay?.name ?? null);
-  const bossName = bossDay?.name ?? boss?.name ?? "";
-  const fixed = ahead.filter((d) => d.kind !== "boss");
-  const open = daysAhead(o);
-  // A fixed day's fight that is also one of today's ways is drawn on its day as its last day, not as a second fight.
-  const openToday = new Set(t.open.flatMap((w) => (w.action.t === "follow" ? [w.place.name] : [])));
-  const runOn = t.open.length === 1;
-  // The key says each sign on the chart now: the stops passed, today's and the fixed days', and the trouble marks.
-  const signs = new Set<GlyphName>([...layer.passed.map((p) => p.glyph), ...t.open.map((w) => w.place.glyph), ...fixed.map((d) => glyphOfDay(d.kind)), ...open.flatMap(waysGlyphs)]);
-  const marks = new Set<Trouble>([...layer.passed, ...t.open.map((w) => w.place)].flatMap((p) => (p.trouble === null ? [] : [p.trouble])));
-  for (const c of [...fixed.map((d) => caseNamed(act, d.name)), boss]) {
-    const tr = troubleOfCase(c);
-    if (tr !== null) marks.add(tr);
-  }
-  const keyed = [...(["hit", "elite", "water", "shed", "shop", "on"] as const).filter((g) => signs.has(g)), ...(["ahead", "alongside", "aboard"] as const).filter((g) => marks.has(g))];
-  const plan = chartPlan(props.box.size, { days, today, lanes: t.open.length + t.shut.length, shut: t.shut.length, runOn, named: [...fixed.map((d) => d.day), ...open.filter((w) => waysGlyphs(w).length > 0).map((w) => w.day)].sort((a, b) => a - b), keyRows: keyed.length + (t.shut.length > 0 ? 1 : 0), top: props.top, bottom: t.berth.length > 0 ? berthLayout(t.berth.length).h : props.berthed === undefined ? 0 : BERTH_SET_H });
-  const st = (d: number): Point => plan.stations[d - 1]!;
-  const stretchTo = Math.min(today + 1, days);
-  const soot = plan.stations.slice(0, today);
-  const aheadLine = plan.stations.slice(stretchTo - 1);
-  const passedOf = (d: number): Stop | undefined => layer.passed[d - 1];
-  const smudges = [plan.key.x + plan.key.w + 40, plan.paper.x + plan.paper.w * 0.62];
-  const land = countryOf(plan.paper);
-  return (
-    <div data-region="chart" style={{ position: "absolute", inset: 0 }}>
-      <svg aria-hidden="true" width={props.box.size.w} height={props.box.size.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-        {/* The cab wall, the sheet pinned up on it edged in the Devil's raspberry, and the country he charts in washes. */}
-        <rect x={0} y={BAR_H} width={props.box.size.w} height={Math.max(0, props.box.size.h - BAR_H)} fill={CAB_WALL} />
-        <rect x={plan.paper.x - 6} y={plan.paper.y - 5} width={plan.paper.w + 12} height={plan.paper.h + 10} rx={8} fill="none" stroke={DEVIL} strokeWidth={2} />
-        <rect x={plan.paper.x} y={plan.paper.y} width={plan.paper.w} height={plan.paper.h} rx={6} fill={PAPER} stroke={INK} strokeWidth={2} />
-        <polygon points={land.range} fill={RANGE(act)} fillOpacity={0.42} />
-        <polygon points={land.ground} fill={GROUND(act)} fillOpacity={0.9} />
-        <polyline points={land.creek} fill="none" stroke={CREEK} strokeWidth={CREEK_W} strokeLinecap="round" strokeLinejoin="round" />
-        {/* Clinker's soot smudges, where his thumb held the sheet. */}
-        {smudges.map((x, i) => (
-          <ellipse key={i} cx={x} cy={plan.paper.y + plan.paper.h * (i === 0 ? 0.93 : 0.08)} rx={22} ry={12} fill={SOOT} opacity={0.12} />
-        ))}
-        <Brand x={plan.title.x + 34} y={plan.title.y + 42} />
-        {/* The line ahead, in ink, its ties drawn small. */}
-        <polyline points={aheadLine.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={INK} strokeWidth={10} strokeDasharray="2 7" opacity={0.7} />
-        <polyline points={aheadLine.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={INK} strokeWidth={3} />
-        {/* The way taken, blacked with soot. */}
-        {soot.length > 1 && <polyline points={soot.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={SOOT} strokeWidth={9} strokeLinecap="round" />}
-        {/* Today's ways: each open siding lit, each shut one washed out with the Devil's disc past its switch. */}
-        {today < days &&
-          plan.lanes.map((l, i) => {
-            const shut = i >= t.open.length;
-            const ps = sidingPoints(st(today), st(stretchTo), plan.v, l.offset);
-            // The Devil's disc stands just past the switch of a way shut, on its first stretch (the plan's, kept clear).
-            const disc = plan.discs[i - t.open.length];
-            return shut ? (
-              <g key={i}>
-                <polyline points={pointsOf(ps)} fill="none" stroke={SHUT} strokeWidth={4} strokeDasharray="8 6" strokeLinejoin="round" />
-                {disc !== undefined && <circle data-shut-disc="" cx={disc.x} cy={disc.y} r={DISC_R} fill={DEVIL} />}
-              </g>
-            ) : (
-              <g key={i}>
-                <polyline points={pointsOf(ps)} fill="none" stroke={LAMP} strokeWidth={12} opacity={0.75} strokeLinejoin="round" />
-                <polyline points={pointsOf(ps)} fill="none" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-              </g>
-            );
-          })}
-      </svg>
-
-      {/* The act's name, printed under the Devil's brand. */}
-      <span className="display" style={{ position: "absolute", left: plan.title.x + 84, top: plan.title.y + 22, color: INK, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...SLIP }}>
-        {game.content.acts[act - 1]?.name ?? ""}
-      </span>
-
-      {/* The boss, drawn whole at the end of the line, by its name. */}
-      {boss !== undefined && (
-        <Marked tip={{ title: bossName, line: `Waits at the end of the line, on day ${days}.` }} label={bossName} attrs={{ "data-boss": boss.id }} style={{ ...at(plan.boss), alignItems: "flex-end" }}>
-          <Art artKey={`char/${boss.enemies[0]?.enemy ?? "devil"}/idle`} w={Math.round(plan.boss.w)} h={Math.round(plan.boss.h)} fit="contain" alt={bossName} />
-        </Marked>
-      )}
-      <span className="display" data-day-name={String(days)} style={{ position: "absolute", ...at(plan.bossLabel), display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, color: INK, fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
-        {boss !== undefined && troubleOfCase(boss) !== null && <TroubleMark trouble={troubleOfCase(boss)!} />}
-        <span style={SLIP}>{bossName}</span>
-      </span>
-
-      {/* The stations: the days passed, today, the days ahead. */}
-      {plan.stations.map((p, i) => {
-        const d = i + 1;
-        const name = stationName(act, d);
-        const where = `Day ${d}${name === null ? "" : `, ${name}`}`;
-        if (d < today) {
-          const s = passedOf(d);
-          return <Station key={d} at={p} day={d} state="passed" glyph={s?.glyph ?? "passed"} tip={{ title: where, line: s === undefined || s.name === "" ? "Passed." : `${s.name}. ${s.tip.line}` }} />;
-        }
-        if (d === today) return <Station key={d} at={p} day={d} state="today" glyph={null} tip={{ title: `${where}: you are here`, line: "Daisy is here. Pick a way on." }} />;
-        const fix = ahead.find((x) => x.day === d);
-        const glyph = fix === undefined ? null : glyphOfDay(fix.kind);
-        const ways = open.find((w) => w.day === d);
-        const already = fix !== undefined && openToday.has(fix.name) ? " It is one of today's ways: this is its last day." : "";
-        const line = fix === undefined ? (ways === undefined ? "More fights may turn up by then." : waysLine(ways)) : fix.kind === "boss" ? `${fix.name} waits here.` : fix.kind === "midpoint" ? `${fix.name}: it must be fought by this day.${already}` : fix.kind === "harder" ? `${fix.name}, ${W.eliteLead}: it must be fought by this day.${already}` : `${fix.name} comes on this day.`;
-        return <Station key={d} at={p} day={d} state="ahead" glyph={glyph} tip={{ title: where, line }} />;
-      })}
-
-      {/* The fixed days ahead by name, each clear of its station. */}
-      {plan.labels.map((l) => {
-        const fix = fixed.find((x) => x.day === l.day);
-        const ways = open.find((w) => w.day === l.day);
-        if (fix === undefined && ways !== undefined)
-          return (
-            <Marked key={l.day} tip={{ title: `Day ${l.day}`, line: waysLine(ways) }} label={`Day ${l.day}`} attrs={{ "data-day-ways": String(l.day) }} style={{ ...at(l.box), justifyContent: "flex-end", color: INK }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, ...SLIP }}>
-                {waysGlyphs(ways).map((g) => (
-                  <Glyph key={g} name={g} size={18} />
-                ))}
-              </span>
-            </Marked>
-          );
-        if (fix === undefined) return null;
-        const tr = troubleOfCase(caseNamed(act, fix.name));
-        return (
-          <span key={l.day} data-day-name={String(l.day)} style={{ position: "absolute", ...at(l.box), display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, color: INK, fontFamily: "var(--font-body)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
-            {tr !== null && <TroubleMark trouble={tr} size={16} />}
-            <span style={SLIP}>{openToday.has(fix.name) ? `${LAST_DAY} ${fix.name}` : fix.name}</span>
-          </span>
-        );
-      })}
-
-      {/* Where she is: the engine on her station, in a lamp's glow. */}
-      <Marked tip={{ title: "Your engine", line: "Where you are on the line." }} label="Your engine" attrs={{ "data-here": String(today) }} style={{ ...at(plan.engine), filter: "drop-shadow(0 0 6px var(--game-lamp, var(--focus)))" }}>
-        <Art artKey="char/engine/idle" w={ENGINE.w} h={ENGINE.h} fit="contain" alt="" />
-      </Marked>
-
-      {/* Today's ways: each open one a control, each shut one washed out. */}
-      {t.open.map((w, i) => {
-        const lane = plan.lanes[i];
-        return lane === undefined ? null : <WaySign key={w.key} o={o} way={w} lane={lane} action={w.action} />;
-      })}
-      {t.shut.map((s, i) => {
-        const lane = plan.lanes[t.open.length + i];
-        return lane === undefined ? null : <ShutSign key={i} lane={lane} glyphs={s.glyphs} tip={s.tip} name={s.name} />;
-      })}
-
-      {/* The key, in the story's words, for the signs on the chart now. */}
-      {keyed.length + t.shut.length > 0 && (
-        <div data-region="chart-key" style={{ position: "absolute", ...at(plan.key), display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "4px 10px", color: INK, background: PAPER, border: `1px solid ${INK}`, borderRadius: 4, fontFamily: "var(--font-body)", fontSize: "var(--fs-sm)" }}>
-          {keyed.map((g) => (
-            <span key={g} style={{ display: "flex", alignItems: "center", gap: 8, height: KEY_ROW - 2 }}>
-              <span style={{ display: "inline-flex", ...(g === "ahead" || g === "alongside" || g === "aboard" ? { color: DEVIL } : {}) }}>
-                <Glyph name={g} size={18} />
-              </span>
-              <span>{KEY_WORDS[g]}</span>
-            </span>
-          ))}
-          {/* The Devil's disc on a way shut (T7 r1 p1, first-timer 12: the dot had no line in the key). */}
-          {t.shut.length > 0 && (
-            <span data-key-shut="" style={{ display: "flex", alignItems: "center", gap: 8, height: KEY_ROW - 2 }}>
-              <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
-                <circle cx={9} cy={9} r={DISC_R} fill={DEVIL} />
-              </svg>
-              <span>{SHUT_KEY}</span>
-            </span>
-          )}
-        </div>
-      )}
-
-      {t.berth.length > 0 ? <BerthRow berth={t.berth} o={o} /> : props.berthed !== undefined && <BerthDone set={props.berthed} o={o} />}
+    <div data-region="run-plain" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      {props.keys.map((k) => (
+        <ActionButton key={k} actionKey={k} style={{ ...props.style, justifyContent: "center" }}>
+          {store.nameOf(k)}
+        </ActionButton>
+      ))}
     </div>
+  );
+}
+
+/** A Pick-up the last step made, said on the board beside her until the next step (shape.tsx `Local.picked`). */
+export function pickedWords(flatcars: number): TipWords {
+  return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so you got money instead." };
+}
+
+function PickedNote(props: { readonly flatcars: number; readonly phone: boolean }) {
+  const w = pickedWords(props.flatcars);
+  const tip = useTip(w);
+  return (
+    <span {...tip} data-region="picked" role="img" aria-label={w.title} style={BOARD_NOTE}>
+      <Glyph name="flatcar" size={props.phone ? 26 : 34} />
+      <span style={{ fontSize: props.phone ? 13 : 16 }}>
+        <Words text={w.title} />
+      </span>
+    </span>
+  );
+}
+/** A line of the board beside her: a sign and its words. */
+const BOARD_NOTE: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, lineHeight: 1.2, textWrap: "balance", minHeight: TAP };
+
+/** The Berth's card just set, on the board beside her until the next step: the fitting's picture, the card and its carriage. */
+function BerthNote(props: { readonly set: BerthSet; readonly o: Observation; readonly phone: boolean }) {
+  const f = berthFitting(props.o);
+  const tip = useTip({ title: `${f.name}: ${props.set.name}`, line: f.text });
+  const d = props.phone ? 28 : 40;
+  return (
+    <span {...tip} data-region="berth-set" style={BOARD_NOTE}>
+      <span style={{ width: d, height: d, flex: "none", borderRadius: "50%", overflow: "hidden", border: `2px solid ${INKS.plum}` }}>
+        <Art artKey={`relic/${BERTH}`} w={d} h={d} fit="cover" alt="" />
+      </span>
+      <span style={{ fontSize: props.phone ? 13 : 16 }}>
+        <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
+      </span>
+    </span>
   );
 }
 
 // ---- a Berth's card ----------------------------------------------------------------------------------------------------
 
-/** A Berth's offer: the action's key, its fitting, the flatcar the fitting holds and the card of the deck it would take. */
-export type BerthItem = { readonly key: string; readonly fitting: string; readonly flatcar: number; readonly card: number };
+/** One of the Berth's offers: the action's key, and the card and flatcar it is for (shape.tsx `berthOfPayload`). */
+export type BerthItem = { readonly key: string } & BerthAct;
 
 /**
- * The face a Berth's cards are drawn at: the hand's, which holds every card's words with its title whole
- * (test/faces.test.tsx; a smaller face cuts the picture to nothing or the words). The row is one row at that size,
- * which scrolls sideways where the page is too narrow for every card offered, so the face never changes with the
- * window. Regression (early slice, verifier r3, its blocker): drawn at 72 by 100, Armour Plate's name read "ARMC
- * PLATE" and its words stopped at "4 BLOCK for each car a".
+ * The face the deck's cards are drawn at in a row at the page's foot: the hand's, which holds every card's words with its
+ * title whole (test/faces.test.tsx), or down to the least one where there are more of them (`deckRow`). Regression (early
+ * slice, verifier r3, its blocker): drawn at 72 by 100, Armour Plate's name read "ARMC" and its words ran out of the card.
  */
 export const BERTH_FACE = { w: SLOT.w, h: SLOT.h } as const;
 const BERTH_GAP = 8;
+/** The Berth's gap over its heading and under its cards. */
+const BERTH_AROUND = 16;
 /** The Berth's heading row: its fitting's picture and what it asks. */
 const BERTH_HEAD = 40;
 /** A Berth's card set, said in the row's place: its height. */
 export const BERTH_SET_H = BERTH_HEAD + 16;
-/** The cards a row shows whole at the narrowest page, inside the paper's insets: past it the row scrolls. */
-const BERTH_PER = Math.floor((NARROW.w - 2 * PAD + BERTH_GAP) / (BERTH_FACE.w + BERTH_GAP));
-/** Room under a row that may scroll, for a scrollbar the browser draws beside its body. */
+/** The cue under rows that scroll (the shell's `ScrollMore`), with the gap over it. */
+const SCROLL_CUE = 44 + 6;
+/** Room beside rows that may scroll, for a scrollbar the browser draws beside its body. */
 const SCROLLBAR = 14;
+/** The fight's closing line's row under the reward's heading (pages.tsx `Haul`): a line of --fs-md and its gap. */
+export const CLOSE_ROW = 32;
+/**
+ * The reward page's height besides its card: the heading, the fight's closing line and what the fight paid, SKIP, the
+ * gaps and the padding. Regression (T7 r1 p1, the gate's screen.covered): with the closing line drawn and the room left
+ * as before it, SKIP stood 8 px under the Berth's heading at 1024 by 768 and 1280 by 720.
+ */
+export const REWARD_AROUND = 210 + CLOSE_ROW;
 
-/** A Berth's row for `n` cards: whether it may scroll, and the height it takes off the bottom of the page. */
-export function berthLayout(n: number): { readonly scrolls: boolean; readonly h: number } {
-  const scrolls = n > BERTH_PER;
-  return { scrolls, h: n === 0 ? 0 : BERTH_HEAD + 6 + BERTH_FACE.h + (scrolls ? SCROLLBAR : 0) + 16 };
+export type DeckRow = { readonly face: { readonly w: number; readonly h: number }; readonly per: number; readonly scrolls: boolean; readonly h: number };
+
+/**
+ * `n` cards of the deck laid at the bottom of the page for a Berth: every one of them whole, side by side in one row while the page is
+ * wide enough, else in two or more, at the hand's face or down to the least one, under the reward page's own cards. A
+ * page too short for its rows scrolls them down. Regression (a player's look, 2026-12-21: "each card overlaps the next
+ * and the last runs off the page"): one row held them all, each drawn over the one before.
+ */
+export function deckRow(n: number, size: { readonly w: number; readonly h: number }): DeckRow {
+  if (n === 0) return { face: BERTH_FACE, per: 0, scrolls: false, h: 0 };
+  const width = size.w - 2 * PAD - 2 * SCROLLBAR;
+  const most = Math.max(1, Math.floor((width + BERTH_GAP) / (FACE_LEAST.w + BERTH_GAP)));
+  const rows = Math.ceil(n / most);
+  const per = Math.ceil(n / rows);
+  const around = BERTH_HEAD + 6 + BERTH_AROUND;
+  const room = Math.max(BERTH_FACE.h, size.h - BAR_H - REWARD_AROUND - SLOT.h - around);
+  const byH = ((room - (rows - 1) * BERTH_GAP) / rows) / FACE_RATIO;
+  const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(BERTH_FACE.w, (width - (per - 1) * BERTH_GAP) / per, byH)));
+  const h = Math.round(w * FACE_RATIO);
+  const tall = (n: number): number => n * h + (n - 1) * BERTH_GAP;
+  if (tall(rows) <= room) return { face: { w, h }, per, scrolls: false, h: around + tall(rows) };
+  // As many rows as stand whole, each as full as the page is wide, and under them the way to the others. Regression (a player's look, 2026-12-23): the last
+  // row in sight was cut at the window's foot, and nothing said that more were under it.
+  return { face: { w, h }, per: most, scrolls: true, h: around + tall(Math.max(1, Math.floor((room - SCROLL_CUE + BERTH_GAP) / (h + BERTH_GAP)))) + SCROLL_CUE };
 }
 
-/** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
-function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
-  return o.run.relics.find((r) => r.relic === fitting) ?? { name: cap(RELIC), text: "" };
+/** The rows `deckRow` laid, as a grid; it scrolls from one whole row to another. */
+const rowsStyle = (lay: DeckRow): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${lay.per}, ${lay.face.w}px)`, gridAutoRows: lay.face.h, justifyContent: "center", alignSelf: "stretch", minHeight: 0, gap: BERTH_GAP, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto", scrollSnapType: "y mandatory" } : {}) });
+
+/** The Berth's fitting as the run holds it: its name and its words. */
+export function berthFitting(o: Observation): { readonly name: string; readonly text: string } {
+  return o.run.relics.find((r) => r.relic === BERTH) ?? { name: cap(RELIC), text: "" };
 }
 
-/** A Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
-function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode }) {
+/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
+export function BerthHead(props: { readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
+    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
       <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
-        <Art artKey={`relic/${props.fitting}`} w={36} h={36} fit="cover" alt="" />
+        <Art artKey={`relic/${BERTH}`} w={36} h={36} fit="cover" alt="" />
       </span>
       {props.children}
     </span>
   );
 }
 
+const cardAt = (o: Observation, uid: number | null): CardFaceView | undefined => o.run.deck.find((x) => (x.uid as unknown as number) === uid);
+
+/** Beside the Berth's cards: whose they are to pick, and that nothing waits for it. Regression (a player's look, 2026-12-23): the page named no Berth, nor said whether she could go on without a card in it. */
+export const BERTH_LATER = "You can do this later.";
+/** Under the carriages the Berth offers, where the train has more: why these. */
+const BERTH_FIRST = `It takes one of your first ${numberWord(BERTH_CARRIAGES.length)} carriages.`;
+
+/** What the Berth asks now: a card, or the carriage of the one picked. */
+export function berthAsks(berth: readonly BerthItem[], o: Observation): string {
+  const on = berth.find((b) => b.flatcar !== null);
+  return on === undefined ? "Pick a card to ride in every fight" : `Which carriage does ${cardAt(o, on.card)?.name ?? "it"} ride on?`;
+}
+
+/** The same under the chart, where nothing else on the page names the Berth. */
+export const berthTitle = (berth: readonly BerthItem[], o: Observation): string => (berth.some((b) => b.flatcar !== null) ? berthAsks(berth, o) : `${berthFitting(o).name}: ${berthAsks(berth, o).toLowerCase()}`);
+
+/** The cards the Berth may take, each whole and the control that picks it. */
+export function BerthCards(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly w: number; readonly h: number }) {
+  return (
+    <>
+      {props.berth.map((b) => {
+        const c = b.flatcar === null ? cardAt(props.o, b.card) : undefined;
+        return c === undefined ? null : (
+          <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Pick ${c.name}`, line: "It starts every fight from now on coupled, free. Next you pick its carriage." }}>
+            <Card face={faceOf(c)} w={props.w} h={props.h} zone="berth" kindWord={false} />
+          </BerthCard>
+        );
+      })}
+    </>
+  );
+}
+
+/** The card picked for the Berth while its carriage is asked for, whole; nothing before one is picked. */
+export function BerthPicked(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly w: number; readonly h: number }) {
+  const c = cardAt(props.o, props.berth.find((b) => b.flatcar !== null)?.card ?? null);
+  return c === undefined ? null : (
+    <span data-berth-card="" style={{ flex: "none" }}>
+      <Card face={faceOf(c)} w={props.w} h={props.h} zone="berth" kindWord={false} />
+    </span>
+  );
+}
+
+/** A carriage of the Berth's train: its box in px, on a phone and on a desk. */
+const CARRIAGE = { phone: { w: 50, h: 52 }, desk: { w: 124, h: 112 } } as const;
+
 /**
- * A Berth fitting's choice (the train's act between fights): its heading, the fitting's picture and the flatcar it
- * asks a card for, and each card of the deck it can take, whole, the control that berths it. Drawn under the chart, or
+ * Her train as the chart draws it, each carriage the picked card may ride lit and numbered from her engine back: the
+ * controls that put it there. `wrap`: in a column too narrow for it, its carriages alone, as many a line as it holds.
+ */
+export function BerthTrain(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly wrap?: boolean }) {
+  const phone = useForm() === "phone";
+  const { w, h } = phone ? CARRIAGE.phone : CARRIAGE.desk;
+  const on = props.berth.filter((b) => b.flatcar !== null);
+  const name = cardAt(props.o, on[0]?.card ?? null)?.name ?? "it";
+  return on.length === 0 ? null : (
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", alignSelf: "center", gap: 8, flex: "none", maxWidth: "100%" }}>
+      <span data-region="berth-train" style={{ display: "flex", flexWrap: props.wrap === true ? "wrap" : "nowrap", alignItems: "flex-end", justifyContent: "center" }}>
+        {props.wrap !== true && <TrainPiece w={w * 1.2} h={h} carriage={null} />}
+        {on.map((b) => (
+          <CarriagePick key={b.key} actionKey={b.key} name={name} carriage={b.flatcar!} w={w} h={h} />
+        ))}
+      </span>
+      {/* Regression (a player's look, 2026-12-23): four carriages stood over the chart and three were offered, with no word why. */}
+      {on.length === BERTH_CARRIAGES.length && <span style={{ fontSize: phone ? 12 : 15, lineHeight: 1.25, textAlign: "center" }}>{BERTH_FIRST}</span>}
+    </span>
+  );
+}
+
+function CarriagePick(props: { readonly actionKey: string; readonly name: string; readonly carriage: number; readonly w: number; readonly h: number }) {
+  const { carriage, w, h } = props;
+  const tip = useTip({ title: `Put ${props.name} on carriage ${carriage}`, line: "It rides there in every fight from now on, coupled free from the first turn." });
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} label={`Put ${props.name} on carriage ${carriage}`} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "none", minWidth: 0, minHeight: 0, flex: "none", width: w, height: h }}>
+      <TrainPiece w={w} h={h} carriage={carriage} />
+    </ActionButton>
+  );
+}
+
+/** Back to the Berth's cards, while the one picked waits for its carriage. */
+export function BerthAnother(props: { readonly berth: readonly BerthItem[]; readonly style?: CSSProperties }) {
+  const store = useStore();
+  const key = props.berth.find((b) => b.card === null)?.key;
+  return key === undefined ? null : (
+    <ActionButton actionKey={key} {...(props.style === undefined ? {} : { style: props.style })}>
+      {store.nameOf(key)}
+    </ActionButton>
+  );
+}
+
+/** The rows the Berth's cards take at the page's foot: the one picked, beside her train, takes one. */
+export const berthLay = (berth: readonly BerthItem[], size: { readonly w: number; readonly h: number }): DeckRow => deckRow(berth.some((b) => b.flatcar !== null) ? 1 : berth.filter((b) => b.card !== null).length, size);
+
+/**
+ * The Berth's choice (the train's act between fights): its heading, the fitting's picture and what it asks, and each card of
+ * the deck it can take, whole, the control that picks it; then that card beside her train, each carriage it may ride a control. Drawn under the chart, or
  * under a reward, so every card offered is in reach at once. Regression (early slice, verifier r3 finding 4): a bed's
  * glyph and three small tiles said nothing of what the row was for.
  */
-export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly style?: CSSProperties }) {
-  const lay = berthLayout(props.berth.length);
-  const first = props.berth[0]!;
-  const fitting = fittingOf(props.o, first.fitting);
+export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly lay: DeckRow; readonly style?: CSSProperties }) {
+  const { lay } = props;
+  const fitting = berthFitting(props.o);
+  const riding = props.berth.some((b) => b.flatcar !== null);
+  const list = useRef<HTMLDivElement>(null);
   return (
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
-      <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
-        <span>Pick a card for flatcar {first.flatcar}</span>
-      </BerthHead>
-      <div data-zone="berth" className="row" style={{ alignSelf: "stretch", gap: BERTH_GAP, flexWrap: "nowrap", justifyContent: lay.scrolls ? "flex-start" : "center", ...(lay.scrolls ? { overflowX: "auto", overflowY: "hidden", paddingBottom: SCROLLBAR } : {}) }}>
-        {props.berth.map((b) => {
-          const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
-          const name = c?.name ?? "this card";
-          return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on flatcar ${b.flatcar}`, line: `It rides there in every fight from now on, coupled free from the first turn.` }}>
-              {c !== undefined && <Card face={faceOf(c)} w={BERTH_FACE.w} h={BERTH_FACE.h} zone="berth" kindWord={false} />}
-            </BerthCard>
-          );
-        })}
+      <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: BERTH_HEAD }}>
+        <BerthHead title={fitting.name} line={fitting.text}>
+          <span>
+            <Words text={berthTitle(props.berth, props.o)} />
+          </span>
+        </BerthHead>
+        {!riding && <span style={{ fontSize: 15, whiteSpace: "nowrap" }}>{BERTH_LATER}</span>}
+        <BerthAnother berth={props.berth} />
       </div>
+      <div ref={list} data-zone="berth" style={riding ? { display: "flex", justifyContent: "center", gap: 28, minHeight: 0 } : rowsStyle(lay)}>
+        <BerthPicked berth={props.berth} o={props.o} w={lay.face.w} h={lay.face.h} />
+        <BerthTrain berth={props.berth} o={props.o} />
+        <BerthCards berth={props.berth} o={props.o} w={lay.face.w} h={lay.face.h} />
+      </div>
+      {!riding && lay.scrolls && <ScrollMore list={list} name="berth" bare />}
     </div>
   );
 }
@@ -1094,21 +802,20 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
 function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+    <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, flex: "none", textTransform: "none", scrollSnapAlign: "start" }}>
       {props.children}
     </ActionButton>
   );
 }
 
-/** A Berth's card just set, said in the row's place until the next step: the fitting's picture, the card and its flatcar. */
-export function BerthDone(props: { readonly set: BerthSet; readonly o: Observation }) {
-  const fitting = Object.entries(BERTHS).find(([, n]) => n === props.set.flatcar)?.[0] ?? "";
-  const f = fittingOf(props.o, fitting);
+/** The Berth's card just set, said in the row's place until the next step: the fitting's picture, the card and its flatcar. */
+export function BerthDone(props: { readonly set: BerthSet; readonly o: Observation; readonly style?: CSSProperties }) {
+  const f = berthFitting(props.o);
   return (
-    <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center" }}>
-      <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
+    <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
+      <BerthHead title={`${f.name}: ${props.set.name}`} line={f.text}>
         <span>
-          {props.set.name} rides on flatcar {props.set.flatcar}
+          <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
         </span>
       </BerthHead>
     </div>
@@ -1117,12 +824,123 @@ export function BerthDone(props: { readonly set: BerthSet; readonly o: Observati
 
 // ---- the run page ----------------------------------------------------------------------------------------------------
 
-/** The run page: the bar, and the Devil's chart of the act's line under it. */
+/** The sheet's painted frame past its edge, clear of the strip over it. */
+const CHART_FRAME = 10;
+
+/** What the page keeps clear under the chart: the Berth's cards while it asks for one. */
+const underMap = (parts: RunParts, size: DesignBox["size"]): number => (parts.berth.length > 0 ? berthLay(parts.berth, size).h : 0);
+
+/** One thing the run owes or is owed, his bills under their own sign. */
+export function Owes(props: { readonly said: string }) {
+  const bill = props.said.includes("bill of sale");
+  return (
+    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 14, lineHeight: "18px" }}>
+      {bill && <Standing art={BILL} h={18} style={{ flex: "none" }} />}
+      <span>
+        <Words text={props.said} />
+      </span>
+    </span>
+  );
+}
+
+/** How many slips stand whole at the sheet's foot; the rest are one more, which says them when pointed at. */
+const SLIPS = 3;
+/** What the run owes or is owed, each on a slip of its own under whoever waits at the end of the line. */
+function OwedSlips(props: { readonly owes: readonly string[] }) {
+  const { owes } = props;
+  const whole = owes.length <= SLIPS ? owes : owes.slice(0, SLIPS - 1);
+  const more = owes.slice(whole.length);
+  const tip = useTip({ title: OWES_SAID.title, line: more.join(" ") });
+  const slip: CSSProperties = { alignSelf: "flex-start", padding: "4px 9px", borderRadius: 5, background: INKS.bone, color: INKS.plum, border: `2px solid ${INKS.plum}` };
+  return owes.length === 0 ? null : (
+    <div data-region="owes" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+      {whole.map((x) => (
+        <div key={x} style={slip}>
+          <Owes said={x} />
+        </div>
+      ))}
+      {more.length > 0 && (
+        <span {...tip} style={{ ...slip, fontSize: 14, lineHeight: "18px" }}>
+          And {more.length} more
+        </span>
+      )}
+    </div>
+  );
+}
+/** What the slips are called. */
+export const OWES_SAID = { title: "What you owe", line: "What waits for you up the line." } as const;
+
+/** What the act's chart is drawn from, on a desk or a phone: the page's map in its words, her way on it, and the stop she runs to while the step that takes her there plays. */
+export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts, drink: Drink | null, phone: boolean): Omit<SheetProps, "w" | "h" | "foot"> {
+  const { act } = o.run;
+  const said = chartWords(map, act);
+  const now = m.shown === null ? null : (m.obs?.inner ?? null);
+  const to = now !== null && now.run.act === act ? (mapOf(now)?.at ?? null) : null;
+  return {
+    act,
+    name: game.content.acts[act - 1]?.name ?? "",
+    map: said,
+    open: parts.stops,
+    phone,
+    boss: waitingAt(act),
+    foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
+    said: (id, state, plan) => stopSaid(said, act, id, state, plan),
+    runTo: to !== map.at ? to : null,
+    board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, drink),
+  };
+}
+
+/** The word of the stop the run stands on and what it says of itself (its money said plainly), each "" off a stop. */
+export function stopWords(o: Observation): { readonly word: string; readonly says: string } {
+  const map = mapOf(o);
+  const here = map?.stops.find((s) => s.id === map.at);
+  return { word: here === undefined ? "" : (map?.kinds[here.kind] ?? ""), says: (here?.says ?? "").replace(MONEY, "money") };
+}
+
+/** What a fitting is, said where a stop ahead pays one (T7 r1 p1, first-timer 6: nothing said what a fitting is). */
+export const FITTING_LINE = `A ${RELIC} is a part for your train, kept all run.`;
+
+/** How tall the strip of land over the chart is on this page (strip.tsx), 0 for none: what the page and its stage both read. */
+export function stripOf(m: Model, box: DesignBox): number {
+  const o = pageObs(m)?.inner;
+  return o === undefined || box.form === "phone" || stopOf(m) !== null ? 0 : stripFor(box.size.h, underMap(runParts(m), box.size));
+}
+
+/**
+ * The run's body between fights in the box under the bar: the strip where the land goes by under the run's train (the
+ * stage's, scene.tsx `runScene`), the act's chart, and under it a Berth's cards. `drink`: one just taken (pages.tsx `Rest`).
+ */
+export function RunBody(props: { readonly model: Model; readonly box: DesignBox; readonly drink?: Drink }) {
+  const m = props.model;
+  const o = pageObs(m)?.inner;
+  if (o === undefined) return null;
+  const map = mapOf(o);
+  const parts = runParts(m);
+  const strip = stripOf(m, props.box);
+  const { w, h } = props.box.size;
+  const y = BAR_H + strip + CHART_FRAME;
+  const [sw, sh] = [w - 2 * PAD, Math.max(0, h - y - underMap(parts, props.box.size) - 8)];
+  const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
+  const k = Math.max(1, w / 1728);
+  return (
+    <>
+      <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
+      {map !== null && (
+        <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, borderRadius: 10 * k, boxShadow: `0 0 0 ${3 * k}px ${INKS.plum}, 0 0 0 ${4.5 * k}px ${INKS.steel}` }}>
+          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, false)} w={sw} h={sh} foot={<OwedSlips owes={map.owes ?? []} />} />
+        </div>
+      )}
+      {parts.berth.length > 0 && <BerthRow berth={parts.berth} o={o} lay={berthLay(parts.berth, props.box.size)} />}
+    </>
+  );
+}
+
+/** The run page: the bar, and under it the stop the train stands at while it asks something (stop.tsx), else the act's chart. */
 export function RunPage(props: Props) {
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
-      <Chart model={props.model} box={props.box} top={BAR_H} berthed={props.model.berthed} />
-      <TrainBar model={props.model} send={props.send} />
+      {stopOf(props.model) !== null ? <StopPage model={props.model} box={props.box} send={props.send} /> : props.box.form === "phone" ? <PhoneRunBody model={props.model} size={props.box.size} /> : <RunBody model={props.model} box={props.box} />}
+      <TrainBar model={props.model} send={props.send} train={stopOf(props.model) === null} />
     </div>
   );
 }
