@@ -1,5 +1,5 @@
-// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
-// section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
+// Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map, grid.tsx, over its
+// rock cut open, hillmap.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
 // card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a night at the bunk (bunk.tsx), an event
 // (`EventPage`: its choices, then what came of the one taken), the trader (stall.tsx), the ending, and the deck
 // drawers. The run bar (bar.tsx) is on every page. A card
@@ -53,7 +53,8 @@ import { KIT_FLAGS } from "../content/kit.ts";
 import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace, useOpenRoom } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HarderTag, OreTag, RunSection, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { HillPicture, deskPlaces } from "./hillmap.tsx";
 import { useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
@@ -254,8 +255,8 @@ const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties =>
   gap: box.beside === true ? 6 : 3,
 });
 
-/** A tile's picture and its card's name, with what stands under the name. */
-function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly children: ReactNode }) {
+/** A tile's picture and its card's name, with what stands under the name: side by side, or `under` each other. */
+function TileCard(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; readonly under?: boolean; readonly children: ReactNode }) {
   const { card: c, box } = props;
   const beside = box.beside === true;
   const sign = <Glyph name={faceOf(c, c.uid, props.o).face.glyph ?? "card"} size={36} />;
@@ -267,7 +268,7 @@ function TileCard(props: { readonly card: CardView; readonly o: Observation; rea
       </span>
       <span className="col" style={{ gap: beside ? 2 : 4, minWidth: 0, alignItems: beside ? "flex-start" : "center", textAlign: beside ? "left" : "center" }}>
         {name}
-        <span className="display" style={{ display: "flex", alignItems: "center", gap: beside ? 5 : 14, fontSize: beside ? 14 : "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
+        <span className="display" style={{ display: "flex", ...(props.under === true ? { flexDirection: "column", alignItems: "flex-start", gap: 2 } : { alignItems: "center", gap: beside ? 5 : 14 }), fontSize: beside ? 14 : "var(--fs-md)", lineHeight: 1.05 }}>{props.children}</span>
       </span>
     </>
   );
@@ -284,12 +285,13 @@ function TileBody(props: { readonly card: CardView; readonly o: Observation; rea
   // rest, where its budget is 24, and named the same two marks five times over; L60).
   const labels = useSnap().shell.settings.labels && props.named;
   const now = firesAtMetal(props.card.card, props.card.tier, props.o);
-  // Beside its picture a phone's tile has some 88 px for the tiers and the prices, so a second price there takes the tier
-  // mark's room, as a third does on a desk.
-  const beside = props.box.beside === true, full = props.ways.length > (beside ? 1 : 2);
+  // On a desk a third price takes the tier mark's room. Beside its picture a phone's tile has some 88 px, which hold the
+  // tiers and one price: more of them stand in a line under the tiers. Regression (2026-12-23): three stood under each
+  // other beside the tiers, and in Act 3 every tile's name and last price were cut.
+  const beside = props.box.beside === true, under = beside && props.ways.length > 1, full = !beside && props.ways.length > 2;
   const mark = beside || full ? 14 : 18, gap = mark === 14 ? 2 : 3;
   return (
-    <TileCard card={props.card} o={props.o} box={props.box}>
+    <TileCard card={props.card} o={props.o} box={props.box} under={under}>
       <span style={{ display: "inline-flex", alignItems: "center", gap }} {...(props.to === TOP_TIER ? { "data-top-tier": "" } : {})}>
         {!full && <TileGlyph name="tier" size={mark} labels={labels} />}
         <span data-tile-tier={`${now}-${props.fires}`} style={{ whiteSpace: "nowrap" }}>
@@ -843,27 +845,26 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
   return { cols, clear: clear(cols), maxH: room.h - 2 * PAD - 2 * RUN_SLAB - FORGE_HEAD };
 }
 
-/** The padding of the slabs the run page's words and forge stand on over the section. */
+/** The padding of the slabs the run page's words and forge stand on over the rock. */
 export const RUN_SLAB = 10;
-/** The height the place's name and its dark's line keep over the map. */
+/** The height the place's name and its dark's line keep over the act's ground. */
 const RUN_HEAD = 74;
 /**
- * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
+ * The slabs are the act's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
 export const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
 
-/** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
+/** Where the act's rooms lie on the run page: under the place's name, left of the forge, inside the page's padding. */
 export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
   const f = runForge(room);
   return { x: PAD, y: RUN_HEAD, w: Math.max(1, room.w - f.clear - PAD), h: Math.max(1, room.h - RUN_HEAD - PAD) };
 }
 
 /**
- * The run layer: the act's place by name and what the digging is for, the act's map (grid.tsx `ActMap`: the shell's
- * RunMap, the stops open now its controls, each fight ahead marked with what it pays) over the voxel run's section, and the
- * forge on a slab at its right. The words and the forge stand on slabs, since the section's sky and rock are light and
- * busy (T7 r9 integrator, 2026-12-11).
+ * The run layer: the act's rock cut open over the whole page (hillmap.tsx), on it the act's place by name and what the
+ * digging is for, the act's map (grid.tsx `ActMap`: the stops open now its controls, each fight ahead marked with what it
+ * pays), and the forge on a slab at its right.
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
@@ -874,12 +875,12 @@ function Run(props: Props) {
   const room = { w, h: h - BAR };
   const f = runForge(room);
   const grid = forgeGrid(o, tiles, props.model.raised, f.cols, f.maxH);
-  const box = mapBox(room);
+  const box = mapBox(room), { map } = layer, places = map === undefined ? null : deskPlaces(map, box);
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
-      <RunSection act={act} room={room} clear={f.clear} />
+      {map !== undefined && places !== null && <HillPicture map={map} open={stops} act={act} dug={o.dug ?? []} heads={o.heads} places={places} room={room} form="desk" />}
       <RunHead o={o.inner} x={box.x + box.w / 2} />
-      {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
+      {map !== undefined && places !== null && <ActMap map={map} open={stops} places={places} w={room.w} h={room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge grid={grid} o={o} short={forgeShort(o)} />

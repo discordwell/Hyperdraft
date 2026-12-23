@@ -22,6 +22,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { layerOf } from "../grid.tsx";
 import { kindId } from "../../mechanics/course/kinds.ts";
+import { NOISE } from "../../mechanics/types.ts";
 import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
 import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
@@ -39,12 +40,12 @@ import type { MarksRow } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
-import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
+import { BAR_H, PHONE_SIZES, TAP, lineH, textW, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
-import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
+import { PHONE_TILE, choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
@@ -255,6 +256,39 @@ describe("the run's pages on a phone", () => {
       expect(tagsWith(markup, { "data-stop-been": "next" }).every((t) => /data-control="stop-/.test(t))).toBe(true);
       expect(tagsWith(markup, { "data-stop-been": "next" }).length).toBeGreaterThan(0);
       expect(markup).toContain('data-map-across=""');
+    }
+  });
+
+  // Regression (2026-12-23): over the sign, as he stood, he lay on the place's name above the act's first row.
+  it("stands who waits in the next fight under each sign he may be at, clear of the place's name and of the other signs", () => {
+    const run = frame("run"), { mech } = run.inner.run;
+    const woken = { ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...mech, [NOISE]: { act: run.inner.run.act, count: 3, next: { kind: "delve_wolf", level: 1 } } } } } } as DelveState;
+    for (const s of PHONES) {
+      const { markup } = onPhone(woken, s), signs = tagsWith(markup, { "data-stop": null }).map(boxOf), waits = tagsWith(markup, { "data-next-wait": "" });
+      expect(waits.length, at(s)).toBeGreaterThan(0);
+      for (const w of waits) {
+        const left = Number(/left:([\d.]+)px/.exec(w)![1]), top = Number(/top:([\d.]+)px/.exec(w)![1]);
+        const column = signs.filter((b) => Math.abs(b.x + b.w / 2 - left) < 1), over = column.filter((b) => b.y + b.h <= top + 1);
+        expect(over.some((b) => Math.abs(b.y + b.h - top) <= 1), at(s)).toBe(true);
+        expect(column.every((b) => over.includes(b) || b.y >= top + 18), at(s)).toBe(true);
+      }
+    }
+  });
+
+  // Regression (2026-12-23): in Act 3 a raise's three prices stood under each other beside its tiers, five lines in a tile
+  // of 60 px, and every tile's name and last price were cut.
+  it("says a raise's prices in one line under its tiers, as wide as the tile has room beside its picture", () => {
+    const run = frame("run");
+    const deep = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 3, mech: { ...run.inner.run.mech, course: { ore: { "2": 9, "3": 9, "4": 9 } } } } } } as unknown as DelveState;
+    for (const s of PHONES) {
+      const { markup } = onPhone(deep, s);
+      const tiles = markup.split("data-tile-name").slice(1).map((t) => ({ under: /class="display" style="([^"]*)"/.exec(t)![1]!, prices: [...t.matchAll(/data-tile-ore="\d+:(\d+)"/g)].map((m) => m[1]!) }));
+      expect(tiles.some((t) => t.prices.length === 3), at(s)).toBe(true);
+      for (const { under, prices } of tiles.filter((t) => t.prices.length > 1)) {
+        expect(under, at(s)).toContain("flex-direction:column");
+        // A price is its ore's 14 px, 2 px and its number; 4 px lie between two.
+        expect(prices.reduce((w, n) => w + 16 + textW(n.length, 14), 4 * (prices.length - 1)), at(s)).toBeLessThanOrEqual(PHONE_TILE.w - PHONE_TILE.pic.w - 18);
+      }
     }
   });
 
