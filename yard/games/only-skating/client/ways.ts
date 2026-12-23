@@ -6,7 +6,6 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable } from "../../../packages/shell/src/game.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
-import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -35,7 +34,16 @@ export const panelBeats = (cue: Extract<Cue<GameEvent>, { readonly t: "panel" }>
 
 /** What of the log is `waysBeats`' wherever it stands, and what is only outside a fight. */
 const TURNS = ["day", "encounterStarted", "runEnded"] as const;
-const OUTSIDE = ["gold", "cardGained", "relic", "hp"] as const;
+const OUTSIDE = ["gold", "cardGained", "relic", "hp", "cardUpgraded"] as const;
+
+/** How long a page stands after its press, for what is seen on it then (closer.tsx): the hammock takes her and her health fills; the card comes to the middle, turns over and has its light. */
+export const STANDS = { rest: 700, fix: PACE.short + PACE.flip + PACE.spin } as const;
+
+/** Whether she is at a Rest and has not gone to sleep or fixed a card there yet. */
+const atRest = (at: At): boolean => {
+  const { screen, run } = at.before ?? {};
+  return screen?.view === "board" && run?.map?.stops.find((s) => s.id === run.map?.at)?.kind === "rest";
+};
 
 /** Whether this event is told by `waysBeats`: a page turning, or something of hers that changes while no fight is on. */
 export function isWays(cue: EventCue, at: At): boolean {
@@ -56,7 +64,9 @@ export function waysBeats(cue: EventCue, at: At): readonly Beat[] {
     case "relic":
       return [holds("part", at)];
     case "hp":
-      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: FIG.hero, amount: e.delta }] : [];
+      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: FIG.hero, amount: e.delta }, ...(atRest(at) ? [{ beat: "hold", ms: STANDS.rest, press: "ends" } as const] : [])] : [];
+    case "cardUpgraded":
+      return at.before?.screen.view === "study" ? [{ beat: "hold", ms: STANDS.fix, press: "ends" }] : [];
     default:
       return [];
   }

@@ -64,6 +64,8 @@ export type Placed = {
   readonly word?: ReactNode;
   /** It stands on the ledge, a shadow under it, or hangs. */
   readonly hangs?: boolean;
+  /** It is not here now: it has come forward itself (closer.tsx). */
+  readonly away?: boolean;
   readonly control?: string;
   readonly moveOn: string;
   /** A press takes it (null: nothing to take now), or only brings it up close (closer.tsx). */
@@ -92,7 +94,7 @@ export function PlacedThing(props: Placed) {
     </>
   );
   return (
-    <div {...lit} data-placed="" style={{ position: "absolute", left: Math.round(props.x - wide / 2), top: Math.round(foot - tall - (over ? under : 0)), width: wide, height: Math.round(tall + under) }}>
+    <div {...lit} data-placed="" style={{ position: "absolute", left: Math.round(props.x - wide / 2), top: Math.round(foot - tall - (over ? under : 0)), width: wide, height: Math.round(tall + under), ...(props.away === true ? { opacity: 0 } : {}) }}>
       {"takes" in does ? (
         <ActionButton actionKey={does.takes} {...(props.tip === null ? {} : { tip })} moveOn={props.moveOn} {...(props.control === undefined ? {} : { control: props.control })} style={style}>
           {inner}

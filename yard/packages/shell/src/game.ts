@@ -1185,6 +1185,11 @@ export type PlateModel = {
    */
   readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
   /**
+   * Block as something the player looks at would make it (Only Skating's card under the pointer), as the game draws it in
+   * the shield, the Block there is on it as `VALUE`'s own number. Absent: the Block there is, and no shield for none.
+   */
+  readonly blockThen?: ReactNode;
+  /**
    * Health it will lose by itself before it next moves (delve's Cracks), out of the `hp` it will have then: the health bar
    * draws that part striped. Absent: none.
    */
@@ -1663,9 +1668,10 @@ export type GameAudio<G extends GameShape = GameShape> = {
   /**
    * Given once, as the game's sound is installed, to a game with something to be heard that no cue, page or touch asks
    * for: a thing of the place, now and then, by itself. What it is given plays a sound of the table; nothing before the
-   * player's first press nor while the page is hidden. `now`: the page that is up, and whether a replay plays on it.
+   * player's first press nor while the page is hidden. `now`: the page that is up, the place it is in (`at`), and whether
+   * a replay plays on it.
    */
-  byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly busy: boolean }): void;
+  byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly at: BedAt; readonly busy: boolean }): void;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
