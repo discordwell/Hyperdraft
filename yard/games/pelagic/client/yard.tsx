@@ -11,13 +11,14 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Send, Settings, Size } from "../../../packages/shell/src/game.ts";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { besideThe, faceOf, upgradesOf } from "./cards.tsx";
 import { DECK_WORDS, StaysHome, inOrder } from "./deck.tsx";
-import { DEEP } from "./later.tsx";
-import { paceOf } from "./offered.tsx";
+import { DRAWINGS } from "./later.tsx";
+import { paceOf } from "./pace.ts";
 import type { Model, PgFace, Shape } from "./shape.tsx";
-import { pageObs } from "./shape.tsx";
+import { THING, pageObs } from "./shape.tsx";
 import { Figure } from "./stays.tsx";
 import type { StepCard } from "./stops.tsx";
 import { StopPage, stopLayout } from "./stops.tsx";
@@ -110,7 +111,7 @@ function Face(props: { readonly face: PgFace; readonly high: number; readonly zo
 /** What it is, the hoop, and what it becomes. */
 function Two(props: { readonly of: Learner; readonly high: number; readonly zone: string; readonly act: number; readonly phone: boolean }) {
   const { of, high, zone, phone } = props;
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const drawn = phone ? 1 : DRAWN, room = Math.round(high * (phone ? PHONE_HOOP : PAIR.hoop)), ry = Math.round(high * 0.27), rx = Math.round(ry * 0.3);
   return (
     <>
@@ -188,7 +189,7 @@ function Stones({ all, zone, act, room, settings }: Lies & { readonly settings: 
   const dy = lay.high / 2 + PAIR.under + (row + 0.3) * lay.row;
   // A finger points as it presses: its first touch on one shows it, and the next practises it.
   const finger = useRef(false);
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const lies = useMemo(() => it === null ? [] : Array.from({ length: Math.ceil(all.length / lay.across) }, (_, i) => it.stonesArt(act, Math.min(lay.across, all.length - i * lay.across), lay.every, i)), [it, act, all.length, lay.across, lay.every]);
   return (
     <div data-yard={pace === 0 ? "still" : "alive"} className="col" style={{ width: "100%", alignItems: "center", gap: PAIR.under, ...vars({ "--ms": `${Math.round(COMES * pace)}ms` }) }}>
@@ -233,17 +234,26 @@ function Slides({ all, zone, act, room, title, pairs, slid }: Lies & { readonly 
       <style>{CSS}</style>
       <div ref={pairs} data-zone={zone} onScroll={(e) => slid(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} style={{ display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", scrollbarWidth: "none", overscrollBehaviorX: "contain" }}>
         {all.map((x) => (
-          <span key={x.was.uid} style={{ flex: "0 0 100%", display: "flex", justifyContent: "center", scrollSnapAlign: "center" }}>
-            <ActionButton actionKey={x.k} tip={null} attrs={{ "data-pair": String(x.was.uid) }} style={{ display: "flex", alignItems: "center", padding: 0, border: "none", background: "none", minHeight: 0, textTransform: "none" }}>
-              <Two of={x} high={high} zone={zone} act={act} phone />
-            </ActionButton>
-          </span>
+          <Slide key={x.was.uid} of={x} high={high} zone={zone} act={act} />
         ))}
       </div>
       <div className="col" style={{ position: "absolute", left: 0, top: 0, width: side - 10, height: "100%", justifyContent: "center", alignItems: "center", textAlign: "center", gap: 2, pointerEvents: "none" }}>
         <span className="col" style={{ pointerEvents: "auto", alignItems: "center" }}>{title}</span>
       </div>
     </div>
+  );
+}
+
+/** One pair of a phone's, the button that practises it; held, it says what it does and has the way to the card's page. */
+function Slide(props: { readonly of: Learner; readonly high: number; readonly zone: string; readonly act: number }) {
+  const { was, up, k } = props.of;
+  const tip = useTip({ title: `Practise ${was.name}`, line: up.text }, { page: THING.card(was.card) });
+  return (
+    <span style={{ flex: "0 0 100%", display: "flex", justifyContent: "center", scrollSnapAlign: "center" }}>
+      <ActionButton actionKey={k} tip={tip} attrs={{ "data-pair": String(was.uid) }} style={{ display: "flex", alignItems: "center", padding: 0, border: "none", background: "none", minHeight: 0, textTransform: "none" }}>
+        <Two {...props} phone />
+      </ActionButton>
+    </span>
   );
 }
 

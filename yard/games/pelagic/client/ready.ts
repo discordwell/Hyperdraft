@@ -1,12 +1,11 @@
 // What a page that comes is made of, made and held before the page turns to it, so that the turn waits for nothing and none
 // of its parts comes a moment after the others: the story's next picture (scenes.tsx), the places she can go to from where
-// she stands (place.tsx), and the hunt (below).
+// she stands (place.tsx), the slope she goes back to from one (slope.tsx), and the hunt (below).
 
 import { useEffect } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { DEEP } from "./later.tsx";
 import type { PgObs } from "./shape.tsx";
-import { DEPTH_OF_ACT } from "./shape.tsx";
 
 /** Has the browser read each of these pictures, by its address, and keeps it for as long as what this gives is kept. */
 export function read(pictures: readonly string[]): readonly HTMLImageElement[] {
@@ -17,6 +16,20 @@ export function read(pictures: readonly string[]): readonly HTMLImageElement[] {
     void i.decode?.().catch(() => {});
     return i;
   });
+}
+
+/** How much of pictures is read between two frames, by how long their addresses are: about as much as takes a slow machine half a frame. */
+const FEW = 24_000;
+/** Has the browser read these pictures a few at a time, and gives them all to `keep` with the last of them. */
+export function fewByFew(pictures: readonly string[], keep: (all: readonly HTMLImageElement[]) => void): readonly Thing[] {
+  const few: string[][] = [], all: HTMLImageElement[] = [];
+  let size = Infinity;
+  for (const src of new Set(pictures)) {
+    if (size + src.length > FEW) (few.push([]), (size = 0));
+    few.at(-1)!.push(src);
+    size += src.length;
+  }
+  return [...few.map((some) => () => void all.push(...read(some))), () => keep(all)];
 }
 
 /** When the first thing is made: the page she is on has come by then. */
@@ -31,9 +44,12 @@ const idle = (then: () => void): (() => void) => {
 };
 /** The rest is made while nobody has moved the pointer for so long, in ms: a drawing may take some frames' time, and she would see what she points at come late. */
 const STILL = 400;
+/** One thing to make, and what it gives is made right after it, each as a thing of its own. */
+export type Thing = () => void | readonly Thing[];
 /** Makes these while the page is at rest, each between two frames, so that no frame has two to make; and then the `rest`, while she keeps still. Ends with what it gives. */
-export function inTurn(things: readonly (() => void)[], rest: readonly (() => void)[] = []): () => void {
+export function inTurn(things: readonly Thing[], rest: readonly Thing[] = []): () => void {
   const left = [...things, ...rest];
+  let behind = rest.length;
   let moved = Number.NEGATIVE_INFINITY;
   const moves = (): void => void (moved = performance.now());
   let end = (): void => {};
@@ -43,8 +59,10 @@ export function inTurn(things: readonly (() => void)[], rest: readonly (() => vo
   };
   const next = (): void => {
     const still = performance.now() - moved;
-    if (left.length <= rest.length && still < STILL) return soon(STILL - still);
-    left.shift()?.();
+    if (left.length <= behind && still < STILL) return soon(STILL - still);
+    const late = left.length <= behind, more = left.shift()?.();
+    if (Array.isArray(more)) left.unshift(...(more as readonly Thing[]));
+    if (late) behind = left.length;
     if (left.length > 0) end = idle(next);
     else window.removeEventListener("pointermove", moves);
   };
@@ -62,11 +80,4 @@ export function useHuntReady(o: PgObs | null, toFoot: boolean): void {
   const water = it === null || o === null ? null : it.nextWater(o, toFoot);
   const cards = [...new Set(o?.run.deck.map((c) => c.card as string))].join(" ");
   useEffect(() => (it === null || water === null ? undefined : inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" ")), ...it.huntLearned], it.cardWindowsLeft())), [it, water, cards]);
-}
-
-/** Has Maren drawn as she will hang on the slope once she goes on from a stop, with this much of her arms `lost`: a drawing of her takes some frames' time, and the page turns in one. */
-export function useHerReady(act: number | undefined, lost: readonly number[]): void {
-  const { it } = useLater(DEEP);
-  const all = lost.join(" ");
-  useEffect(() => (it === null || act === undefined ? undefined : inTurn([], all.split(" ").map((x) => () => void it.herAlive(DEPTH_OF_ACT[act]!, Number(x))))), [it, act, all]);
 }

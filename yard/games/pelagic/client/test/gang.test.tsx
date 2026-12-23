@@ -19,7 +19,7 @@ import { Water } from "../../test/helpers/water.ts";
 import { FALL } from "../../mechanics/types.ts";
 import { faceOf } from "../cards.tsx";
 import { DECK_WORDS, huntsAhead } from "../deck.tsx";
-import { GANG_DRAWER } from "../gang.tsx";
+import { GANG_DRAWER } from "../drawers.ts";
 import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { moveKey } from "../shape.tsx";

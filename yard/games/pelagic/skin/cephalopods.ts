@@ -15,9 +15,9 @@ export function suckers(j: Joint, path: Knot[], spacing: number, side: 1 | -1) {
       const size = Math.min(r*.37, spacing*.35)*T.MathUtils.smoothstep(d/length, .06, .34)
       d += Math.max(1.4, size*2.75)
       if (size < .8) continue
-      const turn = Math.atan2(CUPS.front, CUPS.side)+row*.55
+      const turn = Math.atan2(CUPS.front, CUPS.side)+(row < 0 ? -.22 : .6)
       const out = new T.Vector3(way.y, -way.x, 0).normalize().multiplyScalar(side*Math.cos(turn)).setZ(Math.sin(turn))
-      const at = curve.getPoint(u).addScaledVector(out, r*.93)
+      const at = curve.getPoint(u).addScaledVector(out, r*(row < 0 ? .91 : .93))
       cups.push({ x: at.x, y: at.y, z: at.z, r: size, face: out, way })
     }
   }
@@ -169,8 +169,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
       const lead = i === 4 || i === 5, [over, tip, wan] = eight?.[rank[i]!] ?? [0, 0, 0], able = 1-over, a = strike*able, h = recoil*able, c = coil*able
       arm.lies(over, tip, wan)
       arm.rotation.z = .061 * able * Math.sin(2 * t + i * 2.13) + (lead ? (i === 4 ? .32 : .04) : i === 6 ? .89 : -.31) * a + (i < 4 ? .56 : -.68) * h + (lead ? .35 : 0) * c
-      arm.scale.x = 1 + (lead ? .58 : .13) * a - .25 * h
-      arm.scale.y = 1 - (lead ? .18 : .03) * a
+      arm.scale.set(1 + (lead ? .58 : .13) * a - .25 * h, 1 - (lead ? .18 : .03) * a, 1)
       // In a fight it is up over her head (client/board/ink/), and not here too.
       if (i === INKS) arm.visible = inks < .98, arm.scale.multiplyScalar(Math.max(.02, 1 - inks))
     })

@@ -18,7 +18,8 @@ import type { Measure, Pt } from "./board/measure.ts";
 import { fishSize, ghostsAt } from "./board/stand.ts";
 import type { CardHeld } from "./hand.tsx";
 import { RING_COMES } from "./hand.tsx";
-import { Said, comesMs, goesMs, landed, paceOf, saidRoom } from "./offered.tsx";
+import { Said, comesMs, goesMs, landed, saidRoom } from "./offered.tsx";
+import { paceOf } from "./pace.ts";
 import { namesOf } from "./play.ts";
 import { DROP } from "./shape.tsx";
 

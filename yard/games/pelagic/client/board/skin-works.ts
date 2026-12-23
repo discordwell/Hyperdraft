@@ -66,6 +66,9 @@ function unrolled(way: Way, v: number, clock: number, o: { readonly slack?: numb
   return pts;
 }
 
+/** The first point of an arm that is clear of her body; -1 where none is. */
+const outOf = (M: Pick<Actor, "x" | "y" | "w" | "h">, pts: readonly Pt[]): number => pts.findIndex((q) => ((q.x - M.x) / (M.w * 0.42)) ** 2 + ((q.y - M.y) / (M.h * 0.42)) ** 2 > 1);
+
 /** How it goes to a place, in an arc as high as there is water over that. */
 function wayTo(root: Pt, to: Pt): Way {
   const [dx, dy] = [to.x - root.x, to.y - root.y];
@@ -93,6 +96,15 @@ function wayRound(root: Pt, w: Work): { readonly way: Way; readonly behind: (s: 
   const starts = way.pts[goes.length - 1]!.s;
   const each = (way.len - starts) / turns;
   return { way, behind: (s) => s > starts && Math.sin(by((s - starts) / each)) < 0 };
+}
+
+/** One she holds out to `to`, `v` of the way there, from where she is drawn; `over`: what of it is before her, else all of it, which goes under her. */
+export function heldOut(g: G, act: Act, M: Pick<Actor, "x" | "y" | "w" | "h">, to: Pt, v: number, clock: number, over: boolean): void {
+  // Up and over whoever is between them, and down on it.
+  const root = armRoot(M), dx = to.x - root.x, top = Math.min(root.y, to.y) - 0.1 * Math.abs(dx);
+  const pts = unrolled(swimway(root, { x: root.x + dx * 0.3, y: top }, { x: to.x - dx * 0.24, y: top }, to), v, clock * 0.16);
+  const from = over ? outOf(M, pts) : 0;
+  if (from >= 0) limb(g, act, pts, { up: 1, clock, side: -1, alpha: smooth(0, 0.12, v), thick: 1.2, from });
 }
 
 type Arm = { readonly pts: Pt[]; readonly alpha: number; /** How thick it is. */ readonly thick: number; /** Whether it is behind whom it holds, by its points. */ readonly behind: (i: number) => boolean };
@@ -124,7 +136,7 @@ function arm(g: G, s: Scene, act: Act, w: Work, over: boolean): void {
   const { pts, alpha, thick, behind } = armNow(s, M, w);
   if (alpha < 0.02) return;
   // Out from under her: what of it is still behind her body is drawn behind it, and what is behind whom it holds behind that one.
-  const clear = pts.findIndex((q) => ((q.x - M.x) / (M.w * 0.42)) ** 2 + ((q.y - M.y) / (M.h * 0.42)) ** 2 > 1);
+  const clear = outOf(M, pts);
   const look = { up: 1, clock: s.clock, side: -1, alpha, thick } as const;
   if (!over) return limb(g, act, pts, look);
   if (clear < 0) return;
@@ -257,13 +269,16 @@ function vented(g: G, s: Scene, w: Work): void {
 }
 /** Threads as a jellyfish trails them: thin, beaded, each with a wave of its own; they are drawn in again from where they clung. */
 const THREADS = 3;
+/** How long one is at most, in units of the water. */
+const THREAD = 520;
 function stung(g: G, s: Scene, w: Work): void {
   const { u, t } = passed(s, w);
   const fades = 1 - smooth(0.24, 0.45, t);
   if (fades < 0.02) return;
   const d = Math.hypot(w.into.x - w.from.x, w.into.y - w.from.y) || 1;
   const [nx, ny] = [-(w.into.y - w.from.y) / d, (w.into.x - w.from.x) / d];
-  const start = smooth(0.12, 0.45, t);
+  // Out of a keepsake it has the whole water to cross: the threads are no longer for it, they let go behind.
+  const start = Math.max(smooth(0.12, 0.45, t), u - THREAD / d);
   g.save();
   g.lineCap = "round";
   for (let i = 0; i < THREADS; i++) {
@@ -323,6 +338,60 @@ function sent(g: G, s: Scene, w: Work): void {
   g.restore();
 }
 
+/** A keepsake's gift: a drop of light with small ones after it, that goes into whoever it is for and is a ring round there. */
+function given(g: G, s: Scene, w: Work): void {
+  const { g: goes, u } = passed(s, w);
+  const d = Math.hypot(w.into.x - w.from.x, w.into.y - w.from.y) || 1;
+  const bend = Math.min(120, d * 0.2) * (w.from.y > w.into.y ? -1 : 1);
+  const mid = { x: (w.from.x + w.into.x) / 2 + ((w.into.y - w.from.y) / d) * bend, y: (w.from.y + w.into.y) / 2 - ((w.into.x - w.from.x) / d) * bend };
+  const way = wayThrough([w.from, mid, w.into]);
+  const over = w.landed === null ? 0 : clamp((s.clock - w.landed) / GIFT.fades);
+  const v = w.landed !== null ? 1 : smooth(0, 1, u) * 0.55 + u ** 2 * 0.45;
+  const head = way.len * v;
+  const tail = lerp(Math.max(0, head - Math.min(300, way.len * 0.55)), way.len, smooth(0, 0.6, over));
+  current(g, way, tail, head, 2, 13, GIFT.look, s.clock, { alpha: 1 - smooth(0.2, 0.6, over), pace: 300 });
+  g.save();
+  // Those that come after it, each a little off its way.
+  for (let i = 1; i <= GIFT.after; i++) {
+    const back = head - i * 34 * Math.min(1, d / 400);
+    if (back <= tail || over > 0.5) continue;
+    const p = along(way, back);
+    const off = 9 * Math.sin(s.clock * 21 + i * 2.4 + w.seed * 6);
+    dot(g, { x: p.x - p.dy * off, y: p.y + p.dx * off }, 6.4 - i, 1 - over * 2);
+  }
+  if (w.landed === null) {
+    const at = along(way, head);
+    const r = 11 * (u > 0 ? 1 : smooth(0, 1, goes));
+    const light = g.createRadialGradient(at.x, at.y, r * 0.4, at.x, at.y, r * 3.4);
+    light.addColorStop(0, "rgba(255,255,214,.95)");
+    light.addColorStop(1, "rgba(226,255,120,0)");
+    g.fillStyle = light;
+    g.fillRect(at.x - r * 3.4, at.y - r * 3.4, r * 6.8, r * 6.8);
+    dot(g, at, r, 1);
+  } else if (over < 1) {
+    g.globalAlpha = (1 - over) ** 1.4;
+    g.beginPath();
+    g.arc(w.into.x, w.into.y, 16 + 58 * late(over), 0, TAU);
+    g.lineWidth = 9 * (1 - over) + 1;
+    g.strokeStyle = GIFT.look.edge;
+    g.stroke();
+  }
+  g.restore();
+}
+const GIFT = { fades: 0.34, after: 4, look: { tail: "rgba(255,255,226,0)", mid: "rgba(246,255,190,.55)", head: "rgba(252,255,206,.95)", edge: "#fdffd9", dart: "#ffffff", still: "rgba(255,255,226,.6)" } satisfies Look } as const;
+function dot(g: G, p: Pt, r: number, alpha: number): void {
+  if (alpha <= 0) return;
+  g.globalAlpha = alpha;
+  g.beginPath();
+  g.arc(p.x, p.y, r, 0, TAU);
+  g.fillStyle = "#fbffd0";
+  g.fill();
+  g.lineWidth = 2.4;
+  g.strokeStyle = C.ink;
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
 /** Food that will be Vented as the turn ends: the ember is in it already, and it simmers. `clock`: null where nothing moves. */
 export function simmering(g: G, p: Pt & { readonly r: number; readonly i: number }, heat: number, clock: number | null): void {
   const beat = clock === null ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 3.4 + p.i * 1.9);
@@ -380,6 +449,7 @@ export function paintWorksOver(g: G, s: Scene, act: Act): void {
     else if (w.how === "vents") vented(g, s, w);
     else if (w.how === "sends") sent(g, s, w);
     else if (w.how === "stings") stung(g, s, w);
+    else if (w.how === "gives") given(g, s, w);
     else if (w.how === "ink") {
       stream(g, s, w, INKY);
       const { t } = passed(s, w);

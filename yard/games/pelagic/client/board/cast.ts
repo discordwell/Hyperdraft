@@ -9,6 +9,7 @@ import type { Aim } from "../../skin/cephalopods.ts";
 import { ARMS } from "../../skin/cephalopods.ts";
 import type { Motion } from "../../skin/poses.ts";
 import { eyeOf, portrait, profile } from "../../skin/profile.ts";
+import { Joint } from "../../skin/sculpt.ts";
 import { svg } from "../../skin/sea.ts";
 import { partAt } from "./end.ts";
 import type { Glass } from "./glass.ts";
@@ -33,13 +34,19 @@ type Shown = {
   /** Whom its long arms reach for, and how much of the way there each has gone (skin/cephalopods.ts `Aim`). */
   readonly aims?: readonly (Pt & { readonly way: number })[];
 };
-/** A place on an animal's own body, and which way the blow that found it went: it goes with that part of it, as it is drawn now. */
-export type Spot = () => Pt & { readonly rot: number };
+/**
+ * A place on an animal's own body, and which way the blow that found it went: it goes with that part of it, as it is drawn now.
+ * `colour`: how much of its colour Maren's skin still has there, 0 to 1.
+ */
+export type Spot = () => Pt & { readonly rot: number; readonly colour?: number };
 /** One round or long spot of a mark, in the stage's units. */
 export type Dot = Pt & { readonly rx: number; readonly ry: number; readonly rot: number; readonly col: string };
 export type Slice = Pt & { readonly foot: number };
 /** Where the part of an animal its drawing names `tip` is, and how big, where that is a round thing (`userData.r`). */
 export type Tip = Pt & { readonly r: number };
+
+/** What one's eye is called among the marks of a cast. */
+export const eyeMark = (who: string): string => `eye:${who}`;
 
 export type Cast = {
   size(w: number, h: number, ratio: number): void;
@@ -242,13 +249,15 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
       const hit = best === null ? undefined : seenAt(a, ...view(best.x, best.y));
       if (best === null || hit === undefined) return null;
       const part = hit.object;
+      const skin = part.parent;
+      const corner = hit.face?.a ?? 0;
       const here = part.worldToLocal(hit.point.clone());
       const ahead = part.worldToLocal(hit.point.clone().add(at.set(p.dx, -p.dy, 0).multiplyScalar(20 * unit)));
       return () => {
         const q = part.localToWorld(at.copy(here));
         const [x, y] = [q.x, q.y];
         const to = part.localToWorld(at.copy(ahead));
-        return { x: x / unit + m.W / 2, y: m.H / 2 - y / unit, rot: Math.atan2(y - to.y, to.x - x) };
+        return { x: x / unit + m.W / 2, y: m.H / 2 - y / unit, rot: Math.atan2(y - to.y, to.x - x), colour: skin instanceof Joint ? skin.colourAt(corner) : 1 };
       };
     },
     box(id) {
@@ -372,7 +381,7 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
         }
         if (x.eye === true && a.eye !== null) {
           a.group.updateMatrixWorld(true);
-          marks.set(`eye:${x.id}`, onStage(a.eye.getWorldPosition(at)));
+          marks.set(eyeMark(x.id), onStage(a.eye.getWorldPosition(at)));
         }
         if (a.maw !== null) {
           a.group.updateMatrixWorld(true);
@@ -405,11 +414,12 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
         for (const q of x.sores ?? []) {
           let sore = sores.get(q.look);
           if (sore === undefined) sores.set(q.look, (sore = soreOf(q.look)));
+          // It goes with her colour: on an arm that has gone white it looked like one more sucker, a large dark one (2026-12-23).
           const p = q.on();
           sore.position.set((p.x - m.W / 2) * unit, (m.H / 2 - p.y) * unit, 0);
           sore.rotation.z = -p.rot;
           sore.scale.set(unit, -unit, 1);
-          (sore.material as T.ShaderMaterial).uniforms["alpha"]!.value = q.alpha;
+          (sore.material as T.ShaderMaterial).uniforms["alpha"]!.value = q.alpha * (p.colour ?? 1);
           renderer.render(sore, camera);
         }
       }

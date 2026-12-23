@@ -14,10 +14,11 @@ import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
 import { type Beater, Fell, type Own, lowEnough } from "./hers.tsx";
-import { DEEP } from "./later.tsx";
-import { SeaKey, SeaMap, thread } from "./map.tsx";
+import { DRAWINGS, type Drawings } from "./later.tsx";
+import { SeaKey, SeaMap, currentsOf, livesOf, thread } from "./map.tsx";
 import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
 import { usePlacesReady } from "./place.tsx";
+import { fewByFew, inTurn } from "./ready.ts";
 import { HIGH, WHALE_LIES } from "../skin/foot-at.ts";
 import { ART, DEPTH_OF_ACT } from "./shape.tsx";
 import { comes, fixOn, swimsBy } from "./turns.ts";
@@ -85,7 +86,7 @@ const DRESS = `
 /** The act's place as the page's ground, alive once what draws it is here and the page moves; else the still one. */
 const Water = memo(function Water(props: { readonly act: number; readonly foot: string; readonly w: number; readonly h: number; readonly still: boolean }) {
   const { act, foot, w, h } = props;
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   if (props.still || it === null) return <Art artKey={ART.slope(act, foot)} w={w} h={h} />;
   const wide = it.wideFor(w, h);
   return <div data-art={ART.slope(act, foot)} data-art-status="drawn" style={{ position: "absolute", left: 0, top: 0, width: wide, height: it.HIGH, transformOrigin: "0 0", transform: `scale(${w / wide}, ${h / it.HIGH})` }} dangerouslySetInnerHTML={{ __html: it.slopeAlive(act, DEPTH_OF_ACT[act]!, foot, wide) }} />;
@@ -93,7 +94,7 @@ const Water = memo(function Water(props: { readonly act: number; readonly foot: 
 
 /** Maren, `w` across, as she hangs in the water. */
 const Maren = memo(function Maren(props: { readonly act: number; readonly w: number; readonly lost: number }) {
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   if (it === null) return null;
   const k = props.w / it.HER.w;
   return <div style={{ position: "absolute", left: 0, top: 0, width: it.HER.w, height: it.HER.h, transformOrigin: "0 0", transform: `scale(${k})` }} dangerouslySetInnerHTML={{ __html: it.herAlive(DEPTH_OF_ACT[props.act]!, props.lost) }} />;
@@ -109,6 +110,50 @@ type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readon
 export const whaleAt = (act: number, row: number, rows: number): number => Math.min(act === 3 ? WHALE_LIES / HIGH : 1.12, 0.36 + (0.7 * (row + 1)) / Math.max(1, rows - 1));
 /** The same as the drawing takes it, from where it is drawn. */
 const sunk = (act: number, row: number, rows: number): string => `${Math.round(whaleAt(act, row, rows) * HIGH - WHALE_LIES)}px`;
+
+/** How the slope lies in `rect`, with its map `inside`: over all of the page, or in a box that scrolls where the rows would lie closer than a finger; `w` by `h` its map, and `high` all of it. */
+function laying(map: MapFacts, rect: Rect, inside: Rect, ended = false) {
+  const scrolls = inside.h < mapHeight(map), laid = scrolls ? "phone" : "desk";
+  const w = scrolls ? rect.w - SCROLL_BAR : rect.w;
+  const h = scrolls ? highOf(laid) : 2 * (inside.y - rect.y) + inside.h;
+  // Under a phone's stands the key; under where she fell at the foot of it there is room for those who come.
+  return { scrolls, laid, w, h, high: Math.max(h, rect.h) + (!scrolls ? 0 : ended ? 0.36 * rect.h : KEY_H) } as const;
+}
+
+/** The slope she goes back to from the stop she is at, in `rect`; `losts`: how much of her arms may be without strength by then. */
+export type Ahead = { readonly map: MapFacts; readonly act: number; readonly foot: string; readonly rect: Rect; readonly level: MotionLevel; readonly losts: readonly number[] };
+/** Pictures of it that are drawn together, by all that they hang on. */
+type Part = readonly [name: string, pictures: () => readonly string[]];
+/** All its pictures, and those of her, whose drawing takes some frames' time. */
+export function partsAhead(it: Drawings, { map, act, foot, rect, level, losts }: Ahead): { readonly all: readonly Part[]; readonly her: readonly Part[] } {
+  const depth = DEPTH_OF_ACT[act]!, { laid, w, h, high } = laying(map, rect, rect), wide = it.wideFor(rect.w, high);
+  const next = map.paths.flatMap(([a, b]) => (a === map.at ? [b] : []));
+  return {
+    all: [
+      ...(level === "off" ? [] : [[`water ${act} ${foot} ${wide}`, () => it.picturesIn(it.slopeAlive(act, depth, foot, wide))] as const]),
+      [`lives ${act} ${map.stops.map((s) => s.id + s.kind).join(" ")}`, () => livesOf(it, map, act)],
+      [`currents ${w} ${h} ${JSON.stringify(map)}`, () => [currentsOf(map, chartOf(map, act, { w, h }, laid), next)]],
+    ],
+    her: losts.map((lost) => [`her ${act} ${lost}`, () => it.picturesIn(it.herAlive(depth, lost))]),
+  };
+}
+const ready = new Map<string, readonly HTMLImageElement[]>();
+/**
+ * Has that slope drawn, and all its pictures read and kept: the page turns in one step, and a browser that had let go of
+ * them read them all again in it (2026-12-23: 150 ms and more, where one that had kept them took 40).
+ */
+export function useSlopeReady(o: Ahead | null): void {
+  const { it } = useLater(DRAWINGS);
+  const asked = JSON.stringify(o);
+  useEffect(() => {
+    const slope = JSON.parse(asked) as Ahead | null;
+    if (it === null || slope === null) return;
+    const { all, her } = partsAhead(it, slope), names = [...all, ...her].map(([name]) => name);
+    for (const old of ready.keys()) if (!names.includes(old)) ready.delete(old);
+    const made = (some: readonly Part[]) => some.filter(([name]) => !ready.has(name)).map(([name, pictures]) => () => fewByFew(pictures(), (kept) => ready.set(name, kept)));
+    return inTurn(made(all), made(her));
+  }, [asked, it]);
+}
 
 /** The paths on some way from one of `from` to `to`, by their two stops. */
 export function waysTo(map: MapFacts, from: readonly string[], to: string): readonly (readonly [string, string])[] {
@@ -130,7 +175,7 @@ export function waysTo(map: MapFacts, from: readonly string[], to: string): read
 export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; /** How much of her arms is without strength (bar.tsx `lostNow`). */ readonly lost?: number; readonly ended?: Ended; /** Her health, on her: how it is drawn about her middle. */ readonly plate?: (at: Point) => ReactNode }) {
   const { map, open, act, rect, inside, ended } = props;
   const box = useRef<HTMLDivElement>(null);
-  const { it } = useLater(DEEP);
+  const { it } = useLater(DRAWINGS);
   const said = useSyncExternalStore(comes.subscribe, comes.now, comes.now);
   // What is said of the slope that comes is not for one a run ended on, which goes as it stood.
   const how = ended === undefined ? said : null;
@@ -144,12 +189,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const [pointed, setPointed] = useState<string | null>(null);
   const [face, setFace] = useState<1 | -1>(1);
 
-  const scrolls = inside.h < mapHeight(map), laid = scrolls ? "phone" : "desk";
-  // Over all of the page.
-  const w = scrolls ? rect.w - SCROLL_BAR : rect.w;
-  const h = scrolls ? highOf(laid) : 2 * (inside.y - rect.y) + inside.h;
-  // Under a phone's stands the key; under where she fell at the foot of it there is room for those who come.
-  const high = Math.max(h, rect.h) + (!scrolls ? 0 : ended === undefined ? KEY_H : 0.36 * rect.h);
+  const { scrolls, laid, w, h, high } = laying(map, rect, inside, ended !== undefined);
   const chart = useMemo(() => chartOf(map, act, { w, h }, laid), [map, act, w, h, laid]);
   // What is open is shut again as soon as one is pressed, while this page is still seen; where she may go from is the map's to say.
   const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : Object.keys(open);
@@ -269,7 +309,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
 /** The act's slope narrow, in a drawer over any page: looked at, and nothing taken from it but a course to plan. */
 export function NarrowSlope(props: { readonly map: MapFacts; readonly act: number; readonly foot: string | undefined; readonly w: number; /** As the `Slope`'s. */ readonly lost: number; readonly alive: boolean }) {
   const { map, act, w } = props, h = highOf("drawer"), chart = useMemo(() => chartOf(map, act, { w, h }, "drawer"), [map, act, w, h]);
-  const { it } = useLater(DEEP), her = map.at === null ? null : chart.at(map.at), hers = 62;
+  const { it } = useLater(DRAWINGS), her = map.at === null ? null : chart.at(map.at), hers = 62;
   return (
     <div style={{ position: "relative", width: w, height: h, overflow: "hidden", borderRadius: "var(--radius)" }}>
       <Art artKey={ART.slope(act, props.foot)} w={w} h={h} />
