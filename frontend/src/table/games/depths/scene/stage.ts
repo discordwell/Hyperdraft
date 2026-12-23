@@ -100,6 +100,8 @@ interface Body {
   near: number;
   /** Air from its tanks for so many seconds: over 0 as it dives, under 0 as it rises. */
   vents: number;
+  /** Their card has become it, and it has not reached the water yet. */
+  falls: boolean;
   /** Where it was last bound for. */
   goal: (XY & { depth: number }) | null;
 }
@@ -168,6 +170,8 @@ export class Stage {
   private bodies = new Map<string, Body>();
   private torpedoes: Torpedo[] = [];
   private trails: Trail[] = [];
+  /** A card of theirs was held up here: if it is a boat, it goes in from there. */
+  private raised: { id: string; at: XY } | null = null;
   private specks: Speck[] = [];
   private shoal = new Shoal();
   private afloat = false;
@@ -224,6 +228,10 @@ export class Stage {
   point(id: string | null): void {
     this.over = id;
     this.rests = false;
+  }
+
+  raise(id: string, at: XY): void {
+    this.raised = { id, at };
   }
 
   start(): void {
@@ -336,9 +344,11 @@ export class Stage {
       const side = berth.who === 'you' ? -1 : 1;
       b = {
         id, who: berth.who, hull, card: berth.card, long: berth.long, x: at.x + (first ? 0 : side * 70), y: at.y, vx: 0, vy: 0, turn: 0,
-        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, near: 0, vents: 0, goal: null,
+        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, near: 0, vents: 0, falls: false, goal: null,
         sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
+      if (!first && !this.still && this.raised?.id === id) Object.assign(b, { ...this.raised.at, born: 0.5, falls: true });
+      this.raised = null;
       this.bodies.set(id, b);
     }
     if (b.ghost) this.launched(b, at.y);
@@ -800,6 +810,10 @@ export class Stage {
       b.vy += ((at.y - b.y) * k - b.vy * c) * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
+      if (b.falls && Math.hypot(at.x - b.x, at.y - b.y) < b.long * 0.12) {
+        b.falls = false;
+        this.launched(b, at.y);
+      }
       b.turn = mix(b.turn, want + b.reel + (b.sinking === null ? clamp(b.vy * 0.0011, -0.3, 0.3) * dir : 0), 1 - Math.exp(-dt * (b.reel ? 16 : 7)));
       b.reel = Math.abs(b.reel) < 0.004 ? 0 : b.reel * Math.exp(-dt * 6);
       b.near = this.still ? 0 : clamp(b.near + (this.over === b.id && b.sinking === null ? 1 : -1) * dt * 8, 0, 1);

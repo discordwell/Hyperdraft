@@ -55,12 +55,13 @@ export default defineGame<DepthsBoard>({
     return text && price ? <span className="dp-wiki-price" aria-label={text}><Price of={[Number(price[1] ?? 0), Number(price[2] ?? 0)]} /></span> : text;
   },
   about: (card, id, board) => {
-    if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: `Nobody on your side has found it. Looking costs ${card.look} Sonar.` };
+    if (card.kind === 'dark') return { line: `Paid for with ${paid(card.paid ?? [0, 0])}`, text: `Nobody on your side has found it. Looking costs ${card.look} Sonar.`, glance: true };
     const place = card.kind === 'boat' || card.kind === 'mine' ? reaches(card) : '';
     return { text: [card.text, stands(card, id, board)].filter(Boolean).join('\n') || undefined, line: [KINDS[card.kind], place].filter(Boolean).join(', '), terms: card.keys, wiki: `card-src-cards-depths-fleets-cards-${slug(card.name)}` };
   },
   emptyDeck: 'With no card left to draw nothing happens: you play on with what you have.',
   beat: (raw, board, step) => beat(raw, board, step),
+  reads: (step) => step.board.cards[step.source!]?.kind !== 'dark', // a shape in the dark is not held up, so nobody waits for it
   tell,
   turnName: (board) => `Round ${board.round}`,
   modeName: (move) => (
