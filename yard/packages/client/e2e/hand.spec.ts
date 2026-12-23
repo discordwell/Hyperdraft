@@ -1,6 +1,6 @@
 // The hand under a mouse in a real browser, by the boxes it draws. Going along it, and along the strips over and under
-// it, one card at a time stands up, whole and larger, and covers no more of the others than lay covered before; and a
-// press on the chain between two cards is the press of the card it hangs over.
+// it, one card at a time stands up, whole and larger, and covers no more of the others than lay covered before; a press
+// on the chain between two cards is the press of the card it hangs over; and what a card says lies on none of them.
 //
 // Asked for by the owner of every game, 2026-12-23: "how cards display in the hand". Regression (played, 2026-12-23): the
 // chain took the press on the edge of the card beside it.
@@ -84,9 +84,42 @@ test("a press on the chain between two cards is that of the card under the point
     await page.waitForTimeout(400);
     const uid = await page.locator('[data-hand-uid][data-up="true"]').getAttribute("data-hand-uid");
     await page.mouse.click(x, y);
-    await expect(page.locator('[data-hand-uid][data-selected="true"]')).toHaveAttribute("data-hand-uid", uid!);
-    await page.keyboard.press("Escape");
-    await expect(page.locator('[data-hand-uid][data-selected="true"]')).toHaveCount(0);
+    // Where the chain hangs lie the symbols of the card that stood up, and a press on those clips it; a press on the rest
+    // of it lifts it.
+    const clipped = page.locator(`[data-ghost-uid="${uid}"]`);
+    await expect(page.locator(`[data-hand-uid="${uid}"][data-selected="true"]`).or(clipped)).toHaveCount(1);
+    if ((await clipped.count()) === 1) await clipped.click();
+    else await page.keyboard.press("Escape");
+    await expect(page.locator('[data-hand-uid][data-selected="true"], [data-ghost-uid]')).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+// Regression (a picture of ten cards, 2026-12-23): it was placed as the card began to rise, and lay on its name and cost.
+test("what a card's explanation says lies on no card of the hand, whichever card the pointer comes from", async ({ page }) => {
+  const errors = watchErrors(page);
+  await chained(page, "&sharp=0.4");
+  await waitIdle(page);
+  const cards = page.locator("[data-hand-uid]");
+  const n = await cards.count();
+  await page.mouse.move(5, 5);
+  const places = await Promise.all(Array.from({ length: n }, (_, i) => cards.nth(i).boundingBox()));
+  for (const i of [2, 1, 3, n - 1, 0]) {
+    const p = places[i]!;
+    await page.mouse.move(p.x + p.width / 2, p.y + p.height * 0.3, { steps: 4 });
+    const lies = () =>
+      page.evaluate(() => {
+        const said = document.querySelector("[data-explain='1']")?.getBoundingClientRect();
+        const up = document.querySelector('[data-hand-uid][data-up="true"]');
+        if (said === undefined || up === null || said.width === 0) return "not open";
+        const on = [...document.querySelectorAll("[data-hand-uid] .enc-card")].filter((c) => {
+          const q = c.getBoundingClientRect();
+          return Math.min(q.right, said.right) - Math.max(q.left, said.left) > 2 && Math.min(q.bottom, said.bottom) - Math.max(q.top, said.top) > 2;
+        });
+        return `card ${up.getAttribute("data-hand-uid")} explained, on ${on.length}`;
+      });
+    const uid = await cards.nth(i).getAttribute("data-hand-uid");
+    await expect.poll(lies).toBe(`card ${uid} explained, on 0`);
   }
   expect(errors).toEqual([]);
 });

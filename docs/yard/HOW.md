@@ -76,10 +76,11 @@ The pool is as large as its jobs.
 ## 3. Balance
 
 - **Before the difficulty is set, the turn without end is looked for:** a small deck, and all that gives an act, a card or energy back.
-  He found Only Skating's in one run. Such a turn pays less each time round, or its halves are met far apart.
+  He found Only Skating's in one run. Such a turn pays less each time round, or its halves are met far apart. `pnpm yard heads --game X`
+  prints what it finds first, in one minute (`pnpm sim:loops --game X` alone).
 - **Then two test players, from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
-  `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes. The first sets Act 1, with strangers; the second sets
-  the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
+  `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes more. The first sets Act 1, with strangers; the second
+  sets the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
 - **The players' lead reads every hosted build:** where runs end, for the strongest player and for one that takes every gift; what wins
   share; how many acts each side had, turn by turn (this count is being built); what is never taken, and what always is. Lines, never a gate.
 - **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must, and no one card does it.

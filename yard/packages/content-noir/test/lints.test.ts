@@ -905,9 +905,16 @@ describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back mo
     expect(loopOf(planted, ["t5_planted_drink", "long_way_round"])).toBe(null);
   });
 
-  it("leaves loops that only break even to rule 160: the free draw cards", () => {
+  it("leaves loops that only break even to rule 160: the free cards that draw one for one", () => {
     const even = loopsIn(content, 3, true).map((l) => [...l.pieces].sort().join(" + "));
-    expect(even).toEqual(expect.arrayContaining(["pick_the_lock", "night_owl", "loose_thread"]));
+    expect(even).toEqual(expect.arrayContaining(["night_owl", "loose_thread"]));
     expect(loopsIn(content, 3, true).every((l) => l.energy === 0 || l.cards === 0)).toBe(true);
+  });
+
+  // Two copies of such a card, or any two of them, draw a thin deck round and round for nothing, and whatever free blow is in it with them (2026-12-23).
+  it("a card that gives back what it costs and draws more than itself is played once a turn, but for two", () => {
+    const more = loopsIn(content, 1, true).filter((l) => l.cards > 0).flatMap((l) => l.pieces);
+    // On a Roll draws only after three other cards; Sparrow Quinn's favor is one card, for the turn it is called in.
+    expect(more.sort()).toEqual(["on_a_roll", "owed_sparrow_quinn"]);
   });
 });

@@ -22,8 +22,12 @@ export type Difficulty = "regular" | "hard";
  * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
  * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
  */
-/** `steady`: an Attack that never misses, however drunk you are (rule 167). */
-export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable" | "steady";
+/**
+ * `steady`: an Attack that never misses, however drunk you are (rule 167). `onceATurn`: once played it stays in the
+ * discard pile until the turn ends, whatever is shuffled, so what a card gives for nothing is not had again and again in
+ * one turn.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable" | "steady" | "onceATurn";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";

@@ -10,6 +10,7 @@ import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/e
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
 import { TIP_HAND_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import type { Row } from "../../src/shared/ui/TipLayer.tsx";
 import { TipLayer, placeBeside, placeByRow, placeInRoom, placeTip } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { printedCard } from "../../src/shared/wiki/pages.ts";
@@ -284,7 +285,7 @@ describe("where an explanation stands", () => {
     const cards = (n: number, step: number) => Array.from({ length: n }, (_, i) => ({ x: 400 + i * step, y: 680, w: 150, h: 212 }));
     const sized = (w: number) => ({ w: Math.min(w, 280), h: 180 });
     const row = { cards: cards(4, 168), from: 160, to: 1400, foes: [] };
-    const at = (i: number, r = row) => placeByRow({ ...r.cards[i]!, y: 640, h: 250 }, r, sized, wide);
+    const at = (i: number, r: Row = row) => placeByRow({ ...r.cards[i]!, y: 640, h: 250 }, r, sized, wide);
     expect(at(0).x + 224).toBe(392);
     expect(at(3)).toEqual({ x: 1062, y: 680 });
     const full = { cards: cards(8, 110), from: 160, to: 1400, foes: [] };

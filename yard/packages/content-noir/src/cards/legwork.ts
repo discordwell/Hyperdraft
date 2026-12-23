@@ -71,8 +71,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("tip_off"), name: "Tip-Off", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lips", "key"],
-    base: face(0, [draw(perAttacker(1))]),
-    upgraded: face(0, [draw(perAttacker(1, 1))]),
+    base: face(0, [draw(perAttacker(1))], ["onceATurn"]),
+    upgraded: face(0, [draw(perAttacker(1, 1))], ["onceATurn"]),
   },
   {
     id: cardId("dragnet"), name: "Dragnet", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens"],

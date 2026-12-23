@@ -51,7 +51,7 @@ export const starterCards: readonly CardDef[] = [
   {
     id: CASE_FILE, name: "Case File", rarity: "starter", archetype: "starter", type: "skill", symbols: ["lens", "book"],
     base: face(1, [draw(2)]),
-    upgraded: face(0, [draw(3)]),
+    upgraded: face(0, [draw(3)], ["onceATurn"]),
   },
   {
     id: GUMSHOE, name: "Gumshoe", rarity: "starter", archetype: "starter", type: "attack", symbols: ["lens", "key"],
