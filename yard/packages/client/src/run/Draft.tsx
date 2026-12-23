@@ -73,7 +73,7 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
   const toggle = (i: number) => setPicked(picked.includes(i) ? picked.filter((x) => x !== i) : full ? picked : [...picked, i]);
   const take = () => {
     const keys = picked.map((i) => (choice.choice === "card" ? keyOf(obs, "takeCard", (a) => a.card === cards[i]!.card) : keyOf(obs, "takeRelic", (a) => a.relic === relics[i]!.relic)));
-    for (const key of [...keys, ...(full ? [] : [leave])]) if (key !== null) store.press(key);
+    store.pressAll([...keys, ...(full ? [] : [leave])].filter((key) => key !== null));
   };
   const ready = full || leave !== null;
   const k = draftFaceScale(frame);

@@ -12,6 +12,8 @@ export type Witness = {
   readonly says: string;
   /** The last word, once a run is won their way. */
   readonly last: string;
+  /** The rest of it for the wiki's page: the numbers the deal's fields hold, and what they leave alone. */
+  readonly exactly: string;
   /** The gift and the catch, and what they change. */
   readonly deal: DealFile;
 };

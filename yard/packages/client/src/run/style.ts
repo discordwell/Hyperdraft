@@ -362,6 +362,13 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .called-says { font-family: var(--font-body); font-style: italic; font-size: clamp(15px, 1.33vw, 28px); line-height: 1.25; }
 .called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
 .won-foot { display: flex; gap: 10px; }
+/* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
+.folder { display: flex; flex-wrap: wrap; gap: 8px; }
+button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
+button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: var(--spot); }
+.filed-face { display: block; width: 100%; height: 100%; overflow: hidden; }
+.filed[data-seen="false"] .filed-face { filter: brightness(0); opacity: 0.7; }
+.filed-signed { position: absolute; left: -2px; right: -4px; bottom: -7px; width: 54px; height: 18px; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
 [data-form="phone"] .won { padding: 6px 10px; gap: 6px; }
 [data-form="phone"] .won-head { gap: 14px; align-items: center; }
 [data-form="phone"] .won-result { flex: 0 1 200px; gap: 2px; min-width: 0; }
@@ -394,8 +401,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .draft-face { width: 72px; height: 72px; flex: none; border: var(--stroke) solid var(--paper); background: var(--ink); overflow: hidden; }
 .draft-asks { font-size: calc(var(--fs-title) * 0.5); line-height: 1; }
 .draft-after { font-family: var(--font-body); font-size: var(--fs-lg); opacity: 0.8; }
-.draft-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
-.draft-relics { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
+.draft-cards { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
+.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
 .draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pick { position: relative; cursor: pointer; }
 .pick[data-pick="on"] { border-color: var(--spot) !important; box-shadow: 0 0 0 3px var(--spot); }

@@ -1,7 +1,7 @@
 // Whole runs, played by the careful player and kept as the keys pressed, so that a page or a test can be stood where any
 // of them came to: its end, its last turn, its fourth morning.
 //   node tools/level/keys.ts FROM N        prints a line a run: its seed, how it ended, its keys
-// DEAL=dot plays them the way that witness tells it. REGULAR=1 plays on Regular.
+// TRACE=1 says on the error output where each run is as it goes. DEAL=dot plays them the way that witness tells it. REGULAR=1 plays on Regular.
 
 import { legalAction, newRun, observe, seed, step, withNamedTuning } from "../../packages/core/src/index.ts";
 import { noir as pack } from "../../packages/content-noir/src/index.ts";
@@ -28,6 +28,7 @@ for (const s of seedsOf("dev", n, from)) {
     const r = step(game, state, legalAction(game, state, key)!.action, { events: false });
     if (!r.ok) throw new Error(`${s}: ${key} was refused`);
     keys.push(key);
+    if (process.env["TRACE"] === "1" && (keys.length % 25 === 0 || state.run.day !== r.state.run.day)) console.error(s, keys.length, r.state.run.act, r.state.run.day, r.state.screen.screen, Math.round((Date.now() - t0) / 1000), key);
     state = r.state;
   }
   const { act, day, hp, maxHp, gold, relics, closed, byFists, deck } = state.run;

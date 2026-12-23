@@ -1050,6 +1050,17 @@ export class Store {
   // -------------------------------------------------------------------------
   // The one path every press takes
 
+  /** Several choices settled by one press: each is sent once what the one before it did has landed. The first refusal stops them. */
+  pressAll(keys: readonly string[]): string | null {
+    for (const key of keys) {
+      this.timeline.finish();
+      this.inertUntil = 0;
+      const refused = this.press(key);
+      if (refused !== null) return refused;
+    }
+    return null;
+  }
+
   /** Sends one action. Returns the refusal reason, or null when it was accepted. */
   press(key: string): string | null {
     const s = this.session;
