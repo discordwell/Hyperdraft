@@ -230,7 +230,7 @@ describe("the page a run is planned from", () => {
     expect(words(planPage({ ...plan, acts: [{ ...act!, who: { fight: [{ name: "The Cellar", chance: 1 }] } }] }))).toContain(" Who may stand there Fight The Cellar ");
   });
 
-  // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buy nothing") stood under a
+  // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buys nothing") stood under a
   // list seventeen screens long.
   it("gives what is only ever sold by how often he sees it, and says so; and what its chances hang on before them", () => {
     const wares = { cards: { holds: [{ id: "c:push" }] }, extra: { holds: [{ id: "c:heave" }] } };
@@ -245,8 +245,8 @@ describe("the page a run is planned from", () => {
     // One a fight gives too is no such thing, though this way passes no fight.
     expect(row("c:push")).not.toMatch(/data-sale|For sale only/);
     expect(words(row("c:push"))).toContain("End 0%");
-    expect(page.indexOf("and buy nothing")).toBeGreaterThan(0);
-    expect(page.indexOf("and buy nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
+    expect(page.indexOf("and buys nothing")).toBeGreaterThan(0);
+    expect(page.indexOf("and buys nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
   });
 
   it("gives no advice", () => expect(words(html)).not.toMatch(/\b(?:good with|best|synerg|combo|tier|strong|recommend)/i));
