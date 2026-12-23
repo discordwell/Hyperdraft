@@ -65,6 +65,8 @@ export type Figure = {
   readonly plays?: (name: string) => boolean | 'goes';
   /** Whether the Beast is afraid from here on (hero.ts `rest`): told by the fight's stage alone (theatre.tsx), so no picture of him is. */
   readonly fears?: (is: boolean) => void;
+  /** What the Beast does for having won, for as long as the picture he won in stands behind a page (acts.ts `WON`), or null: told by the fight's stage alone. */
+  readonly wins?: (so: Won | null) => void;
   /** Stands another way without being built again: the shell asks as its key changes (cinema/scene.tsx `Cast`). */
   readonly becomes?: (key: string) => boolean;
   /** Looks into the lens (the shell's cinema/sight.ts): only he does. */
@@ -134,7 +136,7 @@ export function makeCast(key: string, close = false): Figure {
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
   let hero: Hero | null = null;
-  let ended: Act | null = null;
+  let ended: Act | null = null, won: Won | null = null;
   let goes: Goes | null = null;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
   // lands, wide with fright until he is off it and the flash of the hit is gone, or nobody sees it.
@@ -617,10 +619,7 @@ export function makeCast(key: string, close = false): Figure {
     if (hero !== null) {
       // The act a won fight ends in goes on for as long as its picture stands.
       if (act !== null) ended = act;
-      else {
-        const won = (Object.keys(WON) as Won[]).find(so => ways.get(so)?.on === true);
-        if (won !== undefined) act = { ...(ended?.name === WON[won] ? ended : { name: WON[won], began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
-      }
+      else if (won !== null) act = { ...(ended?.name === WON[won] ? ended : { name: WON[won], began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
       return hero.act(time, act, room);
     }
     for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
@@ -665,7 +664,7 @@ export function makeCast(key: string, close = false): Figure {
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; } };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
   return { root, animate, becomes, lens: looks, plays: foePlays, fears };
 }

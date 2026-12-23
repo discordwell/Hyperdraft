@@ -8,7 +8,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { DesignBox, Rect, StageScene } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { ownStage, useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -18,14 +18,14 @@ import { look } from "./art.tsx";
 import { useMoves } from "./door.tsx";
 import { windowIn, type Dress } from "./dress.tsx";
 import { FROZEN } from "./end-screen.tsx";
-import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
+import { CellOver, DrawnBox, cageNow, cellDrawn } from "./fight.tsx";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { Model } from "./shape.tsx";
-import { HERO, barsDrawn, thingFigure } from "./shape.tsx";
+import { barsDrawn, thingFigure } from "./shape.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
-import { stanced } from "./skin/foe-acts.ts";
 import { Corridor } from "./skin/site.tsx";
-import { cageOf, cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
+import type { CagedScene } from "./skin/theatre.tsx";
+import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
 
 /**
  * How much of the picture is left under a page: white in it comes to no lighter than the bare page's green was, so no
@@ -55,7 +55,7 @@ export function wonModel(m: Model): Model | null {
 }
 
 /** What the stage stands on a page (`Views.stage`): the fight, and quiet under what it pays the room it was won in. */
-export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null {
+export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): CagedScene | null {
   if (page === "fight") return sceneOf(m, box);
   const won = wonModel(m);
   const scene = won === null ? null : sceneOf(won, box);
@@ -63,11 +63,10 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   const things = [...standing(won).map((e) => e.uid as unknown as number), ...cagedOf(won).map((c) => c.uid)];
   // The fight's last picture, with what he does in it for having won (2026-12-23, as asked), stands quite still behind what it pays
   // (end-screen.tsx); behind a card made better for it, those caught breathe.
-  const figures = ownStage() ? scene.figures.map((f) => (f.id === HERO ? { ...f, art: stanced(f.art, wonAct(lastDoor(pageObs(won)), pageObs(m))) } : f)) : scene.figures;
   // Its floor goes on under him to the window's foot (2026-12-23, as asked: he stands on something).
   const at = windowIn(box);
   const below = page === "reward" && ownStage() ? Math.max(0, at.y + at.h - scene.rect.y - scene.rect.h) : 0;
-  return { ...scene, figures, ...(below > 0 ? { below } : {}), quiet: { alive: page === "reward" ? [] : things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
+  return { ...scene, won: wonAct(lastDoor(pageObs(won)), pageObs(m)), ...(below > 0 ? { below } : {}), quiet: { alive: page === "reward" ? [] : things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
 }
 
 /** What the fight's page drew over its stage that is the room and not a number: his camera, the cells and the cage. */
@@ -84,7 +83,8 @@ function RoomWon(props: { readonly won: Model; readonly dress: Dress | null; rea
     return [...enc.enemies, ...standing(won)].find((e) => (e.uid as unknown as number) === uid)?.enemy ?? caught.find((c) => c.uid === uid)?.enemy ?? "";
   };
   // The door that won it shut on what stands in the cage (fight.tsx).
-  const cage = cageOf(pageObs(won));
+  // What its last door took of its bars is gone from it, as it was when the page came.
+  const cage = cageNow(won);
   const shut = l.things.some((t) => t.stand === "cage" && caught.some((c) => c.uid === t.uid));
   return (
     <>

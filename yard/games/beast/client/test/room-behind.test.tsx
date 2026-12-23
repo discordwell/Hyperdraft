@@ -6,7 +6,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -17,11 +17,16 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { look } from "../art.tsx";
+import { DRESS, windowIn } from "../dress.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
-import { BESIDE, FADES, LEFT, placeOfStop, shadeOver, stageScene } from "../room-behind.tsx";
-import { ART } from "../shape.tsx";
+import { cageNow } from "../fight.tsx";
+import { BESIDE, FADES, LEFT, placeOfStop, shadeOver, stageScene, wonModel } from "../room-behind.tsx";
+import { ART, HERO } from "../shape.tsx";
 import { PALETTE } from "../skin.tsx";
+import { carriedOff, fightLayout } from "../table.tsx";
 
 const frames = client.frames.scripted(null);
 const saved = (id: string): GameState => {
@@ -104,6 +109,38 @@ describe("the page of what a won fight pays", () => {
         // The phone's too.
         expect(pageOf(store, PHONE)).toContain('data-behind="won"');
       });
+
+  // Regression (2026-12-23): on the page he had another key than in the fight, so the 3D stage built him anew, of another size
+  // and place, and kept that one in every fight after it. What he does for having won is the scene's to say.
+  it("is the fight's own picture on the 3D stage, the same Beast in it, and its floor goes on to the window's foot", () => {
+    vi.stubGlobal("location", { search: "" });
+    vi.stubGlobal("WebGL2RenderingContext", class {});
+    try {
+      const { store } = storeOf(nearlyWon("encounter-beast_moths"));
+      const fight = stageScene(modelOf(store), DESK)!;
+      win(store);
+      const page = stageScene(modelOf(store), DESK, "reward")!;
+      const his = (scene: typeof page): string | undefined => scene.figures.find((f) => f.id === HERO)?.art;
+      expect([his(fight), fight.won, fight.below]).toEqual([HERO, undefined, undefined]);
+      expect([his(page), page.won]).toEqual([HERO, "won_there"]);
+      const window = windowIn(DESK);
+      expect(page.rect.y + page.rect.h + page.below!).toBe(window.y + window.h);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  // Regression (2026-12-23): a boss's cell is carried off and leaves the cage empty, and the page put back every bar its door had taken.
+  it("leaves the cage as empty behind it as a boss's cell left it", () => {
+    const { store, clock } = storeOf(foeFight([{ key: "grey", in: true }], [], { bars: 60 }).s, "normal");
+    expect(store.send({ kind: "act", key: "endTurn:press" as never })).toBeNull();
+    for (let t = 0; t < 400 && modelOf(store).shown?.screen.view === "encounter"; t++) clock.advance(50);
+    store.settleNow();
+    const won = wonModel(modelOf(store))!;
+    expect([won.told?.won, carriedOff(won), cageNow(won)?.bars]).toEqual([true, true, 0]);
+    const l = fightLayout(DRESS, won, DESK)!;
+    expect(behindOf(pageOf(store))).toContain(look.cage({ w: l.cage.w, h: l.cage.h }, undefined, { up: 0 }));
+  });
 
   // Regression (Act 2 by eye, 2026-12-23): the Snack Bag's heal was heard over the lockers, where no health is drawn.
   for (const speed of ["normal", "instant"] as const)
