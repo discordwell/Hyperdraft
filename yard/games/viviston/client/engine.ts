@@ -163,9 +163,12 @@ function told(e: PageEvent): string | null {
   }
 }
 
+/** The usual way to set out, by a name: the page of the game itself says it, since beside a kept run of another way "none" would mean that one. */
+export const USUAL = "usual";
+
 export const engine: Engine<Shape> = {
   schema: 1,
-  contentHash: (variant) => (variant === null ? CONTENT : null),
+  contentHash: (variant) => (variant === null || variant === USUAL || Object.hasOwn(book.starts, variant) ? CONTENT : null),
   // A build that says one sentence otherwise is another content, and every run that was saved before it was refused, and written over by the next one (2026-12-22).
   migrateSave(state) {
     try {
@@ -173,9 +176,9 @@ export const engine: Engine<Shape> = {
       return goesOn(s) ? s : null;
     } catch { return null; }
   },
-  variants: [],
-  variantOf: () => null,
-  newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),
+  variants: [{ name: USUAL, title: "The usual start", isDefault: true }, ...Object.entries(book.starts).map(([name, { title }]) => ({ name, title, isDefault: false }))],
+  variantOf: (s) => s.start ?? null,
+  newRun: ({ seed, difficulty, variant }) => run.newRun({ seed, difficulty, start: variant === USUAL ? null : variant }),
   observe: (s) => run.observe(s),
   legal: (obs) => obs.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),
   step(s, key) {

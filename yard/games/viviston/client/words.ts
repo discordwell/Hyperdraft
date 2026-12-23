@@ -14,6 +14,8 @@ export const lights = (n: number): string => s(n, "light");
 export const TITLE_WORDS = {
   // Who she is, what is to be done and what presses: two plain sentences, and no other opening (asked for so, 2026-12-23).
   hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
+  /** On the page of another way to set out, in place of the hook. */
+  begins: (parts: readonly string[]): string => `She begins with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside her usual parts. A run from here counts in no row of wins.`,
   fresh: "New run",
   regular: { title: "Regular", line: "Ships strike for less. All else is the same." },
   hard: { title: "Hard", line: "Ships strike at full strength." },

@@ -321,6 +321,8 @@ export type Tally = {
 
 export type RunState = {
   readonly difficulty: Difficulty;
+  /** The other way of setting out that it was begun with (content/starts.ts); none: the usual one. */
+  readonly start?: string;
   readonly dice: Dice;
   /** From 1. */
   act: number;

@@ -16,7 +16,8 @@ import { anySignal, isShown, layGraveyard, layLifeboat, layPort, layWrecks, mayR
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
 
 export type Run = {
-  newRun(setup: { readonly seed: number; readonly difficulty: Difficulty }): RunState;
+  /** `start`: another way of setting out, by its name in the book. */
+  newRun(setup: { readonly seed: number; readonly difficulty: Difficulty; readonly start?: string | null }): RunState;
   legal(s: RunState): readonly Act[];
   /** One act by its key. The state given is never changed. */
   step(s: RunState, key: string): Stepped | Refused;
@@ -137,13 +138,14 @@ export function runOf(book: Book): Run {
   }
 
   return {
-    newRun({ seed, difficulty }) {
+    newRun({ seed, difficulty, start: other = null }) {
       const { start } = numbers;
+      const deck = [...book.starter, ...(other === null ? [] : (book.starts[other]?.parts ?? []))].map((id, i): CardInDeck => ({ uid: `c${i + 1}`, id, level: 0, way: null, from: "start" }));
       const w = new Work(book, {
-        difficulty, dice: newDice(seed), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
+        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
-        deck: book.starter.map((id, i) => ({ uid: `c${i + 1}`, id, level: 0, way: null, from: "start" })), people: [], arms: Array.from({ length: start.arms }, () => "plain"),
-        begins: [], carry: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: book.starter.length + 1, tally: newTally(),
+        deck, people: [], arms: Array.from({ length: start.arms }, () => "plain"),
+        begins: [], carry: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
       });
       w.beginAct(1);
       return w.s;

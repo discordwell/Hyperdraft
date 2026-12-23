@@ -6,7 +6,9 @@ import type { Body } from "./her.ts";
 
 const { start } = book.numbers;
 export const ARM_KIND = "plain";
-export const STARTER_BODY: Body = {
-  deck: book.starter.map((id, i): CardInDeck => ({ uid: `s${i}`, id, level: 0, way: null, from: "start" })),
+/** `other`: the parts that another way of setting out gives her besides (content/starts.ts). */
+export const startBody = (other: readonly string[] = []): Body => ({
+  deck: [...book.starter, ...other].map((id, i): CardInDeck => ({ uid: `s${i}`, id, level: 0, way: null, from: "start" })),
   people: [], arms: Array.from({ length: start.arms }, () => ARM_KIND), containers: start.containers, racks: start.racks,
-};
+});
+export const STARTER_BODY = startBody();
