@@ -23,7 +23,7 @@ export const CAPTAINS = [[
   { id: 'fuse', name: 'Long Fuse', hull: 10, parts: ['magazine'], temper: like('salvo', { nerve: 0.3, wish: { beyond: 16 } }), far: 2, at: [8, -8, 0], rubble: [...rock(1, -5), ...rock(11, -5)],
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
     does: 'He stays far off and sends torpedoes, the slow ones first.',
-    asks: 'Keep flights at home for his torpedoes, or be somewhere else when they arrive. One a turn leaves his bow, straight ahead: do not stay before it.',
+    asks: 'Keep flights at home for his torpedoes: they can turn toward you. One a turn leaves his bow, straight ahead: do not stay before it.',
     deck: [...n(2, 'slow', 'torpedo', 'corvette'), ...n(1, 'slow2', 'torpedo2', 'spread', 'corvette2', 'frigate', 'gun')] }, // one strong torpedo of each kind (23 December): with two he cost whoever met him first 7.4 of 12, and half of those runs ended there
   { id: 'fullside', name: 'Full Side', hull: 11, parts: ['gundeck'], temper: like('wall', { near: 5, pull: 3, nerve: 0.3, wish: { along: 14, closed: 10 } }), far: 2, at: [0, 10, 0], rubble: [...rock(8, 5), ...rock(13, -4)],
     ...comes(5, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 24, closed: 8, meet: 14 } })),
