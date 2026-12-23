@@ -7,6 +7,7 @@
  * again goes on with it.
  */
 import { playOf } from '../routes';
+import { bring } from './ahead';
 import { table as server } from './api';
 import { can, endMoveOf } from './kit/acting';
 import { standing } from './Log';
@@ -118,5 +119,6 @@ export async function dealLesson(game: string, lesson: Lesson, level: Level): Pr
     const move = page.moves.find((m) => can(m) && meets(act, m, [board]));
     if (move) take(await server.move(page.id, move.id, page.last));
   }
+  if (lesson.before?.length) bring(await server.look(page.id, -1)); // the page begins where these moves have led
   return { to: playOf(page.id), enter: () => beginLesson(game, page.id) };
 }

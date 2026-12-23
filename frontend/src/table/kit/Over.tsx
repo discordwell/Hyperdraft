@@ -328,7 +328,7 @@ export function Banner({ words }: { words: string | null }) {
   useEffect(() => {
     if (!words) return;
     setShown((was) => ({ words, n: (was?.n ?? 0) + 1 }));
-    const timer = setTimeout(() => setShown(null), 1300);
+    const timer = setTimeout(() => setShown(null), 950);
     return () => clearTimeout(timer);
   }, [words]);
   return shown ? <div className="t-banner" key={shown.n} aria-live="polite"><span>{shown.words}</span></div> : null;
