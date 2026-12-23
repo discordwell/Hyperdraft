@@ -82,7 +82,7 @@ export const PARTS = {
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn
   // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
-  gundeck: { bays: [1, 4] }, // a gun lies in each at the beginning of every turn, for no order. So nothing else ever goes there: that is its price
+  gundeck: { bays: [1, 4], card: 'gun' }, // a gun lies in each at the beginning of every turn, for no order. So nothing else ever goes there: that is its price
   plates: { armor: 1 }, // armor: so much more on both her sides, in every fight
   rack: { every: 3 }, // every so many turns a mine lies right behind her
   patrol: { ship: 'fighters', bay: 1, fuel: 1 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more

@@ -352,7 +352,7 @@ export function under(s, nums, dark, ahead = false) {
   }
 }
 /** How far from her middle line this gun comes: her side is one space from it. */
-export const farOf = (s, K) => 1 + (K.itself ? 1 : K.reach ?? RULES.reach)
+export const farOf = (s, K) => 1 + (K.itself || (K.reach ?? RULES.reach))
 /** The gun of one bay looks out along its rows, near to far. The moment anything of theirs is there it goes off at the first thing. A Long Gun goes on through what it breaks; a full side breaks rubble. */
 function look(s, b, n, full) {
   const g = grid(s), o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, ends = new Map(), broken = [], card = s.bays[b].card, K = CARDS[card], far1 = farOf(s, K); let met = null; const more = []
@@ -383,7 +383,7 @@ function look(s, b, n, full) {
   }
 }
 /** The Gun Deck puts a gun into its two bays for the next turn, unless one was hit. Nothing else ever finds them empty. */
-export function reloads(s) { if (has(s, 'gundeck')) for (const b of PARTS.gundeck.bays) if (!s.bays[b] && !s.shut[b]) s.bays[b] = { card: 'gun', what: 'gun', hull: 1, part: 1 } }
+export function reloads(s) { if (has(s, 'gundeck')) for (const b of PARTS.gundeck.bays) if (!s.bays[b] && !s.shut[b]) s.bays[b] = { card: PARTS.gundeck.card, what: 'gun', hull: 1, part: 1 } }
 /** The ground at the end of a turn, when everybody has gone and before the bays open. */
 export function moved(s) { drifts(s); bends(s) }
 /** A torpedo of either side that lies within three spaces of the mass turns a quarter to the side where it lies, once. */
