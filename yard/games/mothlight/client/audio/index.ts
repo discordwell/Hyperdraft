@@ -6,6 +6,7 @@ import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
 import { fails, wingsHeard } from "./hurt.ts";
+import { GAIN } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
@@ -38,7 +39,8 @@ const isControl = (id: string): boolean => /^[a-z][a-z0-9-]*$/.test(id) && id !=
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
   beds: BEDS,
-  mix: { crossfadeMs: 2200, groundUnder: 5, ringOn: true },
+  mix: { gain: GAIN, crossfadeMs: 2200, groundUnder: 5, ringOn: true },
+  blow: { sound: "blow.first" },
   early: true,
   at: (obs) => {
     const part = keeperPart(obs);
@@ -86,11 +88,15 @@ export const audio: GameAudio<Shape> = {
     switch (what) {
       case "over":
         return { sound: on.kind === "card" ? "touch.card" : "touch.over" };
+      case "down":
+        return null;
       case "press":
         return on.kind === "control" && isControl(on.id) ? { sound: "touch.press" } : null;
       case "lift":
         return { sound: "touch.lift" };
       case "back":
+        // The sounds' own lamp in the lamp room is heard at each notch as loud as it is turned (lamp-room.tsx).
+        if (on.kind === "control" && on.id === "wick") return { sound: "touch.press" };
         // In the lesson Pip's lantern goes out, and is lit again (lesson/page.tsx).
         return { sound: on.kind === "control" && on.id === "lesson-out" ? "lantern.out" : on.kind === "control" && on.id === "lesson-lit" ? "lantern.carried" : "card.drop" };
       case "refused":

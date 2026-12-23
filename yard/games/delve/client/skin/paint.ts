@@ -24,6 +24,13 @@ export function surface(r: Raster, light: Lighting = 0) {
   const variants = surfaces.get(r) ?? new Map<Lighting, HTMLCanvasElement>();
   const existing = variants.get(light);
   if (existing) return existing;
+  const canvas = picture(r, light);
+  variants.set(light, canvas);
+  surfaces.set(r, variants);
+  return canvas;
+}
+/** The same painted anew and not kept; `foot`: over so many rows at its foot it thins out to nothing. */
+export function picture(r: Raster, light: Lighting = 0, foot = 0) {
   const canvas = document.createElement("canvas");
   canvas.width = r.w;
   canvas.height = r.h;
@@ -37,11 +44,10 @@ export function surface(r: Raster, light: Lighting = 0) {
     image.data[4*i] = color >>> 16;
     image.data[4*i+1] = (color >>> 8) & 255;
     image.data[4*i+2] = color & 255;
-    image.data[4*i+3] = 255;
+    const up = r.h-1-Math.floor(i/r.w);
+    image.data[4*i+3] = up >= foot ? 255 : Math.round(255*up/foot);
   });
   ctx.putImageData(image, 0, 0);
-  variants.set(light, canvas);
-  surfaces.set(r, variants);
   return canvas;
 }
 
@@ -103,11 +109,27 @@ function standing(key: string, pose: string, x: number, y: number, height: numbe
 }
 
 export function drawFigure(stamp: Stamp, key: string, pose: string, x: number, y: number, height: number, unit: number,
-  light: Lighting = 0, alpha = 1, rise = 0, ground = y, open: Cracked | null = null) {
+  light: Lighting = 0, alpha = 1, rise = 0, ground = y, open: Cracked | null = null, edge: string | null = null) {
   const { r, box, s, under } = standing(key,pose,x,y,height,unit,rise,ground);
   stamp(surface(s), under.x, under.y, under.w, under.h, alpha*SHADE);
   stamp(surface(open === null ? r : cracked(r, open), light), box.x, box.y, box.w, box.h, alpha);
+  if (edge !== null) stamp(surface(rimOf(r, edge)), box.x, box.y, box.w, box.h, alpha);
   return box;
+}
+
+const rims = new WeakMap<Raster, Map<string, Raster>>();
+/**
+ * The light on the edge of a foe pointed at (2026-12-23, as asked: "one block wide, the act's light, not a white line round
+ * a sticker"): the blocks of its own that stand against the open on the side the light falls from, laid over it.
+ */
+export function rimOf(r: Raster, ink: string): Raster {
+  const made = rims.get(r) ?? new Map<string, Raster>(), had = made.get(ink);
+  if (had !== undefined) return had;
+  const out = new Raster(r.w, r.h), open = (x: number, y: number) => x < 0 || y < 0 || !r.pixels[y*r.w+x];
+  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) if (!open(x, y) && (open(x-1, y) || open(x, y-1))) out.pixels[y*r.w+x] = ink;
+  made.set(ink, out);
+  rims.set(r, made);
+  return out;
 }
 
 /** A scene with a figure in it as `drawFigure` stands it there, a pixel to a cell, made with no canvas: the title's before the page's script (theatre.tsx `Descent`). */

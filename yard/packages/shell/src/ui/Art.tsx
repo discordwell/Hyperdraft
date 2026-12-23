@@ -24,7 +24,8 @@ function Drawn(props: Props) {
   const size = { w: props.w, h: props.h };
   const r = resolveArt(art, props.artKey, size);
   useHeld(r.status === "drawn" ? standInWaits(art, props.artKey, size) : []);
-  const at = props.style?.objectPosition;
+  const middle = art.middle?.(props.artKey) ?? null;
+  const at = props.style?.objectPosition ?? (middle === null ? undefined : middle.map((share) => `${share * 100}%`).join(" "));
   const c = useComing(r.url, () => standInUrl(art, props.artKey, size), { across: props.w, fit: props.fit ?? "cover", ...(typeof at === "string" ? { at } : {}) });
   return (
     <img
@@ -37,7 +38,7 @@ function Drawn(props: Props) {
       data-art-coming={c.mark}
       onLoad={c.onLoad}
       onError={c.onError}
-      style={{ display: "block", width: "100%", height: "100%", objectFit: props.fit ?? "cover", ...props.style, ...c.style }}
+      style={{ display: "block", width: "100%", height: "100%", objectFit: props.fit ?? "cover", ...(at === undefined ? {} : { objectPosition: at }), ...props.style, ...c.style }}
     />
   );
 }

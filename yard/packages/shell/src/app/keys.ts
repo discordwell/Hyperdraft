@@ -8,15 +8,16 @@ import type { GameShape } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { drags } from "../ui/drag.ts";
 import { handKey } from "../ui/hand/now.ts";
+import { leftByPointer } from "./input.ts";
 import type { Store } from "./store.ts";
 import { sendOf } from "./store.ts";
 
 /** The part of a key press the router reads; a browser's KeyboardEvent is one. */
 export type KeyPress = Pick<KeyboardEvent, "key" | "repeat" | "metaKey" | "altKey" | "ctrlKey" | "shiftKey" | "target" | "preventDefault">;
 
-/** Whether a key press is typing into a field, which no key of the page takes. */
+/** Whether a key press is typing into a field, which no key of the page takes; a slider is no field, and Escape shuts the page it is on. */
 function typing(target: EventTarget | null): boolean {
-  return (typeof HTMLInputElement !== "undefined" && target instanceof HTMLInputElement) || (typeof HTMLTextAreaElement !== "undefined" && target instanceof HTMLTextAreaElement);
+  return (typeof HTMLInputElement !== "undefined" && target instanceof HTMLInputElement && target.type !== "range") || (typeof HTMLTextAreaElement !== "undefined" && target instanceof HTMLTextAreaElement);
 }
 
 /** The layer over the page now that takes it from the player (the intro, a drawer, a panel), or null. */
@@ -47,8 +48,23 @@ export function spendsOnSpace(e: Pick<KeyPress, "key" | "target">): boolean {
   return button !== null && (button.closest(IN_HAND) ?? button.querySelector(IN_HAND)) !== null;
 }
 
+/**
+ * Whether this is Enter about to take a step a second time that was meant once: on the button the mouse pressed, where the
+ * browser left the keys, or held down. A card of the hand is let be: the press picked it up, and Enter plays it.
+ * Regression (a player's film, 2026-12-23): RIDE ON was pressed by the mouse, and Enter, meant for the next card, rode on
+ * again: 13 health gone.
+ */
+export function pressesAgain(e: Pick<KeyPress, "key" | "repeat" | "target">): boolean {
+  if (e.key !== "Enter" || typeof Element === "undefined" || !(e.target instanceof Element)) return false;
+  const button = e.target.closest(`button[${ATTR.actionKey}]`);
+  if (button === null || (!e.repeat && !leftByPointer(button))) return false;
+  return (button.closest(IN_HAND) ?? button.querySelector(IN_HAND)) === null || e.repeat;
+}
+
 /** Routes one key press. True when the page took it. */
 export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boolean {
+  // The button is not pressed again; the key goes on to the game and the hand, as from anywhere on the page.
+  if (pressesAgain(e)) e.preventDefault();
   if (e.repeat || e.altKey || (e.metaKey && !undoes(e))) return false;
   if (typing(e.target)) return false;
   const now = store.getSnapshot();

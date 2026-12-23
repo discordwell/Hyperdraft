@@ -1,0 +1,18 @@
+// One fight of a run told turn by turn, to see with one's own eyes what the book says of a thing: the orders of both, every event as the rules told it, and what the book wrote down for that thing in that turn.
+//   node watch.mjs BUILD DIR SEED STOP [--thing destroyer] [--chair 1] [--without gun] [--turn she:fire] [--all]     DIR holds runs.jsonl; STOP counts the fights of that run from 0; --all: every event, not only those the thing has part in
+import { open, ruled } from './build.mjs'
+import { read } from './jobs.mjs'
+import { begin, fight, mind, rebook } from './play.mjs'
+import { turn } from './others.mjs'
+
+const [build, dir, seed, stop] = process.argv.slice(2), flag = (n) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? null : process.argv[i + 1] }, thing = flag('thing'), chair = +(flag('chair') ?? 0), all = process.argv.includes('--all')
+const B = await open(build), r = read(`${dir}/runs.jsonl`).find((q) => q.player === 'strongest' && q.seed === +seed), s = r.stops[+stop], name = flag('turn'), other = name ? turn(B, name, 'strongest', mind, /:home$/.test(name) && ruled(B, 'home') ? await open(build, 'home') : null) : {}
+console.log(`run ${seed}, fight ${stop}: ${s.case}, act ${s.act}, day ${s.day}; hull ${s.before}; deck ${s.match.has.deck.join(' ')}; parts ${s.match.has.parts.join(' ') || 'none'}${chair ? `; his ${B.R.CAPTAIN_OF[s.case].deck.join(' ')}; ${B.R.CAPTAIN_OF[s.case].parts.join(' ')}` : ''}`)
+const cards = new Map(), was = {}, word = (e) => { const { t, ...o } = e; return `${t} ${Object.entries(o).filter(([k, v]) => v !== null && v !== undefined && !/^(cell|at|from|way|cells|path)$/.test(k)).map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v).slice(0, 90) : v}`).join(' ')}` }
+const tell = (a, b, events, row, L) => {
+  for (const q of [a, a.him, b, b.him]) for (const p of q?.ships ?? []) cards.set(`s${p.id}`, p.card); for (const e of events) if (e.t === 'new' && !cards.has(e.piece.id)) cards.set(e.piece.id, e.piece.kind)
+  const mine = chair ? row.him : row, foe = chair ? row : row.him; console.log(`\nturn ${row.turn}  hull ${row.hull.join('>')}${row.him ? `, his ${row.him.hull.join('>')}` : `, foes ${row.stand}`}`); console.log(`  she: ${row.acts.join(', ') || '-'}   [done ${row.done} self ${row.self} idle ${row.idle}; theirs did ${row.foes.did} denied ${JSON.stringify(row.foes.denied)}]`); if (row.him) console.log(`  he:  ${row.him.acts.join(', ') || '-'}   [done ${row.him.done} self ${row.him.self}; hers denied ${JSON.stringify(row.him.foes.denied)}]`)
+  const plain = B.CARDS[thing]?.of ?? thing, has = (id) => cards.get(id) === thing || cards.get(id) === plain; for (const e of events) if (all ? !/^(turn|order)$/.test(e.t) : has(e.id) || has(e.by) || has(e.to) || has(e.piece?.id) || e.card === thing || e.by === thing) console.log(`     ${word(e)}${e.id && cards.has(e.id) ? ` <${cards.get(e.id)}>` : ''}${e.to && cards.has(e.to) ? ` to <${cards.get(e.to)}>` : ''}${e.by && cards.has(e.by) ? ` by <${cards.get(e.by)}>` : ''}`)
+  if (thing) { const now = { ...(L.things[chair].get(thing) ?? {}) }, d = Object.entries(now).filter(([k, v]) => typeof v === 'number' && v !== (was[k] ?? 0)).map(([k, v]) => `${k} +${+(v - (was[k] ?? 0)).toFixed(2)}`); Object.assign(was, now); console.log(`  BOOK ${thing}: ${d.join(', ') || 'nothing'}`) }
+}
+const as = flag('without') || flag('his') || name, f = as ? fight(B, begin(B, s.match, { without: flag('without'), his: flag('his') }), other.she ?? mind(B, 'strongest'), other.he, { tell }) : rebook(B, s, { tell, choices: false }); console.log(`\n${f.how} in ${f.turns} turns, hull ${f.before} to ${f.left}`, thing ? JSON.stringify(f.told[chair][thing] ?? {}) : '')

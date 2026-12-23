@@ -27,7 +27,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechEarned, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, mechRelicSuits, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechEarned, mechLikelier, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, mechRelicSuits, settleRun } from "../mechanic.ts";
 import { actKeepsKit, dealFindOf, startKit } from "./kit.ts";
 import { dealRule } from "../content.ts";
 import { inPurse } from "../engine/energy.ts";
@@ -351,13 +351,13 @@ export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: Case
 
 /**
  * Up to `count` different relics from the pool, drawn from `start` on the
- * key's stream (rng.ts drawFrom), so an owned relic changes the draw only
+ * key's stream (rng.ts drawWeighted), so an owned relic changes the draw only
  * where it would have been drawn (rule 129).
  */
-export function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
+export function rollRelics(game: Game, run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
   const out: RelicId[] = [];
   for (let i = 0; i < count; i++) {
-    const relic = drawFrom(run.seed, key, start + i, pool, (r) => r);
+    const relic = drawWeighted(run.seed, key, start + i, pool, (r) => r, (r) => mechLikelier(game, run, r));
     if (relic === undefined) break;
     pool.splice(pool.indexOf(relic), 1);
     out.push(relic);
@@ -378,8 +378,8 @@ const drawnLast = (game: Game, run: RunState): readonly RelicId[] => (game.conte
 /** `count` different relics to be chosen from, drawn as `rollRelics` draws them; those the game draws last stand in only where the rest are too few. */
 export function rollOffered(game: Game, run: RunState, key: RngKey, pool: readonly RelicId[], count: number, start: number): RelicId[] {
   const last = drawnLast(game, run);
-  const first = rollRelics(run, key, pool.filter((r) => !last.includes(r)), count, start);
-  return [...first, ...rollRelics(run, key, pool.filter((r) => last.includes(r)), count - first.length, start + first.length)];
+  const first = rollRelics(game, run, key, pool.filter((r) => !last.includes(r)), count, start);
+  return [...first, ...rollRelics(game, run, key, pool.filter((r) => last.includes(r)), count - first.length, start + first.length)];
 }
 
 /**
@@ -394,7 +394,7 @@ function rollWithOwn(game: Game, run: RunState, key: RngKey, own: RelicId[], own
     const last = drawnLast(game, run);
     const suited = (from: readonly RelicId[]): RelicId[] => rest(from).filter((r) => suits(r) && !last.includes(r));
     const here = suited(pool);
-    out.push(...rollRelics(run, key, here.length > 0 ? here : suited(others), 1, SUITED_RELIC_ROLL));
+    out.push(...rollRelics(game, run, key, here.length > 0 ? here : suited(others), 1, SUITED_RELIC_ROLL));
   }
   return [...out, ...rollOffered(game, run, key, rest(pool), count - out.length, 0)];
 }
@@ -546,7 +546,7 @@ export function closeCase(es: EncSim): void {
       return;
     }
     if (grant.grant === "relic" && grant.tier === "normal") {
-      for (const relic of rollRelics(run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
+      for (const relic of rollRelics(game, run, key, relicPool(game, run, ORDINARY), 1, 0)) giveRelic(es, relic, "drawn");
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
@@ -561,7 +561,7 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "rest") healRun(es, restHealOf(game, run));
   });
   if (way?.relic === true && owed !== undefined) bonus.push(...owedRolls(es, 1));
-  if (way?.relic === true) for (const relic of rollRelics(run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic, "drawn");
+  if (way?.relic === true) for (const relic of rollRelics(game, run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic, "drawn");
   if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
   const more = (of: "relics" | "picks"): number => grants.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
   if (enc.job !== undefined && jobDef(game, enc.job.id).closer === true && enc.closer !== undefined) practise(es, enc.closer);
@@ -616,7 +616,7 @@ export function owedRolls(sim: Sim, n: number): RewardRoll[] {
 export function drawStartRelics(sim: Sim): void {
   const { game, state } = sim;
   for (const roll of owedRolls(sim, dealRule(game, "favorsForRelics")?.start ?? 0)) if (roll.choice === "favor") gainFavor(sim, roll.favor);
-  for (const relic of rollRelics(state.run, rngKeys.dealGives("relics", 0), relicPool(game, state.run, ["common", "uncommon"]), dealRule(game, "startRelics") ?? 0, 0)) giveRelic(sim, relic, "drawn");
+  for (const relic of rollRelics(game, state.run, rngKeys.dealGives("relics", 0), relicPool(game, state.run, ["common", "uncommon"]), dealRule(game, "startRelics") ?? 0, 0)) giveRelic(sim, relic, "drawn");
 }
 
 /** A run under a deal that starts late drafts its deck first (content `DealRules` opens): the card pages, the relics, the boss relics; then day 1 of its act. */
@@ -642,7 +642,7 @@ function draftPage(game: Game, run: RunState, roll: Extract<RewardRoll, { choice
   const { shows, picks } = dealRule(game, "opens")![roll.of];
   const key = rngKeys.dealGives(roll.of, roll.page);
   if (roll.of === "cards") return { choice: "card", options: rollOffer(game, run, key, draftSlots(shows), "elite"), picks, draft: true };
-  return { choice: roll.of === "relics" ? "eliteRelic" : "bossRelic", options: rollRelics(run, key, relicPool(game, run, roll.of === "relics" ? ORDINARY : ["boss"]), shows, 0), picks, draft: true };
+  return { choice: roll.of === "relics" ? "eliteRelic" : "bossRelic", options: rollRelics(game, run, key, relicPool(game, run, roll.of === "relics" ? ORDINARY : ["boss"]), shows, 0), picks, draft: true };
 }
 
 /** The run's first choice, as its data lists it: the cards at the starter's tier, or the relics the run does not hold. */
@@ -699,7 +699,7 @@ function rollThings(game: Game, run: RunState, roll: Extract<RewardRoll, { choic
   const name = (t: PrizeThing): string => (t.gives === "deck" ? t.does : t.gives);
   return drawnOf(run, useful.map(name), roll.shows, roll.key).flatMap((n): ThingOffer[] => {
     const thing = useful.find((t) => name(t) === n)!;
-    if (thing.gives === "relic") return rollRelics(run, roll.key, relicPool(game, run, ["common"]), 1, 0).map((relic) => ({ gives: "relic", relic }));
+    if (thing.gives === "relic") return rollRelics(game, run, roll.key, relicPool(game, run, ["common"]), 1, 0).map((relic) => ({ gives: "relic", relic }));
     if (thing.gives !== "card") return [thing];
     return rollOffer(game, run, roll.key, [thing.rarity], "rare").map((card) => ({ gives: "card", card }));
   });

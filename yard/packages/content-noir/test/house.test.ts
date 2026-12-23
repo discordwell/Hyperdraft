@@ -99,11 +99,12 @@ describe("the glass opens (rule 183): beat 2 brings Ashworth through it", () => 
     expect([ashworth.name, ashworth.role, ashworth.hp]).toEqual(["Alderman Ashworth", "boss", 260]);
     const name = (id: string) => ashworth.pattern.actions.find((a) => a.id === id)!.name;
     expect(ashworth.pattern.then.kind === "cycle" ? ashworth.pattern.then.order.map(name) : []).toEqual([
-      "His Reflection Stirs", "Glass Edge", "Hide in the Dark", "His Reflection Stirs", "Make You Look", "Call a Guest",
+      "His Reflection Stirs", "Shuts a Window", "Hide in the Dark", "His Reflection Stirs", "Make You Look", "Call a Guest",
     ]);
     expect(ashworth.pattern.swaps.map((s) => [s.when, name(s.from), name(s.to)])).toEqual([
       [{ swap: "piece", kind: "chant" }, "His Reflection Stirs", "The Hymn Holds It Back"],
       [{ swap: "piece", kind: "candle" }, "Hide in the Dark", "The Candle Finds Him"],
+      [{ swap: "stepFilled", step: "open_the_windows" }, "Shuts a Window", "Glass Edge"],
       [{ swap: "piece", kind: "bell" }, "Call a Guest", "The House Is Quiet"],
     ]);
   });
