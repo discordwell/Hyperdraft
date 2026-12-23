@@ -141,6 +141,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   const turned = stand(s, foes, ground)
   s.deck = shuffle(s, deck.slice()); for (const c of taken) { s.deck.splice(s.deck.indexOf(c), 1); s.deck.push(c) } fill(s) // what was just taken lies in the first hand
   ready(s)
+  for (const [t, o] of captain?.laid ?? []) { const [x, y] = cell(s, t, o * turned[0] + turned[1]); s.torps.push({ id: s.next++, kind: 'mine', card: 'mine', mine: 0, x, y, face: s.face, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }) } // his, and they lie there before anybody has moved
   if (captain) { seat(s, turned, captain); follow(s); them(s, () => { ready(s); (captain.brings ?? []).forEach((id, i) => shipIn(s, id, berth(s, [2, 5, 0, 3][i]))); const q = rel(s, s.him.x, s.him.y)[1] < 0 ? 0 : 3; (captain.loaded ?? []).forEach((id, i) => { s.bays[q + i] = { card: id, what: 'gun', hull: 1 } }) }) } // the window lies about both from the start: he may begin far off, and only there his ships have a place
   spot(s); const g = grid(s), to = course(s); for (const f of s.foes) { moves(s, f, g, to); f.aims = 0 } // nobody has aimed yet on turn one
   settle(s)

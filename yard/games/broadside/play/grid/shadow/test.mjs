@@ -629,6 +629,11 @@ test('who comes later to a captain comes on the turn it is due, and is told for 
   let s = rules.start(2, 'match.crossing'); const seen = []; while (s.turn < 4) { seen.push([s.foes.length, rules.see(s).comes[0]?.in ?? 0]); s = rules.step(press(s, 'his:'), 'end').state }
   assert.deepEqual(seen, [[0, 2], [0, 1], [1, 0]])
 })
+test('the mines a captain has laid before the match lie there on turn one, turned about as he is, and none is his to meet at once', () => {
+  const sides = new Set(); for (let seed = 1; seed <= 8; seed++) { const s = rules.start(seed, 'match.belt'), lie = rules.see(s).small.filter((q) => q.kind === 'mine'), at = lie.map((q) => rel(s, q.at[0] - s.ox, q.at[1] - s.oy)), m = Math.sign(rel(s, s.him.x, s.him.y)[1]); sides.add(m)
+    assert.equal(lie.length, rules.CAPTAIN_OF['match.belt'].laid.length); assert.ok(lie.every((q) => !q.mine)); assert.equal(Math.sign(at[0][1]), m, 'the first lies on the side he comes from'); assert.equal(rules.losses(s, 1)[0].n, 0) }
+  assert.equal(sides.size, 2)
+})
 test('what a captain has from a later turn on is told from the first turn, at his ship two turns before, and is his from that turn on and not before, also when she left it lying', () => { // The Other One, letter 36 of the lead, 2026-12-23: "what grows, grows from turn five on", "one thing one can see coming"
   const { later: { from, parts: [part] } } = rules.CAPTAIN_OF['match.other'], seen = []; let s = rules.start(4, 'match.other', 'hard', { deck: ['gun'], parts: [], left: [part, 'rack', 'catapult', 'telegraph'] }); assert.ok(s.him.parts.length > 6 && !s.him.parts.includes(part))
   while (s.turn <= from) { const { him } = rules.see(s); seen.push([him.later?.in ?? 0, !!him.later?.told, him.parts.some((p) => p.id === part)]); assert.deepEqual(him.parts.map((p) => p.id), s.him.parts); const { state, events } = rules.step(press(s, 'his:'), 'end'); assert.equal(events.some((e) => e.what === 'part' && e.id === part && e.his), s.turn === from - 1); s = state }
