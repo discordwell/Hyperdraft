@@ -311,6 +311,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const pennant = skin.parts.endTurn === "pennant";
   const legal = key !== null && store.isLegal(key);
   const spending = staged.length + enc.bothSpends.length > 0;
+  // Until he has the run's first hand there is no turn to end (shared/ui/aim.ts).
+  const dealing = snap.busy && snap.acting === null;
   // Rule 28 (ruling 10): what is held for a later beat once this spend is placed, or, with nothing staged, what earlier
   // turns hold now as presented, so a replay fills and empties the tray as its `held` events land (the symbols fly in
   // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
@@ -438,8 +440,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       <div
         data-region="end-turn"
         data-waiting={pending ? "true" : undefined}
+        data-dealing={dealing ? "true" : undefined}
         data-guide={guideMarks(snap)?.end === true ? "end" : undefined}
-        style={at(layout.endTurn, { display: "flex", flexDirection: "column", zIndex: 2 })}
+        style={at(layout.endTurn, { display: "flex", flexDirection: "column", zIndex: 2, transition: "filter 160ms", filter: dealing ? "brightness(0.55)" : undefined })}
         onClickCapture={(e) => {
           // SPEC §6.8: a press right after a drop never ends the turn. (Nor does the release of a hold: Tip.tsx takes it.)
           if (store.clock.now() - drag.lastDropAt < DROP_QUIET_MS) {

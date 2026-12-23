@@ -298,10 +298,13 @@ export function App() {
   const run = useLater(BETWEEN, snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
   useEffect(() => (box.current === null ? undefined : aim.watch(box.current)), [framed === null]);
   // One page after another, though what is under a picture or a drawer stood there all along: it has only now come.
-  const turned = JSON.stringify([snap.screen, snap.hub, snap.prologue, snap.seam?.phase, snap.cutscene?.id, snap.cutscene?.at, snap.actCard !== null, snap.beatPanel !== null, snap.drawer, wikiOpen]);
+  const page = JSON.stringify([snap.session, snap.screen, snap.hub, snap.prologue, snap.seam?.phase, snap.cutscene?.id, snap.cutscene?.at, snap.actCard !== null, snap.beatPanel !== null]);
+  useLayoutEffect(() => {
+    if (box.current !== null) aim.turned(box.current);
+  }, [page]);
   useLayoutEffect(() => {
     if (box.current !== null) aim.arrives(box.current);
-  }, [turned]);
+  }, [snap.drawer, wikiOpen]);
   if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} past={snap.past} />;
   const f = framed;
   const on: HTMLAttributes<HTMLDivElement> = {
@@ -310,13 +313,13 @@ export function App() {
       swallowClick.current = false;
       if (!store.interceptsInput()) {
         // What has just come up under his hand takes no press yet (shared/ui/aim.ts).
-        if (e.button !== 0 || aim.press(e.target, e.timeStamp, { x: e.clientX, y: e.clientY })) return;
+        if (e.button !== 0 || aim.press(e.target, e.timeStamp, { x: e.clientX, y: e.clientY }, kindOfPointer(e.pointerType) === "touch")) return;
         e.preventDefault();
         e.stopPropagation();
         swallowClick.current = true;
         return;
       }
-      aim.went({ x: e.clientX, y: e.clientY });
+      aim.went({ x: e.clientX, y: e.clientY }, kindOfPointer(e.pointerType) === "touch");
       // A right click reads what is under it (Tip.tsx) and skips nothing.
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
@@ -339,7 +342,7 @@ export function App() {
       replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
     },
     onPointerMoveCapture: (e) => {
-      aim.moved({ x: e.clientX, y: e.clientY });
+      aim.moved({ x: e.clientX, y: e.clientY }, kindOfPointer(e.pointerType) === "touch");
       const p = replayPress.current;
       if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) replayPress.current = null;
     },

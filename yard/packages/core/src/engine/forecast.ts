@@ -436,8 +436,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         continue;
       }
       // One who acts this turn, or comes in with the told wave, shows what he does in the next as well, where it is a
-      // move that wants time to answer.
-      if (tells(e) && fell === null && next.enc.outcome === null && move !== null && !move.hesitate && enemyByUid(sim, e.uid) !== null && !hidden(later!, e.uid) && !pickedLast(sim, e.uid) && intentAction(later!, { actor: "enemy", uid: e.uid }, move).def.ahead === true) coming.set(e.uid, { intent: move, at: later! });
+      // move that wants time to answer. A blow that is only told, and that he lands this turn too, is not told twice.
+      const does = move === null ? null : intentAction(later!, { actor: "enemy", uid: e.uid }, move).def;
+      const same = does?.answer === undefined && enemies.get(e.uid)?.intent?.action === move?.action;
+      if (tells(e) && fell === null && next.enc.outcome === null && move !== null && !move.hesitate && enemyByUid(sim, e.uid) !== null && !hidden(later!, e.uid) && !pickedLast(sim, e.uid) && does?.ahead === true && !same) coming.set(e.uid, { intent: move, at: later! });
       if (!brought.has(e.uid) || entry !== undefined) continue;
       // An arrival's pick (rule 48) on the copy's public seed is not the real one, and under hideIntents no intent shows.
       const unknown = hidden(later!, e.uid) || pickedLast(later!, e.uid);

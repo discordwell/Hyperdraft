@@ -328,6 +328,8 @@ export type ShownIntent = {
   hesitate: boolean;
   /** On a forecast's copy alone: the player cannot see it, so its effect does not run there (forecast.ts). */
   unseen?: true;
+  /** A swap made it a blow in the middle of your turn: he showed none as the turn began (engine/intents.ts `aboutToSwing`). */
+  turned?: true;
 };
 
 export type EnemyState = {
