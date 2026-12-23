@@ -206,7 +206,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** Somebody who sees her sees them move, and hears it; nothing waits for them, and a page that shows no movement has them at once and hears the lock alone. Else they are as they should be. */
   function goes(to: boolean, swings: Told['swings'] = true): void {
     wants = to; early = swings === 'early'; if (to === open || /* dead she has nobody who opens them */ (to && dead != null)) return; open = to; moves = null; if (swings === false || lids === null || !seen() || document.hidden || host.style.visibility === 'hidden') return;
-    if (still) return void (swings === true && sound.doors(!open));
+    if (still) return void (swings === true && sound.doors(!open, { all: true }));
     // Nothing of hers is carried through a door that falls.
     if (!open) void cargo?.then((it) => it.ends());
     const from = moves = performance.now() / 1000; if (swings !== 'unheard') sound.doors(!open);
