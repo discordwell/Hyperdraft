@@ -3,6 +3,7 @@
 // kind's colour laid over the top, ribbed once, twice or three times by its rarity, on one hard shadow.
 
 import { DRAWN } from "./glyphs.tsx";
+import { AIM, AIMS } from "./pages/aims.ts";
 import { PAGES_CSS } from "./pages/style.ts";
 import { FACES_CSS, INK } from "./skin.tsx";
 
@@ -22,20 +23,32 @@ const KINDS = {
 export type CardKind = keyof typeof KINDS;
 const RIBS = { starter: 0, common: 1, uncommon: 2, rare: 3, special: 1 } as const;
 
+const lame = (kind: CardKind): string => `<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${KINDS[kind].lame}"/>`;
+function ribsOf(rarity: keyof typeof RIBS): string {
+  const rib = rarity === "rare" ? INK.hornDark : rarity === "uncommon" ? INK.verdigris : INK.iron;
+  return Array.from({ length: RIBS[rarity] }, (_, i) => `<path d="${edge(59.5 + i * 4.6)}" fill="none" stroke="${rib}" stroke-width="${rarity === "rare" ? 2.2 : 1.7}"/>`).join("");
+}
+
 /** `narrow`: a card of a phone's hand, whose own marks stand where the kind's would. */
 function plate(kind: CardKind, rarity: keyof typeof RIBS, narrow = false): string {
-  const k = KINDS[kind];
-  const rib = rarity === "rare" ? INK.hornDark : rarity === "uncommon" ? INK.verdigris : INK.iron;
-  const ribs = Array.from({ length: RIBS[rarity] }, (_, i) => `<path d="${edge(59.5 + i * 4.6)}" fill="none" stroke="${rib}" stroke-width="${rarity === "rare" ? 2.2 : 1.7}"/>`).join("");
-  const of = sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${k.lame}"/>`);
+  const of = sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribsOf(rarity)}${lame(kind)}`);
   return narrow ? of : `${foot(kind)}, ${of}`;
+}
+
+/** The head and its ribs alone, on white down to where a card's picture begins: laid over the picture's upper edge, so that nothing else lies on it. */
+function head(kind: CardKind, rarity: keyof typeof RIBS): string {
+  const n = RIBS[rarity], down = n === 0 ? 54 : 59.5 + n * 4.6 - 1.4;
+  return sheet(`<path d="M9 0H191L200 9V${down}C167 ${down + 11} 133 ${down + 11} 100 ${down}C67 ${down + 11} 33 ${down + 11} 0 ${down}V9Z" fill="${INK.flake}"/>${ribsOf(rarity)}${lame(kind)}`);
 }
 
 /** The mark of its kind at a card's foot: its side in shares of the card's width, and how far it stands from the edge, in px. The words' box ends over it (`.card-text`), so no text is ever fitted into it (tools/feet.mjs measures every card). */
 const FOOT = { side: 7.6, up: 9 } as const;
 const foot = (kind: CardKind): string => url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g opacity=".55">${DRAWN[KINDS[kind].glyph]!.svg.replaceAll("currentColor", KINDS[kind].lame === INK.horn ? INK.hornDark : KINDS[kind].lame)}</g></svg>`);
 
-const plates = (Object.keys(KINDS) as CardKind[]).flatMap((k) => (Object.keys(RIBS) as (keyof typeof RIBS)[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r)}; } .card[data-card-spine][data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r, true)}; }`)).join("\n");
+const plates = (Object.keys(KINDS) as CardKind[]).flatMap((k) => (Object.keys(RIBS) as (keyof typeof RIBS)[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r)}; } .card[data-card-spine][data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r, true)}; } .card[data-card-kind="${k}"][data-rarity="${r}"] { --head: ${head(k, r)}; --from: ${RIBS[r] * 4 + (RIBS[r] > 0 ? 2 : 0)}px; }`)).join("\n");
+
+/** What holds the parts of a card with a picture, or with what stands in for one (art.tsx `emblem`). */
+const ART = ".card:not([data-card-spine]) > div:has(> .card-window > [data-art])";
 
 const CARD = `
 .card { isolation: isolate; }
@@ -63,6 +76,13 @@ ${plates}
 .card[data-card-kind="junk"] .card-window { color: ${INK.umber}; }
 .card .card-window > svg, .card .card-window > [data-glyph] { position: absolute; left: 50%; top: 13%; translate: -50% 0; width: auto; height: 76%; filter: drop-shadow(9px 6px 0 ${INK.cast}); }
 .card .card-kind { display: none; }
+/* Its picture: the whole width of the card, from under the head down to the words. It takes the height the words leave it, and is cut above and below for the rest. */
+${ART} { overflow: visible !important; }
+${ART}::before { content: ""; position: absolute; z-index: 1; inset: -7px; background: var(--head) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+${ART} > .card-bar { position: relative; z-index: 2; }
+${ART} > .card-window { overflow: visible !important; }
+${ART} > .card-window > [data-art] { position: absolute; left: -7px; top: var(--from); width: calc(100% + 14px) !important; height: calc(100% + 4px - var(--from)) !important; max-width: none; object-position: 50% var(--aim, ${AIM}); }
+${Object.entries(AIMS).map(([id, at]) => `[data-art="card/${id}"] { --aim: ${at}; }`).join("\n")}
 .card[data-card-spine]::after { box-shadow: -2px 0 0 ${INK.fall}; }
 .card[data-card-spine] .card-window > svg, .card[data-card-spine] .card-window > [data-glyph] { top: 50px; width: 38px; height: 38px; filter: drop-shadow(4px 3px 0 ${INK.cast}); }
 .card[data-card-spine] .card-cost { color: ${INK.flake}; font-size: 28px !important; }

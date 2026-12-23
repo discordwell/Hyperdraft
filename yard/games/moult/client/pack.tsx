@@ -7,7 +7,6 @@ import { game } from "../content/index.ts";
 import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
 import { terms as own } from "../wiki/terms.ts";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
-import { PLATES } from "./pages/pictures.ts";
 
 /** The game's words and its statuses, for every sentence the page draws. */
 export const terms = termsOf(game, own);
@@ -54,8 +53,8 @@ export function glyphOf(id: string, tier: number): string {
   return does.map(opGlyph).find((g) => g !== null && g !== "act") ?? NAMES.find(([word]) => cardTextAt({ game, combat: null }, def, tier).includes(word))?.[1] ?? "act";
 }
 
-/** The key of a card's picture, or null until it is painted: then the face draws its glyph. */
-export const artOf = (id: string): string | null => (PLATES[`card/${id}`] === undefined ? null : `card/${id}`);
+/** The key of a card's picture. Until it is painted, or while it loads, its glyph stands in the same place (art.tsx `emblem`), so all cards share one face. A jar is drawn by its own key. */
+export const artOf = (id: string): string | null => (id.startsWith("jar_") || cards[id] === undefined ? null : `card/${id}`);
 
 const faceAt = (def: CardDef, tier: number): CardFace => ({
   uid: 0, id: def.id, tier, title: def.name, text: cardTextAt({ game, combat: null }, def, tier), kind: def.type, rarity: def.rarity, art: artOf(def.id),
@@ -68,6 +67,9 @@ export function spokenText(card: string, tier: number, live: string): string {
   return n === undefined ? live : `${printed} Now ${n}.`;
 }
 const defOf = (face: CardFace): CardDef | undefined => cards[face.id ?? ""] ?? Object.values(cards).find((d) => d.name === face.title.replace(/\s*\++$/, ""));
+
+/** A face that names no picture, with its own. */
+export const withArt = (face: CardFace): CardFace => (face.art !== null ? face : { ...face, art: artOf(defOf(face)?.id ?? "") });
 
 export const cardFace = (id: string): CardFace | null => (cards[id] === undefined ? null : faceAt(cards[id]!, 0));
 export function upgradesOf(face: CardFace): readonly CardFace[] | null {

@@ -27,13 +27,22 @@ const convert = (args, opts = {}) => execFileSync("convert", args, { maxBuffer: 
 const pixels = (file, w, h) => convert([file, "-resize", `${w}x${h}!`, "-depth", "8", "rgb:-"]);
 
 /** The colour most of the picture's edge has, a channel at a time. */
-function groundOf(file) {
+function groundOf(file, share = 0.6) {
   const w = 96;
   const h = 64;
   const px = pixels(file, w, h);
   const edge = [[], [], []];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < 4 || x >= w - 4 || y < 4) for (const c of [0, 1, 2]) edge[c].push(px[(y * w + x) * 3 + c]);
-  return edge.map((v) => v.sort((a, b) => a - b)[Math.floor(v.length * 0.6)]);
+  return edge.map((v) => v.sort((a, b) => a - b)[Math.floor(v.length * share)]);
+}
+
+/** The painter's paper as most of his cards have it, for a picture whose edge shows too little of it to measure. */
+const PAPER = [231, 221, 203];
+/** A card's paper: the bright end of its edge, or the usual where that is no paper. */
+function paperOf(file) {
+  const ground = groundOf(file, 0.75);
+  const [r, g, b] = ground;
+  return r > 205 && r >= g && g >= b && r - b < 60 ? ground : PAPER;
 }
 
 /** Makes a picture's own ground this colour, and the rest of it as much lighter. */
@@ -57,7 +66,7 @@ function carriedOn(from, to) {
 }
 
 const MAKE = {
-  card: (from, to) => convert([from, "-resize", "640x", ...groundTo(from, WHITE), "-quality", "80", to]),
+  card: (from, to) => convert([from, "-resize", "640x", ...groundTo(from, WHITE, paperOf(from)), "-quality", "80", to]),
   relic: (from, to) => convert([from, "-trim", "+repage", "-resize", "300x300", "-gravity", "center", "-background", "none", "-extent", "312x312", "-quality", "84", to]),
   page: (from, to) => (RUNS_OUT.has(basename(to)) ? carriedOn(from, to) : convert([from, "-resize", "1920x>", "-quality", "80", to])),
 };

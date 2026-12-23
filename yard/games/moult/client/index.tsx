@@ -27,6 +27,7 @@ import { installLook } from "./look.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { pileOf } from "./pages/deck.tsx";
+import { installArrows } from "./pages/arrows.ts";
 import { Upright } from "./pages/figures.tsx";
 import { withFeats } from "./pages/feats.ts";
 import { withMore } from "./pages/more.ts";
@@ -35,6 +36,7 @@ import { cardFace, terms, upgradesOf } from "./pack.tsx";
 import { faceOf } from "./table.tsx";
 
 installLook();
+installArrows();
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */

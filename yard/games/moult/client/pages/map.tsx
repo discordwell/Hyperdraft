@@ -122,6 +122,7 @@ export function Chart({ map, act, open, room, note }: ChartProps) {
     if (key !== undefined) store.send({ kind: "act", key });
     else if (ahead.has(id) && id !== last.id) mark(id);
   };
+  const roads = map.stops.filter((s) => open[s.id] !== undefined).map((s) => s.id);
   const { u, phone } = room;
   return (
     <div className="m-map" data-region="map" data-form={phone ? "phone" : "desk"} style={{ width: room.w, height: room.h, ["--u" as string]: `${u}px` }} onPointerMove={point} onPointerLeave={() => setOver(null)}>
@@ -137,7 +138,7 @@ export function Chart({ map, act, open, room, note }: ChartProps) {
       </svg>
       <Boss stop={last} at={spots.get(last.id)!} act={act} open={open[last.id] !== undefined} onGo={() => go(last.id)} actionKey={open[last.id]} />
       {map.stops.filter((s) => s !== last).map((s) => (
-        <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), open[s.id] !== undefined, (ways.on.get(s.id) ?? []).map(wordOf))} onGo={go} />
+        <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), roads, (ways.on.get(s.id) ?? []).map(wordOf))} onGo={go} />
       ))}
       {note !== undefined && map.at !== null && <b className="m-note" role="status" style={{ left: spots.get(map.at)!.x, top: spots.get(map.at)!.y }}>{note}</b>}
       <aside className="m-ahead">
@@ -176,13 +177,14 @@ const stopWord = (map: MapView, id: string): string => {
 };
 
 /** Where a stop stands for somebody who cannot see the map: what it is, how far off, and what it leads to. */
-function standing(s: MapStopView, map: MapView, far: number | undefined, open: boolean, on: readonly string[]): string {
+function standing(s: MapStopView, map: MapView, far: number | undefined, open: readonly string[], on: readonly string[]): string {
   const word = stopWord(map, s.id);
   if (s.id === map.at) return `${word}, where you are`;
   if (s.been === "taken") return `${word}, behind you`;
   if (far === undefined) return `${word}, off your road`;
   const to = [...new Set(on)].join(" or ");
-  return `${word}, ${open ? "open to you" : far === 0 ? "next" : far === 1 ? "one stop on" : `${NUMBER[far] ?? far} stops on`}${to === "" ? "" : `, leads to ${to}`}`;
+  const road = open.indexOf(s.id);
+  return `${word}, ${road >= 0 ? `${open.length > 1 ? `road ${road + 1} of ${open.length}, ` : ""}open to you` : far === 0 ? "next" : far === 1 ? "one stop on" : `${NUMBER[far] ?? far} stops on`}${to === "" ? "" : `, leads to ${to}`}`;
 }
 const NUMBER = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen"];
 

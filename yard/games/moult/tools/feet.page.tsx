@@ -33,6 +33,18 @@ function mark(card: HTMLElement): DOMRect | null {
   return new DOMRect(b.left + (b.width * (1 - side)) / 2, b.bottom - Number(plate.getPropertyValue("--up")) - b.width * side, b.width * side, b.width * side);
 }
 
+/** Lays these cards out at one size, plain, and leaves them there to be looked at. */
+export async function show(ids: readonly string[], { w, h, hand }: Size, gap = 8, cols = 10): Promise<void> {
+  document.getElementById("shown")?.remove();
+  const at = document.createElement("div");
+  at.id = "shown";
+  at.style.cssText = "position:fixed;inset:0;z-index:99999;background:#e8ebe5";
+  document.body.append(at);
+  const all = <>{ids.flatMap((id) => cardFace(id) ?? []).map((f, i) => <span key={i} className={hand === true ? "" : "m-face"} style={{ position: "absolute", left: 14 + (i % cols) * (w + gap), top: 14 + Math.floor(i / cols) * (h + gap + 6), width: w, height: h }}><span><Card face={f} w={w} h={h} tips textLeast={hand === true ? 13 : 14} kindWord={hand !== true} /></span></span>)}</>;
+  createRoot(at).render(given().reduceRight((inner: ReactNode, [Of, value]) => <Of.Provider value={value}>{inner}</Of.Provider>, all));
+  await frames(6);
+}
+
 export async function measure(sizes: readonly Size[]): Promise<Foot[]> {
   const faces = Object.keys(game.content.cards).flatMap((id): CardFace[] => { const f = cardFace(id); return f === null ? [] : [f, ...(upgradesOf(f) ?? [])]; });
   const at = document.createElement("div"), wrap = given(), out: Foot[] = [];

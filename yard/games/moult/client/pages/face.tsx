@@ -6,7 +6,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { upgradesOf } from "../pack.tsx";
+import { upgradesOf, withArt } from "../pack.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { onPhone } from "./page.tsx";
@@ -57,7 +57,7 @@ export function Face(props: { readonly face: CardFace; readonly scale: number; r
   return (
     <span ref={name} className="m-face" style={{ width: FACE.w * scale, height: FACE.h * scale }}>
       <span style={{ width: w, height: h, transform: `scale(${(scale * FACE.w) / w})` }}>
-        <Card face={props.face} w={w} h={h} zone={props.zone} tips playable={props.playable} textLeast={14} />
+        <Card face={withArt(props.face)} w={w} h={h} zone={props.zone} tips playable={props.playable} textLeast={14} />
       </span>
     </span>
   );

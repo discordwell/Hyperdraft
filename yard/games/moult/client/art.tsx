@@ -1,11 +1,14 @@
 // The template's art table (packages/shell/src/game.ts `ArtTable`): a game with no pictures yet draws a stand-in for
 // every key, made in code, the same for a key every time: a figure for the hero and each enemy, a ground and a wall for
-// a fight's backdrop, a motif for a card. Its inks are the skin's (skin.tsx `DRAW`). A game names its finals in `FINALS`
+// a fight's backdrop, a card's own glyph. Its inks are the skin's (skin.tsx `DRAW`). A game names its finals in `FINALS`
 // and its hero's id in `HERO_ART`; `picture` and `figure` draw them by the shell's rule (packages/shell/src/art/names.ts
 // `callOf`), which the wiring check asks the table by. A key with no final keeps its stand-in.
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
+import { glyphs } from "./glyphs.tsx";
+import { INK } from "./inks.ts";
+import { cardFace } from "./pack.tsx";
 import { DRAW } from "./skin.tsx";
 import { PLATES } from "./pages/pictures.ts";
 import { PICTURES } from "./stage/pictures.ts";
@@ -34,15 +37,12 @@ const backdrop: Drawn = (size) => {
   return svg(w, h, `<rect width="${w}" height="${h}" fill="${DRAW.wall}"/><rect y="${floor}" width="${w}" height="${h - floor}" fill="${DRAW.ground}"/><path d="M0 ${floor}H${w}" stroke="${DRAW.line}" stroke-width="2"/>`);
 };
 
-/** A card's motif: rings and a bar, placed by the key's hash. */
-function motif(key: string): Drawn {
-  const h = hashId(key);
-  return (size) => {
-    const { w, h: ht } = size;
-    const r = Math.min(w, ht) * pick(h, 1, 0.18, 0.32);
-    const cx = w * pick(h, 2, 0.3, 0.7);
-    return svg(w, ht, `<rect width="${w}" height="${ht}" fill="${DRAW.ground}"/><circle cx="${cx}" cy="${ht / 2}" r="${r}" fill="none" stroke="${DRAW.light}" stroke-width="3"/><circle cx="${cx}" cy="${ht / 2}" r="${r * 0.45}" fill="${DRAW.paper}"/>`);
-  };
+const ON_CARD = { attack: INK.hornDark, skill: INK.lobster, habit: INK.verdigris, junk: INK.umber } as const;
+/** A card until it is painted (`card/<id>`): what it does, as its glyph, on the white its picture will have, over one hard shadow. */
+function emblem(key: string): Drawn {
+  const face = cardFace(key.slice(5));
+  const drawn = glyphs[face?.glyph ?? "act"]?.svg ?? "";
+  return (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(size.w)}" height="${Math.round(size.h)}" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet"><g transform="translate(80 29) scale(2.35)" color="${INK.cast}">${drawn}</g><g transform="translate(72 24) scale(2.35)" color="${ON_CARD[(face?.kind ?? "skill") as keyof typeof ON_CARD]}">${drawn}</g></svg>`;
 }
 
 /**
@@ -83,7 +83,7 @@ const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${siz
 export const art: ArtTable = {
   picture: (key) => PLATES[key] ?? (key.startsWith("enemy/") ? (PICTURES[`foe/${key.slice(6).replaceAll("_", "-")}/rest`]?.url ?? null) : null),
   figure: (key) => PICTURES[key === "hero" ? "hero/idle" : `foe/${key.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`]?.url ?? null,
-  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? tag(key) : key.startsWith("jar/") ? jar(key) : box),
+  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? emblem(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? tag(key) : key.startsWith("jar/") ? jar(key) : box),
 };
 
 /** What the stage draws. Its figures, how they are hit and how they fall are the theatre's own (stage/Theatre.tsx). */

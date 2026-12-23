@@ -2,6 +2,19 @@
 
 /** The pictures the pages draw, by the art table's key: `card/<id>`, `relic/<id>`, `jar/<id>`, `page/<name>`, `scene/<id>`, `event/<id>`, `person/<id>`. */
 export const PLATES: Readonly<Record<string, string>> = {
+  "card/arm": new URL("./pictures/card/arm.webp", import.meta.url).href,
+  "card/back": new URL("./pictures/card/back.webp", import.meta.url).href,
+  "card/brace": new URL("./pictures/card/brace.webp", import.meta.url).href,
+  "card/crusher": new URL("./pictures/card/crusher.webp", import.meta.url).href,
+  "card/cut": new URL("./pictures/card/cut.webp", import.meta.url).href,
+  "card/eyes": new URL("./pictures/card/eyes.webp", import.meta.url).href,
+  "card/joint": new URL("./pictures/card/joint.webp", import.meta.url).href,
+  "card/pick": new URL("./pictures/card/pick.webp", import.meta.url).href,
+  "card/plate": new URL("./pictures/card/plate.webp", import.meta.url).href,
+  "card/shoulder": new URL("./pictures/card/shoulder.webp", import.meta.url).href,
+  "card/show": new URL("./pictures/card/show.webp", import.meta.url).href,
+  "card/slip": new URL("./pictures/card/slip.webp", import.meta.url).href,
+  "card/stretch": new URL("./pictures/card/stretch.webp", import.meta.url).href,
   "page/chest-1": new URL("./pictures/page/chest-1.webp", import.meta.url).href,
   "page/map-1": new URL("./pictures/page/map-1.webp", import.meta.url).href,
   "page/rest-1": new URL("./pictures/page/rest-1.webp", import.meta.url).href,
