@@ -6,13 +6,19 @@ const smooth = (t: number): number => { const q = Math.max(0, Math.min(1, t)); r
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const between = (a: Spot, b: Spot, t: number): Spot => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) });
 
-/** How far a hand has turned over with what it has: 0 it stands up, 1 it hangs down. `long`: from its fingers to its wrist; `back`: how high her back is there. */
-export const hangs = (at: Spot, back: number, long: number): number => smooth((at.y - back + long) / (1.2 * long));
+/** How far a hand has turned over with what it has: 0 it stands up, 1 it hangs down, and it does so before its wrist comes down to her back, or the end of its forearm would be seen before her (asked for so, 2026-12-23). `long`: from its fingers to its wrist; `back`: how high her back is there; `home`: how high it is where it stands. */
+export function hangs(at: Spot, { back, long, home, k }: { readonly back: number; readonly long: number; readonly home: number; readonly k: number }): number { const from = Math.max(home + 12 * k, back - long - 120 * k); return smooth((at.y - from) / Math.max(56 * k, back - long - 24 * k - from)); }
 
 /** On which side of its arm a hand is: it changes only when that is plain. */
 export const sideOf = (at: number, grows: number, was: 1 | -1 | undefined, k: number): 1 | -1 => (was !== undefined && Math.abs(at - grows) < 50 * k ? was : at < grows ? -1 : 1);
 /** Where along her back the arm grows for a hand at `at`: at its own place, but never so far off that it cannot reach, and beside what hangs, or it would fold upon itself. */
 export const growsAt = (own: number, at: number, side: 1 | -1, over: number, k: number): number => at - side * Math.min(430 * k, Math.max(270 * k * over, Math.abs(at - own)));
+
+/** The same for a hand that is pulled, along the part of her that arms leave, `from` to `to`: where there is no more of her on that side the arm comes from the other one (2026-12-23: it came up out of the dark behind her). */
+export function reachesFrom({ own, at, was, over, k, from, to }: { readonly own: number; readonly at: number; readonly was: 1 | -1 | undefined; readonly over: number; readonly k: number; readonly from: number; readonly to: number }): { readonly side: 1 | -1; readonly grows: number } {
+  const first = sideOf(at, own, was, k), on = (x: number): boolean => x >= from && x <= to, [grows, other] = [growsAt(own, at, first, over, k), growsAt(own, at, first === 1 ? -1 : 1, over, k)];
+  return on(grows) || !on(other) ? { side: first, grows: Math.max(from, Math.min(to, grows)) } : { side: first === 1 ? -1 : 1, grows: other };
+}
 
 /** Which way the hand points: `up` as it stands, or down and a little away from its arm. */
 export function pointsTo(up: number, at: number, grows: number, side: 1 | -1, over: number, k: number): number {

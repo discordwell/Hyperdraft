@@ -14,14 +14,13 @@ import type { Spot } from "../client/fight/arms-types.ts";
 import { known, learnt } from "../client/fight/teach.ts";
 import { Wreck } from "../client/fight/wreck.tsx";
 import { lettersIn } from "../client/fit.ts";
-import { her, placeOf } from "../client/her-layer.tsx";
+import { her } from "../client/her-layer.tsx";
 import { Box, Mark } from "../client/marks.tsx";
 import type { AskOf, Props } from "../client/parts.tsx";
 import { Exchange, Page, isPhone } from "../client/parts.tsx";
 import { pace } from "../client/move/pace.ts";
 import type { Will } from "../client/point.ts";
 import { point } from "../client/point.ts";
-import type { Mark as Place } from "../client/ship.ts";
 import { sound } from "../client/sound/mouth.ts";
 import { useCarry } from "./carry.tsx";
 import type { InHand } from "./hands.tsx";
@@ -32,6 +31,7 @@ import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
 import { WIDE } from "./row.ts";
 import { partIn } from "./parts.ts";
+import { slims } from "./slim.ts";
 import { pictureOf } from "./station.tsx";
 import { standsOf } from "./stand.ts";
 
@@ -78,6 +78,8 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
     return () => point.leave();
   }, [looked?.id, now === null, goal]);
   useEffect(() => { if (goal === "mouth") sound.gapes(); }, [goal]);
+  // What the next wrecks have is in her hands at once when it is their turn.
+  useEffect(() => { for (const c of page.wrecks.flatMap((w) => w.parts)) { const own = partIn(c.id); if (own !== null) void slims(own).catch(() => {}); } }, [page.wrecks]);
   /** What she eats goes to her mouth, what is left of a wreck away; a part that she builds in has a way of its own (`move/arrive.tsx`). */
   const leaves = (id: string): { readonly to: Spot | null } | null => {
     const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":");
@@ -164,11 +166,6 @@ function Picture({ t }: { readonly t: HandSpot }): ReactNode {
   const by = pictureOf(t.card);
   return by === null ? null : <img className="hf-pic" src={by.src} alt="" draggable={false} />;
 }
-/** Where the next free rack is: the racks go on from the last containers as those lie. */
-function rackAt(n: number, all: number): Place | null {
-  const at = (i: number): Place | null => { const m = i < 0 || i >= all ? null : placeOf(`box:${i}`); return m === null || m.r === 0 ? null : m; }, [a, b] = [at(n - 2), at(n - 4)];
-  return a === null || b === null ? null : { x: 2 * a.x - b.x, y: 2 * a.y - b.y, r: a.r };
-}
 /**
  * She says herself where a thing can go: a rib is lit, a rack opens, her mouth opens, and what it comes to stands there: no button does (asked for so, 2026-12-23).
  * They do while something is pointed at, and while it is up they are what is pressed for it.
@@ -181,11 +178,11 @@ function Goals({ looked, lifted, goal, can, box, obs, says, full, eats, children
   useEffect(() => {
     const ship = her(), goals = onHer();
     if (ship === null || goals === null) return;
-    const next = rackAt(obs.containers, obs.racks.all)?.x ?? goals.racks.x, far = goals.racks.w * 0.42;
+    const next = ship.place(`rack:${Math.min(obs.containers, obs.racks.all - 1)}`)?.x ?? goals.racks.x;
     // Each lamp is in the bay where what it is for is let go.
     clearTimeout(shuts.current);
     if (mouth === 0 && eats()) shuts.current = setTimeout(() => { void her()?.tell({ gapes: 0 }); }, SHUTS * pace());
-    void ship.tell({ ...(mouth === 0 && eats() ? {} : { gapes: mouth }), lamps: [{ x: goals.ribs.x, on: ribs }, { x: Math.max(goals.racks.x - far, Math.min(goals.racks.x + far, next)), on: racks }] });
+    void ship.tell({ ...(mouth === 0 && eats() ? {} : { gapes: mouth }), lamps: [{ x: goals.ribs.x, on: ribs }, { x: next, on: racks }] });
   }, [ribs, mouth, racks]);
   useEffect(() => () => { clearTimeout(shuts.current); void her()?.tell({ lamps: [] }); setTimeout(() => { void her()?.tell({ gapes: 0 }); }, eats() ? SHUTS * pace() : 0); }, []);
   return <Places all={GOALS} where={onHer} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null && looked.card === null} says={says}>{children}</Places>;

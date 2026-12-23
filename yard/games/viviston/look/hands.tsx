@@ -11,7 +11,7 @@ import type { Painted, Pose } from "../client/hold-hand.ts";
 import { highOf, laidOn, onPage, otherHand, takenBy, turned } from "../client/hold-hand.ts";
 import { pace } from "../client/move/pace.ts";
 import { body } from "../client/ship.ts";
-import { between, elbowOf, feetOf, growsAt, hangs, pointsTo, sideOf } from "./crane.ts";
+import { between, elbowOf, feetOf, hangs, pointsTo, reachesFrom, sideOf } from "./crane.ts";
 import { STRIP, wristIn } from "./cuff.ts";
 import { HOLD, holds as handPicture } from "./holds.ts";
 import type { Sized } from "./row.ts";
@@ -93,7 +93,6 @@ function useSlim(things: readonly InHand[]): { readonly things: readonly InHand[
   useEffect(() => { let on = true; for (const q of all) if (slimOf(q) === null) slims(q).then(() => { if (on) anew((n) => n + 1); }, (e: unknown) => console.warn("a hand did not come", e)); return () => { on = false; }; }, [key]);
   const plain = slimOf(PLAIN); return { plain: plain ?? PLAIN, things: things.flatMap((t) => { const whole = t.whole === null ? null : slimOf(t.whole); return t.whole === null ? (plain === null ? [] : [t]) : whole === null ? [] : [{ ...t, whole }]; }) };
 }
-const beyond = (from: number, to: number): number => to + 0.11 * (to - from);
 /** How far a hand lies over that has something waiting; and so far, in the page's pixels, two arms leave her apart from one another at least. */
 const LIES = 1.36, APART = 62;
 /** Whether its picture is seen from its other side: the hand that has a thing by its far end, or by the one that is over the hinder half of her. */
@@ -170,7 +169,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
       const share = (quick: number): number => (still ? 1 : 1 - Math.exp(-dt * quick)), backAt = (x: number): Spot => ship.under(x) ?? stern;
       lets(new Set(holds.flatMap((x) => x.has.map((q) => q.id))));
       for (const arm of stood.keys()) if (!holds.some((x) => x.arm === arm)) stood.delete(arm);
-      const feet = feetOf(holds.map(({ has: [t] }) => { const { hand } = t.whole ?? plain, other = isOther(t, box), size = sizeOf(t, hand) * k, at = { x: t.thing.x * k + box.offset.x + (t.whole === null ? (other ? 0.3 : -0.3) * t.thing.w * k : 0), y: t.thing.y * k + box.offset.y + downOf(t, hand, size / k) * k }, turn = t.waits === true ? (other ? -LIES : LIES) : (t.leans ?? 0), wrist = onPage({ hand, at, turn, size, other }, hand.wrist); return { wrist, turn, back: backAt(wrist.x).y }; }), { from: ship.place("arm:0/1000")?.x ?? stern.x, to: /* nearer to her brow than in a fight, for no other arm needs to go there */ beyond(ship.place("arm:0/1000")?.x ?? stern.x, ship.place("arm:999/1000")?.x ?? bow.x), apart: APART * k });
+      const astern = ship.place("arm:0/1000")?.x ?? stern.x, brow = ship.place("arm:999/1000")?.x ?? bow.x, along = { from: astern, to: /* nearer to her brow than in a fight, for no other arm needs to go there */ brow + 0.11 * (brow - astern) }, feet = feetOf(holds.map(({ has: [t] }) => { const { hand } = t.whole ?? plain, other = isOther(t, box), size = sizeOf(t, hand) * k, at = { x: t.thing.x * k + box.offset.x + (t.whole === null ? (other ? 0.3 : -0.3) * t.thing.w * k : 0), y: t.thing.y * k + box.offset.y + downOf(t, hand, size / k) * k }, turn = t.waits === true ? (other ? -LIES : LIES) : (t.leans ?? 0), wrist = onPage({ hand, at, turn, size, other }, hand.wrist); return { wrist, turn, back: backAt(wrist.x).y }; }), { ...along, apart: APART * k });
       const drawn = holds.flatMap(({ arm, has }, i): (Reach & { readonly cuff: Cuff; readonly before: boolean })[] => {
         const [mine] = has, { whole } = mine, { hand } = whole ?? plain, up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer;
         const was = stood.get(arm), other = was?.of === mine.id ? was.other : isOther(mine, box), dot = sizeOf(mine, hand), size = dot * k, down = downOf(mine, hand, dot), long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, own = feet[i]!, all = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)], imgs = all.filter((el) => el.dataset["ghost"] === undefined);
@@ -182,7 +181,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
           const p: Seat = { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (wants - from.s) * share(9) };
           seats.set(q.id, p); sizes.set(q.id, q);
           if (fronted && !up && Math.hypot(p.x - home.x, p.y - home.y) < 24 * k) bring(null);
-          if (j === 0 && fronted) over = hangs(p, backAt(p.x).y, long);
+          if (j === 0 && fronted) over = hangs(p, { back: backAt(p.x).y, long, home: home.y, k });
           const img = host.querySelector<HTMLElement>(`[data-find="${q.id}"]`), page = root.current?.querySelector<HTMLElement>(`[data-find="${q.id}"]`), pic = img?.querySelector("img") ?? null;
           if (page != null) page.style.transform = `translate(${((p.x - q.thing.x * k - box.offset.x) / k).toFixed(1)}px, ${((p.y - q.thing.y * k - box.offset.y) / k).toFixed(1)}px)`;
           if (whole !== null) { if (imgs[0] !== undefined) pictures.set(q.id, imgs[0]); g = p; return; }
@@ -194,7 +193,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
         });
         if (arm < 0) return [];
         const large = size * (seats.get(mine.id)?.s ?? 1);
-        const side = sideOf(g.x, own, was?.side, k), wants = fronted ? growsAt(own, g.x, side, over, k) : own, grows = was === undefined || still ? wants : was.grows + (wants - was.grows) * share(9), spot = { x: grows, y: backAt(grows).y }, sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
+        const pulled = reachesFrom({ own, at: g.x, was: was?.side, over, k, ...along }), side = fronted ? pulled.side : sideOf(g.x, own, was?.side, k), wants = fronted ? pulled.grows : own, grows = was === undefined || still ? wants : was.grows + (wants - was.grows) * share(9), spot = { x: grows, y: backAt(grows).y }, sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
         // It leans the way its arm comes; one that waits lies along her back.
         const stands = sway + (mine.waits === true ? (other ? -LIES : LIES) : mine.leans !== undefined && over === 0 ? mine.leans : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = quiets * (lifted !== null ? (up ? 0 : 1) : mine.quiet === true ? STILL : near !== null && !has.some((q) => q.id === near) ? QUIET : 0), dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
         stood.set(arm, { of: mine.id, other, turn, grows, side, dim });
