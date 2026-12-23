@@ -57,6 +57,7 @@ import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { signText } from "../mechanics/cage/foes/words.ts";
+import { slotsOf } from "../mechanics/cage/row.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensSmudgeSvg, look, onLens } from "./art.tsx";
@@ -1644,34 +1645,8 @@ export function dealtTo(newest: Pick<Observation, "screen"> | null, turn: number
   return e !== null && e.turn === turn ? e.hand.length : 0;
 }
 
-/**
- * Each hand card's slot: the one it had earlier this turn, else the first slot no card holds; a new turn lays the hand
- * out afresh. A card played leaves its slot empty until the turn ends, so the card beside it does not slide under the
- * pointer. Regression (round 1's looker-screen, 2026-12-11): the hand closed up after a click play, a card slid under the
- * pointer, and a second click played a card the player had not aimed at. So a card drawn in the turn fills a place left
- * empty earlier, and never the one the card just played (`just`) left under the pointer. Regression (a first-time player,
- * 2026-12-22): it always went to the row's end, and Packed House's draw stood behind a hole two cards wide.
- */
-export function keepPlaces(prev: Places | null, turn: string, hand: readonly number[], just: number | null = null): Places {
-  const kept = prev !== null && prev.turn === turn ? prev.at : new Map<number, number>();
-  const now = new Set(hand);
-  const spots = new Map<number, number>();
-  for (const uid of hand) {
-    const was = kept.get(uid);
-    if (was !== undefined && ![...spots.values()].includes(was)) spots.set(uid, was);
-  }
-  const taken = new Set(spots.values());
-  for (const [uid, i] of kept) if (!now.has(uid) && ![...spots.values()].includes(i)) spots.set(uid, i);
-  if (just !== null && spots.has(just)) taken.add(spots.get(just)!);
-  let next = 0;
-  for (const uid of hand) {
-    if (spots.has(uid)) continue;
-    while (taken.has(next)) next++;
-    spots.set(uid, next);
-    taken.add(next);
-  }
-  return { turn, at: spots };
-}
+/** Each hand card's slot (mechanics/cage/row.ts `slotsOf`), kept through the turn; a new turn lays the hand out afresh. */
+export const keepPlaces = (prev: Places | null, turn: string, hand: readonly number[], just: number | null = null): Places => ({ turn, at: slotsOf(prev !== null && prev.turn === turn ? prev.at : new Map(), hand, just) });
 
 /**
  * The places of a hand of one card (deals/one-more-crisp.ts): `first` and the one beside it, by turns. The next card
