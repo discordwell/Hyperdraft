@@ -105,12 +105,13 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "hardOnFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
     goals,
     onFill: extra.onFill ?? [],
+    ...(extra.hardOnFill === undefined ? {} : { hardOnFill: extra.hardOnFill }),
     startProgress: extra.startProgress ?? [],
     at: extra.at ?? MECHANICAL_SPOT,
     pose: extra.pose ?? mechanicalPose(goals),

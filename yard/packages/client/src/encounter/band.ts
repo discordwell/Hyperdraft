@@ -366,7 +366,7 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
     const all = later && p.upTo !== undefined && p.upTo >= EVERYTHING;
     const d = all ? "all" : p.back !== undefined ? -(later ? (p.upTo ?? p.back) : p.back) : (p.grows ?? rewriteDelta(p, steps));
     const n = d === 0 ? null : d;
-    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} him.`;
+    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
     const sum = was === undefined || was.n === null ? n : n === null ? was.n : was.n === "all" || n === "all" ? "all" : was.n + n;
     out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
   }

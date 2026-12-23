@@ -57,6 +57,19 @@ describe("whoever comes into a case of Act 3 later, on Hard", () => {
     expect([said([]), said(["league_knows"])]).toEqual(["2 Pale Crawlers come in", "2 Pale Crawlers and 1 Usher come in; then gain 2 Shaken"]);
   });
 
+  it("can come to make a move that is shown at the door and stopped before it bites: the lamp in The Midnight Reading", () => {
+    const s = open("the_midnight_reading", "hard");
+    const told = end(game, s);
+    const v = observe(game, told).screen;
+    const first = v.view === "encounter" ? v.scene.tell?.arrivals[0]?.first : undefined;
+    expect([first?.action, first?.stop?.symbol]).toEqual(["holds_the_lamp_on_you", "boot"]);
+    const lit = end(game, told);
+    expect([enc(lit).player.statuses.exposed, of(lit, "lamplighter").intent?.action]).toEqual([0, "holds_the_lamp_on_you"]);
+    // Shown on turn 3, made as it ends, and it bites on turn 4.
+    expect(enc(end(game, lit)).player.statuses.exposed).toBe(2);
+    expect(of(end(game, end(game, open("the_midnight_reading", "regular"))), "usher")).toBeDefined();
+  });
+
   it("never comes with a blow", () => {
     const blows = Object.values(shipped.content.cases).filter((c) => c.act === 3).flatMap((c) => c.waves.flatMap((w) => w.enemies).flatMap((e) => opsIn(e.hardOnIn ?? []).filter((op) => op.op === "attack" || op.op === "damage").map(() => c.id)));
     expect(blows).toEqual([]);

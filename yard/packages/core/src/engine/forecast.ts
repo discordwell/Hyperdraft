@@ -403,8 +403,9 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     else for (const [e, theirs] of unheard) opts.listen?.(e, theirs);
     unheard = null;
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn), or as
-    // soon as those with a blow ready have landed it (content CaseDef `lastBlows`).
-    closes = sim.enc.outcome === "victory" && (!enemyTurn || sim.enc.closing === true);
+    // soon as those with a blow ready have landed it (content CaseDef `lastBlows`), unless that lost it: whoever you were
+    // to bring home went down in it.
+    closes = sim.enc.outcome === "victory" && (!enemyTurn || (sim.enc.closing === true && sim.enc.unpaid !== true));
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
     // out, so the watch never met them; the numbers of the move each makes in the turn after are read here, with your
     // Exposed and Shaken dropped as your next turn ends.

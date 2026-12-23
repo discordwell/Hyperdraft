@@ -63,3 +63,40 @@ describe("a last blow on Hard", () => {
     expect([planOf(begin("regular"), 1).closes, planOf(begin("regular"), 1).lost, closed(play(G, begin("regular"), 2))]).toEqual([true, 0, true]);
   });
 });
+
+// Regression (a player, 2026-12-23): at the mission door the case closed on two men in the middle of their swings at Old
+// Tuesday, since a swing at him was no blow, so the last Block that would have saved him had nothing to do.
+describe("a last swing at somebody you keep, on Hard", () => {
+  const DOOR = skill("lb_door", ["lens"], [fill(30)]);
+  const g = gameWith({ cards: [DOOR, GUARD] });
+  const him = (s: GameState) => enc(s).enemies.find((e) => e.enemy === "old_tuesday")!;
+  /** Both steps filled on the first turn anybody swings; he has `hp` left. */
+  const atTheDoor = (difficulty: "hard" | "regular", hp = 40): GameState => {
+    let s = edit(end(g, start(g, { case: "walk_tuesday_home", deck: ["lb_door", "lb_door", "lb_door", "lb_door", "lb_door", ...Array<string>(20).fill("lb_guard")], difficulty })), (x) => { enc(x).enemies.find((e) => e.enemy === "old_tuesday")!.hp = hp; });
+    for (let i = 0; i < 2; i++) s = edit(s, (x) => { enc(x).player.energy = 3; const p = enc(x).piles; const at = p.draw.concat(p.discard, p.hand).find((c) => x.run.deck[c.uid]!.card === "lb_door")!; for (const k of ["draw", "discard", "hand"] as const) p[k] = p[k].filter((c) => c.uid !== at.uid) as never; (p.hand as unknown[]).unshift(at); });
+    return s;
+  };
+  const door = (s: GameState): GameState => play(g, play(g, s, enc(s).piles.hand[0]!.uid), enc(s).piles.hand[1]!.uid);
+  const ends = (s: GameState) => { const p = endTurnPlan(g, s, spendPayload([], false))!; return [p.closes, p.lost, p.foes[him(s).uid]!.hp]; };
+
+  it("comes before it closes, and Block on him meets it", () => {
+    const s = door(atTheDoor("hard"));
+    expect(closed(s)).toBe(false);
+    const [closes, lost, left] = ends(s) as [boolean, number, number];
+    expect([closes, lost, left < 40]).toEqual([true, 0, true]);
+    const guard = enc(s).piles.hand.find((c) => s.run.deck[c.uid]!.card === "lb_guard")!.uid;
+    expect(ends(play(g, s, guard))[2]).toBe(left + 2);
+    const after = end(g, s);
+    expect([closed(after), after.run.lastEncounter?.way]).toEqual([true, "cracked"]);
+  });
+
+  it("can still take him, and the page does not say then that the case closes", () => {
+    const s = door(atTheDoor("hard", 3));
+    expect(ends(s)[0]).toBe(false);
+    expect(end(g, s).run.lastEncounter?.way).toBe("unpaid");
+  });
+
+  it("is Hard's alone", () => {
+    expect(closed(door(atTheDoor("regular")))).toBe(true);
+  });
+});

@@ -60,6 +60,8 @@ const brassPole = action("brass_pole", "Brass Pole", [attack(14)], "club");
  * Every Death in Harrow cost 12 HP on Hard where it had cost 15; at 12, here and in the Recorder's book, it costs 15.
  */
 const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "discard" })], "fist");
+/** Told as he comes in and shown again on his first turn, so there is a turn to kick it out of his hand before anybody swings by its light. */
+export const HOLDS_THE_LAMP = onTheCase("boot", action("holds_the_lamp_on_you", "Holds the Lamp on You", [apply("exposed", 2, player)]));
 /** Advance 1 on its case's meter; with no meter, a Flare: so a Lamplighter is never two quiet turns (lint 16). */
 const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(8)] }], "flame");
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
@@ -70,7 +72,7 @@ const showYouOut = action("show_you_out", "Show You Out", [attack(17), apply("gr
 
 export const act3Enemies: readonly EnemyDef[] = [
   // Grows: each lights the case's lamps, and each chalks your palm once.
-  { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, pattern: cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), triggers: [] },
+  { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, pattern: also(cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), HOLDS_THE_LAMP), triggers: [] },
   // Never attacks; keeps the room staffed: kill a Lamplighter and he rings for another. Up to 1 Lamplighter, was 2
   // (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand").
   {

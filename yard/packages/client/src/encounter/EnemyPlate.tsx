@@ -108,7 +108,7 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
-      <Along uids={pv.enemies.map((e) => e.uid)} reduced={props.reduced} />
+      <Along uids={pv.enemies.map((e) => e.uid)} lying={props.m.lying.map((d) => d.uid)} reduced={props.reduced} />
       {props.m.lying.map((d) => (
         <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
@@ -167,7 +167,11 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const focus = aim !== undefined && props.aim.focus === uid;
   const cut = props.cut.get(uid);
   const off = props.off.has(uid);
-  const after = off ? ", flees after this card" : cut === undefined ? "" : `, ${cut} after this card`;
+  // Whoever you keep shows what this turn's end leaves him, as you do: your Block on him raises it.
+  const kept = known !== null && store.game.content.enemies[known.enemy]?.healthShows === true;
+  const ends = kept && !off && cut === undefined ? props.plan?.plan.foes[uid as EnemyUid]?.hp : undefined;
+  const to = cut ?? (ends !== undefined && ends < e.hp ? ends : undefined);
+  const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}`;
   const no = aim !== undefined ? props.aim.order.indexOf(uid) + 1 : null;
   const name = m.enemyName(uid);
   const cast = known?.cast ?? null;
@@ -227,14 +231,14 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         )}
         {!tight && badges}
         {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
-          {(off || cut !== undefined) && (
-            <span data-preview="true" data-hp-cut={off ? "flees" : cut} style={{ outline: "none", fontSize: 16 * u }}>
+          {(off || to !== undefined) && (
+            <span data-preview="true" data-hp-cut={off ? "flees" : to} style={{ outline: "none", fontSize: 16 * u }}>
               {" "}
-              → {off ? "flees" : cut}
+              → {off ? "flees" : to}
             </span>
           )}
         </HpNumbers>}
-        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (cut ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
+        {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (to ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
       </span>
       {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
       {(phone && (label !== null || tight)) || swap !== null ? (
