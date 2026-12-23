@@ -320,6 +320,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
+        if (e.e === "stepFilled" && !enemyTurn) filled = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === toldNow;
         else if (e.e === "arrived" && wave) comes.push(e.def);
@@ -339,6 +340,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     sim.run.maxHp += spare;
     sim.enc.pending = null;
     for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
+    let filled = false;
     let mark = { events: 0, swaps: 0 };
     const watch: ActWatch = (at, actor, moment) => {
       const arrived = actor.actor === "enemy" && brought.has(actor.uid);
@@ -356,8 +358,9 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         const snapshot: Entry = { actor, intent, at: encSim({ game: at.game, state: cloneState(at.state), log: quiet }), ran: false, didNothing: false, justIn: false, arrival, unknown, hits: 0, pastBlock: 0, came: true };
         // A move the end of the turn itself takes from it (a module's word on how she ended it): the intent stays the move it
         // means to make, since she may end the turn another way. `hits` has nothing of it. Of an end of turn chosen already
-        // (a spend staged), it shows what that end makes of it.
-        const meant = e === null || arrived || staged || e.intent?.hesitate !== true ? null : (enemyByUid(es, e.uid)?.intent ?? null);
+        // (a spend staged), it shows what that end makes of it, and so it does where a step the end of the turn fills stops
+        // him, for a Habit fills it however she ends the turn (the Other Mr. Sloane at his drawer, 2026-12-23).
+        const meant = e === null || arrived || staged || filled || e.intent?.hesitate !== true ? null : (enemyByUid(es, e.uid)?.intent ?? null);
         if (e !== null && meant !== null && !meant.hesitate) {
           snapshot.intent = enemyByUid(snapshot.at, e.uid)!.intent = { ...meant };
           snapshot.stopped = true;

@@ -59,6 +59,8 @@ const fresh = (): TurnState => ({ turn: 1, plays: 0, quiet: 0, scared: {}, keep:
 const turnOf = (s: CageState): TurnState => famOf(s, "turn");
 /** For what only reads: a fight with no state yet has a fresh one's. */
 const peek = (s: CageState): TurnState => s.fam?.turn ?? fresh();
+/** The cage with this many more cards played this turn, by the count its things read (foes/rats.ts) and nothing else a card does. */
+export const withPlays = (s: CageState, n: number): CageState => ({ ...s, fam: { ...s.fam, turn: { ...peek(s), plays: peek(s).plays + n } } });
 
 /** Every bar still to come from cards played (the leaf counts them with the bars that stand). */
 export const barsComing = (s: CageState): number => peek(s).coming.reduce((a, b) => a + b, 0);

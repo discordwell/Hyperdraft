@@ -55,6 +55,18 @@ function* walk(entries: readonly LogEntry[], but: EventBlock | null = null): Gen
   }
 }
 
+/** What became of the case's find once a full kit's piece to leave was picked, after the case closed (rule 191); null where the step put no piece in or out. */
+export function findSettled(events: readonly EventBlock[]): NonNullable<CaseReceipt["find"]> | null {
+  let refused: FindDef | null = null;
+  for (const x of walk(events)) {
+    if ("block" in x) continue;
+    if (x.e === "piece") return { took: x.piece, replaced: x.replaced };
+    if (x.e === "pieceRefused") refused = x.find;
+    else if (x.e === "gold" && refused !== null) return { refused, gold: x.delta };
+  }
+  return null;
+}
+
 /** The receipt of a step that closed a case with a victory, or null. */
 export function receiptOf(events: readonly EventBlock[], before: Observation, after: Observation): CaseReceipt | null {
   const end = find(events, "encounterEnd");
@@ -98,7 +110,8 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   // Filled on an earlier turn, or by this step (its pay as the band showed it before the fill).
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;
   const filledNow = events.some((b) => [...walk([b])].some((x) => !("block" in x) && x.e === "stepFilled" && x.optional));
-  const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts } } : {};
+  // What it did in the room (20 more in the pot, which the case then paid) is no pay of its own: the slip adds up.
+  const optional = opt !== null && (opt.filled || filledNow) ? { optional: { name: opt.name, parts: opt.rewardParts.filter((p) => p.part !== "mech") } } : {};
   // Written by this step (the close's, or the optional step filled by it), or by the optional step on an earlier turn.
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);

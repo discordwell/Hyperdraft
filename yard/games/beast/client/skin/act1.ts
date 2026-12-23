@@ -259,8 +259,10 @@ const tapper: Build = kit => {
   });
 };
 
-/** The Thing in Gold — a hunched child-size gilt thing with a round head, dark eyes and long fingers by its face.
- * Idle and hit stay frightened; attack rises into a hard, silent reach with both hands toward -x. */
+/** The Thing in Gold — a hunched child-size thing that gold has been poured over: it has set in runs down a round head with
+ * no face in it, and the thing's own green hands lie flat where the eyes would be. It had two (2026-12-22), and looked
+ * out between its fingers. At rest it keeps still behind its hands; before a grab one of them goes up over its head, longer
+ * than it was, and there is nothing under it; it reaches with both toward -x. */
 const gold: Build = kit => {
   kit.turn(.1);
   const legs: readonly [number, number][] = [[-7, -1], [7, 1]];
@@ -282,22 +284,13 @@ const gold: Build = kit => {
   const head = kit.joint(torso, -1, 24, 5);
   head.ball(oldSkin, 0, 0, 0, 23, 22, 15);
   head.ball(gilt, -2, 1, 5, 21, 20, 14);
-  head.ball(goldVerdigris, 9, 6, 16, 4.3, 5.2, 1.6);
-  head.box(oldSkin, -8, -3, 14, 4.5, 5.5, 1.5, -.18);
-  kit.eyes(head, 2, 18, 6, 4.8);
-  const face = kit.joint(head, 0, 0, 0);
-  for (const side of [-1, 1]) {
-    face.ball(ink, side * 6, 2, 20, 4.4, 5, 1.6);
-    face.ball(white, side * 5.2, 3.5, 21.3, 1.05, 1.25, .45);
+  // Two shallow places where eyes were, filled to the brim, and the runs it set in.
+  for (const side of [-1, 1]) head.ball(giltShade, -2 + side * 7, 2, 17.2, 4.6, 5, 1.7);
+  for (const [x, from, to, thick] of [[-17, 3, -13, 2.2], [-11, -9, -20, 2.5], [-4, -13, -22.5, 2.1], [3, -13, -21, 2.4], [10, -9, -23, 2.2], [18, 7, -11, 2]] as const) {
+    const z = (y: number): number => 4 + 14.6 * Math.sqrt(Math.max(.04, 1 - ((x + 2) / 21) ** 2 - ((y - 1) / 21) ** 2)), low = z(Math.max(to, -16)) + 1;
+    head.cord(gilt, thick, [x, from, z(from) - 1], [x + .8, (from + to) / 2, z((from + to) / 2) + .4], [x, to, low]);
+    head.ball(gilt, x, to, low, thick * 1.08, thick * 1.5, thick * 1.08);
   }
-  face.cord(ink, .75, [-5, -7, 21], [0, -5.7, 21], [5, -7, 21]);
-  const hardFace = kit.joint(head, 0, 0, 0);
-  for (const side of [-1, 1]) {
-    hardFace.box(ink, side * 6, 4.7, 24, 8.4, 3.2, 1.1, side * .18);
-    hardFace.box(ink, side * 6, 7.4, 24, 8.2, 1.35, 1.1, side * .28);
-    hardFace.ball(ink, side * 6 - 1.2, 1.8, 25, .72, 1.05, .5);
-  }
-  hardFace.box(ink, 0, -5.7, 24.6, 10, 1.15, 1.05);
 
   const flakes = kit.joint(torso, 0, 0, 0);
   flakes.ball(goldVerdigris, -12, 7, 8, 2.2, 3.5, 1.2);
@@ -308,39 +301,34 @@ const gold: Build = kit => {
   const arms = [-1, 1].map(side => {
     const arm = kit.joint(torso, side * 11, 7, side > 0 ? 13 : 10);
     arm.cord(giltShade, 2.5, [0, 0, 0], [side * 2, 8, 2], [side, 15, 3]);
-    arm.cord(goldVerdigris, 1.8, [0, 0, 8], [side * 2, 8, 9], [side, 16, 10]);
-    const palm = kit.hand(arm, [side * 5, 16, 11], .48, goldVerdigris, -side, 5);
-    palm.rotation.z = -side * .8;
+    arm.cord(goldVerdigris, 1.8, [0, 0, 8], [side * 2, 7, 11], [-side * 2.5, 13, 13]);
+    const palm = kit.hand(arm, [-side * 2, 12, 13], .74, goldVerdigris, -side, 5);
     return { arm, palm, side };
   });
 
   kit.move((time, attack, hit) => {
-    const tremble = sin(time * 9) * .045;
+    const tremble = sin(time * 27) * .02 * Math.max(0, sin(time * .7)) ** 8;
     kit.body.position.y = attack * 4 - hit * 1.5;
-    torso.position.y = -15 + sin(time * 2.2) * .8 + attack * 1.5 - hit * 1.5;
+    torso.position.y = -15 + sin(time * 1.1) * .5 + attack * 1.5 - hit * 1.5;
     torso.scale.y = (1 + .15 * attack) * (1 - .08 * hit);
-    torso.rotation.z = .09 * sin(time * 1.8) + .04 + attack * .3 + hit * .24;
+    torso.rotation.z = .04 + attack * .3 + hit * .24;
     torso.position.x = -attack * 4;
-    head.position.x = -1 + sin(time * 1.55) * 1.4 - attack * 5;
-    head.position.y = 24 + sin(time * 2.1) * .8 + attack * 8 - hit * 5;
-    head.rotation.z = tremble + .07 * sin(time * 1.3) + attack * .08 + hit * .24;
-    face.scale.y = 1 - .9 * hit;
-    face.position.z = attack * 1.2;
-    // Before a grab its hands are up and back, and its face is hard already.
+    head.position.x = -1 - attack * 5;
+    head.position.y = 24 + attack * 8 - hit * 5;
+    head.rotation.z = tremble + attack * .08 + hit * .24;
+    // Before a grab the hand nearer to him is off its face and up over its head.
     const up = kit.stands('cocks', time);
-    head.position.y += 5 * up;
-    hardFace.scale.setScalar(Math.max(attack, up));
-    flakes.position.x = sin(time * 2.4) * .6;
-    flakes.position.y = sin(time * 3.7) * 1.1 + attack * 2;
-    flakes.rotation.z = .08 * sin(time * 4.1);
+    flakes.position.y = attack * 2;
     for (const { arm, palm, side } of arms) {
       const high = side < 0;
       arm.position.x = side * 11 - attack * 8 + hit * side * 2;
-      arm.position.y = 8 + attack * (high ? 12 : 2) - hit * 5 + 12 * up;
+      arm.position.y = 8 + attack * (high ? 12 : 2) - hit * 5;
+      arm.scale.y = 1 + (high ? 1.25 * up : 0);
       arm.position.z = 10 + attack * (high ? 2 : 14) + hit * 2;
       const reachTilt = high ? .95 : 1.35;
-      arm.rotation.z = side * (.12 + .04 * sin(time * 2 + side)) + attack * reachTilt + hit * side * .35 - side * .75 * up;
-      palm.rotation.z = -side * .8 - attack * reachTilt + hit * side * .2;
+      arm.rotation.z = side * .06 + attack * reachTilt + hit * side * .35 + (high ? .42 * up : 0);
+      palm.scale.y = .74 / arm.scale.y ** .7;
+      palm.rotation.z = side * .12 - attack * reachTilt + hit * side * .2;
       palm.rotation.x = attack * .35 + hit * .7;
     }
   });

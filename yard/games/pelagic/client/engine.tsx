@@ -18,7 +18,7 @@
 // it from the label.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, andList, contentHash, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, andList, contentHash, continueRetired, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -32,7 +32,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, extraIn, gangOf, newest, onTurn, orderOf, outcomeOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf, withOrder } from "./turn.tsx";
+import { NO_DRAFT, drafting, extraIn, gangOf, newest, onTurn, orderOf, ordered, outcomeOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -128,7 +128,7 @@ function toggled(marked: readonly number[], card: number, extra: number): number
 function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   switch (k.t) {
     case "order":
-      return { ...s, draft: withOrder(d, k.follower, k.order) };
+      return { ...s, draft: ordered(s.inner, d, k.follower, k.order) };
     case "spendOpen":
       return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), extraIn(quiet(s.inner))) } };
     case "spendBack":
@@ -397,6 +397,11 @@ export const engine: Engine<Shape> = {
   // Its own: the template's is the chassis's state (SCHEMA), the bench's SCHEMA * 100 + 1, Last Train's and delve's + 2.
   schema: SCHEMA * 100 + 3,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
+  // A run goes on in the next build where it stands: what the turn had planned is worked out again.
+  migrateSave: (state) => {
+    const inner = continueRetired(game, (state as PgState).inner);
+    return inner === null ? null : held(inner);
+  },
   variants: VARIANTS,
   newRun: (setup, profile) => held(newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) })),
   variantOf: (s) => s.inner.run.tuning ?? null,

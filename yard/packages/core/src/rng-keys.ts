@@ -71,6 +71,8 @@ export const rngKeys = {
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
   firstChoice: () => key("firstChoice"),
+  /** The cards a carved run starts with (content `Carves`). */
+  firstDeck: () => key("firstDeck"),
   /** The partner a card of the run's first choice comes with (content `FirstChoice.partners`): a stream a card, apart from every other draw. */
   firstChoicePartner: (card: CardId) => key(`firstChoice/partner/${card}`),
   /** The run's first choice's relics, drawn from a longer list (content `FirstChoice.drawRelics`; ask beast A3-nan-draw). */
@@ -83,6 +85,8 @@ export const rngKeys = {
   road: (act: ActNo, from: number) => key(`road/a${act}/${from}`),
   /** A prize stop's relics and card (run/map.ts), by the act and the stop. */
   prize: (act: ActNo, stop: string, what: "relics" | "card" | "cards" | "thing") => key(`prize/a${act}/${stop}/${what}`),
+  /** What the run's deal gives before the first morning (content `DealRules`): the relics drawn, and each page of a draft. */
+  dealGives: (what: string, page: number) => key(`dealGives/${what}/${page}`),
   /** The order an act's map deals the cases of a kind of stop (run/map.ts). */
   mapCases: (act: ActNo, kind: string) => key(`mapCases/a${act}/${kind}`),
   /** Rule 111: the street case walked on a day with nothing else to do. */

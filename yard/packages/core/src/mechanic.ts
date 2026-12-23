@@ -9,6 +9,7 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
+import { dealRule } from "./content.ts";
 import type { Amount, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
@@ -82,6 +83,8 @@ export type FoeRules<S = Json> = {
   readonly came?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `raiseFallen`. */
   readonly gone?: (es: EncSim, s: S, foe: EnemyUid, was: FallenFoe) => void;
+  /** Who picks up what it held of yours (engine/taken.ts) as it leaves the board; null, and it comes back to you. Asked once it is off. */
+  readonly heir?: (es: EncSim, s: S, foe: EnemyUid) => EnemyUid | null;
   /** The move it shows for the turn to come, given the one its pattern chose. The pattern has moved on either way. */
   readonly move?: (es: EncSim, s: S, foe: EnemyUid, picked: ActionId) => ActionId;
   /**
@@ -106,6 +109,8 @@ export type FoeRules<S = Json> = {
   readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
   readonly traits?: (es: EncSim, s: S, foe: EnemyUid) => readonly FoeTrait[];
+  /** Which of its kind's own traits (content TraitDef), by id, have stopped holding: a sleeper that has woken, a crust knocked off. */
+  readonly traitsOver?: (es: EncSim, s: S, foe: EnemyUid) => readonly string[];
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
@@ -503,6 +508,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * changes nothing the second time. A module's own `hub` and `settings` set it right themselves, in their `apply`.
      */
     readonly settle?: (sim: Sim, r: R, after: RunStep) => R;
+    /**
+     * A stop between fights made `made`, a double of `card`, in the deck: what the module keeps of a card by its uid (a
+     * trick's own points, a card that costs nothing) the double has too. Its run state is stored back.
+     */
+    readonly doubled?: (r: R, card: CardUid, made: CardUid) => R;
   };
   /** Its act between fights, on the board (X4b): delve's forge. */
   readonly hub?: HubActs<R>;
@@ -778,6 +788,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * absent, as it is printed. The text game and the wiki say it where they say a foe's health. Absent: health.
    */
   readonly foeBody?: (game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }) => string | null;
+  /**
+   * A foe's shown move in the game's words as things stand now, where the module works out a strike by rules core does not
+   * know (Pelagic: a Dazzled strike is halved, and a hunter that eats its fill and leaves strikes first). Core reads each
+   * number on a copy as the foe comes to it, and would say one the module's own screen does not. Null, or absent: core's words.
+   */
+  readonly intentText?: (es: EncSim, s: S, enemy: EnemyUid) => string | null;
   /** The move a kind of foe's own rule puts in the place of its order's, and when; null for a kind that makes its order's alone. */
   readonly foePuts?: (game: Game, enemy: EnemyId) => FoePut | null;
   /** The defining module's only. */
@@ -1651,6 +1667,8 @@ export function mechFoesKeepBlock(es: EncSim): boolean {
 
 /** Whether a module keeps your energy from turn to turn (`keepsEnergy`). */
 export function mechKeepsEnergy(es: EncSim): boolean {
+  // Gold is kept (engine/energy.ts `paysGold`).
+  if (dealRule(es.game, "goldForEnergy") !== undefined) return true;
   // The engine's own rule tests play on a game built by hand with no modules.
   if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return false;
   return modulesOf(es.game).some((m) => m.keepsEnergy !== undefined && guarded(es, m, "keepsEnergy", () => m.keepsEnergy!(es, mechState(es, m))));
@@ -1757,6 +1775,16 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
   return false;
 }
 
+/** A foe's shown move from the first module that words it (Mechanic.intentText), or null: core's words. */
+export function mechIntentText(es: EncSim, enemy: EnemyUid): string | null {
+  for (const m of modulesOf(es.game)) {
+    const says = m.intentText;
+    const text = says === undefined ? null : guarded(es, m, "intentText", () => says(es, mechState(es, m), enemy));
+    if (text !== null) return text;
+  }
+  return null;
+}
+
 /** Asks each module that has the rule `k` for its foes, in a fight whose modules have their state. */
 function foeRule<K extends keyof FoeRules>(es: EncSim, k: K, ask: (rule: NonNullable<FoeRules[K]>, s: Json) => void): void {
   // The engine's own rule tests play on a game built by hand with no modules, and a fight's first foes stand before its modules' state is made.
@@ -1776,6 +1804,13 @@ export const runFoeCame = (es: EncSim, foe: EnemyUid): void => foeRule(es, "came
 
 /** A foe has left the board (`FoeRules.gone`). */
 export const runFoeGone = (es: EncSim, was: FallenFoe): void => foeRule(es, "gone", (rule, s) => rule(es, s, was.was.uid, was));
+
+/** Who picks up what a foe held of yours as it leaves the board (`FoeRules.heir`); null where it comes back to you. */
+export function mechHeir(es: EncSim, foe: EnemyUid): EnemyUid | null {
+  let heir: EnemyUid | null = null;
+  foeRule(es, "heir", (rule, s) => void (heir ??= rule(es, s, foe)));
+  return heir;
+}
 
 /** The move a foe shows, given the one its pattern chose (`FoeRules.move`). */
 export function mechFoeMove(es: EncSim, foe: EnemyUid, picked: ActionId): ActionId {
@@ -1825,6 +1860,13 @@ export const runFoeStruck = (es: EncSim, foe: EnemyUid, source: EffectSource): v
 export function mechFoeTraits(es: EncSim, foe: EnemyUid): readonly FoeTrait[] {
   const out: FoeTrait[] = [];
   foeRule(es, "traits", (rule, s) => void out.push(...rule(es, s, foe)));
+  return out;
+}
+
+/** Which of its kind's own traits hold no longer (`FoeRules.traitsOver`). */
+export function mechFoeTraitsOver(es: EncSim, foe: EnemyUid): readonly string[] {
+  const out: string[] = [];
+  foeRule(es, "traitsOver", (rule, s) => void out.push(...rule(es, s, foe)));
   return out;
 }
 
@@ -2223,6 +2265,12 @@ export function applyHub(sim: Sim, id: MechanicId, payload: string): void {
   const run = sim.state.run;
   const next = guardedAt(sim.game, run, null, m, "hub.apply", () => hub.apply(sim, mechRunState(run, m), payload));
   run.mech = { ...(run.mech ?? {}), [m.id]: next };
+}
+
+/** Tells each module that `made` is a double of `card` (`run.doubled`), its run state stored back. */
+export function doubledCard(sim: Sim, card: CardUid, made: CardUid): void {
+  const run = sim.state.run;
+  for (const m of modulesOf(sim.game)) if (m.run?.doubled !== undefined) run.mech = { ...(run.mech ?? {}), [m.id]: m.run.doubled(mechRunState(run, m), card, made) };
 }
 
 /** Asks each module to set right what follows the deck by itself (`run.settle`), its run state stored back. */

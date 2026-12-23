@@ -3,6 +3,7 @@
 import type { Action } from "../actions.ts";
 import type { CardUid } from "../ids.ts";
 import { cardUid } from "../ids.ts";
+import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import { freshTurnState } from "../state.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
@@ -39,6 +40,12 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   runRiskTurnEnd(es, payload, heard);
 }
 
+/** How many cards a turn's draw is before what anything you hold adds: the game's number, or its deal's (content `DealRules` draws). */
+function drawOf(es: EncSim, chassis: number): number {
+  const deal = dealRule(es.game, "draws");
+  return deal === undefined ? chassis : es.enc.turn === 1 ? deal.first : deal.later;
+}
+
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
  * this turn's chances (rule 165, engine/drunk.ts); the modules' turn start,
@@ -68,7 +75,7 @@ export function startPlayerTurn(es: EncSim): void {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
     }
-    drawCards(es, mechDraw(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn"))), drunkChances(enc.turnState.drunkRead, tuning));
+    drawCards(es, mechDraw(es, Math.max(0, drawOf(es, tuning.draw) + staticTotal(es, "drawPerTurn"))), drunkChances(enc.turnState.drunkRead, tuning));
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
     // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.

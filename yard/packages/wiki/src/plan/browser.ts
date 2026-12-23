@@ -3,7 +3,7 @@
 // page follows it (odds.ts and met.ts, which are written into the page before this file). The page is whole without it,
 // with the usual way's chances written in; nothing here fetches anything.
 
-import { endsOf, metBy, metSays, onAverage, said } from "./met.ts";
+import { endsOf, metBy, metSays, onAverage, paidAlong, paidSays, said } from "./met.ts";
 import { alike, Odds, standsAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
 import type { Route, RunPlan } from "./plan.ts";
@@ -218,6 +218,8 @@ function start(root: HTMLElement): void {
     for (const s of way.flat()) passed.set(standsAt(s).kind, (passed.get(standsAt(s).kind) ?? 0) + 1);
     const sum = one(".pl-sum");
     if (sum !== null) sum.textContent = [...plan.stops.filter((s) => passed.has(s.id)).map((s) => `${s.name} ${passed.get(s.id)}`)].join(" · ");
+    const paid = one(".pl-paid");
+    if (paid !== null) paid.textContent = paidSays(paidAlong(plan, way));
     all<HTMLButtonElement>("[data-way]").forEach((b) => b.setAttribute("aria-pressed", String(JSON.stringify(named(b.dataset["way"]!)) === JSON.stringify(way))));
   }
   /** The way of this name through every act; an act that has none of that name is gone through the usual way. */

@@ -9,7 +9,7 @@ import { fallOf } from "../state.ts";
 import type { Cause, FallState, Follower } from "../types.ts";
 import { PLAY } from "../types.ts";
 import { shownStrikes } from "./block.ts";
-import { cardOf, caseOf, faceAt, keepsakeOf, keepsakeWords, wordsOf } from "./data.ts";
+import { cardOf, caseOf, faceAt, keepsakeOf, keepsakeWords, moreCome, wordsOf } from "./data.ts";
 import { byId, foeMark, foeRead, hunterOf, kinOf, kinPower, powerOf, ready, toughnessOf } from "./floor.ts";
 import { showMarks } from "./foes.ts";
 import { Ctx } from "./lines.ts";
@@ -77,7 +77,7 @@ function middling(game: Game, kin: With): GameState {
 function setUp(game: Game, kin: With): GameState {
   // The first hunt of the pack that brings kin: the plainest there is.
   const all = Object.values(game.content.cases);
-  const where = all.find((c) => Object.keys(caseOf(game, c.id).arrivals ?? {}).length > 0) ?? all[0]!;
+  const where = all.find((c) => moreCome(caseOf(game, c.id), 0)) ?? all[0]!;
   // Her starter twice over, so that no draw of a round finds the deck empty.
   const deck = [...game.content.starterDeck, ...game.content.starterDeck].map((card) => ({ card, upgraded: false, tier: 0 }));
   const run = initialRun(game, { deck, seed: seed(1), difficulty: "hard", forced: {}, hp: LONG, gold: 0, relics: [], flags: [] });
