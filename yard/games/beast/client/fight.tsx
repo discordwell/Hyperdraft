@@ -2356,7 +2356,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return true;
   };
   // The cards SCP-106 is behind, goes to, and would be behind once the card held is played (behind.tsx).
-  const rots = behindAt(cage, preview);
+  const rots = behindAt(cage, preview, m.told ?? null);
   const taught = handTaught(o);
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
   const inHand = slots.filter((_, i) => inSlot[i] !== undefined);

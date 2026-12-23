@@ -787,7 +787,7 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   const next = one && b.cage?.next !== undefined && b.choice === null ? { ...b.cage.next, at: nextPlace(spots.current!) } : null;
   const wide = [NEXT_NAME, ...hand.map((h) => h.name)].reduce((x, y) => (y.length > x.length ? y : x));
   const order: readonly (readonly [uid: number | null, name: string])[] = one ? Array.from({ length: Math.max(2, ...hand.map((h) => spots.current!.at.get(h.uid)! + 1)) }, (_, i) => [hand.find((h) => spots.current!.at.get(h.uid) === i)?.uid ?? null, wide] as const) : [...kept.current.names.keys()].sort((x, y) => x - y).map((i) => [hand.find((h) => b.places.at.get(h.uid) === i)?.uid ?? null, kept.current.names.get(i)!] as const);
-  const rots = behindAt(b.cage, b.preview);
+  const rots = behindAt(b.cage, b.preview, m.told ?? null);
   const tabs = phoneHandSlots(l, order.map(([, name]) => name));
   // How many tabs stand past the row's right edge (coordinator's choice c: a "+N" mark there says a swipe shows them).
   const [past, setPast] = useState(0);

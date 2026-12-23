@@ -92,6 +92,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
+  if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
   if (sign?.kind === "givesBack") return { ...was, gaveBack: [...(was.gaveBack ?? []), sign.foe] };
   // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
   const out = outIn(e);

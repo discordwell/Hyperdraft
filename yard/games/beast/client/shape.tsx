@@ -419,6 +419,8 @@ export type CageTold = {
   /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
   readonly sunk?: readonly number[];
   readonly gaveBack?: readonly number[];
+  /** The card SCP-106 has come up behind since the step began: his fingers are there as he is heard, and not once the step is over (behind.tsx `behindAt`; 2026-12-23). */
+  readonly behind?: number;
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];

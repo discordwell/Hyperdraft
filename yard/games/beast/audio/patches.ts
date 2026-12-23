@@ -310,7 +310,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.grains({ at: 0.26, span: 0.5, count: 30, dur: [0.004, 0.014], freq: [2600, 6200], q: 1, db: [-30, -18], accel: 0.8 });
   }),
   // He runs into the cage and it comes back out of him: bubbles up from below, and it is spat.
-  "rot.gives": fx(460, -7, (s) => {
+  "rot.gives": fx(460, -5.5, (s) => {
     bubbles(s, 0, 0.17, 4, 0.7);
     ooze(s, 0, 0.2, 170, 520, 0.7);
     s.tone({ type: "sine", freq: s.vary(120, 0.04), to: 380, at: 0.19, dur: 0.09, attack: 0.008, peak: 1 });
