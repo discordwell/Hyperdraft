@@ -191,7 +191,7 @@ export function DockPage(props: Props) {
   const people = firstOf(obs.act, obs.chart.at);
   const { letters, highs } = phone ? beside(rows, wide) : { letters: DESK.letters, highs: [room.high] };
   return (
-    <Page {...props} at="port" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={lifted === null ? [] : [lifted]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
+    <Page {...props} at="port" made="dock" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={lifted === null ? [] : [lifted]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="lk-unseen">{PORT.title}</h1>
       <div className="lk-dock" style={{ '--gap': `${gap}px`, '--first': `${first}px`, '--letters': `${letters}px`, '--name': `${name}px`, '--wrist': `${WRIST * 100}%` } as CSSProperties}>
         <Knife />{rows.map((row, i) => {

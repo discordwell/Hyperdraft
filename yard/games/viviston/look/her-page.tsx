@@ -25,7 +25,7 @@ import { Asking } from './grow.tsx';
 import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
 import { FLANK } from './flank.ts';
-import { inHand } from './asked.tsx';
+import { inHand, wayOf } from './asked.tsx';
 import { greatReach } from './great.ts';
 import { HERS, manyOf } from './many.ts';
 import { paintedFace } from './people.ts';
@@ -45,7 +45,7 @@ export function HerPage(props: Props) {
   const { box, model: { obs }, send } = props, phone = isPhone(box), root = useRef<HTMLDivElement>(null), [near, points] = useState<string | null>(null);
   // What was pointed at on the page under this one is not on it.
   useEffect(() => { point.leave(); return () => point.leave(); }, []);
-  const of = obs === null ? [] : piles([...obs.deck].sort((a, b) => order(a).localeCompare(order(b)))), many = manyOf(box, of.length, false, HERS), { stand } = many;
+  const of = obs === null ? [] : piles([...obs.deck].sort((a, b) => order(a).localeCompare(order(b)))), many = manyOf(box, of.length, { ways: of.some(({ card }) => wayOf(card) !== null), of: HERS }), { stand } = many;
   const hands = of.map(({ card }) => inHand({ id: card.uid, card })), faces = (obs?.people ?? []).flatMap(({ id }) => { const f = faceIn(id); return f === null ? [] : [{ id, ...f }]; });
   const there = useThere([...hands.flatMap((h) => h.pictures), ...faces.map((f) => f.src)]), seen = faces.filter((f) => there([f.src]));
   const kinds = (obs?.arms ?? []).flatMap((kind, i) => (kind === 'plain' ? [] : [{ id: `arm:${i}`, kind }])), ends = kinds.map((_, i) => endOf(i, box, stand));
@@ -61,7 +61,7 @@ export function HerPage(props: Props) {
   const over = (id: string) => ({ onPointerEnter: () => points(id), onPointerLeave: (e: React.PointerEvent) => { if (e.pointerType !== 'touch') points(null); }, onFocus: () => points(id) });
   const close = (): void => send({ kind: 'local', msg: { m: 'look', look: null } });
   return (
-    <div className="hf hf-over-all lk-hers" data-form={box.form ?? 'desk'} data-page="her" data-act={obs.act} style={{ width: box.size.w, height: box.size.h, ['--bar' as string]: '0px' }}>
+    <div className="hf hf-over-all lk-hers" data-form={box.form ?? 'desk'} data-page="her" data-made="rise" data-act={obs.act} style={{ width: box.size.w, height: box.size.h, ['--bar' as string]: '0px' }}>
       <Water place="her" act={obs.act} />
       <Her {...bodyOf(obs)} size={box} view={stand} />
       <Hands things={things} arms={of.length} box={box} root={root} near={one?.is === 'part' ? near : null} dims={0.5} also={also} />
@@ -71,7 +71,7 @@ export function HerPage(props: Props) {
           {one !== null && <Told one={one} at={many.told} box={box} />}
           {of.map(({ card, n }, i) => {
             const { all: a, name } = many.at[i]!, top = a.y - a.h / 2; if (!there(hands[i]!.pictures)) return null;
-            return <span key={card.uid} className="hf-thing-at" data-solid="" data-control="part" tabIndex={0} style={{ left: a.x - a.w / 2, top, width: a.w, height: a.h }} {...over(card.uid)}><span className="hf-hold-told lk-named" style={{ fontSize: letters, bottom: a.h - (name - top) }}><b>{faceOf(card).name}{n > 1 && <small> ×{n}</small>}</b></span></span>;
+            return <span key={card.uid} className="hf-thing-at" data-solid="" data-control="part" tabIndex={0} style={{ left: a.x - a.w / 2, top, width: a.w, height: a.h }} {...over(card.uid)}><span className="hf-hold-told lk-named" style={{ fontSize: letters, bottom: a.h - (name - top) }}><b>{faceOf(card).name}{n > 1 && <small> ×{n}</small>}</b>{wayOf(card) !== null && <i>{wayOf(card)}</i>}</span></span>;
           })}
           {seen.map((f) => <Leans key={f.id} id={personPart(f.id)} name={nameOf(f.id)} box={box} stand={stand} {...over(personPart(f.id))} />)}
           {kinds.map(({ id, kind }, i) => { const { words } = ends[i]!; return <span key={id} className="hf-thing-at lk-great" data-solid="" tabIndex={0} style={{ left: words.x, top: words.top, width: words.w, height: words.h, fontSize: phone ? 10 : 15.5 }} {...over(id)}><b>{nameOf(kind)}</b><span><Said text={lineOf(kind)} /></span></span>; })}

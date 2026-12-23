@@ -18,8 +18,11 @@ export const HERS: typeof SIZES = { desk: { ...SIZES.desk, w: 0.75, x: 0.47, y: 
 /** How much of its height a hand has over its middle, down to where it is only an arm, and down to where the names of the row before it may begin. The hands of that row are nearer, and larger. */
 const OVER = 0.42, UNDER = 0.86, FREE = 0.52, NEARER = 1.3;
 
-/** `waits`: the first of them is not one of the others: it stands apart at the far left (asked for so, 2026-12-23). */
-export function manyOf(box: Pick<DesignBox, 'size' | 'form'>, all: number, waits = false, sizes = SIZES): Many {
+/** Under a name stands in small letters which way it has grown: so much higher every name is then. */
+const WAY = { desk: 14, phone: 9 } as const;
+/** `waits`: the first of them is not one of the others: it stands apart at the far left (asked for so, 2026-12-23). `ways`: one of them has grown one of its ways. */
+export function manyOf(box: Pick<DesignBox, 'size' | 'form'>, all: number, { waits = false, ways = false, of: given = SIZES }: { readonly waits?: boolean; readonly ways?: boolean; readonly of?: typeof SIZES } = {}): Many {
+  const higher = (k: 'desk' | 'phone'): Sizes => ({ ...given[k], name: given[k].name + (ways ? WAY[k] : 0) }), sizes = { desk: higher('desk'), phone: higher('phone') };
   if (!waits) return rowsOf(box, all, 0, sizes);
   const apart = box.size.w * (box.form === 'phone' ? 0.135 : 0.125), of = rowsOf(box, all - 1, apart, sizes), top = of.at.reduce((a, b) => (b.name < a.name ? b : a)), x = apart * 0.56, at = { ...top, thing: { ...top.thing, x, w: Math.min(apart, top.thing.w) }, all: { ...top.all, x, w: apart }, arm: 0, far: false };
   return { ...of, at: [at, ...of.at.map((a) => ({ ...a, arm: a.arm + 1 }))] };
