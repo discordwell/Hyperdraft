@@ -1,9 +1,9 @@
-import { living } from '../alive.ts'
+import { calmer, living } from '../alive.ts'
 import type { Act } from '../palette.ts'
 import { inked } from '../scenes/kit.ts'
 import { fallenArt } from './fallen.ts'
 import { frame } from './frame.ts'
-import { restArt, type Part } from './rest.ts'
+import { restArt, restPieces, type Part } from './rest.ts'
 import { shopArt, shopPieces } from './shop.ts'
 import { bound, hoop } from './things.ts'
 import { treasureArt } from './treasure.ts'
@@ -38,13 +38,19 @@ export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
 
 /** The last place drawn alive: a page asks for its own again each time it is drawn, and no other. */
 let last: { readonly of: string, readonly html: string } | null = null
-/** The same picture alive, for a page (alive.ts `living`), `w` by `h` in its own px; null for one that is a still drawing. */
-export function stopAlive(name: string, size: Size): (Size & { readonly html: string }) | null {
-  const act = acts[Number(/^shop-([123])$/.exec(name)?.[1] ?? 0)-1]
-  if (!act) return null
-  const f = filled(size), of = `${name} ${f.w} ${f.h}`
-  if (last?.of !== of) last = { of, html: living(name,shopPieces(act,f.w,f.h),f.w,f.h) }
-  return { ...f, html: last.html }
+/**
+ * The same picture alive, for a page (alive.ts `living`), `w` by `h` in its own px; null for one that is a still drawing.
+ * Lively, it goes as it is drawn; else slower and less far.
+ */
+export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 'lively'): (Size & { readonly html: string }) | null {
+  const [, kind, act, full] = /^(shop|rest)-([123])(-full)?$/.exec(name) ?? []
+  if (!kind) return null
+  const f = kind === 'rest' ? frame : filled(size), of = `${name} ${f.w} ${f.h} ${level}`, depth = acts[Number(act)-1]!
+  if (last?.of !== of) {
+    const all = kind === 'rest' ? restPieces(depth,full !== undefined) : shopPieces(depth,f.w,f.h)
+    last = { of, html: living(name,level === 'light' ? calmer(all) : all,f.w,f.h) }
+  }
+  return { w: f.w, h: f.h, html: last.html }
 }
 
 /** Half of a hoop of the act's yard (things.ts `hoop`), `rx` and `ry` to its sides, with `room` round it for its thickness. */

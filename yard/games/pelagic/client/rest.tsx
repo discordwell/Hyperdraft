@@ -19,6 +19,7 @@ import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { betterThan, faceOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
+import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
 import { CARD, Foot, MoveOn, STOP_WORDS, StopPage, Title, at, facesFor, isWide, keyWhere, othersOf, stopLayout } from "./stops.tsx";
@@ -68,6 +69,10 @@ button[data-place]:is(:hover, :focus-visible):not(:disabled) { outline: none; bo
 [data-lights] > [data-light] { opacity: 0; transition: opacity 120ms ease-out; }
 [data-lights]:is(:hover, :focus-visible) > [data-light] { opacity: 1; }
 [data-lights]:is(:hover, :focus-visible) > .plate { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+/* A living den has its lights in it (skin/stops/rest.ts), under what moves there. */
+[data-part^="light-"] { opacity: 0; transition: opacity 120ms ease-out; }
+[data-region="rest"]:has([data-control="rest-rest"][data-lights]:is(:hover, :focus-visible)) [data-part="light-sleep"], [data-region="rest"]:has([data-control="rest-practise"]:is(:hover, :focus-visible)) [data-part="light-practise"] { opacity: 1; }
+[data-region="rest"]:has([data-part^="light-"]) [data-light] { display: none; }
 [data-asleep] { opacity: 0; }
 [data-asleep="now"] { opacity: 1; transition: opacity 240ms ease-in; }
 @keyframes pelagic-slept { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
@@ -92,7 +97,7 @@ function Den(props: Props) {
       <style>{DRESS}</style>
       <div data-region="rest" style={{ ...at(l.body), overflow: "hidden", background: den.ground[o.run.act as 1 | 2 | 3] }}>
         <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: body.w, height: body.h }}>
-          <Art artKey={ART.stop(art)} w={body.w} h={body.h} />
+          <Place art={ART.stop(art)} w={body.w} h={body.h} level={levelOf(m.shell.settings.motion)} lit />
         </div>
         {/* Made ready here, unseen, for the moment after she lies down (`Slept`). */}
         {heal > 0 && (

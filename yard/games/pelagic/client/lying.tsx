@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import type { ActionKey, DesignBox, Send } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -11,6 +12,7 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { crest, nearer } from "../skin/stops/frame.ts";
 import { RunBar } from "./bar.tsx";
+import { Place } from "./place.tsx";
 import type { Out } from "./reward.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, THING, pageObs } from "./shape.tsx";
@@ -50,7 +52,7 @@ export function Lying(props: { readonly m: Model; readonly box: DesignBox; reado
       <style>{DRESS}</style>
       <div data-region={props.region} style={{ position: "absolute", left: l.body.x, top: l.body.y, width: window.w, height: window.h, overflow: "hidden" }}>
         <div aria-hidden="true" data-region="lain" style={{ position: "absolute", inset: 0 }}>
-          <Art artKey={props.art} w={window.w} h={window.h} />
+          <Place art={props.art} w={window.w} h={window.h} level={levelOf(props.m.shell.settings.motion)} lit />
         </div>
         <div className="col" style={{ position: "absolute", left: 0, right: 0, top: phone ? 4 : 14, alignItems: phone && bank ? "flex-start" : "center", padding: `0 ${PHONE.edge}px`, pointerEvents: "none" }}>
           <span className="plate" style={{ pointerEvents: "auto", padding: phone ? "0 14px" : "4px 22px" }}>{props.title}</span>

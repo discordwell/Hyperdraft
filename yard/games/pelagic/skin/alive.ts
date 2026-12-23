@@ -23,7 +23,7 @@ export type Piece = {
   readonly only?: true
   /** The pieces it is made of, laid together under a name (`data-part`) by which the page moves them all about a point. */
   readonly of?: { readonly part: string, readonly about: At, readonly pieces: readonly Piece[] }
-  readonly one?: { readonly stood: Stood, readonly ms: number, readonly from: number, readonly blinks: number, readonly ink?: string | undefined, readonly light?: Light | undefined }
+  readonly one?: { readonly stood: Stood, readonly ms: number, readonly from: number, readonly blinks: number, readonly ink?: string | undefined, readonly light?: Light | undefined, readonly dozes?: boolean | undefined }
 }
 /** A thing drawn in its own units and put in the picture, that a page may take out of it by its name (`data-own`) and put back. */
 export type Own = { readonly own: string, readonly x: number, readonly y: number, readonly k: number, readonly angle: number, readonly flip: boolean, readonly pieces: readonly Piece[] }
@@ -50,13 +50,24 @@ export function put(x: number, y: number, k: number, angle = 0) {
 const LIMBS_MS = 7600, BLINK_MS = 5300
 /** One made of light: its darkest colour and its brightest (unknowns/kit.ts `lightened`). */
 export type Light = readonly [deep: string, bright: string]
-/** One of the cast, alive. `ms`: how long its limbs take over one round; `from`: how far into it the picture opens; `blinks`: how often, or 0 for one that does not; `ink`: a shape in that colour alone; `light`: made of light. */
-export const alive = (stood: Stood, { ms = LIMBS_MS, from = 0, blinks = BLINK_MS, ink, light, ways = [] }: { readonly ms?: number, readonly from?: number, readonly blinks?: number, readonly ink?: string, readonly light?: Light, readonly ways?: readonly Way[] } = {}): Piece =>
-  ({ art: light ? lightened(drawn(stood),...light) : drawn(stood,undefined,ink), ways, one: { stood, ms, from, blinks, ink, light } })
+/** Down for a long breath or two, up to see that all is still there, and down again. */
+const DOZE = '0%,14%{opacity:0}15.5%,17%{opacity:1}18%,23%{opacity:0}25%,58%{opacity:1}59.5%,68%{opacity:0}70%,93%{opacity:1}94.5%,100%{opacity:0}'
+/** One of the cast, alive. `ms`: how long its limbs take over one round; `from`: how far into it the picture opens; `blinks`: how often, or 0 for one that does not; `ink`: a shape in that colour alone; `light`: made of light; `dozes`: its lids fall and stay down a while, `blinks` for one round of it. */
+export const alive = (stood: Stood, { ms = LIMBS_MS, from = 0, blinks = BLINK_MS, ink, light, dozes, ways = [] }: { readonly ms?: number, readonly from?: number, readonly blinks?: number, readonly ink?: string, readonly light?: Light, readonly dozes?: true, readonly ways?: readonly Way[] } = {}): Piece =>
+  ({ art: light ? lightened(drawn(stood),...light) : drawn(stood,undefined,ink), ways, one: { stood, ms, from, blinks, ink, light, dozes } })
 const inOne = (art: string, ink: string) => art.replace(/(fill|stroke)="(?!none)[^"]*"/g,`$1="${ink}"`)
 
 /** Hanging in the water, carried `x` and `y` to either side of where it is drawn. */
 export const hangs = (x: number, y: number, ms: number, from = 0, turn = 0, about?: At): Way => ({ ms, from, back: true, ease: 'ease-in-out', steps: [{ x: -x, y: -y, turn: -turn }, { x, y, turn }], ...(about ? { about } : {}) })
+
+/** The same, all of it slower and going less far. What is seen comes and goes as it did. */
+export function calmer<P extends Piece | Own>(pieces: readonly P[], slower = 1.25, less = .85): readonly P[] {
+  const near = (n: number | undefined, rest = 0) => n === undefined ? undefined : rest+(n-rest)*less
+  const some = (n: Record<string,number | undefined>) => Object.fromEntries(Object.entries(n).filter(([,v]) => v !== undefined))
+  const way = (w: Way): Way => ({ ...w, ms: w.ms*slower, ...some({ from: w.from && w.from*slower }), steps: w.steps.map(s => ({ ...s, ...some({ x: near(s.x), y: near(s.y), turn: near(s.turn), lean: near(s.lean) }) })) })
+  return pieces.map(p => 'own' in p ? { ...p, pieces: calmer(p.pieces,slower,less) }
+    : { ...p, ...(p.ways ? { ways: p.ways.map(way) } : {}), ...(p.one ? { one: { ...p.one, ms: p.one.ms*slower, from: p.one.from*slower, blinks: p.one.blinks*slower } } : {}), ...(p.of ? { of: { ...p.of, pieces: calmer(p.of.pieces,slower,less) } } : {}) })
+}
 
 /** The pieces laid one over another, still. Each brings what it refers to; the whole drawing has it once. */
 export function flat(pieces: readonly (Piece | Own)[]): string {
@@ -92,7 +103,7 @@ const meets = (way: readonly Matrix[]) => way[0]!.every((v,i) => Math.abs(v-way.
 export function living(name: string, pieces: readonly (Piece | Own)[], w: number, h: number): string {
   let rules = '', n = 0
   const goes = (way: string, ms: number, from: number, more: string) => `animation:${way} ${ms}ms ${more} both;animation-delay:${-from}ms;`
-  const figure = ({ stood, ms, from, blinks, ink: shape, light }: NonNullable<Piece['one']>) => {
+  const figure = ({ stood, ms, from, blinks, ink: shape, light, dozes }: NonNullable<Piece['one']>) => {
     const { id, act: depth, held, put, k, edge = depth } = stood
     let all = limbs(id,depth,held,round), back = false
     if (!all) return null
@@ -103,8 +114,8 @@ export function living(name: string, pieces: readonly (Piece | Own)[], w: number
       rules += rule(own,l.way.map(m => `transform:matrix(${m.map(short).join(',')})`))
       return { ...l, style: `transform-origin:${-l.box[0]}px ${-l.box[1]}px;` + goes(own,ms,from,back ? 'linear infinite alternate' : 'linear infinite') }
     })
-    const blink = `${name}-blink`
-    if (blinks && !rules.includes(`${blink}{`)) rules += `@keyframes ${blink}{0%,96.4%{opacity:0}97%,99.4%{opacity:1}100%{opacity:0}}`
+    const blink = `${name}-${dozes ? 'doze' : 'blink'}`
+    if (blinks && !rules.includes(`${blink}{`)) rules += `@keyframes ${blink}{${dozes ? DOZE : '0%,96.4%{opacity:0}97%,99.4%{opacity:1}100%{opacity:0}'}}`
     return `<div style="${layer}transform:${css(put)};transform-origin:0 0">` +
       moved.map(l => picture(`<g fill="${ink}" stroke="${ink}" stroke-width="${fineLine(k)}">${l.line}</g>`,l.box,l.style)).join('') +
       moved.map(l => {

@@ -7,17 +7,21 @@ import { memo } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { MotionLevel } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import type { PlaceKind } from "../audio/murmurs.ts";
+import { HEARD_AT, type PlaceKind } from "../audio/murmurs.ts";
 import { DEEP } from "./later.tsx";
 import { useMurmurs } from "./murmur.ts";
 
-/** `level`: how much it moves; `at`: the kind of place it is, where she is at it and not only passing by. */
-export const Place = memo(function Place(props: { readonly art: string; readonly w: number; readonly h: number; readonly level: MotionLevel; readonly at: PlaceKind | null }) {
-  const { art, w, h, level, at } = props;
+/** The kind of place a picture is of, where it is one that is heard: `stop/shop-1` a shop. */
+const kindOf = (name: string): PlaceKind | null => { const kind = name.split("-")[0]!; return Object.hasOwn(HEARD_AT, kind) ? (kind as PlaceKind) : null; };
+
+/** `level`: how much it moves; `lit`: she is at it, and it does not only lie behind another page. */
+export const Place = memo(function Place(props: { readonly art: string; readonly w: number; readonly h: number; readonly level: MotionLevel; readonly lit: boolean }) {
+  const { art, w, h, level, lit } = props;
   const { it } = useLater(DEEP);
-  const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;
-  useMurmurs(frozen ? null : at);
-  const all = at === null || level === "off" || frozen || it === null ? null : it.stopAlive(art.slice(art.indexOf("/") + 1), { w, h }, level);
+  const name = art.slice(art.indexOf("/") + 1);
+  const here = lit && !(typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined);
+  useMurmurs(here ? kindOf(name) : null);
+  const all = !here || level === "off" || it === null ? null : it.stopAlive(name, { w, h }, level);
   if (all === null) return <Art artKey={art} w={w} h={h} fit="cover" />;
   const k = Math.max(w / all.w, h / all.h);
   const lies: CSSProperties = { position: "absolute", left: 0, top: 0, width: all.w, height: all.h, transformOrigin: "0 0", transform: `translate(${(w - all.w * k) / 2}px, ${(h - all.h * k) / 2}px) scale(${k})` };

@@ -1,7 +1,9 @@
 import { p, sequence } from '../palette.ts'
-import { at as put, blob, coat, line, shape, stroke, type At } from '../scenes/kit.ts'
+import { at as put, blob, coat, glow, line, shape, stroke, type At } from '../scenes/kit.ts'
 import { oval, path } from '../sea.ts'
 import { lamp, trail } from '../unknowns/kit.ts'
+import { moves, type Piece } from '../alive.ts'
+import { weed } from '../story/growth.ts'
 
 /** What stands in the places she stops at. Each has its middle or its foot at 0, 0. */
 const { round, cos, sin, PI } = Math
@@ -54,3 +56,14 @@ export const lids = (x: number, y: number, width: number, angle: number) => put(
   const k = round(r!*width)
   return put(round(u!*width),round(v!*width),oval(0,0,k,round(k*.86),'#b98aa8') + stroke(`M${-k} ${round(-k*.1)}Q0 ${round(k*.9)} ${k} ${round(-k*.1)}`,line(),round(k*.26)))
 }).join(''),angle)
+/** A weed (story/growth.ts) on its foot at `x`, `y`, that leans with the water and back, more the longer it is. */
+export function swaying(x: number, y: number, h: number, lean: number, colors: readonly [string, string], ms: number, a = 1): Piece {
+  const half = round(h*.5+Math.abs(lean)), far = 2+420/(h+60)
+  return moves(weed(x,y,h,lean,colors,a),[x-half,y-h-20,2*half,h+30],{ ms, from: ms*.4, back: true, ease: 'ease-in-out', about: [x,y], steps: [{ lean: -far, turn: -far/3 },{ lean: 1.2*far, turn: far/2.4 }] })
+}
+/** Her lamp on its cord, hung at `x` from `top`, its light a little stronger and a little weaker; out while she sleeps. */
+export function hanging(x: number, top: number, y: number, cord: string, light: string | null, rx = 330, ry = 300): readonly Piece[] {
+  const all = stroke(`M${x} ${top}V${y-50}`,line(),10) + stroke(`M${x} ${top}V${y-50}`,cord,5) + put(x,y,bottle,6,1.2)
+  return [...(light ? [moves(glow(x,y+20,rx,ry,light,.75),[x-rx-10,y+10-ry,2*rx+20,2*ry+20],{ ms: 3100, back: true, ease: 'ease-in-out', about: [x,y+20], steps: [{ seen: 1 },{ at: .4, seen: .8, size: .98 },{ at: .7, seen: .92 },{ seen: .74, size: .97 }] })] : []),
+    moves(all,[x-60,top-10,120,y-top+100],{ ms: 4700, from: 2000, back: true, ease: 'ease-in-out', about: [x,top], steps: [{ turn: -1.3 },{ turn: 1.5 }] })]
+}
