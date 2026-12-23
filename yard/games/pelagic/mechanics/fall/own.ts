@@ -282,6 +282,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (s.flags[TURNED] !== undefined || heldArms(s) + (s.flags[NEW_ARMS] ?? 0) >= own.at) return;
       s.flags[NEW_ARMS] = (s.flags[NEW_ARMS] ?? 0) + 1;
       tell(es, s, FALL_EV.clasp, heldArms(s) + s.flags[NEW_ARMS]!, { who: { e: e.uid }, cause: ruleCause("own") });
+      if (heldArms(s) + s.flags[NEW_ARMS]! >= own.at) turnsHunt(es, s);
     },
     // An arm that took hold in this turn counts from the next, so the strikes shown are the strikes that come.
     over: ({ es, s, e, own }) => {
@@ -292,7 +293,6 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       foeMark(s, e.uid).growth += n;
       showMarks(es, s, e.uid);
       if (s.flags[ARMS]! < own.at) return;
-      turnsHunt(es, s);
       letsGoFirst(es, s, { e: e.uid }, own.at);
     },
   },
