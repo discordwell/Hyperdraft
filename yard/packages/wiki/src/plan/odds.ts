@@ -95,14 +95,19 @@ class Ways<W extends { readonly p: number }> {
     return [...this.by.values()];
   }
 }
+/** More sorts than this are not followed in every way of having them. */
+const MANY = 12;
+/** So many of those that go before one looked for are followed even then: first those that stand alone before it. */
+const FOLLOWED = 6;
 const lucky = (luck: readonly number[]): string => luck.map((l) => l.toFixed(4)).join();
 /**
  * Ways to stand. `mean`: what he has tells no two of them apart and is kept as their mean. Where what he left is drawn
  * last only a shop asks for it, or a pool run dry, and to follow both counts takes a page forty times as long.
+ * `but`: the sorts that are told apart all the same.
  */
-const standings = (mean: boolean): Ways<Standing> =>
+const standings = (mean: boolean, but: readonly number[] = []): Ways<Standing> =>
   new Ways(
-    (s) => `${s.met}|${lucky(s.luck)}|${mean ? "" : s.had.join()}|${s.shown.join()}|${s.offered.join()}|${s.rest.join()}|${s.turned.join()}|${s.been.join()}`,
+    (s) => `${s.met}|${lucky(s.luck)}|${mean ? but.map((k) => s.had[k]).join() : s.had.join()}|${s.shown.join()}|${s.offered.join()}|${s.rest.join()}|${s.turned.join()}|${s.been.join()}`,
     (a, b) => ({ ...a, p: a.p + b.p, had: mean ? a.had.map((n, i) => (n * a.p + b.had[i]! * b.p) / (a.p + b.p)) : a.had }),
   );
 
@@ -129,6 +134,14 @@ export class Odds {
   private readonly once: boolean;
   private readonly left: boolean;
   private readonly rests: boolean;
+  /**
+   * Whether what he has is kept as its mean: where he leaves things (`standings`), and where there are too many sorts to
+   * follow every way of having some of them. Fifteen parts that each stand in pools of their own came to 5 to 15 seconds for
+   * one part (Ponderous, 2026-12-23), with the page standing still meanwhile.
+   */
+  private readonly mean: boolean;
+  /** The sorts that go before one looked for wherever both lie: it comes only where he has them, so they are followed one by one (`FOLLOWED`). */
+  private readonly before: readonly number[];
   /** Whether a thing of these pools comes in some acts only. */
   private readonly byAct: boolean;
   /** Whether one of them waits, in the last act, for what lies ahead (plan.ts `Held.atLast`). */
@@ -178,6 +191,15 @@ export class Odds {
     const mine = sorted(true);
     this.mine = mine.length;
     this.sorts = [...mine, ...sorted(false)];
+    this.mean = this.left || (this.owned && this.sorts.length > MANY);
+    const weighs = (sort: Sort, pool: string): number => sort.stands.get(pool)?.weight ?? 1;
+    const ranks = this.sorts.map(() => 0);
+    for (const m of mine)
+      for (const pool of m.stands.keys()) {
+        const first = this.sorts.flatMap((sort, k) => (k >= mine.length && sort.stands.has(pool) && weighs(sort, pool) >= 100 * weighs(m, pool) ? [k] : []));
+        for (const k of first) ranks[k]! += 1 / 4 ** first.length;
+      }
+    this.before = this.left || !this.mean ? [] : [...ranks.keys()].filter((k) => ranks[k]! > 0).sort((a, b) => ranks[b]! - ranks[a]!).slice(0, FOLLOWED);
     const goes = (...leaves: readonly NonNullable<RunPlan["pools"][string]["leaves"]>[]): readonly number[] => this.sorts.map((sort) => ([...sort.stands.keys()].some((k) => leaves.some((l) => l === plan.pools[k]!.leaves)) ? 1 : 0));
     this.goes = { had: goes("owned", "left"), shown: goes("seen"), offered: goes("left") };
     // The lucks that move a draw it can come from; the others leave no mark on it.
@@ -200,7 +222,7 @@ export class Odds {
     point(0, -1, null);
     const together = this.owned || this.once ? this.alikeFrom(route, stops) : null;
     route.forEach((way, act) => {
-      const begun = standings(this.left);
+      const begun = standings(this.mean, this.before);
       for (const s of ways) begun.add({ ...s, been: [], rest: act === 0 ? s.rest : s.rest.map(() => 0) });
       ways = begun.all();
       const passed = new Map<StopId, number>();
@@ -210,7 +232,7 @@ export class Odds {
         const ahead = aheadOf(route, act, i);
         const { kind, who } = standsAt(at);
         const stop = stops.get(kind);
-        const next = standings(this.left);
+        const next = standings(this.mean, this.before);
         if (stop === undefined) return point(act, i, at);
         for (const face of this.faces(stop, act, who, ways, passed.get(kind) ?? 0)) {
           const after = this.through(face.ways, face.offers, act, kept, ahead);
@@ -277,7 +299,7 @@ export class Odds {
    * seconds for one thing, and 3 points of its chance lost among the ways too unlikely to follow (2026-12-22).
    */
   private gathered(ways: readonly Standing[], together: Alike): readonly Standing[] {
-    const out = standings(this.left);
+    const out = standings(this.mean, this.before);
     const none = this.sorts.map(() => 0);
     for (const s of ways) {
       const [had, shown, offered, rest] = [this.owned ? [...none] : [], this.once ? [...none] : [], this.left ? [...none] : [], this.rests ? [...none] : []];
@@ -358,7 +380,7 @@ export class Odds {
     let now = ways;
     for (const o of offers) {
       if (!this.matters(o, act)) continue;
-      const next = standings(this.left);
+      const next = standings(this.mean, this.before);
       for (const s of now) {
         if ((o.chance ?? 1) < 1) next.add({ ...s, p: s.p * (1 - o.chance!) });
         for (const { p, drawn } of this.places(o, kept)) {
@@ -402,7 +424,7 @@ export class Odds {
     return { free: one.free * s.p, ways: one.ways.map((w) => ({ ...w, p: w.p * s.p, met: s.met || w.met, been: s.been })) };
   }
   private comes(o: Offer, draws: readonly Place[], act: number, s: Standing, ahead: readonly StopId[] | undefined): Came {
-    const next = standings(this.left);
+    const next = standings(this.mean, this.before);
     const lots = this.lotsOf(draws, act, s, ahead);
     const { laid, free } = this.lay(o, draws, lots, s);
     for (const l of laid) this.leave(o, s, lots, l, next);
