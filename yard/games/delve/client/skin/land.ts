@@ -31,6 +31,12 @@ export function lampPost(r: Raster, x: number, y: number, z: number, u = 1, lit 
   if (lit) r.lives("lamp",x-3*u,y+9*u,z-3*u,6*u,6*u,6*u);
 }
 
+/** The copper roof of her house: its foot at `y`, over walls that begin at (`x`, `z`). */
+export function herRoof(r: Raster, x: number, y: number, z: number, u: number) {
+  for (let j=0;j<4;j++) for (let i=0;i<4-j;i++)
+    r.box(x+(j*3-2+6*i)*u,y+j*2*u,z-2*u,6*u,2*u,16*u,I.copper,"bed",-2+j%2,j*3+10+6*i+j*2);
+}
+
 /** Her house; not `lit`, its windows are dark. */
 export function house(r: Raster, x: number, y: number, z: number, u: number, lit = true) {
   const pane = lit ? I.lamp : I.slateDeep;
@@ -50,9 +56,7 @@ export function house(r: Raster, x: number, y: number, z: number, u: number, lit
     r.lives("window",x+i*u,y+4*u,z-u,3*u,4*u,u);
   }
   put(20,4,4,1,4,4,pane,"glass");
-  for (let j=0;j<4;j++) {
-    for (let i=0;i<4-j;i++) put(j*3-2+6*i,12+j*2,-2,6,2,16,I.copper,"bed",-2+j%2);
-  }
+  herRoof(r,x,y+12*u,z,u);
   put(12,12,6,4,10,4,I.granite,"rock");
   put(11,22,5,6,1,6,I.iron,"steel");
   put(12,23,6,4,1,4,I.peat,"bed");
@@ -299,7 +303,15 @@ export function gate(r: Raster, x: number, y: number, z: number, u: number, jump
 export const BAY = 60;
 export const hallWall = (w: number, h: number) => ({ from: Math.round(w*.39), foot: Math.floor(h*.44) });
 
-function hall(r: Raster) {
+/** A single crown marks the King's door. The other bays are deep, unlit niches, so the folk in front of them stay distinct. */
+function niche(r: Raster, _i: number, x: number, z: number) {
+  for (let j=0;j<4;j++) {
+    r.box(x-22+5*j,-12,z,44-10*j,37+j*6,7,I.slateDeep,"bed",-4,j);
+    r.box(x-20+5*j,-12,z-1,40-10*j,35+j*6,6,GROUND.hall.sky,"grain",0,j);
+  }
+}
+/** The hall's wall with the King's door in it and its pillars, and in each other bay what `bay` puts there: `i` bays from the door, its middle at `x` on the floor. */
+export function hall(r: Raster, bay: (r: Raster, i: number, x: number, z: number) => void = niche) {
   const {w,h}=r;
   r.fill(0,0,w,h,GROUND.hall.sky);
   for (let a=-16;a<w+16;a+=12) {
@@ -311,14 +323,7 @@ function hall(r: Raster) {
   for (let i=-5;i<6;i++) {
     const {x,z}=groundAt(r,from+i*BAY,foot,1);
     if (!i) gate(r,x,0,z,1);
-    else {
-      // A single crown marks the King's door. The other bays are deep,
-      // unlit niches, so the folk in front of them stay distinct.
-      for (let j=0;j<4;j++) {
-        r.box(x-22+5*j,-12,z,44-10*j,37+j*6,7,I.slateDeep,"bed",-4,j);
-        r.box(x-20+5*j,-12,z-1,40-10*j,35+j*6,6,GROUND.hall.sky,"grain",0,j);
-      }
-    }
+    else bay(r,i,x,z);
     pillar(r,x+22,-20,z-16,h);
     r.box(x+24,15,z-17,8,30,2,I.mantle,"weave");
     r.box(x+27,20,z-18,2,18,2,I.gold,"steel");

@@ -18,6 +18,7 @@ import { live } from "./alive.ts";
 import { STEP } from "./lives.ts";
 import { cellsOf, surface, written } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
+import { HIS_HALL } from "./places/hall.ts";
 import { brink, room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
 import { drawLies, rock, type Lies, type Rock } from "./rock.ts";
@@ -257,7 +258,7 @@ const fought = cached(3, key => {
 
 const edge = cached(3, key => brink(...JSON.parse(key) as Parameters<typeof brink>));
 
-const hall: Painting = (w, h) => placeRoom("hall", w, h);
+const hall: Painting = (w, h) => placeRoom("hall", w, h, false, undefined, undefined, HIS_HALL);
 /** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
 export function KingsHall() {
   return <Behind scene="king" place="hall" paints={hall} />;
