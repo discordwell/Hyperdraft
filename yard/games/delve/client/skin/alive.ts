@@ -47,7 +47,7 @@ export class Alive {
   }
 
   /** The way to paint it on a canvas `ctx` that has the picture on the whole of it: only what changed since the last time, whole pixels of the canvas at a time. */
-  on(ctx: CanvasRenderingContext2D, picture: HTMLCanvasElement): (t: number) => void {
+  on(ctx: CanvasRenderingContext2D, picture: HTMLCanvasElement): Paints {
     const { things, light } = this, shown: (Raster | null)[] = things.map(() => null);
     const cx = ctx.canvas.width/picture.width, cy = ctx.canvas.height/picture.height;
     /** The first pixel of the canvas whose middle lies in the cell. */
@@ -57,8 +57,16 @@ export class Alive {
       const x1 = Math.min(first(a.x+a.w, cx), first(left+image.width, cx), ctx.canvas.width), y1 = Math.min(first(a.y+a.h, cy), first(top+image.height, cy), ctx.canvas.height);
       if (x1 > x0 && y1 > y0) ctx.drawImage(image, x0/cx-left, y0/cy-top, (x1-x0)/cx, (y1-y0)/cy, x0, y0, x1-x0, y1-y0);
     };
-    return (t) => {
-      const step = Math.floor(t/STEP), changed = things.filter((o, i) => {
+    let aimed = -1, next = 0;
+    const ahead = (step: number, until: number) => {
+      if (step !== aimed) [aimed, next] = [step, 0];
+      while (next < things.length && performance.now() < until) {
+        const r = things[next++]!.at(step);
+        if (r !== null) surface(r, light);
+      }
+    };
+    return { ahead, step: (step) => {
+      const changed = things.filter((o, i) => {
         const now = o.at(step), was = shown[i];
         shown[i] = now;
         return now !== was;
@@ -71,7 +79,7 @@ export class Alive {
         put(picture, 0, 0, o);
         things.forEach((b, i) => { if (shown[i] !== null && meet(o, b)) put(surface(shown[i]!, light), b.x, b.y, o); });
       }
-    };
+    } };
   }
 }
 
@@ -83,29 +91,38 @@ export function aliveIn(world: Raster, light: Lighting = 0): Alive {
   return now;
 }
 
+/** What is alive on a canvas or of an element: how it is seen at a step, and what of the next step can be made before it, until so many ms on the page's clock. */
+type Paints = { readonly step: (step: number) => void; readonly ahead?: (step: number, until: number) => void };
 /** Everything on the page that is alive: a canvas with a picture on it, and who sleeps in the rock. */
-const all = new Set<(t: number) => void>();
-let frame = 0, last = 0;
+const all = new Set<Paints>();
+/** The pictures of a step are made in the frames before it, so long in each, in ms: at a map's first steps one frame in five took up to 28 (2026-12-23). */
+const AHEAD = 1;
+let frame = 0, last = -1;
 function tick(t: number) {
   frame = all.size > 0 ? requestAnimationFrame(tick) : 0;
-  if (document.hidden || t-last < STEP) return;
-  last = t;
-  for (const paint of all) paint(t);
+  if (document.hidden) return;
+  const step = Math.floor(t/STEP);
+  if (step !== last) for (const o of all) o.step(step);
+  else {
+    const until = performance.now()+AHEAD;
+    for (const o of all) o.ahead?.(step+1, until);
+  }
+  last = step;
 }
 
-/** Goes on with `paint` until it is told to stop by what this gives back. */
-function goOn(paint: (t: number) => void): () => void {
-  all.add(paint);
+/** Goes on with `paints` until it is told to stop by what this gives back. */
+function goOn(paints: Paints): () => void {
+  all.add(paints);
   if (frame === 0) frame = requestAnimationFrame(tick);
-  return () => void all.delete(paint);
+  return () => void all.delete(paints);
 }
 
 /** One asleep in the rock, drawn as `el` in cells `cell` px large: now and then he twitches, by one cell. */
 export function sleeps(el: HTMLElement, who: string, cell: number): () => void {
-  const seed = seedOf(who), over = goOn(t => {
-    const to = twitch(seed, Math.floor(t/STEP), SLEEPER) === 0 ? "" : `translateX(${cell}px)`;
+  const seed = seedOf(who), over = goOn({ step: (step) => {
+    const to = twitch(seed, step, SLEEPER) === 0 ? "" : `translateX(${cell}px)`;
     if (el.style.transform !== to) el.style.transform = to;
-  });
+  } });
   return () => {
     over();
     el.style.transform = "";
@@ -115,11 +132,11 @@ export function sleeps(el: HTMLElement, who: string, cell: number): () => void {
 /** An element that has a thing's pictures side by side, each `wide` px, behind an opening as wide as one: `which` says at each step the one that is seen, the first where nothing moves. */
 export function turns(el: HTMLElement, wide: number, which: (step: number) => number): () => void {
   let was = 0;
-  const over = goOn(t => {
-    const now = which(Math.floor(t/STEP));
+  const over = goOn({ step: (step) => {
+    const now = which(step);
     if (now !== was) el.style.transform = `translateX(${-wide*now}px)`;
     was = now;
-  });
+  } });
   return () => {
     over();
     el.style.transform = "";
@@ -134,7 +151,7 @@ export function live(ctx: CanvasRenderingContext2D, world: Raster, light: Lighti
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(picture, 0, 0, ctx.canvas.width, ctx.canvas.height);
   if (world.living.length === 0) return () => {};
-  const paint = aliveIn(world, light).on(ctx, picture);
-  paint(lively ? performance.now() : 0);
-  return lively ? goOn(paint) : () => {};
+  const paints = aliveIn(world, light).on(ctx, picture);
+  paints.step(lively ? Math.floor(performance.now()/STEP) : 0);
+  return lively ? goOn(paints) : () => {};
 }

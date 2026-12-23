@@ -157,13 +157,20 @@ const BREATH = { every: 64, most: 6 } as const;
 /** The light of a lamp in the middle of `box` on the walls round it: it swells and sinks by a tone or two, cell after cell, most near it. */
 function breath(world: Raster, box: Lives, seed: number): Thing {
   const at = about(box), mx = box.x+box.w/2, my = box.y+box.h/2;
-  const shown = kept((by: number) => over(at, (x, y) => {
-    const near = 1-Math.hypot((x+.5-mx)*2/box.w, (y+.5-my)*2/box.h);
-    const much = Math.floor(1.2*near*Math.abs(by)/BREATH.most+(noise(x, y, seed)%64)/64);
-    if (near <= 0 || much === 0 || box.open?.(x, y) === false) return "";
-    const ink = inkOf(world, x, y);
-    return ink === "" ? "" : tone(ink, Math.sign(by)*much);
-  }));
+  // Each cell the light falls on: where it lies in the picture, its ink, and how many tones the whole swell is there and what is over of the last.
+  const falls: { readonly i: number; readonly ink: string; readonly tones: number; readonly rest: number }[] = [];
+  for (let y = box.y; y < box.y+box.h; y++) for (let x = box.x; x < box.x+box.w; x++) {
+    const near = 1-Math.hypot((x+.5-mx)*2/box.w, (y+.5-my)*2/box.h), ink = inkOf(world, x, y);
+    if (near > 0 && ink !== "" && box.open?.(x, y) !== false) falls.push({ i: (y-at.y)*at.w+x-at.x, ink, tones: 1.2*near, rest: (noise(x, y, seed)%64)/64 });
+  }
+  const shown = kept((by: number) => {
+    const r = new Raster(at.w, at.h);
+    for (const { i, ink, tones, rest } of falls) {
+      const much = Math.floor(tones*Math.abs(by)/BREATH.most+rest);
+      if (much > 0) r.pixels[i] = tone(ink, Math.sign(by)*much);
+    }
+    return r;
+  });
   return { ...at, at: (step) => { const by = Math.round(BREATH.most*Math.sin(2*Math.PI*(step+seed%997)/BREATH.every)); return by === 0 ? null : shown(by); } };
 }
 
