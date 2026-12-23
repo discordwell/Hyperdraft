@@ -12,7 +12,7 @@ import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, cardOf, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
-import { foeCause, foeGrows, ruleCause } from "../foes.ts";
+import { foeCause, foeGrows, kinRoom, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
 import { HOLDER, floorNow, ownEatsDead, ownHears, ownKeeps } from "../own.ts";
@@ -589,7 +589,8 @@ export function spit(es: EncSim, s: FallState, f: Follower, cause: Cause, mine: 
       join(es, s, { key: enemy, power, toughness }, { cause, growth });
       continue;
     }
-    if (s.risen) continue;
+    // Regression (random fights, 2026-12-23): a seventh came out among six, which the hunt's own arrivals never do. It is gone then.
+    if (s.risen || !kinRoom(es)) continue;
     const uid = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null });
     foeMark(s, uid);
     if (growth > 0) foeGrows(es, s, uid, growth);

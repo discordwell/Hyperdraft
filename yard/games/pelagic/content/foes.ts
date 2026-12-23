@@ -242,9 +242,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7), light(3), heavy(10, "gape")]] },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
   "a2-first-cold": { name: "Cold Squid", health: 58, how: "reach",
-    own: { word: "cannibal", each: 1, most: 8, says: "It eats its own dead, and strikes once more for each." },
-    turns: [[grow(1)], [light(6), light(4)], [heavy(9), light(5)], [light(7), light(4)], [heavy(10), light(5)]],
-    frenzy: [[light(6), light(4), heavy(8)]] },
+    own: { word: "cannibal", each: 2, most: 8, says: "It eats its own dead, and strikes once more for each." },
+    turns: [[grow(1)], [light(5), light(4)], [heavy(8), light(4)], [light(6), light(4)], [heavy(9), light(4)]],
+    frenzy: [[light(5), light(4), heavy(8)]] },
   // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 60,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 18, says: "Asleep, it puts on 18 health a turn until something wakes it." },

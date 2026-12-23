@@ -284,9 +284,11 @@ export function arrive(es: EncSim, s: FallState): void {
     if (!joinsHunt(es, s, key)) return;
   }
 }
+/** Whether there is room for one kin more on the hunt's side: it has as many places as her floor is written with. */
+export const kinRoom = (es: EncSim): boolean => es.enc.enemies.filter((e) => isKin(es, e)).length < fallTuning(es.game).floor;
 /** A kin joins the hunt, while there is room for one: `of`, that one of hers was. Returns whether there was. */
 export function joinsHunt(es: EncSim, s: FallState, key: string, of?: { readonly who: Who; readonly was: Was }): boolean {
-  if (es.enc.enemies.filter((e) => isKin(es, e)).length >= fallTuning(es.game).floor) return false;
+  if (!kinRoom(es)) return false;
   const kind = enemyId(idOf(key));
   const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
   const e = enemyByUid(es, uid);

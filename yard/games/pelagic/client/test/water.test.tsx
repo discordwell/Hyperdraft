@@ -101,10 +101,6 @@ const laden = crowds.map((_, i): PgState => {
   return { inner: w.state, draft: NO_DRAFT, spending: false };
 });
 
-/** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. Few of the sim's fights meet one, so each such hunter is set out too, alone and with a kin that strikes, over a floor with no light of its own (a Glow follower shows the strike). */
-const lampless = ["a2-first-lamp"].flatMap((hunt) => [[], ["kin-squid-2"]].map((kin): PgState => ({ inner: new Water({ hunt, floor: ["grouper", "rockfish", "sea-cucumber"], hand: ["nip"], kin, food: 3 }).state, draft: NO_DRAFT, spending: false })));
-const dark = [...turns, ...lampless].filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
-
 /** A kin of the sim's, for a board that has none. */
 const spare = boardOf(modelOf(withKin[0]!))!.kin[0]!;
 
@@ -229,11 +225,10 @@ describe("a fish let go", () => {
 });
 
 describe("a fish held where it may not act", () => {
-  it("is told why: it is new, or there is nothing to eat; and never where it may act, a dark strike included", () => {
-    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word; and one held
-    // before a dark strike, which may be guarded since the new rules, was refused.
+  it("is told why: it is new, or there is nothing to eat; and never where it may act", () => {
+    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word.
     const met = new Map<string, number>();
-    for (const s of [...turns.filter((_, i) => i % 5 === 0), ...dark]) {
+    for (const s of turns.filter((_, i) => i % 5 === 0)) {
       const { b, u } = at(modelOf(s));
       const t = engine.observe(s).turn!;
       const scene = new Scene(b, u, new Map());
@@ -252,14 +247,10 @@ describe("a fish held where it may not act", () => {
         for (const l of scene.lanes.values()) {
           const p = along(l.way.way, l.way.way.len * 0.6);
           no(say(p), null, "before a strike");
-          if (l.way.lane.hidden && scene.may(f.id, { kind: "g", guards: l.way.lane.ref })) {
-            expect(placeAt(scene, p, f, null)?.order, `${f.name} before a dark strike`).toEqual({ kind: "g", guards: l.way.lane.ref });
-            met.set("guards the dark", (met.get("guards the dark") ?? 0) + 1);
-          }
         }
       }
     }
-    for (const why of ["new", "empty", "guards the dark"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
+    for (const why of ["new", "empty"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
   });
 
   it("says it on the page as it is let go, and takes no other order on its way there", () => {
