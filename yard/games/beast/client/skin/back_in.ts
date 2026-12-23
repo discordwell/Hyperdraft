@@ -13,8 +13,9 @@ export const HIS = { x: 26, y: 0, w: 1540, h: 941 } as const;
 
 /**
  * Where `n` cells stand round his, in a picture of a size: rows of them, his across the middle of the upper ones, as few
- * rows as hold them all, so that they are drawn as large as they can be. The cells he filled are those nearest his, in
- * the order he filled them as a page is read; the rest have nobody in them (`spare`).
+ * rows as hold them all, so that they are drawn as large as they can be. The cells he filled are those beside his, then
+ * those under it (where a won run's deals lie), the nearest first, in the order he filled them as a page is read; the rest
+ * have nobody in them (`spare`).
  */
 export function seats(count: number, { w, h }: Size): { readonly his: Seat; readonly cells: readonly Seat[]; readonly spare: readonly Seat[] } {
   const head = h * 0.02, foot = h * 0.05;
@@ -32,7 +33,8 @@ export function seats(count: number, { w, h }: Size): { readonly his: Seat; read
       if (r >= deep) for (let i = 0; i < below; i++) all.push({ x: (i * w) / below, y, w: w / below, h: tall });
       else for (const from of [0, side + wide]) for (let i = 0; i < beside; i++) all.push({ x: from + (i * side) / beside, y, w: side / beside, h: tall });
     }
-    const far = (s: Seat): number => Math.hypot(s.x + s.w / 2 - w / 2, (s.y + s.h / 2 - (his.y + his.h / 2)) * 1.2);
+    const under = (s: Seat): number => (s.y + s.h / 2 > his.y + his.h ? w + h : 0);
+    const far = (s: Seat): number => under(s) + Math.hypot(s.x + s.w / 2 - w / 2, (s.y + s.h / 2 - (his.y + his.h / 2)) * 1.2);
     const near = new Set([...all].sort((a, b) => far(a) - far(b)).slice(0, count));
     const read = (a: Seat, b: Seat): number => a.y - b.y || a.x - b.x;
     return { his, cells: all.filter((s) => near.has(s)).sort(read), spare: all.filter((s) => !near.has(s)) };

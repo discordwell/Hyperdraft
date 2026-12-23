@@ -52,7 +52,7 @@ function Lintel(props: { readonly cell: BlockCell; readonly i: number; readonly 
   const tip = useTip(said, { focusable: false });
   return (
     <span {...(props.reads ? tip : {})} role="img" aria-label={`${said.title}: ${cell.days} days`} data-block-cell={props.i} style={{ position: "absolute", left: seat.x, top: seat.y, width: seat.w, height: seat.h }}>
-      <span data-value-of={VALUE.cellDays(props.i)} className="display" style={{ position: "absolute", left: 0, right: 0, top: seat.h * 0.07, textAlign: "center", fontSize: Math.max(9, seat.h * 0.12), lineHeight: 1, color: PALETTE.chalkLight }}>
+      <span className="display" style={{ position: "absolute", left: 0, right: 0, top: seat.h * 0.07, textAlign: "center", fontSize: Math.max(9, seat.h * 0.12), lineHeight: 1, color: PALETTE.chalkLight }} data-value-of={VALUE.cellDays(props.i)}>
         {cell.days}
       </span>
     </span>
@@ -78,7 +78,8 @@ function Block(props: { readonly block: readonly BlockCell[]; readonly game: Gam
   const his = dayOneCell();
   const { his: h } = plan;
   return (
-    <div ref={place} data-art={ART.endCard} data-back-in={inside.length} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+    // A pixel over its place on every side: that place's edge falls between two pixels, and the picture under it showed there.
+    <div ref={place} data-art={ART.endCard} data-back-in={inside.length} style={{ position: "absolute", inset: -1, overflow: "hidden" }}>
       <svg aria-hidden="true" width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`} style={{ position: "absolute", inset: 0, display: "block" }}>
         <defs>
           {/* The dark line round each figure that every painted one has. */}
