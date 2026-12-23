@@ -66,8 +66,10 @@ export function gainBeats(e: Extract<GameEvent, { readonly e: "cardGained" | "re
 }
 
 const REWARD = `[data-region="reward"]`;
+/** A keepsake goes with the slab it is offered on, as a card goes whole. */
+const slabOf = (el: Element | null): Element | null => el?.closest("[data-slab]") ?? el;
 const from = (took: Took): readonly (Element | null)[] =>
-  took.relic === null ? took.cards.map((uid) => document.querySelector(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid="${uid}"]`)) : [document.querySelector(["data-offer", "data-offered"].map((at) => `${REWARD} [${at}="${keepsakeArt(took.relic!)}"] [data-art]`).join(", "))];
+  took.relic === null ? took.cards.map((uid) => document.querySelector(`${REWARD} [data-zone="${ZONE.reward}"] [data-card-uid="${uid}"]`)) : [slabOf(document.querySelector(["data-offer", "data-offered"].map((at) => `${REWARD} [${at}="${keepsakeArt(took.relic!)}"]`).join(", ")))];
 /** What is offered beside it, each a thing of its own (a phone's keepsake is three: phone/views.tsx `RelicRow`), and the button that passes them. */
 const LEFT = [`[data-offered]`, `[data-zone="${ZONE.reward}"]>*`, `[data-region="options"]>*`, `[data-move-on="skip"]`].map((s) => `${REWARD} ${s}`).join(", ");
 
@@ -81,29 +83,21 @@ function goalOf(took: Took): Goal | null {
   return took.relic === null || el === more ? { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height, answers: el } : { x: r.right + r.height, y: r.top + r.height / 2, h: r.height, answers: null };
 }
 
-/** A picture's own copy over the page, where it stands: a keepsake leaves the box it was offered in, whose words stay and sink. */
-function liftedOff(picture: Element, app: HTMLElement, k: number): HTMLElement {
-  const copy = picture.cloneNode(true) as HTMLElement, r = picture.getBoundingClientRect(), b = app.getBoundingClientRect();
-  Object.assign(copy.style, { position: "absolute", left: `${(r.left - b.left) / k}px`, top: `${(r.top - b.top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px`, margin: "0", pointerEvents: "none" });
-  copy.setAttribute("aria-hidden", "true");
-  copy.setAttribute("data-flies", "");
-  app.append(copy);
-  return copy;
-}
-
 type Run = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => unknown;
-/** The inks a slab breaks up in: its paper, and the stone it was cut from. */
-const RUBBLE = ["var(--paper)", "var(--game-ink-slate-light)", "var(--game-ink-stone)", "var(--paper)", "var(--game-ink-slate)"] as const;
+/** The inks a slab breaks up in: its own, and the stone it was cut from. */
+const rubble = (own: string) => [own, "var(--game-ink-slate-light)", "var(--game-ink-stone)", own, "var(--game-ink-slate)"] as const;
 /** A slab comes down in square blocks, the lowest first, onto the ground before the rock, where they go. */
 function crumbles(slab: Element, app: HTMLElement, k: number, run: Run): HTMLElement {
   const r = slab.getBoundingClientRect(), b = app.getBoundingClientRect(), w = r.width / k, h = r.height / k, across = 5, n = w / across, down = Math.round(h / n), over = document.createElement("div");
+  // A phone's keepsakes stand on a plate; what stands on a slab with no ground of its own is paper.
+  const ground = getComputedStyle(slab).backgroundColor, inks = rubble(ground === "rgba(0, 0, 0, 0)" ? "var(--paper)" : ground);
   Object.assign(over.style, { position: "absolute", left: `${(r.left - b.left) / k}px`, top: `${(r.top - b.top) / k}px`, width: `${w}px`, height: `${h}px`, pointerEvents: "none", zIndex: "8" });
   over.setAttribute("aria-hidden", "true");
   over.setAttribute("data-crumbles", "");
   app.append(over);
   for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
     const s = (i * 7 + j * 13 + ((i * j) % 5)) % 11, block = document.createElement("span"), size = n * (s % 3 === 0 ? 1 : s % 3 === 1 ? 0.8 : 0.62), falls = h - j * n + 34 + s * 5;
-    Object.assign(block.style, { position: "absolute", left: `${i * n}px`, top: `${j * n}px`, width: `${size}px`, height: `${size}px`, background: RUBBLE[s % RUBBLE.length]!, borderStyle: "solid", borderColor: "var(--game-ink-coal)", borderWidth: "0 2px 3px 0", boxSizing: "border-box" });
+    Object.assign(block.style, { position: "absolute", left: `${i * n}px`, top: `${j * n}px`, width: `${size}px`, height: `${size}px`, background: inks[s % inks.length]!, borderStyle: "solid", borderColor: "var(--game-ink-coal)", borderWidth: "0 2px 3px 0", boxSizing: "border-box" });
     over.append(block);
     run(block, [{ transform: "none", opacity: 1, easing: "cubic-bezier(.5, 0, .9, .5)" }, { transform: `translate(${(s - 5) * 4}px, ${falls}px)`, opacity: 1, offset: 0.8, easing: "ease-out" }, { transform: `translate(${(s - 5) * 6}px, ${falls - 7}px)`, opacity: 1, offset: 0.9 }, { transform: `translate(${(s - 5) * 7}px, ${falls}px)`, opacity: 0 }], { duration: CRUMBLES - 110 + s * 9, delay: 40 + (down - 1 - j) * 9 });
   }
@@ -120,9 +114,7 @@ export function Taken(props: { readonly model: Model }): null {
     if (to === null || app === null || typeof app.animate !== "function") return;
     const k = app.offsetWidth === 0 ? 1 : app.getBoundingClientRect().width / app.offsetWidth, runs: Animation[] = [];
     const run = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => runs.push(el.animate(frames, { fill: "both", ...o, duration: Number(o.duration) * pace, delay: (o.delay ?? 0) * pace }));
-    const copies = took.relic === null ? [] : taken.map((el) => liftedOff(el, app, k)), things = took.relic === null ? taken : copies;
-    if (copies.length > 0) for (const el of taken) run(el, [{ opacity: 0 }, { opacity: 0 }], { duration: LEAVE });
-    things.forEach((el, i) => {
+    taken.forEach((el, i) => {
       // A card in the rock is drawn larger than it is laid out (views.tsx `SmallCard`), and flies in its own px.
       const r = el.getBoundingClientRect(), laid = (el as HTMLElement).offsetWidth, own = laid > 0 && r.width > 0 ? r.width / laid : k, dx = (to.x - r.left - r.width / 2) / own, dy = (to.y - r.top - r.height / 2) / own;
       const small = Math.max(0.08, to.h / r.height), turn = dx < 0 ? -9 : 9;
@@ -142,17 +134,17 @@ export function Taken(props: { readonly model: Model }): null {
     });
     const slabs = [...document.querySelectorAll(`${REWARD} [data-slab]`)], fallen: HTMLElement[] = [];
     // In a won fight's room she takes one and the others come down; where she takes none they stand, and she goes.
-    if (slabs.length > 0 && things.length > 0) for (const el of slabs) if (!taken.some((t) => el.contains(t))) {
+    if (slabs.length > 0 && taken.length > 0) for (const el of slabs) if (!taken.some((t) => el.contains(t))) {
       run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 60, delay: 40, easing: "step-end" });
       fallen.push(crumbles(el, app, k, run));
     }
-    if (slabs.length === 0) for (const el of document.querySelectorAll(LEFT)) if (!things.some((t) => el.contains(t))) run(el, [{ opacity: 1 }, { opacity: 0.12, transform: "translateY(10px)" }], { duration: LEAVE, easing: "ease-in" });
-    if (things.length > 0 && to.answers !== null) run(to.answers, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: TAKE.ms + (things.length - 1) * TAKE.apart - 40, easing: "ease-out" });
+    if (slabs.length === 0) for (const el of document.querySelectorAll(LEFT)) if (!taken.some((t) => el.contains(t))) run(el, [{ opacity: 1 }, { opacity: 0.12, transform: "translateY(10px)" }], { duration: LEAVE, easing: "ease-in" });
+    if (taken.length > 0 && to.answers !== null) run(to.answers, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: TAKE.ms + (taken.length - 1) * TAKE.apart - 40, easing: "ease-out" });
     // Where another choice stands on the same page next, it is drawn on the same places.
     return () => {
       for (const a of runs) a.cancel();
-      for (const el of things) (el as HTMLElement).style.zIndex = "";
-      for (const el of [...copies, ...fallen]) el.remove();
+      for (const el of taken) (el as HTMLElement).style.zIndex = "";
+      for (const el of fallen) el.remove();
     };
   }, [took]);
   return null;

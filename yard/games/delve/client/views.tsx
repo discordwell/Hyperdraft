@@ -38,7 +38,7 @@ import { DEALS_DRESS } from "./deals.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card, OFFERS, pixelsOf } from "./card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
@@ -394,7 +394,7 @@ export const OTHERS_CLEAR = { "data-tip-clear": "others" } as const;
 const WON_H = 32;
 /** The height of the reward's line that names the fight it opens. */
 const NEXT_H = 24;
-/** The height of a row of relics offered (the shell's `ThingOffer`: its picture, name and words). */
+/** The height of a row of relics offered (`OfferedKeepsake`: its name, picture and words). */
 const RELIC_H = 300;
 /** The height of a keeper's thing taken, as the reward of the fight that gave it shows it (`KitTaken`). */
 const KIT_TAKEN_H = 56;
@@ -707,6 +707,30 @@ function Reward(props: Props) {
 }
 
 /** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9. */
+/** How large a keepsake offered is drawn, in its window. */
+const KEEPSAKE = 150;
+/**
+ * A keepsake offered, as the cards beside which it is offered are: a slab of paper, its name over its picture and what it does
+ * under that, the whole of it the button that takes it (2026-12-23, off the film of a run: three flat boxes in the buttons'
+ * yellow stood in the rock).
+ */
+function OfferedKeepsake(props: { readonly relic: string; readonly name: string; readonly text: string; readonly k: ActionKey | null }) {
+  const tip = useTip(takeWords(props), { page: `r:${props.relic}` });
+  return (
+    <div data-offer={keepsakeArt(props.relic)} {...OTHERS_CLEAR} style={{ display: "flex", width: "100%", minHeight: "100%" }}>
+      <ActionButton actionKey={props.k} tip={tip} moveOn="relic" style={{ ...CARD_BUTTON, flex: 1, minWidth: 0, display: "flex", flexDirection: "column", boxSizing: "border-box", gap: 8, padding: "8px 0 12px", whiteSpace: "normal", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius-card)", boxShadow: "none", opacity: 1 }}>
+        <span className="display" style={{ padding: "0 14px", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>{props.name}</span>
+        <span aria-hidden="true" style={{ alignSelf: "stretch", display: "grid", placeItems: "center", flex: "none", margin: "0 8px", height: KEEPSAKE, background: "var(--board)" }}>
+          <Art artKey={keepsakeArt(props.relic)} w={KEEPSAKE - 8} h={KEEPSAKE - 8} fit="contain" style={{ width: KEEPSAKE - 8, height: KEEPSAKE - 8 }} />
+        </span>
+        <span data-words="rules" style={{ padding: "0 14px", fontSize: "var(--fs-md)", lineHeight: 1.3 }}>
+          <Named text={props.text} />
+        </span>
+      </ActionButton>
+    </div>
+  );
+}
+
 const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 9) / (w - 32));
 
 /**
@@ -790,9 +814,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         <div data-region="options" style={{ position: "absolute", left: 0, top: 0 }}>
           {relics.map((r, i) => (
             <Slab key={r.relic} r={places.offers[i]!}>
-              <div {...OTHERS_CLEAR} style={{ display: "flex", width: "100%", minHeight: "100%" }}>
-                <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={places.offers[i]!.w} words={<Named text={r.text} />} take={takeWords(r)} moveOn="relic" />
-              </div>
+              <OfferedKeepsake relic={r.relic} name={r.name} text={r.text} k={r.key} />
             </Slab>
           ))}
         </div>
@@ -864,8 +886,8 @@ function OpeningReward(props: Props) {
         <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
           {/* A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so a keepsake is kept, not "works". */}
           {relics.map((r) => (
-            <div key={r.relic} {...OTHERS_CLEAR} style={{ flex: `0 1 ${offerWidth(relics.length)}px`, minWidth: 0, display: "flex" }}>
-              <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} words={<Named text={r.text} />} take={takeWords(r)} moveOn="relic" />
+            <div key={r.relic} style={{ flex: `0 1 ${offerWidth(relics.length)}px`, minWidth: 0, display: "flex" }}>
+              <OfferedKeepsake relic={r.relic} name={r.name} text={r.text} k={r.key} />
             </div>
           ))}
         </div>
