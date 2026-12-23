@@ -158,6 +158,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
   const augie = augieOf(enc, pv);
   const row = rowOf(pv);
+  const says = (enc.mech?.["case"] as CaseView | undefined)?.says?.line;
   const near = ((enc.mech?.["case"] as CaseView | undefined)?.now as { readonly near?: number } | undefined)?.near;
   const whole = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
@@ -169,6 +170,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     ...(near === undefined ? {} : { near }),
     kit: obs.run.kit !== undefined,
     pays: payLines(enc),
+    ...(says === undefined || enc.turn > 1 ? {} : { says: says.length }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,
   });

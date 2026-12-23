@@ -1,65 +1,98 @@
-// A fight's odd rule in words (fights.md section 2, rule 2): its line stands large over the hand through the first turn,
-// in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
+// A fight's odd rule in words (fights.md section 2, rule 2): its line stands large on a slip under the case's file through the
+// first turn, in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
 // (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
 
 import type { PayingView, Sym } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { EncounterModel } from "./model.ts";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { Sym as Mark } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
-import { PAYS, SAYS_ROOM } from "../shared/layout/encounter.ts";
+import { paced } from "../shared/app/pace.ts";
+import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
+import type { Rect } from "../shared/layout/screens.ts";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import { thingsOf, waysListed } from "./pays.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
-/** Where the line may stand: its foot, and the part of the picture's width it is set in; null when none stands. */
-function bandOf(m: EncounterModel): { readonly line: string; readonly x: number; readonly w: number; readonly foot: number } | null {
-  const says = saysOf(m);
-  if (says === null || m.enc.turn > 1) return null;
-  const l = m.layout;
-  // Cards they hold of yours stand over their plates (Holds.tsx), on a phone each on a row of its own: the line goes above them.
-  const most = Math.max(0, ...m.enc.enemies.map((e) => e.holds?.length ?? 0));
-  const held = most === 0 ? 0 : l.phone === true ? 6 + 22 * most : 32 * l.u;
-  // A phone's plates have a face on them, taller than their bar.
-  const clear = l.phone === true ? 12 : 6 * l.u;
-  // The phone's hand is narrow, so the line runs on to the picture's right edge; it starts where the hand does, clear of the piles.
-  const whole = l.phone === true ? { x: l.hand.x, w: l.backdrop.x + l.backdrop.w - l.hand.x } : l.hand;
-  // Whoever owes you one stands in the margin at its foot, and it begins after them.
-  const from = Math.max(whole.x, ...l.favors.filter((r) => r.y + r.h > l.playerPlate.y - SAYS_ROOM * l.u).map((r) => r.x + r.w + 8));
-  const across = { x: from, w: whole.x + whole.w - from };
-  return { line: says.line, x: across.x, w: across.w, foot: l.playerPlate.y - clear - held };
+/** The narrowest slip whose foot comes over nobody's face, short of the first man's intent; where none is clear, the one that covers least of them. */
+function slipWidth(m: EncounterModel, letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number): number {
+  const { u, band, backdrop, augie, chips } = m.layout;
+  const x = band.x + SLIP.in * u;
+  const y = band.y + file.h;
+  const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
+  const him = speakerHead(m, { who: { by: "augie" } });
+  const faces = [
+    // Standing, whatever he does this moment: the slip stays where it came out.
+    stands(augie.feet, augie.feet.y - augie.height, augie.height),
+    ...(him === null ? [] : [faceBox(him.x, him.top, him.h)]),
+    ...m.extras.map((e) => stands(e.feet, e.box.y, e.box.h)),
+    ...m.layout.enemyFeet.map((f, i) => stands(f, m.layout.floor - m.layout.enemyDrawn[i]!, m.layout.enemyDrawn[i]!)),
+    ...chips.map((c) => chipBox(c, u)),
+  ];
+  const under = (w: number): number => {
+    const h = slipTall(letters, w, size, top);
+    return faces.reduce((n, f) => n + Math.max(0, Math.min(x + w, f.x + f.w) - Math.max(x, f.x)) * Math.max(0, Math.min(y + h, f.y + f.h) - Math.max(y, f.y)), 0);
+  };
+  const least = Math.min(SLIP.widths[0] * u, backdrop.w - 2 * x);
+  const from = Math.max(least, Math.min(file.w - 2 * SLIP.in * u, SLIP.widths[2] * u));
+  const widths = [from, ...SLIP.widths.map((w) => w * u).filter((w) => w > from && x + w < backdrop.w - x)];
+  return widths.reduce((best, w) => (under(w) < under(best) - 1 ? w : best));
 }
 
-/** The line's letters, and about how wide one is and how tall a row of them, in parts of their size (styles.ts .enc-says). */
-const LETTERS = { size: 25, wide: 0.52, tall: 1.15, round: 0.46 };
+/** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
+const BACK = 107;
 
-/** The top of the line for a word `half` wide to each side of `x`, for what else is written there (Standers.tsx: a name at the feet); null where the line does not reach it. */
-export function lineOver(m: EncounterModel, x: number, half: number): number | null {
-  const band = bandOf(m);
-  if (band === null) return null;
-  const size = LETTERS.size * m.layout.u;
-  const long = band.line.length * LETTERS.wide * size;
-  const rows = Math.ceil(long / (band.w - 1.4 * size));
-  // A line that wraps takes the whole width it is given.
-  const reach = (rows > 1 ? band.w : long + 1.4 * size) / 2;
-  return Math.abs(x - (band.x + band.w / 2)) > reach + half ? null : band.foot - (rows * LETTERS.tall + LETTERS.round) * size - 4;
+/** Whether the slip lies out from under the file: from the first card he is dealt until his first turn ends. */
+function useSlip(m: EncounterModel): { readonly line: string; readonly out: boolean } | null {
+  const line = saysOf(m)?.line ?? null;
+  const first = m.enc.turn <= 1;
+  const [dealt, setDealt] = useState(false);
+  if (first && !dealt && m.hand.length > 0) setDealt(true);
+  // Gone back, it is no longer there.
+  const [back, setBack] = useState(!first);
+  useEffect(() => {
+    if (first) return setBack(false);
+    const timer = setTimeout(() => setBack(true), paced(BACK));
+    return () => clearTimeout(timer);
+  }, [first]);
+  return line === null || (back && !first) ? null : { line, out: first && dealt };
 }
 
-/** The line, a caption at the foot of the picture as a comic page sets one: over the shoes, clear of the health and the tags under it. It takes no press. */
-export function SaysLine(props: { readonly m: EncounterModel }) {
-  const { m } = props;
-  const band = bandOf(m);
-  if (band === null) return null;
+/**
+ * What hangs from the case's file. The odd rule, in large letters on a yellow slip that slides out from under the file as he
+ * is dealt his first hand and back under it as his first turn ends (the owner's list from a player's film, 2026-12-23: across
+ * the picture's foot it lay on feet, rats and numbers); and under it what the case pays. The slip takes no press.
+ */
+export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs hang from the steps. */ readonly tabs: boolean; /** How much smaller than the page the file is drawn. */ readonly fit: number }) {
+  const { m, tabs, fit } = props;
+  const slip = useSlip(m);
+  const el = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState<{ readonly w: number; readonly h: number; readonly slip: number } | null>(null);
+  useLayoutEffect(() => {
+    const file = el.current?.offsetParent;
+    if (el.current === null || !(file instanceof HTMLElement)) return;
+    const now = { w: file.offsetWidth * fit, h: file.offsetHeight * fit, slip: el.current.offsetHeight };
+    if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
+  });
+  const { u, phone, band } = m.layout;
+  const size = phone === true ? SLIP.phone : SLIP.size * u;
+  const top = (tabs ? PAYS.tabs * fit : 1.6 * PAYS.bare) * u;
+  const down = slip?.out === true && drawn !== null ? drawn.slip / fit : 0;
   return (
-    <div data-region="says" style={{ position: "absolute", left: band.x, width: band.w, bottom: m.layout.backdrop.h - band.foot, display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
-      <span role="note" className="enc-says" style={{ fontSize: LETTERS.size * m.layout.u }}>
-        {band.line}
-      </span>
-    </div>
+    <>
+      {slip !== null && (
+        <div ref={el} data-region="says" className="enc-slip" data-out={slip.out ? "true" : undefined} style={{ left: (SLIP.in * u) / fit, width: slipWidth(m, slip.line.length, size, drawn ?? band, top), fontSize: size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
+          <span role="note" className="enc-says" style={{ paddingTop: top }}>
+            {slip.line}
+          </span>
+        </div>
+      )}
+      <PaysList m={m} under={tabs} down={down} />
+    </>
   );
 }
 
@@ -177,7 +210,7 @@ function overHisFace(m: EncounterModel, list: Hung, top: number): boolean {
  * decides. Where a bystander stands at the left it hangs beside the steps, or it would lie over his head and his words over it;
  * and so where the detective's own face would be under it, if it ends short of whoever he faces there.
  */
-export function PaysList(props: { readonly m: EncounterModel; readonly under: boolean }) {
+function PaysList(props: { readonly m: EncounterModel; readonly under: boolean; /** How far down the rule's slip pushes it. */ readonly down: number }) {
   const { m } = props;
   const el = useRef<HTMLDivElement>(null);
   const [drawn, setDrawn] = useState<Hung | null>(null);
@@ -192,7 +225,7 @@ export function PaysList(props: { readonly m: EncounterModel; readonly under: bo
   const things = m.layout.phone === true ? null : thingsOf(m.enc);
   if (paying === undefined && lesson === undefined && things === null) return null;
   const u = m.layout.u;
-  const top = (props.under ? PAYS.tabs : PAYS.bare) * u;
+  const top = props.down + (props.under && props.down === 0 ? PAYS.tabs : PAYS.bare) * u;
   const beside = m.extras.some((e) => e.kind === "person" && e.feet.x < LIST_REACH * u) || (drawn !== null && overHisFace(m, drawn, top));
   return (
     <div ref={el} data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside ? { top: 0, left: `calc(100% + ${8 * u}px)` } : { top: `calc(100% + ${top}px)` }), fontSize: Math.max(13, 16 * u) }}>

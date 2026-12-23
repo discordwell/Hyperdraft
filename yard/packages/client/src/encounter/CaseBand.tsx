@@ -36,7 +36,7 @@ import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
-import { PaysList } from "./Says.tsx";
+import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
 
@@ -138,7 +138,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <PaysList m={m} under={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} />
+      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
