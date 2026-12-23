@@ -5,7 +5,7 @@ import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEn
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, cardName, comeIn, nameOf, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, nameOf, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -336,22 +336,21 @@ export const KING: Table<KingRule> = {
       ];
     },
   },
-  // flat: it is stepping out; done: the rest of the blow that broke it is lost.
+  // flat: it is stepping out.
   climbsOut: {
     words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. As the turn ends it eats what is left of the empty one: that much Shell, and it is no longer Cracked.") },
     put: (a) => (a.mine.flat ? "steps_out" : null),
-    takes: (a, _r, n) => (a.mine.done ? 0 : n),
+    takes: (a, _r, n) => (isRest(a) ? 0 : n),
     gone(a, r, was) {
       if (was.was.hp > 0 || r.into === null || r.leaves === null) return;
       const at = a.es.enc.enemies.length, up = risesAs(a, was, r.into, "steps_out");
-      Object.assign(up.mine, { flat: true, done: yourTurn(a.es) });
+      up.mine.flat = true;
+      breaksBy(up);
       say(up, "climbsOut", 1, "Climbs out, a size larger.");
       applyStatus(a.es, unit(up.e), "exposed", 3, SELF);
       moveEnemy(a.es, comeIn(a.es, r.leaves), at);
     },
     toCome: (a, r) => (r.into === null || r.leaves === null ? [] : [whole(a.es, r.leaves), whole(a.es, r.into), ...a.after(r.into)]),
-    settled: (a) => void (a.mine.done = false),
-    turn: (a) => void (a.mine.done = false),
     acted(a, _r, move) {
       if (move !== "steps_out") return;
       a.mine.flat = false;

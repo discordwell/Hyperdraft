@@ -39,8 +39,10 @@ export type Beasts = {
   last: CardUid | null; sham: boolean | null;
   /** The card a foe has just had in her stead: it goes to the discard pile, whatever it is. */
   eaten: CardUid | null;
-  /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `falls`: the shell that has still to come down on her; `broke`: a blow of hers has just broken one, and is not over. */
-  loy: { readonly shells: readonly string[]; at: number; left: number; falls?: string; broke?: true } | null;
+  /** The shells Perkin Loy has to put on, the one he wears or runs for, and the health left in that one while he is in her cast; `falls`: the shell that has still to come down on her. */
+  loy: { readonly shells: readonly string[]; at: number; left: number; falls?: string } | null;
+  /** Who has just been broken and goes on as another, and the card or jar of hers that did it; null where a moult did. */
+  brokenBy?: { readonly foe: EnemyUid; readonly by: CardUid | null };
 };
 export type S = Fight & { beasts: Beasts };
 
@@ -171,6 +173,13 @@ export const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: n
 export const PLAYER: UnitRef = { unit: "player" };
 export const unit = (e: Pick<EnemyState, "uid">): UnitRef => ({ unit: "enemy", uid: e.uid });
 export const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
+/** One that she broke has got up as another: the rest of that blow is lost on it. */
+export const breaksBy = (a: At): void => { if (yourTurn(a.es)) a.s.beasts.brokenBy = { foe: a.e.uid, by: a.es.enc.piles.resolving }; };
+/**
+ * What lands on it now is the rest of the blow that broke it. The mark is that card's or that jar's and nobody else's: one that was to be
+ * taken off as the blow ended was never taken off after a jar, and the next Cut said 25 and did nothing (2026-12-23, by hand).
+ */
+export const isRest = (a: At): boolean => { const { brokenBy: b } = a.s.beasts; return b !== undefined && b.foe === a.e.uid && b.by === a.es.enc.piles.resolving; };
 /** The quarter of its health that some keep whatever she deals them. */
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** She has a limb to spare. */

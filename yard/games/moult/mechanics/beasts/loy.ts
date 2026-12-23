@@ -8,7 +8,7 @@ import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, 
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING } from "../moult.ts";
 import type { At, Beasts, Coming, DeedOf, Table } from "./own.ts";
-import { becomes, might, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
+import { becomes, breaksBy, isRest, might, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The shells of the bosses by act, and the first and the last of them all. The flag of a boss she broke is `broke_` and its id. */
 export const SHELLS = { king: "loy_king", second: ["number_nine", "robber", "victualler"], first: ["stag", "wallfish", "hornet"], hers: "loy_her" } as const;
@@ -44,11 +44,12 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
     delete loy.falls;
     const man = risesAs(a, fallen, MAN, "sits");
     Object.assign(man.mine, { n: a.es.enc.turn, done: true });
+    breaksBy(man);
     return say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
   }
   // One that still comes down as he runs past the next is the only one that does: he had not got that one on.
   if (!running && !inCast) loy.falls = a.e.enemy as string;
-  if (yourTurn(a.es)) loy.broke = true;
+  breaksBy(a);
   const broke = running ? "Loy runs past that one." : "It breaks, and Loy falls out of it.";
   if (next === SHELLS.hers) {
     const up = risesAs(a, fallen, next, comesDown(loy) ?? "cuts");
@@ -64,8 +65,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
  * The rest of the blow that broke his shell is lost, whatever he is in by then, but for a card that says where it goes; the next card's is not.
  * Nothing goes on into hers: one Crusher with the Two Collars broke the Wallfish and that one, and he never had a turn in it (2026-12-23, by hand).
  */
-const lost = (a: At): boolean => a.s.beasts.loy?.broke === true && (a.s.broke?.on !== true || (a.e.enemy as string) === SHELLS.hers);
-const blowOver = (a: At): void => void delete a.s.beasts.loy?.broke;
+const lost = (a: At): boolean => isRest(a) && (a.s.broke?.on !== true || (a.e.enemy as string) === SHELLS.hers);
 
 /** The move of a shell that has still to come down on her. */
 const comesDown = (loy: Beasts["loy"]): string | null => (loy?.falls === undefined ? null : loy.falls === SHELLS.king ? "tumbles_king" : "tumbles");
@@ -129,8 +129,6 @@ export const LOY: Table<LoyRule> = {
     begins: comes,
     put: (a, r) => (r.last === true ? comesDown(a.s.beasts.loy) : null),
     takes: (a, _r, n) => (lost(a) ? 0 : n),
-    settled: blowOver,
-    turn: blowOver,
     acted: (a) => void delete a.s.beasts.loy!.falls,
     marks: (a) => (comesDown(a.s.beasts.loy) === null ? [] : nextTurn(a)),
     gone: (a, r, was) => void (was.was.hp <= 0 && out(a, was, r.light === true)),
@@ -146,8 +144,6 @@ export const LOY: Table<LoyRule> = {
     takes: (a, _r, n) => (lost(a) ? 0 : n),
     // What is left of a shell when he gets into it, whatever she did to him on the way: so she meets each of them.
     floor: (a) => quarterOf(a.e),
-    settled: blowOver,
-    turn: blowOver,
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, false)),
     // His health now is the next shell's: it is told as good as gone, for what it will do to her.
     toCome: (a) => [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: 1 }, ...rest(a)],
@@ -184,11 +180,15 @@ export const LOY: Table<LoyRule> = {
   // as every foe shows its move: a stranger who let him be for a turn took the game for stuck.
   sits: {
     words: null,
-    open: (a) => !a.mine.done,
-    bears: (a, _r, n) => (a.mine.done ? 0 : n),
+    open: (a) => !shutTo(a),
+    bears: (a, _r, n) => (shutTo(a) ? 0 : n),
+    plays: rested,
     settled: rested,
     begun: rested,
-    closing: (a) => void (a.mine.done = true),
+    closing(a) {
+      rested(a);
+      a.mine.done = true;
+    },
     dusk(a) {
       if (a.es.enc.turn <= a.mine.n) return;
       ends(a, LEFT.alive);
@@ -198,6 +198,8 @@ export const LOY: Table<LoyRule> = {
     fell: (a) => ends(a, LEFT.dead),
   },
 };
+/** Nothing reaches him: not the rest of the blow that undid him, nor what comes by itself between her turns. A jar that undid him is over once it is empty. */
+const shutTo = (a: At): boolean => a.mine.done && (a.s.beasts.brokenBy === undefined || isRest(a));
 /** What was left on him before she could choose is off again before it can act. */
 function rested(a: At): void {
   if (!a.mine.done) return;
