@@ -3,7 +3,7 @@
 // once as it ends.
 
 /** On the road from one stop to the next: so many steps in so long. */
-export const WALK_MS = 450, WALK_STEPS = 4;
+export const WALK_MS = 290, WALK_STEPS = 3;
 /** An act's map grows from its foot up, the first time it is seen. */
 export const GROWS_MS = 900;
 /** A thing she takes on its way to the bar, and the bar's number as it lands; the replay holds the page for both. */
