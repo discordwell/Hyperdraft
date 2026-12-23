@@ -33,10 +33,10 @@ function drawnOnce(cards: readonly CardFaceView[]): () => boolean {
   };
 }
 
-/** Lays out each card of these that has not been drawn yet, one thing a card, and takes them away once they are drawn. */
-export function laysOut(cards: readonly CardFaceView[], lay: (to: (now: readonly CardFaceView[]) => readonly CardFaceView[]) => void): readonly Thing[] {
+/** `each` lays out one card of these that has not been drawn yet; `away` takes them all away once they are drawn. */
+export function laysOut(cards: readonly CardFaceView[], lay: (to: (now: readonly CardFaceView[]) => readonly CardFaceView[]) => void): { readonly each: readonly Thing[]; readonly away: Thing } {
   const fresh = unseen(cards), drawn = drawnOnce(fresh);
-  return fresh.length === 0 ? [] : [...fresh.map((c) => () => lay((now) => [...now, c])), () => (drawn() ? lay(() => []) : false)];
+  return { each: fresh.map((c) => () => lay((now) => [...now, c])), away: () => (fresh.length === 0 ? undefined : drawn() ? lay(() => []) : false) };
 }
 
 /**

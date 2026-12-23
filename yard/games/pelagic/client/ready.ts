@@ -92,7 +92,9 @@ export function useHuntReady(o: PgObs | null, toFoot: boolean): readonly CardFac
   const cards = [...new Set(o?.run.deck.map((c) => c.card as string))].join(" ");
   useEffect(() => {
     if (it === null || o === null || water === null) return;
-    const end = inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" ")), ...it.laysOut(o.run.deck, lay)], it.cardWindowsLeft());
+    const { each, away } = it.laysOut(o.run.deck, lay);
+    // The cards first, for each takes a moment and the 3D's things take many: whoever goes on soon has them at least.
+    const end = inTurn([...it.cardWindowsLeft(cards.split(" ")), ...each, ...it.huntReady(water), away], it.cardWindowsLeft());
     return () => (end(), lay([]));
   }, [it, water, cards]);
   return laid;
