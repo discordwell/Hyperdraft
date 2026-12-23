@@ -150,9 +150,12 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
     const loots = first?.flags?.includes("loot") === true;
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
-/** The rooms whose place has a price of its own for a room cleared or a landing made (line/spots3.ts): nobody swings as he steps into them. */
-const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-review", "a3-rewrite", "a3-lost", "a3-famous"]);
-const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes) => ({ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
+/** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
+const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-seen", "a3-review", "a3-lost"]);
+/** The rooms whose place has a price for every landing or for a trick of the turn: only whoever comes last swings as he steps into them. */
+const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-ledges", "a3-masks", "a3-rewrite", "a3-famous"]);
+const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
+  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
 
 /** A share of that, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
 const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit * share), hard: swingsIn(foes, share) });
