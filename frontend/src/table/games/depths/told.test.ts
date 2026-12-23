@@ -7,7 +7,7 @@ import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
 import type { Board as AnyBoard, Move, Step } from '../../types';
 import game from '.';
-import { beat, tell } from './beats';
+import { beat, tell, type DepthsBeat } from './beats';
 import type { DepthsBoard } from './board';
 import sound from './sound';
 
@@ -108,4 +108,31 @@ it('lets a boat go down before their next step begins', () => {
   expect(steps[27].beats.map((b) => b.kind)).toEqual(['fire', 'run', 'hurt', 'sunk']);
   expect(steps[28].by).toBe('foe');
   expect(told(28).before + told(27).beats[3]).toBeGreaterThan(0.8);
+});
+
+// On 2026-12-23 your own card flew past the boat it was for and hung in their corner, while the boat had long been loaded.
+it('brings your own card to the boat it is for before anything comes of it, and never holds it up', () => {
+  const { board } = steps[0], me = board.you.flagship;
+  const order = (name: string, more: Partial<DepthsBoard['cards'][string]> = {}) => ({ name, kind: 'order' as const, price: [2, 1] as [number, number], ...more });
+  const before = { ...board, you: { ...board.you, torpedoes: 5, sonar: 4, hand: ['h1', 'h2'], boats: [me, 's1'] }, cards: { ...board.cards, h1: order('Quick Reload'), h2: order('Chart Plot'), s1: { ...board.cards[me], flagship: false, name: 'Wolf Cub', loaded: false } } } as DepthsBoard;
+  const play = (name: string, beats: object[], targets: string[] = [], standing: string[] = []): Step<DepthsBoard> => ({
+    n: 1, by: 'you', kind: 'play', label: `Play ${name}`, source: 'h1', targets, placement: null, undoes: null, beats: [{ kind: 'play', source: 'h1', card: name }, ...beats] as Step['beats'],
+    board: { ...before, you: { ...before.you, torpedoes: 3, sonar: 3, hand: ['h2'], standing, wreck: standing.length ? [] : ['h1'] }, cards: { ...before.cards, h1: order(name), s1: { ...before.cards.s1, loaded: true } } } as DepthsBoard,
+  });
+  const loads = play('Quick Reload', [{ kind: 'load', target: 's1' }], ['s1']);
+  const told = tellingOf([{ ...steps[0], board: before }, loads] as unknown as Step[], 1, game, { others: (step) => step?.by === 'foe', read: () => false, waited: 0 });
+  const [goes, load] = told.inside as unknown as { beat: DepthsBeat; board: DepthsBoard }[];
+  expect(told.own).toBeNull();
+  expect(goes.beat).toMatchObject({ kind: 'goes', to: 's1', into: 'hull' });
+  expect(goes.board.you).toMatchObject({ hand: ['h2'], torpedoes: 3, sonar: 3 });
+  expect(goes.board.cards.s1.loaded).toBe(false);
+  expect(load.board.cards.s1.loaded).toBe(true);
+  expect(told.beats[0]).toBeLessThan(0.33);
+
+  const into = (step: Step<DepthsBoard>) => { const { to, into: where } = beat(step.beats[0] as never, before, step)!; return [to, where]; };
+  expect(into(play('Periscope Sweep', [{ kind: 'found', target: 'f1' }], [board.foe.flagship]))).toEqual([me, 'bow']);
+  expect(into(play('Chart Plot', [{ kind: 'draw' }]))).toEqual([me, 'hull']);
+  expect(into(play('Nightfall', [{ kind: 'light' }]))[1]).toBe('sun');
+  expect(into(play('Resupply Run', [{ kind: 'charge' }]))[1]).toBe('rack');
+  expect(into(play('Cold Layer', [], [], ['h1']))[1]).toBe('orders');
 });

@@ -286,3 +286,10 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   return told(before, stands);
 }
+
+/** How long the card is up that is held up when `begun` of the beats have begun: its own beat, or all until one takes it down or turns up another. */
+export function upFor({ inside, turned, stands, beats }: Pick<Telling, 'inside' | 'turned' | 'stands' | 'beats'>, begun: number): number {
+  let up = begun ? beats[begun - 1] : stands;
+  for (let i = begun; !turned[begun - 1] && i < beats.length && !turned[i] && !inside[i].beat.down; i++) up += beats[i];
+  return up;
+}
