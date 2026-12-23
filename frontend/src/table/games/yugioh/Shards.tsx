@@ -113,11 +113,11 @@ const RISES = 620;
 function rise(copy: HTMLElement) {
   const node = copy.cloneNode(true) as HTMLElement, body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof body.animate !== 'function') return;
-  delete node.dataset.gone;
+  for (const mark of ['gone', 'aimed', 'can']) delete node.dataset[mark];
   copy.style.visibility = 'hidden';
   copy.after(node);
   const white = document.createElement('i'), high = body.offsetHeight;
-  white.className = 'yg-white';
+  white.className = 'yg-white yg-light';
   top.append(white);
   white.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1 }], { duration: RISES, fill: 'forwards' });
   body.animate([
