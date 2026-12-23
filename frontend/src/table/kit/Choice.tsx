@@ -20,9 +20,11 @@ export interface ChoiceProps {
   at?: Spot;
 }
 
-/** The card that asks: the last one that did anything before moves of this kind began to answer it. */
+/** The card that asks: the last one that did anything before moves of this kind began to answer it. What was taken back did nothing. */
 const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) => {
-  const source = steps.slice(0, now + 1).reverse().find((s) => s.by !== null && s.kind !== moves[0]?.kind)?.source;
+  let i = Math.min(now, steps.length - 1);
+  while (i >= 0 && (steps[i].undoes !== null || steps[i].by === null || steps[i].kind === moves[0]?.kind)) i = (steps[i].undoes ?? i) - 1;
+  const source = steps[i]?.source;
   return source && !moves.some((m) => m.source === source || m.targets.includes(source)) ? source : undefined;
 };
 

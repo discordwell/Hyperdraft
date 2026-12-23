@@ -139,7 +139,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
   }, [count, step]);
   let turn: string | null = null;
   return (
-    <Sheet title="What happened" onClose={onClose} side className="t-log">
+    <Sheet title="What happened" onClose={onClose} side className="t-log" opened="log">
       <ol ref={list}>
         {seen.map((s) => {
           const at = steps[s.n - 1]?.board; // the turn it was made in

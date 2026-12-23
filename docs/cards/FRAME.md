@@ -73,11 +73,12 @@ On an element: `data-small` holds a large thing up with its picture all the same
 
 ## Panels
 
-What opens over the board (an open pile, `<Sheet>`) is made of the same stuff as the strip a card's words are on. Both have the class **`t-stuff`**: your `games/<id>/read.css` says there what it is, its ground, edge, corners and the colour of its letters; `.t-read-words` and `.t-sheet.t-stuff` add only their room, and what is larger on something as large as a table (a plank, a lead bar, a screw).
+What opens over the board (an open pile, `<Sheet>`) is made of the same stuff as the strip a card's words are on. Both have the class **`t-stuff`**: your `games/<id>/read.css` says there what it is, its ground, edge, corners and the colour of its letters; `.t-read-words` adds only its room, and **`.t-stuff.t-large`** what is larger on something as large as a table (a plank, a lead bar, a screw). `--rim` is the room at the edge of a small one, and `--key`, `--key-ink`, `--key-edge`, `--key-round` are what can be pressed on it: a slab, a strip of tape, a pane.
 
 - `.t-sheet` never scrolls, `.t-sheet-body` in it does: what you draw on `::before` and `::after` of the sheet stays where it is.
 - **An open pile** (`<Pile>`, or your own `<Sheet from="zone:you.graveyard" lies={n}>` with `.t-sheet-cards` in it) stands beside its pile and never over it, its cards as large as there is room for (`kit/tray.ts`), at most `--t-lie-w`. It comes out of the pile and goes back into it. `data-of` has the pile's key, for one that is theirs. `--lean` on each card (-1 to 1) is how crooked it lies, if your cards are laid down by hand.
-- It is off the page the moment it is closed; what goes back into the pile is a picture (`.t-goes`).
+- **A choice** (`<Choice>`) comes out of the thing it stands by. Cards that are held out to you, with no thing to stand by, have the card that asks beside them (`.t-choice-by`), unless it stands on the board: then they come out of it. A picker of your own is made of it by the same two classes.
+- A panel is off the page the moment it is closed; what goes back into the pile is a picture (`.t-goes`).
 
 ## What moves by itself
 

@@ -23,7 +23,7 @@ export function Intro({ game, onClose, onLesson }: { game: GameModule; onClose: 
     setTerm(null);
   }, [at]);
   return (
-    <Sheet title={game.name} onClose={onClose} className="t-intro">
+    <Sheet title={game.name} onClose={onClose} className="t-intro" opened="intro">
       <div className="t-intro-pictures">
         {visits.map((v) => <div key={v.n} className="t-intro-picture" aria-hidden={v.at === at ? undefined : true}>{game.intro[v.at].picture}</div>)}
         {!last && <div key={`ahead ${at + 1}`} className="t-intro-picture" data-ahead="" aria-hidden>{game.intro[at + 1].picture}</div>}

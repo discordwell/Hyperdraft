@@ -84,7 +84,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again, se
   }
   return (
     <div className="t-shade t-end-shade" data-again={seen ? '' : undefined} onClickCapture={deaf}>
-      <div className="t-sheet t-over" {...about}>
+      <div className="t-sheet t-over t-stuff t-large" {...about}>
         <h2>{words}</h2>
         <p className="t-over-cause">{cause}</p>
         {story ?? (told && (

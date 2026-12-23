@@ -268,6 +268,24 @@ describe('a match in the page', () => {
     expect(early).toEqual([]);
   });
 
+  // "Summon one" lit two cards of the hand, and pulling at them did nothing (2026-12-23, Yu-Gi-Oh!).
+  it('a card of the hand that is an answer is pointed out when it is pulled, and taken by the button', async () => {
+    first = page([step(0, board())], { ask: 'pick', moves: ['bolt', 'rock'].map((id) => move(`take ${id}`, { kind: 'pick', targets: [id] })) });
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    const rock = await screen.findByLabelText('Rock');
+    await waitFor(() => expect(rock.dataset.can).toBe('spot'));
+    under(rock);
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    point('pointerdown', rock, 10, 200);
+    point('pointermove', window, 40, 100);
+    under(screen.getByLabelText('Your field'));
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    expect(moves()).toEqual([]);
+    fireEvent.click(await screen.findByRole('button', { name: 'take rock' }));
+    await waitFor(() => expect(moves()).toEqual(['take rock']));
+  });
+
   it('Escape puts a dragged card back though the button is still down', async () => {
     await sit();
     const imp = screen.getByLabelText('Imp');

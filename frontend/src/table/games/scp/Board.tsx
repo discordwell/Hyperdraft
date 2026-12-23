@@ -21,7 +21,7 @@ import { HallLight } from './Stretch';
 import { known, placeNumber, sideOf, type Run, type Scp, type SideName } from './types';
 import { CURTAIN } from './tempo';
 import { useLeaving } from './useLeaving';
-import { still } from '../../kit/motion';
+import { useHired } from './Water';
 import type { Shown } from './words';
 
 function useSite(): [React.RefObject<HTMLDivElement>, Site] {
@@ -46,7 +46,7 @@ function Asks() {
   if (q?.who === 'you' && table.yours) {
     const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
     return (
-      <div className="scp-asks">
+      <div className="scp-asks t-stuff">
         <span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span>
         <div>
           <p><b>{card?.name}</b>{answers.length ? 'What do they get?' : card?.text}</p>
@@ -55,7 +55,7 @@ function Asks() {
       </div>
     );
   }
-  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks"><p><b>You may keep {board.you.hand_limit} cards</b>Carry {board.you.hand_size - board.you.hand_limit === 1 ? 'one' : board.you.hand_size - board.you.hand_limit} out of your hand to throw away.</p></div>;
+  if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks t-stuff"><p><b>You may keep {board.you.hand_limit} cards</b>Carry {board.you.hand_size - board.you.hand_limit === 1 ? 'one' : board.you.hand_size - board.you.hand_limit} out of your hand to throw away.</p></div>;
   return null;
 }
 
@@ -102,23 +102,10 @@ function useCamera(own: RefObject<HTMLElement | null>, s: Site, run: Run | null,
   }, [inside, there]);
 }
 
-/** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. One who was
- *  in nobody's hand (The Anomalous Embassy) comes up out of the drain. */
-function useLandings(own: RefObject<HTMLElement | null>, board: Scp, { coming, step, lookingBack }: BoardProps<Scp>['table']) {
-  const now = useRef(board), was = useRef(board);
+/** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. */
+function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
+  const now = useRef(board);
   now.current = board;
-  useLayoutEffect(() => {
-    const there = was.current.cards, crew = board[sideOf(board, 'thieves')].table, before = was.current[sideOf(board, 'thieves')].table;
-    was.current = board;
-    if (lookingBack || there === board.cards || step?.kind === 'undo') return;
-    for (const id of crew) {
-      const el = own.current?.querySelector<HTMLElement>(`.scp-person[data-thing="${id}"]`);
-      if (!el || before.includes(id) || (coming ?? step)?.source === id) continue;
-      el.dataset.rises = '';
-      say('splash', { after: still() ? 0 : 0.06, gain: -2, pan: -0.4 });
-      setTimeout(() => delete el.dataset.rises, 700);
-    }
-  });
   useEffect(() => {
     const el = own.current;
     const lands = ({ detail: { id, x } }: HTMLElementEventMap['t-lands']) => {
@@ -165,7 +152,8 @@ export function Table({ board, table }: BoardProps<Scp>) {
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
   const settled = useSettled();
-  useLandings(own, board, table);
+  useLandings(own, board);
+  useHired(own, board, table);
   const won = wonBy(table, board), burning = beat?.kind === 'burn';
   useEnd(won, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length);
   const pyre = useMemo(() => (burning ? { x: s.house.size[0] / 2, y: s.house.size[1] / 2 } : null), [burning, s]); // what burns lights the house, and it goes dim round it
