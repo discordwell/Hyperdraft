@@ -198,7 +198,7 @@ export const PEOPLE = {
     habit: "Ties two together, so one hand can hold both.",
     aboard: "Hold this end.",
     leaves: "She tied off what she was doing. We don't dare undo it.",
-    look: "Seven fingers on each hand, and arms to go with them. She has never dropped a stitch.",
+    look: "Arms down to the knee, and hands to go with them. She has never dropped a stitch.",
     pic: "Ngaire Tautari, who mended cargo nets for forty years, a small, weathered, square, cheerful woman of sixty-eight, brown skin, short white hair. The one change: her arms and hands, made for nets: the forearms are half as long again as anybody's, lean and sinewy, so that her hands hang below her knees, and each hand is long and broad and has seven fingers, five long brown knotted fingers with a thumb on either side of them, as evenly and naturally made as if everybody's were. One arm hangs down its whole length at her side, the open hand spread flat towards us so that all seven fingers can be counted; the other is raised beside her and holds out to us the loose end of an orange cord, a small piece of orange net over that wrist. Sleeves end at the elbow. Thick, much-mended dark blue clothes.",
   },
   lucian: {
