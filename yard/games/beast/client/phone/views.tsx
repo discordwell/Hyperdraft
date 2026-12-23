@@ -753,7 +753,7 @@ function MadeTab(props: { readonly uid: number; readonly face: ReturnType<typeof
       <span style={{ ...TAB, width: "100%", height: "100%", opacity: 0.6 }}>
         <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
       </span>
-      <MadeMark style={{ left: "auto", right: 4, top: 4, transform: "none", height: 20, padding: "0 4px" }} />
+      <MadeMark h={20} style={{ left: "auto", right: 4, top: 4, transform: "none" }} />
     </span>
   );
 }

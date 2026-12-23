@@ -11,8 +11,9 @@ import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { BlackBars, Bright, barsOver, drawBars, tugged } from "./black-bar.tsx";
 import { RaisedFace } from "./raised.tsx";
-import { PALETTE, TAG_ABOVE } from "./skin.tsx";
+import { TAG_ABOVE } from "./skin.tsx";
 import { ease, leap, swell } from "./skin/foe-pose.ts";
 import { useStop } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
@@ -97,6 +98,9 @@ export function StudyCard(props: { readonly card: CardFaceView; readonly uid: nu
 
 // ---- a card in her hands ------------------------------------------------------------------------------------------------
 
+/** How much larger than on its page a card is while she has it before her. */
+const HELD = 1.22;
+
 /** On a card's place on the page, by its uid: the desk's cards and a phone's tabs. */
 export const studyPlace = (uid: number) => ({ "data-study-place": String(uid) });
 
@@ -108,39 +112,9 @@ const HALVES = [`polygon(-9% -9%, 54% -9%, ${edge.join(", ")}, 52% 109%, -9% 109
 const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
 const share = (t: number, from: number, to: number): number => Math.min(1, Math.max(0, (t - from) / (to - from)));
 
-/** The lines of a card's words as they are drawn, in the card's own px (it is `w` wide): of its letters alone, for a box round them is as wide as the card. */
-function linesOf(words: Element, card: Element, w: number): readonly Rect[] {
-  const range = document.createRange(), letters = document.createTreeWalker(words, NodeFilter.SHOW_TEXT), on = card.getBoundingClientRect(), k = on.width / w || 1;
-  const lines: { left: number; right: number; top: number; bottom: number }[] = [];
-  while (letters.nextNode() !== null) {
-    range.selectNodeContents(letters.currentNode);
-    for (const r of range.getClientRects?.() ?? []) {
-      if (r.width < 2) continue;
-      const line = lines.find((l) => r.top < (l.top + l.bottom) / 2 && r.bottom > (l.top + l.bottom) / 2);
-      if (line === undefined) lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
-      else Object.assign(line, { left: Math.min(line.left, r.left), right: Math.max(line.right, r.right) });
-    }
-  }
-  return lines.map((l) => ({ x: (l.left - on.left) / k, y: (l.top - on.top) / k, w: (l.right - l.left) / k, h: (l.bottom - l.top) / k }));
-}
-
-/** Her stamp, from its side: a wooden knob, its neck and the block with the rubber under it. */
-const STAMP = { w: 74, h: 92 } as const;
-function Stamp() {
-  const { ink } = PALETTE, line = { stroke: ink, strokeWidth: 3, strokeLinejoin: "round" } as const;
-  return (
-    <svg data-stamp="" aria-hidden="true" width={STAMP.w} height={STAMP.h} viewBox="0 0 74 92" style={{ position: "absolute", left: 0, top: 0, visibility: "hidden" }}>
-      <path d="M37 4c13 0 21 8 21 19 0 10-7 15-12 20-3 4-3 9-3 15H31c0-6 0-11-3-15-5-5-12-10-12-20C16 12 24 4 37 4Z" fill="#b9793f" {...line} />
-      <path d="M27 13c4-4 9-4 12-4" fill="none" stroke="#f0c58c" strokeWidth={4} strokeLinecap="round" />
-      <path d="M12 58h50l6 18H6Z" fill="#8c5426" {...line} />
-      <path d="M6 76h62v10H6Z" fill={PALETTE.pink} {...line} />
-    </svg>
-  );
-}
-
 /**
- * The card that a step on Ruth's page works on, over the page while the step is told (stops.ts): turned over to what it is
- * now, two of its lines gone along with her highlighter, and stamped, which makes it the better one; or torn in two. `lifts`:
+ * The card that a step on Ruth's page works on, over the page while the step is told (stops.ts): turned over, a page of a
+ * file with a black bar on all that is new on it, which she pulls off (black-bar.tsx); or torn in two. `lifts`:
  * where on the page it is worked on, for a page whose places are too small for it; else over its own place.
  */
 export function InHerHands(props: { readonly stop: Stop | null; readonly o: Observation; readonly better: CardFaceView | null; readonly w: number; readonly h: number; readonly lifts?: { readonly x: number; readonly y: number } }) {
@@ -151,14 +125,14 @@ export function InHerHands(props: { readonly stop: Stop | null; readonly o: Obse
   const better = on?.on !== "betters" || props.better === null || now === null ? null : readAgainst(faceOf(props.better, on.card, o), now);
   useStop(all, on === null || now === null ? null : `${on.on} ${on.card}`, (el, hands) => {
     const of = (name: string): HTMLElement => el.querySelector<HTMLElement>(`[data-hers="${name}"]`)!;
-    const place = document.querySelector<HTMLElement>(`[data-region="study"] [data-study-place="${on!.card}"]`), card = of("card"), was = of("was"), from = hands.at(card);
+    const place = document.querySelector<HTMLElement>(`[data-region="study"] [data-study-place="${on!.card}"]`), card = of("card"), from = hands.at(card);
     const home = place === null ? { ...from, x: el.offsetWidth / 2, y: el.offsetHeight / 2 } : hands.at(place), held = lifts ?? home, small = place === null ? 1 : Math.min(home.w / w, home.h / h);
     if (place !== null) hands.takes(place).style.visibility = "hidden";
     const stands = (x: number, y: number, kx: number, ky: number, turn = 0): void => {
       card.style.transform = `translate(${x - from.x}px, ${y - from.y}px) rotate(${turn}deg) scale(${kx}, ${ky})`;
     };
     if (on!.on === "tears") {
-      const other = of("half"), { at, ends } = STOPS.tears;
+      const was = of("was"), other = of("half"), { at, ends } = STOPS.tears;
       return (t) => {
         const up = ease(t, 0, at), u = share(t, at, ends);
         card.style.visibility = "visible";
@@ -169,41 +143,25 @@ export function InHerHands(props: { readonly stop: Stop | null; readonly o: Obse
         }
       };
     }
-    const { turned, reads, stamps, ends } = STOPS.betters, stamp = el.querySelector<SVGElement>("[data-stamp]")!, mark = of("mark");
-    // Her highlighter goes along its first two lines; they are looked for as she begins, once its words are fitted to it.
-    const strokes = [of("line 0"), of("line 1")];
-    const lies = (): void => {
-      const lines = linesOf(was.querySelector('[data-words="rules"]') ?? was, card, w);
-      for (const [i, x] of strokes.entries()) {
-        const l = lines[Math.min(i, lines.length - 1)];
-        if (l !== undefined) Object.assign(x.style, { left: `${l.x - 4}px`, top: `${l.y}px`, width: `${l.w + 8}px`, height: `${l.h}px` });
-      }
-    };
-    let lie = false;
-    const print = hands.at(mark);
+    const { turned, stops, peels, snaps, gone, ends } = STOPS.betters, mark = of("mark"), sheet = of("sheet"), larger = lifts === undefined ? HELD : 1;
+    // Whole on the page, however near its edge its place is.
+    const within = (at: number, side: number, room: number, over: number): number => Math.min(room - (side * larger) / 2 - 8, Math.max((side * larger) / 2 + over, at));
+    const to = lifts ?? { x: within(home.x, w, el.offsetWidth, 8), y: within(home.y, h, el.offsetHeight, 16) };
+    let bars: readonly Rect[] = [];
     return (t) => {
-      const s = t - stamps, up = ease(t, 0, turned), back = ease(t, stamps + 170, ends), k = mix(mix(small, lifts === undefined ? 1.07 : 1, up), small, back);
-      const hit = s < 0 ? 0 : Math.exp(-s / 55), pops = 0.06 * swell(t, stamps + 20, stamps + 90, stamps + 210);
+      // What is new is looked for until she takes hold: its words may be fitted to it anew after its first frame.
+      if (t < peels || bars.length === 0) bars = barsOver(card, w);
+      const up = ease(t, 0, turned), back = ease(t, gone - 40, ends), k = mix(mix(small, larger, up), small, back), tug = tugged(t, STOPS.betters), grips = swell(t, stops, peels, peels + 60);
+      // It turns over as it comes up, and is a page of a file: what is new on it is blacked out.
+      const turns = t < turned ? Math.max(0.04, Math.abs(Math.cos(Math.PI * share(t, 0, turned)))) : 1, wide = k * (1 + 0.012 * tug);
       card.style.visibility = "visible";
-      card.style.opacity = String(1 - 0.4 * ease(t, ends - 130, ends));
-      const x = mix(mix(home.x, held.x, up), home.x, back), y = mix(mix(home.y, held.y, up), home.y, back) + 6 * hit - leap(t, 0, turned, 6);
-      // It turns over as it comes up, from what she would make of it to what it is.
-      const turns = t < turned ? Math.abs(Math.cos(Math.PI * share(t, 0, turned))) : 1;
-      stands(x, y, k * (1 + pops) * Math.max(0.04, turns), k * (1 + pops) * (1 - 0.05 * hit), -1.6 * hit);
-      was.style.visibility = t >= turned / 2 && s < 0 ? "inherit" : "hidden";
-      if (!lie && t >= turned) (lie = true), lies();
-      for (const [i, stroke] of strokes.entries()) {
-        const u = ease(t, reads[i]!, reads[i]! + 105);
-        stroke.style.visibility = u > 0 && s < 0 ? "inherit" : "hidden";
-        stroke.style.transform = `scaleX(${u})`;
-      }
-      mark.style.visibility = s < 0 ? "hidden" : "inherit";
-      // Her stamp swings in over the top of the card, comes down on it, and is gone upward.
-      const swings = share(t, stamps - 150, stamps - 45), falls = share(t, stamps - 45, stamps) ** 2, leaves = ease(t, stamps + 55, stamps + 190);
-      const top = held.y + (print.y - from.y) * k + 6 * hit;
-      stamp.style.visibility = swings > 0 && leaves < 1 ? "visible" : "hidden";
-      stamp.style.opacity = String(Math.min(1, swings * 3) * (1 - leaves));
-      stamp.style.transform = `translate(${held.x - STAMP.w / 2 + 70 * (1 - ease(swings, 0, 1)) + 26 * leaves}px, ${top - STAMP.h + 12 - 44 * (1 - falls) - 40 * (1 - swings) - 90 * leaves}px) rotate(${16 * (1 - falls) + 8 * leaves}deg)`;
+      sheet.style.opacity = String(1 - 0.4 * ease(t, ends - 100, ends));
+      stands(mix(mix(home.x, to.x, up), home.x, back) + 6 * tug, mix(mix(home.y, to.y, up), home.y, back) - 5 * tug + 3 * grips - leap(t, 0, turned, 6), wide * turns, wide, 2.4 * tug - 0.8 * grips);
+      drawBars(card, t < turned / 2 ? [] : bars, t, STOPS.betters, w / STUDY_MOST);
+      // The end that stuck is torn off, and stays on the card as its mark.
+      const last = bars.at(-1), lands = ease(t, snaps, snaps + 150), far = last === undefined ? { x: 0, y: 0 } : { x: last.x + last.w - w / 2, y: last.y + last.h / 2 };
+      mark.style.visibility = t < snaps ? "hidden" : "inherit";
+      mark.style.transform = `translate(${far.x * (1 - lands)}px, ${far.y * (1 - lands) - leap(t, snaps, snaps + 150, 24)}px) rotate(${-200 * (1 - lands)}deg) scale(${mix(0.7, 1, lands) + 0.35 * swell(t, snaps + 130, snaps + 165, snaps + 240)})`;
     };
   });
   if (on === null || now === null) return null;
@@ -212,29 +170,24 @@ export function InHerHands(props: { readonly stop: Stop | null; readonly o: Obse
     <div ref={all} data-in-her-hands={on.on} aria-hidden="true" style={{ ...whole, pointerEvents: "none", zIndex: 5 }}>
       <div data-hers="card" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, visibility: "hidden" }}>
         {better !== null && (
-          <span style={whole}>
-            <Card face={better} w={w} h={h} zone="stamped" />
-          </span>
-        )}
-        <span data-hers="was" style={{ ...whole, ...(on.on === "tears" ? { clipPath: HALVES[0] } : {}) }}>
-          <Card face={now} w={w} h={h} zone="held" />
-        </span>
-        {on.on === "tears" ? (
-          <span data-hers="half" style={{ ...whole, clipPath: HALVES[1] }}>
-            <Card face={now} w={w} h={h} zone="half" />
-          </span>
-        ) : (
           <>
-            {[0, 1].map((i) => (
-              <span key={i} data-hers={`line ${i}`} style={{ position: "absolute", left: "10%", top: `${68 + 9 * i}%`, width: "80%", height: "7%", background: PALETTE.highlight, mixBlendMode: "multiply", borderRadius: 3, transformOrigin: "0 50%", visibility: "hidden" }} />
-            ))}
+            <span data-hers="sheet" data-file="" style={whole}>
+              <Card face={better} w={w} h={h} zone="held" />
+              <Bright w={w} h={h} />
+            </span>
+            <BlackBars w={w} h={h} />
             <span data-hers="mark" style={{ position: "absolute", left: "50%", top: 2, width: 0, height: 0, visibility: "hidden" }}>
               <MadeMark style={{ left: 0, top: -12 }} />
             </span>
           </>
         )}
+        {on.on === "tears" &&
+          (["was", "half"] as const).map((half, i) => (
+            <span key={half} data-hers={half} style={{ ...whole, clipPath: HALVES[i]! }}>
+              <Card face={now} w={w} h={h} zone={i === 0 ? "held" : "half"} />
+            </span>
+          ))}
       </div>
-      {on.on === "betters" && <Stamp />}
     </div>
   );
 }

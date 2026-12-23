@@ -1079,7 +1079,7 @@ describe("the pages between fights", () => {
     const base = modelOf(page("fence"));
     const scenes = [{ id: "a3-home", panels: [{ panel: "scene/a3-home", lines: [{ name: "The Grey Man", says: "Is he gone?" }] }] }];
     const withScene = (o: Observation | null) => (o === null ? null : ({ ...o, run: { ...o.run, map: { ...(o.run.map ?? {}), scenes } } } as unknown as Observation));
-    const m = { ...base, obs: withScene(base.obs), shown: withScene(base.shown) } as typeof base;
+    const here = withScene(base.obs), m = { ...base, obs: here, shown: here } as typeof base;
     expect(overOf(m)).toBe("scene");
     expect(overOf({ ...m, rest: { heal: 21, by: "rest" as const } })).toBe("rested");
   });

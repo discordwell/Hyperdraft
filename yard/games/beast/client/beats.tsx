@@ -881,7 +881,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return at.level === "off" || he === null ? [] : [{ beat: "pose", who: thingFigure(he), pose: UNLOCKS, as: "attack", ms: CHANGES }, hold(CHANGES, at)];
   },
   entered: (_e, _cue, at) => (at.level === "off" ? [] : [hold(LIGHT_FULL, at)]),
-  script: (e, cue) => scriptBeats(e.n, saidBefore(cue, "script")),
+  script: (e, cue, at) => scriptBeats(e.n, saidBefore(cue, "script"), at.level === "off"),
   derealized: (_e, _cue, at) => [hold(GOING.first, at)],
   // The Hard tuning (2026-12-22): the Doorman's door swings back on him, a stamp. Its Fright pops as it lands, as what a
   // cell gives him does. His keys, as one is hung and as one is turned, each a stamp.
@@ -1188,8 +1188,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     // A card gone or made better, a trophy got and prize money paid, off a stop: one done at a stop has its own (stops.ts).
     case "cardRemoved":
       return [{ beat: "sound", sound: "card.remove" }];
+    // One made better as it is played sounds as its bar comes off it, once it lies there (black-bar.tsx).
     case "cardUpgraded":
-      return [{ beat: "sound", sound: "card.better" }];
+      return at.level !== "off" && cue.within.some((b) => b.block === "play") ? [] : [{ beat: "sound", sound: "card.better" }];
     case "relic":
       return [{ beat: "sound", sound: "trophy.take" }];
     case "gold":

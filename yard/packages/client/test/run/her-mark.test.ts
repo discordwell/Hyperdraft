@@ -149,8 +149,7 @@ describe("Her Mark on the client", () => {
     expect(store.press(end.key)).toBeNull();
     store.timeline.finish();
     clock.advance(400);
-    store.dismissRoom9();
-    expect(store.getSnapshot().screen).toBe("over");
+    expect(store.getSnapshot().screen).toBe("room9");
     const button = tagsWith(render(store), { "data-control": "again" });
     expect(button).toHaveLength(1);
     expect(plain(render(store))).toContain("AGAIN, FROM THE TOP");

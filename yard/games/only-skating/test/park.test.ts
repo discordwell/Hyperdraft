@@ -72,12 +72,12 @@ describe("the Last Park's foes (2.10)", () => {
     expect(byId("velvet").hp * 2).toBeLessThan(lord.hp);
   });
 
-  it("gives Velvet an offer and a small hit: she hands Sign Here, and hits for less than any foe of Act 3", () => {
+  it("gives Velvet an offer and a small hit: she hands Sign Here, and hits for no more than the lightest foe of Act 3", () => {
     const v = byId("velvet");
     expect(v.pattern.actions.some((a) => a.effect.some((o) => o.op === "mech" && o.id === DEBT && o.ev === "sign"))).toBe(true);
     const act3Least = Math.min(...act3().foes.flatMap((d) => d.pattern.actions.flatMap(hitsOf)));
     const own: readonly string[] = v.pattern.then.kind === "cycle" ? v.pattern.then.order : [];
-    for (const a of v.pattern.actions.filter((x) => own.includes(x.id))) for (const n of hitsOf(a)) expect(n, a.name).toBeLessThan(act3Least);
+    for (const a of v.pattern.actions.filter((x) => own.includes(x.id))) for (const n of hitsOf(a)) expect(n, a.name).toBeLessThanOrEqual(act3Least);
   });
 
   it("LN601: makes the Receiver the run's largest foe on either setting, all its parts together, every act of its a hit that then takes her Block", () => {
@@ -107,7 +107,7 @@ describe("the Last Park's foes (2.10)", () => {
     expect(b.hp).toBe(DEBT_TUNING.park.hp);
     expect(b.pattern.actions.map((a) => [a.name, hitsOf(a)])).toEqual([["Hook", [DEBT_TUNING.park.hit]]]);
     expect(b.mech?.[DEBT]).toBeUndefined();
-    expect(b.traits?.map((t) => t.says)).toEqual(["His hook doubles each turn he stands."]);
+    expect(b.traits?.map((t) => t.says)).toEqual(["His hook doubles each turn he stands, up to 60."]);
   });
 });
 

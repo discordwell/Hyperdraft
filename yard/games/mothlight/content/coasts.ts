@@ -103,8 +103,8 @@ export const acts = [
     plain("mast", "Weathercock", [b.gull], -3, b.leech),
     plain("pool", "Choir Stalls", [b.chorister, b.chorister, b.chorister], 50),
     plain("font", "The Font", [b.leech, b.acolyte], 10),
-    // The dearest room of the act for a player with a person's habits: 16 health in 23 meetings, a sixth of all they lost in it (2026-12-23). The crab begins tucked in, so the two do not strike their hardest together.
-    plain("nave", "The Nave", [b.beadle, [b.barnacle, 1]], -16),
+    // The dearest room of the act for a player with a person's habits: 16 health in 23 meetings, a sixth of all they lost in it (2026-12-23). The crab begins tucked in, so the two do not strike their hardest together. That alone moved nothing (17.6 in 11 meetings, the same day): both are lighter.
+    plain("nave", "The Nave", [b.beadle, [b.barnacle, 1]], -28),
     plain("crypt", "The Crypt", [b.effigy, b.chime]),
     plain("aisle", "Side Aisle", [b.acolyte, b.beadle], -12),
     plain("jetty", "Bell Loft", [b.gull, b.chime], 30),
@@ -113,7 +113,7 @@ export const acts = [
     plain("racks", "Candle Racks", [b.acolyte, b.acolyte], -14),
     plain("vestry", "The Vestry", [b.leech, b.gargoyle]),
     plain("rafters", "The Rafters", [[b.gargoyle, 1], b.chorister, b.chorister], -8),
-    plain("stair", "The Long Stair", [b.effigy], 5, b.gull),
+    plain("stair", "The Long Stair", [b.effigy], -10, b.gull),
     plain("pulpit", "The Pulpit", [b.beadle, b.chime]),
     plain("gate", "Lych Gate", [b.gull, b.barnacle]),
     plain("stoup", "The Stoup", [b.leech, b.chime], 15),
@@ -133,7 +133,8 @@ export const acts = [
     plain("lure", "One Small Light", [c.angler], 50, c.lamprey),
     plain("pier", "Last Pier", [[c.pearl, 1], [c.moon, 1]], 5),
     plain("mast", "Dead Mast", [c.heron], 15, c.pearl),
-    plain("pool", "Moon Pools", [c.moon, c.moon], -14),
+    // Regression (players' lead, 2026-12-23): it ended 4 of 8 runs, one from 52 health on turn 2, when both threw Falling Stars at once.
+    plain("pool", "Moon Pools", [c.moon, [c.moon, 1]], -32),
     plain("lights", "Two Lights", [c.angler, c.gloam], -20),
     plain("trench", "The Trench", [[c.urchin, 1], c.lamprey], -22),
     plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
