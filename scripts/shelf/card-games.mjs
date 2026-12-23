@@ -10,12 +10,21 @@ const inPlay = (board) => Object.entries(board?.you ?? {}).filter(([where]) => !
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
+/** The part of a board a recipe asks for, in the shelf's own shape: `crop: [left, top, width]`, all three as shares of the board. */
+async function clipOf(part, crop) {
+  const box = await part.boundingBox();
+  if (!crop) return box;
+  const width = crop[2] * box.width, height = (width * 10) / 16;
+  return { x: box.x + crop[0] * box.width, y: Math.min(box.y + crop[1] * box.height, box.y + box.height - height), width, height };
+}
+
 /** A picture of it once it stands still: a board may still be loading, painting its glass or calling out the turn. */
-export async function settled(part) {
-  let png = await part.screenshot();
+export async function settled(page, part, crop) {
+  const clip = await clipOf(part, crop), take = () => page.screenshot({ clip });
+  let png = await take();
   for (let tries = 0; tries < 20; tries++) {
     await wait(1200);
-    const next = await part.screenshot();
+    const next = await take();
     if (Math.abs(next.length - png.length) < png.length * 0.01) return next;
     png = next;
   }
@@ -23,7 +32,7 @@ export async function settled(part) {
 }
 
 /** A draft's candidates: the pack that lies open after so many picks, with what was taken before it (`pack3`). */
-async function packs(page, { seed, server, picks }) {
+async function packs(page, { seed, server, picks, crop }) {
   const ask = async (path, body) => (await fetch(`${server}/api/draft${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
   let run = await ask('', { level: 'regular', seed });
   const taken = [];
@@ -31,16 +40,26 @@ async function packs(page, { seed, server, picks }) {
     if (picks.includes(n)) {
       await page.goto(`${server}/draft/draft/run/${run.id}`);
       await page.waitForSelector('.dr-car [data-card]', { state: 'attached', timeout: 90000 });
-      taken.push({ name: `pack${n}`, score: run.pack.length, png: await settled(page.locator('.dr-car')) });
+      taken.push({ name: `pack${n}`, score: run.pack.length, png: await settled(page, page.locator('.dr-car'), crop) });
     }
     run = await ask(`/${run.id}/pick`, { cards: run.pack.slice(0, run.take), made: run.picks.made });
   }
   return taken;
 }
 
+/** The game's door, for a game whose table shows nothing that may be published. */
+async function door(page, { id, server, crop, hide }) {
+  await page.goto(`${server}/draft/${id}`);
+  await page.waitForSelector('.t-door, [class$=-door]', { timeout: 90000 });
+  if (hide) await page.addStyleTag({ content: `${hide} { visibility: hidden !important; }` });
+  return [{ name: 'door', score: 0, png: await settled(page, page.locator('body'), crop) }];
+}
+
 export async function cardGame(page, { id, recipe, server, all }) {
-  const { turns = [3, 4, 5, 6, 7, 8], level = 'regular', decks = {}, unready, hide, full = inPlay, blows = BLOWS, at } = recipe;
-  const seed = Number(process.env.SEED ?? recipe.seed ?? 7);
+  const crop = all ? undefined : recipe.crop; // the candidates are shown whole, to find the part
+  if (recipe.pick === 'door' && !all) return door(page, { id, server, crop, hide: recipe.hide });
+  const { level = 'regular', decks = {}, unready, hide, full = inPlay, blows = BLOWS, at } = recipe;
+  const seed = Number(process.env.SEED ?? recipe.seed ?? 7), turns = process.env.TURNS?.split(',').map(Number) ?? recipe.turns ?? [3, 4, 5, 6, 7, 8];
   const ask = async (path, body) => {
     const answer = await fetch(`${server}/api/table${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!answer.ok) throw new Error(`${path}: ${answer.status} ${(await answer.text()).slice(0, 200)}`);
@@ -50,7 +69,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
     localStorage.setItem('hyperdraft:table:intro', JSON.stringify([game]));
     localStorage.setItem('hyperdraft:table:pace', '"fast"');
   }, id);
-  if (id === 'draft') return packs(page, { seed, server, picks: all ? [0, 2, 3, 4, 7, 9] : [Number(recipe.pick?.slice(4) ?? 3)] });
+  if (id === 'draft') return packs(page, { seed, server, picks: all ? [0, 2, 3, 4, 7, 9] : [Number(recipe.pick?.slice(4) ?? 3)], crop });
   let match = await ask('', { game: id, level, seed, ...decks });
   const taken = [];
   let mine = 0, over = false, stood = 0;
@@ -64,7 +83,7 @@ export async function cardGame(page, { id, recipe, server, all }) {
     if (hide) await page.addStyleTag({ content: `${hide} { visibility: hidden !important; }` });
     if (unready) await page.waitForFunction((some) => !document.querySelector(some), unready, { timeout: 90000 });
     const things = await page.evaluate(() => new Set([...document.querySelectorAll('.t-board [data-thing]')].map((t) => t.dataset.thing)).size);
-    taken.push({ name, score: things, png: await settled(page.locator('.t-board')) });
+    taken.push({ name, score: things, png: await settled(page, page.locator('.t-board'), crop) });
     return !all && recipe.pick === name;
   };
   while (!over && mine < Math.max(...turns)) {
