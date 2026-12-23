@@ -730,11 +730,13 @@ function didSomething(e: GameEvent): boolean {
   if (e.e === "block") return e.delta > 0;
   if (e.e === "status") return e.delta > 0;
   if (e.e === "mech") return e.n > 0;
-  return e.e === "hp" || e.e === "hit" || e.e === "cardGained" || e.e === "placed" || e.e === "gold" || e.e === "cardUpgraded" || e.e === "meter";
+  // Harm that comes to the player is no act of theirs.
+  if (e.e === "hit") return e.target.unit === "enemy";
+  if (e.e === "hp") return e.unit.unit === "enemy" || e.delta > 0;
+  return e.e === "cardGained" || e.e === "placed" || e.e === "gold" || e.e === "cardUpgraded" || e.e === "meter";
 }
 
 const cardKey = (id: string | undefined): string => `card:${id ?? "?"}`;
-
 
 /** A button of the game's own, by its module and what it asks for, without the numbers that say which copy or foe. */
 export function buttonKey(a: Extract<Action, { readonly t: "mech" }>): string {

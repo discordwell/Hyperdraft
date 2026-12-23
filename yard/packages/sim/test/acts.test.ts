@@ -172,6 +172,11 @@ describe("what a module does with nobody's name on it, by its own words", () => 
     expect(row.by).toMatchObject({ [`relic:${relic}`]: { dead: 1 } });
   });
 
+  it("harm a rule does to the player is nothing that went on by itself for them", () => {
+    const row = one((es) => dealHit(es, { src: "module", id: "cairn", attack: false } as never, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, { unit: "player" }, 1, true));
+    expect(row.self).toBe(0);
+  });
+
   it("a blow shared among cards is theirs by share, and nothing did it by itself", () => {
     let cards: string[] = [];
     const row = one((es, foe, hit) => {
