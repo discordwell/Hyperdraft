@@ -618,6 +618,66 @@ export const VOICES = {
       }
     }),
   ),
+  // The White Horse: it blows through its nose, and the sea is in it; then it calls, high and shaking all the way down.
+  "voice.horse": fx("effects", 1080, -7, 2, (s) =>
+    room(s, 0.9, 1700, -10, (d) => {
+      for (const at of [0, 0.13]) d.burst({ at, dur: 0.12, type: "bandpass", freq: 520, to: 300, q: 1.1, attack: 0.02, peak: 0.8 });
+      const at = 0.26, dur = 0.72, all = d.swell(at, 0.07, 0.2, 0.42, 0.8), shake = d.ctx.createGain();
+      shake.gain.setValueAtTime(18, at);
+      shake.gain.linearRampToValueAtTime(74, at + dur * 0.7);
+      d.osc("triangle", 13, at, dur, 9).connect(shake);
+      for (const [part, amp] of [[1, 0.6], [2, 0.34], [3, 0.16]] as const) {
+        const o = d.osc("sawtooth", 560 * part, at, dur), g = d.ctx.createGain();
+        o.frequency.exponentialRampToValueAtTime(880 * part, at + 0.14);
+        o.frequency.exponentialRampToValueAtTime(330 * part, at + dur);
+        shake.connect(o.detune);
+        g.gain.value = amp;
+        o.connect(d.filter("bandpass", 1150 * (0.7 + 0.3 * part), 1.6)).connect(g).connect(all);
+      }
+      d.chain(all, d.filter("lowpass", 3200));
+      slosh(d, 0.4, 0.6, 420, 900, 0.3, 4);
+    }),
+  ),
+  // It is one, and then it is the other: a sea drawn up, and let go.
+  "tide.turns": fx("effects", 1100, -9, 2, (s) => {
+    s.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 300, to: 1300, q: 0.8, attack: 0.36, peak: 0.9 });
+    slosh(s, 0.32, 0.7, 1400, 460, 0.9, 9);
+    thud(s, 0.4, 78, 0.24, 0.5);
+  }),
+  // Old Blackback: the great gull's long call, thrown out of the breast, each word of it lower than the last.
+  "voice.blackback": fx("effects", 1240, -6, 2, (s) =>
+    room(s, 0.8, 1900, -11, (d) => {
+      for (const [at, dur, f, peak] of [[0, 0.34, 560, 0.9], [0.4, 0.17, 520, 0.8], [0.6, 0.16, 490, 0.7], [0.79, 0.16, 455, 0.55]] as const) {
+        cry(d, at, dur, f, 0.6 * peak);
+        throat(d, at, dur, f / 3, f / 4, 900, 0.9 * peak, 0.13);
+      }
+    }),
+  ),
+  // Somebody knocking from inside.
+  "voice.egg": fx("effects", 420, -10, 3, (s) => {
+    for (const [i, at] of [0, 0.09, 0.24].entries()) s.modal(at, [{ f: s.vary(1240, 0.05), decay: 0.03, amp: 0.8 - 0.14 * i }, { f: 2350, decay: 0.018, amp: 0.3 }]);
+    s.tone({ type: "sine", freq: 1900, to: 2500, at: 0.31, dur: 0.07, attack: 0.012, peak: 0.24 });
+  }),
+  // A shell come open: the crack of it, and the halves gone different ways.
+  "egg.opens": fx("effects", 640, -5, 2, (s) => {
+    s.grains({ at: 0, span: 0.16, count: 16, dur: [0.003, 0.009], freq: [1200, 3000], q: 1.6, db: [-10, 0], accel: 0.8 });
+    s.burst({ at: 0.13, dur: 0.05, type: "bandpass", freq: 2100, to: 900, q: 0.7, attack: 0.0008, peak: 1.3 });
+    for (const [at, f] of [[0.3, 900], [0.37, 1120], [0.47, 840]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.05, amp: 0.4 }, { f: f * 2.3, decay: 0.03, amp: 0.2 }]);
+  }),
+  // The Albatross: a groan as long as a mast's, and the bill clapped to on it, over and over.
+  "voice.albatross": fx("effects", 1500, -7, 2, (s) =>
+    room(s, 1.4, 1200, -8, (d) => {
+      throat(d, 0, 0.62, 176, 124, 640, 0.95, 0.05);
+      throat(d, 0.04, 0.58, 264, 186, 980, 0.4, 0.05);
+      for (let i = 0; i < 9; i++) rap(d, 0.6 + 0.052 * i + 0.002 * i * i, d.vary(610, 0.03), 0.62 - 0.045 * i);
+    }),
+  ),
+  // And its wings, come open all at once over your head: one beat of a sail, and the air it held.
+  "wings.open": fx("effects", 1200, -5, 2, (s) => {
+    s.burst({ at: 0, dur: 0.16, type: "lowpass", freq: 700, to: 240, q: 0.7, attack: 0.012, peak: 1.5 });
+    thud(s, 0.01, 88, 0.2, 0.6);
+    for (const [at, peak] of [[0.1, 1], [0.52, 0.55]] as const) s.burst({ at, dur: 0.4, type: "bandpass", freq: 330, to: 860, q: 0.9, attack: 0.16, peak });
+  }),
 } satisfies Record<string, AudioSound>;
 
 export type Voice = keyof typeof VOICES;
@@ -648,6 +708,9 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_1_master: as("voice.harbour"),
   moth_1_wright: as("voice.wright"),
   moth_1_catfish: as("voice.whiskers"),
+  moth_1_horse: as("voice.horse"),
+  moth_1_nest: as("voice.blackback"),
+  moth_1_egg: as("voice.egg"),
 
   moth_2_crab: as("voice.shell"),
   moth_2_jelly: as("voice.chime"),
@@ -684,6 +747,7 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_3_dial: as("voice.clock"),
   moth_3_mourner: as("voice.sob"),
   moth_3_nautilus: as("voice.rooms"),
+  moth_3_albatross: as("voice.albatross"),
   moth_3_jelly: as("voice.jelly", 0.84),
   moth_3_boss: as("voice.eclipse"),
   moth_3_ring: as("voice.ring"),
