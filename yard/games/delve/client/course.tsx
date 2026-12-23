@@ -39,7 +39,7 @@ import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import { emptyChips, sandWords } from "./left.tsx";
 import { CREEPS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
-import { HAND_WIDEST, NOBODY, PEEK_LINE, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutPeek, withoutWidth, encounterOf } from "./table.tsx";
+import { HAND_WIDEST, NOBODY, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceFor, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, putFor, marksAt, marksByBlock, marksShown, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wakeWords, wakesOf, wallHits, withoutWidth, encounterOf } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -469,17 +469,15 @@ export function laidBox(cell: Pick<Rect, "w" | "h">): { readonly w: number; read
 
 /**
  * A laid card's tooltip: its words, and a press takes it back. Laid on the face at a tier too soft for its seam, it says
- * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore). How to see it
- * raised (`PEEK_LINE`, a card with a next tier) comes last, after what a press does (G2).
+ * it hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2: the Pick's own words said it digs 2 ore).
  */
 export function laidWords(o: DelveObs, uid: number, said: TipWords | null): TipWords {
   if (said === null) return { title: "A laid card", line: "Press it to take it back." };
   const soft = faceSoft(o);
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
-  const bare = withoutPeek(said.line);
   const short = o.turn?.idle.find((x) => x.uid === uid && x.why === "short");
   const unpaid = short?.why === "short" ? ` Your pack holds ${short.held}, so it does nothing this Work.` : "";
-  return { title: said.title, line: `${bare}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.${bare === said.line ? "" : ` ${PEEK_LINE}`}` };
+  return { title: said.title, line: `${said.line}${hits}${unpaid}${wallHits(o, uid)} Press it to take it back to your hand.` };
 }
 
 /**

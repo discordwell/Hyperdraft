@@ -950,7 +950,7 @@ export const terms: GameTerms = {
         "Keld's Old Apron, carried, lets a raise go past that metal, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
         "A night at a Rest can raise one card for no ore, as high as the metal of that act's seams.",
         "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of that ore.",
-        "A card that has the same numbers at every tier says the forge can't raise it, and a night at the forge can't either.",
+        "The forge can't raise a card that has the same numbers at every tier, and a night at the forge can't either.",
       ],
       rules: ["course.forge", "course.forge-more"],
     }),

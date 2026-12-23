@@ -209,7 +209,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     // A3 r2 (the true-text C3): each dig from the seam makes one hit of its ore times the number.
     case "oreHits":
       // 2026-12-23: these words as asked.
-      return `each dig hits ${WHO_WORDS[op.who]} for ${op.per} an ore`;
+      return `digs hit ${WHO_WORDS[op.who]} for ${op.per} an ore`;
   }
 }
 
@@ -496,7 +496,7 @@ export function neverRaised(game: Game, card: string): boolean {
   return never;
 }
 
-/** What the card of such a card says (2026-12-22: a fresh player found it in no list of the forge, and nothing said why). 2026-12-23: these words as asked. */
+/** Why such a card stands dim in the forge's list (client/bunk.tsx). 2026-12-23: these words as asked. Its own words do not say it: its right-click shows no raised face. */
 export const NEVER_RAISED = "The forge can't raise it.";
 
 /** The edges' names, worked out once a content's cards (data.ts `cardData`, the same): every card's words ask for them, and read over the whole pool each time they took a third of an observation. */
@@ -533,7 +533,7 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   const t = courseTuning(game);
   // A4 r2 (LN456): a card says the numbers of the tier it fires at under the keepsakes held (keepsakes.ts `faceTiers`).
   const width = cardWidth(card, data, t);
-  return `${courseText(data, tier + faceTiers(held, card.id, data), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${neverRaised(game, card.id) ? ` ${NEVER_RAISED}` : ""}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""}${width > 1 ? ` Width ${width}.` : ""}`;
+  return `${courseText(data, tier + faceTiers(held, card.id, data), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""}${width > 1 ? ` Width ${width}.` : ""}`;
 }
 
 /**
