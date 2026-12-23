@@ -260,9 +260,9 @@ export class Stage {
     const great = at.get(entry.id); if (great === undefined) return;
     const long = v.foes.find((f) => f.id === entry.id)?.kind === "everythingInItsPlace", high = great.y + 1.95 * this.radius(entry.id);
     for (const f of v.foes) {
-      const p = at.get(f.id) as Spot, off = entry.off(f.id, long, f.kind === "cable", this.now); if (off === null) continue;
+      const p = at.get(f.id) as Spot, off = entry.off(f.id, long || f.kind === "cable", this.now), far = long ? high : Math.max(high, p.y + 2 * this.radius(f.id)); if (off === null) continue;
       // It comes along its keel: the bows point down to the left. The long one lies level, and sinks.
-      const q = { x: p.x + (long ? 0 : 0.42 * high * off), y: p.y - high * off }; at.set(f.id, q); this.pos.set(f.id, { ...q, vx: 0, vy: 0, shake: 0, seen: this.now });
+      const q = { x: p.x + (long ? 0 : 0.42 * far * off), y: p.y - far * off }; at.set(f.id, q); this.pos.set(f.id, { ...q, vx: 0, vy: 0, shake: 0, seen: this.now });
     }
     v.arms.filter((a) => a.on === null && !this.drags(a.id)).map((a) => ({ id: a.id, p: at.get(a.id) as Spot })).sort((a, b) => Math.abs(a.p.x - great.x) - Math.abs(b.p.x - great.x)).forEach(({ id, p }, i) => { at.set(id, { x: p.x, y: p.y - 78 * this.k * entry.draws(i, this.now) }); });
     entry.looks(this.w, this.h, this.now, () => [this.o.her.canvas(), this.host.querySelector<HTMLCanvasElement>(".hff-arms")]);
@@ -1604,6 +1604,8 @@ export class Stage {
   private through = "";
   /** What the pointer is over, or what is dragged over it would go to. */
   private pointed(): string | null { return this.busy ? null : this.grab === null ? this.hot : (this.over()?.to ?? this.beneath()); }
+  /** Where the rope of a boss ends: in her. As the boss comes it reaches down to her, and before that there is none of it in the sky (asked for so, 2026-12-23). */
+  private hook(id: string): Spot { const p = this.p(id), to = hooked({ z: this.z, rib: (n) => this.rib(n) }), k = 1 - Math.max(0, this.entry?.off(id, true, this.now) ?? 0); return { x: p.x + (to.x - p.x) * k, y: p.y + (to.y - p.y) * k }; }
   /** The painted ships and the pieces of them. */
   private ships(v: Fight, foes: readonly Foe[], lands: ReadonlyMap<string, Spot>, about: ReadonlySet<string> | null): void {
     if (this.hulls === null) return;
@@ -1611,7 +1613,7 @@ export class Stage {
     const common = (id: string) => { const p = this.p(id), q = this.pos.get(id); return { at: { x: p.x, y: p.y }, lean: Math.max(-0.35, Math.min(0.35, (q?.vx ?? 0) * 0.0009)) + (this.astray.get(id)?.lean ?? 0), shake: calm ? 0 : (q?.shake ?? 0), lit: (this.onto === id && !this.beyond(v, id)) || this.grab?.id === id ? 1 : 0, hands: handsOn(v, id).map((a) => this.p(a.id)) }; };
     for (const f of foes) {
       const c = common(f.id), r = this.radius(f.id), pull = rules.pull(v, f), i = f.acts.findIndex((a) => typeof a.rib === "number" && a.n !== undefined && (a.in ?? 0) <= 0), caught = rules.caught(felt, f), pressed = this.clasps.pull(f.id, this.now);
-      list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: hooked({ z, rib: (n) => this.rib(n) }), left: f.hull, of: f.max } } : {}), ...shows(f, v), id: f.id, kind: f.kind, wreck: false, r, squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed), number: this.mark(f), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1, ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
+      list.push({ ...c, ...(f.kind === "cable" ? { rope: { from: v.foes.find((q) => q.kind === "properDistance")?.id ?? null, to: this.hook(f.id), left: f.hull, of: f.max } } : {}), ...shows(f, v), id: f.id, kind: f.kind, wreck: false, r, squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed), number: this.mark(f), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: about !== null && !about.has(f.id) ? 0.45 : 1, ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
     }
     for (const q of v.things) if (q.kind === "wreck") {
       const c = common(q.id), held = c.hands.length > 0, fades = !held && q.left !== null && q.land == null ? [0.55, 0.75, 0.95][Math.min(2, q.left)]! : 1;
