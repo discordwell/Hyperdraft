@@ -270,8 +270,8 @@ export const BOSSES = {
   usualChannels: {
     name: "The Harrow", act: 1, frees: "bernadette",
     looks: "Two kilometres long, with a ram forged out of the bows of forty others.",
-    does: "Its shield is as thick as tar. The first thing we do every turn goes in slowly, and arrives next turn.",
-    half: "The shield thickens. Now it's the first two.",
+    does: "The first thing we do every turn goes in slowly, and arrives next turn.",
+    half: "Now it's the first two things we do.",
     asks: "What do you ask for first, when the first thing comes late?",
     parts: ["frontDoor", "letterbox", "captainsChair"],
   },
