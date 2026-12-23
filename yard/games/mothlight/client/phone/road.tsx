@@ -176,7 +176,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
             <button type="button" className="quiet" {...whyNot(told ? shortOf(stock.removalPrice, gold) : null)} data-control="burn" disabled={told && short} onClick={() => { setAsked(0); setTold(true); setBurning(!short); }}><span className="ph-deed">Remove a card{told && short && <> <Gold n={stock.removalPrice} /></>}</span></button>
           )}
           {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => setAsked(light.lights)}>{SELL.name}</button>}
-          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure} <Glyph name="gold" size={18} />+{light.gold}</span></ActionButton>}
+          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure} <i data-pays={light.gold} style={{ display: "inline-flex" }}><Glyph name="gold" size={18} /></i>+{light.gold}</span></ActionButton>}
           {buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it <Gold n={buying.price} /></span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>

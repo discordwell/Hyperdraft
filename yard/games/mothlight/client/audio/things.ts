@@ -31,6 +31,13 @@ const risen = (note: string, over: string) =>
     glass(s, 0.004, hz(over), 0.12, 0.2);
   });
 
+/** A card put down on a pile in a wooden boat. */
+function stowed(s: Synth): void {
+  paper(s, 0, 0.09, 1900, 800, 0.6);
+  s.burst({ at: 0.03, dur: 0.05, type: "lowpass", freq: s.vary(460, 0.06), q: 0.8, attack: 0.002, peak: 0.9 });
+  s.modal(0.03, [{ f: s.vary(236, 0.04), decay: 0.05, amp: 0.5 }, { f: 610, decay: 0.03, amp: 0.2 }]);
+}
+
 export const THINGS = {
   "card.draw": fx("ui", 130, -3, 4, (s) => {
     paper(s, 0, 0.1, 1500, 2500);
@@ -125,8 +132,10 @@ export const THINGS = {
     warmth(s, 0, hz("Ab2"), 0.05, 0.5, 0.25);
     warmth(s, 0, hz("Ab3"), 0.05, 0.5, 0.35);
   }),
+  // A card laid on the others in the boat; one that is new to them shines as it lies there.
+  "card.stow": fx("effects", 240, -9, 3, (s) => stowed(s)),
   "card.gain": fx("effects", 900, -8, 1, (s) => {
-    paper(s, 0, 0.16, 1300, 2200, 0.5);
+    stowed(s);
     glass(s, 0.05, hz("A4"), 0.6, 0.5);
     glass(s, 0.13, hz("E5"), 0.65, 0.45);
   }),
@@ -142,6 +151,22 @@ export const THINGS = {
     warmth(s, 0.1, hz("D4"), 0.1, 1.0, 0.25);
   }),
 
+  // Something lifted off its place: its small weight, and the air under it.
+  "take.up": fx("ui", 260, -7, 3, (s) => {
+    s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 620, to: 1700, q: 0.8, attack: 0.09, peak: 0.55 });
+    s.modal(0.004, [{ f: s.vary(890, 0.04), decay: 0.045, amp: 0.4 }, { f: 2180, decay: 0.028, amp: 0.2 }]);
+  }),
+  // One button into the purse, on those that lie there.
+  "gold.one": fx("effects", 130, -10, 5, (s) => {
+    const f = s.vary(850, 0.06);
+    button(s, 0, f, 1);
+    button(s, s.vary(0.034, 0.25), f * 0.82, 0.4);
+  }),
+  // A little of Pip's health back where it is kept: warm, and hardly struck.
+  "heart.one": fx("effects", 260, -13, 3, (s) => {
+    s.tone({ type: "sine", freq: s.vary(294, 0.02), to: 330, at: 0, dur: 0.2, attack: 0.012, peak: 0.7 });
+    s.tone({ type: "triangle", freq: 588, at: 0.01, dur: 0.12, attack: 0.01, peak: 0.16 });
+  }),
   "gold.in": fx("effects", 520, -11, 3, (s) => {
     const n = 4 + Math.floor(s.rng() * 2);
     for (let i = 0; i < n; i++) button(s, i * s.vary(0.066, 0.25), s.rng() < 0.5 ? 760 : 940, 1 - i * 0.1);
@@ -150,13 +175,15 @@ export const THINGS = {
     for (let i = 0; i < 3; i++) button(s, i * s.vary(0.075, 0.15), 780 - i * 90, 0.95);
     s.burst({ at: 0.2, dur: 0.08, type: "lowpass", freq: 420, q: 0.7, attack: 0.003, peak: 0.5 });
   }),
-  // Something found: drawn up out of the water and held to the light.
+  // Something found is hung on the string of lights: its hook over the rope, the rope taking it, and it is lit.
   relic: fx("effects", 2300, -5, 1, (s) =>
     room(s, 1.8, 2600, -7, (d) => {
-      slosh(d, 0, 0.5, 900, 380, 0.3, 5);
-      [["D5", 0.12, 0.5], ["A5", 0.27, 0.42], ["E5", 0.44, 0.34]].forEach(([n, at, peak]) => glass(d, at as number, hz(n as string), 1.5, peak as number));
-      bell(d, 0.12, hz("D4"), 1.8, 0.2, 4);
-      warmth(d, 0.1, hz("D3"), 0.2, 1.7, 0.4);
+      d.modal(0, [{ f: 1240, decay: 0.05, amp: 0.55 }, { f: 2910, decay: 0.03, amp: 0.3 }, { f: 4350, decay: 0.014, amp: 0.18 }]);
+      d.burst({ at: 0, dur: 0.01, type: "bandpass", freq: 2600, q: 0.8, attack: 0.0006, peak: 0.5 });
+      creak(d, 0.03, 0.2, 128, 0.22);
+      [["D5", 0.05, 0.5], ["A5", 0.2, 0.42], ["E5", 0.37, 0.34]].forEach(([n, at, peak]) => glass(d, at as number, hz(n as string), 1.5, peak as number));
+      bell(d, 0.05, hz("D4"), 1.8, 0.2, 4);
+      warmth(d, 0.03, hz("D3"), 0.2, 1.7, 0.4);
     }),
   ),
   // A plan that stays for the fight: a lamp set down that hums.

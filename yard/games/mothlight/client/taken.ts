@@ -2,21 +2,27 @@
 // relic among the relics, and a card given to the fire goes into it. It was gone between one frame and the next (filmed
 // 2026-12-23). What takes something in answers it.
 
+import { play } from "./audio/hand.ts";
+import { DEED } from "./road/skin/deeds.ts";
 import { sew } from "./sewn.ts";
 import type { Sum } from "./sums.ts";
 import { holds, saidOf } from "./sums.ts";
 import { TURNS, copyOf, fly, middle } from "./turning.ts";
 
 /** How long a thing takes to where it goes, and a number to answer, in ms at the plain speed. */
-const GOES_MS = 560, BUMP_MS = 300;
+export const GOES_MS = 560;
+const BUMP_MS = 300;
 
 /** Where a page has a fire: that page may be gone, and another with it there, as the card gets to it. */
 const FIRE = ".road-flare";
 
-/** A number that has taken something in swells, and is as it was. */
+/** What has taken something in answers it: a number swells and is as it was, a lamp of the string flares up as it is hung and swings till it is still. */
 export function bump(at: Element | null, pace: number): void {
   const item = at?.closest(".held-relic, button, [role=img], [data-region]") ?? at;
-  if (pace > 0 && item instanceof HTMLElement && typeof item.animate === "function") item.animate([{ scale: 1 }, { scale: 1.28, offset: 0.35 }, { scale: 1 }], { duration: BUMP_MS * pace, easing: "ease-out" });
+  if (pace === 0 || !(item instanceof HTMLElement) || typeof item.animate !== "function") return;
+  if (!item.matches(".held-relic")) return void item.animate([{ scale: 1, filter: "brightness(1)" }, { scale: 1.28, filter: "brightness(1.5)", offset: 0.35 }, { scale: 1, filter: "brightness(1)" }], { duration: BUMP_MS * pace, easing: "ease-out" });
+  item.querySelector(".lamp-flare")?.animate([{ opacity: 1, scale: 0.4 }, { opacity: 1, scale: 1, offset: 0.2, easing: "ease-out" }, { opacity: 0, scale: 1.1 }], { duration: 760 * pace });
+  item.animate([0, 13, -9, 6, -3, 0].map((turn, i) => ({ rotate: `${turn}deg`, scale: i === 1 ? 1.3 : 1, transformOrigin: "50% 0", easing: "ease-in-out" })), { duration: 900 * pace });
 }
 
 /** Where the next relic will hang, and the last one that does. */
@@ -71,24 +77,36 @@ function flare(at: Element | null, pace: number): void {
   if (at instanceof HTMLElement && typeof at.animate === "function") at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" });
 }
 
-/** How many pour of what has no number to see, one after another, in ms at the plain speed, and how long each is on its way. */
-const POURS = 6, NEXT_MS = 70, POUR_MS = 520;
+/** One button after another in a purse, no two that follow each other alike. */
+const RATES = [1, 1.13, 0.92, 1.2, 1.05, 0.88, 1.16, 0.96] as const;
+
+/** How many pour at most of what is not shown one by one, how long after one another, in ms at the plain speed, how long each is on its way, and how wide the least of them is as it sets out. */
+const POURS = 6, NEXT_MS = 70, POUR_MS = 520, WIDE = 64;
+
+/** What pours is a copy of what lies there, or, where that is a sign beside a price, a button. */
+function coin(src: HTMLElement): HTMLElement {
+  if (src.dataset["pays"] === undefined) return copyOf(src);
+  const one = document.createElement("i");
+  one.setAttribute("data-leaving", "");
+  one.innerHTML = DEED.button;
+  return one;
+}
 
 /**
- * What a fight paid goes to its number in the boat, `value`: a few small ones leave `from`, or, where it shows each
- * (`data-one`), every one of them from where it lies. The number counts them as they come, from what it `was` up by `n`,
- * and answers the first and the last.
+ * What a fight paid, or a shop for a light, goes to its number in the boat, `value`: a few small ones leave `from`, or,
+ * where it shows each (`data-one`), every one of them from where it lies. The number counts them as they come, from what
+ * it `was` up by `n`, answers the first and the last, and each is heard as it gets there.
  */
-export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum; readonly was: number; readonly n: number }, pace: number, after: number): void {
-  const page = from.closest<HTMLElement>(".shore"), home = page?.parentElement, at = document.querySelector(`[data-value-of="${value}"]`);
+export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum; readonly was: number; readonly n: number }, pace: number, after: number, page = from.closest<HTMLElement>(".shore")): void {
+  const home = page?.parentElement, at = document.querySelector(`[data-value-of="${value}"]`);
   if (pace === 0 || home == null || at === null || typeof from.animate !== "function") return;
-  const each = [...from.querySelectorAll<HTMLElement>("[data-one]")], many = each.length || POURS;
+  const each = [...from.querySelectorAll<HTMLElement>("[data-one]")], many = each.length || Math.min(POURS, paid.n);
   const to = middle(at, home), lands = holds(paid.of, paid.was), upTo = (i: number): number => Math.round((paid.n * i) / many);
   // The row slides in: what leaves it leaves the place it comes to.
   const row = from.closest(".paid-row"), slid = row === null ? 0 : Number.parseFloat(getComputedStyle(row).translate) || 0, a = middle(from, home), size = from.offsetWidth * 0.5;
   for (let i = 0; i < many; i++) {
     const own = each[i], src = own ?? from, m = own === undefined ? { x: a.x + (((i * 37) % 11) - 5) * size * 0.06, y: a.y + (((i * 53) % 9) - 4) * size * 0.06 } : middle(own, home);
-    const one = copyOf(src), x = m.x - slid, y = m.y, big = own === undefined ? 1 : 1.7;
+    const one = coin(src), x = m.x - slid, y = m.y, big = own === undefined ? Math.max(1, WIDE / from.offsetWidth) : 1.7;
     one.setAttribute("aria-hidden", "true");
     Object.assign(one.style, { position: "absolute", left: `${x - src.offsetWidth / 2}px`, top: `${y - src.offsetHeight / 2}px`, width: `${src.offsetWidth}px`, height: `${src.offsetHeight}px`, zIndex: "4", pointerEvents: "none", margin: "0" });
     home.append(one);
@@ -102,7 +120,11 @@ export function pour(from: HTMLElement, value: string, paid: { readonly of: Sum;
       ],
       { duration: POUR_MS * pace, delay: (after + NEXT_MS * i) * pace, fill: "both" },
     );
-    const come = (): void => { one.remove(); if (i === many - 1) lands(); else lands(upTo(i + 1) - upTo(i)); };
+    const come = (): void => {
+      one.remove();
+      play(paid.of === "gold" ? "gold.one" : "heart.one", { rate: RATES[i % RATES.length]!, gain: i === many - 1 ? 1 : -1.5 });
+      if (i === many - 1) lands(); else lands(upTo(i + 1) - upTo(i));
+    };
     void way.finished.then(() => { come(); if (i === 0 || i === many - 1) bump(at, pace); }, come);
   }
 }
