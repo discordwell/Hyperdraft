@@ -197,6 +197,7 @@ button.t-term { cursor: help; text-decoration: underline dotted; text-underline-
   /* Under the strip, its words beside it: so low that whoever fights is still seen. */
   .t-announce-card { left: 50%; top: calc(var(--t-strip) + 8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); translate: -50% 0; }
   .t-announce-card > .t-announce-face { flex: none; width: 132px; }
+  .t-table:has(.t-announce-card) .t-moving { z-index: 49; } /* the words take the whole width here: what passes meanwhile goes by in front of them */
   .t-announce-card > .t-announce-words { max-width: 226px; margin: 0; font-size: 15px; }
   .t-banner span { font-size: 28px; }
 }
