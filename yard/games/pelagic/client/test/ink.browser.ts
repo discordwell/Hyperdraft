@@ -189,12 +189,12 @@ if (o.only !== "ink") {
 }
 if (o.only !== "ink") {
   // A source carried to the mana, where a player takes it first.
-  const uid = hand(start).find((h) => h.kind === "source")!.card;
-  await load(start);
+  const { s, uid } = holding(start, "source_glow");
+  await load(s);
   await carry(uid, "pool");
   await see("source-over-mana");
   await page.mouse.up();
-  await same("a source let go over the mana", start, `play:${uid}`);
+  await same("a source let go over the mana", s, `play:${uid}`);
   await see("source-laid");
 }
 await browser.close();
