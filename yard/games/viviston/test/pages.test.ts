@@ -4,9 +4,9 @@ import { existsSync, readdirSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import { linesOf, faceOf, named, piles } from "../client/face.ts";
 import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
-import { IN_WHOLE } from "../client/heads.ts";
+import { HEADS } from "../client/heads.ts";
 import { fresh, letGo, update } from "../client/local.ts";
-import { answer, bledOf, picturesOf, sceneAfter, sceneOf } from "../client/say.ts";
+import { answer, bledOf, sceneAfter, sceneOf } from "../client/say.ts";
 import { nearOf } from "../client/engine.ts";
 import { madeBy } from "../client/whose.ts";
 import { END } from "../client/words.ts";
@@ -81,7 +81,6 @@ test("the two scenes of the last fight are told once each, and let go of", () =>
   expect(letGo({ ...fresh, scene: "lastMeeting" })?.scene).toBeNull();
   expect(update({ ...fresh, scene: "lastMeeting" }, { m: "told" }).scene).toBeNull();
 });
-test("who comes back at a signal is looked for in a place of their own first", () => { expect(picturesOf("maudBack")).toEqual(["log/maudBack", "face/maud"]); expect(picturesOf("sister")).toEqual(["log/sister"]); });
 
 // Player one, 2026-12-22: "The Big Loud One" lay among the wrecks as an empty card; it had been written before it was drawn.
 test("every part has its picture: one painted for all of it, or one made of her for each of its ways", () => {
@@ -92,7 +91,7 @@ test("a part says whose it was: ours, or one people's when it is cut off a wreck
   for (const id of PART_IDS) expect([id, madeBy(id) !== null]).toEqual([id, tongue.card(id, null).family === "taken"]);
 });
 test("whoever is painted whole has their face found in the picture", () => {
-  for (const file of readdirSync(new URL("../client/art/whole", import.meta.url))) expect(Object.keys(IN_WHOLE)).toContain(file.replace(".webp", ""));
+  for (const file of readdirSync(new URL("../client/art/whole", import.meta.url))) expect(Object.keys(HEADS)).toContain(file.replace(".webp", ""));
 });
 
 // Player two, 2026-12-22: the same two containers were yellow and blue in the top row, and red and green on her side.

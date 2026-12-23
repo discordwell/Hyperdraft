@@ -17,7 +17,7 @@ import { Box, Figure, Hand, Hands, Mark, WreckShape } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
-import { personSays, picturesOf, seamOf, signalWords } from "./say.ts";
+import { personSays, seamOf, signalWords } from "./say.ts";
 import type { Will } from "./point.ts";
 import { ABOARD, ARM, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
 
@@ -97,10 +97,9 @@ export function WrecksPage(props: Props) {
 
 /** One who asks, or nobody: whole and large in the pod's light, and of each the same things in the same places. All of it is the press. */
 function Asker({ id, k, name, was, says, does, costs, will }: { /** Null: the light, and nobody in it. */ readonly id: string | null; readonly k: string; readonly name: string; readonly was: string; readonly says: string; readonly does: string; readonly costs: string; readonly will?: Will | undefined }) {
-  const whole = id === null ? null : painted(`whole/${id}`), url = whole ?? (id === null ? null : painted(`face/${id}`));
   return (
     <Choice k={k} className="hf-asker" control={id === null ? "nobody" : "yes"} will={will}>
-      <span className="hf-lit">{url !== null && <img src={url} alt="" data-is={whole === null ? "face" : "whole"} draggable={false} />}</span>
+      <span className="hf-lit">{id !== null && <Figure id={id} w="100%" h="100%" />}</span>
       <b>{name}</b>
       <small>{was}</small>
       <q>{says}</q>
@@ -425,7 +424,7 @@ export function SignalPage(props: Props) {
   if (page === null || obs === null) return null;
   const words = signalWords(page.id, obs);
   return (
-    <StoryPage {...props} at="signal" slots={picturesOf(page.id)} picture={words.picture} foot={props.model.legal.has("leave") ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
+    <StoryPage {...props} at="signal" slot={`log/${page.id}`} picture={words.picture} foot={props.model.legal.has("leave") ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
       <h1>{words.name}</h1>
       {words.says.map((line) => <p key={line}>{line}</p>)}
       <div className="hf-choices">
@@ -452,7 +451,7 @@ export function SeamPage(props: Props) {
   const told = seamOf(obs);
   // She is painted there with her racks full.
   return (
-    <StoryPage {...props} at="seam" slots={obs.containers === 0 ? [] : [told.slot]} picture={told.picture} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
+    <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : told.slot} picture={told.picture} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
       <h1>{SEAM.after[obs.act] ?? ""}</h1>
       {told.says.map((line) => <p key={line}>{line}</p>)}
       {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}

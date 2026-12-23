@@ -6,7 +6,7 @@ import type { StopKind } from "../rules/types.ts";
 import { hullPicture } from "../ship-painted/hulls.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
-import { IN_PHOTO, IN_WHOLE } from "./heads.ts";
+import { HEADS } from "./heads.ts";
 import { boxPaint } from "./racks.ts";
 
 const HAND = <><path d="M13.4 25V12.2M20.4 24V7.4M27.4 24V8.4M34 26V13.6" fill="none" stroke="currentColor" strokeWidth={5.4} strokeLinecap="round" /><path d="M11.4 31.5C8.2 28.4 5.6 25.8 3.6 24.6" fill="none" stroke="currentColor" strokeWidth={5.2} strokeLinecap="round" /><path d="M10.7 23.5H36.7V32C36.7 40.5 31.6 45.4 24 45.4S10.7 40.5 10.7 32Z" fill="currentColor" /></>;
@@ -99,23 +99,30 @@ export function WreckShape({ id, n, w, h }: { readonly id: string; readonly n: n
 }
 
 // ---------------------------------------------------------------------------
-// People: the whole of them, or small, their face cut out of it. Of somebody who is not painted yet there is the old
-// photograph out of their papers, and without that their first letter.
+// People: the whole of them, or small, their face cut out of it. Whoever is not painted yet is a dark pod with the name on it
+// (asked for by the lead, 2026-12-23).
 
 /** Somebody's face, small. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
-  const whole = painted(`whole/${id}`);
-  const url = whole ?? painted(`face/${id}`);
+  const url = painted(`whole/${id}`), head = HEADS[id];
   const style = { width: size, height: size };
-  if (url === null) return <span className="hf-photo hf-photo-back" style={{ ...style, fontSize: size * 0.5 }}><b>{nameOf(id).replace(/^The /, "").charAt(0)}</b></span>;
-  const [x, y, wide] = whole === null ? (IN_PHOTO[id] ?? IN_PHOTO.anybody) : (IN_WHOLE[id] ?? IN_WHOLE.anybody);
-  const w = size / wide;
-  // A photograph has edges, which are not to be seen.
-  const from = (at: number): number => (whole === null ? Math.min(0, size / 2 - at * w) : size / 2 - at * w);
-  return <span className="hf-photo" data-old={whole === null || undefined} style={style}><img src={url} alt="" style={{ position: "absolute", maxWidth: "none", width: w, left: from(x), top: from(y) }} /></span>;
+  if (url === null || head === undefined) return <span className="hf-photo hf-photo-back" style={{ ...style, fontSize: size * 0.46 }}><b>{nameOf(id).replace(/^The /, "").charAt(0)}</b></span>;
+  const [x, y, wide] = head, w = size / wide;
+  return <span className="hf-photo" style={style}><img src={url} alt="" style={{ position: "absolute", maxWidth: "none", width: w, left: size / 2 - x * w, top: size / 2 - y * w }} /></span>;
 }
-/** Somebody as large as `w` by `h` lets them be: from head to foot where they are painted so. */
-export function Figure({ id, w, h }: { readonly id: string; readonly w: number; readonly h: number }) {
+/** The pod somebody lies in, shut and dark. */
+const Pod = ({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) => (
+  <svg className="hf-pod" viewBox="0 0 220 300" style={{ width: w, height: h }} aria-hidden="true">
+    <defs><linearGradient id="hf-pod-hull" x1="0.1" x2="0.95" y1="0.05" y2="0.4"><stop offset="0" stopColor="#c3ccd3" /><stop offset="0.05" stopColor="#77838e" /><stop offset="0.24" stopColor="#333c45" /><stop offset="0.6" stopColor="#141a20" /><stop offset="1" stopColor="#0a0d12" /></linearGradient></defs>
+    <path d="M110 6C148 6 166 40 171 92L184 226C186 262 158 292 110 294C62 292 34 262 36 226L49 92C54 40 72 6 110 6Z" fill="url(#hf-pod-hull)" />
+    <path d="M47 112H173M39 200H181M110 6V52M74 294V262M146 294V262M58 262H162" fill="none" stroke="#05070a" strokeWidth={2.4} /><path d="M47 114.4H173M39 202.4H181" fill="none" stroke="#ece5d8" strokeOpacity={0.12} strokeWidth={1} />
+    <rect x={82} y={62} width={56} height={34} rx={15} fill="#040609" stroke="#6b7680" strokeOpacity={0.6} strokeWidth={2} /><path d="M88 84C90 70 98 66 108 66" fill="none" stroke="#a9c9d6" strokeOpacity={0.35} strokeWidth={2} />
+    <circle cx={66} cy={216} r={2.6} fill="var(--game-heat)" />
+    <text x={110} y={163} textAnchor="middle" fill="var(--game-bone)" fillOpacity={0.62} style={{ font: "600 15px var(--font-body)", letterSpacing: ".04em" }}>{nameOf(id)}</text>
+  </svg>
+);
+/** Somebody as large as `w` by `h` lets them be, whole, on whatever they are before. */
+export function Figure({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) {
   const url = painted(`whole/${id}`);
-  return url === null ? <Face id={id} size={Math.min(w, h) * 0.8} /> : <img className="hf-figure" src={url} alt="" style={{ display: "block", width: w, height: h, objectFit: "contain" }} />;
+  return url === null ? <Pod id={id} w={w} h={h} /> : <img className="hf-figure" src={url} alt="" draggable={false} style={{ width: w, height: h }} />;
 }

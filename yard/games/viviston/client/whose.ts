@@ -1,10 +1,9 @@
-// Whose a part was: ours, or off a wreck of one of the four peoples, who each build in another stuff.
+// Whose a part was: ours, or off a wreck of one of the three peoples (`WORLD.md`), whose name lets one hear it.
 
 const OFF = {
-  Drawn: ["bagOfBolts", "bigLoudOne", "captainsChair", "churchOrgan", "dinnerGong", "dogLead", "goodBoots", "hatStand", "longNose", "looseOne", "oneWithButtons", "somebodysAnchor", "sorryGun", "stillTicking", "sundayBest"],
-  Poured: ["bootScraper", "doorstop", "frontDoor", "goodSilver", "halfABridge", "kettleLid", "niceGun", "paperweight", "politeCough", "tinOpener", "wrongWayUp"],
-  Still: ["coldHands", "fishSlice", "readingLamp"],
-  Hollow: ["bilgePump", "coatHooks", "jackInTheBox", "letterbox", "teaUrn"],
+  Melk: ["bagOfBolts", "bootScraper", "coatHooks", "coldHands", "fishSlice", "frontDoor", "goodBoots", "goodSilver", "jackInTheBox", "paperweight", "sorryGun", "stillTicking", "wrongWayUp"],
+  Bitaxi: ["bigLoudOne", "bilgePump", "dogLead", "halfABridge", "hatStand", "politeCough", "readingLamp", "somebodysAnchor", "teaUrn", "tinOpener"],
+  Court: ["captainsChair", "churchOrgan", "dinnerGong", "doorstop", "kettleLid", "letterbox", "longNose", "looseOne", "niceGun", "oneWithButtons", "sundayBest"],
 } as const satisfies Record<string, readonly string[]>;
 export type People = keyof typeof OFF;
 

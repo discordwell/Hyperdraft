@@ -21,11 +21,6 @@ const wentHome = (obs: Observation): boolean => obs.story.some((l) => l.what ===
 /** Wilf is the first to go home in any run, whoever that is, and he may come back. */
 const wilfHere = (obs: Observation): boolean => !wentHome(obs) || obs.people.some((p) => p.id === "wilf");
 
-/** Who comes back at a signal that has no painting of its own: their photograph, or the first time we met them. */
-const AGAIN: Readonly<Record<string, string>> = { maudBack: "face/maud", wilfWrites: "face/wilf", wilfBack: "face/wilf", usherAgain: "log/usher", usherLast: "face/usher" } satisfies Partial<Record<keyof typeof SIGNALS, string>>;
-/** Where a signal's picture may be, the best place first. */
-export const picturesOf = (id: string): readonly string[] => [`log/${id}`, ...(AGAIN[id] === undefined ? [] : [AGAIN[id]])];
-
 /** The signal's name, its picture in words, what we say of it, and what each choice is called. */
 export function signalWords(id: string, obs: Observation): { readonly name: string; readonly picture: string; readonly says: readonly string[]; choice(id: string): string } {
   const s = (SIGNALS as Readonly<Record<string, Signal>>)[id];
