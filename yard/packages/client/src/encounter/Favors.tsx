@@ -94,6 +94,12 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
   return (
     <div data-raised={face.uid} style={{ position: "absolute", left: rect.x + rect.w + 10, top: y, width: card.w, zIndex: "var(--z-preview)" }}>
       <Card face={face} act={m.act} w={card.w} h={card.h} trueSize uid={face.uid as CardUid} playable={face.playable} tips typeWord={false} />
+      {/* Why he can't be asked, beside his card: the row under it is one line high, and a reason may be three. */}
+      {control.kind === "none" && (
+        <span className="paper small" data-cannot-play={face.uid} style={{ position: "absolute", left: card.w + 8, top: 0, width: 190 * u, boxSizing: "border-box", padding: "4px 8px", border: "var(--stroke-hair) dashed var(--ink)" }}>
+          {cannotPlay(face)}
+        </span>
+      )}
       <div data-card-controls={face.uid} data-words="prompt" style={{ display: "flex", marginTop: 4, height: foot - 4, width: "max-content", minWidth: card.w }}>
         {control.kind === "play" && (
           <ActionButton actionKey={control.key} style={{ flex: 1 }}>
@@ -110,11 +116,6 @@ function Raised(props: { readonly m: EncounterModel; readonly face: HandCardView
             <UiButton onClick={() => store.aim(face.uid as CardUid)} selected={aiming} data={{ aim: String(face.uid) }}>
               {aiming ? "PICK A TARGET" : "AIM ▲"}
             </UiButton>
-          </span>
-        )}
-        {control.kind === "none" && (
-          <span className="paper small" data-cannot-play={face.uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
-            {cannotPlay(face)}
           </span>
         )}
         {props.spendable && !aiming && (

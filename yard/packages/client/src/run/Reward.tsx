@@ -225,7 +225,7 @@ function keepsBack(content: Content, obs: Observation): Observation["run"]["reli
 function KeptBack(props: { readonly relic: Observation["run"]["relics"][number]; readonly act: number; readonly k: number }) {
   const { w, h } = skin.card.wide;
   return (
-    <div data-kept-back={props.relic.relic} style={{ flex: "none", boxSizing: "border-box", width: w * props.k, height: h * props.k, margin: OFFER_WARE / 2, display: "grid", placeItems: "center", border: "2px dashed var(--on-panel)", borderRadius: 10, opacity: 0.75 }}>
+    <div data-kept-back={props.relic.relic} style={{ flex: "none", boxSizing: "border-box", width: w * props.k, height: h * props.k, margin: OFFER_WARE / 2, display: "grid", placeItems: "center", border: "var(--stroke) dashed var(--paper)", borderRadius: 10, opacity: 0.75 }}>
       <RelicEmblem relic={props.relic.relic} name={props.relic.name} text={props.relic.text} act={props.act} size={Math.round(w * props.k * 0.42)} />
     </div>
   );
@@ -324,8 +324,8 @@ export function Reward(props: { readonly frame: Frame }) {
   // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
   const relicWidth = choice.choice === "card" ? 0 : (choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300) * Math.max(1, props.frame.size.w / WIDE.w);
   // The offers' scale, continuous across the layout's step at 1280 (parts.tsx faceScaleAt), never wider than the row.
-  // A case's own cards: nobody's gift, and not all of them yours.
-  const kept = choice.choice === "card" && obs.screen.from === undefined && obs.screen.opening !== true && choice.all !== true && choice.own !== true ? keepsBack(content, obs) : [];
+  // A case's own cards, and not somebody's gift.
+  const kept = choice.choice === "card" && obs.screen.from === undefined && obs.screen.opening !== true && choice.own !== true ? keepsBack(content, obs) : [];
   const n = choice.choice === "card" ? choice.options.length + kept.length : 0;
   // On a phone the receipt is a column at the left and the offers are as large as the height holds (run-phone.ts).
   const phone = props.frame.form === "phone";
