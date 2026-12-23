@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { pictureGoes, takeOver } from "./first/first.tsx";
 import type { Body } from "./her.ts";
 import { partsOf, withMaybe } from "./her.ts";
 import { point, usePoint } from "./point.ts";
@@ -15,6 +16,8 @@ import { body as made } from "./ship.ts";
 /** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
 export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement; readonly front: HTMLElement } {
   let at = document.getElementById("hf-under");
+  // The build drew it into the page's first picture (`first/first.tsx`).
+  if (at !== null && at.parentElement !== document.body) takeOver(at);
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";
@@ -99,6 +102,7 @@ function show(parts: Part[]): void {
   void it.tell({ parts }).catch((e: unknown) => console.warn("she could not grow", e)).then(() => {
     growing = false;
     under().her.dataset["here"] = "true";
+    pictureGoes();
     stands();
     const later = next;
     next = null;
