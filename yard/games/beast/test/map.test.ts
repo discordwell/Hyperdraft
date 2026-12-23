@@ -345,7 +345,8 @@ describe("the acts' cases", () => {
   });
 
   // 2026-12-23, the coordinator, on the owner's "There are a lot of words and they just mean nothing": "NO LINE BEFORE OR
-  // AFTER A FIGHT." A boss says his one line as he comes in, and a room one hand long its rule.
+  // AFTER A FIGHT." A boss says his one line as he comes in, and a room one hand long its rule. The Doorman says his as he
+  // lets himself out and nothing before it (2026-12-23, as asked).
   it("take each name from the bible, and say nothing but a boss's one line and a one-hand room's rule", () => {
     const oneHand = new Set(ONE_HAND.flat());
     const said: string[] = [];
@@ -354,12 +355,12 @@ describe("the acts' cases", () => {
       expect(c.name).toBe(story.scenes.find((x) => x.key === p.scene)!.title);
       expect(c.told, p.key).toBeUndefined();
       if (oneHand.has(c.id)) expect(c.opening, p.key).toEqual({ who: HOST, says: ONE_HAND_SAYS });
-      else if (p.kind === "boss") {
+      else if (p.kind === "boss" && p.key !== "a3_gate") {
         expect(c.opening?.who, p.key).toEqual({ by: "enemy", enemy: c.enemies[0]!.enemy });
         said.push(c.opening!.says);
       } else expect(c.opening, p.key).toBeNull();
     }
-    expect(said).toEqual(["Don't mind me.", "This is O-5.", "After you."]);
+    expect(said).toEqual(["Don't mind me.", "This is O-5."]);
   });
 
   it("say which of their things hide where the bible hides one: the coat rack, and a thing among a thousand crates", () => {

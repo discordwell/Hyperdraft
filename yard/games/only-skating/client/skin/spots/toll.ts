@@ -13,11 +13,12 @@ const INK = 0x9c2f2b;
 /** The stamp with its rubber at the group's zero: a turned handle on a block, and what it says cut backwards in the rubber. */
 function stamp(p: Group): void {
   box(p, INK, 0, 9, 0, 352, 18, 236); box(p, P.tomb, 0, 27, 0, 372, 18, 252);
-  box(p, 0x6e4a2c, 0, 78, 0, 384, 88, 262, 10); box(p, P.brass, 0, 78, 134, 250, 50, 5); for (const s of [-1, 1]) egg(p, P.nickel, s*114, 78, 138, 5);
-  words(p, P.deep, 'GRANTED', 0, 78, 139, 32);
-  loft(p, 0x7d5533, [[120, 116, 96], [140, 96, 80], [156, 52, 48], [208, 38, 36], [262, 50, 46], [318, 76, 70], [356, 78, 72], [386, 56, 52], [400, 18, 18]], 1, 0, 0, 10);
-  for (const [y, w] of [[134, 106], [212, 42], [306, 74]] as const) ring(p, P.brass, 0, y, 0, w, 6, true);
-  ring(p, P.iron, 0, 414, 0, 19, 6);
+  // What it says to one side of the block, and the other bare.
+  box(p, 0x6e4a2c, 0, 102, 0, 384, 136, 262, 10); box(p, P.brass, -92, 102, 134, 180, 50, 5); for (const s of [-1, 1]) egg(p, P.nickel, -92+s*82, 102, 138, 5);
+  words(p, P.deep, 'GRANTED', -92, 102, 139, 25);
+  loft(p, 0x7d5533, [[120, 116, 96], [140, 96, 80], [156, 52, 48], [208, 38, 36], [262, 50, 46], [318, 76, 70], [356, 78, 72], [386, 56, 52], [400, 18, 18]], 1, 0, 0, 10).position.y = 46;
+  for (const [y, w] of [[180, 106], [258, 42], [352, 74]] as const) ring(p, P.brass, 0, y, 0, w, 6, true);
+  ring(p, P.iron, 0, 460, 0, 19, 6);
 }
 
 /** A stack of forms, tied where somebody still had string. Nothing in it is square. */
@@ -93,8 +94,8 @@ const set: SpotSet = {
       box(arm, P.bark, 26, 120, -120, 46, 260, 46, 0, -.1); plate(arm, P.bark, [[-14, 236], [0, 300], [16, 258], [28, 322], [44, 240]], -142, 44, 0);
       box(arm, P.bark, 96, 26, 60, 420, 42, 44, 0, -.12);
     }
-    const under = more ? .393 : .367, hung = k.pin(under, .418, 1.5), it = k.part(hung) as Group;
-    if (!more) { stamp(it); rod(it, P.hide, [0, 430, 0], [0, 900, 0], 5); it.rotation.y = -.42; }
+    const under = more ? .393 : .367, hung = k.pin(under, more ? .418 : .45, 1.5), it = k.part(hung) as Group;
+    if (!more) { stamp(it); rod(it, P.hide, [0, 476, 0], [0, 900, 0], 5); it.rotation.y = -.42; }
     else { const down = new T.Group(); down.position.set(70, -196, 90); down.rotation.set(.3, -.5, -1.36); it.add(down); stamp(down as unknown as Group); }
 
     // ---- the paper under it, on a trestle, tipped so that everybody can see it is in order ----
@@ -117,6 +118,8 @@ const set: SpotSet = {
       }
       const g = towers[2]!.g as Group; rod(g, P.brass, [-20, 640, 0], [-34, 706, 0], 4); rod(g, P.brass, [-34, 706, 0], [6, 726, 20], 4); loft(g, 0x2f5a44, [[694, 34, 26], [716, 24, 18], [728, 5, 5]], 1, 0, 0, 10).position.set(10, 0, 20);
       egg(g, P.wick, 10, 697, 20, 20, 5, 15); halo(g, 170, [10, 664, 60], '1.,.66,.28', clock, .5);
+      // Page one of the longest, hung out on it: he starts there again.
+      box(g, P.vellum, 0, 398, 76, 158, 186, 3, 1, .02); for (const [w_, h] of [[92, 480], [124, 470]] as const) box(g, P.tomb, 0, h, 79, w_, 4, 1, 0, .02);
       // A ladder up to it, for whoever has to file the next one.
       const l = towers[1]!.g as Group; for (const s of [-1, 1]) rod(l, P.bark, [-86+s*19, 0, 84], [-24+s*19, 540, 62], 5); for (let i = 1; i<13; i++) rod(l, P.bark, [-105+i*4.8, i*41, 82-i*1.6], [-67+i*4.8, i*41, 82-i*1.6], 3.6);
     }
@@ -141,7 +144,7 @@ const set: SpotSet = {
     const fall: Move = (t) => {
       // Down on it at once, held while it means it, and up again half way: it has done this before.
       const d = t<.24 ? (t/.24)**2 : t<.5 ? 1 : 1-.72*Math.min(1, (t-.5)/.4);
-      it.position.y = -186*d; mark.visible = t>=.24;
+      it.position.y = -154*d; mark.visible = t>=.24;
     };
     return {
       play: more ? {

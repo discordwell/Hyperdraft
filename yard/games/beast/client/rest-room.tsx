@@ -27,7 +27,7 @@ import { REST_HEAL, offerWords } from "./views.tsx";
 const DARK_MS = 520;
 const { deep, steel } = DEEP_CELLS;
 
-type Plan = { /** The measure everything thin is drawn in: 1 on a desk's full wall. */ readonly u: number; readonly post: number; readonly box: number; readonly foot: number; readonly sign: Rect; readonly bays: readonly Rect[] };
+type Plan = { /** The measure everything thin is drawn in: 1 on a desk's full wall. */ readonly u: number; readonly post: number; readonly box: number; readonly foot: number; readonly sign: Rect; /** Where the bays begin, from the top. */ readonly top: number; readonly bays: readonly Rect[] };
 
 function plan(w: number, h: number, n: number): Plan {
   const small = h < 380;
@@ -40,7 +40,7 @@ function plan(w: number, h: number, n: number): Plan {
   const wide = n * (each + 2 * post) + (n - 1) * between;
   const left = Math.max(0, (w - wide) / 2);
   const signW = Math.round(signH * 4);
-  return { u, post, box, foot, sign: { x: Math.round((w - signW) / 2), y: 0, w: signW, h: signH }, bays: Array.from({ length: n }, (_, i) => ({ x: Math.round(left + i * (each + 2 * post + between) + post), y: top, w: each, h: high })) };
+  return { u, post, box, foot, sign: { x: Math.round((w - signW) / 2), y: 0, w: signW, h: signH }, top, bays: Array.from({ length: n }, (_, i) => ({ x: Math.round(left + i * (each + 2 * post + between) + post), y: top, w: each, h: high })) };
 }
 
 /** The bays' places in a room `w` by `h`, from its top left corner. */
@@ -162,7 +162,7 @@ export function RestRoom(props: { readonly things: readonly Offer[]; readonly hp
 
 function wall(b: Brush, pen: Pen, p: Plan, h: number, lamps: readonly string[], tag: number): void {
   for (const [i, r] of p.bays.entries()) bay(b, pen, p, r, h - p.foot * 0.55, lamps[i]!, tag);
-  sign(b, p.sign, p.bays[0]!.y - p.box, "REST");
+  sign(b, p.sign, p.top - p.box, "REST");
 }
 
 /** One bay: its steel front as the lockers' is, and inside it a small room with a floor, lit warm. */
