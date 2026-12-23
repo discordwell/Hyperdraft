@@ -251,13 +251,13 @@ const holds = (s, a, c, b, his, ways) => {
   const at = c && a.events.find((e) => e.t === 'new' && e.bay === b && !!e.his === !!his)?.piece
   return { holds: c?.what ?? null, id: c?.card ?? null, n: c?.what === 'gun' ? count(s, b) : null, hull: c?.hull ?? 0, of: c ? hullOf(s, c.card) : 0, shut: shutBy(s, b), ship: c?.ship ? `s${c.ship}` : null, ...(at && { next: at.at }), ...(at && c.what === 'torpedo' && { run: runOf(his ?? s, at.id), ...(ways && { windows: windowsOf(s, at.id, ways) }) }), ...(!his && c?.what === 'gun' && !over(s) && { reach: reachOf(s, b) }) }
 }
-/** What reaches each side of a great ship this turn as things stand, what of it comes past the armor, what of that the hull loses, and the cards in the bays that take the rest. The bow, of: the plates it began with; off: so many of them this turn costs it for good. */
+/** What reaches each side of a great ship this turn as things stand, what of it comes past the armor, what of that the hull loses, and the cards in the bays that take the rest. The bow, of: the plates it began with; left: those that stand; off: so many of them this turn costs it for good. */
 function armorOf(s, a, id) {
   if (!s.him && !s.seal && !s.parts.includes('plates')) return null
   return Object.fromEntries(Object.keys(RULES.armor).map((side) => {
     const armor = armorAt(s, side)
     const by = new Map(), takes = []; let through = 0, hull = 0, off = 0; for (const e of a.events) if (e.t === 'hit' && e.to === id && e.side === side) { const k = CARDS[e.by]?.gun ? 'gun' : e.by; by.set(k, (by.get(k) ?? 0) + e.n); through += e.n - e.armor; hull += e.dmg; if (e.card && e.n > e.armor && !takes.includes(e.card)) takes.push(e.card); if (e.plate !== undefined) off++ }
-    return [side, { armor, ...(side === 'bow' && s.him && { of: platesOf({ ...s, worn: 0 }, side), off }), reached: [...by.values()].reduce((x, y) => x + y, 0), by: [...by].map(([id, n]) => ({ id, n })), through, hull, takes }]
+    return [side, { armor, ...(side === 'bow' && s.him && { of: platesOf({ ...s, worn: 0 }, side), left: platesOf(s, side), off }), reached: [...by.values()].reduce((x, y) => x + y, 0), by: [...by].map(([id, n]) => ({ id, n })), through, hull, takes }]
   }))
 }
 /** Where a great ship sets out from this turn: Pushers have moved it by then. */
