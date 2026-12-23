@@ -17,7 +17,6 @@ import { Late } from "./iris.tsx";
 import { CAR, COUPLING, DECK } from "./layout.tsx";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { INK } from "./skin.tsx";
 import { SIZES } from "./sizes.tsx";
 import type { DrawnTrain, Seat } from "./road.tsx";
 import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK } from "./road.tsx";
@@ -40,11 +39,8 @@ export type Stood = {
 };
 export type Going = "in" | "loose";
 
-/** Words on a thing that was painted bare: their middle and how wide they stand, as shares of the picture, and how far the thing leans, in degrees. */
-export type Written = { readonly words: string; readonly x: number; readonly y: number; readonly w: number; readonly leans: number };
-
 /** A scene's picture and who stands in it. */
-export type Staging = { readonly picture: string; readonly stood: readonly Stood[]; readonly written?: Written; /** Where a wide window cuts it, 0 its foot to 1 its top (`PAINTED_LOW`). */ readonly low?: number; /** The part of its width a narrow window keeps, 0 its left end to 1 its right (`FOCUS`). */ readonly focus?: number };
+export type Staging = { readonly picture: string; readonly stood: readonly Stood[]; /** Where a wide window cuts it, 0 its foot to 1 its top (`PAINTED_LOW`). */ readonly low?: number; /** The part of its width a narrow window keeps, 0 its left end to 1 its right (`FOCUS`). */ readonly focus?: number };
 
 /** A picture's width over its height. */
 export const PLACE = 1672 / 941;
@@ -162,23 +158,6 @@ export function shownOf(box: Size, low: number): { readonly from: number; readon
 /** What stands in a painting's place until it is here: its small copy, nothing while that is on its way, else its drawing. */
 const standsFor = (key: string, url: string | null): string | null => (url === null ? null : smallAddress(url)) ?? (url !== null && hasSmall(url) ? null : standInUrl(pictures, key, { w: 400, h: 400 }));
 
-/** Her number on her ear tag, where the tag is seen large, as before the Devil's desk (art/scenes/losertown.ts `WORDS.tag`): he calls her nine hundred and four. */
-const WRITTEN: Readonly<Record<string, Written>> = {
-  "panel/a1_mid": { words: "904", x: 0.768, y: 0.376, w: 0.047, leans: 3.5 },
-};
-
-/** Such words, tall and narrow as the boards' are. */
-function Lettered(props: { readonly on: Written }) {
-  const { words, x, y, w, leans } = props.on;
-  return (
-    <svg data-written={words} viewBox="-50 -35 100 70" style={{ position: "absolute", left: pct(x - w / 2), top: pct(y - 0.35 * w * PLACE), width: pct(w), overflow: "visible" }}>
-      <text transform={`skewX(${-leans}) scale(1 1.5)`} y={21} textAnchor="middle" textLength={100} lengthAdjust="spacingAndGlyphs" style={{ fontFamily: "var(--font-body)", fontSize: 60, fontWeight: 700, fontStretch: "83%", fill: INK.plumDeep }}>
-        {words}
-      </text>
-    </svg>
-  );
-}
-
 /** The figures of a staging in front of its picture, the picture laid again with them: the layer of `ScenePicture.front`. It fills its window, and is cut to it. */
 export function Front(props: { readonly s: Staging }) {
   const { stood, picture } = props.s;
@@ -193,7 +172,6 @@ export function Front(props: { readonly s: Staging }) {
         <Late url={pictures.picture(picture)} under={() => standsFor(picture, pictures.picture(picture))}>
           <Art artKey={picture} w={400} h={400} fit="fill" alt="" />
         </Late>
-        {props.s.written !== undefined && <Lettered on={props.s.written} />}
         {stood.map((f, i) => (
           <Figure key={i} f={f} ratio={PLACE} />
         ))}
@@ -265,4 +243,4 @@ export function TrainAlone(props: { readonly train: DrawnTrain; readonly w: numb
 }
 
 /** A painted scene as a staging of nobody: its picture alone. */
-export const painted = (picture: string): Staging => ({ picture, stood: [], low: PAINTED_LOW[picture] ?? LOW, ...(WRITTEN[picture] === undefined ? {} : { written: WRITTEN[picture] }) });
+export const painted = (picture: string): Staging => ({ picture, stood: [], low: PAINTED_LOW[picture] ?? LOW });
