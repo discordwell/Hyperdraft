@@ -1,11 +1,11 @@
-// `yard picture`, the whole way through: his message and one paragraph give the page of six, the key picture, the page of four
-// and a picture pasted at its place, and the game made afterwards keeps what they left. No picture is painted: the image
-// tool's own stand-in (tools/art/test-standin/codex) makes flat ones, each in a colour of its own.
+// `yard picture`, the whole way through: his message and one paragraph give six manners, the hand he takes gives six designs,
+// the design he takes is the key picture and gives the last four, and he is shown only what somebody saw rightly. No picture is
+// painted: the image tool's own stand-in (tools/art/test-standin/codex) makes flat ones, each in a colour of its own.
 
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { refusal, writeGame } from "../cmd/new.ts";
 import { picture } from "../cmd/picture.ts";
 import { worldOf } from "../run/own.ts";
@@ -19,56 +19,93 @@ const HIS = `Two things before I sleep. The balance of the other game is fine, l
 I want a game about a ferry that is a living whale. The passengers stand on its back and row at whatever comes up out of the water. It gets hungry and it eats the luggage first.
 
 Anyway tell me when there is something to look at.`;
-const SCENE = "A whale as long as a street swims low in the water, and forty passengers stand on its back with oars, one of them asleep on his feet and sleeping well. Three eels rise in front of them, and a trunk of luggage slides toward its mouth.";
+const FIGHT = "Three eels rise in front of them, and a trunk of luggage slides toward its mouth.";
+const SCENE = `A whale as long as a street swims low in the water, and forty passengers stand on its back with oars, one of them asleep on his feet and sleeping well. ${FIGHT}`;
+const WHALE = "- the whale: one living body, grey and wet, a mouth in front; no planks, no rail, no wheelhouse";
+const OARS = "- the oars: long bare poles, flat at one end; not spears";
 
 const pixel = (png: string, x: number, y: number): string => execFileSync("python3", ["-c", "import sys\nfrom PIL import Image\nprint(Image.open(sys.argv[1]).convert('RGB').getpixel((int(sys.argv[2]), int(sys.argv[3]))))", png, String(x), String(y)], { encoding: "utf8" }).trim();
 
-it("three commands, from his message to a picture at its place", async () => {
-  const yard = emptyYard();
+type Job = { readonly prompt: string; readonly out: string; readonly refs?: readonly string[] };
+let yard: string, root: string, home: string, world: string, painted: string;
+const file = (name: string, ...lines: readonly string[]): string => {
+  writeFileSync(join(root, name), lines.join("\n"));
+  return join(root, name);
+};
+const yardPicture = (...argv: string[]): Promise<number> => picture(yard, ["--game", GAME, ...argv]);
+const right = (...ns: readonly number[]): string[] => ns.flatMap((n) => ["--right", `${n}: a whale with people on it, at sea`]);
+const read = (f: string): string => readFileSync(join(world, f), "utf8");
+const orders = (round: string): readonly Job[] => JSON.parse(read(`${round}.json`)) as readonly Job[];
+/** The numbers on a page of his. */
+const shown = (round: string): readonly number[] => [...read(`${round}.html`).matchAll(/<b>(\d+)<\/b><\/a>/g)].map((m) => Number(m[1]));
+
+beforeEach(() => {
+  yard = emptyYard();
   // The painter finds the key picture from where it stands itself, so it is copied and not linked.
   for (const f of ["codex_image.py", "paths.py"]) cpSync(join(YARD, "tools/art", f), join(yard, "tools/art", f));
-  const root = dirname(yard);
-  const painted = join(root, "sessions");
+  root = dirname(yard);
+  home = join(yard, "games", GAME);
+  world = join(root, "art-runs", `yard-${GAME}`, "world");
+  painted = join(root, "sessions");
   mkdirSync(painted);
   for (const [name, value] of Object.entries({ PATH: `${join(YARD, "tools/art/test-standin")}${delimiter}${process.env["PATH"]}`, CODEX_HOME: join(root, "codex"), YARD_IMAGE_LOCK: join(root, "image.lock"), FAKE_CODEX_FLAT: "1672x941", FAKE_CODEX_PIDS: painted })) vi.stubEnv(name, value);
-  const file = (name: string, text: string): string => {
-    writeFileSync(join(root, name), text);
-    return join(root, name);
-  };
-  const yardPicture = (...argv: string[]): Promise<number> => picture(yard, ["--game", GAME, ...argv]);
-  const home = join(yard, "games", GAME);
-  const world = join(root, "art-runs", `yard-${GAME}`, "world");
-  const read = (f: string): string => readFileSync(join(world, f), "utf8");
+});
 
-  await expect(yardPicture("--scene", file("scene.txt", SCENE))).rejects.toThrow(/holds no message of his/);
-  await expect(yardPicture("--scene", file("long.txt", "whale ".repeat(151)), "--message", file("his.txt", HIS))).rejects.toThrow(/151 words/);
-
-  expect(await yardPicture("--scene", join(root, "scene.txt"), "--message", join(root, "his.txt"))).toBe(0);
+it("from his message to a picture at its place, one question at a time", async () => {
+  const scene = file("scene.txt", SCENE, "", WHALE, OARS);
+  expect(await yardPicture("--scene", scene, "--message", file("his.txt", HIS))).toBe(0);
   expect(worldOf(readFileSync(join(home, "own.md"), "utf8"))).toBe(HIS);
-  type Job = { readonly prompt: string; readonly out: string; readonly key?: boolean };
-  const listed = (f: string): readonly Job[] => JSON.parse(read(f)) as readonly Job[];
-  const six = listed("six.json");
+  const six = orders("six");
   expect(six).toHaveLength(6);
-  for (const { prompt, key } of six) {
-    expect(key).toBe(false);
+  for (const { prompt } of six) {
     expect(prompt.startsWith(SCENE)).toBe(true);
     expect(prompt).toContain("The passengers stand on its back and row at whatever comes up out of the water.");
     expect(prompt).not.toMatch(/the shop|before I sleep/);
+    for (const thing of [WHALE, OARS]) expect(prompt.toLowerCase()).toContain(thing);
   }
-  expect(read("six.html").match(/<img /g)).toHaveLength(6);
-  expect(existsSync(join(world, "six.jpg"))).toBe(true);
 
+  // Nobody has looked at them: he has no page, and can take none.
+  expect(existsSync(join(world, "six.html"))).toBe(false);
+  await expect(yardPicture("--take", "4")).rejects.toThrow(/nothing is on his page yet/);
+  expect(await yardPicture(...right(1, 2, 4, 5, 6), "--wrong", "3: a ferry with a mast")).toBe(0);
+  expect(shown("six")).toEqual([1, 2, 4, 5, 6]);
+  expect(read("six.html")).not.toContain("a ferry with a mast");
+  await expect(yardPicture("--take", "3")).rejects.toThrow(/picture 3 is not on his page: 1, 2, 4, 5 and 6/);
+
+  // Other words for what was seen wrongly: that one alone is painted again.
+  expect(readdirSync(painted)).toHaveLength(6);
+  expect(await yardPicture("--scene", file("scene.txt", SCENE, WHALE.replace("no planks", "no mast, no planks"), OARS))).toBe(0);
+  expect(readdirSync(painted)).toHaveLength(7);
+  expect(orders("six").map(({ out }, i) => out === six[i]!.out)).toEqual([true, true, false, true, true, true]);
+  expect(await yardPicture(...right(3))).toBe(0);
+  expect(shown("six")).toEqual([1, 2, 3, 4, 5, 6]);
+
+  // In the hand of the one he takes, six that differ in what they are. The fight says how all of it stands, so they do not get it.
   expect(await yardPicture("--take", "4")).toBe(0);
+  expect(existsSync(join(home, "key.png"))).toBe(false);
+  const designs = orders("designs");
+  expect(new Set(designs.map(({ prompt }) => prompt)).size).toBe(6);
+  for (const { prompt, refs } of designs) {
+    expect(refs).toEqual([six[3]!.out]);
+    expect(prompt).not.toContain(FIGHT);
+  }
+  expect(await yardPicture(...right(7, 8, 9, 10, 11, 12))).toBe(0);
+  expect(shown("designs")).toEqual([7, 8, 9, 10, 11, 12]);
+
+  expect(await yardPicture("--take", "8")).toBe(0);
   const key = readFileSync(join(home, "key.png"));
   expect(key.readUInt32BE(16)).toBe(1600);
-  expect(pixel(join(home, "key.png"), 800, 450)).toBe(pixel(join(world, six[3]!.out), 800, 450));
-  const four = listed("hand.json");
-  expect(four).toHaveLength(4);
-  for (const { out } of four) expect((JSON.parse(read(`${out}.json`)) as { refs: { path: string }[] }).refs.map((r) => r.path.split("/").at(-1))).toEqual(["key.png"]);
+  expect(pixel(join(home, "key.png"), 800, 450)).toBe(pixel(join(world, designs[1]!.out), 800, 450));
+  const four = orders("four");
   // The fight and the card are told the fight; the map and the people only where it is.
-  expect(four.map(({ prompt }) => prompt.includes("Three eels rise"))).toEqual([true, false, true, false]);
-  for (const { prompt } of four) expect(prompt).toContain("A whale as long as a street swims low in the water");
-  expect(read("hand.html").match(/<img /g)).toHaveLength(5);
+  expect(four.map(({ prompt }) => prompt.includes(FIGHT))).toEqual([true, false, true, false]);
+  for (const { prompt, refs } of four) {
+    expect(refs).toEqual([designs[1]!.out]);
+    expect(prompt).toContain("A whale as long as a street swims low in the water");
+  }
+  expect(await yardPicture(...right(13, 14, 15, 16))).toBe(0);
+  expect(shown("four")).toEqual([13, 14, 15, 16]);
+  expect(readdirSync(painted)).toHaveLength(17);
 
   const card = join(world, four[2]!.out);
   expect(await yardPicture("--place", card, "--at", "100,200,320,180")).toBe(0);
@@ -76,27 +113,44 @@ it("three commands, from his message to a picture at its place", async () => {
   expect(pixel(placed, 260, 290)).toBe(pixel(card, 5, 5));
   expect(pixel(placed, 90, 290)).toBe(pixel(join(home, "key.png"), 90, 290));
 
-  // What somebody saw is written in without painting anything again.
-  expect(await yardPicture("--seen", "a whale with people on it, at sea")).toBe(0);
-  expect(read("six.html")).toContain("a whale with people on it, at sea");
-  expect(readdirSync(painted)).toHaveLength(10);
-
-  // Another paragraph and another choice, and the painter fails (it cannot read this size): the pages stay as they were, with every picture they show.
-  const pages = [read("six.html"), read("hand.html")];
+  // Another choice, and the painter fails (it cannot read this size): his page stays as it was, with every picture it shows.
+  const page = read("four.html");
   vi.stubEnv("FAKE_CODEX_FLAT", "none");
-  expect(await yardPicture("--scene", file("other.txt", SCENE.replace("Three eels", "Two eels")))).toBe(1);
-  expect(await yardPicture("--take", "2")).toBe(1);
-  expect([read("six.html"), read("hand.html")]).toEqual(pages);
-  for (const [, src] of pages.join().matchAll(/src="([^"]+)"/g)) expect(existsSync(join(world, src!)), src).toBe(true);
-  vi.stubEnv("FAKE_CODEX_FLAT", "1672x941");
-  expect(await yardPicture("--take", "2")).toBe(0);
-  expect(read("hand.html")).not.toBe(pages[1]);
-  expect(pixel(join(home, "key.png"), 800, 450)).toBe(pixel(join(world, six[1]!.out), 800, 450));
+  expect(await yardPicture("--take", "11")).toBe(1);
+  expect(read("four.html")).toBe(page);
+  for (const [, src] of page.matchAll(/src="([^"]+)"/g)) expect(existsSync(join(world, src!)), src).toBe(true);
 
+  // The game made afterwards keeps what they left.
   const game = { id: GAME, title: "Slow Ferry", sentence: "a ferry that is a living whale" };
   const left = [readFileSync(join(home, "own.md")), readFileSync(join(home, "key.png"))];
   expect(refusal(yard, game)).toBeNull();
   writeGame(yard, game);
   expect([readFileSync(join(home, "own.md")), readFileSync(join(home, "key.png"))]).toEqual(left);
   expect(existsSync(join(home, "game.json"))).toBe(true);
+});
+
+it("he answers only once: six that differ in both, and the one he takes is the key picture", async () => {
+  expect(await yardPicture("--scene", file("scene.txt", SCENE, WHALE, OARS), "--message", file("his.txt", HIS), "--once", "--designs", file("designs.txt", "Curled round the eels in a ring. It squeezes. Seen from straight above."))).toBe(0);
+  const six = orders("six");
+  expect(six[0]!.prompt).toContain("Curled round the eels in a ring.");
+  for (const { prompt } of six) expect(prompt).not.toContain(FIGHT);
+  expect(await yardPicture(...right(1, 2, 3, 4, 5, 6))).toBe(0);
+  expect(await yardPicture("--take", "2")).toBe(0);
+  expect(existsSync(join(home, "key.png"))).toBe(true);
+  expect(orders("four")).toHaveLength(4);
+});
+
+it("writes no order without his message, nor for a thing that a painter has another picture of", async () => {
+  const his = ["--message", file("his.txt", HIS)];
+  await expect(yardPicture("--scene", file("scene.txt", SCENE, WHALE))).rejects.toThrow(/holds no message of his/);
+  for (const [why, ...lines] of [
+    [/151 words/, "whale ".repeat(151), WHALE],
+    [/says nothing of the things/, SCENE],
+    [/the oars is not said to be unlike anything/, SCENE, WHALE, "- the oars: long bare poles"],
+    [/"warship"/, SCENE.replace("Three eels", "A steel warship and three eels"), WHALE],
+    [/"tower"/, SCENE, WHALE, "- the eels: each as high as a tower; no scales"],
+  ] as const) await expect(yardPicture("--scene", file("bad.txt", ...lines), ...his)).rejects.toThrow(why);
+  expect(existsSync(world)).toBe(false);
+  // What it must not be taken for is said by its name, and a word may mean here what everybody pictures.
+  expect(await yardPicture("--scene", file("usual.txt", SCENE.replace("Three eels", "A tower and three eels"), "- the whale: one grey body; no ship, no deck"), ...his, "--usual", "tower")).toBe(0);
 });

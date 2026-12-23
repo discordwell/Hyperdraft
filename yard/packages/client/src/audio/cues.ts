@@ -140,6 +140,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   floor: () => one("case.floor"),
   // One note per glyph, 60 ms apart, each a step above the ring before it (K8 would give each symbol its own pitch).
   placed: (e) => Array.from({ length: Math.min(e.n, 12) }, (_, i) => ({ id: "case.place" as const, delay: 60 * i, detune: ringCents(Math.max(0, e.after - e.n + i)) })),
+  unplaced: "silent",
   symbolsLost: () => one("case.lost"),
   // Rule 28 (ruling 10): held symbols wait for the next beat; the redrawn screen gives them a sound (core2-client-asks).
   held: "silent",

@@ -1,11 +1,11 @@
-// The artifacts, as data. What an artifact does is said in verbs; `on` names the moment it waits for (OFTEN in
+// The artifacts, as data. What an artifact does is said in verbs; `on` names the moment it waits for (WEIGHTS in
 // numbers.ts lists them all). A boss's artifact always has a price that changes how you sail.
 
-import type { Artifact, Berth, Hook } from "../rules/types.ts";
+import type { Artifact, RestOffer, Hook } from "../../../packages/run/src/types.ts";
 import type { AnyUse, RunUse } from "./verbs.ts";
 import type { FightMoment, RunMoment } from "./numbers.ts";
 
-type A = Omit<Artifact<AnyUse>, "when" | "dock"> & { readonly when?: readonly (Hook<RunUse, RunMoment> | Hook<AnyUse, FightMoment>)[]; readonly dock?: readonly Berth<RunUse>[] };
+type A = Omit<Artifact<AnyUse>, "when" | "rest"> & { readonly when?: readonly (Hook<RunUse, RunMoment> | Hook<AnyUse, FightMoment>)[]; readonly rest?: readonly RestOffer<RunUse>[] };
 
 export const ARTIFACTS = {
   strongbox: { tier: "opening", when: [{ on: "gained", does: [{ v: "gold", n: 100 }] }] },
@@ -17,12 +17,12 @@ export const ARTIFACTS = {
   purse: { tier: "plain", when: [{ on: "fightWon", does: [{ v: "gold", n: 6 }] }] },
   ledger: { tier: "plain", always: [{ v: "price", by: -0.2 }] },
   spyglass: { tier: "plain", always: [{ v: "offer", n: 1 }] },
-  crane: { tier: "plain", dock: [{ id: "overhaul", does: [{ v: "upgrade", n: 2 }, { v: "hurt", n: 6 }] }] },
-  keel: { tier: "plain", when: [{ on: "gained", does: [{ v: "hullMax", n: 10 }] }] },
+  crane: { tier: "plain", rest: [{ id: "overhaul", does: [{ v: "upgrade", n: 2 }, { v: "hurt", n: 6 }] }] },
+  keel: { tier: "plain", when: [{ on: "gained", does: [{ v: "healthMax", n: 10 }] }] },
   logbook: { tier: "plain", when: [{ on: "stop", every: 4, does: [{ v: "gold", n: 18 }] }] },
-  hammock: { tier: "plain", always: [{ v: "repairs", by: 0.5 }] },
+  hammock: { tier: "plain", always: [{ v: "rests", by: 0.5 }] },
   whetstone: { tier: "plain", when: [{ on: "cardTaken", every: 3, does: [{ v: "upgrade", n: 1 }] }] },
-  hermit: { tier: "plain", when: [{ on: "cardPassed", does: [{ v: "hullMax", n: 2 }] }] },
+  hermit: { tier: "plain", when: [{ on: "cardPassed", does: [{ v: "healthMax", n: 2 }] }] },
   gunner: { tier: "plain", when: [{ on: "fightBegun", does: [{ v: "loud", n: 1 }] }] },
   awning: { tier: "plain", when: [{ on: "fightBegun", does: [{ v: "bumpers", n: 9 }] }] },
   rack: { tier: "plain", when: [{ on: "turnBegun", every: 3, does: [{ v: "draw", n: 2 }] }] },
@@ -56,7 +56,7 @@ export const ARTIFACTS = {
   microphone: { tier: "event", always: [{ v: "quiet" }] },
   cups: { tier: "event", when: [{ on: "turnBegun", does: [{ v: "cups", n: 1, id: "cups" }] }] },
 
-  furnace: { tier: "boss", always: [{ v: "sides", n: 1 }, { v: "repairs", by: -1 }] },
+  furnace: { tier: "boss", always: [{ v: "sides", n: 1 }, { v: "rests", by: -1 }] },
   press: { tier: "boss", always: [{ v: "hand", n: 2 }, { v: "offer", n: -1 }] },
   overload: { tier: "boss", when: [{ on: "turnBegun", does: [{ v: "gas", n: 1 }, { v: "bend", n: 1 }] }, { on: "gained", does: [{ v: "card", id: "leak", n: 2 }] }] },
   stopSign: { tier: "boss", always: [{ v: "sign", n: 1 }] },

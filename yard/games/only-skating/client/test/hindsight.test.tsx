@@ -25,30 +25,30 @@ const NOTHING = { card: null, block: null };
 const ride = (takes: number | null) => ({ key: "endTurn:ride", kind: "ride", foe: null, after: takes === null ? null : { takes } });
 const land = (takes: number | null) => ({ key: "endTurn:land:1", kind: "land", foe: 1, after: takes === null ? null : { takes } });
 
-describe("what Nibs says of a lost run", () => {
+describe("what the page says of a lost run", () => {
   it("names the other end of the turn that would have left her standing", () => {
     expect(hindsight(fell({ ends: [land(4), ride(30)] }), null, NEW_ROAD)).toBe("Landing on the Huntsman was the one. You'd still be up.");
     expect(hindsight(fell({ key: "endTurn:land:1", ends: [land(30), ride(11)] }), null, NEW_ROAD)).toBe("Riding on was the one. You'd still be up.");
   });
   it("names the card she still had, and else how little Block she was short of", () => {
-    expect(hindsight(fell({ chance: { card: "Handrail", block: 3 } }), null, NEW_ROAD)).toBe("You still had Handrail. I saw it.");
+    expect(hindsight(fell({ chance: { card: "Handrail", block: 3 } }), null, NEW_ROAD)).toBe("You still had Handrail.");
     expect(hindsight(fell({ chance: { card: null, block: 9 } }), null, NEW_ROAD)).toBe("Nine more Block and you're still up.");
   });
   it("leaves the turn alone where the page says she was holding what wins it", () => {
     const left = { name: "The Huntsman", hp: 50, of: 90, held: false, line: 189 };
-    expect(hindsight(fell({ ends: [land(4), ride(30)], chance: { card: "Handrail", block: 3 } }), left, NEW_ROAD)).toBe("Are you finished with that?");
+    expect(hindsight(fell({ ends: [land(4), ride(30)], chance: { card: "Handrail", block: 3 } }), left, NEW_ROAD)).toBeNull();
   });
   it("says nothing of a turn that hid something from her", () => {
-    expect(hindsight(fell({ ends: [land(null), ride(null)] }), null, NEW_ROAD)).toBe("Are you finished with that?");
+    expect(hindsight(fell({ ends: [land(null), ride(null)] }), null, NEW_ROAD)).toBeNull();
   });
   it("names the Rest she went past, the coin she kept, and the fight she never got over", () => {
     const road = (x: Partial<Road>): Road => ({ ...NEW_ROAD, act: 2, ...x });
     expect(hindsight(fell({ chance: NOTHING }), null, road({ rest: 14, shop: true }))).toBe("You went right past a Rest on 14 health.");
-    expect(hindsight(fell({ run: { gold: 609 } }), null, road({ shop: true }))).toBe("609 coin in your pocket! What were you saving it for?");
-    expect(hindsight(fell({ run: { gold: 299 } }), null, road({ shop: true, hard: { name: "The Huntsman", took: 41 } }))).toBe("That was the Huntsman, really. It had 41 health off you.");
+    expect(hindsight(fell({ run: { gold: 609 } }), null, road({ shop: true }))).toBe("You went past a Shop with 609 coin.");
+    expect(hindsight(fell({ run: { gold: 299 } }), null, road({ shop: true, hard: { name: "The Huntsman", took: 41 } }))).toBe("The Huntsman had 41 health off you.");
   });
   it("claims nothing where nothing is proved, and is silent in Act 1 and on a won run", () => {
-    expect(hindsight(fell(), null, NEW_ROAD)).toBe("Are you finished with that?");
+    expect(hindsight(fell(), null, NEW_ROAD)).toBeNull();
     expect(hindsight(fell({ run: { act: 1 } }), null, NEW_ROAD)).toBeNull();
     const won = fell();
     expect(hindsight({ ...won, after: obs({ ...won.after, screen: { view: "over", result: "won" } }) }, null, NEW_ROAD)).toBeNull();

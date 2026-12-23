@@ -803,7 +803,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "favor": {
         const f = (e.how === "owed" ? after.run : before.run).favors?.find((x) => x.favor === e.favor);
         const name = f?.name ?? e.favor;
-        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `${name}: "${f?.says ?? ""}" That makes you even.`);
+        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `You and ${name} are even.`);
         break;
       }
       case "cardRemoved":

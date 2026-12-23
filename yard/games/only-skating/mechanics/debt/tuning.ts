@@ -45,8 +45,8 @@ export const DEBT_TUNING: DebtTuning = {
     more: { cards: 2 },
     again: { times: 2 },
     afterglow: { saves: 1, energy: 1 },
-    foresight: { grip: 1 },
-    loophole: { late: 2 },
+    foresight: { grip: 1, block: 2 },
+    loophole: { late: 2, bailiffs: 1 },
     upTheSleeve: { less: 1 },
   },
   // LN345: the weighing's table, what each fight is expected to cost by act and tier; `debt/weigh.ts` states the rule

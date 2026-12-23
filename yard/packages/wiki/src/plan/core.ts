@@ -7,8 +7,10 @@
 // (core-deal.ts) deals runs by core's own functions, and the game's test holds the plan against ten thousand of them.
 
 import * as core from "@yard/core";
-import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RunState, StopKindDef, StopPay } from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RunState, StopKind, StopKindDef, StopPay } from "@yard/core";
 import {
+  LAST_STOP,
+  UNKNOWN_STOP,
   andList,
   capitalize,
   cardLabel,
@@ -105,6 +107,11 @@ export type OwnPlan = {
    * in the map, a stop of its own for what stands at it alone: `first: { apart: true, name: "First fight", offers }`.
    */
   readonly stops?: Readonly<Record<StopId, Partial<Pick<Stop, "name" | "as" | "gives" | "offers" | "hidden" | "once" | "mayPay">> & { readonly instead?: true; readonly apart?: true }>>;
+  /**
+   * The mark of each kind of stop as the game's map draws it, by the map's own ids, core's `LAST_STOP` and `UNKNOWN_STOP`
+   * among them (plan.ts `Stop.sign`). Absent, the page draws its own.
+   */
+  readonly signs?: Readonly<Record<StopKind, string>>;
   /** What a stop of a kind pays in an act beside core's money, as numbers for the sum of a way (`Act.pays`): Delve!'s ore, by its metal. More of what core or a module pays there already is added to it. */
   readonly pays?: (stop: StopId, act: ActNo) => readonly Pay[];
   /** What a run is given before its first stop, beside core's first choice. */
@@ -772,6 +779,12 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
   };
 }
 
+/** A stop with the mark the game's map draws it by (`OwnPlan.signs`): one mark for whatever the map hides. */
+function signed(s: Stop, own: OwnPlan, hides: (stop: StopId) => boolean): Stop {
+  const sign = own.signs?.[s.id === BOSS ? LAST_STOP : hides(s.id) ? UNKNOWN_STOP : s.id];
+  return sign === undefined ? s : { ...s, sign };
+}
+
 /** What a stop gives with the game's own lines and offers in or beside core's. */
 function withOwn(s: Stop, own: OwnPlan): Stop {
   const o = own.stops?.[s.id];
@@ -915,7 +928,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   for (const g of eachKind(groups)) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
   const laid = map === undefined ? layBoards(game) : layActs(game, layings(game), apart);
   const cases: Fights = new Map([...eachKind(groups).map((g) => g.id), BOSS].map((id) => [id, new Map([...laid].flatMap(([act, l]) => (l.met.has(id) ? [[act as number, [...l.met.get(id)!.keys()]] as const] : [])))]));
-  const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => ({ ...(g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid)), ...(mayPay(g) ? { mayPay: true as const } : {}) })), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => withOwn(s, own));
+  const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => ({ ...(g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid)), ...(mayPay(g) ? { mayPay: true as const } : {}) })), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => signed(withOwn(s, own), own, (id) => groups.some((g) => g.id === id && g.def.hidden === true)));
   const plans = acts(game).map((a) => actOf(r, a, laid.get(a)!, groups, cases));
   const opens = [...opensOf(r), ...(own.opens ?? [])];
   // Only the pools an offer draws from, and only the things a pool holds, that he starts with, or that the game speaks of.
