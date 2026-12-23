@@ -13,8 +13,8 @@ import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import type { BlessingId } from "../mechanics/types.ts";
 
-/** The strongest two together, the part or the gift first: what both are worth beyond the two alone, counted before any was moved. */
-const TOGETHER: readonly (readonly [PartKey | BlessingId, PartKey | BlessingId | CardKey])[] = [
+/** The strongest two together, a part or a gift first: what both are worth beyond the two alone, counted before any was moved. */
+const TOGETHER: readonly (readonly [PartKey | BlessingId | CardKey, PartKey | BlessingId | CardKey])[] = [
   ["flat_bar", "nine_hundred"],
   ["flat_bar", "triple_flip"],
   ["blood_tape", "triple_flip"],
@@ -29,6 +29,8 @@ const TOGETHER: readonly (readonly [PartKey | BlessingId, PartKey | BlessingId |
   // What the owner's local agent met at the first Stash, whole.
   ["bald_grip_tape", "foresight"],
   ["foresight", "afterglow"],
+  // The strongest two cards: won by turn 2 in 17 of 36 fights with both in the first hand (packages/sim's census of every two).
+  ["showboat", "juggling_act"],
 ];
 
 const isPart = (x: string): x is PartKey => (PART_KEYS as readonly string[]).includes(x);
