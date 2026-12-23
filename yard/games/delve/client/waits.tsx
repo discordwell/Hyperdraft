@@ -11,26 +11,12 @@ import type { ArrivalView } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { figureAspect, look } from "./art.tsx";
 import { useLively } from "./lively.ts";
+import { FoeHead } from "./heads.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
 export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
   return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him on turn ${NOISE_TUNING.waitTurn}, with ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
-}
-
-/** A foe's own head and shoulders, `h` square: the upper part of his figure. The boss's sign, and on the map a hard room's too. */
-export function FoeHead(props: { readonly foe: string; readonly h: number }) {
-  const { h } = props;
-  const art = look.figureArt(props.foe);
-  const tall = Math.round(h * 1.6);
-  const w = Math.round(tall * figureAspect(art));
-  return (
-    <span aria-hidden="true" data-foe-head={props.foe} style={{ position: "relative", display: "inline-block", width: h, height: h, overflow: "hidden", flex: "none" }}>
-      <span style={{ position: "absolute", left: Math.round((h - w) / 2), top: 0 }}>
-        <Art artKey={art} w={w} h={tall} fit="contain" />
-      </span>
-    </span>
-  );
 }
 
 /** He who waits in the next fight, in words. */

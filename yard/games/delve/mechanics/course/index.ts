@@ -191,6 +191,7 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   const c = st(s);
   delete c.due;
   if (hit.flags.includes(SNAP)) return { pass: hit.amount, block: true };
+  if (c.below === true) return { pass: hit.amount, block: false };
   const t = courseTuning(es.game);
   const owe = (walls: readonly WallStruck[]): void => {
     if (walls.length > 0) c.due = { walls };

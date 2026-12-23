@@ -14,8 +14,9 @@ import { StopHead, mapLayout, type StopWho } from "../../../../packages/shell/sr
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { AtBoss, AtNext, MapHeads } from "../shape.tsx";
 import { metalInk } from "../bar.tsx";
+import { mapWho } from "../heads.tsx";
 import { WaitMark } from "../waits.tsx";
-import { mapGlyphs, mapWho, stopPays, wayWords } from "../grid.tsx";
+import { mapGlyphs, stopPays, wayWords } from "../grid.tsx";
 import { RUN } from "../skin.tsx";
 import { phoneMapGeometry } from "./pages.tsx";
 import { lineH } from "./rect.tsx";

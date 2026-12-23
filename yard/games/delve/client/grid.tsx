@@ -32,7 +32,8 @@ import { metalInk } from "./bar.tsx";
 import { RUN } from "./skin.tsx";
 import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape } from "./shape.tsx";
 import { RUN_ART } from "./shape.tsx";
-import { FoeHead, WaitMark } from "./waits.tsx";
+import { mapWho } from "./heads.tsx";
+import { WaitMark } from "./waits.tsx";
 
 /** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
@@ -156,9 +157,6 @@ export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; 
     </span>
   );
 }
-
-/** The heads the shell's map draws in its stops, from who waits there. */
-export const mapWho = (heads: MapHeads | undefined): Readonly<Record<string, StopWho>> => Object.fromEntries(Object.entries(heads ?? {}).map(([id, { foe, name }]) => [id, { name, head: (size) => <FoeHead foe={foe} h={size} /> }]));
 
 /** A stop's tooltip: who waits there where the map shows him (`who`), its kind's word and what is there, and of a plain fight ahead the ore it pays beyond what is dug. */
 export function wayWords(stop: MapFacts["stops"][number], word: string, who?: string): { readonly title: string; readonly line: string } {

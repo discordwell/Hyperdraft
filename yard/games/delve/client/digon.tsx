@@ -26,7 +26,8 @@ import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { DIG, digRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
-import { FoeHead, GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.tsx";
+import { FoeHead } from "./heads.tsx";
+import { GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.tsx";
 
 /** Its key among the page's legal actions. */
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;

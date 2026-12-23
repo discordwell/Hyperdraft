@@ -106,6 +106,14 @@ export type CourseKeepsake = keyof typeof KEEP;
 /** A keepsake's id in the pack: `delve_<key>`, as the skeleton keys it. */
 export const keepsakeId = (key: KeepsakeKey): string => `delve_${key}`;
 
+/**
+ * The keepsakes below a boss's whose words hold a price of their own (a noise, a dig lost). They are offered only where
+ * they are read before they are taken: after a hard fight and at the trader's. An event or a dug hole gives its keepsake
+ * unseen, so it never gives one of these. The owner, 2026-12-22, of every game (BRIEF 5.104): "it would be nice to be able to
+ * avoid taking them if we desire".
+ */
+export const PRICED: readonly CourseKeepsake[] = ["strap", "mallet", "everlit", "splitting", "echostone", "stamp"];
+
 // ---- the points -----------------------------------------------------------------------------------------------------
 
 /** A point where the course reads the keepsakes held. */

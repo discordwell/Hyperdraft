@@ -126,8 +126,8 @@ export type DelveObs = {
    * after a fight that paid none.
    */
   readonly paid?: OrePay | null;
-  /** On the page after a fight won: the health each fight won gives back (core `healAfterCase`). */
-  readonly heals?: number;
+  /** On the page after a fight won: the health each fight won gives back (core `healAfterCase`), and whether another act gives back another (content `HARD_HEALS`). */
+  readonly heals?: { readonly n: number; readonly byAct: boolean };
   /** Between fights: who waits with the act's boss (2026-12-22; mechanics/noise/waits.ts); absent while nobody does, and in a fight. */
   readonly atBoss?: AtBoss;
   /** Between fights: who waits in the next fight (2026-12-22), and the stops of the map it may be; absent while nobody does, and in a fight. */
@@ -212,6 +212,8 @@ export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] 
 
 /** One hit part of a foe's move: what each hit lands for, and how many times. */
 export type HitPart = { readonly n: number; readonly times: number };
+/** Whether a hit part of a move is one still: The King's first comes up through her course, and of a move of one hit none is left (2026-12-23). A Shock with no stretch to run is still told, as 0. */
+export const isBlow = (p: { readonly hits: number; readonly flags?: readonly string[] }): boolean => p.hits > 0 || p.flags?.includes("stretch") === true;
 
 /** The fight as the Work of the row as laid would leave it, before the foes' turn (course/forecast.ts `forecastWork`). */
 export type Outcome = {
@@ -406,6 +408,8 @@ export type CourseTurn = {
   readonly left: LeftInHand;
   /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */
   readonly leftIf: Readonly<Record<number, LeftInHand>>;
+  /** The cards of hers, in the hand or laid elsewhere, that would hold The King's blow off her on the block it comes up through (2026-12-23), by uid. */
+  readonly holders: readonly number[];
   /** Each empty block a laid card counts (Leave a Gap), with that card's uid. */
   readonly gaps: Readonly<Record<number, number>>;
   readonly after: Outcome;
@@ -780,6 +784,8 @@ export const GLYPHS = [
   // a foe's marks on the course (CourseView.foes): in Wren's lamp, lit, in the dark, a night thing; turned to stone (a
   // card's word); a move lost, whatever took it
   "front", "lit", "dark", "night", "stone", "lost",
+  // what the meadow's dark lets by (table.tsx `darkDoes`)
+  "past-guard",
   // the dark drawing in on a fight that stands still (rule noise.draws-in)
   "closing",
   // a move that comes to nothing by itself: its foe falls first, or the fight ends first (T7 r7 fixer, 2026-12-10)

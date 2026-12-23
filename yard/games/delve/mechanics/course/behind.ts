@@ -68,5 +68,5 @@ export function behindRule(t: CourseTuning): string {
   const same = acts.every((a) => a.from === first.from && a.part === first.part);
   const names = `${acts.length === 1 ? "Act" : "Acts"} ${acts.map((a) => a.act).join(" and ")}`;
   const sizes = same ? `from turn ${first.from} on ${first.part} of each blow a foe strikes comes from behind Wren` : `a part of each blow a foe strikes comes from behind Wren: ${acts.map((a) => `${a.part} in Act ${a.act}, from turn ${a.from} on`).join("; ")}`;
-  return `On Hard, in the fights of ${names} where there is a hole behind Wren, ${sizes}, rounded down. That part meets her Guard first and no wall. The rest meets the Guard that is left, then her walls. Get Behind the Wall has her walls meet the whole blow. A hit that reaches past walls, a snap, the bite of a Stone Hound at its block and what a foe does as it falls come from the front, whole.`;
+  return `On Hard, in the fights of ${names} where there is a hole behind Wren, ${sizes}, rounded down. That part meets her Guard first and no wall. The rest meets the Guard that is left, then her walls. Get Behind the Wall has her walls meet the whole blow. A hit that reaches past walls, a snap, a foe's bite at its block and what a foe does as it falls come from the front, whole.`;
 }

@@ -6,6 +6,7 @@ import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTie
 import type { Change } from "../../content/events.ts";
 import type { CourseRun } from "../types.ts";
 import { oreOf, withFree } from "./forge.ts";
+import { PRICED, keepsakeId } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
 import { numberWord, tierName } from "./words.ts";
@@ -22,8 +23,9 @@ export const cardsOfKind = (run: RunState, card: CardId) =>
     .filter((c) => c.card === card && c.lifetime === "run")
     .sort((a, b) => a.tier - b.tier || a.uid - b.uid);
 
-/** The keepsakes an event may give: common to rare, none the run holds. */
-export const keepsakesLeft = (game: Game, run: RunState): RelicId[] => relicPool(game, run, ["common", "uncommon", "rare"]);
+const PRICED_IDS: ReadonlySet<string> = new Set(PRICED.map(keepsakeId));
+/** The keepsakes an event may give: common to rare, none the run holds, and none with a price of its own (`PRICED`). */
+export const keepsakesLeft = (game: Game, run: RunState): RelicId[] => relicPool(game, run, ["common", "uncommon", "rare"]).filter((r) => !PRICED_IDS.has(r));
 
 // ---- words -----------------------------------------------------------------------------------------------------------
 

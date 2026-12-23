@@ -73,7 +73,7 @@ import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView, EventPage as EventView } from "./event.ts";
 import { DigPage } from "./dig.tsx";
-import { HAND_WIDEST, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
+import { DARK_DOES, HAND_WIDEST, darkLine, faceFor, faceOf, firesAtMetal, liftWords, playedGame, raisedTier, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneEvent, PhoneTrader } from "./phone/views.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -572,9 +572,11 @@ const KIT_TAKEN_H = 56;
 /**
  * The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it: the
  * rule with its number (2026-12-22, a first player: +4, then +12, then +5, and nothing said why). `n`: what she got back
- * as the fight ended; `heals`: what each fight won gives back; what is past that came from what she holds.
+ * as the fight ended; `heals`: what each fight won gives back; what is past that came from what she holds. Where another act
+ * gives back another, it says that the number is this act's.
  */
-export const healedWords = (n: number, heals: number, full: number): string => `Each fight you win gives back ${heals} health, up to your full ${full}.${n > heals ? ` Your cards and keepsakes gave ${n - heals} more.` : ""}`;
+export const healedWords = (n: number, full: number, heals: NonNullable<DelveObs["heals"]> = { n, byAct: false }): string =>
+  `Each fight you win${heals.byAct ? " in this act" : ""} gives back ${heals.n} health, up to your full ${full}.${n > heals.n ? ` Your cards and keepsakes gave ${n - heals.n} more.` : ""}`;
 
 /**
  * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the act's end, the act's last
@@ -788,8 +790,8 @@ export function runForge(room: Size): { readonly cols: number; readonly clear: n
 
 /** The padding of the slabs the run page's words and forge stand on over the section. */
 export const RUN_SLAB = 10;
-/** The height the place's name keeps over the map. */
-const RUN_HEAD = 52;
+/** The height the place's name and its dark's line keep over the map. */
+const RUN_HEAD = 74;
 /**
  * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
@@ -821,7 +823,7 @@ function Run(props: Props) {
   return (
     <Page {...props} region="run" body={{ padding: 0 }}>
       <RunSection act={act} room={room} clear={f.clear} />
-      <RunHead act={act} x={box.x + box.w / 2} />
+      <RunHead o={o.inner} x={box.x + box.w / 2} />
       {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
       <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
@@ -844,15 +846,39 @@ function Run(props: Props) {
  * name, seven of the run page's 31 words where its budget is 24, saying what the map under it shows. A rest just taken
  * is said on the run bar, on whatever page it went on to (bar.tsx `Rested`).
  */
-export function RunHead(props: { readonly act: number; readonly x: number }) {
-  const place = PLACE_NAMES[placeOfAct(props.act)];
+export function RunHead(props: { readonly o: Observation; readonly x: number }) {
+  const place = PLACE_NAMES[placeOfAct(props.o.run.act)];
   const tip = useTip({ title: place, line: RUN_LINE }, { focusable: false });
   return (
     <div {...tip} data-run-line={RUN_LINE} className="col" style={{ position: "absolute", top: PAD / 2, left: props.x, transform: "translateX(-50%)", alignItems: "center", whiteSpace: "nowrap", ...ON_SLAB, padding: `4px ${RUN_SLAB * 1.5}px` }}>
-      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)" }}>
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.2 }}>
         {place}
       </h2>
+      <DarkHere o={props.o} px={16} />
     </div>
+  );
+}
+
+/**
+ * What the dark does in this act, under its name on its map: the dark's sign as a foe's plate draws it here, and one line.
+ * 2026-12-23, a fresh player: "Light changes its meaning between the acts without a word."
+ */
+export function DarkHere(props: { readonly o: Observation; readonly px: number }) {
+  const { o, px } = props;
+  const place = placeOfAct(o.run.act);
+  const { ravenous } = courseTuning(playedGame(o));
+  return (
+    <span data-dark-here={place} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "var(--font-body)", fontSize: px, lineHeight: 1.25, textTransform: "none", letterSpacing: "normal" }}>
+      <span aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, flex: "none" }}>
+        {(["dark", ...DARK_DOES[place]] as const).map((g) => (
+          <Glyph key={g} name={g} size={px + 2} />
+        ))}
+        {place === "salt" && ravenous}
+      </span>
+      <span data-words="rules">
+        <Named text={darkLine(place, ravenous)} />
+      </span>
+    </span>
   );
 }
 
@@ -920,7 +946,7 @@ function Reward(props: Props) {
           </h2>
         )}
         {/* What the fight gave, as marks beside the words that it was won: the health got back, and the ore the fight paid. */}
-        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.heals ?? healed, o.inner.run.maxHp) }} attrs={{ "data-healed": String(healed) }} />}
+        {healed > 0 && <Gain glyph="health" n={healed} size={26} font="var(--fs-xl)" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />}
         {gained !== null && gained.gold > 0 && <Gain glyph="gold" n={gained.gold} size={26} font="var(--fs-xl)" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />}
         {dug.map((x) => (
           <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
