@@ -3,22 +3,27 @@
 // the pointer is a card's place in the row, never the raised card; and while cards are drawn and played, the card under
 // the pointer stays under the pointer. How the cards lie at rest is lay.ts.
 //
-//   placeAt   whose place the pointer is on
-//   goAside   where the raised card stands, and how far each of the others goes aside for it
-//   stays     the row after cards came and went, the card under the pointer still under it
+//   placeAt     whose place the pointer is on (`answers`: from where to where a place answers it)
+//   goAside     where the raised card stands, and how far each of the others goes aside for it
+//   standAside  the same for a raised card that stands where a game has put it
+//   stays       the row after cards came and went, the card under the pointer still under it (use-row.ts keeps it so)
 //
 // A row is its places from left to right, in px of the row: each with its card's left edge and width, of one width or of
 // many. Where a card reaches past the next one's edge it is covered from there on. Nothing here reads a page.
 
 /** A card's place across the row. */
 export type Strip = { readonly x: number; readonly w: number };
-/** From where to where a row may spread, in the row's px. */
-export type Room = { readonly left: number; readonly right: number };
+/**
+ * From where to where a row may spread, in the row's px. `tight`: what is left between two cards that stood side by side
+ * when one of them has to go aside, `TIGHT` where absent; more where something of a card stands out of its place.
+ */
+export type Room = { readonly left: number; readonly right: number; readonly tight?: number };
 
-/** What is left between two cards that stood side by side when one of them has to go aside. */
-const TIGHT = 4;
+export const TIGHT = 4;
 /** How much wider than in the row a raised card is at the least. */
-const LARGER = 1.2;
+export const LARGER = 1.2;
+/** How far inside a card, or its place, a pointer is taken to be where that had to move for it. */
+const IN = 4;
 
 /** How much of a card, from its left edge, the next one leaves in sight. */
 export const inSight = (row: readonly Strip[], i: number): number => {
@@ -29,15 +34,20 @@ const end = (row: readonly Strip[], i: number): number => row[i]!.x + inSight(ro
 /** What stands between a card and the one after it: nothing where they overlap. */
 const between = (row: readonly Strip[], i: number): number => Math.max(0, row[i + 1]!.x - end(row, i));
 
+/** From where to where a card's place answers the pointer: what the next one leaves in sight of it, and half way over to each neighbour. */
+export function answers(row: readonly Strip[], i: number): { readonly from: number; readonly to: number } {
+  return { from: i === 0 ? row[i]!.x : end(row, i - 1) + between(row, i - 1) / 2, to: end(row, i) + (i === row.length - 1 ? 0 : between(row, i) / 2) };
+}
+
 /**
  * Whose place the pointer is on at `x`, by its number in the row; null past the row's ends. Between two cards each place
  * answers to half way, so along the hand there is no gap and none is skipped, there and back. Ask it of the row at rest,
  * whichever card is raised: then nothing that moves changes the answer.
  */
 export function placeAt(row: readonly Strip[], x: number): number | null {
-  if (row.length === 0 || x < row[0]!.x || x >= end(row, row.length - 1)) return null;
-  for (let i = 0; i < row.length - 1; i++) if (x < end(row, i) + between(row, i) / 2) return i;
-  return row.length - 1;
+  if (row.length === 0 || x < row[0]!.x) return null;
+  const at = row.findIndex((_, i) => x < answers(row, i).to);
+  return at < 0 ? null : at;
 }
 
 /** Where a raised card stands across the row and how wide it can be there, and how far each card goes aside for it (left is less than 0; its own is 0). */
@@ -45,45 +55,61 @@ export type Aside = { readonly x: number; readonly w: number; readonly by: reado
 
 /**
  * The row while the card at `at` is raised, `wide` px wide: it stands about the middle of its place and always over all of
- * it, so the pointer that raised it is on it. The others go aside as far as they must and no more: none shows less of
+ * it, so the pointer that raised it is on it; where the row had to move from under a pointer at rest (`Row.off`), it stands
+ * over that pointer (`pointer`, across the row). The others go aside as far as they must and no more: none shows less of
  * itself than it did, and the raised card lies over none of what they show. A raised card is made narrower where the others
  * need the room, but stays larger than in the row (`layHand` keeps that much free); in a row that kept none, all the others
  * show less, by the same share.
  */
-export function goAside(row: readonly Strip[], at: number, wide: number, room: Room): Aside {
-  const n = row.length;
+export function goAside(row: readonly Strip[], at: number, wide: number, room: Room, pointer?: number): Aside {
   const own = row[at];
   if (own === undefined) return { x: 0, w: wide, by: row.map(() => 0) };
-  /** What the cards beside it need, from `from` up to `to`, each shown as at rest and close to the next. */
-  const gap = (i: number): number => Math.min(TIGHT, between(row, i));
-  const need = (from: number, to: number): number => {
-    let sum = 0;
-    for (let i = from; i < to; i++) sum += inSight(row, i) + (i < n - 1 ? gap(i) : 0);
-    return sum;
-  };
-  // The gap before the first card after it is the raised card's own.
-  const [left, right] = [need(0, at), need(at + 1, n) + (at < n - 1 ? gap(at) : 0)];
+  const { left, right } = needs(row, at, room);
   const free = room.right - room.left - left - right;
   const w = Math.min(wide, Math.max(own.w * LARGER, free));
   // No room even so: the others give of what they show.
   const share = free >= w || left + right === 0 ? 1 : Math.max(0, room.right - room.left - w) / (left + right);
   const [least, most] = [room.left + left * share, room.right - right * share - w];
   const place = { from: own.x, to: end(row, at) };
-  const middle = (place.from + place.to - w) / 2;
-  // Over all of its place first, then clear of the ends.
-  const x = Math.max(Math.min(least, place.from), Math.min(Math.max(most, place.to - w), middle));
+  const over = pointer === undefined || (pointer >= place.from && pointer < place.to) ? place : { from: Math.max(room.left, pointer - IN), to: Math.min(room.right, pointer + IN) };
+  // Over all of its place first, or over the pointer; then clear of what the others need; then about the middle of its place.
+  const x = Math.max(over.to - w, Math.min(over.from, Math.max(least, Math.min(most, (place.from + place.to - w) / 2))));
+  return { x, w, by: standAside(row, at, { x, w }, room) };
+}
+
+/** What stays between a card and the next one when they have to close up. */
+const tight = (row: readonly Strip[], i: number, room: Room): number => Math.min(room.tight ?? TIGHT, between(row, i));
+
+/** The room the cards on each side of the one at `at` need, each shown as at rest and close to the next. The gap after it is its right side's. */
+function needs(row: readonly Strip[], at: number, room: Room): { readonly left: number; readonly right: number } {
+  let [left, right] = [0, 0];
+  for (let i = 0; i < row.length; i++) {
+    const gap = i < row.length - 1 ? tight(row, i, room) : 0;
+    if (i < at) left += inSight(row, i) + gap;
+    else right += (i > at ? inSight(row, i) : 0) + gap;
+  }
+  return { left, right };
+}
+
+/**
+ * How far each card goes aside for the one at `at` while that is shown at `large`, wherever a game has put it: as far as it
+ * must, and so that it shows no less of itself than it did. On a side with no room for that they all show less, by the same share.
+ */
+export function standAside(row: readonly Strip[], at: number, large: Strip, room: Room): readonly number[] {
   const by = row.map(() => 0);
-  for (let i = at - 1, edge = x; i >= 0; i--) {
-    const to = Math.min(row[i]!.x, edge - (gap(i) + inSight(row, i)) * share);
-    by[i] = to - row[i]!.x;
-    edge = to;
+  const need = needs(row, at, room);
+  const share = (wants: number, has: number): number => (wants <= has || wants === 0 ? 1 : Math.max(0, has) / wants);
+  const [left, right] = [share(need.left, large.x - room.left), share(need.right, room.right - large.x - large.w)];
+  for (let i = at - 1, edge = large.x; i >= 0; i--) {
+    edge = Math.min(row[i]!.x, edge - (tight(row, i, room) + inSight(row, i)) * left);
+    by[i] = edge - row[i]!.x;
   }
-  for (let i = at + 1, edge = x + w; i < n; i++) {
-    const to = Math.max(row[i]!.x, edge + gap(i - 1) * share);
+  for (let i = at + 1, edge = large.x + large.w; i < row.length; i++) {
+    const to = Math.max(row[i]!.x, edge + tight(row, i - 1, room) * right);
     by[i] = to - row[i]!.x;
-    edge = to + inSight(row, i) * share;
+    edge = to + inSight(row, i) * right;
   }
-  return { x, w, by };
+  return by;
 }
 
 /**
@@ -96,8 +122,6 @@ export type Row<S extends Strip> = { readonly uids: readonly number[]; readonly 
 /** Where a row is kept: how far it may spread, how wide a raised card is, and the least share of what a card would show in the row laid anew that it can be covered down to (`GIVES`; 1 in a hand whose cards cannot be covered). */
 export type Keeps = { readonly room: Room; readonly wide: number; readonly gives?: number };
 const GIVES = 0.65;
-/** How far inside its place the pointer is taken to be where the place had to move from under it. */
-const IN = 4;
 
 /** From a card's left edge to the next one's; of the last, as if one more came after it as the others do. */
 function pitch(row: readonly Strip[], i: number): number {
@@ -114,9 +138,11 @@ const fits = (steps: readonly number[], room: number, least: number): number => 
  * The row `was` after cards came and went, while the pointer rests in it at `x`; `now` is the same hand laid anew. The
  * order is `now`'s. The card under the pointer stays where it is, and so do those before it. One played from under it
  * gives its place to the one after it; after the last one nobody moves. Those after it close up where one went; where one
- * comes and there is no room for it they show less, all alike. Only where they can show no less does the whole row give
- * way, and it says how far (`off`), so that the pointer is still on the same card. The row opens no wider and nothing in it
- * changes its size while the pointer is in it. With the pointer on none, or none of its cards left, the row is `now`.
+ * comes and there is no room for it they show less, all alike, then the one that comes last stands narrower, then the
+ * card under the pointer, which is raised, lies under the next one as far as the pointer. Only where all that is not
+ * enough does the whole row give way, and it says how far (`off`), so that the pointer is still on the same card. The row
+ * opens no wider and none that was there changes its size while the pointer is in it. With the pointer on none, or none of
+ * its cards left, the row is `now`.
  */
 export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { room, wide, gives = GIVES }: Keeps): Row<S> {
   const at = x + (was.off ?? 0);
@@ -127,29 +153,39 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
   const kept = next ?? here(was.uids.slice(0, under).reverse());
   if (kept === undefined) return now;
 
-  // In a hand of cards of one width one that comes is as they are; where each has its own, as it is laid anew.
-  const alike = [was.spots, now.spots].every((row) => row.every((s) => s.w === row[0]!.w));
+  // In a hand of cards of one width one that comes is as they are (but for the last, which may have come narrower); where each has its own, as it is laid anew.
+  const alike = [was.spots.slice(0, -1), now.spots].every((row) => row.every((s) => s.w === row[0]!.w));
+  const full = was.spots.reduce((a, s) => (s.w > a.w ? s : a));
   const [last, end] = [now.spots.length - 1, was.spots.length - 1];
-  const step = end === 0 && alike ? was.spots[0]!.w + Math.max(0, last === 0 ? 0 : pitch(now.spots, 0) - now.spots[0]!.w) : Math.max(...was.spots.map((_, i) => pitch(was.spots, i)));
+  const step = end === 0 && alike ? full.w + Math.max(0, last === 0 ? 0 : pitch(now.spots, 0) - now.spots[0]!.w) : Math.max(...was.spots.map((_, i) => pitch(was.spots, i)));
   const a = now.uids.indexOf(kept);
   const cards = now.spots.map((fresh, i): { readonly spot: S; readonly step: number } => {
     const j = was.uids.indexOf(now.uids[i] ?? Number.NaN);
-    const spot = j < 0 && !alike ? fresh : { ...fresh, ...shapeOf(was.spots[Math.max(0, j)]!) };
+    const spot = j >= 0 ? { ...fresh, ...shapeOf(was.spots[j]!), ...(alike ? { w: full.w } : {}) } : alike ? { ...fresh, w: full.w, ...("narrow" in full ? { narrow: full.narrow } : {}) } : fresh;
     return { spot, step: j >= 0 && i < a ? pitch(was.spots, j) : alike ? step : pitch(now.spots, i) };
   });
   const place = next === undefined ? was.uids.indexOf(kept) : under;
-  const own = a === last ? cards[a]!.spot.w : alike ? pitch(was.spots, place) : cards[a]!.step;
-  const whole = a === last ? 0 : cards[last]!.spot.w;
   const [before, after] = [cards.slice(0, a).map((c) => c.step), cards.slice(a + 1, last).map((c) => c.step)];
 
   // Both the row at rest has to have its room, and the one with this card raised in it.
   let from = was.spots[place]!.x;
+  const [all, past] = [room.right - room.left, room.right - from];
   const least = last === 0 ? 0 : (gives * (now.spots[last]!.x - now.spots[0]!.x)) / last;
-  const others = room.right - room.left - wide - whole;
-  const right = fits(after, Math.min(room.right - whole - own - from, others - sum(before)), least);
-  const left = fits(before, Math.min(from - room.left, others - sum(after) * right), least);
-  const [first, width] = [from - sum(before) * left, sum(before) * left + own + sum(after) * right + whole];
-  if (width <= room.right - room.left) from += Math.max(room.left, Math.min(room.right - width, first)) - first;
+  /** As much of its place as the pointer has passed, and a little. */
+  const passed = next === undefined ? 0 : at - from + IN;
+  let own = a === last ? cards[a]!.spot.w : !alike ? cards[a]!.step : passed <= pitch(was.spots, place) + IN ? pitch(was.spots, place) : Math.min(full.w, passed);
+  let tail = a === last ? 0 : cards[last]!.spot.w;
+  const right = fits(after, Math.min(past - own - tail, all - wide - tail - sum(before)), least);
+  const beside = sum(after) * right;
+  // One that comes last covers nobody, so it need not be whole; and what the pointer has passed of its own card is all that card needs.
+  if (gives < 1 && a !== last) {
+    if (!was.uids.includes(now.uids[last] ?? Number.NaN)) tail = Math.max(Math.min(tail, least), Math.min(tail, past - own - beside, all - wide - sum(before) - beside));
+    if (next !== undefined) own = Math.max(Math.min(own, Math.max(least, passed)), Math.min(own, past - tail - beside));
+    if (tail < cards[last]!.spot.w) cards[last] = { ...cards[last]!, spot: { ...cards[last]!.spot, w: Math.floor(tail), ...("narrow" in cards[last]!.spot ? { narrow: true } : {}) } };
+  }
+  const left = fits(before, Math.min(from - room.left, all - wide - tail - beside), least);
+  const [first, width] = [from - sum(before) * left, sum(before) * left + own + beside + tail];
+  if (width <= all) from += Math.max(room.left, Math.min(room.right - width, first)) - first;
 
   const xs = cards.map(() => from);
   for (let i = a - 1; i >= 0; i--) xs[i] = xs[i + 1]! - cards[i]!.step * left;

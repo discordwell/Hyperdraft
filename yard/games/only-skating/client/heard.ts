@@ -15,9 +15,9 @@ import { game } from "../content/index.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
-import { FIG, ZONE, mechOf } from "./shape.tsx";
+import { FIG, ZONE, foeAt, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
-import { hasLegs } from "./bodies.ts";
+import { fallsFor, hasLegs } from "./bodies.ts";
 import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
@@ -193,11 +193,6 @@ const SIZE: Readonly<Record<Weight, 1 | 2 | 3 | 4>> = { small: 1, medium: 2, hea
 /** How much of a blow on her it is, 1 to 3, against the health she has in all. */
 export const hurtOf = (amount: number, most: number): 1 | 2 | 3 => (amount >= Math.max(16, most * 0.24) ? 3 : amount >= Math.max(7, most * 0.1) ? 2 : 1);
 
-/** The foes of the fight, by what each is. */
-const foeAt = (at: At, who: string): string | undefined => {
-  const screen = (at.before ?? at.obs)?.screen;
-  return screen?.view === "encounter" ? screen.enemies.find((e) => FIG.foe(e.uid) === who)?.enemy : undefined;
-};
 
 /** What each shoots with, and what is heard before it: a rifle and its bolt; the Pay Wagon's gun; the Cook's fire. */
 function shotAsks(b: BeatOf<"attack">, at: At): readonly Ask[] {
@@ -286,8 +281,6 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
   return hit !== undefined && "e" in hit && base.beats({ ...cue, event: hit }, at).some((b) => b.beat === "defeat" && b.who === who);
 }
 
-/** From the end of a blow's stop until he lies on the stones, ms (docs/yard/only-skating/polish.md, Fight 1). */
-const LIES = 320;
 /** When in each fall his body meets them (audio/patches.ts). */
 const BODY = { falls: 245, last: 310 } as const;
 
@@ -304,7 +297,7 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   const last = uid !== null && fellsLast(cue, uid, at);
   // In the blow's own cue he goes over once its stop is done, slower where the replay goes slower; else he falls here and now.
   const slow = beats.findLast((x): x is BeatOf<"pace"> => x.beat === "pace")?.rate ?? 1;
-  const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + LIES) / slow - body)));
+  const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + fallsFor(foeAt(at, b.who) ?? "")) / slow - body)));
   // The Pay Wagon has gone over by now, and was heard (`poseAsks`).
   if (b.weight === "boss" && at.level !== "off" && foeAt(at, b.who) === "pay_wagon") return [];
   if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }];

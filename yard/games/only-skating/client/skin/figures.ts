@@ -16,7 +16,7 @@ const FILES = import.meta.glob<string>('./figures/*.glb', { query: '?url', impor
 const SMALL = import.meta.glob<string>('./figures/*.glb', { query: '?url&small', import: 'default', eager: true });
 const small = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-/** Foes stand with their front turned this far to her side, degrees. */
+/** Every file stands with its front to the one who looks; on the stage they stand turned this far to the left, degrees. */
 const TURN = -33;
 
 /** His steps on the way home are quieter than on his way to her, dB. */
@@ -52,9 +52,9 @@ export async function fetchBody(id: BodyId): Promise<Made> {
   const { follow, readFigure, stand } = await import('../../../../packages/shell/src/cinema/figure/index.ts');
   const figure = await readFigure(url), body = BODIES[id] as Body;
   const made: Made = (as, key, drawn) => {
+    if (body.posed) return follow(drawn(), figure, { tall: as.tall, turn: TURN, tint: body.tint });
     // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
     const at = { height: as.tall/DRAWN_SHARE, ground: FEET_DROP-.53/DRAWN_SHARE, tint: body.tint };
-    if (body.posed) return follow(drawn(), figure, { ...at, keeps: body.keeps });
     const way = wayOf(key);
     // The time of his way to her is what it is for the one drawn in code (goes.ts).
     return { ...leaving(stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: body.goes, breaks: body.breaks, without: as.without, looks: body.looks, away: body.away, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: body.foot, gain: home ? HOME : 0 }]) })), trails: false };

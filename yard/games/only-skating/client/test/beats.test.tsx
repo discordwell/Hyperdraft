@@ -342,6 +342,26 @@ describe("the undercity's people", () => {
   });
 });
 
+describe("whoever steps into a cleared room", () => {
+  // Regression (filmed 2026-12-23): 8 came off her as he stood there, with nobody near her.
+  it("comes in striking, and what he takes off her comes off as his blow lands; the rest of the turn starts when it did", () => {
+    const cleared = (level: MotionLevel) => {
+      const s = edit(game, plays(fightOf(game, fight("a2-first-scouts"), STARTER, { seed: SEED, act: 2 }), ["ollie", "brace"], ["ollie"]).state, (es) => {
+        es.enc.enemies[0]!.hp = 1;
+      });
+      return take(s, "endTurn:land:1", level).laid;
+    };
+    const laid = cleared("light"), came = laid.find((c) => eventOf(c)?.e === "arrived")!, hit = laid.find((c) => { const e = eventOf(c); return e?.e === "hit" && e.target.unit === "player"; })!;
+    const strikes = only(beatsOf([came], "attack"), "strikes"), comes = only(beatsOf([came], "arrive"), "comes");
+    expect([strikes.who, strikes.at]).toEqual([comes.who, [FIG.hero]]);
+    expect(hit.at).toBe(came.at + came.dur);
+    // He is there after 350, and what follows came 330 and a breath of 140 later.
+    const next = laid.find((c) => c.at > hit.at)!;
+    expect(next.at).toBeLessThanOrEqual(came.at + 350 + 330 + 140);
+    expect(beatsOf(cleared("off"), "attack").filter((b) => b.who === comes.who)).toEqual([]);
+  });
+});
+
 describe("Old No", () => {
   it("brings his hammer down on his floor, and a sign swings up out of it", () => {
     const s = fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED });

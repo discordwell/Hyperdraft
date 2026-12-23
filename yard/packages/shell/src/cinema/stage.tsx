@@ -186,6 +186,7 @@ export function makeStage(style:Cinema) {
     update.current = () => {
       const current = latest.current;
       director.travels = current.scene.travels ?? null;
+      if (style.walks && renders > 0) for (const f of current.scene.figures) if (f.was === undefined && f.kind === "fighter" && !scene.built(f.id)) scene.comes(f.id,f.art);
       driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
       // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
       if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();

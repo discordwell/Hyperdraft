@@ -49,13 +49,14 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotDone, SpotMoved } from "../mechanics/types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/types.ts";
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
-import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
+import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { flightOf, hurts, joltOf, volley } from "./blows.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, guards, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
+import { fallsFor } from "./bodies.ts";
 import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
@@ -381,7 +382,24 @@ function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (at.level === "off") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
   // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
   if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
-  return isHandful(e.def as string) ? [{ beat: "hold", ms: UP_AFTER }] : [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
+  if (isHandful(e.def as string)) return [{ beat: "hold", ms: UP_AFTER }];
+  return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }, ...swingsIn(e, cue, at)];
+}
+/**
+ * How whoever steps in swings as he comes (content/act2.ts, act3.ts), ms at Normal: from the edge straight on to her, `comes`
+ * until he is there; what follows starts `goesOn` after his blow, no later than if he had taken his place first, and he goes to that under it.
+ */
+const STEPS_IN = { comes: 350, goesOn: 150 } as const;
+/** One blow for all of them who come: it is the last one's. */
+function swingsIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
+  const { list, i } = placeOf(cue), next = list[i + 1], who = FIG.foe(e.enemy);
+  if (next === undefined || isBlock(next) || !isHerHit(next) || actorAt(cue, at) !== null || staysPut(e.def as string)) return [];
+  return [...guardsHer([next], at), { beat: "attack", who, at: [HERO], hits: 1, swing: "blow", weight: weightOf(who, at), raises: STEPS_IN.comes, overlaps: true, home: COMES.home }];
+}
+/** Whether this hit is the blow of whoever has just stepped in. */
+function swungIn(cue: EventCue, at: At): boolean {
+  const { list, i } = placeOf(cue), last = list[i - 1];
+  return at.level !== "off" && last !== undefined && !isBlock(last) && last.e === "arrived" && swingsIn(last, { ...cue, event: last }, at).length > 0;
 }
 /** Whether foe `uid`, one that gets back up, falls after this event: it is back on the board where it lay, or is kept down. */
 function goesOver(uid: number, cue: EventCue): boolean {
@@ -391,7 +409,7 @@ function goesOver(uid: number, cue: EventCue): boolean {
 }
 
 /** The floor under one that goes over, and under his feet again: the shell's own fall, deeper, and the music sinks as he lies there. */
-const THUD = { sound: "case.floor", rate: 0.72, after: 300, dip: 16 } as const;
+const THUD = { sound: "case.floor", rate: 0.72, dip: 16 } as const;
 /** The spot's trick done, as its thing gives way; and the place doing something by itself. */
 const TRICK = { sound: "case.floor", rate: 0.8, after: 60, dip: 8 } as const;
 const PLACE = { sound: "case.floor", rate: 1.1, gain: -5 } as const;
@@ -406,7 +424,7 @@ const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
  */
 function goesDown(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
   if (e.unit.unit !== "enemy" || e.delta >= 0 || !fells(e.unit.uid, cue) || !goesOver(e.unit.uid, cue)) return [];
-  return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD }];
+  return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD, after: fallsFor(foeAt(at, FIG.foe(e.unit.uid)) ?? "") - 20 }];
 }
 
 /** Whether foe `uid` was defeated earlier among the events beside this one. */
@@ -1029,7 +1047,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
       if (endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, ...goesDownForGood(at)];
-      return [{ ...hitBeat(e), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
+      return [{ ...hitBeat(e), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swungIn(cue, at) ? { next: STEPS_IN.goesOn } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
       if (last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.hand)) return handPays(e.delta, at);

@@ -1,124 +1,343 @@
 // A figure out of a file that goes where a game's own poses put it. The game draws its figure in code and poses it by named
-// joints; that one is posed as ever, unseen, and the bones of the file that carry the same names are brought to where its
-// joints are: the trunk and the head turn as they turn, a hand goes where the hand is, a sole where the sole is, and the
-// elbow and the knee bend towards the point the pose names, over limbs that keep the file's own lengths.
+// joints; that one is posed as ever, unseen, and the bones of the file that carry the same names follow it, so every pose
+// and trick the game has moves the new body, and the file holds no clip.
 //
-// The names: `hips` where the file has them apart from the trunk, `body`, `crown`, and on each side (`1` and `-1`) `sleeve`,
-// `fore`, `fist`, `leg`, `shin`, `shoe`. A file stands with its front to +Z, its soles on the floor, a bone's Y along its
-// limb. A bone a file has not stays as it is; what hangs on it swings after (hangs.ts).
+// How a bone follows. The file stands as the drawn one rests, or as near to that as its maker had it. What a joint does
+// from its rest, the bone does from its own:
+//   body, crown, board      go and turn by as much as the joint did
+//   shoe                    stands on the board, on whichever side of that is up; one the pose takes off it keeps its own way up
+//   fist                    goes as far as the joint did; a hand the pose lays on the board lies exactly there
+//   sleeve+fore, leg+shin   are bent so that shoulder and hand, hip and sole are met (limbs of the file's own lengths)
+// And what the drawn one has not: `hips`, fingers that close on the board (`curls`), and what swings (cloth.ts). An arm goes
+// round the trunk and the thighs (elbows.ts), and for a hand that does not reach the board the whole of her goes down to it.
+//
+// The names: `stance` (all of it), `body`, `crown`, `board`, and on each side (`1` and `-1`) `sleeve`, `fore`, `fist`, `leg`,
+// `shin`, `shoe`. A bone stands in the file by its middle joint's place and has the way to its end in `userData.tip`.
 
 import * as THREE from "three";
 import type { Cast } from "../scene.tsx";
+import { swinging } from "./cloth.ts";
 import { copyOf } from "./copy.ts";
-import { hanging } from "./hangs.ts";
+import { type Elbows, elbows } from "./elbows.ts";
 import type { Stands } from "./limbs.ts";
-import { REACH, bends, limbOf, put, standsOf } from "./limbs.ts";
+import { part, since, smooth } from "./limbs.ts";
 import type { Figure } from "./read.ts";
-import { meshesOf, settle } from "./read.ts";
+import { cornerOf, holderOf, meshesOf, settle } from "./read.ts";
 
 export type Follows = {
-  /** How high its crown stands as it stands upright, and where its soles do, in the units the stage's figures are built in. */
-  readonly height: number;
-  readonly ground: number;
+  /** How high its crown stands, as a share of how high the drawn one's does, and how far its file is to be turned about its upright, degrees. */
+  readonly tall?: number | undefined;
+  readonly turn?: number | undefined;
   /** What the file's colours are multiplied by. */
   readonly tint?: number | undefined;
-  /** What of the game's own figure is still seen, by name: what it stands on or carries, where the file has none. */
-  readonly keeps?: readonly string[] | undefined;
 };
+/** Fingers: the joint they are on, and how far they close (radians) about which line of the file as the hand holds the board. */
+type Curls = Readonly<Record<string, { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number }>>;
 
-const LIMBS = [["sleeve", "fore", "fist"], ["leg", "shin", "shoe"]] as const;
-const SIDES = [1, -1] as const;
-/** How far its trunk bends at the most for a hand that does not reach, radians: one that is not to be reached so is let be. */
-const LEANS = 0.9;
+const onBoard = (node: THREE.Object3D | null): boolean => node !== null && (node.name === "board" || onBoard(node.parent));
+const UP = new THREE.Vector3(0, 1, 0);
 
-export function follow(driver: Cast, figure: Figure, as: Follows): Cast {
-  const model = copyOf(figure, as), root = new THREE.Group(), size = as.height / figure.tall;
-  root.add(driver.root, model);
+const SIDES = ["-1", "1"] as const;
+const LIMBS = [["leg", "shin", "shoe"], ["sleeve", "fore", "fist"]] as const;
+/** The joints of the drawn one that are read. */
+const READ = ["body", "crown", "board", ...LIMBS.flat().flatMap((n) => SIDES.map((s) => n + s))];
+
+/** How far a limb gives in its length for what it holds or stands on, times its own: past that a hand lets go. */
+const GIVES = { arm: 1.15, leg: 1.06 } as const;
+/** How much of a limb's length there is to it at the most. */
+const STRETCHED = 0.998;
+/** How much shorter than its width a hand is drawn as a whole fist, and how far a free one closes at the most. */
+const FIST = 0.45, RELAXED = 0.4;
+/** How many corners of her trunk and her head are kept over the ground, with what she has on her back. */
+const ASKED = 200;
+
+/** Has the shapes of `figure` go where the joints of `drawn` (a rig of the game's, with a `stance` in it) are, at each call of what it answers with. `time` is what its cloth swings by. */
+export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (time: number) => void {
+  const stance = drawn.getObjectByName("stance");
+  if (stance === undefined) throw new Error("a figure to be followed has no joint `stance`");
+  // Everything is reckoned where `stance` hangs, so what the game does to that carries the new body with it.
+  const place = stance.parent!;
+  settle(drawn);
+  const unseen = meshesOf(stance);
+  const { low: ground, high } = heightOf(unseen, place), model = copyOf(figure, as), size = ((high - ground) * (as.tall ?? 1)) / figure.tall, tall = (high - ground) * (as.tall ?? 1);
   model.scale.setScalar(size);
-  model.position.y = as.ground - figure.low * size;
-  const unseen = meshesOf(driver.root).filter((mesh) => {
-    for (let o: THREE.Object3D | null = mesh; o !== null; o = o.parent) if (as.keeps?.includes(o.name)) return false;
-    return true;
-  });
-  settle(root);
+  model.position.y = ground - figure.low * size;
+  model.rotation.y = THREE.MathUtils.degToRad(as.turn ?? 0);
+  place.add(model);
+  settle(place);
 
-  const theirs = (name: string): THREE.Object3D | null => driver.root.getObjectByName(name) ?? null;
-  const mine = (name: string): THREE.Object3D | null => model.getObjectByName(name) ?? null;
-  // The game's trunk is what its head is on.
-  const trunk = theirs("body") ?? theirs("crown")?.parent ?? null;
-  const turned = ([["hips", trunk], ["body", trunk], ["crown", theirs("crown")]] as const).flatMap(([name, by]) => {
-    const bone = mine(name);
-    return bone === null || by === null ? [] : [{ bone, by, bends: name === "body", rest: standsOf(bone, root).turn }];
-  });
-  // Which of the two sides a name means is where its arm hangs, for a file may call the other hand `1` than the game does.
-  const aside = (joint: THREE.Object3D | null, inside: THREE.Object3D | null): number => (joint === null || inside === null ? 0 : Math.sign(standsOf(joint, inside).at.x));
-  const crossed = aside(mine("sleeve1"), model) * aside(theirs("sleeve1"), trunk) < 0 ? -1 : 1;
-  const limbs = SIDES.flatMap((side) => LIMBS.flatMap(([a, b, c]) => {
-    const [upper, lower, end] = [a, b, c].map((n) => mine(n + side)), by = [a, b, c].map((n) => theirs(n + side * crossed));
-    if (!upper || !lower || !end || by.some((x) => x === null)) return [];
-    const limb = limbOf([upper, lower, end], root), foot = c === "shoe", theirSole = foot ? soleOf(by[2]!, root) : 0;
-    return [{ ...limb, by: by as [THREE.Object3D, THREE.Object3D, THREE.Object3D], foot, higher: foot ? limb.rest[2].at.y - as.ground - theirSole : 0 }];
-  }));
+  const theirs = new Map<string, THREE.Object3D>(), bones = new Map<string, THREE.Object3D>();
+  for (const name of READ) {
+    const joint = stance.getObjectByName(name) ?? (name === "body" ? stance.getObjectByName("crown")?.parent : null);
+    if (joint) theirs.set(name, joint);
+  }
+  for (const mesh of meshesOf(model)) if (mesh instanceof THREE.SkinnedMesh) for (const bone of mesh.skeleton.bones) bones.set(bone.name, bone);
+  // Each bone is put where it stands by itself, so none hangs on another.
+  for (const bone of bones.values()) model.attach(bone);
 
-  /** Where a limb's last joint is to be: a sole on the floor where the pose has its own, for all the difference in their ankles. */
-  function goal({ by, foot, higher }: (typeof limbs)[number]): Stands {
-    const { at, turn } = standsOf(by[2], root);
-    if (foot) at.add(new THREE.Vector3(0, higher, 0).applyQuaternion(turn));
+  const stood = { at: stance.position.clone(), turn: stance.quaternion.clone() }, asBuilt = stance.updateMatrix() ?? stance.matrix.clone();
+  /** Where a joint of the drawn one is in its stance, as if the stance itself had stayed where it was built. */
+  const placed = (joint: THREE.Object3D): Stands => {
+    const at = joint.position.clone(), turn = joint.quaternion.clone();
+    for (let over = joint.parent; over !== null && over !== stance; over = over.parent) {
+      at.multiply(over.scale).applyQuaternion(over.quaternion).add(over.position);
+      turn.premultiply(over.quaternion);
+    }
+    return { at: at.applyMatrix4(asBuilt), turn };
+  };
+  const inPlace = place.matrixWorld.clone().invert();
+  const restOf = (bone: THREE.Object3D): Stands => {
+    const at = new THREE.Vector3(), turn = new THREE.Quaternion();
+    inPlace.clone().multiply(bone.matrixWorld).decompose(at, turn, new THREE.Vector3());
     return { at, turn };
+  };
+  const theirRest = new Map([...theirs].map(([n, joint]) => [n, placed(joint)])), rest = new Map([...bones].map(([n, bone]) => [n, restOf(bone)]));
+  const theirNow = new Map(theirRest), now = new Map([...rest].map(([n, r]) => [n, { at: r.at.clone(), turn: r.turn.clone() }])), long = new Map<string, number>();
+  const turned = model.quaternion.clone(), back = turned.clone().invert(), intoModel = model.updateMatrix() ?? model.matrix.clone().invert();
+
+  const says = (figure.scene.userData as { readonly figure?: { readonly curls?: Curls } }).figure ?? {};
+  const fingers = Object.entries(says.curls ?? {}).filter(([name, { on }]) => rest.has(name) && rest.has(on)).map(([name, { on, about, most }]) => ({ name, on, most, about: new THREE.Vector3(...about).applyQuaternion(turned).normalize(), hand: `fist${name.endsWith("-1") ? "-1" : "1"}` }));
+  const limbs = LIMBS.flatMap((names) => SIDES.flatMap((side) => {
+    const [a, b, c] = names.map((n) => n + side) as [string, string, string];
+    return [a, b, c].every((n) => rest.has(n) && theirs.has(n)) ? [limbOf([a, b, c], rest)] : [];
+  }));
+  const cloth = swinging(figure.hangs, bones, rest, now, { size, turned, tall, ground }), bent: Elbows = elbows(now, tall);
+
+  /** How far the joint `name` has turned from its rest, and gone. */
+  const turnOf = (name: string): THREE.Quaternion => since(theirRest.get(name)!, theirNow.get(name)!);
+  const wentOf = (name: string): THREE.Vector3 => theirNow.get(name)!.at.clone().sub(theirRest.get(name)!.at);
+
+  /** How much a hand holds the board: 1 where the pose has it on the edge of the deck, 0 a hand's breadth off it. */
+  function holds(hand: string): number {
+    const board = theirNow.get("board"), at = theirNow.get(hand);
+    if (!board || !at) return 0;
+    const from = at.at.clone().sub(board.at).applyQuaternion(board.turn.clone().invert()).divideScalar(tall);
+    return 1 - smooth((Math.hypot(Math.max(0, Math.abs(from.x) - 0.45), Math.max(0, Math.abs(from.y) - 0.02), Math.max(0, Math.abs(from.z) - 0.1)) - 0.05) / 0.08);
   }
 
-  /**
-   * Bends the trunk at the hips towards what a hand is to hold and is too short for. The game's own arms stretch to it.
-   */
-  function lean(trunk: THREE.Object3D): void {
-    for (const limb of limbs) {
-      if (limb.foot) continue;
-      const hips = standsOf(trunk, root), to = goal(limb).at.sub(hips.at), from = standsOf(limb.bones[0], root).at.sub(hips.at), long = (limb.long[0] + limb.long[1]) * REACH;
-      const [a, b] = [from.length(), to.length()], is = from.angleTo(to), may = Math.acos(THREE.MathUtils.clamp((a * a + b * b - long * long) / (2 * a * b), -1, 1));
-      if (from.distanceTo(to) <= long || is - may > LEANS) continue;
-      const over = new THREE.Quaternion().setFromAxisAngle(from.clone().cross(to).normalize(), is - may);
-      put(trunk, over.multiply(hips.turn), root);
+  /** How her trunk is turned from its rest: as far as the pose's is, and once that is bent far, to where the pose's points, for the two may not rest at the same lean. */
+  function spine(): THREE.Quaternion {
+    const turn = turnOf("body"), up = trunkAt(rest), to = trunkAt(theirNow), bent = up.clone().applyQuaternion(turn);
+    return turn.premultiply(part(new THREE.Quaternion().setFromUnitVectors(bent, to), smooth((up.angleTo(bent) - 0.9) / 0.6)));
+  }
+  /** The trunk, and what is on it: the head looks where the pose has it look. */
+  function trunk(turn: THREE.Quaternion): void {
+    const body = now.get("body")!, was = rest.get("body")!;
+    body.at.copy(was.at).add(wentOf("body"));
+    body.turn.copy(was.turn).premultiply(turn);
+    const on = (name: string, by: THREE.Quaternion, turns = true): void => {
+      const it = now.get(name), r = rest.get(name);
+      if (!it || !r) return;
+      it.at.copy(r.at).sub(was.at).applyQuaternion(by).add(body.at);
+      if (turns) it.turn.copy(r.turn).premultiply(by);
+    };
+    // The seat turns less than the shoulders do.
+    on("hips", part(turn, 0.3));
+    for (const side of SIDES) {
+      on(`sleeve${side}`, turn);
+      on(`leg${side}`, part(turn, 0.35), false);
+    }
+    on("crown", turn);
+    now.get("crown")!.turn.copy(rest.get("crown")!.turn).premultiply(turnOf("crown"));
+  }
+
+  /** How far the pose has a foot off its place on the board: 0 on it, 1 off. */
+  function looseOf(name: string): number {
+    const [board, was, foot, stood] = [theirNow.get("board"), theirRest.get("board"), theirNow.get(name)!, theirRest.get(name)!];
+    if (!board || !was) return 0;
+    const off = foot.at.clone().sub(board.at).applyQuaternion(board.turn.clone().invert());
+    return smooth((off.distanceTo(stood.at.clone().sub(was.at).applyQuaternion(was.turn.clone().invert())) / tall - 0.03) / 0.06);
+  }
+
+  /** A sole on the board. */
+  function shoe(name: string): void {
+    const it = now.get(name), r = rest.get(name), board = now.get("board"), boardRest = rest.get("board");
+    if (!it || !r) return;
+    const own = turnOf(name).multiply(r.turn);
+    if (!board || !boardRest) {
+      it.at.copy(r.at).add(wentOf(name));
+      it.turn.copy(own);
+      return;
+    }
+    const by = since(boardRest, board), up = UP.clone().applyQuaternion(by).y, over = smooth((0.2 - up) / 0.5);
+    it.at.copy(r.at).sub(boardRest.at);
+    // The board on its back: she stands on its belly, her toes over the edge they were over.
+    it.at.y *= 1 - 1.92 * over;
+    it.at.z *= 1 - 2 * over;
+    it.at.applyQuaternion(by).add(board.at);
+    it.turn.copy(r.turn).premultiply(by);
+    // Where the pose takes a foot off the board, it comes off here too, and goes as far as that one did.
+    const loose = looseOf(name);
+    it.turn.slerp(own, Math.max(loose, smooth((0.35 - up) / 0.5)));
+    it.at.lerp(r.at.clone().add(wentOf(name)), loose);
+  }
+
+  /** A hand goes as far as the pose's; one that is far from its rest is where the pose has it (on the ground, against another hand), and one on the board lies on it just there. */
+  function fist(name: string): void {
+    const it = now.get(name), r = rest.get(name), board = now.get("board"), theirBoard = theirNow.get("board");
+    if (!it || !r) return;
+    const went = wentOf(name), there = theirNow.get(name)!.at;
+    it.at.copy(r.at).add(went).lerp(there, smooth((went.length() / tall - 0.2) / 0.3));
+    if (!board || !theirBoard) return;
+    const from = there.clone().sub(theirBoard.at);
+    it.at.lerp(from.clone().add(board.at), Math.max(holds(name), 1 - smooth((from.length() / tall - 0.34) / 0.12)));
+  }
+
+  /** What a hand is short of the board by, she goes down: not in a handplant, where she stands on the other one. */
+  function goesDown(upright: number): void {
+    const to = new THREE.Vector3();
+    for (const { c, a, long: [upper, lower], arm } of limbs) {
+      const held = arm ? holds(c) : 0;
+      if (held === 0) continue;
+      const way = now.get(c)!.at.clone().sub(now.get(a)!.at), far = way.length(), short = far - (upper + lower) * 0.97;
+      if (short > 0) to.addScaledVector(way, (held * short) / far);
+    }
+    to.multiplyScalar(smooth(upright * 1.4)).clampLength(0, 0.2 * tall);
+    lowers(to, 0.8);
+    // And for a foot that stands on the board where her leg is too short.
+    for (const { c, a, long: [upper, lower], arm } of limbs) {
+      if (arm) continue;
+      const way = now.get(c)!.at.clone().sub(now.get(a)!.at), far = way.length(), short = far - (upper + lower) * STRETCHED;
+      if (short > 0) lowers(way.multiplyScalar(((1 - looseOf(c)) * short) / far).clampLength(0, 0.2 * tall), 1);
+    }
+  }
+  /** Whatever the pose is, her trunk, her head and what she has on her back lie on the ground and not in it. */
+  const solid = cornersOf(figure, ["body", "crown", "hips"]).map(({ bone, at }) => {
+    const r = rest.get(bone)!;
+    return { bone, at: at.applyMatrix4(model.matrix).sub(r.at).applyQuaternion(r.turn.clone().invert()) };
+  });
+  function lies(): void {
+    const at = new THREE.Vector3(), low = solid.reduce((least, { bone, at: from }) => Math.min(least, at.copy(from).applyQuaternion(now.get(bone)!.turn).y + now.get(bone)!.at.y), ground);
+    if (low < ground) lowers(new THREE.Vector3(0, ground - low, 0), 1);
+  }
+  /** All of her but her feet and hands goes by so much, her seat by a `share` of it. */
+  function lowers(by: THREE.Vector3, share: number): void {
+    for (const name of ["body", "crown", "sleeve-1", "sleeve1"]) now.get(name)?.at.add(by);
+    for (const name of ["hips", "leg-1", "leg1"]) now.get(name)?.at.addScaledVector(by, share);
+  }
+
+  /** Bends a limb so that its ends are met, its middle joint out to where the file has it, or, the further it goes, the pose. `whole`: how all of her is turned. */
+  function bend(limb: Limb, whole: THREE.Quaternion, time: number): void {
+    const { a, b, c, arm, long: [upper, lower] } = limb, from = now.get(a)!, middle = now.get(b)!, to = now.get(c)!;
+    const way = to.at.clone().sub(from.at), far = Math.max(1e-6, way.length()), along = way.divideScalar(far), most = (upper + lower) * STRETCHED;
+    const gives = far > most ? Math.min(arm ? GIVES.arm : GIVES.leg, far / most) : 1, [l1, l2] = [upper * gives, lower * gives], end = Math.min(far, most * gives);
+    if (far > end) to.at.copy(from.at).addScaledVector(along, end);
+    const up = THREE.MathUtils.clamp((end * end + l1 * l1 - l2 * l2) / (2 * end), -l1, l1), out = Math.sqrt(Math.max(0, l1 * l1 - up * up));
+    const level = (v: THREE.Vector3): THREE.Vector3 => v.addScaledVector(along, -v.dot(along)).normalize();
+    // The turn of her whole body comes first: reckoned from upright, a limb that points the other way could turn any way round, and jumps.
+    const was = limb.along.clone().applyQuaternion(whole), facing = was.dot(along);
+    const aside = limb.aside.clone().applyQuaternion(whole).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(was, along));
+    if (arm) aside.applyQuaternion(part(turnOf("body"), 0.5));
+    level(aside);
+    const [p, q, r] = [a, b, c].map((n) => theirNow.get(n)!.at) as [THREE.Vector3, THREE.Vector3, THREE.Vector3], line = r.clone().sub(p).normalize(), theirs = q.clone().sub(p);
+    theirs.addScaledVector(line, -theirs.dot(line)).applyQuaternion(whole);
+    const share = Math.max(0.75 * smooth(r.distanceTo(theirRest.get(c)!.at) / (0.22 * tall)), smooth((-0.1 - facing) / 0.55));
+    if (theirs.length() > 0.01 * tall && share > 0) level(aside.multiplyScalar(1 - share).addScaledVector(theirs.normalize(), share));
+    if (arm && out > 0.01 * tall) bent.clear(a, { from: from.at, along, up, out, hand: to.at }, aside, time);
+    middle.at.copy(from.at).addScaledVector(along, up).addScaledVector(aside, out);
+    const turns = (name: string, was: THREE.Vector3, one: THREE.Vector3, other: THREE.Vector3): void => void now.get(name)!.turn.copy(rest.get(name)!.turn).premultiply(whole).premultiply(new THREE.Quaternion().setFromUnitVectors(was.clone().applyQuaternion(whole), other.clone().sub(one).normalize()));
+    turns(a, limb.ways[0], from.at, middle.at);
+    turns(b, limb.ways[1], middle.at, to.at);
+    // A hand goes on the way its arm points.
+    if (arm) to.turn.copy(rest.get(c)!.turn).premultiply(since(rest.get(b)!, middle));
+    long.set(a, gives).set(b, gives);
+  }
+
+  /** How far a hand is closed: on the board, or as the pose has it (a fist is drawn shorter than it is wide); a free one opens less the further it is flung. */
+  function closed(hand: string): number {
+    const { x, y } = theirs.get(hand)!.scale;
+    return Math.max(holds(hand), Math.min(1, (1 - y / x) / FIST), RELAXED * smooth(wentOf(hand).length() / (0.4 * tall)));
+  }
+  function closes(): void {
+    for (const { name, on, most, about, hand } of fingers) {
+      const it = now.get(name)!, r = rest.get(name)!, over = now.get(on)!, by = since(rest.get(on)!, over);
+      it.at.copy(r.at).sub(rest.get(on)!.at).applyQuaternion(by).add(over.at);
+      it.turn.copy(r.turn).premultiply(by).premultiply(new THREE.Quaternion().setFromAxisAngle(about.clone().applyQuaternion(by).normalize(), most * closed(hand)));
     }
   }
 
-  function pose(): void {
-    settle(root);
-    for (const [i, { bone, by, bends, rest }] of turned.entries()) {
-      const { at, turn } = standsOf(by, root);
-      // The trunk hangs in the pose by its hips: a file's own, with the legs on them, or where its trunk begins.
-      if (i === 0 && by === trunk) bone.position.copy(bone.parent!.worldToLocal(root.localToWorld(at)));
-      put(bone, turn.multiply(rest), root);
-      if (bends) lean(bone);
+  return (time) => {
+    for (const [name, joint] of theirs) theirNow.set(name, placed(joint));
+    trunk(spine());
+    const board = now.get("board");
+    if (board && theirs.has("board")) {
+      board.at.copy(rest.get("board")!.at).add(wentOf("board"));
+      board.turn.copy(rest.get("board")!.turn).premultiply(turnOf("board"));
     }
-    for (const limb of limbs) {
-      const their = goal(limb), bent = bends(limb, their.at, standsOf(limb.by[1], root).at, root);
-      put(limb.bones[2], (limb.foot ? their.turn : bent).multiply(limb.rest[2].turn), root);
+    for (const side of SIDES) {
+      shoe(`shoe${side}`);
+      fist(`fist${side}`);
+    }
+    const whole = stance.quaternion.clone().multiply(stood.turn.clone().invert());
+    goesDown(UP.clone().applyQuaternion(whole).y);
+    for (const { at, turn } of now.values()) {
+      at.sub(stood.at).applyQuaternion(whole).add(stance.position);
+      turn.premultiply(whole);
+    }
+    lies();
+    // Her legs before her arms, which go round them.
+    for (const limb of limbs) bend(limb, whole, time);
+    closes();
+    cloth(time);
+    for (const [name, bone] of bones) {
+      const { at, turn } = now.get(name)!;
+      bone.position.copy(at).applyMatrix4(intoModel);
+      bone.quaternion.copy(turn).premultiply(back);
+      bone.scale.set(1, long.get(name) ?? 1, 1);
     }
     for (const mesh of unseen) mesh.visible = false;
-  }
-  const hangs = hanging(model, model, figure.hangs), under = new THREE.Vector3();
+  };
+}
+
+/** The same for one that stands on the stage. */
+export function follow(driver: Cast, figure: Figure, as: Follows): Cast {
   driver.animate(0, 0, 0, null, null);
-  pose();
-  const { muzzle: _, footing: __, gait: ___, falls: ____, ...rest } = driver;
+  const pose = embody(driver.root, figure, as);
+  pose(0);
   return {
-    ...rest,
-    root,
+    ...driver,
     animate(...told) {
       const went = driver.animate(...told);
-      pose();
-      hangs?.(told[0], root.localToWorld(under.set(0, as.ground, 0)).y);
+      pose(told[0]);
       return went;
     },
   };
 }
 
-/** How high a joint of the game's own figure is over the sole under it. */
-function soleOf(joint: THREE.Object3D, root: THREE.Object3D): number {
-  const inside = joint.matrixWorld.clone().invert(), at = new THREE.Vector3(), size = joint.getWorldScale(new THREE.Vector3()).y / root.getWorldScale(new THREE.Vector3()).y;
-  let low = 0;
-  for (const mesh of meshesOf(joint)) {
-    const position = (mesh.geometry as THREE.BufferGeometry).getAttribute("position");
-    for (let i = 0; i < position.count; i++) low = Math.min(low, at.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).applyMatrix4(inside).y);
+/** Corners of a figure that hang on these bones most, as they rest in its file. */
+function cornersOf({ scene }: Figure, on: readonly string[]): readonly { readonly bone: string; readonly at: THREE.Vector3 }[] {
+  scene.updateMatrixWorld(true);
+  const into = scene.matrixWorld.clone().invert(), all = meshesOf(scene).flatMap((mesh) => Array.from({ length: mesh.geometry.getAttribute("position").count }, (_, i) => ({ mesh, i })).filter(({ i }) => on.includes(holderOf(mesh, i)))), every = Math.max(1, Math.floor(all.length / ASKED));
+  return all.filter((_, k) => k % every === 0).map(({ mesh, i }) => ({ bone: holderOf(mesh, i), at: cornerOf(mesh, i, new THREE.Vector3()).applyMatrix4(into) }));
+}
+
+/** Which way a trunk points, from its hips to its head. */
+const trunkAt = (all: ReadonlyMap<string, Stands>): THREE.Vector3 => all.get("crown")!.at.clone().sub(all.get("body")!.at).normalize();
+
+/** A limb of two parts as its file has it: its joints' names, how long each part is and which way it goes, the way from its first joint to its last, and the way its middle one stands out of that. */
+type Limb = { readonly a: string; readonly b: string; readonly c: string; readonly arm: boolean; readonly long: readonly [number, number]; readonly ways: readonly [THREE.Vector3, THREE.Vector3]; readonly along: THREE.Vector3; readonly aside: THREE.Vector3 };
+function limbOf([a, b, c]: readonly [string, string, string], rest: ReadonlyMap<string, Stands>): Limb {
+  const [p, q, r] = [a, b, c].map((n) => rest.get(n)!.at) as [THREE.Vector3, THREE.Vector3, THREE.Vector3], arm = c.startsWith("fist");
+  const along = r.clone().sub(p), long = along.length(), aside = q.clone().sub(p);
+  along.divideScalar(long);
+  aside.addScaledVector(along, -aside.dot(along));
+  // One that is made nearly straight still has to know where it bends: a knee to the front, an elbow down and back.
+  const usual = arm ? new THREE.Vector3(0.5, -1, -0.2) : new THREE.Vector3(-1, 0.1, 0.55);
+  usual.addScaledVector(along, -usual.dot(along)).normalize();
+  return { a, b, c, arm, long: [p.distanceTo(q), q.distanceTo(r)], ways: [q.clone().sub(p).normalize(), r.clone().sub(q).normalize()], along, aside: aside.addScaledVector(usual, 0.06 * long).normalize() };
+}
+
+/** How low and how high the drawn one stands, but for what it stands on. */
+function heightOf(meshes: readonly THREE.Mesh[], place: THREE.Object3D): { readonly low: number; readonly high: number } {
+  const into = place.matrixWorld.clone().invert(), at = new THREE.Vector3();
+  let low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY;
+  for (const mesh of meshes) {
+    const shape = (mesh.geometry as THREE.BufferGeometry).getAttribute("position"), board = onBoard(mesh);
+    for (let i = 0; i < shape.count; i++) {
+      const { y } = at.fromBufferAttribute(shape, i).applyMatrix4(mesh.matrixWorld).applyMatrix4(into);
+      low = Math.min(low, y);
+      if (!board) high = Math.max(high, y);
+    }
   }
-  return -low * size;
+  return { low, high };
 }
