@@ -117,7 +117,8 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
         }
         if (it.kind === "light") {
           const out = 10 * (1 - ease(f));
-          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: it.at.x - out, top: it.at.y - out, width: it.at.w + 2 * out, height: it.at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
+          const at = fx.found(it.on) ?? it.at;
+          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: at.x - out, top: at.y - out, width: at.w + 2 * out, height: at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
         }
         if (it.slip === true) {
           // It comes up out of his notebook and stands, and goes when it has been read.

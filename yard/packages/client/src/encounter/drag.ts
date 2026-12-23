@@ -332,13 +332,13 @@ export function pressCard(store: Store, uid: CardUid, card: Element, arriving: b
   return !arriving && !slides;
 }
 
-/** Starts watching a press on a card; it becomes a drag once it moves past the threshold. `shown`: the card as it is drawn, where it stands up larger than its place. */
+/** Starts watching a press on a card; it becomes a drag once it moves past the threshold. `cardRect`: as large as it is carried; `shown`: as it is drawn, up in its place or narrower in a full hand. */
 export function startPress(store: Store, model: () => EncounterModel | null, uid: CardUid, from: "hand" | "clip", e: PointerEvent, cardRect: Rect, shown: Rect = cardRect): void {
   if (e.button !== 0 || e.isPrimary === false || store.interceptsInput()) return;
   const dragStore = dragOf(store);
   const start = designPoint(e.clientX, e.clientY);
-  const k = shown.w / cardRect.w;
-  const grab = { x: (start.x - shown.x) / k, y: (start.y - shown.y) / k };
+  const k = shown.h / cardRect.h;
+  const grab = { x: ((start.x - shown.x) * cardRect.w) / shown.w, y: (start.y - shown.y) / k };
   let dragging = false;
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
