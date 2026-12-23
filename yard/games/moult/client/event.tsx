@@ -8,12 +8,14 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../content/index.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { ChoiceAt, EventAt, Told } from "../mechanics/road.ts";
 import type { Model, Tried } from "./engine.tsx";
 import { cardFace, upgradesOf } from "./pack.tsx";
 import { Face } from "./pages/face.tsx";
+import { useTipOn } from "./pages/meaning.tsx";
 import type { Props } from "./pages/page.tsx";
 import { PLATES } from "./pages/pictures.ts";
 import { Heading, Page, Way, onPhone, unitOf } from "./pages/page.tsx";
@@ -27,6 +29,14 @@ const GLYPH: Readonly<Record<Told["glyph"], string>> = {
   cracked: "exposed", leaking: "bleeding", upgrade: "upgrade", remove: "goes", card: "deck", relic: "relic", jar: "relic",
 };
 
+/** What a thing of a trade does, in the rules' words: a relic's or a jar's own, else the line of the trade. */
+function saysOf(of: Told): string {
+  const relic = of.relic === undefined ? undefined : game.content.relics[of.relic];
+  if (relic !== undefined) return relicText({ game, combat: null }, relic);
+  if (of.jar !== undefined) return cardFace(cardId(`jar_${of.jar}`))?.text ?? "";
+  return of.card !== undefined ? (cardFace(of.card.id)?.text ?? "") : of.text;
+}
+
 /** One thing of a trade: a card by its face, a relic or a jar with what it does, anything else by its glyph; and in words. */
 function Thing(props: { readonly of: Told; readonly scale: number }): ReactNode {
   const { of } = props;
@@ -38,22 +48,22 @@ function Thing(props: { readonly of: Told; readonly scale: number }): ReactNode 
   const relic = of.relic === undefined ? undefined : game.content.relics[of.relic];
   const jar = of.jar === undefined ? undefined : game.content.favors?.[favorId(of.jar)];
   if (relic !== undefined || jar !== undefined) {
-    const does = relic !== undefined ? relicText({ game, combat: null }, relic) : cardFace(cardId(`jar_${of.jar}`))?.text;
     return (
       <span className="m-term" data-of="thing">
         <Art artKey={relic !== undefined ? `relic/${relic.id}` : `jar/${of.jar}`} w={96} h={96} fit="contain" />
-        <span><b>{relic?.name ?? jar?.name}</b><span data-words="rules">{does}</span></span>
+        <span><b>{relic?.name ?? jar?.name}</b><span data-words="rules"><Words text={saysOf(of)} way="mark" /></span></span>
       </span>
     );
   }
-  return <span className="m-term"><Glyph name={GLYPH[of.glyph]} size={30} /><span data-words="rules">{of.text}</span></span>;
+  return <span className="m-term"><Glyph name={GLYPH[of.glyph]} size={30} /><span data-words="rules"><Words text={of.text} way="mark" /></span></span>;
 }
 
 function Choice(props: { readonly choice: ChoiceAt; readonly scale: number }) {
   const { choice, scale } = props;
   const side = (what: "pays" | "gets"): ReactNode => choice[what].length > 0 && <span className="m-terms" data-side={what}>{choice[what].map((x) => <Thing key={x.text} of={x} scale={scale} />)}</span>;
+  const tip = useTipOn({ title: choice.label, line: "" }, [...choice.pays, ...choice.gets].map(saysOf).join(" "));
   return (
-    <ActionButton actionKey={choice.key} reason={choice.not ?? undefined} className="m-choice" attrs={choice.key === null ? { "data-shut": "" } : {}}>
+    <ActionButton actionKey={choice.key} tip={tip} reason={choice.not ?? undefined} className="m-choice" attrs={choice.key === null ? { "data-shut": "" } : {}}>
       <b>{choice.label}</b>
       {side("pays")}
       {side("gets")}

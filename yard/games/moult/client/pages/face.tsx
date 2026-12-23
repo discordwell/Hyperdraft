@@ -5,12 +5,16 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { upgradesOf } from "../pack.tsx";
+import { useTipOn } from "./meaning.tsx";
+import type { Props } from "./page.tsx";
+import { onPhone } from "./page.tsx";
 
-const FACE = { w: 200, h: 280 } as const;
+export const FACE = { w: 200, h: 280 } as const;
 /** How wide a card is laid out before it is scaled to its size on the page: laid narrower, its words come out larger. */
 const LAID = FACE.w;
+/** The width a deck laid out to read is laid at. */
+export const laidFor = (box: Props["box"]): number => (onPhone(box) ? 164 : 176);
 
 export type Fit = { readonly scale: number; readonly cols: number; readonly gap: number };
 type Room = { readonly w: number; readonly h: number };
@@ -56,13 +60,20 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   );
 }
 
-function Pick(props: { readonly card: Dealt; readonly scale: number; readonly zone: string; readonly laid: number | undefined }) {
+/** A card to read, with what its words mean on pointing at it. */
+export function Read(props: Parameters<typeof Face>[0]) {
+  const tip = useTipOn({ title: props.face.title, line: (upgradesOf(props.face)?.length ?? 0) > 0 ? "Right-click to see it upgraded." : "", held: "" }, props.face.text);
+  return <span {...tip} className="m-read"><Face {...props} /></span>;
+}
+
+/** A card to take, or to make better: the press on it is the action. */
+export function Pick(props: { readonly card: Dealt; readonly scale: number; readonly zone: string; readonly laid?: number | undefined }) {
   const { face, k } = props.card;
   const store = useStore();
   const better = (upgradesOf(face)?.length ?? 0) > 0;
-  const tip = useTip({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: "Right-click to see it upgraded.", held: "" });
+  const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: better ? "Right-click to see it upgraded." : "", held: "" }, face.text);
   return (
-    <ActionButton actionKey={k} className="m-card" tip={better ? tip : undefined}>
+    <ActionButton actionKey={k} className="m-card" tip={tip}>
       <Face face={face} scale={props.scale} zone={props.zone} laid={props.laid} />
     </ActionButton>
   );

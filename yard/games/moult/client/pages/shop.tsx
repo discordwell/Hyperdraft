@@ -8,18 +8,20 @@ import { onMap } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { TAKE_OUT, TakeOut } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
-import type { Person } from "../../content/people.ts";
 import { PEOPLE } from "../../content/people.ts";
+import { stallSays } from "../../content/story.ts";
 import { faceOf } from "../table.tsx";
 import { Deal } from "./face.tsx";
+import { pilesOf } from "./deck.tsx";
 import { ThingTile } from "./offers.tsx";
+import { Out } from "./out.tsx";
 import { jarsOf } from "./shelf.ts";
 import type { Props } from "./page.tsx";
-import { Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Heading, Page, Way, keyOf, onPhone, pageObs, unitOf } from "./page.tsx";
 
 /**
  * Whether taking a card out leaves nothing here the player can pay for, so the visit ends with it (core run/fence.ts
@@ -38,8 +40,8 @@ export function staysWhy(card: CardId, deck: readonly { readonly card: CardId }[
   return type(card) === "attack" && deck.filter((c) => type(c.card) === "attack").length === 1 ? "It's your last attack." : null;
 }
 
-/** Who keeps the shop in each act. */
-const DEALERS: Readonly<Partial<Record<number, Person>>> = { 1: PEOPLE.pask };
+/** Who keeps the stall, in every act. */
+const DEALER = PEOPLE.pask;
 
 export function Shop(props: Props) {
   const [taking, setTaking] = useState(false);
@@ -55,17 +57,18 @@ export function Shop(props: Props) {
   const can = !shop.removalUsed && gold >= shop.removalPrice;
   const ends = can && removalEnds(shop, gold);
   const open = taking && can;
-  const dealer = DEALERS[o.run.act];
+  const row = o.run.map?.stops.find((s) => s.id === o.run.map?.at)?.row ?? 0;
   const leave = legal.find((l) => l.action.t === "leaveFence");
-  const scale = phone ? 0.62 : 1.03 * u;
+  const scale = phone ? 0.78 : 1.03 * u;
   return (
     <>
       <div inert={open} style={{ display: "contents" }}>
         <Page {...props} region="fence" picture="page/shop-1" className="m-shop">
-          <Heading line={dealer?.trade}>{dealer?.name ?? "Shop"}</Heading>
+          <Heading line={<span data-words="story">{stallSays(o.run.act, row)}</span>}>{DEALER.name}</Heading>
+          <div className="m-wares">
           <Deal
-            zone="shop"
-            fit={{ scale, gap: phone ? 10 : 12 * u, cols: 5 }}
+              zone="shop"
+            fit={{ scale, gap: phone ? 6 : 12 * u, cols: 5 }}
             laid={160}
             cards={shop.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), gone: c.sold, under: <Price n={c.price} full={c.full} sold={c.sold} can={gold >= c.price} /> }))}
           />
@@ -74,8 +77,9 @@ export function Shop(props: Props) {
               <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} gone={r.sold} k={r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic)} cost={<Price n={r.price} sold={r.sold} can={gold >= r.price} />} />
             ))}
             {jarsOf(o).map((j) => (
-              <ThingTile key={j.id} art={`jar/${j.id}`} name={game.content.favors?.[j.id]?.name ?? j.id} says={cardFace(`jar_${j.id}`)?.text ?? ""} k={j.key as ActionKey | null} why={j.not ?? undefined} cost={<Price n={j.price} sold={false} can={gold >= j.price} note={j.not} />} />
+              <ThingTile key={j.id} art={`jar/${j.id}`} name={game.content.favors?.[j.id]?.name ?? j.id} says={cardFace(`jar_${j.id}`)?.text ?? ""} gone={j.sold} k={j.key as ActionKey | null} why={j.not ?? undefined} cost={<Price n={j.price} sold={j.sold} can={gold >= j.price} note={j.not} />} />
             ))}
+          </div>
           </div>
           <div className="m-counter">
             <OpenDeck price={shop.removalPrice} can={can} used={shop.removalUsed} ends={ends} onOpen={() => setTaking(true)} />
@@ -84,12 +88,11 @@ export function Shop(props: Props) {
         </Page>
       </div>
       {open && (
-        <TakeOut
-          top={roomOf(box).top}
-          zone="remove"
-          cards={o.run.deck.map((c) => ({ uid: c.uid, face: faceOf(c), key: keyOf(legal, (a) => a.t === "removeCard" && (a.card as unknown) === c.uid), why: staysWhy(c.card, o.run.deck) }))}
-          words={{ ask: "Which one goes?", gone: ends ? "Gone for good. Nothing else here is in your reach, so you leave." : "Gone for the rest of the run.", take: "Take it out" }}
-          price={<><Glyph name="gold" size={18} />{shop.removalPrice}</>}
+        <Out
+          box={box}
+          cards={pilesOf(o.run.deck as unknown as Parameters<typeof pilesOf>[0]).map(({ card: c, n }) => ({ uid: c.uid, face: faceOf(c), n, key: keyOf(legal, (a) => a.t === "removeCard" && (a.card as unknown) === c.uid), why: staysWhy(c.card, o.run.deck) }))}
+          gone={ends ? "Nothing else here is in your reach, so you leave." : ""}
+          price={<Price n={shop.removalPrice} sold={false} can />}
           onBack={shut}
         />
       )}
@@ -98,7 +101,7 @@ export function Shop(props: Props) {
 }
 
 function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; readonly can: boolean; /** Why it cannot be had, where that is not the price. */ readonly note?: string | null }): ReactNode {
-  if (props.sold) return <span className="m-price">Sold</span>;
+  if (props.sold) return <span className="m-price m-sold">Sold</span>;
   if (props.note != null) return <span className="m-price m-no">{props.note}</span>;
   return (
     <span className="m-price" data-short={props.can ? undefined : ""}>

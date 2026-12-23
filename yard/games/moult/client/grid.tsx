@@ -4,7 +4,7 @@
 // digs it. Here each legal action of the chassis's run layer is one cell: a lead is a fight, a day off is a rest or a
 // find (the Fence's goods, Study's lesson), and walking the beat digs on to the next row. The chassis has no run layer
 // of its own, so the rows dug are kept in the slice (slice.tsx `kept`). A game's T7 fills `layerOf` from its engine's run
-// layer, and keeps the grid. A cell is a glyph and at most a number; its words are its tooltip (the owner, BRIEF 5.4).
+// layer, and keeps the grid. A cell is a glyph and at most a number; its words are its tooltip.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
@@ -99,7 +99,7 @@ export function layerOf(m: Model): RunLayer<Cell> {
 }
 
 /**
- * What lies ahead in the act (BRIEF 5.27, the owner's golden rule): each day to come whose fight the rules fix, the
+ * What lies ahead in the act: each day to come whose fight the rules fix, the
  * boss's last, by its glyph, its day and its fight's name, so a route through the act can be planned from the board.
  */
 export function AheadRow(props: { readonly ahead: NonNullable<RunLayer<Cell>["ahead"]> }) {

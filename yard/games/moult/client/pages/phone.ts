@@ -1,0 +1,74 @@
+// The pages between fights on a phone held sideways, 844 by 390: the same parts, set closer. What a finger has to hit is
+// 44 px at the least, the words are never under 13, and a page that is too long for it scrolls with its way on in sight.
+
+import { INK } from "../skin.tsx";
+
+const P = '[data-form="phone"]';
+
+export const PHONE_CSS = `
+${P} .m-ground[data-of="page/rest-1"] { object-position: 50% 31%; }
+${P} .m-head h1 { font-size: 24px; }
+${P} .m-face .card-text { padding-bottom: 17px !important; }
+
+${P} .m-shop { display: flex; flex-direction: column; }
+${P} .m-shop > .m-head { display: none; }
+${P} .m-wares { display: block; flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 14px; box-sizing: border-box; }
+${P} .m-shop .m-deal { position: static; padding: 0; overflow: visible; margin: 0; max-width: none !important; flex-wrap: nowrap; justify-content: space-between; }
+${P} .m-shop .m-dealt { gap: 5px; }
+${P} .m-shop .m-price { font-size: 19px; }
+${P} .m-shelf { position: static; margin-top: 12px; justify-content: space-between; gap: 8px; }
+${P} .m-shelf .m-tile { width: 157px; min-height: 0; padding: 8px 10px 10px; }
+${P} .m-shelf .m-tile > :first-child { width: 58px !important; height: 58px !important; }
+${P} .m-shelf .m-tile b { font-size: 17px; }
+${P} .m-shelf .m-tile [data-words] { font-size: 14px; }
+${P} .m-shelf .m-tile .m-price b { font-size: inherit !important; }
+${P} .m-counter { position: static; width: auto; align-items: center; padding: 5px 14px; background: ${INK.chalk}; border-top: 1.5px solid ${INK.line}; }
+${P} .m-counter > button:first-child { min-height: 44px; padding: 4px 14px; box-shadow: none; }
+${P} .m-remove { gap: 10px; }
+${P} .m-remove > svg { width: 24px; height: 24px; }
+${P} .m-page .m-counter .m-foot .m-way, ${P} .m-counter .m-foot .m-way { box-shadow: none !important; background: none !important; padding: 4px 18px !important; min-height: 44px; }
+
+${P} .m-rest > .m-head { left: 16px; top: 10px; }
+${P} .m-doings { left: 16px; top: 66px; gap: 10px; }
+${P} .m-doing, ${P} .m-doing:hover { width: 226px; height: 126px; padding: 10px 16px 12px; }
+${P} .m-doing b { font-size: 34px; }
+${P} .m-doing b svg { width: 32px; height: 32px; }
+
+${P} .m-offer { padding: 10px 16px 8px; gap: 8px; }
+${P} .m-top { align-items: center; justify-content: flex-start; gap: 16px; min-height: 44px; }
+${P} .m-top .m-foot { margin-left: auto; }
+${P} .m-offer > .m-foot { position: absolute; right: 16px; top: 10px; bottom: auto !important; min-height: 0; }
+${P} .m-offer .m-foot .m-way { min-height: 44px; }
+${P} .m-offer .m-deal { padding: 2px 6px 6px; }
+${P} .m-offer .m-things { gap: 14px; }
+${P} .m-offer .m-things .m-tile { width: 240px; min-height: 200px; }
+${P} .m-things[data-as="rows"] { gap: 8px; margin-top: 0; }
+${P} .m-offer [data-as="rows"] .m-tile { grid-template-columns: 58px 1fr; column-gap: 14px; row-gap: 2px; width: 440px; min-height: 0; flex: 1; padding: 6px 14px 8px 10px; }
+${P} [data-as="rows"] .m-tile > :first-child { width: 58px !important; height: 58px !important; align-self: center; }
+${P} [data-as="rows"] .m-tile b { margin-top: 4px; font-size: 19px; }
+${P} [data-as="rows"] .m-tile [data-words] { font-size: 16px; }
+
+${P} .m-event { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; align-content: start; padding: 10px 16px 12px; gap: 10px 14px; }
+${P} .m-event .m-head { grid-column: 1 / 3; width: 560px; padding: 8px 16px 11px; gap: 3px; }
+${P} .m-event .m-head h1 { font-size: 22px; }
+${P} .m-event [data-region="choices"] { gap: 10px; }
+${P} .m-choice, ${P} .m-choice:hover { width: 178px; min-height: 0; padding: 9px 12px 11px; gap: 8px; }
+${P} .m-terms { gap: 6px; padding-top: 7px; }
+${P} .m-term { grid-template-columns: 22px 1fr; gap: 7px; }
+${P} .m-term > svg { width: 20px; height: 20px; }
+${P} .m-event > .m-foot { align-self: end; }
+${P} .m-event .m-foot .m-way { min-height: 44px; }
+${P} .m-event .m-person { right: 0; bottom: -10px; height: 320px; }
+
+${P} .m-end-how { left: 14px; top: 12px; width: 380px; padding: 12px 18px 14px; gap: 6px; z-index: 1; }
+${P} .m-end-how h1 { font-size: 26px; }
+${P} .m-beat { margin-top: 2px; padding-top: 6px; column-gap: 12px; }
+${P} .m-beat b { font-size: 46px; }
+${P} .m-killer { left: 180px; bottom: 104px; width: 210px; height: 130px; }
+${P} .m-end nav { left: 14px; bottom: 10px; width: 390px; gap: 8px; }
+${P} .m-end nav .m-way, ${P} .m-end nav .m-way.m-main { min-height: 44px; font-size: 18px; padding: 6px 14px 9px; }
+${P} .m-end-deck { width: 430px; padding: 12px 12px 0 16px; }
+${P} .m-end-deck h2 { font-size: 20px; }
+
+[data-region^="drawer-"]:has(.m-map${P}) { padding: 0 !important; }
+`;

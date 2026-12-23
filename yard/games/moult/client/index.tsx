@@ -25,6 +25,7 @@ import { INTRO } from "./intro.ts";
 import { installLook } from "./look.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { pileOf } from "./pages/deck.tsx";
 import { withFeats } from "./pages/feats.ts";
 import { withShelf } from "./pages/shelf.ts";
 import { tileOf, views } from "./views.tsx";
@@ -58,7 +59,7 @@ const client: GameClient<Shape> = {
   },
   engine: withShelf(engine),
   views,
-  // The page is as wide as the window (his is 1728 by 934): no plain band at its sides.
+  // The page is as wide as the window (drawn for 1728 by 934): no plain band at its sides.
   fillsWindow: true,
   forms: ["desk", "phone"],
   upgradesOf,
@@ -77,7 +78,12 @@ const client: GameClient<Shape> = {
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     // The deck opens on its own button, and the card is picked before it is taken.
-    if (a.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(a.card)].map((c) => `[data-control="${c}"]`) };
+    // Copies stand as one there.
+    if (a.t === "removeCard") {
+      const uid = pileOf(obs.run.deck, a.card as unknown as number);
+      const key = obs.legal.find((x) => x.action.t === "removeCard" && (x.action.card as unknown) === uid)?.key ?? l.key;
+      return { kind: "click", at: `[data-action-key="${key}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(uid)].map((c) => `[data-control="${c}"]`) };
+    }
     // Like cards stand as one tile.
     if (a.t === "upgrade" && obs.screen.view === "study") return { kind: "click", at: `[data-action-key="upgrade:${tileOf(obs.screen.upgrades, a.card as unknown as number)}"]` };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };

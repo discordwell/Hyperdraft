@@ -3,16 +3,19 @@
 
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../../packages/core/src/index.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../../content/index.ts";
+import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import { Deal, fitCards } from "./face.tsx";
 import type { Paid } from "./feats.ts";
 import { featsOf } from "./feats.ts";
+import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 
@@ -40,12 +43,13 @@ export function Reward(props: Props) {
       {cards.length > 0 && (
         <Deal
           zone="reward"
-          fit={fitCards(cards.length, { w: room.w - (phone ? 24 : 160 * u), h: room.h - (phone ? 96 : 236 * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
+          fit={fitCards(cards.length, { w: room.w - (phone ? 60 : 160 * u), h: room.h - (phone ? 84 : 236 * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
+          {...(phone ? { laid: 172 } : {})}
           cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))}
         />
       )}
       {relics.length > 0 && (
-        <div data-region="options" className="m-things" data-as={chest && !phone ? "rows" : undefined}>
+        <div data-region="options" className="m-things" data-as={chest ? "rows" : undefined}>
           {relics.map((r) => (
             <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" />
           ))}
@@ -77,7 +81,8 @@ function PaidOut(props: { readonly paid: Paid | null }) {
 }
 
 function JarFound(props: { readonly id: string; readonly name: string }) {
-  const tip = useTip({ title: props.name, line: game.content.cards[`jar_${props.id}` as never] === undefined ? "" : "It is in your bar. Use it once, on your turn, for nothing." });
+  const does = cardFace(`jar_${props.id}`)?.text ?? "";
+  const tip = useTipOn({ title: props.name, line: `${does} It is in your bar: use it once, on your turn, for nothing.`.trim() }, does);
   return (
     <span {...tip}>
       <Art artKey={`jar/${props.id}`} w={34} h={34} fit="contain" />
@@ -88,11 +93,13 @@ function JarFound(props: { readonly id: string; readonly name: string }) {
 
 /** A thing she can have: its picture, its name and what it does, all of it the press that takes it. `cost`: what stands under it. */
 export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string; readonly gone?: boolean; readonly cost?: React.ReactNode; readonly why?: string | undefined }) {
+  const store = useStore();
+  const tip = useTipOn({ title: (props.k === null ? undefined : store.nameOf(props.k)) ?? props.name, line: "" }, props.says);
   return (
-    <ActionButton actionKey={props.k} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.why === undefined ? {} : { reason: props.why })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
+    <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.why === undefined ? {} : { reason: props.why })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
       <Art artKey={props.art} w={200} h={200} fit="contain" />
       <b>{props.name}</b>
-      <span data-words="rules">{props.says}</span>
+      <span data-words="rules"><Words text={props.says} way="mark" /></span>
       {props.cost}
     </ActionButton>
   );

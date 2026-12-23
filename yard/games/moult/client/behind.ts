@@ -1,5 +1,5 @@
-// What a route left behind on a run travelled on a map (BRIEF 5.27, the owner's golden rule for a map: a route through
-// the act is planned seeing every stop's kind ahead; HP's "Not built", 2026-12-10: the third game's hard room walked
+// What a route left behind on a run travelled on a map (a route through
+// the act is planned seeing every stop's kind ahead; the third game's hard room walked
 // past comes back at the gate, and nothing on its map said so). Read from what the core already shows a player: each
 // stop walked past (its `been`, and its case by the name the map gives it), whose case sets a flag as it is walked past
 // (content `MapRules.passed`) that a fight of the game reads (an enemy there only with the flag), held in the run's

@@ -8,12 +8,12 @@ import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Aga
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { PICTURES } from "../stage/pictures.ts";
 import { Cards } from "./deck.tsx";
 import { featsOf } from "./feats.ts";
+import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
-import { pageObs, sized } from "./page.tsx";
+import { figureOf, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import { PLATES } from "./pictures.ts";
 import type { Shown } from "./scene.tsx";
 import { Scene } from "./scene.tsx";
@@ -28,12 +28,14 @@ export function Ending(props: Props) {
   const o = pageObs(props.model);
   const end = store.ended();
   const over = o?.screen.view === "over" ? o.screen : null;
+  const u = unitOf(props.box);
+  const phone = onPhone(props.box);
   const won = end?.won ?? over?.result === "won";
   const told = over === null ? [] : panelsOf(over.ending);
   const scene = told[at];
   if (scene !== undefined) return <Scene box={props.box} shown={scene} at={at} of={told.length} onGo={() => setAt(at + 1)} />;
   const by = won ? null : (end?.by ?? null);
-  const foe = by?.foe == null ? undefined : PICTURES[`foe/${by.foe.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`];
+  const foe = by?.foe == null ? undefined : figureOf(by.foe.replace(/^enemy\//, ""));
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = (o?.run.deck ?? []) as unknown as Parameters<typeof Cards>[0]["cards"];
   return (
@@ -45,7 +47,7 @@ export function Ending(props: Props) {
         <Beat model={props.model} />
         <div className="m-before"><EndLine /><LastRuns /></div>
       </section>
-      {foe !== undefined && <span className="m-killer" aria-hidden="true"><img className="m-shade" src={foe.url} alt="" draggable={false} /><img src={foe.url} alt="" draggable={false} /></span>}
+      {foe !== undefined && <span className="m-killer" aria-hidden="true"><img className="m-shade" src={foe} alt="" draggable={false} /><img src={foe} alt="" draggable={false} /></span>}
       <nav className="m-foot">
         <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
         <ChooseButton send={props.send} className="m-way" />
@@ -54,7 +56,7 @@ export function Ending(props: Props) {
       <section className="m-end-deck">
         <h2>{deck.length} cards</h2>
         <div className="m-kept">{(o?.run.relics ?? []).map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>
-        <Cards cards={deck} box={props.box} zone="ending" small />
+        <Cards cards={deck} box={props.box} zone="ending" room={phone ? { w: 402, h: props.box.size.h - 96 } : { w: 868 * u, h: props.box.size.h - 200 * u }} />
       </section>
     </div>
   );
@@ -74,7 +76,7 @@ function Beat(props: { readonly model: Props["model"] }) {
 }
 
 function Kept(props: { readonly id: string; readonly name: string; readonly says: string }) {
-  const tip = useTip({ title: props.name, line: props.says }, { page: `r:${props.id}` });
+  const tip = useTipOn({ title: props.name, line: props.says }, props.says, { page: `r:${props.id}` });
   return <span {...tip} role="img" aria-label={`${props.name}: ${props.says}`} className="m-thing"><Art artKey={`relic/${props.id}`} w={44} h={44} fit="contain" /></span>;
 }
 

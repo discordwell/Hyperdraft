@@ -1,5 +1,5 @@
 // What a page says that the DOM does not (packages/shell/src/game.ts `FactsTable`): the words at rest each kind of
-// page may show (the fight's is the owner's, never the game's), every number the screen may show by the field its
+// page may show (the fight's is set outside the game), every number the screen may show by the field its
 // `data-value-of` names, the card zones a pending choice must leave uncovered, and the pending choice's name.
 // And the scripted frames (`FrameSource`): states played from the pack by a fixed policy, which need no player, and the
 // first turn of every encounter of the pack. A frame of an encounter is tagged `case:<id>` (page.ts `encounterTag`): the

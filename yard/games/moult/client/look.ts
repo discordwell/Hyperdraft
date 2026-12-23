@@ -22,14 +22,15 @@ const KINDS = {
 export type CardKind = keyof typeof KINDS;
 const RIBS = { starter: 0, common: 1, uncommon: 2, rare: 3, special: 1 } as const;
 
-function plate(kind: CardKind, rarity: keyof typeof RIBS): string {
+/** `narrow`: a card of a phone's hand, whose own marks stand where the kind's would. */
+function plate(kind: CardKind, rarity: keyof typeof RIBS, narrow = false): string {
   const k = KINDS[kind];
   const rib = rarity === "rare" ? INK.hornDark : rarity === "uncommon" ? INK.verdigris : INK.iron;
   const ribs = Array.from({ length: RIBS[rarity] }, (_, i) => `<path d="${edge(59.5 + i * 4.6)}" fill="none" stroke="${rib}" stroke-width="${rarity === "rare" ? 2.2 : 1.7}"/>`).join("");
-  return sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${k.lame}"/><g transform="translate(90 252) scale(.84)" opacity=".55">${DRAWN[k.glyph]!.svg.replaceAll("currentColor", k.lame === INK.horn ? INK.hornDark : k.lame)}</g>`);
+  return sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${k.lame}"/>${narrow ? "" : `<g transform="translate(90 252) scale(.84)" opacity=".55">${DRAWN[k.glyph]!.svg.replaceAll("currentColor", k.lame === INK.horn ? INK.hornDark : k.lame)}</g>`}`);
 }
 
-const plates = (Object.keys(KINDS) as CardKind[]).flatMap((k) => (Object.keys(RIBS) as (keyof typeof RIBS)[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r)}; }`)).join("\n");
+const plates = (Object.keys(KINDS) as CardKind[]).flatMap((k) => (Object.keys(RIBS) as (keyof typeof RIBS)[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r)}; } .card[data-card-spine][data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r, true)}; }`)).join("\n");
 
 const CARD = `
 .card { isolation: isolate; }
@@ -55,6 +56,10 @@ ${plates}
 .card[data-card-kind="junk"] .card-window { color: ${INK.umber}; }
 .card .card-window > svg, .card .card-window > [data-glyph] { position: absolute; left: 50%; top: 13%; translate: -50% 0; width: auto; height: 76%; filter: drop-shadow(9px 6px 0 ${INK.cast}); }
 .card .card-kind { display: none; }
+.card[data-card-spine]::after { box-shadow: -2px 0 0 ${INK.fall}; }
+.card[data-card-spine] .card-window > svg, .card[data-card-spine] .card-window > [data-glyph] { top: 50px; width: 38px; height: 38px; filter: drop-shadow(4px 3px 0 ${INK.cast}); }
+.card[data-card-spine] .card-cost { color: ${INK.flake}; font-size: 28px !important; }
+.card[data-card-spine][data-card-kind="attack"] .card-cost { color: ${INK.iron}; }
 .card .card-text { padding: 0 5px 11px !important; line-height: 1.12; text-wrap: balance; }
 .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
 .kw { font-variant-caps: normal; letter-spacing: 0; border-bottom: none; font-weight: 700; }
@@ -69,7 +74,9 @@ button:active:not(:disabled) { translate: 2px 2px; box-shadow: 1px 1px 0 ${INK.f
 button[data-selected="true"] { background: var(--game-lobster); color: var(--game-flake); outline: none; }
 [data-region="drawer-settings"] button, [data-region="drawer-settings"] legend, [data-region="page-rules"] button, [data-region="take-out"] button { text-transform: lowercase; display: inline-block; }
 [data-region="drawer-settings"] button::first-letter, [data-region="drawer-settings"] legend::first-letter, [data-region="page-rules"] button::first-letter, [data-region="take-out"] button::first-letter { text-transform: uppercase; }
-.tip, .tip * { text-transform: none; }
+.tip, .tip * { text-transform: none !important; }
+.tip { --fs-lg: 23px; --fs-sm: 17px; }
+[data-form="phone"] .tip { --fs-lg: 20px; --fs-sm: 15px; }
 .tip { box-shadow: 4px 4px 0 ${INK.fall}; }
 `;
 

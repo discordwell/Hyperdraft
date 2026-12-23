@@ -61,16 +61,17 @@ export const DRAWN: GlyphSet = {
   last: { svg: cut("M12 1.4C14 1.4 15.2 2.6 15.4 4.4H8.6C8.8 2.6 10 1.4 12 1.4ZM8 5.8H16L17.4 9.4H6.6ZM6.4 10.8H11.3V22.6C8 21 6 17.4 6.4 10.8ZM12.7 10.8H17.6C18 17.4 16 21 12.7 22.6ZM5.8 9.6L1.6 6.6L2.6 5.2L6.6 7.8ZM18.2 9.6L22.4 6.6L21.4 5.2L17.4 7.8ZM5 12.2L1 12.6V14.4L5 14ZM19 12.2L23 12.6V14.4L19 14ZM5.6 16.2L2 19.6L3.2 21L6.4 18ZM18.4 16.2L22 19.6L20.8 21L17.6 18Z"), title: "Boss" },
   unknown: { svg: cut("M6.6 8.6C6.6 4.6 9 2 12.4 2C15.8 2 18 4.2 18 7.4C18 11 14 11.6 13.6 15.4H10.4C10.4 10.6 14.4 10.6 14.4 7.6C14.4 6 13.6 5 12.2 5C10.6 5 9.8 6.2 9.8 8.6ZM12 17.6L14.4 20L12 22.4L9.6 20Z"), title: "Unknown" },
   map: { svg: cut("M2 5L8 2.4V19L2 21.6ZM9.4 2.4L14.6 5V21.6L9.4 19ZM16 5L22 2.4V19L16 21.6Z"), title: "Map" },
+  down: { svg: cut("M9.8 2H14.2V12.6H20.4L12 21.8L3.6 12.6H9.8Z"), title: "More below" },
   dig: { svg: cut("M9.8 2H14.2V12.4H19L12 19.6L5 12.4H9.8ZM3 20.4H21V22.6H3Z"), title: "On" },
   left: { svg: cut("M3 18C8 17 11.4 14.6 13.4 11L10.6 10L18.4 4.4L19.6 13.8L16.4 12.4C14 17 9.6 20 3.8 21Z"), title: "Left behind" },
   waits: { svg: cut("M12 2.2A9.8 9.8 0 1 0 12.01 2.2ZM12 5A7 7 0 1 1 11.99 5Z", "M10.8 7H13.2V11.6L16.6 13.8L15.4 15.8L10.8 13Z"), title: "Waiting" },
 };
 /**
  * The beasts' quiet moves (mechanics/beasts.ts `SAYS`), by the word each comes under in an intent. A blow still to come is
- * the hit's own jaws in outline, so it reads as less than a hit.
+ * the hit's own jaws thrown wide and dashed, so it cannot be taken for one that lands now.
  */
 const MOVES: GlyphSet = {
-  winds: { svg: `${line("M10 21C5 19 2.6 15.2 3.2 10.4C3.6 7 5.6 4.6 8.6 3.4C7.4 6 7.4 8.4 8.6 10.8", 1.8)}${line("M14 21C19 19 21.4 15.2 20.8 10.4C20.4 7 18.4 4.6 15.4 3.4C16.6 6 16.6 8.4 15.4 10.8", 1.8)}${cut("M12 12.4L13.8 14.8L12 17.2L10.2 14.8Z")}`, title: "Winds up" },
+  winds: { svg: ["translate(2.9 3.2) scale(.76) rotate(-27 11 22)", "matrix(-1 0 0 1 24 0) translate(2.9 3.2) scale(.76) rotate(-27 11 22)"].map((t) => `<path d="${JAW}" transform="${t}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-dasharray="4.4 2.7" stroke-linejoin="round"/>`).join(""), title: "Next turn" },
   lies: { svg: TRAIT_MARKS["topples"]!.svg, title: "On its back" },
   spent: { svg: cut("M11.2 2.4V7L9 9L11.2 11.4L9 13.8L11.2 16.2V21.6C6 20.6 2.6 16.8 2.6 12S6 3.4 11.2 2.4ZM12.8 2.4C18 3.4 21.4 7.2 21.4 12S18 20.6 12.8 21.6V16.6L15 14.2L12.8 11.8L15 9.4L12.8 7Z"), title: "Has bitten" },
   body: { svg: cut("M9 7.4C13 7.4 15.6 10.4 15.6 14.6S13 22 9 22S2.4 18.8 2.4 14.6S5 7.4 9 7.4ZM4.4 13.2V15.4H13.6V13.2ZM17.2 1.6H19.6V4.8H22.8V7.2H19.6V10.4H17.2V7.2H14V4.8H17.2Z"), title: "Another body" },

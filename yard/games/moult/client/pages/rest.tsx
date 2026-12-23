@@ -5,9 +5,10 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { cardFace } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
-import { Deal, fitCards } from "./face.tsx";
+import { Pick, laidFor } from "./face.tsx";
 import type { Props } from "./page.tsx";
 import { Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Spread } from "./spread.tsx";
 
 /** Whether the run stands at a rest stop with its choice open. */
 export const atRest = (m: Props["model"]): boolean => m.legal.some((l) => l.action.t === "offDuty");
@@ -68,10 +69,10 @@ export function Study(props: Props) {
         <Heading>{left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}</Heading>
         <div className="m-foot">{finish !== null && <Way k={finish} on={back === true ? "back" : "done"}>{back === true ? "Back" : "Done"}</Way>}</div>
       </div>
-      <Deal
-        zone="study"
-        fit={fitCards(cards.length, { w: room.w - (phone ? 24 : 160 * u), h: room.h - (phone ? 76 : 218 * u) }, phone ? 12 : 28 * u, 1.5 * (phone ? 1 : u), phone ? 0.7 : 0.94 * u)}
-        cards={cards.map((c) => ({ face: betterOf(c), k: keyOf(model.legal, (a) => a.t === "upgrade" && (a.card as unknown) === c.uid) }))}
+      <Spread
+        cards={cards} keyOf={(c) => c.uid as unknown as number} zone="study" gap={phone ? 12 : 26 * u} most={phone ? 0.95 : 1.4 * u} least={phone ? 0.62 : 0.8 * u}
+        room={{ w: room.w - (phone ? 32 : 128 * u), h: room.h - (phone ? 66 : 176 * u) }}
+        draw={(c, scale) => <Pick card={{ face: betterOf(c), k: keyOf(model.legal, (a) => a.t === "upgrade" && (a.card as unknown) === c.uid) }} scale={scale} zone="study" laid={laidFor(box)} />}
       />
     </Page>
   );

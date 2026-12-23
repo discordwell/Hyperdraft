@@ -14,10 +14,9 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
-import { standIn } from "../stage/outline.ts";
-import { PICTURES } from "../stage/pictures.ts";
 import type { Props } from "./page.tsx";
-import { Page, Said, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Page, Said, figureOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { PLATES } from "./pictures.ts";
 import type { Span } from "./routes.ts";
 import { countsFrom, farFrom, reach, through, waysOf } from "./routes.ts";
 
@@ -223,12 +222,6 @@ function Stop({ stop: s, word, at, actionKey, here, marked: mark, off, plan, say
   );
 }
 
-/** A beast's picture as it stands, or the outline of the animal where none is painted yet. */
-function figureOf(foe: string): string {
-  const id = `foe/${foe.replaceAll("_", "-")}`;
-  return (PICTURES[`${id}/rest`] ?? PICTURES[id])?.url ?? standIn(`${id}/rest`).canvas.toDataURL();
-}
-
 /** The boss, drawn as his outline until she stands before him, and his name. */
 function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly act: number; readonly open: boolean; readonly actionKey: ActionKey | undefined; readonly onGo: () => void }) {
   const store = useStore();
@@ -271,5 +264,6 @@ export function MapSheet(props: Props) {
   const o = props.model.obs;
   if (o?.run.map === undefined) return null;
   const room = roomFor(props.box);
-  return <div style={{ position: "relative", height: room.h - 60 }}><Chart map={o.run.map} act={o.run.act} open={{}} room={{ ...room, h: room.h - 60 }} /></div>;
+  const picture = PLATES[`page/map-${o.run.act}`];
+  return <div style={{ position: "relative", height: room.h - 60 }}>{picture !== undefined && <img className="m-ground" src={picture} alt="" draggable={false} />}<Chart map={o.run.map} act={o.run.act} open={{}} room={{ ...room, h: room.h - 60 }} /></div>;
 }

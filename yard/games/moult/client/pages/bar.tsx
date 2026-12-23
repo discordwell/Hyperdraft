@@ -11,6 +11,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Shape } from "../engine.tsx";
 import { BAR_H, HERO } from "../table.tsx";
+import { useTipOn } from "./meaning.tsx";
 
 /** How many jars she has places for. */
 const PLACES = 3;
@@ -70,7 +71,7 @@ function Kept(props: { readonly run: Observation["run"] }) {
 /** What the road has left waiting in the fights ahead: a mark on the bar, and in words on pointing at it. */
 function Waiting(props: { readonly lines: readonly string[] }) {
   const line = props.lines.join("; ");
-  const tip = useTip({ title: "In the fights ahead", line: `${line[0]?.toUpperCase() ?? ""}${line.slice(1)}.` });
+  const tip = useTipOn({ title: "In the fights ahead", line: `${line[0]?.toUpperCase() ?? ""}${line.slice(1)}.` }, line);
   if (line === "") return null;
   return <span {...tip} role="img" aria-label={`In the fights ahead: ${line}`} className="m-waits" data-region="waiting"><Glyph name="waits" size={20} /><span>{line}</span></span>;
 }
@@ -90,7 +91,7 @@ function Jars(props: { readonly jars: readonly FavorView[] }) {
 }
 
 function Thing(props: { readonly art: string; readonly name: string; readonly says: string; readonly page?: string }) {
-  const tip = useTip({ title: props.name, line: props.says }, props.page === undefined ? {} : { page: props.page });
+  const tip = useTipOn({ title: props.name, line: props.says }, props.says, props.page === undefined ? {} : { page: props.page });
   return (
     <span {...tip} role="img" aria-label={`${props.name}: ${props.says}`} className="m-thing">
       <Art artKey={props.art} w={30} h={30} fit="contain" />

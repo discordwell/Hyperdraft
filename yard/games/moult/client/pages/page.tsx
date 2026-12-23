@@ -1,5 +1,5 @@
 // What every page between fights is made of: the bar, the ground under it, a heading, and the few buttons there are.
-// Everything on them is sized in `--u`, a pixel of the owner's window (1728 by 934), so a page keeps its shape on any
+// Everything on them is sized in `--u`, a pixel of a window of 1728 by 934, so a page keeps its shape on any
 // other and on a phone held sideways.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -8,6 +8,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import type { Model, Shape } from "../engine.tsx";
+import { standIn } from "../stage/outline.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import { BAR_H } from "../table.tsx";
 import { Bar } from "./bar.tsx";
@@ -30,6 +31,12 @@ export const roomOf = (box: Box): { readonly w: number; readonly h: number; read
   const top = onPhone(box) ? Math.max(BAR_H, 44) : BAR_H;
   return { w: box.size.w, h: box.size.h - top, top };
 };
+
+/** A beast's picture as it stands, or the outline of the animal where none is painted yet. */
+export function figureOf(foe: string): string {
+  const id = `foe/${foe.replaceAll("_", "-")}`;
+  return (PICTURES[`${id}/rest`] ?? PICTURES[id])?.url ?? standIn(`${id}/rest`).canvas.toDataURL();
+}
 
 /** She stands there, on her own hard shadow. */
 export function Her() {
