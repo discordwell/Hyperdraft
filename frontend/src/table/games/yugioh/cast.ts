@@ -50,6 +50,7 @@ export function send(holder: HTMLElement, face: HTMLElement, from: DOMRect, { ki
   const { there, water: wet, sinks, spins } = WAYS[kind ?? 'plain'], one = takes.length === 1 && !wet;
   holder.style.animation = 'none';
   holder.style.transition = 'none';
+  for (const drifts of holder.getAnimations()) drifts.pause(); // the way it had while it was read (kit/drift.ts) ends here, and the throw begins
   holder.dataset.struck = '';
   face.getAnimations({ subtree: true }).forEach((a) => a.cancel());
   const mean = (way: (r: DOMRect) => number) => takes.reduce((sum, r) => sum + way(r), 0) / Math.max(1, takes.length), at = one ? middle(takes[0])

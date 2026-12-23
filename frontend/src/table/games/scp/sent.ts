@@ -27,8 +27,10 @@ export const emptied = (place: string, was: Scp, is: Scp): Scp['cells'] => {
   const own = placeNumber(place) - 1;
   return was.cells.map((cell, i) => (i === own && cell.card !== is.cells[i].card ? is.cells[i] : cell));
 };
-/** What was won is kept from then on: its picture has flown there. */
-const kept = (is: Scp): Record<string, unknown> => Object.fromEntries((['you', 'foe'] as const).flatMap((who) => (['score', 'won'] as const).map((what) => [`${who}.${what}`, is[who][what]])));
+/** What was won is kept from then on, and known to both: its picture has flown there. */
+const kept = (is: Scp): Record<string, unknown> => Object.fromEntries((['you', 'foe'] as const).flatMap((who) => [
+  [`${who}.score`, is[who].score], [`${who}.won`, is[who].won], ...(is[who].won ?? []).map((id) => [`cards.${id}`, is.cards[id]]),
+]));
 /** What a card of theirs brings them goes the same way: such a beat is marked. Once a curtain has been opened the break-in is over: whoever it was
  *  comes down again, and what either side has from it is seen in the house. */
 export const beat = (raw: Record<string, unknown>, board: Scp, step: Step<Scp>): Beat | null => {

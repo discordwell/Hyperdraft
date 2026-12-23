@@ -48,6 +48,7 @@ export default defineGame<MagicBoard>({
     const stand = (b: MagicBoard) => [...b.you.creatures, ...b.foe.creatures], now = stand(board);
     return kind === 'land' ? 0.3 : kind !== 'resolve' ? 0 : stand(before).some((id) => !now.includes(id)) ? 0.62 : 0.38;
   },
+  drifts: 'blown', // cloth
   Board: Table,
   Face,
   Ending,
