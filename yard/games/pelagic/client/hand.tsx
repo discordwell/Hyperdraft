@@ -206,15 +206,18 @@ ${phone ? `[data-drag-over]:not([data-drag-over="${DROP.stage}"]) [data-card-mar
   );
 }
 
-/** Cards still to come, face down, one over another at the hand's end: nobody knows them. `x`: where the hand ends. */
-export function Backs(props: { readonly n: number; readonly face: CardFace; readonly x: number; readonly hand: Rect; readonly card: { readonly w: number; readonly h: number } }) {
-  const { card, hand } = props;
+/**
+ * Cards still to come, face down, one over another at the hand's end: nobody knows them. `x`: where the hand ends; `room`:
+ * how wide they may lie; `going`: how many of them, the newest, are marked to go as the turn ends.
+ */
+export function Backs(props: { readonly n: number; readonly going?: number; readonly room?: number; readonly face: CardFace; readonly x: number; readonly hand: Rect; readonly card: { readonly w: number; readonly h: number } }) {
+  const { card, hand, going = 0 } = props;
   const shown = Math.min(props.n, 5);
-  const step = card.w * 0.34;
+  const step = Math.min(card.w * 0.34, props.room === undefined || shown < 2 ? Number.POSITIVE_INFINITY : (props.room - card.w) / (shown - 1));
   return (
-    <div role="img" aria-label={`${props.n} ${props.n === 1 ? "card" : "cards"} to draw or look at`} data-draws={props.n} style={{ position: "absolute", left: hand.x + Math.max(0, Math.min(props.x, hand.w - card.w - (shown - 1) * step)), top: hand.y + hand.h - card.h, zIndex: 40, pointerEvents: "none" }}>
+    <div role="img" aria-label={`${props.n} ${props.n === 1 ? "card" : "cards"} to draw or look at${going === 0 ? "" : `, ${going} to spend`}`} data-draws={props.n} data-going={going} style={{ position: "absolute", left: hand.x + Math.max(0, Math.min(props.x, hand.w - card.w - (shown - 1) * step)), top: hand.y + hand.h - card.h, zIndex: 40, pointerEvents: "none" }}>
       {Array.from({ length: shown }, (_, i) => (
-        <div key={i} style={{ position: "absolute", left: i * step, top: 0, transform: `rotate(${(i - (shown - 1) / 2) * 4}deg)`, transformOrigin: "50% 120%", borderRadius: 7, outline: "2px solid var(--line)", outlineOffset: -1 }}>
+        <div key={i} style={{ position: "absolute", left: i * step, top: 0, transform: `rotate(${(i - (shown - 1) / 2) * 4}deg)`, transformOrigin: "50% 120%", borderRadius: 7, ...(i >= shown - going ? { outline: "4px solid var(--game-glow)", outlineOffset: 1 } : { outline: "2px solid var(--line)", outlineOffset: -1 }) }}>
           <Card face={props.face} w={card.w} h={card.h} faceDown tips={false} />
         </div>
       ))}

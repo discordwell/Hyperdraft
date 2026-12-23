@@ -18,6 +18,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { HandCard as OneCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -37,7 +38,7 @@ import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { homes, kinSize, lowKin } from "./board/stand.ts";
 import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
-import { faceInHand } from "./cards.tsx";
+import { faceInHand, faceOf } from "./cards.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import { packOf } from "./gestures.tsx";
 import { Backs, HandLook, PhoneLook, cardsOf, heldOver, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
@@ -323,7 +324,7 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
  * itself, the shell's spoken name; the slice's p1 fixer, 2026-12-20), or, past the hand's limit, that the cards over it
  * are spent first.
  */
-export const END_TURN_LINE = { end: "Your followers act on their orders, then the hunt takes its turn.", spend: "You hold more cards than your hand's limit: pick the ones to spend first." } as const;
+export const END_TURN_LINE = { end: "Your followers act on their orders, then the hunt takes its turn.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first." } as const;
 
 /**
  * END TURN with an ink half given: the cards come back to the hand and the water says what it still needed, so that the
@@ -429,11 +430,19 @@ export function Fight(props: Props) {
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
 
   // ---- the hand
+  /** What the turn itself brings to a hand that must then give cards up: those she knows as cards to pick from, the rest face down. */
+  const comes = t?.spend?.open === true ? t.spend.comes : [];
+  const brought = comes.flatMap((uid) => o.run.deck.filter((x) => uid !== null && (x.uid as number) === uid));
+  const unseen = comes.length - brought.length;
   // The last place is empty while one that may rise is held: its card would lie there (water.tsx `RiseSlot`).
-  const slots = slotsOf(box, l, row.length + (riser === null ? 0 : 1));
+  const slots = slotsOf(box, l, row.length + brought.length + (riser === null && unseen === 0 ? 0 : 1));
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
-  const cards = cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null });
+  const cards: readonly OneCard[] = [
+    ...cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }),
+    ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
+  ];
   const last = slots[row.length - 1];
+  const unseenAt = slots[cards.length];
   /** Where what is asked of the hand stands: over it, beside the food in the fall and not on it. */
   const ask = { x: l.stage.x + u.food.x * u.k + 32, y: l.hand.y - 40, w: 210 };
   /** BACK: beside it on a desk; over it on a phone, where a kin's number stands beside it. */
@@ -541,11 +550,16 @@ export function Fight(props: Props) {
         {...(phone ? { ghost: { w: 80, h: 104 }, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : {})}
       />
       {/* What the play she holds would draw or look at. */}
-      {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * 0.62, h: last.h * 0.62 }} />}
+      {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
+      {/* What the turn will draw past the hand's limit, those that go marked: the newest, but for what she picked. */}
+      {unseen > 0 && unseenAt !== undefined && <Backs n={unseen} going={t!.spend!.extra - t!.spend!.marked.length} face={faceOf(o.run.deck[0]!, -1)} x={unseenAt.x} room={unseenAt.w} hand={l.hand} card={{ w: unseenAt.w * BACK, h: unseenAt.h * BACK }} />}
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />
     </div>
   );
 }
+
+/** A card still to come beside one of the hand. */
+const BACK = 0.62;
 
 /** The letter each place in the water is named by for a fish taken by its number; `g` again is the next strike. */
 const PLACE_KEYS: Readonly<Record<string, OrderChoice["kind"]>> = { a: "s", w: "w", e: "e", g: "g" };
