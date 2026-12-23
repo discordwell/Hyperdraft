@@ -145,7 +145,7 @@ export function makeRoad(table, toy, words) {
   const hulls = new Map() // her pictures, by what sits on her
   /** She herself on her page, with what sits at her bays, and every bay's name and press where the bay lies. */
   function herself(sits) {
-    const has = sits.flatMap((id, bay) => (id ? [{ id, bay }] : [])); W?.wears(has)
+    const has = sits.flatMap((id, bay) => (id ? [{ id, bay }] : [])); W?.wears(has, s.hull, s.of)
     const box = sheet.querySelector('.berths .hers'), w = box?.clientWidth, h = box?.clientHeight; if (!w) return
     const key = [w, h, ...sits].join(), k = (box.currentCSSZoom ?? 1) * devicePixelRatio; if (!hulls.has(key)) { if (hulls.size > 40) hulls.clear(); hulls.set(key, table.scene.cards.above(has, Math.round(w * k), Math.round(h * k), phone)) }
     const cv = hulls.get(key); box.replaceChildren(cv); for (const e of box.parentElement.querySelectorAll('[data-bay]')) { const [x, y] = cv.bays[e.dataset.bay]; e.style.left = `${box.offsetLeft + x * w}px`; e.style.top = `${box.offsetTop + y * h}px` }
