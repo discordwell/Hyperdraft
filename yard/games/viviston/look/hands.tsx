@@ -15,7 +15,7 @@ import { between, elbowOf, growsAt, hangs, pointsTo, sideOf } from "./crane.ts";
 import { STRIP, wristIn } from "./cuff.ts";
 import { HOLD, PALM, SHUT, holds as handPicture } from "./holds.ts";
 import type { Sized } from "./row.ts";
-import { rootAt } from "./row.ts";
+import { NEAR, rootAt } from "./row.ts";
 
 /** One thing that she holds. */
 export type InHand = {
@@ -36,6 +36,8 @@ export type InHand = {
   readonly before?: boolean;
   /** Its fingertips lie on the lower edge of a painting that ends in the dark, and the painting gets smaller than the hand (asked for so, 2026-12-23). */
   readonly grasps?: true;
+  /** It has the page to itself: it is there at once and lies still. Her hand comes out to it when it is brought to her (asked for so, 2026-12-23). */
+  readonly scene?: true;
   /** Taken: the palm closes on them, and they go to this spot on the screen and into it. */
   readonly shuts?: Spot;
   /** So much larger than its place it is drawn. */
@@ -50,8 +52,8 @@ export type InHand = {
   /** It is only there to be looked at beside the others: always quieter than they. */
   readonly quiet?: true;
 };
-/** How much larger the one is that is pointed at, and how much quieter the others are: 1 is as quiet as while one is pulled. */
-const NEAR = 1.06, QUIET = 0.5, STILL = 0.95;
+/** How much quieter than the one that is pointed at (`NEAR`) the others are: 1 is as quiet as while one is pulled. */
+const QUIET = 0.5, STILL = 0.95;
 
 /** What leaves her hands goes on by itself: to her mouth, or away over her back. */
 function goesOff(el: HTMLElement, at: Seat, to: Spot | null, w: number, h: number, nth: number): void {
@@ -72,6 +74,11 @@ function sinks(el: HTMLElement, by: number): void {
   el.style.cssText += ";position:absolute;left:0;top:0;transform-origin:0 0;max-width:none";
   el.animate([{ transform: at, opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: `translate(0, ${by}px) ${at}`, opacity: 0 }], { duration: 520 * k, easing: "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
+/** What had the page to itself goes out where it is. */
+function fades(el: HTMLElement): void {
+  const k = pace(); if (k === 0 || document.hidden) return;
+  under().hold.append(el); el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320 * k, fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
+}
 /** The open hand closed: a fist on the same wrist. */
 const closed = (open: Pose): Pose => ({ ...open, hand: SHUT.hand, at: onPage(open, open.hand.wrist), turn: open.turn + ((open.other ? 1 : -1) * Math.PI) / 2, size: (open.size * open.hand.half) / SHUT.hand.half });
 /** What one of her arms has; an arm of -1 is one she has not. */
@@ -86,7 +93,7 @@ const sizeOf = (t: InHand, hand: Painted): number => (t.palm === true ? (t.size 
 /** What is long in its picture stands lower, clear of the words over it. */
 const sinksBy = (t: InHand): number => (t.whole === null ? 0 : Math.max(0, t.whole.hand.pinch.y * sizeOf(t, t.whole.hand) - 0.57 * t.thing.h));
 /** How an arm stood in the last picture. */
-type Stood = { readonly turn: number; readonly grows: number; readonly side: 1 | -1; readonly dim: number };
+type Stood = { readonly turn: number; readonly grows: number; readonly side: 1 | -1; readonly dim: number; /** So much of the way from her back to what it takes the hand is out. */ readonly comes: number };
 
 /**
  * Her hands and what is in them: sixty times a second, and none of it through the page. The hands are painted ones, laid behind and before the thing, and the arms go over into them (`cuff.ts`).
@@ -140,7 +147,8 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         pictures.delete(id); seats.delete(id); sizes.delete(id);
         if (spot === undefined || seat === undefined || goes === null) continue;
         // The hand that somebody stood in goes down with them, or, where they were set down, without them.
-        if (spot.palm === true) {
+        if (spot.scene === true && goes.to === null) fades(img);
+        else if (spot.palm === true) {
           const who = goes.to === null ? null : img.querySelector<HTMLElement>("[data-find]"); if (who !== null) goesOff(who, seat, goes.to, spot.thing.w * k, spot.thing.h * k, nth++); sinks(img, spot.thing.h * 1.5 * k);
         }
         else if (spot.whole !== null) sinks(img, spot.thing.h * 1.6 * k);
@@ -158,14 +166,15 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
       if (size !== `${w}x${h}`) { size = `${w}x${h}`; for (const a of [behind, alone, before]) a.size(w, h, Math.min(2, devicePixelRatio)); }
       const share = (quick: number): number => (still ? 1 : 1 - Math.exp(-dt * quick)), backAt = (x: number): Spot => ship.under(x) ?? stern;
       lets(new Set(holds.flatMap((x) => x.has.map((q) => q.id))));
+      for (const arm of stood.keys()) if (!holds.some((x) => x.arm === arm)) stood.delete(arm);
       const drawn = holds.flatMap(({ arm, has }, i): (Reach & { readonly cuff: Cuff; readonly before: boolean })[] => {
-        const [mine] = has, { whole } = mine, hand = whole?.hand ?? (mine.palm === true ? PALM.hand : HOLD), up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer, other = mine.palm === true ? mine.thing.x > box.size.w * 0.55 : whole === null && otherHand(mine.find, mine.thing.x < box.size.w * 0.545);
+        const [mine] = has, { whole } = mine, hand = whole?.hand ?? (mine.palm === true ? PALM.hand : HOLD), up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer, other = mine.palm === true ? (mine.scene === true ? stern.x > w * 0.5 : mine.thing.x > box.size.w * 0.55) : whole === null && otherHand(mine.find, mine.thing.x < box.size.w * 0.545);
         const size = sizeOf(mine, hand) * k, long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, was = stood.get(arm), own = stern.x + (bow.x - stern.x) * rootAt(Math.max(0, arm), arms), all = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)], imgs = all.filter((el) => el.dataset["ghost"] === undefined && el.dataset["shut"] === undefined), fist = all.find((el) => el.dataset["shut"] !== undefined);
         let g: Spot = { x: 0, y: 0 }, over = 0;
         has.forEach((q, j) => {
-          const wants = q.shuts !== undefined ? 0.12 : /* somebody is brought down to her a little smaller */ (q.palm === true && up ? 0.86 : 1) * (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x + (lifted === null || fronted || q.waits === true ? 0 : clear(arm, q.thing.x * k + box.offset.x, k)), y: q.thing.y * k + box.offset.y - (wants - 1) * long + sinksBy(q) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
+          const wants = q.shuts !== undefined ? 0.12 : /* somebody is brought down to her a little smaller */ (q.palm === true && up ? 0.86 : 1) * (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x + (lifted === null || fronted || q.waits === true ? 0 : clear(arm, q.thing.x * k + box.offset.x, k)), y: q.thing.y * k + box.offset.y - (wants - 1) * long + sinksBy(q) * k + (still || q.scene === true ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
           // It comes up from behind her in the hand that has it.
-          const from: Seat = still ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = q.shuts !== undefined ? q.shuts : up && at !== undefined ? /* somebody is held by the feet: the hand is where it is pulled, and they stand over it */ { x: at.current.x, y: at.current.y - (q.palm === true ? 0.4 * q.thing.h * k : 0) } : home, a = share(up ? 26 : 9);
+          const from: Seat = still || (q.scene === true && had === undefined) ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = q.shuts !== undefined ? q.shuts : up && at !== undefined ? /* somebody is held by the feet: the hand is where it is pulled, and they stand over it */ { x: at.current.x, y: at.current.y - (q.palm === true ? 0.465 * wants * q.thing.h * k : 0) } : home, a = share(up ? 26 : 9);
           const p: Seat = { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (wants - from.s) * share(q.shuts !== undefined ? 5 : 9) };
           seats.set(q.id, p); sizes.set(q.id, q);
           if (fronted && !up && Math.hypot(p.x - home.x, p.y - home.y) < 24 * k) bring(null);
@@ -176,15 +185,17 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
           // Where it is taken: at its side by a hand that stands up, at its upper edge by one that hangs, and what lies along her back at its end.
           const stands = q.palm === true ? (q.grasps === true ? [0.5, 1.05] as const : [0.5, 0.95] as const) : q.waits === true ? [other ? 0.84 : 0.16, 0.56] as const : takenBy(q.find, pic, other), taken = between({ x: stands[0], y: stands[1] }, q.palm === true ? { x: stands[0], y: stands[1] } : { x: 0.5 + (0.5 - stands[0]) * 0.4, y: 0.45 }, over), [bw, bh] = [q.thing.w * k, q.thing.h * k], fits = pic === null || pic.naturalWidth === 0 ? 0 : Math.min(bw / pic.naturalWidth, bh / pic.naturalHeight), fit = fits === 0 || pic === null ? { w: bw, h: bh } : { w: pic.naturalWidth * fits, h: pic.naturalHeight * fits }, more = q.more ?? 1;
           const lean = q.palm === true ? 0 : (still ? 0 : Math.sin(t / 1700 + i * 2.3) * 0.028) + (was === undefined || !fronted ? 0 : 0.2 * Math.sin(was.turn)), [c, s] = [Math.cos(lean), Math.sin(lean)], [ox, oy] = [(taken.x - 0.5) * fit.w * more * p.s, (taken.y - 0.5) * fit.h * more * p.s];
+          if (img != null && q.scene === true && had === undefined && !still) img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480 * pace(), easing: "ease-out" });
           if (img != null) { pictures.set(q.id, q.palm === true ? (img.parentElement ?? img) : img); img.style.transform = `translate(${(p.x - bw / 2).toFixed(1)}px, ${(p.y - bh / 2).toFixed(1)}px) scale(${p.s.toFixed(3)}) rotate(${lean.toFixed(4)}rad)`; }
           if (j === 0) g = { x: p.x + ox * c - oy * s, y: p.y + ox * s + oy * c };
         });
         if (arm < 0) return [];
+        const comes = mine.scene !== true || still ? 1 : was === undefined ? 0.1 : was.comes + (1 - was.comes) * share(15); g = between({ x: own, y: backAt(own).y }, g, comes);
         const large = size * (mine.grasps === true || mine.shuts !== undefined ? Math.max(0.86, seats.get(mine.id)?.s ?? 1) : (seats.get(mine.id)?.s ?? 1));
         const side = mine.palm === true ? (other ? 1 : -1) : sideOf(g.x, own, was?.side, k), wants = fronted ? growsAt(own, /* an open palm lies out before its wrist */ mine.palm === true ? g.x - side * 0.8 * long * over : g.x, side, over, k) : own, grows = was === undefined || still ? wants : was.grows + (wants - was.grows) * share(9), spot = backAt(grows), sway = still ? 0 : 0.045 * Math.sin(t / 1900 + i * 2.1);
         // It leans the way its arm comes; one that waits lies along her back.
         const stands = sway + (mine.waits === true ? (other ? -1.36 : 1.36) : 0.6 * Math.max(-0.9, Math.min(0.9, Math.atan2(g.x - spot.x, 1.5 * Math.max(1, spot.y + 130 * k - g.y))))), to = mine.palm === true ? (other ? -1 : 1) * (PALM.level + (PALM.down - PALM.level) * over) + sway : pointsTo(stands, g.x, spot.x, side, over, k), turn = was === undefined || still ? to : turned(was.turn, to, share(fronted ? 13 : 7)), dims = quiets * (lifted !== null ? (up ? 0 : 1) : mine.quiet === true ? STILL : near !== null && !has.some((q) => q.id === near) ? QUIET : 0), dim = was === undefined || still ? dims : was.dim + (dims - was.dim) * share(14);
-        stood.set(arm, { turn, grows, side, dim });
+        stood.set(arm, { turn, grows, side, dim, comes });
         const pose: Pose = { hand, at: g, turn, size: large, other };
         for (const el of imgs) el.style.transform = laidOn(pose);
         /* the arm goes over into the wrist that both have */ if (fist !== undefined) fist.style.transform = laidOn(closed(pose));

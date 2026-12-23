@@ -9,7 +9,7 @@ import { url } from './art.ts';
 import { partIn } from './parts.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
-import { OldBust, Painting, faded, over } from './somebody.tsx';
+import { OldBust, Painting, faded, hangs } from './somebody.tsx';
 import type { Skin } from './skins.tsx';
 import { InSkin } from './skins.tsx';
 
@@ -62,12 +62,12 @@ export const isBroad = (card: CardOffer): boolean => { const own = partIn(card.i
 export function pictureOf(card: Pick<CardOffer, 'id' | 'way'>): { readonly src: string; readonly round: boolean } | null { const cut = painted(`find/${card.id}`), old = partPicture(card); return cut !== null ? { src: cut, round: false } : old === null ? null : { src: old.url, round: old.shows }; }
 
 /** Somebody at the station, as their painting wants it: `x` from where the wrist of a hand would be. */
-export function Comes({ id, high, stands: { pic }, x }: { readonly id: string; readonly high: number; readonly stands: Stands; readonly x: number }) {
-  const shot = shotOf(id), hangs = shot !== null && over(shot, 'above');
+export function Comes({ id, high, stands: { pic, cut }, x }: { readonly id: string; readonly high: number; readonly stands: Stands; readonly x: number }) {
+  const shot = shotOf(id);
   // Her hand takes them by the head, or whoever hangs by the hands.
   return (
     <Held pinch={[x + pic.x + pic.w / 2, -0.24 * high]}>
-      <Thing lies={{ x: x + pic.x, y: -pic.up - pic.h, w: pic.w, h: pic.h, ox: pic.w / 2, oy: hangs ? 0.86 * pic.h : shot?.is === 'place' ? /* below the bar, however high they go */ pic.h + pic.up - 0.86 * high : 0.06 * pic.h }} look={{ '--round': shot === null ? undefined : faded(shot, true) } as CSSProperties}>{shot === null ? <OldBust id={id} w={pic.w} h={pic.h} /> : <Painting id={id} shot={shot} />}</Thing>
+      <Thing lies={{ x: x + pic.x, y: -pic.up - pic.h, w: pic.w, h: pic.h, ox: pic.w / 2, oy: shot !== null && hangs(shot) ? 0.86 * pic.h : shot?.is === 'place' ? /* below the bar, however high they go */ pic.h + pic.up - 0.86 * high : 0.06 * pic.h }} look={{ '--round': shot === null ? undefined : faded(shot, true), /* from its upper edge to the ground */ '--foot': `${pic.h + pic.up}px`, '--cut': `${cut}px` } as CSSProperties}>{shot === null ? <OldBust id={id} w={pic.w} h={pic.h} /> : <Painting id={id} shot={shot} />}</Thing>
     </Held>
   );
 }

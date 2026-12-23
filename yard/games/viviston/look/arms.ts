@@ -1,8 +1,8 @@
 // Her arms, as cranes with human hands: one painted arm drawn along a line that bends at the elbow, and a painted hand at the end of it. At rest they lie folded along her back.
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { skin } from '../painted/page.ts';
-import { clamp, hash, has, herBack, picture } from './art.ts';
-import { GRIPS, gripOf, type Held, HOLDS } from './grips.ts';
+import { clamp, herBack, picture } from './art.ts';
+import { gripIn, gripOf, type Held, HOLDS } from './grips.ts';
 import { type Here, limbsOn, type Shade, wayOf } from './limb.ts';
 
 /** The arm as it is painted, drawn out straight from her back to the wrist: its size, the middle of it, where the elbow is, half its wrist. */
@@ -42,7 +42,7 @@ const OVER = 3.4;
 /** How steeply it goes into her back, 1 straight down. */
 const SHOULDER = 0.7;
 /** What goes into a hull and is not seen from there on, and how many dots of it are before that. */
-const PIERCES = new Set(['long-lance', 'stoop']), PIERCED = 16;
+const PIERCES = new Set(['long-lance', 'stoop', 'second-lance', 'breakers-saw']), PIERCED = 16;
 /** The point of the hook, that goes behind a hull: right of and above this place of its picture. */
 const POINT = [322, 64] as const;
 /** The less an elbow bends, the longer the bend is: nearly straight, an arm had a corner in it (asked for so, 2026-12-23). */
@@ -50,14 +50,15 @@ const roundly = (a: Spot, e: Spot, b: Spot): number => { const x1 = e.x - a.x, y
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
-  const arm = await picture('arm'), hands: Record<Hand, HTMLImageElement> = { 'hand-grip': await picture('hand-grip'), 'hand-hold': await picture('hand-hold'), 'hand-open': await picture('hand-open'), 'hand-fist': await picture('hand-fist'), 'hand-flat': await picture('hand-flat') };
+  const arm = await picture('arm'), hands: Record<Hand, HTMLImageElement | HTMLCanvasElement> = { 'hand-grip': await picture('hand-grip'), 'hand-hold': await picture('hand-hold'), 'hand-open': await picture('hand-open'), 'hand-fist': await picture('hand-fist'), 'hand-flat': await picture('hand-flat') };
   const /* on a hull her whole hand is seen, thumb and all; round a container the thumb goes behind it (asked for so, 2026-12-23) */ before: Readonly<Record<Hand, HTMLImageElement | undefined>> = { 'hand-grip': await picture('thumb') }, thumbs: Readonly<Record<Hand, HTMLImageElement | undefined>> = { 'hand-hold': await picture('hold-thumb') }, limbs = limbsOn(arm, { mid: ARM.mid, half: ARM.wrist }), back = behind.getContext('2d')!, fore = front.getContext('2d')!, was = new Map<string, { side: number; aim: number; t: number; slid: number; flip: number }>(), webs = new Map<string, Spot & { readonly turn: number }>(), heels = new Map<string, Spot>(); let w = 0, h = 0, d = 1, drawn = '', held = false;
   const grips: Record<Hand, Grip> = { ...HANDS };
-  // The hands with their parts come one after the other; until then a hand is empty.
-  void (async () => { for (const [name, g] of Object.entries(GRIPS)) if (has(`grip-${name}`)) { hands[name] = await picture(`grip-${name}`); grips[name] = { wrist: g.wrist, whole: g.whole, palm: g.heel, wide: 1 / g.s, keeps: g }; drawn = ''; } })().catch((e: unknown) => console.warn('her parts did not come', e));
+  // A hand with a part comes when it is first drawn; until then it is empty.
+  const asked = new Set<string>(), wants = (part: string, name: string): void => { if (asked.has(name)) return; asked.add(name); gripIn(part).then(({ picture, held: g }) => { hands[name] = picture; grips[name] = { wrist: g.wrist, whole: g.whole, palm: g.heel, wide: 1 / g.s, keeps: g }; drawn = ''; }, (e: unknown) => console.warn('her part did not come', e)); };
 
   function posed(r: Reach, now: number, calm: boolean): Pose {
-    const on = r.on, holds = on !== null && on.is !== 'wound', hangs = on?.hull === 'box', kept = gripOf(r.part), /* on a wound and on a container her hand is bare */ keeps = kept !== null && (on === null || (holds && !hangs)) ? grips[kept]?.keeps : undefined, hand: Hand = keeps !== undefined ? kept! : r.fist === true ? 'hand-fist' : hangs ? 'hand-hold' : /* it lets go as this turn ends, and is half open */ holds && r.loose === true ? 'hand-open' : holds ? /* round a spar her fingers close */ (r.round === true ? 'hand-fist' : 'hand-grip') : on === null && r.lit > 0.5 ? 'hand-open' : 'hand-flat', H = grips[hand]!, half = H.wrist[2], slope = Math.atan2(H.whole[1] - H.wrist[1], H.whole[0] - H.wrist[0]), shy = r.tremble * (calm ? 0 : 1) * 2.2, slack = keeps !== undefined && r.loose === true, s = ((r.size * (holds ? HOLDS : 1)) / H.wide) * (hand === 'hand-open' && holds ? OPENS : 1);
+    const its = gripOf(r.part); if (its !== null) wants(r.part!, its);
+    const on = r.on, holds = on !== null && on.is !== 'wound', hangs = on?.hull === 'box', kept = its, /* on a wound and on a container her hand is bare */ keeps = kept !== null && (on === null || (holds && !hangs)) ? grips[kept]?.keeps : undefined, hand: Hand = keeps !== undefined ? kept! : r.fist === true ? 'hand-fist' : hangs ? 'hand-hold' : /* it lets go as this turn ends, and is half open */ holds && r.loose === true ? 'hand-open' : holds ? /* round a spar her fingers close */ (r.round === true ? 'hand-fist' : 'hand-grip') : on === null && r.lit > 0.5 ? 'hand-open' : 'hand-flat', H = grips[hand]!, half = H.wrist[2], slope = Math.atan2(H.whole[1] - H.wrist[1], H.whole[0] - H.wrist[0]), shy = r.tremble * (calm ? 0 : 1) * 2.2, slack = keeps !== undefined && r.loose === true, s = ((r.size * (holds ? HOLDS : 1)) / H.wide) * (hand === 'hand-open' && holds ? OPENS : 1);
     const palm = { x: r.palm.x + shy * Math.sin(now * 41), y: r.palm.y + shy * Math.sin(now * 53 + 1) }, dx = palm.x - r.root.x, dy = palm.y - r.root.y, dir = dx < 0 ? -1 : 1;
     // On her back it lies along it, on a wound it lies aslant, and what it holds it takes in the middle.
     const rests = on === null && r.pushes !== true && Math.abs(dy) < 1.2 * r.size, plain = hangs ? (dir > 0 ? 0 : Math.PI) : rests ? (dir > 0 ? 0.10 + 0.10 * r.tired : Math.PI - 0.10 - 0.10 * r.tired) : on === null ? (dy > 0 ? Math.PI / 2 - dir * 0.35 : Math.atan2(dy, dx)) : holds ? Math.atan2(on.y - palm.y, on.x - palm.x) : Math.PI / 2 + dir * 0.6;
@@ -129,10 +130,10 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     g.filter = 'none';
     limbs.draw(g, way, here, p.up, p.hand, p.shade, skin.at(a.x, /* halfway from her outline to where the arm is lost, for there it is seen */ grows === null ? a.y : (a.y + grows) / 2), d, grows === null || p.over === true ? undefined : { at: herBack.at, soft }, lightOf(p.bright, p.pale));
   }
-  const lay = (g: CanvasRenderingContext2D, p: Pose, what: HTMLImageElement, how: Held['how'] | null = null): void => { const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = grips[p.hand]!; g.globalAlpha = 1; g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); 
+  const lay = (g: CanvasRenderingContext2D, p: Pose, what: HTMLImageElement | HTMLCanvasElement, how: Held['how'] | null = null): void => { const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = grips[p.hand]!; g.globalAlpha = 1; g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); 
     const k = how === null ? undefined : H.keeps; if (k === undefined) { g.drawImage(what, -H.palm[0], -H.palm[1]); return; }
     // Before a hull: the point of a hook is behind it, and what pierces it is seen as far as it is outside.
-    g.save(); g.beginPath(); const x = -H.palm[0], y = -H.palm[1], W = what.naturalWidth, T = what.naturalHeight; if (how === 'round') { g.rect(x, y, W, T); g.rect(x + POINT[0], y, W - POINT[0], POINT[1]); } else g.rect(x, y, how === 'point' && PIERCES.has(p.hand) ? k.tip[0] - k.into + PIERCED : W, T); g.clip('evenodd'); g.drawImage(what, x, y); g.restore();
+    g.save(); g.beginPath(); const x = -H.palm[0], y = -H.palm[1], W = what.width, T = what.height; if (how === 'round') { g.rect(x, y, W, T); g.rect(x + POINT[0], y, W - POINT[0], POINT[1]); } else g.rect(x, y, how === 'point' && PIERCES.has(p.hand) ? k.tip[0] - k.into + PIERCED : W, T); g.clip('evenodd'); g.drawImage(what, x, y); g.restore();
   };
   const thumb = (p: Pose): void => { const im = thumbs[p.hand]; if (im !== undefined) lay(back, p, im); };
   const clear = (g: CanvasRenderingContext2D): void => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingQuality = 'high'; };
