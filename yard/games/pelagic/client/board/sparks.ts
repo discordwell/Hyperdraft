@@ -2,22 +2,29 @@
 // something that a human will infer, without text, simply from how the visual elements work"): the teeth round each that
 // strikes the Daggertooth. State and motion only, as scene.ts is; what they look like is skin-sparks.ts's.
 
+import { subjectOf } from "../../skin/cast.ts";
 import { FIG } from "../shape.tsx";
-import type { Board, Fish, Hunter } from "./board.ts";
+import type { Board, Fish, Hunter, Kin } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
+import { struckAt } from "./stand.ts";
 
 /** The teeth round one of hers that strikes: how many, how far they stand out, and how far they have shut on it. */
 export type Bite = Moving & { n: number; open: number; shut: number };
+/** How bright the light of a Lightfish is, how far it is turned on the glare and not on the hunter itself, and where it shines from. */
+export type Beam = Moving & { open: number; cross: number };
 export type SparksNow = {
   readonly bites: Map<number, Bite>;
   /** Whom they have shut on, as far as the replay has told, and when. */
   readonly bitten: Map<number, number>;
   /** When the Long Arms jetted, while it is out of reach; how thick the ink it left hangs where it was, 0 to 1; and how far the rehearsal of the plan has it gone. */
   jet: Moving & { at: number | null; ink: number; soon: number };
+  /** The beam of each Lightfish that shines, by its uid; and how far the glare where they cross hides the one behind it. */
+  readonly beams: Map<number, Beam>;
+  glare: Moving & { hides: number };
 };
-export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 } });
+export const newSparks = (): SparksNow => ({ bites: new Map(), bitten: new Map(), jet: { v: {}, at: null, ink: 0, soon: 0 }, beams: new Map(), glare: { v: {}, hides: 0 } });
 
 const wordOf = (h: Pick<Hunter, "own"> | null): string | undefined => h?.own?.word;
 /** One that cuts whoever strikes it, by as many as strike. */
@@ -30,6 +37,15 @@ export const jets = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "j
 export const jetted = (s: Pick<Scene, "sparks">): boolean => s.sparks.jet.at !== null;
 /** Where it is then: small, up in the corner of the water, as far off as it goes. */
 export const farOff = (m: Measure): Pt & { readonly s: number } => ({ x: m.W - 84, y: 58, s: 0.4 });
+
+/** One that nobody finds while so many of its kin shine before it; whether that is so now; and whether that kin shines. */
+export const behindLights = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "lights";
+const shines = (k: Pick<Kin, "art" | "dazzled">): boolean => subjectOf(k.art)?.id === "lightfish" && !k.dazzled;
+/** Where their beams cross, before its jaws, and a strike that does not find it ends. */
+export function glareAt(s: Pick<Scene, "board" | "m">, w: number): Pt {
+  const at = struckAt(s.board, s.m, w * 0.38);
+  return { x: at.x - 34, y: at.y - 6 };
+}
 
 /** How long a set of teeth stays shut before it lets go, in seconds. */
 const HOLDS = 0.32;
@@ -47,6 +63,19 @@ export function stepSparks(s: Scene, dt: number): void {
   const soon = !away && jets(b.hunter) && b.planning && (b.hunter!.own?.will ?? 0) >= 1 && s.spent();
   follow(now.jet, "soon", soon ? 1 : 0, soon ? 13 : 8, dt);
   if (!b.playing && !s.telling()) now.bitten.clear();
+  const lit = !behindLights(b.hunter) ? [] : b.kin.filter((k) => shines(k) && !s.past.dead.has(k.fig) && s.actor(k.fig)?.gone === false && s.actor(k.fig)?.out === false);
+  // One that sinks takes its light with it: once all have that will, it is as the plan has it.
+  const sinks = b.kin.filter((k) => k.dies !== null);
+  const own = behindLights(b.hunter) ? b.hunter!.own! : null;
+  const hidden = own !== null && H !== undefined && !H.gone && (b.playing && sinks.length > 0 && sinks.every((k) => s.past.dead.has(k.fig)) ? own.will : own.wears) >= 1;
+  follow(now.glare, "hides", hidden ? 1 : 0, hidden ? 9 : 5, dt);
+  for (const k of lit) if (!now.beams.has(k.uid)) now.beams.set(k.uid, { v: {}, open: 0, cross: hidden ? 1 : 0 });
+  for (const [uid, q] of now.beams) {
+    const on = lit.some((k) => k.uid === uid);
+    follow(q, "open", on ? 1 : 0, on ? 7 : 12, dt);
+    follow(q, "cross", hidden ? 1 : 0, 6, dt);
+    if (!on && q.open < 0.03) now.beams.delete(uid);
+  }
   const due = new Set(cutBy(b).filter((f) => !now.bitten.has(f.id) && !s.past.dead.has(f.fig) && !(b.playing && s.past.hunt)).map((f) => f.id));
   for (const id of due) if (!now.bites.has(id)) now.bites.set(id, { v: {}, n: 0, open: 0, shut: 0 });
   for (const [id, q] of now.bites) {

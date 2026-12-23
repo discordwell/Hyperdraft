@@ -22,7 +22,7 @@ import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { edgeOf } from "./skin-pale.ts";
 import type { SparksNow } from "./sparks.ts";
-import { farOff, jets, jetted, newSparks, stepSparks } from "./sparks.ts";
+import { behindLights, farOff, glareAt, jets, jetted, newSparks, stepSparks } from "./sparks.ts";
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
@@ -1175,7 +1175,8 @@ export class Scene {
         });
         this.after(secs * 0.5, () => {
           this.past.met.add(-id);
-          this.muddy(end.x + 40, end.y + 6, 1.25);
+          if (behindLights(this.board.hunter)) this.burst(end.x + 40, end.y, WATER.flash, 18, 300);
+          else this.muddy(end.x + 40, end.y + 6, 1.25);
           a.play = { hit: 0.35, lie: 0, sleep: 0 };
         });
         this.after(secs, () => (a.play = null));
@@ -2435,8 +2436,10 @@ export class Scene {
       // Down to one that lies under the foot of the water, a strike comes from above.
       const at = struckAt(b, m, (H?.size.w ?? 300) * 0.38);
       const aside = i - (ids.length - 1) / 2;
-      // One that is gone by then is swum through: the strike comes out on the other side, and dies away there.
-      const E = jets(b.hunter) && r.lost ? { x: Math.min(m.W - 20, at.x + 300), y: at.y + aside * 34 } : isUnder(b.hunter) ? { x: at.x + aside * 44, y: at.y } : { x: at.x, y: at.y + aside * 34 };
+      // One that is gone by then is swum through: the strike comes out on the other side, and dies away there. One behind the
+      // glare of its lights is not come to at all.
+      const lit = behindLights(b.hunter) && r.lost ? glareAt(this, H?.size.w ?? 300) : null;
+      const E = lit !== null ? { x: lit.x - 46, y: lit.y + aside * 26 } : jets(b.hunter) && r.lost ? { x: Math.min(m.W - 20, at.x + 300), y: at.y + aside * 34 } : isUnder(b.hunter) ? { x: at.x + aside * 44, y: at.y } : { x: at.x, y: at.y + aside * 34 };
       const d = E.x - S.x;
       // Level with where it starts till it is past where the defenders stand, so it runs through none of their lines.
       const by = (up: number): Way => swimway(S, { x: S.x + d * 0.62, y: S.y + up }, { x: E.x - d * 0.22, y: E.y + up * 0.4 }, E);

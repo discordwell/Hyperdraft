@@ -7,11 +7,13 @@ import { p as C } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import { drawFlat } from "./cast.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
+import type { Pt } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
+import { eyeAt } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER, dots } from "./skin-paint.ts";
 import type { Bite } from "./sparks.ts";
-import { farOff } from "./sparks.ts";
+import { farOff, glareAt } from "./sparks.ts";
 import { den, hunterSize } from "./stand.ts";
 
 /** One long tooth, its point at (x, y), standing back from there the way `rot` points. */
@@ -113,8 +115,99 @@ function ink(g: G, x: number, y: number, r: number, clock: number, full: number)
   g.restore();
 }
 
+const LIGHT = { at: (a: number): string => `rgba(255,246,178,${a})`, red: (a: number): string => `rgba(255,58,72,${a})` } as const;
+
+/** Where the light of a creature comes from: its eyes. */
+function eyesOf(a: Actor): Pt {
+  const e = eyeAt(a.art) ?? { x: 0.3, y: 0 };
+  const [x, y] = [a.f * e.x * a.w, e.y * a.h];
+  const [c, k] = [Math.cos(a.rot), Math.sin(a.rot)];
+  return { x: a.x + x * c - y * k, y: a.y + x * k + y * c };
+}
+
+/** The light of each Lightfish that shines: on the one behind them, while it is alone; or all of them across one another before it. */
+function beams(g: G, s: Scene, H: Actor): void {
+  const glare = glareAt(s, H.size.w);
+  g.save();
+  for (const [uid, q] of s.sparks.beams) {
+    const a = s.actor(FIG.foe(uid));
+    if (a === undefined) continue;
+    const P = eyesOf(a);
+    const Q = { x: lerp(H.x - H.w * 0.05, glare.x, clamp(q.cross)), y: lerp(H.y + H.h * 0.05, glare.y, clamp(q.cross)) };
+    const d = Math.hypot(Q.x - P.x, Q.y - P.y) || 1;
+    const [nx, ny] = [-(Q.y - P.y) / d, (Q.x - P.x) / d];
+    // One the plan puts out already fails.
+    const fails = s.board.kin.find((k) => k.uid === uid)?.dies != null && !s.board.playing;
+    const on = clamp(q.open) * clamp(a.fade) * (fails && !s.calm ? 0.35 + 0.35 * Math.sin(s.clock * 13 + uid) : 1);
+    const wide = lerp(74, 34, clamp(q.cross));
+    // Past where they cross it goes on a little, and is gone.
+    const far = 1 + (60 / d) * clamp(q.cross);
+    const f = g.createLinearGradient(P.x, P.y, lerp(P.x, Q.x, far), lerp(P.y, Q.y, far));
+    f.addColorStop(0, LIGHT.at(0.85 * on));
+    f.addColorStop(0.2, LIGHT.at(0.42 * on));
+    f.addColorStop(1 / far - 0.001, LIGHT.at(0.4 * on));
+    f.addColorStop(1, LIGHT.at(0));
+    g.fillStyle = f;
+    g.beginPath();
+    g.moveTo(P.x + nx * 5, P.y + ny * 5);
+    g.lineTo(lerp(P.x, Q.x, far) + nx * wide * far, lerp(P.y, Q.y, far) + ny * wide * far);
+    g.lineTo(lerp(P.x, Q.x, far) - nx * wide * far, lerp(P.y, Q.y, far) - ny * wide * far);
+    g.lineTo(P.x - nx * 5, P.y - ny * 5);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+
+/** The glare where they cross, before the one nobody can see for it; of that one, its own red light and no more. */
+function dazzled(g: G, s: Scene, H: Actor): void {
+  const on = clamp(s.sparks.glare.hides) * clamp(H.fade);
+  if (on < 0.02) return;
+  const at = glareAt(s, H.size.w);
+  const r = 96 + 5 * Math.min(6, s.sparks.beams.size) + (s.calm ? 0 : 4 * Math.sin(s.clock * 5.3));
+  g.save();
+  g.globalAlpha *= on;
+  const f = g.createRadialGradient(at.x, at.y, 4, at.x, at.y, r);
+  f.addColorStop(0, "rgba(255,255,240,1)");
+  f.addColorStop(0.3, LIGHT.at(0.92));
+  f.addColorStop(0.62, LIGHT.at(0.42));
+  f.addColorStop(1, LIGHT.at(0));
+  g.fillStyle = f;
+  g.beginPath();
+  g.arc(at.x, at.y, r, 0, TAU);
+  g.fill();
+  // It stands in the eyes: spokes of it, that turn.
+  g.strokeStyle = "rgba(255,255,240,.9)";
+  g.lineCap = "round";
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU + s.clock * 0.16;
+    const long = r * (i % 2 === 0 ? 0.86 : 0.6) * (1 + (s.calm ? 0 : 0.08 * Math.sin(s.clock * 6 + i * 2)));
+    g.lineWidth = i % 2 === 0 ? 4 : 2.6;
+    g.beginPath();
+    g.moveTo(at.x + Math.cos(a) * r * 0.34, at.y + Math.sin(a) * r * 0.34);
+    g.lineTo(at.x + Math.cos(a) * long, at.y + Math.sin(a) * long);
+    g.stroke();
+  }
+  if (s.tip !== null) {
+    const q = s.tip;
+    const beat = 1 + (s.calm ? 0 : 0.12 * Math.sin(s.clock * 2.4));
+    const e = g.createRadialGradient(q.x, q.y, 2, q.x, q.y, 62 * beat);
+    e.addColorStop(0, "rgba(255,190,176,1)");
+    e.addColorStop(0.16, LIGHT.red(1));
+    e.addColorStop(0.3, LIGHT.red(0.55));
+    e.addColorStop(1, LIGHT.red(0));
+    g.fillStyle = e;
+    g.beginPath();
+    g.arc(q.x, q.y, 62 * beat, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+}
+
 /** Under the animals. */
 export function paintSparksUnder(g: G, s: Scene, act: Act): void {
+  const me = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
+  if (me !== undefined && s.sparks.beams.size > 0) beams(g, s, me);
   const lair = den(s.board, s.m);
   const { jet } = s.sparks;
   ink(g, lair.x - 10, lair.y + 14, 92, s.clock, Math.max(clamp(jet.ink), 0.62 * clamp(jet.soon)));
@@ -131,7 +224,9 @@ export function paintSparksUnder(g: G, s: Scene, act: Act): void {
 }
 
 /** Over the animals. */
-export function paintSparksOver(g: G, s: Scene, _act: Act): void {
+export function paintSparksOver(g: G, s: Scene): void {
+  const me = s.board.hunter === null ? undefined : s.actor(s.board.hunter.fig);
+  if (me !== undefined) dazzled(g, s, me);
   for (const [id, q] of s.sparks.bites) {
     const a = s.actor(FIG.follower(id));
     if (a !== undefined && !a.gone) jaw(g, a, q, s.clock, s.calm);

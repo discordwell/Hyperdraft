@@ -228,6 +228,7 @@ function loosejaw({ body, moves }: Rig) {
   for (const [x, h] of [[27, 12], [21, 8], [15, 11], [8, 7]] as const) tooth(head, [x, -2 - (27 - x) * .24, 7 + (27 - x) * .2], [x - 4, -3 - h - (27 - x) * .24, 7 + (27 - x) * .2], 2, p.foam, 1.4)
   eye(head, 14, 10.4, 11.4, 6.6, p.foam)
   const beam = head.joint(9.4, -2.2, 13.6)
+  beam.name = 'tip'
   beam.oval(p.pupil, 0, 0, -1, 12, 6.6, 2.8, .22)
   beam.oval(p.red, 0, 0, .4, 10.4, 5.2, 2.6, .22, 1)
   beam.oval('#ff9d8c', 2, .8, 2, 5.4, 2.7, 1.4, .22, 1)
