@@ -63,8 +63,11 @@ export function digOnWords(f: OpenFace): string {
   const { who, was } = f.more;
   const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him on turn ${NOISE_TUNING.waitTurn}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
   const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
-  return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}.`;
+  return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}. Once you take or skip what's offered, you leave the face.`;
 }
+
+/** What Skip's tooltip adds while she may still dig on and the choice is the page's last (2026-12-23: a first-time player lost the face to it, and nothing had said so). */
+export const leavesFace = (f: OpenFace | undefined): string => (f !== undefined && f.left > 0 && f.last === true ? " You leave the face, so you can't dig on." : "");
 
 /** The parts of a dig, each in slow moves of the shell's (320 ms) from the press: when it starts, and how long it takes. */
 const over = (from: number, long: number): string => `calc(var(--t-slow) * ${long}) calc(var(--t-slow) * ${from})`;
