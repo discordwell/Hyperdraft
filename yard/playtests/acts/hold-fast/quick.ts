@@ -176,19 +176,21 @@ if (process.argv.includes("--read")) {
   const b = await load(process.argv[2] as string), log = process.argv.includes("--log"), rows: string[][] = [["the line is there and best", "QUICK plays it", "TWO", "STRONG", "TWO that sees it", "blood left at the end, TWO", "TWO that sees it", "with the line"]];
   for (const x of SPOTS) {
     const N = 12, out: string[] = [], left: string[] = [];
-    let line: number[] = [];
+    let line: number[] = [], there = x.does !== undefined && x.find === undefined;
     for (const who of ["QUICK", "TWO", "STRONG", "sees"] as const) {
       const play: Play = who === "sees" ? sees(b, b.players.PLAYERS.TWO, x.find) : b.players.PLAYERS[who], did: boolean[] = [], v: number[] = [], w: number[] = [];
       for (let i = 0; i < N; i++) {
         const { k, s } = spot(b, x, 100 + i), d = b.players.roller(i + 1), own = play(k, s, d), r = x.does && !x.find ? { own: mean([1, 2].map((deal) => after(b, k, s, own, deal).v)), best: Number.NaN, line: [] } : ownAnd(b, k, s, own, d, 4, null, x.find);
         did.push((x.does ?? ((_b, _k, at, keys) => throwsQuick(at, keys)))(b, k, s, own)); v.push(r.own); w.push(r.best);
+        // The parts have the build's own numbers: in another build the line may be gone.
+        there ||= r.line.length > 0;
         if (log && i === 0) console.log(`${x.name}, ${who}: ${own.join(" ")}   (${f1(r.own)}); line: ${r.line.join(" ")} (${f1(r.best)})`);
       }
       out.push(`${did.filter(Boolean).length} of ${N}`);
       if (who === "TWO" || who === "sees") left.push(f1(mean(v)));
       line = w;
     }
-    rows.push([x.name, ...out, ...left, f1(mean(line))]);
+    rows.push(there ? [x.name, ...out, ...left, f1(mean(line))] : [`${x.name}: not there in this build`]);
   }
   console.log(columns(rows));
   void nameOf;

@@ -45,13 +45,15 @@ export type Ran = { readonly arm: string; readonly seed: number; readonly won: b
 
 if (process.argv.includes("--read")) {
   const [, , , dir = ".", who = "QUICK"] = process.argv;
-  const all = dir.split(",").flatMap((d) => readdirSync(d).filter((f) => f.startsWith(`turned-${who}.`)).flatMap((f) => readFileSync(`${d}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Ran)));
+  const rows = dir.split(",").flatMap((d) => readdirSync(d).filter((f) => f.startsWith(`turned-${who}.`)).flatMap((f) => readFileSync(`${d}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Ran)));
+  // A run is the same however often it is played: two commands on one folder may have played it twice.
+  const all = [...new Map(rows.map((r) => [`${r.arm} ${r.seed}`, r])).values()];
   const base = new Map(all.filter((r) => r.arm === "base").map((r) => [r.seed, r]));
-  const rows = [...new Set(all.map((r) => r.arm))].filter((a) => a !== "base").map((arm) => {
+  const lines = [...new Set(all.map((r) => r.arm))].filter((a) => a !== "base").map((arm) => {
     const pairs = all.filter((r) => r.arm === arm && base.has(r.seed)).map((r) => [base.get(r.seed) as Ran, r] as const), a = pairs.filter(([p, q]) => p.won && !q.won).length, b = pairs.filter(([p, q]) => !p.won && q.won).length;
     return [TURNED[arm]?.said ?? arm, share(pairs.filter(([p]) => p.won).length, pairs.length), share(pairs.filter(([, q]) => q.won).length, pairs.length), pm(pairs.map(([p, q]) => 100 * (Number(q.won) - Number(p.won))), 0), `${a} : ${b}, ${sign(a, b).toFixed(2)}`, pm(pairs.map(([p, q]) => q.fights - p.fights)), pm(pairs.map(([p, q]) => q.blood / Math.max(1, q.fights) - p.blood / Math.max(1, p.fights)), 2)];
   });
-  console.log(columns([[`${who}, the other answer`, "won as it chooses", "won with the other", "runs in 100 more", "only as it chooses : only the other, chance", "fights won more", "blood a fight more"], ...rows]));
+  console.log(columns([[`${who}, the other answer`, "won as it chooses", "won with the other", "runs in 100 more", "only as it chooses : only the other, chance", "fights won more", "blood a fight more"], ...lines]));
   void mean;
 } else if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "QUICK") as Who, taste = flag("taste", "looks") as Taste, dir = flag("out", "."), arms = flag("arms", Object.keys(TURNED).join(",")).split(",");
