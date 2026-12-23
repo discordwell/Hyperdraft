@@ -235,7 +235,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     },
     name: "Nobody saw you",
     thing: "poster",
-    pays: [{ pays: "here", says: "a free first turn at every Provost this act" }],
+    pays: [{ pays: "here", says: "a free first turn at every Provost this act", later: true }],
     allFight: true,
     opens: ({ es, now }) => {
       const k = mostOf(lineRunOf(es.run)?.tally?.did ?? NONE) ?? "spin";
@@ -384,7 +384,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     rule: "Once: ride on the turn he shows his Hammer, and it misses. After the fight every stop of the next row is open to you, this one time.",
     name: "Over him",
     thing: "parapet",
-    pays: [{ pays: "here", says: "any stop you like next" }],
+    pays: [{ pays: "here", says: "any stop you like next", later: true }],
     does: ({ es }, end) => (end.t === "ride" && kindOf(es, "knight").some((uid) => isDoing(es, uid, HAMMER)) ? { n: 1, says: "The Hammer misses, and any stop is open next." } : null),
     did: ({ es }) => {
       for (const uid of kindOf(es, "knight")) waits(es, uid);

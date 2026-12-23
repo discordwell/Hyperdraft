@@ -6,7 +6,7 @@ import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, 
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
-import { bailiffsStanding } from "../state.ts";
+import { bailiffsStanding, debtsOwed } from "../state.ts";
 import type { ActMark, Kind, Landing, LineCard, LineState, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
@@ -50,6 +50,8 @@ export type SpotRow = {
   readonly name: string;
   readonly thing: string;
   readonly pays: readonly SpotPay[];
+  /** What it would pay her as the fight stands, where that hangs on what she owes: the board's; `pays` is the map's, where nobody knows yet. */
+  readonly paysNow?: (at: SpotAt) => readonly SpotPay[];
   /** Nobody else comes once it is done. The sentence says so: it is what the trick does, never a pay beside it. */
   readonly alone?: true;
   /** It pays one of them and not all: which, `does` says. */
@@ -146,6 +148,13 @@ type Paying = {
   readonly short?: string;
   readonly gives?: (es: EncSim, s: LineState) => void;
 };
+
+/** What somebody pays who came for what she owes: so many of her oldest debts go with him, and `coin` for each she hasn't got. */
+export function paysDebts(es: EncSim, n: number, coin: number): { readonly debts: number; readonly pays: readonly SpotPay[] } {
+  const debts = Math.min(n, debtsOwed(es).length);
+  const gone: readonly SpotPay[] = debts === 0 ? [] : [{ pays: "here", says: debts === 1 ? "your oldest debt let go" : `your ${numberWord(debts)} oldest debts let go` }];
+  return { debts, pays: n === debts ? gone : [...gone, { pays: "coin", n: (n - debts) * coin }] };
+}
 
 /** What the act's next hard fight has more of for a tip: parts to pick from. */
 export const TIP_PARTS = 1;

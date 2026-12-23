@@ -312,6 +312,8 @@ export type SpotTrickView = {
   readonly note: string | null;
   readonly says: string;
   readonly rule: string;
+  /** What it would pay her now. */
+  readonly pays: readonly SpotPay[];
   /** The rule's numbers that stand chalked on the place, null for one that is off it. */
   readonly chalked: readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each. */
