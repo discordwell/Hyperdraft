@@ -44,6 +44,7 @@ describe("a room one hand long", () => {
   it("hangs every sign clear of the thing it belongs to, however small, at every size, as dealt and as the hand is played", () => {
     let signs = 0;
     let whole = 0;
+    const stood = new Map<string, string>();
     for (const id of ONE_HAND.flat())
       for (const s of states(id, 2))
         for (const [w, h, form] of SIZES) {
@@ -55,6 +56,13 @@ describe("a room one hand long", () => {
           if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
           const html = renderToStaticMarkup(createElement(BoxContext.Provider, { value: b.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box }))));
           const l = fightLayout(DRESS, store.getSnapshot().model as Model, b.box)!;
+          // Nobody who is still out moves as the hand is played.
+          for (const t of l.things.filter((x) => x.stand !== "cage")) {
+            const at = `${id}, ${w}x${h}, ${t.uid}`;
+            const box = JSON.stringify(t.box);
+            expect(box, at).toBe(stood.get(at) ?? box);
+            stood.set(at, box);
+          }
           for (const sign of html.split(/(?=<div [^>]*(?:data-one-more|data-sleeps-on)=")/).slice(1)) {
             const uid = Number(/(?:data-one-more|data-sleeps-on)="(\d+)"/.exec(sign)![1]);
             const at = `${id}, ${w}x${h}, ${uid}`;
