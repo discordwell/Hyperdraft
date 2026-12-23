@@ -11,6 +11,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
+import { placed } from "../book/pictures.ts";
 import { groundOf } from "../stage/scene.ts";
 import { faceOf } from "../table.tsx";
 import { Deal, fitCards } from "./face.tsx";
@@ -37,7 +38,7 @@ export function Reward(props: Props) {
   const chest = last?.kind === "chest";
   const { fought } = moreOf(o);
   return (
-    <Page {...props} region="reward" ground={chest || fought === null ? undefined : groundOf({ enemies: [], case: { id: fought } } as never)} className="m-offer">
+    <Page {...props} region="reward" ground={chest || fought === null ? undefined : placed(groundOf({ enemies: [], case: { id: fought } } as never), o?.run.act === 3)} className="m-offer">
       {relics.length > 0 && cards.length === 0 && <Beside box={box} act={o?.run.act ?? 1} picture={inAct("chest", model)} from={boss ? 1728 : 836} fromPhone={boss ? null : 480} />}
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>

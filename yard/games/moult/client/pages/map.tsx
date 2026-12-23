@@ -20,7 +20,7 @@ import type { Props } from "./page.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { LEAVES } from "../stage/leaves.ts";
-import { Page, Said, figureOf, inAct, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Page, Said, fieldIn, figureOf, inAct, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
 import type { Span } from "./routes.ts";
 import type { Bough, Point } from "./tree.tsx";
 import { Boughs } from "./tree.tsx";
@@ -256,7 +256,7 @@ function Boss(props: { readonly stop: MapStopView; readonly at: Point; readonly 
   const id = foe?.id as string | undefined, pic = useMemo(() => (id === undefined ? undefined : figureOf(id)), [id]);
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": open ? "next" : (s.been ?? "ahead"), style: { left: props.at.x, top: props.at.y } };
   const body = <>
-    <span className="m-crown b-miniature"><Field of={act === 1 ? "gold" : act === 2 ? "blue" : "dark"} small /><Border k={0.62} /></span>
+    <span className="m-crown b-miniature"><Field of={fieldIn(act)} small /><Border k={0.62} of={fieldIn(act)} /></span>
     {pic === undefined ? <Glyph name="last" size={96} /> : id !== undefined && inBook(id) ? <img src={pic} alt="" draggable={false} /> : <span className="m-shape" data-on={act === 1 ? "gold" : "deep"} style={{ maskImage: `url("${pic}")` }} />}
     <b>{name}</b>
   </>;

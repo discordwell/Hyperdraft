@@ -3,6 +3,8 @@
 
 import { INK } from "../inks.ts";
 import type { Book, Laid } from "./manner.ts";
+import { NAMES_CSS } from "./names.ts";
+import { FLOOR_CSS } from "./places.tsx";
 
 type Kind = keyof Book["initial"];
 type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
@@ -60,9 +62,7 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-gleam > div { position: absolute; left: -2400px; top: -1200px; width: 5200px; height: 3000px; background: url("${b.gleam.url}") 2400px 1200px / ${b.gleam.px}px; will-change: transform; transition: transform 1.1s cubic-bezier(.2, .55, .3, 1); }
 .b-gleam[data-lit="pointer"] { opacity: .8; }
 .b-gleam[data-lit="blow"], .b-gleam[data-lit="blow"] > div { transition-duration: .16s; } .b-gleam[data-lit="blow"] { opacity: 1; }
-/* What they stand on where no ground is painted yet. */
-.b-floor { top: auto !important; height: 74px; border-top: 2px solid ${ink}; }
-${(["gold", "blue", "dark"] as const).map((f) => { const [under, sprig] = { gold: ["#7f8347", "#4f5a2a"], blue: [b.initial.junk, gold], dark: ["#54484a", low] }[f] as [string, string]; return `.b-floor[data-field="${f}"] { background: ${url(`<svg xmlns="http://www.w3.org/2000/svg" width="92" height="56" viewBox="0 0 92 56"><g fill="none" stroke="${sprig}" stroke-width="2.6" stroke-linecap="round"><path id="a" d="M23 24V8M23 24C21 18 17 15 13 15M23 24C25 18 29 15 33 15M19 25h8"/><path d="M69 52V36M69 52C67 46 63 43 59 43M69 52C71 46 75 43 79 43M65 53h8"/></g></svg>`)} 0 6px / 92px 56px, ${under}; }`; }).join("\n")}
+${FLOOR_CSS}
 .b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
@@ -101,11 +101,13 @@ button[data-control="moult"] { text-transform: none; }
 .card.card[data-selected="true"]::after { border-image: ${frame([[ink, 1.8], [lit, 1.4], [gold, 4], [ink, 1.6]], 5)}; }
 .card.card.card .card-bar, .card.card.card[data-card-kind] .card-bar { min-height: 42px; padding: 2px 0 3px 1px !important; gap: 7px !important; color: ${ink}; }
 .card.card.card .card-bar:not(:has(.card-cost)) { padding-left: 7px !important; }
-.card[data-card-spine] .display[style*="text-wrap"] { font-size: 16px !important; }
+${NAMES_CSS}
 .card .card-bar .display, .card .card-bar[style*="wrap"] > .display:not(.card-cost) { font-weight: 700; color: ${ink}; }
 .card.card.card .card-cost { flex: none; width: 36px !important; height: 36px !important; display: inline-grid !important; place-items: center; padding: 0 !important; line-height: 1 !important; color: ${INK.flake}; font-size: 29px !important; border-radius: 0; border-image: ${frame([[ink, 1.6], ["none", 1.8], [INK.flake, 1]])}; }
 .card.card.card[data-rarity="rare"] .card-cost { border-image: ${frame([[ink, 1.6], [gold, 3.2], [ink, 0.8]])}; }
 .card.card.card .card-cost[data-playable="false"] { opacity: 1; background: ${INK.line} !important; }
+.card:not([data-card-spine]) + [data-cant-play] { left: 8px !important; top: 8px !important; width: 36px; height: 36px; }
+[data-cant-play] path { stroke: ${ink}; stroke-width: 2; }
 .card.card.card.card > div > .card-window { overflow: hidden !important; max-height: min(var(--row, 999px), 64cqw); color: ${ink} !important; }
 /* Its frame is drawn over the picture. */
 [data-region="rack"] > span { opacity: .42 !important; }
@@ -138,6 +140,9 @@ ${kinds}
 [data-intent-of] [data-chip-glyph] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
 [data-intent-of] [data-chip-glyph="hit"] > .display { color: ${b.initial.attack} !important; font-weight: 700 !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
 [data-intent-of] [data-chip-glyph] svg { width: 26px; height: 26px; }
+/* A foe with two blows: which way she ends the turn, and the other blow, small. */
+[data-region="other-blow"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="Soft"], [data-region="fight"] [data-tip-clear] > [role="img"][aria-label="In Shell"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; border-radius: 0 !important; border-image: ${line} !important; opacity: 1 !important; }
+[data-region="other-blow"] { font-size: 18px !important; padding: 3px 7px 4px !important; }
 
 .m-doing.m-doing { box-shadow: none !important; border-image: ${panel}; }
 .m-doing.m-doing:hover:not(:disabled) { border-image: ${panelOver}; }

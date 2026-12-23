@@ -78,7 +78,7 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
       {!drawn && <Field of={field} />}
       {url !== undefined ? <img className="m-picture" data-of={picture} src={url} alt="" draggable={false} /> : drawn ? null : floor === undefined ? <div className="b-floor" data-field={field} /> : <img className="b-ground" src={floor} alt="" draggable={false} />}
       {url === undefined && <div className="m-there"><Figures of={there} room={{ w: at.w - 60 * k - props.clear, h: at.h - 34 * k - props.clear }} /></div>}
-      <Border k={k} drawn={drawn} />
+      <Border k={k} drawn={drawn} of={field} />
     </div>
   );
 }

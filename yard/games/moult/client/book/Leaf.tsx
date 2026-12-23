@@ -11,7 +11,8 @@ import { chips, mendGold } from "./chips.ts";
 import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
 import { MANNER } from "./manner.ts";
-import { GROUNDS } from "./pictures.ts";
+import { GROUNDS, atKings, placed } from "./pictures.ts";
+import { Behind } from "./places.tsx";
 import { BORDER } from "./sheet.ts";
 
 /** Where the miniature stands on the leaf: from its sides, from the head, and under the figures' feet to its inner edge; and how large its border is painted. */
@@ -29,17 +30,17 @@ export const ruledAt = (feet: number): number => feet + LEAF.under + BORDER + 12
 export function Miniature(props: { readonly ground: string | null; readonly field: FieldOf; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its border is painted. */ readonly k?: number; /** A frieze: its ground is painted small and goes on along it. */ readonly along?: boolean; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
   const url = props.ground === null ? undefined : GROUNDS[props.ground];
   return (
-    <div className="b-miniature" style={{ left: props.x, top: props.y, width: props.w, height: props.h, ...(props.k === undefined || props.k === 1 ? {} : { "--in": `${(BORDER * props.k - 1.5).toFixed(1)}px` } as CSSProperties) }}>
+    <div className="b-miniature" data-small={(props.k ?? 1) < 0.6 ? "" : undefined} style={{ left: props.x, top: props.y, width: props.w, height: props.h, ...(props.k === undefined || props.k === 1 ? {} : { "--in": `${(BORDER * props.k - 1.5).toFixed(1)}px` } as CSSProperties) }}>
       <Field of={props.field} />
       {props.children}
-      {url === undefined ? <div className="b-floor" data-field={props.field} /> : props.along === true ? <div className="b-ground" style={{ background: `url("${url}") 40% 100% / auto 178% repeat-x` }} /> : <img className="b-ground" src={url} alt="" draggable={false} />}
-      <Border k={props.k ?? 1} />
+      {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground" style={{ background: `url("${url}") 40% 100% / auto 178% repeat-x` }} /> : <img className="b-ground" src={url} alt="" draggable={false} />}
+      <Border k={props.k ?? 1} of={props.field} />
     </div>
   );
 }
 
 function Leaf(props: { readonly scene: StageProps["scene"] }) {
-  const { rect, backdrop, figures } = props.scene, feet = figures.find((f) => f.id === "player")?.feet.y ?? rect.h * 0.62;
+  const { rect, figures } = props.scene, backdrop = placed(props.scene.backdrop, atKings(figures.map((f) => f.art))), feet = figures.find((f) => f.id === "player")?.feet.y ?? rect.h * 0.62;
   const phone = rect.w < 1000, on = phone ? LEAF_PHONE : LEAF, foot = feet + on.under + BORDER * on.k, off = useSyncExternalStore(chips.subscribe, chips.now);
   useEffect(() => mendGold, []);
   return (
