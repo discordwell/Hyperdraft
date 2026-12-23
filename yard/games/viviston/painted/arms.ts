@@ -28,7 +28,7 @@ function posed(r: Reach, now: number, calm: boolean): Limb {
   // A hand on a small ship is small, and its arm still comes all the way from her: it is as thick as an arm of that length has to be, and grows thinner on its way.
   const end = [palm[0] - Math.cos(middle) * to * s, palm[1] - Math.sin(middle) * to * s] as const, arm = Math.max(k, Math.hypot(end[0] - root[0], end[1] - root[1]) / (WHOLE * LONGER));
   return {
-    root, foot: skin.at(root[0], root[1]), wrist: end, k: arm, bend: side > 0 ? -1 : 1, hand, aim, over, light: 1, big: (big * k) / arm, reach, ...(holds ? { under: edge } : {}),
+    root, foot: skin.at(root[0], root[1]), wrist: end, k: arm, bend: side > 0 ? -1 : 1, hand, aim, over, light: 1, big: (big * k) / arm, reach, /* on the page of the wrecks all of the hand lies behind what it holds, and no finger turns in over it */ ...(holds && on.is !== undefined ? { under: edge } : {}),
     grip: on === null ? 0.1 + 0.15 * r.shut : 0.12 + 0.12 * r.shut, tint: [black[0] * lit, black[1] * lit, black[2] * lit], haze: [0.62, 0.56, 0.60, pale],
   };
 }

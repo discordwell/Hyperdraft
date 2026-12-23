@@ -31,7 +31,8 @@ export const painted: HerBody = {
     };
   },
 };
-const canvas = (): HTMLCanvasElement => Object.assign(document.createElement('canvas'), { className: 'hff-painted' });
+/** One over the other wherever they are put: only the fight's own page lays its canvases so. */
+const canvas = (): HTMLCanvasElement => { const c = Object.assign(document.createElement('canvas'), { className: 'hff-painted' }); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; return c; };
 
 /** The ships of one kind are drawn as the painted one; the others, and all that is no picture, as before. */
 export function withRaider(host: HTMLElement, hulls: Hulls): Hulls {
