@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
@@ -14,6 +13,7 @@ from src.table.games.mtg import MagicTable
 from src.table.match import Match
 from src.wiki import mtg as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.table.mtg_table import Passer, do, foe_moves, labels, lay, names, table
 
 ELVES, SENTINEL, CUB, WALL = "Llanowar Elves", "Sentinel of the Nameless City", "Badgermole Cub", "Demon Wall"  # 1/1; 3/3 vigilance; 2/2; 3/3
@@ -92,7 +92,7 @@ def test_lands_as_the_wiki_tells_it():
         assert may(table({"board": [colour] * 2, "hand": ["Spider Manifestation"]}, {}), "Cast Spider"), "{R/G}: either pays"
 
     match = table({"hand": ["Breeding Pool"]}, {})
-    do(match, "Play Breeding Pool"), do(match, "Yes")
+    do(match, "Play Breeding Pool"), do(match, "Breeding Pool: Pay 2 life")
     assert side(match)["life"] == 18 and side(match)["mana"]["total"] == 1
     many = table({"board": ["Forest"] * 3, "hand": ["Blooming Marsh"]}, {})
     few = table({"board": ["Forest"] * 2, "hand": ["Blooming Marsh"]}, {})
@@ -144,15 +144,15 @@ def test_the_cards_as_the_wiki_tells_it():
     assert names(match, "foe", "others") == [] and side(match, "foe")["life"] == 20
 
     match = table({"board": [("Bristly Bill, Spine Sower", {"counters": {"+1/+1": 3}}), "Forest", "Forest"], "hand": ["Bristly Bill, Spine Sower"]}, {})
-    do(match, "Cast Bristly Bill")
-    assert card(match, "Bristly Bill, Spine Sower")["power"] == ALL_CARDS["Bristly Bill, Spine Sower"].characteristics.power, "the new one stays"
+    do(match, "Cast Bristly Bill"), do(match, "Choose your Bristly Bill, Spine Sower (2 of 2)")
+    assert card(match, "Bristly Bill, Spine Sower")["power"] == ALL_CARDS["Bristly Bill, Spine Sower"].characteristics.power, "the one you choose stays"
 
     grown = (SENTINEL, {"counters": {"+1/+1": 2}, "damage": 1})
     match = table({"board": [grown, "Island"] + ["Forest"] * 3, "hand": ["Boomerang Basics"]}, {})
     do(match, "Cast Boomerang Basics on your Sentinel"), do(match, f"Cast {SENTINEL}")
     again = card(match, SENTINEL)
     assert again["power"] == 3 and not again.get("counters") and not may(match, "Attack them")
-    assert names(match, "you", "others") == ["Map Token"], "what it does when it enters, it does again"
+    assert names(match, "you", "others") == ["Map"], "what it does when it enters, it does again"
 
     match = table({"board": ["Swamp"] * 8, "hand": ["Unholy Annex"]}, {})
     do(match, "Cast Unholy Annex")
@@ -258,7 +258,7 @@ def test_winning_as_the_wiki_tells_it():
 
 def test_the_words_as_the_wiki_tells_them():
     page = wiki.build()
-    terms = json.loads((Path(__file__).parents[2] / "frontend/src/table/magic/terms.json").read_text(encoding="utf-8"))
+    terms = json.loads(client_source("magic/terms.json"))
     own = {render for render in ("Tap", "Token", "Exile", "Graveyard", "Sacrifice", "Counter target spell", "+1/+1 counter", "Mana value")}
     said = {g.term: g.sentence for g in page.glossary if g.term not in own}
     assert said == {t: terms[t] for t in said}, "a word means the same on the card and in the wiki"

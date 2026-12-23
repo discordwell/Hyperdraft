@@ -1,7 +1,9 @@
 /** What a card game gives the frame: `games/<id>/index.tsx`, default export `defineGame({...})`. Loaded when its page opens. */
 import type { ComponentType, ReactNode } from 'react';
+import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
+import type { Dies } from './kit/compare';
 
 export type CardOf<B extends Board> = B['cards'][string];
 
@@ -33,6 +35,8 @@ export interface About {
   text?: string;
   /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
   announced?: string | null;
+  /** Nothing on it is there to be read or weighed (a plain land): it is held up only in passing. */
+  glance?: boolean;
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
@@ -95,15 +99,21 @@ export interface GameModule<B extends Board = Board> {
   wiki?: boolean;
 
   /** How a step reads, from its verb on: "plays Fireball on Leper Gnome". The frame puts the name before it, and turns the
-   * verb for "You". Default: "Warrior: " and the step's label. */
+   * verb for "You". Empty for what is no news: the log leaves it out. After "· " it has
+   * no name put before it: a thing did it. Default: "Warrior: " and the step's label. */
   tell?: (step: Step<B>, before: B) => string;
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */
   beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
+  /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
+   * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
+  reads?: (step: Step<B>) => boolean;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** Why the match ended, in words: "Warrior's hero fell". `whose` names a side: "Your", "Warrior's". Default: the server's words. */
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
+  /** How long the board shows the last blow, in ms, before the last page comes. Default: 1300. */
+  ends?: (steps: readonly Step<B>[]) => number;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
@@ -119,14 +129,25 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
+  /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
+  stopWord?: (move: Move, board: B) => string;
+  /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
+   * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
+   * button then says ("Put back 2"). */
+  gathers?: { kind: string; word: (n: number) => string };
   /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
   asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
+  /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
+  modeGroup?: (move: Move, board: B) => string | undefined;
 
   /** Whether a card that goes from one zone to another (null: nowhere to be seen) has died. Zones are paths in the
-   * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
-  dies?: (from: string, to: string | null) => boolean;
+   * board, "you.minions". A card of theirs that goes back to their hand is nowhere to be seen either, and has not died.
+   * Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
+  dies?: Dies;
+  /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */
+  saysGone?: (step: Step<B>, name: string) => boolean;
 }
 
 /** What is told of a card beside its face: by the game, or the text it was sent with. */
@@ -146,5 +167,5 @@ export function hasModule(id: string): boolean {
 
 export async function loadGame(id: string): Promise<GameModule | null> {
   const load = found[`./games/${id}/index.tsx`];
-  return load ? (await load()).default : null;
+  return load ? (await late(load)()).default : null;
 }

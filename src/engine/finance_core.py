@@ -41,6 +41,8 @@ SECOND_MORE = 2         # cards the second seat draws beyond that: going first i
 HAND_MOST = 9
 CASH_MOST = 5
 TAPE_SHOWN = 4          # today and the next three days
+NEW_DEBT = "Taken this turn: you can pay it back from the next"
+LEAVE = ("leave",)           # aimed so, a card does not do what it may do as it comes
 RATES = (0, 0, 1, 1, 2, 3)   # each six days of the tape have these, shuffled
 FIXTURES_MOST = 4
 HIDDEN_MOST = 3
@@ -77,22 +79,28 @@ class Card:
     keywords: frozenset = frozenset()
     aim: Optional[Callable] = None                     # (floor, seat) -> the target tuples it can be played at
     may_miss: bool = False                             # it can be played with nothing to aim at
+    ways: Optional[Callable] = None                    # (floor, seat) -> what it says for doing what it may do as it comes, and for LEAVE
+    single: bool = False                               # a fixture that does nothing more beside another of its name
     price: Optional[Callable] = None                   # (floor, seat) -> its cost now, where it varies
     # the moments
     play: Optional[Callable] = None                    # (floor, me, aims) an order does this; a Trader or fixture, as it comes
     dies: Optional[Callable] = None                    # (floor, me, debt) it left the floor by dying
     any_dies: Optional[Callable] = None                # (floor, me, dead, debt)
     attacks: Optional[Callable] = None                 # (floor, me) it was sent and the attack begins
+    any_attacks: Optional[Callable] = None             # (floor, me, attacker) a Trader was sent, of either side, and the attack begins
     hits: Optional[Callable] = None                    # (floor, me, n) it took n of their Capital
     fights: Optional[Callable] = None                  # (floor, me, other) it dealt and took damage in a block
     turn_start: Optional[Callable] = None              # (floor, me) its seat's turn begins, after the draw
     turn_end: Optional[Callable] = None                # (floor, me) its seat's turn ends, before the Rate is paid
     borrowed: Optional[Callable] = None                # (floor, me, trader, n) somebody borrowed
+    indebted: Optional[Callable] = None                # (floor, me, trader, n) a Trader got Debt, borrowed or not
     ordered: Optional[Callable] = None                 # (floor, me, seat, card) somebody played an order
     comes: Optional[Callable] = None                   # (floor, me, trader) another Trader came
     paid: Optional[Callable] = None                    # (floor, me, seat, n) a seat paid the Rate
     aura: Optional[Callable] = None                    # (floor, me, trader) -> (attack, health) it adds
     rate: Optional[Callable] = None                    # (floor, me, seat) -> what it adds to that seat's Rate
+    rate_least: Optional[Callable] = None              # (floor, me, seat) -> what that seat's Rate is at least
+    bails: Optional[Callable] = None                   # (floor, me, debt) -> whether nothing falls due for its side, which owes that
     gives: Optional[Callable] = None                   # (floor, me) -> keywords it has only now
     use: Optional[Callable] = None                     # (floor, me, aims) once a turn, on its seat's turn
     use_aim: Optional[Callable] = None                 # (floor, seat, me) -> target tuples
@@ -104,7 +112,7 @@ class Card:
 
     def __post_init__(self) -> None:
         CARDS[self.name] = self
-        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, gives=frozenset(), use_aim=(),
+        faults.spare(self, self.name, aim=(), price=self.cost, aura=(0, 0), rate=0, rate_least=0, bails=False, gives=frozenset(), use_aim=(),
                      spring_if=False)
 
     def __reduce__(self):
@@ -283,7 +291,7 @@ class Floor:
         """What each Debt costs ``seat`` when it ends its turn on ``day`` (today), as the floor stands."""
         if day is None:
             day = self.day
-        n = self.tape[day]
+        n, least = self.tape[day], 0
         if self.extra:
             turn = 2 * day + 1 + (seat != self.first)
             n += sum(amount for amount, until in self.extra if until > turn)
@@ -292,7 +300,9 @@ class Floor:
                 for p in row:
                     if p.card.rate is not None:
                         n += p.card.rate(self, p, seat)
-        return max(0, n)
+                    if p.card.rate_least is not None:
+                        least = max(least, p.card.rate_least(self, p, seat))
+        return max(least, n)
 
     def bill_day(self, seat: int) -> int:
         """The day on which ``seat`` pays next."""
@@ -332,6 +342,24 @@ class Floor:
     def room(self, p: Piece) -> int:
         """How much Debt ``p`` can still take by borrowing."""
         return max(0, p.credit - p.debt)
+
+    def bailed(self, seat: int, debt: int) -> bool:
+        """Whether no Debt falls due for ``seat`` while it owes ``debt`` in all."""
+        for p in self.seats[seat].fixtures:
+            if p.card.bails is not None and p.card.bails(self, p, debt):
+                return True
+        return False
+
+    def due(self, seat: int, only: Optional[Piece] = None) -> int:
+        """What ``seat`` would pay at once if its Trader ``only`` died, or all of them, one after another."""
+        owes = self.seats[seat].debt
+        n = 0
+        for p in self.seats[seat].floor if only is None else [only]:
+            if p.debt:
+                if DEFAULTS not in p.words and not self.bailed(seat, owes):
+                    n += p.debt
+                owes -= p.debt
+        return n
 
     # ------------------------------------------------------------ what cards do
     def tell(self, what: str, **facts: Any) -> None:
@@ -378,6 +406,8 @@ class Floor:
             self.tell("debt", id=p.id, n=n)
             if cash:
                 self.cash(p.seat, n)
+            for fn, q in self.hooks("indebted"):
+                fn(self, q, p, n)
 
     def clear(self, p: Piece, n: Optional[int] = None) -> int:
         """Wipe Debt off ``p`` (all of it, or ``n``); returns how much."""
@@ -479,7 +509,7 @@ class Floor:
             if not cid.startswith("t"):
                 self.seats[owner].discard.append((cid, card))
         p.gear = ()
-        if p.debt and to != "excused":
+        if p.debt and to != "excused" and not self.bailed(p.seat, s.debt + p.debt):
             self.lose(p.seat, p.debt, "due", p.id)
 
     def take(self, p: Piece, seat: int) -> bool:
@@ -652,6 +682,14 @@ def _finish(f: Floor) -> None:
 
 # ---------------------------------------------------------------- the attack
 
+def _set_out(f: Floor, p: Piece) -> None:
+    p.spent = True
+    for fn, _ in f.hooks("attacks", (p,)):
+        fn(f, p)
+    for fn, q in f.hooks("any_attacks"):
+        fn(f, q, p)
+
+
 def _fight(f: Floor) -> None:
     f.fought = True
     f.tell("attack", ids=list(f.sent))
@@ -659,9 +697,7 @@ def _fight(f: Floor) -> None:
         p = f.find(cid)
         if p is None:
             continue
-        p.spent = True
-        for fn, _ in f.hooks("attacks", (p,)):
-            fn(f, p)
+        _set_out(f, p)
     f.settle()
     if f.over():
         return
@@ -731,13 +767,27 @@ def forecast(f: Floor) -> Optional[Floor]:
     if g.phase == "main":
         for cid in list(g.sent):
             p = g.find(cid)
-            p.spent = True
-            for fn, _ in g.hooks("attacks", (p,)):
-                fn(g, p)
+            _set_out(g, p)
         g.settle()
     if g.winner is None:
         _resolve(g)
     return g
+
+
+def reckon(f: Floor, seat: int) -> tuple[int, int]:
+    """What the Rate takes from ``seat`` when its turn ends (the one running, or its next), and the Capital it has then, if
+    nobody does anything more. By the same code that ends a turn; an attack that is lined up is left out (``forecast``)."""
+    if f.winner is not None or f.phase == "deal":
+        return 0, f.seats[seat].capital
+    g = f.copy()
+    g.quiet, g.ask, g.phase, g.sent, g.blocks = True, None, "main", [], {}
+    s = g.seats[seat]
+    while g.winner is None:
+        last, paid = g.active == seat, s.paid
+        _finish(g)
+        if last:
+            return s.paid - paid, s.capital
+    return 0, s.capital
 
 
 def ready_again(f: Floor, p: Piece) -> None:
@@ -794,8 +844,14 @@ def legal(f: Floor, refused: bool = False) -> list[tuple[Move, Optional[str]]]:
     for p in s.floor:
         for n in range(1, f.room(p) + 1):
             out.append((("borrow", p.id, n), None))
-        for n in range(1, min(p.debt - p.fresh, s.cash) + 1):
+        old = p.debt - p.fresh
+        for n in range(1, min(old, s.cash) + 1):
             out.append((("repay", p.id, n), None))
+        if refused:
+            if old and not s.cash:
+                out.append((("repay", p.id, 1), "1 Cash short"))
+            if p.fresh:
+                out.append((("repay", p.id, old + 1), NEW_DEBT))
     for p in s.floor + s.fixtures:
         if p.card.use is not None:
             why = _use_refusal(f, p)
@@ -812,12 +868,32 @@ def legal(f: Floor, refused: bool = False) -> list[tuple[Move, Optional[str]]]:
                 out.append((("send", p.id), None))
         if f.sent:
             out.append((("fight",), None))
+    if refused:
+        held = {move[1] for move, why in out if why is None and len(move) > 1}
+        for p in s.floor:
+            if p.id in held:                           # it can be taken up, and so be held over the coin, the pump and the street
+                if not p.debt:
+                    out.append((("repay", p.id, 1), "It has no Debt"))
+                if not f.room(p):
+                    out.append((("borrow", p.id, 1), "Its Credit is used up" if p.credit else "It has no Credit"))
+                if p.id not in f.sent and (f.fought or not f.can_attack(p)):
+                    out.append((("send", p.id), _send_refusal(f, p)))
     if f.sent:
         if refused:
             out.append((("end",), "Your Traders are lined up: attack, or call them back"))
     else:
         out.append((("end",), None))
     return out
+
+
+def _send_refusal(f: Floor, p: Piece) -> str:
+    if p.spent:
+        return "It has attacked this turn"
+    if f.fought:
+        return "You have attacked this turn"
+    if p.new and not p.has(FAST):
+        return "It came this turn: it can attack from the next"
+    return "It cannot attack this turn"
 
 
 def _block_refusal(f: Floor, b: Piece, attacker: Piece) -> Optional[str]:

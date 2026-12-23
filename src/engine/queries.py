@@ -293,7 +293,7 @@ def _answering(query_type: str, obj: GameObject, state: GameState) -> list[Inter
     if not live:
         return live
     probe = Event(type=_QUERY_EVENT_TYPES[query_type], payload={'object_id': obj.id})
-    return [i for i in live if _accepts(i, probe, state)]
+    return [i for i in live if accepts(i, probe, state)]
 
 
 def _answer(interceptor: Interceptor, event: Event, state: GameState) -> InterceptorResult:
@@ -333,7 +333,7 @@ def _granted_after_queries(obj: GameObject, state: GameState, printed) -> set[st
     return names | {value.replace(" ", "_") for value in names}
 
 
-def _accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
+def accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
     try:
         return bool(interceptor.filter(event, state))
     except Exception:
@@ -343,4 +343,4 @@ def _accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
 
 def _is_abilities_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
     """Check if interceptor is an abilities query for this object."""
-    return _accepts(interceptor, Event(type=EventType.QUERY_ABILITIES, payload={'object_id': obj.id}), state)
+    return accepts(interceptor, Event(type=EventType.QUERY_ABILITIES, payload={'object_id': obj.id}), state)

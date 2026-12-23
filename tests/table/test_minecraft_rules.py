@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
-from src.cards.minecraft.world import DECKS, KEYWORDS
+from src.cards.minecraft.world import DECKS, KEYWORDS, SPOKEN
 from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BESIDE, CAVE, FOREST, GROUND, HEALTH, HILLS, OIL
+from src.table.guest import GUIDES
 from src.wiki import minecraft as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 
 ME, FOE = 0, 1
 END = ("end",)
@@ -289,6 +292,16 @@ def test_a_turn_as_the_wiki_tells_it():
     assert len(w.seats[ME].hand) == held + 2  # the turn's card, and the Chest's
 
 
+def test_what_hangs_on_a_turn_is_told_without_a_word_of_the_day():
+    """There is a sun and a moon on the screen: "each evening" was read as once a nightfall."""
+    hour = re.compile(r"\b(morning|evening|noon|dawn|dusk|daybreak|nightfall|sunrise|sunset|day|night)s?\b", re.I)
+    assert not {c.name: c.text for c in C.CARDS.values() if (c.turn_begins or c.turn_ends) and hour.search(c.text)}
+    # what the cards call daybreak and nightfall has no second name anywhere a player or an AI reads
+    told = {c.name: c.text for c in C.CARDS.values()} | {"the wiki": wiki.build().model_dump_json()}
+    told |= {page.name: page.read_text() for page in (GUIDES / "minecraft").glob("*.md")}
+    assert not [name for name, text in told.items() if re.search(r"\b(morning|evening)s?\b", text, re.I)]
+
+
 def test_the_keywords_do_what_they_say():
     # Flies, Reach, Ranged
     w = world()
@@ -329,6 +342,7 @@ def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     root = Path(__file__).parents[2] / "frontend"
-    assert dict(KEYWORDS.values()) == json.loads((root / "src/table/games/minecraft/words.json").read_text(encoding="utf-8"))
+    words = json.loads(client_source("games/minecraft/words.json"))
+    assert words == {"keywords": dict(KEYWORDS.values()), "spoken": SPOKEN}
     for art in [c.art for c in page.cards] + [d.art for d in page.decks]:
         assert (root / "public" / art.lstrip("/")).is_file(), art

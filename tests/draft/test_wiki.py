@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -13,6 +12,7 @@ from src.engine import draft_core as D
 from src.engine.draft_run import PACKS, SEATS, SIZE, TAKE
 from src.wiki import draft as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.draft.scene import Scene
 
 BOLT, BEAR = "Lightning Bolt", "Vorstclaw"      # three damage; a 7/7 with no words
@@ -205,7 +205,7 @@ def test_winning_as_the_wiki_tells_it():
 def test_the_words_as_the_wiki_tells_them():
     """Each word on a card is played with that card (`tests/draft/cube_*.py`); here they say what the table says on hover."""
     page = wiki.build()
-    terms = json.loads((Path(__file__).parents[2] / "frontend/src/table/magic/terms.json").read_text(encoding="utf-8"))
+    terms = json.loads(client_source("magic/terms.json"))
     said = {g.term: g.sentence for g in page.glossary}
     own = {term for term, _, _ in wiki.THINGS} | {"+1/+1 counter"}
     assert {t: s for t, s in said.items() if t not in own} == {t: terms[t] for t in terms if t in said}

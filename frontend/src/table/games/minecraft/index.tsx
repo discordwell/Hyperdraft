@@ -13,7 +13,7 @@ import words from './words.json';
 import './minecraft.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
-const COMES: Partial<Record<Kind, string>> = { folk: 'comes into the light', monster: 'comes into the dark', block: 'takes strikes for what is behind it', building: 'takes strikes for what is behind it' };
+const COMES: Partial<Record<string, string>> = { light: 'comes into the light', dark: 'comes into the dark' }; // where it comes into both, its text says so
 
 /** Who stands behind the figure on a deck's picture. */
 const COMPANY: Record<string, [string, string]> = {
@@ -85,23 +85,28 @@ export default defineGame<McBoard>({
   Face,
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
-  terms: words,
+  terms: words.keywords,
+  spoken: words.spoken,
   wiki: true,
   about: (card) => ({
     text: card.says,
-    line: [KINDS[card.kind], card.keywords.includes('Worker') && card.mines ? null : COMES[card.kind]].filter(Boolean).join(' · '),
+    line: [
+      KINDS[card.kind], /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : COMES[card.comes ?? ''],
+      card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
+    ].filter(Boolean).join(' · '),
     terms: card.keywords,
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
-  reminder: 'Monsters come where it is dark and empty',
+  // on a phone it lies where two squares of your base have their numbers: once something stands there, those are read
+  reminder: (board) => (isPhone(window.innerWidth) && (board.you.base[5].piece || board.you.base[8].piece) ? null : 'Monsters come where it is dark and empty'),
   calmDeck: true,
   intro: [
     { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
-    { title: 'Then night falls', text: 'Monsters can come onto any square that is dark and empty, inside your base too. Light a torch, or build there. They are after your Bed: it is your second life.', picture: <Night /> },
+    { title: 'Then night falls', text: 'Monsters come where it is dark and empty, inside your base too. A torch keeps them out until somebody strikes it. They are after your Bed: it is your second life.', picture: <Night /> },
   ],
   beat,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
   cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
-  dies: (from, to) => /mobs|base/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to) => /mobs|base|bed/.test(from) && (to === null || /graveyard/.test(to)),
 });

@@ -3,6 +3,9 @@
 One definition a card. ``text`` is what the card says after its keywords, which the screen shows as icons
 (``KEYWORDS``). A number a text names is written once: ``{n}`` is the card's ``n``, which its hooks read, ``{atk}`` and ``{hp}`` its attack and health, and
 ``{Zombie Child}`` is that token with its attack and health. A hook changes the world only through the core's helpers.
+
+Asked for, 2026-12-22: what hangs on a turn says "When your turn begins" or "When your turn ends", never a word of the day.
+Those ("at daybreak", "night") are for what hangs on the sun and the moon.
 """
 from __future__ import annotations
 
@@ -14,7 +17,7 @@ from src.engine.minecraft_core import (
 )
 
 KEYWORDS = {
-    "worker": ("Worker", "Mines the ground of its lane instead of striking. Folk work only where it is lit."),
+    "worker": ("Worker", "Mines the ground of its lane instead of striking."),
     "quick": ("Quick", "May act the turn it comes."),
     "ranged": ("Ranged", "Takes no hit back when it strikes."),
     "reach": ("Reach", "Can guard against flying mobs."),
@@ -25,6 +28,13 @@ KEYWORDS = {
     "burns": ("Burns", "Destroyed at daybreak if it stands in the light."),
     "glows": ("Glows", "Lights its square and the squares beside it at night."),
     "bed": ("Bed", f"When you would fall, you wake here at {HEALTH} health instead. You lose your gear, and the Bed is used up."),
+}
+# What a text means by the words above that it uses of something else than the card itself. The others are everyday words in
+# a text: what "burns the first thing" does not have Burns.
+SPOKEN = {
+    "Worker": "A mob that can mine the ground of its lane instead of striking.",
+    "Oil": f"At {C.OIL} oil a player is compleated and loses, Bed or no Bed.",
+    "Bed": KEYWORDS["bed"][1],
 }
 
 
@@ -161,8 +171,8 @@ def _harvest(w: World, m: Piece) -> None:
         C.mend(w, o, m.card.n)
 
 
-_add("Farm Plot", BUILDING, "1w1s", hp=4, text="Each morning you and your mobs heal {n}.", n=2, morning=_harvest)
-_add("Chest", BUILDING, "2w", hp=3, text="Each morning you draw a card.", morning=lambda w, m: C.draw(w, m.owner))
+_add("Farm Plot", BUILDING, "1w1s", hp=4, text="When your turn begins, you and your mobs heal {n}.", n=2, turn_begins=_harvest)
+_add("Chest", BUILDING, "2w", hp=3, text="When your turn begins, you draw a card.", turn_begins=lambda w, m: C.draw(w, m.owner))
 
 
 def _along(w: World, seat: int, lane: int, n: int) -> None:
@@ -177,7 +187,7 @@ def _tower(w: World, m: Piece) -> None:
 
 
 # Keeps one lane free of small mobs, from its ground to your back wall. Which lane is the question.
-_add("Village Watchtower", BUILDING, "1w2s", hp=5, text="Each evening it hits every enemy mob in its lane, and in that column of your base, for {n}.", n=2, evening=_tower)
+_add("Village Watchtower", BUILDING, "1w2s", hp=5, text="When your turn ends, it hits every enemy mob in its lane, and in that column of your base, for {n}.", n=2, turn_ends=_tower)
 # One column nothing gets past, however big it is.
 _add("Iron Door", BLOCK, "1s1i", hp=8, keys="holds stops", text="A strike at it goes no further. Mobs that climb or dig must break it like any other.")
 # Turns the village into an army, day and night.
@@ -198,7 +208,7 @@ def _spawner(w: World, m: Piece) -> None:
 _add("Zombie Child", MONSTER, "", 2, 1, "burns", token=True)
 # Behind the cave it pays by day as well; at night they must light the column it looks at.
 _add("Monster Spawner", BUILDING, "2s", hp=3,
-     text="Each evening a {Zombie Child} comes onto a dark square in that column of the other base, or else into its lane, if that is dark.", evening=_spawner)
+     text="When your turn ends, a {Zombie Child} comes onto a dark square in that column of the other base, or else into its lane, if that is dark.", turn_ends=_spawner)
 
 # ── digging and gear ────────────────────────────────────────────────────────
 _add("Explore Map", EVENT, "1w", text="Dig one lane one deeper. Draw a card.",
@@ -317,7 +327,7 @@ def _loot(w: World, m: Piece) -> None:
 
 
 # Pays for holding ground in their base.
-_add("Pillager Patrol", MONSTER, "1w1s", 2, 3, "", "Each evening, for each mob of yours inside the other base, you take 1 of what the other player has most of.", evening=_loot)
+_add("Pillager Patrol", MONSTER, "1w1s", 2, 3, "", "When your turn ends, for each mob of yours inside the other base, you take 1 of what the other player has most of.", turn_ends=_loot)
 
 
 def _ravager(w: World, m: Piece, what: str, **f) -> None:
@@ -351,8 +361,8 @@ def _burn_down(w: World, m: Piece) -> None:
 
 
 # Lays siege while it stands guard.
-_add("Blaze", MONSTER, "1i2r", 3, 3, "ranged", "Each evening it burns the first thing in the other base behind its lane for {n}, or the player if nothing stands there.",
-     n=2, evening=_burn_down)
+_add("Blaze", MONSTER, "1i2r", 3, 3, "ranged", "When your turn ends, it burns the first thing in the other base behind its lane for {n}, or the player if nothing stands there.",
+     n=2, turn_ends=_burn_down)
 _add("Wither", MONSTER, "2i2r", 5, 5, "flies", "As it comes, the other player takes {n} for each other monster you have.", n=1,
      come=lambda w, m: C.hurt(w, 1 - m.owner, m.card.n * (sum(o.card.kind == MONSTER for o in C.mobs(w, m.owner)) - 1), straight=True))
 _add("Hidden Creeper", MONSTER, "", 6, 1, "digs", "Blows itself up as it strikes: every other enemy mob in the lane before it takes {n}.", n=2,
@@ -389,15 +399,15 @@ def _taint(w: World, m: Piece) -> None:
 
 
 # A worker they would rather not kill.
-_add("Compleated Villager", MONSTER, "1w", 1, 2, "", "Works in the dark. When it is destroyed, the other player gets {n} oil.", n=1,
+_add("Compleated Villager", MONSTER, "1w", 1, 2, "", "Works in light or dark. When it is destroyed, the other player gets {n} oil.", n=1,
      work="1s", gone=_taint)
 # Small until the oil is in, then it finishes.
 _add("Compleated Steve", MONSTER, "1w1s", 2, 3, "oil", "+1 attack for every {n} oil the other player has.", n=2,
      own=lambda w, m: w.seats[1 - m.owner].oil // m.card.n)
 # The guard nothing goes through.
 _add("Phyrexian Walker", MONSTER, "1s", 1, 4, "both stops", "Comes in light or dark. A strike at it goes no further.")
-_add("Carnophage", MONSTER, "1w", 3, 2, "", "Each morning you lose {n} health.", n=1,
-     morning=lambda w, m: C.hurt(w, m.owner, m.card.n, straight=True))
+_add("Carnophage", MONSTER, "1w", 3, 2, "", "When your turn begins, you lose {n} health.", n=1,
+     turn_begins=lambda w, m: C.hurt(w, m.owner, m.card.n, straight=True))
 # Walks through a village, and only a blow in the open stops it.
 _add("Phyrexian Crusader", MONSTER, "1w1i", 2, 3, "oil scorns", "Folk cannot guard against it. The other player's events cannot be aimed at it.")
 
@@ -428,7 +438,7 @@ def _arena(w: World, m: Piece) -> None:
 
 
 # Blood for goods: it fills what you ran out of, so what you spend first is the question.
-_add("Phyrexian Arena", BUILDING, "1w1i", hp=4, text="Each morning you lose {n} health and get 1 of every material you have none of.", n=2, morning=_arena)
+_add("Phyrexian Arena", BUILDING, "1w1i", hp=4, text="When your turn begins, you lose {n} health and get 1 of every material you have none of.", n=2, turn_begins=_arena)
 
 
 def _garden(w: World, m: Piece, what: str, **f) -> None:
@@ -482,11 +492,12 @@ _add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out,
 
 
 def _skin_ask(w: World, m: Piece) -> list[str]:
-    return [o.id for o in C.mobs(w) if o is not m and not o.card.token]
+    others = [o.id for o in C.mobs(w) if o.card is not m.card and not o.card.token]
+    return [*others, m.id] if others else []  # its own id: it stays what it is
 
 
-_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it becomes a copy of any mob.", ask=_skin_ask,
-     chosen=lambda w, m, t: C.become(w, m, w.pieces[t].card))
+_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob.", ask=_skin_ask,
+     chosen=lambda w, m, t: t != m.id and C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
 _add("Drag to the Dark", EVENT, "1i1r", text="Destroy a mob that stands in the dark.",
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if not C.piece_lit(w, m)], does=lambda w, seat, t: C.destroy(w, w.pieces[t]))
@@ -504,17 +515,20 @@ def _two(*names: str) -> list[str]:
     return [n for n in names for _ in range(2)]
 
 
+# How many of each a deck holds was settled by matches of Hard, and of Regular, against itself: no pairing worse than 60 to 40 on either.
 DECKS: dict[str, list[str]] = {
-    "builder": _two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Snow Golem", "Iron Golem", "Village Reinforcements",
-                    "Crafting Table", "Furnace", "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
-    "miner": _two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
-                  "Strip Mine", "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table", "Furnace"),
+    "builder": [*_two("Steve's Helper", "Villager Mason", "Panda Forager", "Wolf Pack", "Village Reinforcements", "Crafting Table", "Furnace",
+                      "Farm Plot", "Chest", "Village Watchtower", "Iron Door", "Beacon", "Alex's Scout"),
+                "Snow Golem", *["Iron Golem"] * 3],
+    "miner": [*_two("Steve's Helper", "Alex's Scout", "Allay Courier", "Elder Guardian", "Shulker Sentry", "Warden", "Ender Dragon", "Explore Map",
+                    "Find Diamonds", "Iron Pickaxe", "Diamond Sword", "Diamond Armor", "Enchanting Table"),
+              "Furnace", *["Strip Mine"] * 3],
     "raider": _two("Hollowed Villager", "Zombie", "Skeleton Archer", "Creeper", "Spider", "Phantom", "Pillager Patrol", "Ravager", "Enderman",
                    "Blaze", "Wither", "Creeper Ambush", "TNT Blast", "Monster Spawner", "Blood Moon"),
-    "compleated": _two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Sangromancer",
-                       "Glissa, the Traitor", "Disfigure", "Putrefy", "Phyrexian Arena", "Mycosynth Garden", "Glistening Oil",
-                       "Sheoldred, the Whispering One", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
-    "horrors": _two("Hollowed Villager", "Lost Soul", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "Wither Skeleton",
-                    "The Old Watcher", "The Man from the Fog", "Cave Dweller", "Herobrine", "Fog Roll", "Drag to the Dark", "Goatman's Hex",
-                    "Skinwalker"),
+    "compleated": [*_two("Compleated Villager", "Compleated Steve", "Phyrexian Walker", "Carnophage", "Phyrexian Crusader", "Glissa, the Traitor",
+                         "Phyrexian Arena", "Mycosynth Garden", "Putrefy", "Vorinclex, Voice of Hunger", "Atraxa, Grand Unifier"),
+                   "Sheoldred, the Whispering One", "Glistening Oil", *["Disfigure"] * 3, *["Sangromancer"] * 3],
+    "horrors": [*_two("Hollowed Villager", "Whispering Wraith", "Shadow Crawler", "Sleep-Stealer", "Ratman", "The Old Watcher", "Cave Dweller",
+                      "Fog Roll", "Drag to the Dark", "Goatman's Hex", "Skinwalker", "Creeper Ambush"),
+                "Lost Soul", "Wither Skeleton", "The Man from the Fog", *["Herobrine"] * 3],
 }

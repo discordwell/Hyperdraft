@@ -43,7 +43,8 @@ _EXTRA = {"Thousand-Eyes Restrict": 0.9, "Command Knight": 0.35, "Breaker the Ma
           "Lava Golem": -2.3, "Ojama Token": -0.45, "Goblin Attack Force": -0.1, "D.D. Warrior Lady": 0.3,
           "Black Luster Soldier - Envoy of the Beginning": 0.8, "Stealth Bird": 0.6, "Elemental HERO Wildheart": 0.2,
           "Amazoness Swords Woman": 0.25, "Five-Headed Dragon": 0.8, "Cannon Soldier": 0.2, "Kaibaman": 0.3, "Black Dragon's Chick": 0.2,
-          "The White Stone of Legend": 0.3}
+          "The White Stone of Legend": 0.3, "Exploder Dragon": 0.7, "Decoy Dragon": 0.35, "Blizzard Dragon": 0.4, "Chaos Sorcerer": 0.6,
+          "Warrior Lady of the Wasteland": 0.4, "Obnoxious Celtic Guard": 0.3}
 _STANDING = {"Wave-Motion Cannon": 0.7, "Gravity Bind": 1.3, "Messenger of Peace": 1.0, "Level Limit - Area B": 1.0,
              "Swords of Revealing Light": 0.9, "Nightmare Wheel": 0.7, "The A. Forces": 0.7, "Mountain": 0.2, "Snatch Steal": 0.3,
              "Call of the Haunted": 0.0, "Premature Burial": 0.0, "Axe of Despair": 0.0}
@@ -96,7 +97,7 @@ _KEEP = {"Sinister Serpent": 0.05, "The White Stone of Legend": 0.05, "Treeborn 
          "Caius the Shadow Monarch": 1.3, "Mobius the Frost Monarch": 1.0, "Thestalos the Firestorm Monarch": 1.1,
          "Lava Golem": 1.0, "Armed Dragon LV7": 0.2, "Blue-Eyes White Dragon": 0.55, "Red-Eyes Black Dragon": 0.55,
          "Red-Eyes Darkness Dragon": 0.4, "Giant Germ": 0.8, "Kaibaman": 0.9, "Black Dragon's Chick": 0.9,
-         "Dragon's Mirror": 1.1, "Magician of Faith": 1.0, "Trade-In": 0.8}
+         "Dragon's Mirror": 1.1, "Magician of Faith": 1.0, "Chaos Sorcerer": 1.5, "Trade-In": 0.8, "Ancient Rules": 0.95, "Decoy Dragon": 0.7}
 
 
 def keep(d: Duel, seat: int, cid: str) -> float:
@@ -302,7 +303,7 @@ def _saved(d: Duel, me: int) -> float:
     t = d.mon(d.attack[1]) if d.attack[1] else None
     if t is not None and c.target_falls:
         v += body(d, t) if "slain" not in t.card.on else 0.2
-    if c.attacker_falls:
+    if c.attacker_falls or t is not None and c.target_falls and "takes_along" in t.card.tags:
         v -= body(d, d.mon(d.attack[0]))
     return v
 
@@ -388,6 +389,11 @@ PLAY: dict[str, Worth] = {
     "Seven Tools of the Bandit": lambda d, me, cid, p: _LINK.get(d.name[d.chain[-1][0]], 0.9) - pain(d.lp[me], 1000) - 0.4,
     "Compulsory Evacuation Device": _evacuate, "Raigeki Break": _break,
     "Burst Breath": _scorch,
+    "Dust Tornado": lambda d, me, cid, p: _hit(d, me, p[0]) - 0.55,
+    "Cards of Consonance": lambda *a: 1.1,
+    "Burst Stream of Destruction": lambda d, me, cid, p: bodies(d, 1 - me) - 1.2,
+    "Ancient Rules": lambda d, me, cid, p: d.card(p[0]).atk / 2200 + 0.4 - keep(d, me, p[0]),
+    "A Wingbeat of Giant Dragon": lambda d, me, cid, p: _storm(d, me, cid, p) + 0.7 - body(d, d.mon(p[0])) * 0.6,
     "Just Desserts": lambda d, me, cid, p: _burns(d, me, 500 * len(d.mons(1 - me))) - (0.35 if len(d.mons(1 - me)) > 1 else 0.6),
     "Secret Barrel": lambda d, me, cid, p: _burns(d, me, 200 * (len(d.hand[1 - me]) + len(d.mons(1 - me)) + len(d.backs(1 - me)))) - 0.4,
     "Ojama Trio": lambda d, me, cid, p: 0.55, "Ceasefire": lambda d, me, cid, p: _burns(d, me, 500 * len(
@@ -414,6 +420,9 @@ def _use(d: Duel, me: int, cid: str, p: tuple) -> float:
         return sum(body(d, m) for m in d.up(1 - me) if Y.attack_of(d, m) <= n) - keep(d, me, p[0])
     if name == "Exiled Force":
         return _hit(d, me, p[0]) - 1.1
+    if name == "Blizzard Dragon":
+        m = d.mon(p[0])
+        return 0.25 + 0.4 * body(d, m) + (0.3 if m.pos == ATK and Y.attack_of(d, m) > 1800 else 0.0)
     if name == "Stealth Bird":
         return 0.7
     if name == "Cannon Soldier":
@@ -496,7 +505,7 @@ def _attack(d: Duel, me: int, m: Mon, target: str, fear: float) -> float:
     atk = Y.attack_of(d, m)
     foe = 1 - me
     if not target:
-        v = pain(d.lp[foe], atk) * 1.1 + 0.1
+        v = pain(d.lp[foe], atk) * 1.1 + 0.1 if "painless" not in m.card.tags else -0.5
     else:
         t = d.mon(target)
         if t.pos == SET and t.id not in d.known:
@@ -511,6 +520,8 @@ def _attack(d: Duel, me: int, m: Mon, target: str, fear: float) -> float:
             if c.target_falls:
                 v += body(d, t) if "slain" not in t.card.on else 0.25
             if c.attacker_falls:
+                v -= body(d, m) - (body(d, t) if "takes_along" in m.card.tags else 0.0)
+            elif c.target_falls and "takes_along" in t.card.tags:
                 v -= body(d, m)
             if not c.target_falls and not c.to_defender:
                 v -= 0.3
@@ -550,17 +561,27 @@ def rate(d: Duel, me: int, move: Move, fear: float) -> float:
     if verb == "guess":
         p = odds(d, me, d.spell(cid))[picks[0]]
         return p * 0.95 - (1 - p) * pain(d.lp[me], Y.GUESS_COST) - 0.05
-    m = d.mon(cid)  # turn
-    foe_top = top_attack(d, 1 - me)
+    return _turned(d, me, d.mon(cid))
+
+
+def _turned(d: Duel, me: int, m: Mon) -> float:
+    """Standing up is for what it can strike then. Lying down spares the life an attack on it would cost, once there is nothing
+    it could strike."""
     atk = Y.attack_of(d, m)
-    if m.pos == ATK:
-        return 0.2 if d.phase == "after" and foe_top > atk and Y.defence_of(d, m) > atk else \
-            0.1 if d.phase == "after" and foe_top > atk else -0.4
+    if m.pos != ATK:
+        return _prey(d, 1 - me, atk) - 0.3
+    foe_top = top_attack(d, 1 - me)
+    if foe_top <= atk or atk and Y.why_no_attack(d, m) is None and (_prey(d, 1 - me, atk) or any([x.pos == SET for x in d.mons(1 - me)])):
+        return -0.4
+    return min(1.0, 0.5 * pain(d.lp[me], foe_top - atk)) + (0.1 if Y.defence_of(d, m) > atk else 0.0)
+
+
+def _prey(d: Duel, foe: int, atk: int) -> float:
+    """The best of what lies open on ``foe``'s side for a monster of ``atk`` to strike in what is left of the turn."""
     if d.phase == "after":
-        return -0.3
-    gain = max((body(d, x) for x in d.up(1 - me) if (Y.attack_of(d, x) if x.pos == ATK else Y.defence_of(d, x)) < atk),
-               default=0.4 if not d.mons(1 - me) and atk else 0)
-    return gain - 0.3
+        return 0.0
+    return max([body(d, x) for x in d.up(foe) if (Y.attack_of(d, x) if x.pos == ATK else Y.defence_of(d, x)) < atk],
+               default=0.4 if atk and not d.mons(foe) else 0.0)
 
 
 def odds(d: Duel, me: int, b: Any) -> dict[str, float]:
@@ -581,7 +602,7 @@ def fear_of(d: Duel, me: int) -> float:
 HABITS: dict[str, float] = json.loads(Path(__file__).with_name("habits.json").read_text())
 """What the quick player learned from watching Hard choose (``scripts/table/duel_learn.py``): how much a first look counts
 for each kind of move, and what each card's moves are worth beyond it."""
-VERBS = ("summon", "set", "play", "use", "flip", "turn", "call", "answer")
+VERBS = ("summon", "set", "play", "use", "flip", "turn", "guard", "call", "answer")
 LOOKS = {verb: HABITS.get(f"look:{verb}", 3.0) for verb in (*VERBS, "attack", "pick")}
 LEANS = {verb: {name: HABITS.get(f"{verb}:{name}", 0.0) for name in CARDS} for verb in VERBS}
 CLOSES = {verb: HABITS.get(f"closes:{verb}", 0.0) for verb in VERBS}
@@ -600,6 +621,9 @@ def lean(d: Duel, me: int, move: Move, v: float) -> float:
         return ENDS[d.phase]
     if verb == "guess":
         return 3.0 * v
+    ends = d.phase == "battle" and d.ask.kind == "main" and Y.ends_battle(d, move)
+    if verb == "turn" and d.mon(cid).pos == ATK:
+        verb = "guard"
     s = LOOKS[verb] * (2.0 if v > 2.0 else -2.0 if v < -2.0 else v)
     if verb == "pick":
         return s
@@ -618,7 +642,7 @@ def lean(d: Duel, me: int, move: Move, v: float) -> float:
                 live += 1
         return s + ATTACKS[how] + FEARS[how] * min(live, 4)
     s += LEANS[verb][d.name[cid]]
-    if d.phase == "battle" and d.ask.kind == "main" and Y.ends_battle(d, move):
+    if ends:
         s += CLOSES[verb]
     return s
 
@@ -662,7 +686,9 @@ def _pick(d: Duel, me: int, about: tuple, move: Move) -> float:
     p = move[2][0]
     if what in ("discard", "limit"):
         return -keep(d, me, p)
-    if what == "take":
+    if what == "hero" and d.side(p) >= 0:
+        return _hit(d, me, p)
+    if what in ("take", "hero"):
         return keep(d, me, p) + (0.3 if d.card(p).level <= 4 else 0)
     if what == "summon":
         card = d.card(p)
@@ -673,8 +699,13 @@ def _pick(d: Duel, me: int, about: tuple, move: Move) -> float:
         return body(d, d.mon(p)) - body(d, d.mon(cid)) * 0.8
     if what in ("destroy", "tribute", "send back", "turn down"):
         return _hit(d, me, p) if d.side(p) != me else _hit(d, me, p) - 0.2
+    if what == "lay":
+        return 0.35 if d.card(p).answers else 0.0
     if what == "steal":
         return 1.0 if p == "hand" else 0.1
+    if what.startswith("pay "):  # Messenger of Peace: whom it holds back
+        held = [sum(Y.attack_of(d, m) for m in d.up(s) if m.pos == ATK and Y.attack_of(d, m) >= 1500) for s in (me, 1 - me)]
+        return 0.4 + (held[1] - held[0]) / 2500
     return 1.0
 
 

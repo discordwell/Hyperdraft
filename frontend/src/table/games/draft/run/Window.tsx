@@ -11,9 +11,11 @@ const WORDS: Record<Colour, string> = { W: 'white', U: 'blue', B: 'black', R: 'r
 export const countOf = (names: readonly string[], cards: Record<string, PackCard>): Record<Colour, number> =>
   Object.fromEntries(COLOURS.map((c) => [c, names.filter((n) => cards[n]?.colors?.includes(c)).length])) as Record<Colour, number>;
 
-/** How many of `panes` each colour has: at first the five countries lie before you alike, and every card draws the view its way. */
+/** How many of `panes` each colour has: at first the five countries lie before you alike, and every card draws the view its
+ * way, until with a dozen of them only their own countries are left. */
 export function shareOut(count: Record<Colour, number>, panes: number): Record<Colour, number> {
-  const weigh = (c: Colour) => count[c] + 0.6;
+  const still = 0.6 * Math.max(0.001, 1 - COLOURS.reduce((sum, c) => sum + count[c], 0) / 12);
+  const weigh = (c: Colour) => count[c] + still;
   const all = COLOURS.reduce((sum, c) => sum + weigh(c), 0);
   const exact = (c: Colour) => (weigh(c) / all) * panes;
   const share = Object.fromEntries(COLOURS.map((c) => [c, count[c] ? Math.max(1, Math.floor(exact(c))) : Math.floor(exact(c))])) as Record<Colour, number>;

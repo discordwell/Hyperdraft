@@ -8,6 +8,7 @@ A match is its **setup** (game, two decks, your seat, level, seed) and the **lis
 | Port and bots | `src/ai/<game>/` | `decision`, `legal`, `apply`, `redeal`, `outcome`; `BOTS["regular"]`, `BOTS["hard"]` |
 | **Seat at the table** | `src/table/games/<game>.py` | `GAME`, a `TableGame`: its decks, the even first match, the deal, and `board(game, seat)` |
 | Match | `src/table/match.py` | steps, act, preview, undo, faults, replay. No game is named in it |
+| Disk | `src/table/store.py`, `keep.py` | a match's setup, moves and position in one file, the steps shown in another beside it |
 | HTTP | `src/server/routes/table.py` | `/api/table`: open, look, move, preview, undo, concede. One answer shape, `Page` |
 | Client | `frontend/src/table/useTable.ts` | the steps held, which one is shown, the pace |
 | Frame and kit | `frontend/src/table/` | everything around and under a board that every game shares |
@@ -29,6 +30,8 @@ The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) stil
 10. **A position is never changed, only replaced.** A move is made in a copy, which becomes `Match.now` when all of it is worked out. Whoever is looking (a page, a bot, an AI thinking for ten seconds) keeps a whole position whatever arrives meanwhile. So a bot or a board must not write into the game it is given.
 11. **Every move made can be found again.** A bot's move is on its port's list, or the port knows it by `named(game, id)` (one of too many attacks, a set of cards picked in another order). Anything else is not made.
 12. **A bot is on the clock.** Its `clock` is None where nobody waits (a measured match) and is set by the table (`src/table/patience.py`): it stops thinking about a move when its level's seconds are up by that clock. The clock runs faster the longer the person has waited, so a turn of many moves stays short.
+
+13. **A deploy ends no match.** Beside its moves a match keeps its position (`src/table/keep.py`: JSON, read only into classes of our own). Under the same rules the moves are made again and undo is there; under others the position is stood up with today's cards, and what came before cannot be taken back. A game says in `printed()` where its card definitions lie (a position points at them by name and never holds them), in `passing` which fields are worked out anew, and in `stood(game)` what has to be counted again. A field a class has gained begins as its default, as its constructor makes it, or as in a match dealt today. A card that has left the code ends every match it is in, with one button that deals the same decks again: take it out of the deck and keep its definition. The position of a match goes a day after it is over and a week after its last move, and no new one is written while there is no room for it (`store.room`); the setup and the moves stay, and open the match as long as they lead to the same place. A class of a compiled core needs a `copy()`, or a constructor that takes what its fields hold.
 
 ## The board
 

@@ -21,3 +21,42 @@ def test_an_answer_is_not_spent_on_a_creature_that_only_does_something_as_it_ent
     while s.g.stack:
         D.apply(s.g, them.move(s.g) if s.g.ask.seat == 1 else D.PASS)
     assert [s.g.obj[i].card.name for i in s.g.hand[1]] == ["Valorous Stance"]
+
+
+def test_hard_does_not_attack_itself_into_a_deadly_answer():
+    """It took for granted that every attack is blocked: at 16 life it sent creatures it needed at home at eight of
+    theirs, who let them through and struck back for exactly 16. The Marauder can block nobody: it may go."""
+    s = Scene(hand=("Gatekeeper of Malakir", "Vraska's Contempt"), colours="G", lands=4, life=16, their_life=12, their_hand=("Mountain",),
+              mine=("Blood Artist", "Elvish Visionary", "Elvish Visionary", "Jadelight Ranger+1", "Armorcraft Judge", "Dauthi Marauder"),
+              theirs=("Carrion Feeder", "Vampire Nighthawk", "Throat Slitter", "Flametongue Kavu", "Carrion Feeder",
+                      "Gorging Vulture", "Young Pyromancer", "Solemn Simulacrum"))
+    s.g.obj[s.id("Vampire Nighthawk")].tapped = True
+    D.apply(s.g, D.PASS)
+    assert Player(0, "hard", random.Random(3)).move(s.g) == ("attack", (s.id("Dauthi Marauder"),))
+
+
+def _turn(s: Scene) -> None:
+    """Hard plays your turn; the other side blocks as it does and answers nothing."""
+    me, them = Player(0, "hard", random.Random(3)), Player(1, "hard", random.Random(4))
+    while s.g.over is None and s.g.active == 0:
+        D.apply(s.g, me.move(s.g) if s.g.ask.seat == 0 else them.move(s.g) if s.g.ask.kind == "block" else D.PASS)
+
+
+def test_hard_takes_a_win_that_its_attack_on_paper_does_not_show():
+    """Hellrider deals one for each of nine attackers, and Siege-Gang throws goblins: 18 life was within reach. It
+    attacked with nobody and was dead on the next turn."""
+    s = Scene(hand=("Plains",), colours="RW", lands=7, life=4, their_life=18,
+              mine=("Goblin",) * 5 + ("Hellrider", "Siege-Gang Commander", "Soldier", "Soldier"), theirs=("Restoration Angel", "Loxodon Warhammer"))
+    s.g.obj[s.id("Loxodon Warhammer")].att = s.id("Restoration Angel")
+    _turn(s)
+    assert s.g.over == 0
+
+
+def test_hard_stays_home_when_its_attack_leaves_it_dead():
+    """One life against two 8/8, one of which tramples: with Glorybringer at home the blocks hold, without it they do not."""
+    s = Scene(colours="UR", lands=7, life=1, their_life=23, theirs=("Conclave Mentor+6", "Verdurous Gearhulk+4"),
+              mine=("Glorybringer", "Goblin", "Kiln Fiend", "Pia and Kiran Nalaar", "Pteramander", "Thopter", "Thopter"))
+    for i in s.g.bf:
+        s.g.obj[i].tapped = s.g.obj[i].ctl == 1
+    _turn(s)
+    assert not s.g.obj[s.id("Glorybringer")].tapped

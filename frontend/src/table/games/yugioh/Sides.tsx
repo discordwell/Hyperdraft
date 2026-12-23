@@ -1,23 +1,42 @@
 /** What belongs to a side and is no card in play: life painted on the floor, the deck, the graveyard, and their hand. */
 import { useState, type CSSProperties } from 'react';
-import { Pile, Sheet, Stat, Thing, usePlay } from '../../kit';
+import { Pile, Sheet, Skull, Stat, Thing, usePlay } from '../../kit';
 import { Face } from './Face';
+import { useFight } from './Field';
 import { useLoss } from './Fight';
 import { flat, laid, solid, type Block, type Court, type Rect } from './layout';
+import { fallen } from './Ruin';
 import { MOMENTS, Sign, Spiral, inOrder } from './signs';
-import { Stone, Top, boxStyle, useCourt } from './Slab';
+import { Chip, Stone, Top, boxStyle, useCourt } from './Slab';
 import type { DuelBoard, Side, Unseen } from './types';
+
+/** What the other side's monsters can take from this life as the table stands, and with the move that is looked at; while one of
+ * them attacks, what is still to come after it. */
+function Danger({ side }: { side: Side }) {
+  const { board, preview } = usePlay<DuelBoard>(), fight = useFight(), n = board[side].can_lose, change = preview?.change(`${side}.can_lose`);
+  const struck = !!fight && !board[side].monsters.includes(fight.a), then = typeof change?.to === 'number' ? change.to : n;
+  if (struck ? !then || side === 'foe' : !n && !change) return null;
+  const left = preview?.change(`${side}.life`)?.to, all = then >= (typeof left === 'number' ? left : board[side].life);
+  const when = struck ? 'still to come' : side === 'you' && board.active === 'you' ? 'next turn' : 'this turn';
+  const words = `${side === 'you' ? 'Their' : 'Your'} monsters can take ${struck ? `${then} more` : n} from ${side === 'you' ? 'you' : 'them'} ${struck ? 'this turn' : when} as they stand, if nothing answers`;
+  return (
+    <Chip tone="attack" solid={all} className={`yg-danger ${struck ? 'yg-more' : ''}`} title={words}>
+      {all ? <Skull className="yg-sign" /> : <Sign name="blade" />}{struck ? <b>{then}</b> : <Stat of={`${side}.can_lose`} good={side === 'you' ? 'down' : 'up'} floats={false} label={words} />}<small>{when}</small>
+    </Chip>
+  );
+}
 
 export function Life({ side }: { side: Side }) {
   const court = useCourt(), { board, table } = usePlay<DuelBoard>(), loss = useLoss(side);
   const quad = flat(court, court.life[side]), left = Math.min(quad[0][0], quad[3][0]), top = quad[0][1];
   const w = Math.round(Math.max(quad[1][0], quad[2][0]) - left), h = Math.round(quad[2][1] - top), life = board[side].life;
-  const beat = table.beat as { what?: string; who?: Side } | null, digits = String(life).length;
+  const beat = table.beat as { what?: string; who?: Side } | null, digits = String(life).length, gone = fallen(board, table.over) === side;
   return (
-    <div className="yg-life" data-side={side} data-low={life <= 2000 ? '' : undefined} data-hurt={beat?.what === 'hurt' && beat.who === side ? '' : undefined} style={{ left, top, width: w, height: h }}>
+    <div className="yg-life" data-side={side} data-low={life <= 2000 ? '' : undefined} data-gone-out={gone ? '' : undefined} data-hurt={beat?.what === 'hurt' && beat.who === side ? '' : undefined} style={{ left, top, width: w, height: h }}>
       <span className="yg-life-floor" style={{ width: w, height: h, transform: laid(w, h, quad.map(([x, y]) => [x - left, y - top])), fontSize: `${w / Math.max(2.32, digits * 0.585)}px` }}>
-        <Stat of={`${side}.life`} label={side === 'you' ? 'Your life' : 'Their life'} />
+        {gone ? <><b>{life}</b><b aria-hidden>{life}</b></> : <Stat of={`${side}.life`} label={side === 'you' ? 'Your life' : 'Their life'} />}
       </span>
+      {!(loss && side === 'foe') && <Danger side={side} />}
       {loss && <span className="yg-loss" data-open={loss.open ? '' : undefined} data-good={loss.by > 0 ? '' : undefined}>{loss.by === 0 ? '?' : `${loss.by > 0 ? '+' : '-'}${Math.abs(loss.by)}`}</span>}
       {board[side].unhurt && <span className="yg-spared" title="No battle damage this turn"><Sign name="shield" /></span>}
     </div>

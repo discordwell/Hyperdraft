@@ -1,5 +1,6 @@
 /** The board: a wall with three windows, two hearths, a table before it with your hand on it, and the kiln. */
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
 import { Blows } from './Blows';
@@ -10,7 +11,7 @@ import { layout, type Layout } from './layout';
 import { Wall } from './Light';
 import { Lit, Pane, Scale, useScale } from './Pane';
 import { Shards } from './Shards';
-import { Mark } from './signs';
+import { Effects, Mark } from './signs';
 import { disc, field, scaleOf } from './stage';
 import { Hero, Minion, Piles } from './Units';
 import { known, type Answer, type Hearthstone } from './types';
@@ -54,14 +55,15 @@ function Opening({ board }: { board: Hearthstone }) {
 function Ask({ board }: { board: Hearthstone }) {
   const { table, el, hold, sent, card } = usePlay<Hearthstone>();
   const { ask } = board, picks = table.moves.filter((m) => m.kind === 'pick'), none = picks.find((m) => m.source === null && m.targets.length === 0);
-  // Cards that lie nowhere on the board (the dead) are held out to be chosen from.
+  // Cards that lie nowhere on the board (the dead) are held out to be chosen from, over everything that lies there.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
   if (board.phase === 'mulligan') return table.yours ? <div className="hs-ask">Tap the cards you do not want</div> : null;
   const asks = hold?.source ? card(hold.source) : undefined;
   if (hold?.picked.length && !sent && asks) return <div className="hs-ask"><span>{asks.name}: choose a target<small>{hold.picked[0] === 'place:hearth' ? asks.ember : asks.in_play}</small></span></div>;
   if (ask?.by !== 'you') return null;
-  if (away) return <div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>;
+  const over = away && el('root');
+  if (over) return createPortal(<div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>, over);
   return <div className="hs-ask">{ask.what}{none && <MoveButton move={none} />}</div>;
 }
 
@@ -70,9 +72,10 @@ function Springs({ answers, phone }: { answers: Answer[]; phone: boolean }) {
   return (
     <div className="hs-springs" aria-label="What is shown is how it goes if no trap springs">
       <b>If a trap<br />springs</b>
-      {answers.map(({ name, art, does, hero }) => (
+      {answers.map(({ name, art, text, does, hero }) => (
         <span key={name} aria-label={`${name}: ${does === 'dies' ? 'it dies' : does === 'back' ? 'it goes back to the hand' : does ? `\u2212${does}` : ''}`}>
           <Pane art={art} shape="round" edge="cool" size={phone ? [40, 40] : [58, 58]} />
+          {does === null && !hero && <em data-else=""><Effects text={text.replace(/\bsummon /, 'Summon ')} most={1} /></em>}
           {(does !== null || hero > 0) && <em>{does === 'dies' ? <Mark sign="skull" /> : does === 'back' ? <Mark sign="back" /> : does !== null && `\u2212${does}`}{hero > 0 && <i><Mark sign="heart" />{`\u2212${hero}`}</i>}</em>}
           <small>{name}</small>
         </span>
@@ -106,7 +109,7 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
     <Scale.Provider value={k}>
       <Wall l={l} board={board} />
       {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
-      <Place name="table" exact className="hs-window" style={at(w)} label="The window">
+      <Place name="table" exact asks className="hs-window" style={at(w)} label="The window">
         <Place theirs="table" className="hs-half" data-who="foe" style={inner('foe')} label="Their side"><Lit className="hs-field" job={field(l, 'foe', k)} />
           <div className="hs-row">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} who="foe" size={pane} />)}</div>
         </Place>

@@ -1,16 +1,16 @@
 /** `/play/<match>`: a board with the frame around it. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { DRAFT, doorOf, playOf } from '../routes';
-import { table as server } from './api';
+import { DRAFT, doorOf } from '../routes';
+import { table as server, type TableError } from './api';
 import { End } from './End';
-import { Connect, Said } from './Guest';
+import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
-import { PACES, forget, introSeen, isLeft, keepPicked, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import { PACES, codeOf, forget, introSeen, isLeft, keepPicked, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
-import { useOpening } from './opening';
+import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
@@ -25,6 +25,8 @@ import { BookSign, LogSign, MenuSign, SoundSign } from './kit/icons';
 import { soundOn, switchSound } from './sound';
 import { Sounds } from './Sounds';
 
+const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
+const STRIP = 100; // letters the strip has room for on a phone
 const END_AFTER_MS = 1300; // the last blow is seen before the end is told
 
 export default function MatchPage() {
@@ -56,7 +58,7 @@ function Match({ id }: { id: string }) {
   }, [gone, id]);
 
   const door = page?.game ?? was?.game;
-  if (gone) return <Plain title={gone}>{door && <Link className="t-button t-main" to={doorOf(door)}>New match</Link>}</Plain>;
+  if (gone) return <Gone why={gone} id={id} door={door} />;
   if (loaded.state === 'none') return <Plain title="This game has no board here yet." />;
   if (loaded.state === 'failed') return <Plain title="The game did not load."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Try again</button></Plain>;
   if (loaded.state === 'loading' || !table.board) return <Waiting />;
@@ -71,7 +73,22 @@ function Match({ id }: { id: string }) {
   );
 }
 
-type Panel = 'log' | 'menu' | 'intro' | null;
+/** The match cannot go on. Where the server still knows its decks, they are dealt again. */
+function Gone({ why, id, door }: { why: TableError; id: string; door: string | undefined }) {
+  const { busy, failed, open } = useOpening();
+  return (
+    <Plain title={why.message}>
+      {why.status === 410 ? (
+        <button type="button" className="t-button t-main" disabled={busy !== null} onClick={() => open('again', async () => ({ to: await server.again(id) }))}>
+          Deal the same decks again
+        </button>
+      ) : door && <Link className="t-button t-main" to={doorOf(door)}>New match</Link>}
+      {failed && <p role="alert">{NOT_OPENED}</p>}
+    </Plain>
+  );
+}
+
+type Panel = 'log' | 'menu' | 'intro' | 'call' | null;
 
 function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
   const go = useNavigate();
@@ -88,16 +105,17 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   useLayoutEffect(() => wait(covered), [wait, covered]);
   useEffect(() => {
     if (!over) return;
-    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), END_AFTER_MS);
+    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), game.ends?.(table.steps) ?? END_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [over]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over, game]);
 
   const closeIntro = useCallback(() => {
     markIntro(game.id);
     setPanel(null);
   }, [game.id]);
 
-  const rematch = () => open('again', async () => ({ to: playOf((await server.again(page.id)).id) }));
+  const rematch = () => open('again', async () => ({ to: await server.again(page.id) }));
 
   const { Board } = game;
   return (
@@ -120,10 +138,11 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {panel === 'menu' && (
             <Menu
               table={table} game={game} pace={pace} setPace={setPace} onClose={() => setPanel(null)}
-              onIntro={() => setPanel('intro')}
+              onIntro={() => setPanel('intro')} onCall={callOf(page) ? () => setPanel('call') : undefined}
             />
           )}
-          {empty && <Connect guest={page.guest!} onLeave={() => go(doorOf(game.id))} />}
+          {panel === 'call' && callOf(page) && <CallBack name={page.guest!.name!} words={callOf(page)!} onClose={() => setPanel(null)} />}
+          {empty && <Connect words={guestWords(page.guest!.code!)} onLeave={() => go(doorOf(game.id))} />}
           {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} />}
           {ended === 'told' && over && (
             <End
@@ -159,8 +178,9 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
 }) {
   const { page, step, steps, coming, board } = table;
   const lines = useMemo(() => standing(steps), [steps]);
-  const say = coming ?? (table.watching || table.lookingBack ? step : null);
-  const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board) : null;
+  const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
+  const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board, STRIP) : null;
+  const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {
     const next = lines[i];
@@ -168,6 +188,13 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   };
   const live = useRef(to);
   live.current = to;
+  const words = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => { // on a phone it has two lines, and where they do not hold it three smaller ones
+    const box = words.current;
+    if (!box) return;
+    delete box.dataset.long;
+    if (box.scrollHeight > box.clientHeight + 1) box.dataset.long = '';
+  });
   useEffect(() => {
     if (!table.lookingBack) return;
     const key = (e: KeyboardEvent) => {
@@ -185,7 +212,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <header className="t-strip" data-back="">
         <button type="button" className="t-icon" aria-label="The step before" disabled={at <= 0} onClick={() => to(at - 1)}>‹</button>
         <button type="button" className="t-icon" aria-label="The next step" onClick={() => to(at + 1)}>›</button>
-        <span className="t-strip-said">{said ?? step?.label}</span>
+        <span ref={words} className="t-strip-said">{said ?? step?.label}</span>
         <button type="button" className="t-icon" aria-label="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
         <button type="button" className="t-button t-main" onClick={() => table.revisit(null)}>Back to now</button>
       </header>
@@ -193,16 +220,18 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   }
   const guest = page!.guest;
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
-  const quiet = !!guest?.name && !guest.here && page!.moving === guest.side;
+  const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
+  const calls = quiet && callOf(page!) !== null;
   const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? 'Your turn'
-    : quiet && table.thinking ? `${guest!.name} has gone quiet. Tell it to go on in its own app.` : table.thinking ? `${mover} is thinking` : mover;
+    : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   return (
-    <header className="t-strip" data-said={said ? '' : undefined}>
+    <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
       <span className="t-strip-turn">{game.turnName?.(board!) ?? `Turn ${board!.turn}`}</span>
-      <span className="t-strip-said" aria-live="polite">
-        {table.offline ? 'The server does not answer. Trying again.' : said ?? whose}
+      <span ref={words} className="t-strip-said" aria-live="polite">
+        {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>
+      {calls && <button type="button" className="t-button t-main t-strip-call" onClick={() => setPanel('call')}>Call it back</button>}
       {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
@@ -223,14 +252,20 @@ function SoundSwitch() {
   return <button type="button" className="t-icon" role="switch" aria-checked={on} aria-label="Sound" title={on ? 'Sound is on' : 'Sound is off'} onClick={press}><SoundSign off={!on} /></button>;
 }
 
+/** What brings the person's AI back to its seat, in the browser that opened it. */
+function callOf({ id, run, guest, over }: NonNullable<Table['page']>): string | null {
+  const code = guest?.name && !over ? codeOf(run ?? id) : undefined;
+  return code ? (run ? drafterWords : guestWords)(code) : null;
+}
+
 /** Who plays the other side: our bot at its level, or the person's AI by its name. */
 const opponent = (page: NonNullable<Table['page']>): string =>
   (page.guest?.side === 'foe' ? page.guest.name ?? 'your AI' : page.level === 'hard' ? 'Hard' : 'Regular');
 
 const PACE_WORDS: Record<Pace, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
 
-function Menu({ table, game, pace, setPace, onClose, onIntro }: {
-  table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void; onClose: () => void; onIntro: () => void;
+function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
+  table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void; onClose: () => void; onIntro: () => void; onCall?: () => void;
 }) {
   const page = table.page!;
   const [sure, setSure] = useState(false);
@@ -249,6 +284,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro }: {
         ))}
       </div>
       <div className="t-menu-ways">
+        {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
         {game.wiki && <Link className="t-button" to={`${DRAFT}/${game.id}/wiki`} target="_blank">Wiki</Link>}
         <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>
@@ -266,9 +302,10 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
   const turn = table.board?.turn ?? 0;
   useEffect(() => {
     if (!table.yours || last.current === turn) return;
+    const say = game.banner ? game.banner(table.board!) : 'Your turn';
+    if (say === null) return; // you only answer: the turn is still to be called out
     last.current = turn;
     setWords(null);
-    const say = game.banner ? game.banner(table.board!) : 'Your turn';
     const timer = setTimeout(() => setWords(say), 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

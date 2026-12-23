@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from src.cards.depths.fleets import CARDS, FLEETS, KEYWORDS
 from src.engine import depths_core as C
 from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Move
 from src.wiki import depths as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.table.test_depths import fires, sea
 
 END = Move("end")
@@ -23,8 +23,8 @@ def test_the_wiki_is_whole_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     assert {c.key.name for c in page.cards} == set(CARDS)
-    terms = Path(__file__).parents[2] / "frontend/src/table/games/depths/terms.json"
-    assert json.loads(terms.read_text(encoding="utf-8")) == dict(KEYWORDS.values())
+    terms = client_source("games/depths/terms.json")
+    assert json.loads(terms) == dict(KEYWORDS.values())
 
 
 def test_dark_and_seen_as_the_wiki_tells_it():
@@ -162,6 +162,18 @@ def test_guarding_as_the_wiki_tells_it():
     assert {m.kind for m in C.moves(s)} == {"look", "let"}
     C.do(s, Move("look", targets=("Stalker",)))
     assert "guard" in {m.kind for m in C.moves(s)}
+    s = sea({"Old Campaigner": MID}, {"Bathyscaphe": MID})
+    s.boats["f0"].loaded = s.boats["f1"].loaded = False
+    for boat in ("Old Campaigner", "Bathyscaphe"):
+        s.find(s.boats[boat])
+    fired = s.copy()
+    had = s.sides[0].torpedoes = fired.sides[0].torpedoes = 0
+    C.do(fired, Move("fire", "Old Campaigner", ("Bathyscaphe",)))
+    assert fired.sides[0].torpedoes == had + 1 and fired.shot is None, "it has no power to fire back with: nobody is asked"
+    s.active, s.boats["Shadow Vector"] = 1, C.Boat("Shadow Vector", CARDS["Shadow Vector"], 1, MID)
+    C.do(s, Move("fire", "Shadow Vector", ("Old Campaigner",)))
+    C.do(s, Move("guard", "Old Campaigner", ("Shadow Vector",)))
+    assert s.boats["Shadow Vector"].damage == CARDS["Old Campaigner"].power and s.sides[0].torpedoes == had
 
 
 def test_winning_as_the_wiki_tells_it():
@@ -172,7 +184,12 @@ def test_winning_as_the_wiki_tells_it():
     assert kinds(s, "f0") == {"dive", "rise"}
     s.find(s.boats["f1"])
     assert fires(s, "f0") == {"f1"}
-    C.do(s, Move("fire", "f0", ("f1",)))
+    at_once = s.copy()
+    C.do(at_once, Move("fire", "f0", ("f1",)))
+    assert at_once.winner == 0, "it is lost whatever f1 fires back: nobody is asked"
+    s.put(1, CARDS["Deep Lurker"], MID, "Deep Lurker")
+    s.find(s.boats["Deep Lurker"])
+    C.do(s, Move("fire", "f0", ("Deep Lurker",)))
     C.do(s, Move("guard", "f1", ("f0",)))
     assert s.winner == 0 and all(s.boats[f].left <= 0 for f in C.FLAG_IDS)
 

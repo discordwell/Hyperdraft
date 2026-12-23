@@ -42,18 +42,21 @@ spell(W, "feed_the_fire", "Feed the Fire", 1,
 
 
 def _rite(g, me, src, t):
-    g.draw(me, 2)
-    g.question(me, "blood_rite", "Which card do you burn?", cards=g.sides[me].hand, into="hearth")
+    drawn = {c.id for c in g.draw(me, 2)}
+    g.question(me, "blood_rite", "Which of them do you burn?", cards=[c for c in g.sides[me].hand if c.id in drawn], into="hearth")
 
 
-spell(W, "blood_rite", "Midnight Rite", 2, "Draw 2 cards, then burn a card.", "kamigawa/dark_ritual", _rite,
-      chosen=lambda g, me, ask, id: g.burn_from_hand(me, id))
+spell(W, "blood_rite", "Midnight Rite", 2, "Draw 2 cards. Burn one of them and take damage equal to its printed cost.", "kamigawa/dark_ritual", _rite,
+      chosen=lambda g, me, ask, id: g.hit(own_hero(g, me), g.burn_from_hand(me, id).d.cost, id, me))
 
 minion(W, "ash_fiend", "Ash Fiend", 3, 2, 3, "After you burn a card, gain +1/+1.", "kamigawa/swamp_choking_mire",
        on={"burned": lambda g, me, m, seat, info: seat == me and g.buff(m, 1, 1)}, worth=2)
 
 
 def _hell(g, me, src, t):
+    for s in g.sides[1 - me].hearth[:]:
+        if s.down:
+            g.melt(1 - me, s.card.id)
     for seat in (1 - me, me):
         for m in g.sides[seat].board[:]:
             g.hit(m.id, 3, src.id, me, spell=True)
@@ -61,7 +64,7 @@ def _hell(g, me, src, t):
         g.hit(g.sides[seat].hero_id, 3, src.id, me, spell=True)
 
 
-spell(W, "all_burns", "Everything Burns", 4, "Deal {3} damage to everyone.", "ravnica/rix_maadi_dungeon_palace", _hell)
+spell(W, "all_burns", "Everything Burns", 4, "Deal {3} damage to everyone. Melt the enemy's face-down stones.", "ravnica/rix_maadi_dungeon_palace", _hell)
 
 minion(W, "pit_lord", "Pit Lord", 4, 6, 6, "Taunt. When played: Take 4 damage.", "kamigawa/hidetsugu_devouring_chaos", "Taunt",
        play=_scorched(4))
@@ -75,18 +78,13 @@ spell(W, "heart_drinker", "Drink the Heart", 3, "Deal {3} damage to any target. 
       "ravnica/bloodletter_of_aclazotz", _drain, "any:character")
 
 
-def _hoof(g, me, m, t, left=2):
-    g.question(me, "burning_mare", "Which card do you burn?", cards=g.sides[me].hand, note=left, into="hearth")
+def _hoof(g, me, m, seat, info):
+    if info["minion"] is m and m.hp > 0:
+        g.question(me, "burning_mare", "Which card do you burn?", cards=g.sides[me].hand, into="hearth")
 
 
-def _hoofed(g, me, ask, id):
-    g.burn_from_hand(me, id)
-    if ask.note > 1:
-        _hoof(g, me, None, 0, ask.note - 1)
-
-
-minion(W, "burning_mare", "Burning Mare", 5, 5, 5, "Charge. When played: Burn two cards.", "ravnica/carnival_hellsteed",
-       "Charge", play=_hoof, chosen=_hoofed)
+minion(W, "burning_mare", "Burning Mare", 5, 5, 5, "Charge. After this attacks, burn a card.", "ravnica/carnival_hellsteed",
+       "Charge", on={"attacked": _hoof}, chosen=lambda g, me, ask, id: g.burn_from_hand(me, id), worth=1.5)
 
 
 def _pyre(g, me, m, seat, info):

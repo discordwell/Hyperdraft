@@ -5,6 +5,7 @@ import { beat } from './beat';
 import { Face } from './Face';
 import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
+import { Slip } from './signs';
 import type { Card, FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
 import './finance.css';
@@ -13,6 +14,9 @@ import './finance.css';
 const termsIn = (card: Card) => ['Rate', 'Credit', 'Debt', 'Capital'].filter((t) => card.text?.includes(t));
 
 const KINDS: Record<Card['kind'], string> = { trader: 'Trader', gear: 'Gear, worn by a Trader', order: 'Order', hidden: 'Order, laid face down', fixture: 'Fixture' };
+
+/** "Play Groundhog: leave the Rate at 0" beside the card itself: "Leave the Rate at 0". */
+const wayWord = (label: string) => { const way = label.split(': ')[1]; return way && way[0].toUpperCase() + way.slice(1); };
 
 export default defineGame<FinanceBoard>({
   id: 'finance',
@@ -44,7 +48,7 @@ export default defineGame<FinanceBoard>({
   reminder: ({ you: { rate, bill } }) => (bill > 0 ? null : rate > 0 ? `Each Debt costs ${rate} today` : 'Debt costs nothing today'), // what it comes to hangs on the bell
   emptyDeck: 'Every draw from an empty library costs Capital: 1, then 2, then 3.',
   intro: [
-    { title: 'Borrow on your Traders', text: 'Every Debt is 1 Cash now and 1 more Attack. If the Trader dies, you pay its Debt.', picture: <BorrowScreen /> },
+    { title: 'Borrow on your Traders', text: 'Hold one over the pump: every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
     { title: 'The bill comes with the weather', text: 'End your turn and each Debt costs the day’s Rate. You can see the next three days.', picture: <BillScreen /> },
   ],
   tell,
@@ -54,6 +58,6 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
-  modeName: (move) => (move.kind === 'borrow' ? `Borrow ${move.x}` : move.kind === 'repay' ? `Pay back ${move.x}` : move.kind === 'use' ? 'Use it' : undefined),
-  dies: (from, to) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null || /discard/.test(to)),
+  modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),
+  dies: (from, to, card) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null ? !!card.token : /discard/.test(to)), // a discard lies open: what is in none is back in a hand
 });

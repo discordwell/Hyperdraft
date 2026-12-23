@@ -1,13 +1,15 @@
 /** What stands in the windows: minions, and the two heroes with their arms. */
+import { useEffect, useRef } from 'react';
 import { Pile, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
 import { Back, Held } from './Face';
+import { Fall } from './Fall';
 import { Gem } from './Gem';
 import { at } from './Hearth';
 import type { Layout } from './layout';
 import { Pane, Picture, useScale } from './Pane';
 import { JEWELS, Mark, lasting } from './signs';
-import { known, type Hearthstone, type Side } from './types';
+import { dealt, known, type Hearthstone, type Side } from './types';
 
 type Who = 'you' | 'foe';
 const edgeOf = (who: Who) => (who === 'you' ? 'warm' : 'cool');
@@ -60,16 +62,23 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
   );
 }
 
-/** What stands against a hero, at that hero: how much it can deal in the turn to come (or still, in its own), and a skull when that is enough. */
+/** What stands against a hero, at that hero: how much it can deal in the turn to come (or still, in its own), beside it what a
+ * card lying open in the enemy's fire adds, and a skull when that is enough. Pointed at or touched, it says so in words. */
 function Threat({ who, side }: { who: Who; side: Side }) {
-  const { preview, board } = usePlay<Hearthstone>();
-  const will = preview?.board[who] as Side | undefined, then = will && typeof will.threat === 'number' ? will : side;
-  if (board.phase !== 'main' || (!side.threat && !then.threat)) return null;
-  const kills = then.threat >= Number(then.life) + Number(then.armor), says = `${who === 'you' ? 'They' : 'You'} can deal ${then.threat} with what is in play`;
+  const { preview, board, card, hold, standing, bind, note } = usePlay<Hearthstone>();
+  const fire = (s: Side) => s.threat_from_their_hearth ?? 0, all = (s: Side) => s.threat + fire(s);
+  const will = preview?.board[who] as Side | undefined, then = will && typeof all(will) === 'number' ? will : side;
+  if (board.phase !== 'main' || (!all(side) && !all(then))) return null;
+  const kills = all(then) >= Number(then.life) + Number(then.armor), by = then.threat_from_their_hearth_by, from = `with ${(by && card(by)?.name) || 'a card'} from their fire`;
+  const says = `${who === 'you' ? 'They' : 'You'} can deal ${then.threat || !fire(then) ? `${then.threat} with what is in play${fire(then) ? `, and ${fire(then)} more ${from}` : ''}` : `${fire(then)} ${from}`}`;
+  const at = `threat:${who}`, own = !hold && standing(side.hero) !== 'spot'; // else what is touched here is the hero
   return (
-    <span className="hs-threat" title={says} aria-label={says} data-kills={kills ? '' : undefined}
-      data-change={then.threat === side.threat ? undefined : (then.threat < side.threat) === (who === 'you') ? 'good' : 'bad'}>
-      <Mark sign={kills ? 'skull' : 'sword'} /><b>{then.threat}</b>
+    <span ref={bind(at)} className="hs-threat" aria-label={says} data-own-touch={own ? '' : undefined} data-kills={kills ? '' : undefined}
+      data-change={all(then) === all(side) ? undefined : (all(then) < all(side)) === (who === 'you') ? 'good' : 'bad'}
+      onPointerEnter={(e) => own && e.pointerType === 'mouse' && note(says, at)} onPointerLeave={(e) => own && e.pointerType === 'mouse' && note(null)}
+      onPointerDown={() => own && note(says, at)}>
+      {(then.threat > 0 || !fire(then)) && <><Mark sign={kills ? 'skull' : 'sword'} /><b>{then.threat}</b></>}
+      {fire(then) > 0 && <i><Mark sign={kills && !then.threat ? 'skull' : 'flame'} /><b>+{fire(then)}</b></i>}
     </span>
   );
 }
@@ -80,15 +89,25 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
   const can = (id: string) => table.moves.some((m) => m.source === id && m.why_not === null), now = board.active === who;
   const arms = preview?.board[who] as Side | undefined, coming = arms && typeof arms.weapon === 'string' && arms.weapon !== side.weapon ? arms.weapon : null;
   const comes = coming ? card(coming) : undefined;
+  // A window that is about to go: by the stones on their way to it, by the move being weighed, or because he has fallen.
+  const { beat, beats } = table, thrown = beat?.kind === 'stone' ? beat : null;
+  const broken = side.life <= 0 && !thrown, stood = useRef(false);
+  useEffect(() => { stood.current = !broken; }, [broken]);
+  const ends = thrown?.into === side.hero && table.coming?.board[who].life === 0;
+  const cracked = broken ? 1 : ends ? (0.8 * (beats.filter((b) => b.kind === 'stone').length - 1)) / Number(thrown.of) : arms?.life === 0 ? 0.82 : 0;
+  const hits = preview ? dealt(board, preview.board as Hearthstone, who) - Math.max(0, side.armor - Number(arms?.armor)) : 0;
+  const threw = useRef(false); // the stones have all landed when he falls
+  useEffect(() => { threw.current = !!thrown; }, [thrown]);
   if (!hero || !power) return null;
   return (
     <>
-      <Thing id={side.hero} className="hs-hero" data-who={who} data-lit={now ? '' : undefined} data-frozen={hero.frozen ? '' : undefined} style={{ ...at(box), '--rise': box.rise / box.h } as React.CSSProperties}>
+      <Thing id={side.hero} className="hs-hero" data-who={who} data-lit={now ? '' : undefined} data-frozen={hero.frozen ? '' : undefined} data-falls={broken ? '' : undefined} style={{ ...at(box), '--rise': box.rise / box.h } as React.CSSProperties}>
         <Pane art={hero.art} shape="hero" edge={edgeOf(who)} size={[box.w, box.h]} />
-        {hero.frozen && <Over what="frost" seed={3} size={[box.w, box.h]} />}
+        {hero.frozen && !broken && <Over what="frost" seed={3} size={[box.w, box.h]} />}
+        {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} landed={threw.current} />}
         <Gem kind="attack" of={`${side.hero}.attack`} className="hs-attack" quiet label="Attack" floats={false} />
-        <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" />
-        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} />
+        <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" floats={false} />
+        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} floats={false} by={arms?.life === 0 && hits > side.life ? -hits : undefined} />
         <Threat who={who} side={side} />
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>

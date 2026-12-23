@@ -1,6 +1,7 @@
 /** Wall Street on parade day: your balloons in front, theirs behind, the Rates on the line across the street. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { BoardProps } from '../../module';
+import type { Move } from '../../types';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
 import { Blows, Dues, Joins, Throws } from './Blows';
@@ -11,9 +12,9 @@ import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand } from './Street';
 import { Trader } from './Trader';
-import { ahead, drawn, list, num, rateOn, type Card, type FinanceBoard } from './types';
+import { ahead, drawn, list, rateOn, telling, type Card, type FinanceBoard } from './types';
 import TERMS from './terms.json';
-import { endMove } from './words';
+import { bellMove } from './words';
 
 const WHO = ['foe', 'you'] as const;
 
@@ -45,19 +46,67 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
   return <svg ref={own} className="fi-lines" aria-hidden>{pairs.map((p) => <path key={`${p.from}>${p.to}`} data-kind={p.kind} />)}</svg>;
 }
 
+const FIRST_MS = 420, STROKE_MS = 360;
+const UNMEANT_MS = 130; // a stroke that came as the hand let go was not waited for
+/** A Trader held over the pump takes one Debt after another for as long as it is held there, and the board shows each; let
+ *  go, it has borrowed what it took. Over the coin it pays back the same way. Let go before the first stroke, or tapped
+ *  there, it is asked how much. Gives back the strokes so far. */
+function usePouring(): { n: number; into: 'pump' | 'cash' | null } {
+  const { hold, by, aim, ways, rest, make, table, landed } = usePlay<FinanceBoard>();
+  const [n, setN] = useState(0);
+  const poured = useRef<{ move: Move; before: Move | null; at: number } | null>(null);
+  const into = !ways && by !== 'tap' && hold?.source ? (aim === 'place:pump' ? 'pump' : aim === 'place:cash' ? 'cash' : null) : null;
+  const source = hold?.source;
+  const { moves } = table;
+  const look = useRef(table.look);
+  look.current = table.look;
+  useEffect(() => {
+    const strokes = moves.filter((m) => into && m.source === source && m.kind === (into === 'pump' ? 'borrow' : 'repay') && m.why_not === null).sort((a, b) => a.x! - b.x!);
+    if (strokes.length < 2) return; // one way only: the frame shows and makes it
+    for (const m of strokes) void look.current(m); // each is known by the time its stroke comes
+    let k = 0;
+    const stroke = () => {
+      poured.current = { move: strokes[k], before: poured.current?.move ?? null, at: performance.now() };
+      rest(strokes[k]);
+      setN(++k);
+      if (k < strokes.length) timer = setTimeout(stroke, Math.max(170, STROKE_MS - k * 40));
+    };
+    let timer = setTimeout(stroke, FIRST_MS);
+    return () => {
+      clearTimeout(timer);
+      setN(0);
+      if (poured.current) rest(null, poured.current.move);
+      poured.current = null;
+    };
+  }, [into, source, moves, rest]);
+  useLayoutEffect(() => {
+    if (!ways || !poured.current) return;
+    const { move, before, at } = poured.current;
+    poured.current = null;
+    landed.current = null; // it stood in the street all the while
+    make(before && performance.now() - at < UNMEANT_MS ? before : move);
+  }, [ways, make, landed]);
+  return { n, into };
+}
+
 /** Cash is a coin, credit is a pump: a Trader brought to the pump borrows, brought to the coin it pays back. */
 function Till({ pumping }: { pumping: boolean }) {
-  const { open, board } = usePlay<FinanceBoard>();
+  const { open, board, hold, note, table, sent, aim } = usePlay<FinanceBoard>();
   const air = open('place:pump'), pay = open('place:cash');
+  const { n, into } = usePouring();
+  const ask = (e: MouseEvent) => {
+    if (hold || !table.yours || !(e.target as HTMLElement).closest('[data-place=pump]')) return;
+    note(table.moves.some((m) => m.kind === 'borrow' && m.why_not === null) ? 'Hold a Trader over the pump' : 'None of your Traders can take more Debt now', 'place:pump');
+  };
   return (
-    <div className="fi-till">
-      <Place name="cash" exact className="fi-cash" label="Your Cash" title={TERMS.Cash}>
+    <div className="fi-till" data-pouring={n ? into : undefined} data-poured={sent && (aim === 'place:pump' || aim === 'place:cash') ? '' : undefined} onClick={ask}>
+      <Place name="cash" exact meant className="fi-cash" label="Your Cash" title={TERMS.Cash}>
         <Stat of="you.cash" floats={false} label="Your Cash" />
-        <small data-now={pay ? '' : undefined}>{pay ? 'Pay back' : 'Cash'}</small>
+        <small data-now={pay ? '' : undefined}>{pay ? 'Pay back' : 'Cash'}{into === 'cash' && n > 0 && ` ${n}`}</small>
       </Place>
-      <Place name="pump" exact className="fi-pump" label="Borrow" title={TERMS.Debt} data-pumping={pumping ? '' : undefined}>
-        <Fitted name="handle" className="fi-handle" /><Fitted name="pump" />
-        <small data-now={air ? '' : undefined}>Borrow</small>
+      <Place name="pump" exact meant className="fi-pump" label="Borrow" title={TERMS.Debt} data-pumping={pumping && !n ? '' : undefined}>
+        <Fitted key={n} name="handle" className={n ? 'fi-handle fi-stroke' : 'fi-handle'} /><Fitted name="pump" />
+        <small data-now={air ? '' : undefined}>Borrow{into === 'pump' && n > 0 && ` ${n}`}</small>
       </Place>
       <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library === 0 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
       <Pile of="you.discard" label="Your discard" className="fi-pile"><Scraps /></Pile>
@@ -122,8 +171,10 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
 
-  const end = endMove(table.moves);
-  const bill = num(then?.you?.bill) ?? board.you.bill;
+  const end = bellMove(table);
+  const lifted = play.hold && !play.sent;
+  const { you: purse } = telling(board, play.preview).now;
+  const bill = Math.max(0, purse.capital - purse.capital_after_bill);
   const line = list(attack?.line);
   const force = line.reduce((sum, id) => sum + (board.cards[id]?.attack ?? 0), 0);
   const deal = board.phase === 'deal';
@@ -156,12 +207,12 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       {!deal && <Grave />}
       {!deal && <Hand />}
       {deal && <Opening />}
-      <div className="fi-controls" data-end={play.hold ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined}>
+      <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined}>
         <Controls />
-        {!play.hold && end?.kind === 'end' && bill > 0 && <span className="fi-toll" title={`Ending your turn costs ${bill} Capital`}><Slip>{minus(-bill)}</Slip></span>}
+        {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" title={`Ending your turn costs ${bill} Capital`}><Slip>{minus(-bill)}</Slip></span>}
         {/* With no bill today the frame's reminder stands in this place. */}
-        {!play.hold && end?.kind === 'end' && board.you.bill > 0 && <span className="fi-sum">{num(then?.you?.debt) ?? board.you.debt} Debt × Rate {num(then?.you?.rate) ?? board.you.rate}</span>}
-        {!play.hold && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
+        {!lifted && end?.kind === 'end' && board.you.bill > 0 && purse.debt * purse.rate === bill && <span className="fi-sum">{purse.debt} Debt × Rate {purse.rate}</span>}
+        {!lifted && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
       <Blows />

@@ -2,7 +2,7 @@
  * Which of the nine sounds belongs to what has just happened, read off the board, so that a game needs nothing for it. A
  * beat may name its own (`sound`; null for none). Pure: `Sounds.tsx` plays what comes out.
  */
-import { changeAt, diesByDefault, fatesOf, zonesOf } from './kit/compare';
+import { changeAt, diesByDefault, fatesOf, zonesOf, type Dies } from './kit/compare';
 import { LUNGES } from './kit/motion';
 import type { Sound } from './sound';
 import type { Beat, Board, Step } from './types';
@@ -14,8 +14,8 @@ export interface Heard {
 }
 
 /** What a card or a side has of its life, by the names the games give it; less of it is a hit. `damage` counts the other way. */
-const LIFE = /^(life|health|hull|hp_left|body|workshop|capital|candles)$/;
-const ARMOUR = /^(armou?r|shield)$/;
+export const LIFE = /^(life|health|hull|hp_left|body|workshop|capital|candles)$/;
+export const ARMOUR = /^(armou?r|shield)$/;
 const HAND = /(^|\.)hand(\.|$)/;
 const GUARDS = /^(guard|block)$/;
 /** A blow by its name, in games where nothing loses life by it. */
@@ -38,7 +38,7 @@ export function heardFirst(step: Step, before: Board): Sound | null {
 }
 
 /** What the change from one board to the next sounds like. `beat` made it, or the step's landing did; `begun`: beats of the step were shown before that. */
-export function heardIn(before: Board, after: Board, step: Step, beat: Beat | null, begun: boolean, dies = diesByDefault): Heard[] {
+export function heardIn(before: Board, after: Board, step: Step, beat: Beat | null, begun: boolean, dies: Dies = diesByDefault): Heard[] {
   if (beat?.sound !== undefined) return beat.sound ? [{ sound: beat.sound, after: 0 }] : [];
   const kinds = beat ? [beat.kind] : begun ? [] : [step.kind, ...step.beats.map(named)];
   // Where a beat of its own says who is hurt, the hit is heard there and not twice.

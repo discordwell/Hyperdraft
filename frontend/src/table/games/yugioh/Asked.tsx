@@ -4,7 +4,7 @@ import { Controls, MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Face } from './Face';
 import { NOBODY } from './Field';
-import { flat } from './layout';
+import { clearOf, flat, spanOf, type Point } from './layout';
 import { useCourt } from './Slab';
 import { Sign } from './signs';
 import type { DuelBoard, Moment } from './types';
@@ -70,9 +70,12 @@ export function Question({ answers }: { answers: string[] }) {
   );
 }
 
-const WHAT: Record<string, string> = {
-  discard: 'Discard a card', limit: 'Six cards are the most you may keep: discard one', take: 'Take a card', summon: 'Summon one', destroy: 'Destroy which?', banish: 'Banish which?',
-  'send back': 'Send back which?', 'turn down': 'Turn which face-down?', tribute: 'Give up which?', 'banish both': 'Banish them both?', grow: 'Which grows?', steal: 'What do they lose?',
+/** What a card may ask you to pick for: the question, the word on the button that gives the answer pointed out, and for none. */
+export const ASKS: Record<string, [question: string, does: string, none?: string]> = {
+  discard: ['Discard a card', 'Discard it'], limit: ['Six cards are the most you may keep: discard one', 'Discard it'], take: ['Take a card', 'Take it'], summon: ['Summon one', 'Summon it'],
+  destroy: ['Destroy which?', 'Destroy it'], banish: ['Banish which?', 'Banish it'], 'send back': ['Send back which?', 'Send it back'], 'turn down': ['Turn which face-down?', 'Turn it down'],
+  tribute: ['Give up which?', 'Give it up'], 'banish both': ['Banish them both?', 'Banish both', 'Neither'], pay: ['Keep it?', 'Pay', 'Let it go'], 'take back': ['Take it back to your hand?', 'Take it back', 'Leave it'], grow: ['Which grows?', 'Grow it'], steal: ['What do they lose?', 'Take it'],
+  lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'],
 };
 
 /** Cards that lie nowhere on the table, held out to be picked from: out of a deck, a graveyard, the extra deck. */
@@ -81,24 +84,44 @@ export function Tray() {
   const court = useCourt(), river = flat(court, court.back('you', 0, NOBODY, true))[0][1];
   const [aside, setAside] = useState(false);
   const { moves } = table;
+  const picks = useMemo(() => [...new Set(moves.flatMap((m) => (m.why_not === null ? m.targets : [])))], [moves]);
   const shown = (id: string) => (['you', 'foe'] as const).some((s) => board[s].monsters.includes(id) || board[s].backs.includes(id) || board[s].hand.includes(id));
-  const away = useMemo(() => [...new Set(moves.flatMap((m) => (m.why_not === null ? m.targets : [])))].filter((id) => !shown(id)), [moves, board]); // eslint-disable-line react-hooks/exhaustive-deps
+  const away = useMemo(() => picks.filter((id) => !shown(id)), [picks, board]); // eslint-disable-line react-hooks/exhaustive-deps
   const wanted = sent || ways ? [] : away.filter((id) => asked.spots.has(`thing:${id}`));
   const key = wanted.join();
   useEffect(() => setAside(false), [key]);
   const asks = board.asks?.asked === 'you' ? board.asks : null;
-  const none = asks ? moves.find((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null) : undefined;
+  // Answers that no card stands for: none of them, or one of two things said in words.
+  const plain = asks ? moves.filter((m) => m.kind === 'pick' && !m.targets.length && m.why_not === null) : [];
+  const [question = '', does, none = 'None'] = (asks && ASKS[asks.what.replace(/ \d+$/, '')]) ?? [];
+  const word = (m: Move) => (!m.modes.length ? none : asks!.what === 'steal' ? m.label : `${does}${/ \d+$/.exec(asks!.what)?.[0] ?? ''}`);
+  const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>);
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
   const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
+  // Some of what may be picked stands on the table: the panel keeps off those rows, and on a phone off the line with the buttons.
+  const spans = asks ? (['you', 'foe'] as const).flatMap((s): Point[] => {
+    const { monsters, backs, hand } = board[s], has = (row: readonly (string | null)[]) => row.flatMap((id, i) => (id !== null && picks.includes(id) ? [i] : []));
+    return [
+      ...has(monsters).map((i) => spanOf(court, court.monster(s, i, monsters, board.cards[monsters[i]!].stands ?? 'atk', board.cards[monsters[i]!].atk ?? 0))),
+      ...has(backs).map((i) => spanOf(court, court.back(s, i, backs, true))),
+      ...(s === 'you' && has(hand).length ? [[court.hand.top, court.hand.top + court.hand.height] as Point] : []),
+    ];
+  }) : [];
+  const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, court.controls.top + court.controls.height]] : spans) : null;
   const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;
   return (
     <>
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
       {wanted.length > 0 && (
-        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} style={{ '--yg-river': `${river}px` } as CSSProperties}>
+        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined}
+          style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.phone && !hold?.source ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
+        >
           <div className="yg-tray-head">
-            <strong>{by?.name}</strong>{asks && <span>{WHAT[asks.what] ?? ''}</span>}
-            <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
+            <strong>{by?.name}</strong>{asks && <span>{question}</span>}
+            <span className="yg-tray-ways">
+              {!(clear && court.phone) && <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>}
+              {answers}
+            </span>
           </div>
           <div className="yg-tray-cards">
             {groups.map((g) => (
@@ -110,8 +133,7 @@ export function Tray() {
           </div>
         </div>
       )}
-      {asks && !wanted.length && !sent && <p className="yg-says yg-asks"><b>{by?.name}</b> {WHAT[asks.what] ?? ''}{none && <MoveButton move={none}>{asks.what === 'banish both' ? 'Neither' : 'None'}</MoveButton>}</p>}
-      {asks && wanted.length > 0 && none && <MoveButton move={none} className="yg-none">None</MoveButton>}
+      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined}><b>{by?.name}</b> {question}{answers}</p>}
     </>
   );
 }

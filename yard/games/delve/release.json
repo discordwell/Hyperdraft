@@ -1,10 +1,14 @@
 {
- "commit": "5f3dc1d9fa818519b1d2f8dea793bbe8ec81f178",
+ "commit": "e4c9ae78aff323f846773044f5b605629c02e870",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-22T09:07:40Z"
+ "moved": "2026-12-23T02:24:56Z",
+ "news": {
+  "said": "The King's men get in your way",
+  "at": "2026-12-23T02:24:56Z"
+ }
 }

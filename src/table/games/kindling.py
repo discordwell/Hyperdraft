@@ -1,6 +1,7 @@
 """Kindling on the table: six decks, and the two rows of creatures as one side sees them."""
 from __future__ import annotations
 
+import time
 from typing import Any, Iterable, Optional
 
 from src.ai.core.port import Action
@@ -16,7 +17,9 @@ from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
 LINES = 10  # for an AI at the table to choose from
+AHEAD = 2  # turns a line is played on: the quick player defends badly, and after six it calls a match won that one in four still loses
 KIND = {C.KIN: "creature", C.CHARM: "charm", C.PLACE: "place"}
+MARKS = ("asleep", "held", "burns", "guard", "damage_up")  # what a round mark at a creature stands for
 
 
 def _haunt(id: str) -> dict[str, str]:
@@ -77,7 +80,8 @@ def _being(st: State, side: int, b: Being) -> dict[str, Any]:
         out["powers_left"] = sum(n not in b.used for n in range(len(t.once)))
     state = {"asleep": b.asleep, "held": b.stuck, "burns": b.burn, "guard": b.guard, "damage_up": b.rage,
              "came_this_turn": b.came == st.turn, "grew_this_turn": b.grew == st.turn}
-    return out | {k: v for k, v in state.items() if v}
+    marks = {k: words.mark(k, int(v), side == st.active) for k, v in state.items() if v and k in MARKS}
+    return out | {k: v for k, v in state.items() if v} | ({"marks": marks} if marks else {})
 
 
 def _half(st: State, i: int) -> dict[str, Any]:
@@ -121,7 +125,7 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
             gives = _ghost_gives(st, form)
             cards[id] = {"name": f"Ghost of {form.name}", "form": form.id, "kind": "ghost", "size": words.size(form), "art": form.art,
                          "gives": list(gives), "haunt": _haunt(form.haunt),
-                         "text": f"Fed to a creature, it gives {words.lights(gives)}, and for good: {words.haunt(BOOK.haunts[form.haunt])}"}
+                         "text": f"Fed to a creature, it gives {words.lights(gives)}. That creature keeps this for good: {words.haunt(BOOK.haunts[form.haunt])}"}
         for id, card in s.pile:
             cards[id] = printed(card)
     for id, card in st.sides[me].hand:
@@ -132,6 +136,8 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
         "turn": (st.turn + 1) // 2, "whose": "over" if turn is None else "you" if turn[0] == me else "foe",
         "deciding": None if turn is None else turn[1], "no_attack_yet": st.turn == 1 and st.phase != "open", "you": you, "foe": foe,
     }
+    if turn is not None and turn[1] != "open":  # whose front falls says who comes, also in the other's turn
+        out |= {"turn_of": "you" if st.active == me else "foe", "attack_may_come": st.turn > 1 and not st.ending}
     if st.place is not None:
         id, card, owner = st.place
         cards[id] = printed(card)
@@ -158,7 +164,7 @@ def _said_attack(a: Any) -> str:
 def _said_being(cards: dict[str, Any], id: Any) -> str:
     c = cards.get(id) if isinstance(id, str) else None
     if not isinstance(c, dict) or "full_health" not in c:
-        return "?" if id is not None else "nobody"
+        return "?" if id is not None else "no creature"
     said = [f"[{short(id)}] {value(c['name'])}, {value(c['size'])}, health {value(c['health'])} of {value(c['full_health'])}",
             f"holds {_said_lights(c['lights'])}"]
     if isinstance(c.get("attacks"), list) and c["attacks"]:
@@ -186,6 +192,10 @@ def tell(board: dict[str, Any]) -> str:
     """The position in lines, for an AI. It is also given previews, where a value may be ``{"unsure": true}``."""
     cards = board["cards"]
     lines = [f"Turn {value(board['turn'])}. " + ("The side that begins cannot attack yet." if board.get("no_attack_yet") is True else "")]
+    if board.get("deciding") == "promote" and board.get("turn_of") in ("you", "foe"):
+        who, whose = ("You", "Your") if board["turn_of"] == "you" else ("They", "Their")
+        lines.append((f"{whose} turn. {who} have not attacked yet, " if board.get("attack_may_come") is True else f"{whose} turn ends, ")
+                     + ("and you say who comes to your front." if board.get("whose") == "you" else "and they say who comes to their front."))
     if "place" in board:
         c = cards.get(board["place"], {}) if isinstance(board["place"], str) else {}
         lines.append(f"Place, for both: {value(c.get('name', '?'))}")
@@ -213,12 +223,16 @@ def tell(board: dict[str, Any]) -> str:
 
 class Kindling(TableGame):
     id, name, port = "kindling", "Kindling", PORT
+    passing = {"State.events": None, "KindlingGame.last": []}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, d.art) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "orchard", "tent"
+        return "dawn", "storm"  # the evenest of the short pairings, and the lead changes hands in two of three
+
+    def printed(self) -> dict[str, Any]:
+        return {**BOOK.cards, "the whole book": BOOK}
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -236,12 +250,14 @@ class Kindling(TableGame):
         return [card.name for _, card in game.st.sides[SIDE[seat]].deck]
 
     def play_out(self, game: KindlingGame, seat: str, seed: int) -> float:
-        return play_on(game.st, SIDE[seat], bot_rng(seed))
+        return play_on(game.st, SIDE[seat], bot_rng(seed), AHEAD)
 
     def lines(self, game: KindlingGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot = self.bot(seat, deck, "hard", seed)
+        bot.clock = time.monotonic
         said = []
-        for line, _ in bot.ranked(game.st, seconds)[:LINES]:
+        won = bot.sure(game.st)
+        for line in [won] if won else [line for line, _ in bot.ranked(game.st, seconds)[:LINES]]:
             world, moves = game.copied(), []
             PORT.redeal(world, seat, bot_rng(seed))
             for move in map(move_id, line):

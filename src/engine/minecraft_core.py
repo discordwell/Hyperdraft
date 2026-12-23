@@ -93,8 +93,8 @@ class Card:
     aim: Optional[Callable] = None     # (w, seat) -> targets an event or a gear card may be played on
     does: Optional[Callable] = None    # (w, seat, target) what an event does
     gone: Optional[Callable] = None    # (w, m) it was destroyed
-    morning: Optional[Callable] = None  # (w, m) your turn begins
-    evening: Optional[Callable] = None  # (w, m) your turn ends
+    turn_begins: Optional[Callable] = None  # (w, m) your turn begins
+    turn_ends: Optional[Callable] = None  # (w, m) your turn ends
     struck: Optional[Callable] = None  # (w, m, target, n) it has struck: what it was aimed at, and how hard
     reached: Optional[Callable] = None  # (w, m, n) its strike reached the player with n
     slew: Optional[Callable] = None    # (w, m, victim) its strike destroyed a mob
@@ -136,9 +136,9 @@ class Piece:
         self.frozen = False      # stays tired through its next turn
 
     def copy(self) -> "Piece":
-        p = Piece.__new__(Piece)
-        p.id, p.card, p.owner, p.lane, p.sq, p.atk, p.hp, p.top, p.tired, p.moved, p.fresh, p.pump, p.frozen = (
-            self.id, self.card, self.owner, self.lane, self.sq, self.atk, self.hp, self.top, self.tired, self.moved,
+        p = Piece(self.id, self.card, self.owner)
+        p.lane, p.sq, p.atk, p.hp, p.top, p.tired, p.moved, p.fresh, p.pump, p.frozen = (
+            self.lane, self.sq, self.atk, self.hp, self.top, self.tired, self.moved,
             self.fresh, self.pump, self.frozen)
         return p
 
@@ -150,6 +150,19 @@ class Piece:
 
 class Seat:
     __slots__ = ("hp", "oil", "mats", "hand", "library", "grave", "acted", "gear", "depth", "mined", "deaths", "shown", "out")
+    hp: int
+    oil: int
+    mats: list[int]
+    hand: list[str]
+    library: tuple[str, ...]
+    grave: list[str]
+    acted: bool
+    gear: list[Optional[str]]
+    depth: list[int]
+    mined: list[bool]
+    deaths: int
+    shown: frozenset
+    out: Optional[int]
 
     def copy(self) -> "Seat":
         s = Seat.__new__(Seat)
@@ -160,9 +173,32 @@ class Seat:
         return s
 
 
+WORLD = ("names", "seats", "pieces", "grid", "torch", "turn", "me", "ask", "over", "cause", "seed", "rolls", "tokens", "shift",
+         "fog", "rush", "log", "tally", "prowls", "uses")
+
+
 class World:
-    __slots__ = ("names", "seats", "pieces", "grid", "torch", "turn", "me", "ask", "over", "cause", "seed", "rolls",
-                 "tokens", "shift", "fog", "rush", "log", "tally", "prowls", "uses")
+    __slots__ = WORLD
+    names: dict[str, str]
+    seats: list[Seat]
+    pieces: dict[str, Piece]
+    grid: list[list[Optional[str]]]
+    torch: list[bool]
+    turn: int
+    me: int
+    ask: Optional[Ask]
+    over: Optional[int]
+    cause: str
+    seed: Any
+    rolls: int
+    tokens: int
+    shift: int
+    fog: int
+    rush: int
+    log: Any
+    tally: Any
+    prowls: list[bool]
+    uses: list[tuple[bool, ...]]
 
     def copy(self) -> "World":
         """A fork. It keeps no log and no tally."""
@@ -243,6 +279,11 @@ def night(w: World) -> bool:
 
 def lane_lit(w: World, lane: int) -> bool:
     return w.turn >= w.fog and (w.torch[lane] or (lane != CAVE and not night(w)))
+
+
+def torchlit(w: World, lane: int) -> bool:
+    """Whether only its torch keeps this lane from the dark."""
+    return w.torch[lane] and w.turn >= w.fog and (lane == CAVE or night(w))
 
 
 def lit_for_folk(w: World, seat: int, lane: int) -> bool:
@@ -722,6 +763,11 @@ def nightfall(w: World) -> None:
     w.shift = w.turn // 2 - DAYS
 
 
+def blood(w: World) -> bool:
+    """Whether this is the night a Blood Moon brought."""
+    return night(w) and w.rush >= 0 and w.turn // 2 - w.rush // 2 < NIGHTS
+
+
 def fog(w: World) -> None:
     w.fog = w.turn + 2
     note(w, "fog")
@@ -940,8 +986,8 @@ def _settle(w: World) -> None:
 
 def _end(w: World) -> None:
     for m in list(w.pieces.values()):
-        if m.owner == w.me and m.card.evening and m.id in w.pieces:
-            m.card.evening(w, m)
+        if m.owner == w.me and m.card.turn_ends and m.id in w.pieces:
+            m.card.turn_ends(w, m)
     for m in w.pieces.values():
         m.pump = 0
     was = night(w)
@@ -973,5 +1019,5 @@ def _begin(w: World) -> None:
     note(w, "turn", seat=w.me, night=night(w))
     draw(w, w.me, 1 if w.turn else 0)
     for m in list(w.pieces.values()):
-        if m.owner == w.me and m.card.morning and m.id in w.pieces:
-            m.card.morning(w, m)
+        if m.owner == w.me and m.card.turn_begins and m.id in w.pieces:
+            m.card.turn_begins(w, m)

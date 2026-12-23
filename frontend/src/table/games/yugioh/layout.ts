@@ -31,6 +31,11 @@ const FAR = eye.far;
 const SLOTS = 5;
 /** The column of each slot: the engine fills them in order, the court from its middle. */
 const FROM_MIDDLE = [2, 1, 3, 0, 4];
+/** What stands beside a card at a desk, on its left and on its right. */
+export const beside = (row: readonly (string | null)[], id: string) => {
+  const at = FROM_MIDDLE[row.indexOf(id)], of = (col: number) => row[FROM_MIDDLE.indexOf(col)] ?? null;
+  return [of(at - 1), of(at + 1)];
+};
 
 export interface Court {
   phone: boolean;
@@ -132,8 +137,10 @@ function phone(W: number, H: number): Court {
     phone: true, W, H, s, project, zAt, xAt,
     floor: { name: 'court-phone', ...floorAt('court-phone', W / 2, cy, s) },
     monster: (side, slot, row, stands, atk) => {
-      const { z, d } = ROW[side], { at, n } = order(row, slot), { x, w } = cell(n, at, z), low = stands !== 'atk';
-      return { x, y: 0, z, w: low ? w * 0.95 : w * 0.87, d: low ? d * 0.74 : d, h: height(stands, atk) };
+      const { z, d } = ROW[side], { at, n } = order(row, slot), { x, w } = cell(n, at, z), low = stands !== 'atk', h = height(stands, atk);
+      // However high it is, its top ends below the line above it (their life): what is over is taken off its depth.
+      const over = low ? 0 : Math.max(0, h * CO - 9 / s) / SI;
+      return { x, y: 0, z: z + over / 2, w: low ? w * 0.95 : w * 0.87, d: low ? d * 0.74 : d - over, h };
     },
     back: (side, slot, row, live) => {
       const { z, d } = BACK[side], { at, n } = order(row, slot), { x, w } = cell(n, at, z);
@@ -146,7 +153,7 @@ function phone(W: number, H: number): Court {
         return { x, y: 0, z, w: row === 'monsters' ? w * 0.96 : w * 0.89, h: 0, d: d + 5 };
       });
     },
-    life: { foe: painted(64 * u, 30 * u, 116 * u, 50 * u), you: painted(68 * u, y6 + line / 2, 114 * u, 52 * u) },
+    life: { foe: painted(64 * u, 26 * u, 112 * u, 46 * u), you: painted(68 * u, y6 + line / 2, 114 * u, 52 * u) },
     deck: { foe: box(252 * u, 8 * u, 38 * u, 46 * u), you: box(140 * u, y6 + 8 * u, 38 * u, 46 * u) },
     grave: { foe: box(300 * u, 8 * u, 38 * u, 46 * u), you: box(186 * u, y6 + 8 * u, 38 * u, 46 * u) },
     gone: { foe: box(347 * u, 14 * u, 32 * u, 38 * u), you: box(232 * u, y6 + 14 * u, 0, 0) },
@@ -209,6 +216,22 @@ const CORNERS: Point[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 
 /** The four corners of a rectangle on the floor. */
 export const flat = (court: Court, b: Block, y = b.y): Point[] => CORNERS.map(([i, j]) => court.project(b.x + (i * b.w) / 2, y, b.z + (j * b.d) / 2));
+
+/** From where to where a block reaches down the page. */
+export const spanOf = (court: Court, b: Block): Point => {
+  const ys = [...flat(court, b, b.y + b.h), ...flat(court, b, Math.min(0, b.y))].map((p) => p[1]);
+  return [Math.min(...ys), Math.max(...ys)];
+};
+
+/** The tallest strip of the page, from its top to its foot, that none of these spans reaches into. */
+export function clearOf(H: number, spans: Point[]): Point {
+  let from = 0, best: Point = [0, 0];
+  for (const [top, foot] of [...spans, [H, H] as Point].sort((a, b) => a[0] - b[0])) {
+    if (top - from > best[1] - best[0]) best = [from, top];
+    from = Math.max(from, foot);
+  }
+  return best;
+}
 
 export function solid(court: Court, b: Block): Solid {
   const top = flat(court, b, b.y + b.h), foot = flat(court, b, Math.max(0, b.y));

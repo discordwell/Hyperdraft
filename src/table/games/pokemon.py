@@ -32,6 +32,18 @@ def picture(card: Card) -> str:
     return f"pokemon/{card.art}"
 
 
+def nothing(g: Game, me: int, m: Mon, a: Attack, target: Mon) -> Optional[str]:
+    """Why an attack that is made to do damage does none to the other Active now, a coin or a choice counted at its best."""
+    amount = a.most(g, me, m) if a.most is not None else g.base(me, m, a)
+    if not (a.damage or a.amount or a.most) or g.dealt(me, m, target, amount) > 0:
+        return None
+    if amount <= 0:
+        return "Nothing to count yet"
+    if g.has(target, "Safeguard") and "ex" in g.face(m).tags:
+        return "Safeguard: no damage from an ex"
+    return f"{g.face(target).name} resists all of it"
+
+
 def theirs_to_spread(g: Game, me: int) -> bool:
     """Whether the other side is putting damage counters down one by one: they are seen to fall together."""
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
@@ -87,12 +99,16 @@ def printed(card: Card) -> dict[str, Any]:
 class Pokemon(TableGame):
     id, name, port, hand = "pokemon", "Pokémon", PORT, HAND
     looks = 8  # three coins fall alike one time in four, and a preview would call it sure
+    passing = {"Game.beats": [], "Game.own": None, "Mon.own": None, "Mon.memo": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, key, LINES[key], picture(CARDS[FACES[key]])) for key in LINES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Charizard", "Dragapult"
+        return "Miraidon", "Gardevoir"
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -136,6 +152,7 @@ class Pokemon(TableGame):
                 if beat.get("seat") != "you" or after.asked is not None and after.asked.look:
                     continue  # they lie before you while you choose
                 beat["arts"] = [picture(after.cards[c]) for c in b["private"]]
+                beat["missed"] = not any(x["do"] in ("find", "attach", "draw") for x in after.beats)
             elif what in CARDS_MOVED:
                 shown = b.get("private") if beat["seat"] == "you" else None
                 shown = shown or b.get("cards")
@@ -261,6 +278,8 @@ class Pokemon(TableGame):
                               "knocks_out": 0 < g.left(target) <= 2 * n}
                 if why := C.why_still(g, whose, m):
                     known["cannot"] = why
+                if why := nothing(g, whose, m, a, target):
+                    known["nothing"] = why
             return known
 
         unseen = 10 * g.asked.data[1].count(m.id) if theirs_to_spread(g, me) else 0  # told with the last of them
@@ -354,7 +373,7 @@ class Pokemon(TableGame):
                     lacks = ["any" if x == "Colorless" else value(x) for x in a["missing"]] if isinstance(a["missing"], list) else ["?"]
                     paid = value(a["cannot"]) if a.get("cannot") else "ready" if a["paid"] is True else f"needs {', '.join(lacks)} Energy"
                     twice = ", twice" if a.get("attacks_twice") is True else ""
-                    lines.append(f"{words} {value(a['name'])}: {value(a['now_most'])} damage to the other Active{twice}, {paid}.")
+                    lines.append(f"{words} {value(a['name'])}: {value(a['now_most'])} damage to the other Active{twice}{' (' + value(a['nothing']) + ')' if a.get('nothing') else ''}, {paid}.")
         if isinstance(board["ask"], dict) and "words" in board["ask"]:
             lines.append(value(board["ask"]["words"]))
         return "\n".join(lines)

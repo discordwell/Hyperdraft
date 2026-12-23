@@ -23,7 +23,7 @@ A boat that was found stays seen until it **dives**. At the lowest depth it can 
 - **Look** at a dark boat.
 - **Fire.** A boat holds one torpedo and gets a new one at the start of your turn. It hits for the boat's power, 1 less for each depth between the two.
 
-**Guarding.** A shot can be taken by a boat it passes: one that lies at a depth from the shooter's to the target's, those two included, and still has its torpedo. The guard takes the damage in place of the target and fires back at the same moment. A boat that fired on its own turn has no torpedo left to guard with until its next turn.
+**Guarding.** A shot can be taken by a boat it passes: one that lies at a depth from the shooter's to the target's, those two included, and still has its torpedo. The guard takes the damage in place of the target and fires back at the same moment. A boat that fired on its own turn has no torpedo left to guard with until its next turn. A guard fires back and no more: what a card does "when you fire it" happens only on your own turn. Nobody is asked about a shot when no answer would change what comes of it.
 
 **The light** sinks one depth every 3 rounds, for both sides. Everything in it is seen, and looking below it gets cheaper.
 
@@ -38,7 +38,7 @@ The side that goes second starts with 1 card, 1 Torpedo and 1 Sonar more. Nobody
 | Homing | Its torpedo loses nothing to distance |
 | Ambush | +2 power while it is dark |
 | Quick | Fires on the turn it is launched |
-| Ram | Damage left over when it sinks a boat hits the enemy Flagship |
+| Ram | When you fire it and it sinks a boat, the damage left over hits the enemy Flagship |
 | Escort | Guarding does not use up its torpedo |
 | Cover | Guards against any shot, whatever depths it crosses |
 | Aircraft | Cannot guard |
@@ -71,7 +71,7 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_wiki.py` plays what i
 - The five depths, how far the light has come and in how many rounds it sinks again.
 - Which of your boats the enemy sees now, and which are dark.
 - For a dark shape: its depth, the price paid for it, and what a look costs.
-- For a boat you are about to fire: the damage to each target, what distance takes off it, and which enemy boats lie in the torpedo's way with a torpedo of their own. A dark shape in the way may be one of them.
+- For a boat you are about to fire: the damage to each target, what distance takes off it, and which enemy boats lie in the torpedo's way with a torpedo of their own: what each would take and give back, and the worst that can come to your own boat. A dark shape in the way may be one of them, so there the number is a question mark.
 - When a torpedo comes at you: who can guard, what the guard takes and what it gives back, and what happens if you let it through.
 - Which boats still have their torpedo and their move.
 - Hull of both Flagships, Torpedoes and Sonar of both sides, cards in both hands.

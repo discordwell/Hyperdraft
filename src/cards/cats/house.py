@@ -11,6 +11,12 @@ from dataclasses import dataclass
 from src.engine.cat_house import (BOWL, COUCH, FLUFFY, FULL_SUN, PASS, SCRAPPY, SLEEK, SLEEK_LEADS, SNEAKY, SUN_POINTS,
                                   SUNBEAM, BOWL_HOLDS, Adds, Cat, Head, Power, cats_at, score)
 
+BREED_SHORT = {  # the same in a few words, beside the patch each cat wears
+    SLEEK: f"Leads: {SLEEK_LEADS} better",
+    FLUFFY: "Loses: goes home",
+    SCRAPPY: "Leads: smaller wins",
+    SNEAKY: "Leads unseen",
+}
 BREED_TEXT = {
     SLEEK: f"Leads {SLEEK_LEADS} better.",
     FLUFFY: "Too heavy to take: stays with its owner when it loses.",
@@ -27,7 +33,7 @@ class SleepsForAll(Power):
     short = "Wins: brings a friend"
 
     def brings(self, h, t, side):
-        h.visit(side, t.place)
+        return h.visit(side, t.place)
 
 
 class Unimpressed(Power):
@@ -221,7 +227,7 @@ class Loud(Power):
 class EatsNextDoor(Power):
     text = "When he wins, you may send both cats to eat at their bowl."
     short = "Wins: send both to their bowl"
-    offers = ("Send them to their bowl", "Take them home")
+    offers = ("Send {both} to their bowl", "Take them home")
 
     def asks(self, h, t):
         home = [cat for cat in (t.best, t.other) if (h.where(cat) or (None,))[0] == t.winner]  # one may have run off
@@ -485,15 +491,15 @@ def _deck(name: str, line: str, head: str, cats: str) -> CatDeck:
 
 DECKS: dict[str, CatDeck] = {d.name: d for d in (
     _deck("Couch Empire", "Fill the couch early and win everything after.", "karen",
-          "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna pomf biscuit inkblot duchess burglar bartholomew"),
+          "mittens crumpet ottoman snuggles toby brigadier whiskers primadonna pomf twin inkblot duchess burglar bartholomew"),
     _deck("Naptime Tyrants", "Pile them up in the sunbeam, where nothing can go wrong.", "reginald",
-          "bartholomew loafington landlord pomf marshmallow toby doctor biscuit whiskers tabitha duchess cinnamon knives delilah"),
+          "bartholomew loafington landlord pomf marshmallow toby doctor biscuit twin tabitha duchess cinnamon knives delilah"),
     _deck("Snack Rush", "Eat more than anybody should.", "mayhem3",
-          "snuggles cinnamon dinners kevin mayhem pomf eduardo earl whiskers tabitha carnage delilah toby landlord"),
+          "snuggles cinnamon dinners kevin mayhem pomf landlord earl whiskers brigadier carnage delilah toby eclipse"),
     _deck("Shadow Cats", "You see every cat they hold. They see a blanket.", "gary",
-          "unobserved delilah twin knives whispertoes shadowloaf burglar eclipse pancake dinners mayhem phantom eduardo kevin"),
+          "unobserved landlord twin knives whispertoes shadowloaf burglar doctor pancake dinners mayhem phantom eduardo kevin"),
     _deck("Greg's Diary", "Lose well, then win big.", "greg",
-          "tufts phantom knives crumpet cinnamon brigadier biscuit loafington pillow kevin hairball inkblot mayhem garyjunior"),
+          "tufts phantom knives crumpet cinnamon brigadier biscuit loafington pillow kevin burglar inkblot mayhem garyjunior"),
     _deck("Naptime Denial", "Their house is the one that suffers.", "zoomies",
-          "eclipse hairball earl kevin inkblot landlord dinners phantom snuggles mayhem shadowloaf whispertoes stranger doctor"),
+          "eclipse hairball earl kevin inkblot landlord dinners pancake snuggles mayhem shadowloaf whispertoes stranger doctor"),
 )}

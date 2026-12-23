@@ -2,12 +2,15 @@
 import { defineGame } from '../../module';
 import { beat } from './beat';
 import { DeckFace, DoorPicture } from './Door';
+import { isNarrow } from './layout';
 import { Lights, Shadows } from './Screens';
 import { signs } from './signs';
 import { Slip } from './Slip';
+import { Story } from './Story';
 import { KinTable } from './Table';
 import type { KinBoard } from './types';
-import { TERMS, about, modeName, tell } from './words';
+import { modeName } from './Ways';
+import { TERMS, about, tell } from './words';
 import './kindling.css';
 
 export default defineGame<KinBoard>({
@@ -27,15 +30,21 @@ export default defineGame<KinBoard>({
   reminder: 'An attack ends your turn',
   intro: [
     { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
-    { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
+    { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. An attack on an empty front puts out one. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },
   ],
   terms: TERMS,
   signs,
   emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
   wiki: true,
+  // A phone's strip has room for whose turn it is; the rest stands in the question.
+  yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
+  banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
   about,
   beat,
   tell,
+  Story,
+  reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
+  pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.label),
   dies: (from, to) => /front|bench/.test(from) && (to === null || /ghosts$/.test(to)),
 });

@@ -24,10 +24,32 @@ export function paintSky(cv, w, h, s, o) {
   // the ring of light, then the disc
   for (const [k, a] of [[3.1, .10], [2.3, .14], [1.6, .22]]) dot(sx - R * k, sy - R * k, Math.round(R * 2 * k), Math.round(R * 2 * k), s.disc[1], a * (s.dark > .8 ? .6 : 1));
   dot(sx - R, sy - R, Math.round(2 * R), Math.round(2 * R), s.disc[1]); dot(sx - R + 1, sy - R + 1, Math.round(2 * R) - 2, Math.round(2 * R) - 2, s.disc[0]);
-  if (s.dark > .8) for (const [a, b, c, d] of [[.3, .35, .4, .3], [-.5, -.4, .5, .4], [-.1, .5, .25, .25], [.35, -.55, .25, .25]]) dot(sx + a * R, sy + b * R, Math.max(1, Math.round(c * R)), Math.max(1, Math.round(d * R)), 0xcfdff0);
+  if (s.dark > .8) for (const [a, b, c, d] of [[.3, .35, .4, .3], [-.5, -.4, .5, .4], [-.1, .5, .25, .25], [.35, -.55, .25, .25]]) dot(sx + a * R, sy + b * R, Math.max(1, Math.round(c * R)), Math.max(1, Math.round(d * R)), mixHex(s.disc[0], s.disc[1], .55));
   // clouds: slabs with a lit top and a shaded belly
   for (const [cx, cy, cw, sd] of o.clouds) { const X = cx / px, Y = cy / px, w1 = cw / px; for (let r = 0; r < 5; r++) { const l = [.34, .72, 1, .86, .5][r], sh = (hash(sd, r) - .5) * .3, hh = 3; for (let q = 0; q < 1; q++) dot(X + w1 * ((1 - l) / 2 + sh * (1 - l)), Y + r * hh, Math.round(w1 * l), hh, s.cloud[r < 2 ? 0 : r < 4 ? 1 : 2], s.dark > .8 ? .55 : .95); } }
   // far country, ridge behind ridge
   s.ridge.forEach((c, i) => { const base = hor - (2 - i) * 7 * (o.far ?? 1) + 4, amp = [26, 19, 11][i] * (o.far ?? 1); for (let x = 0; x < W; x += 2) { const q = x >> 1, t = Math.round((smooth(q / 19, i * 9, 60 + i) * .62 + smooth(q / 6, i * 5, 70 + i) * .28 + hash(q >> 1, i, 80) * .1) * amp / 2) * 2, y = base - t; dot(x, y, 2, H - y, c); if (hash(q, i, 90) > .35) dot(x, y, 2, 2, mixHex(c, s.disc[0], .22)); } });
 }
+// the night a Blood Moon brings
+SKY.blood = { ...SKY.night, sunCol: [.86, .20, .20], skyUp: [.17, .045, .10], skySide: [.16, .04, .08], ground: [.07, .02, .04], haze: [.22, .04, .09],
+  bands: [0x1d0a26, 0x3c1030, 0x661a3a, 0x96293f, 0xc44a45], ridge: [0x7a2440, 0x541a35, 0x34122a], cloud: [0x9a3a4a, 0x6e2540, 0x481934], disc: [0xff6a52, 0xd22a38] };
+// in fog nothing is lit
+SKY.fog = { ...SKY.day, sunCol: [.55, .56, .52], skyUp: [.46, .53, .58], skySide: [.44, .50, .53], ground: [.22, .24, .25], haze: [.62, .69, .72], hazeAmt: 1.35, dark: .3,
+  bands: [0x8b9ca8, 0x9caab4, 0xafbbc2, 0xc0cacf, 0xcfd6d8], ridge: [0xb3bfc5, 0xa3b1b9, 0x93a3ac], cloud: [0xc9d2d6, 0xb7c2c8, 0xa7b4bc], disc: [0xdde3e2, 0xc8d1d3], star: 0 };
+SKY.fognight = { ...SKY.night, sunCol: [.09, .13, .20], skyUp: [.075, .105, .17], skySide: [.07, .10, .15], haze: [.10, .14, .20], hazeAmt: 1.5,
+  bands: [0x141b2c, 0x1b2538, 0x243044, 0x2e3c50, 0x3a495c], ridge: [0x2f3e52, 0x283549, 0x202c3f], cloud: [0x3a485b, 0x2f3c4f, 0x263244], disc: [0x6f7f92, 0x4c5b70], star: 0 };
 for (const k in SKY) SKY[k].name = k;
+
+export function paintFog(cv, w, h, px, rows) {
+  const W = Math.ceil(w / px), H = Math.ceil(h / px), g = cv.getContext('2d'); if (!g) return; cv.width = W; cv.height = H;
+  rows.forEach((y, n) => {
+    for (let x = -hash(n, 1) * 40, k = 0; x < W; k++) { // bank beside bank, with gaps
+      const wide = 34 + Math.round(hash(n, k, 2) * 60), top = Math.round(y / px) + Math.round((hash(n, k, 3) - .5) * 8);
+      [[.55, .20], [.86, .34], [1, .42], [.9, .34], [.6, .18]].forEach(([l, a], r) => {
+        g.fillStyle = css(r < 2 ? 0xe9eff1 : 0xd3dde1, a);
+        g.fillRect(Math.round(x + wide * (1 - l) * (.3 + hash(n, k, r, 4) * .5)), top + r * 3, Math.round(wide * l), 3);
+      });
+      x += wide * (.75 + hash(n, k, 5) * .7);
+    }
+  });
+}

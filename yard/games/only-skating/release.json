@@ -1,10 +1,14 @@
 {
- "commit": "3d0cdd390d72a0f41e03f398e47ec0d1b9517415",
+ "commit": "fd1bc54df1e909ba650271f2e40624962db7f74d",
  "art": "art-runs/yard-only-skating/final/vigil",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I still want to play it. I want to play the latest builds of all of the games.",
   "at": "2026-12-20T00:00:00Z"
  },
- "moved": "2026-12-22T09:17:06Z"
+ "moved": "2026-12-23T03:20:31Z",
+ "news": {
+  "said": "The Bell Tower has its bells",
+  "at": "2026-12-23T03:20:31Z"
+ }
 }

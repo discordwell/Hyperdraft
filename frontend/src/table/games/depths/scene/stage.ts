@@ -11,13 +11,16 @@ import { lightEdge, type Berth, type Metrics } from './layout';
 import { clamp, mix, rng, smooth, type XY } from './maths';
 import { foamStrip, gloomShape, grainOf, seaOf, shaftsOf, type Shaft } from './paint';
 
+/** The seconds a torpedo takes to get there: no more than the beat that tells of it has, so that the number changes as it hits. */
+const there = (ms: number, most: number) => clamp(ms / 1000, 0.24, most);
+
 export interface Pose {
   berth: Berth;
   hull: Hull;
   /** It can still do something this turn: its lamps are on. */
   ready: boolean;
-  /** A torpedo in the tube. */
-  loaded: boolean;
+  /** How far a torpedo lies forward in the tube: 0 for none, 1 for one that may be fired. */
+  tube: number;
   /** It can step in front of the torpedo that is under way. */
   ahead: boolean;
   /** Mine, and the other side sees only a shadow of it. */
@@ -254,7 +257,7 @@ export class Stage {
       const side = berth.who === 'you' ? -1 : 1;
       b = {
         id, who: berth.who, hull, card: berth.card, long: berth.long, x: at.x + (first ? 0 : side * 70), y: at.y, vx: 0, vy: 0, turn: 0,
-        tube: pose.loaded ? 1 : 0, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
+        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
       this.bodies.set(id, b);
     }
@@ -269,7 +272,7 @@ export class Stage {
   /** A card over the water is a boat already, at the depth it would be launched at. */
   private hold({ held, pointer: { current: at } }: View): void {
     if (held?.launches && !this.bodies.has(held.id)) {
-      const b = this.body(held.id, { hull: held.hull, ready: false, loaded: false, ahead: false, hidden: false, berth: { id: held.id, who: 'you', card: held.card, seen: 'hull', x: at.x, y: at.y, long: held.long, grip: held.long, high: 0, k: 1, depth: held.depth ?? 0 } });
+      const b = this.body(held.id, { hull: held.hull, ready: false, tube: 0, ahead: false, hidden: false, berth: { id: held.id, who: 'you', card: held.card, seen: 'hull', x: at.x, y: at.y, long: held.long, grip: held.long, high: 0, k: 1, depth: held.depth ?? 0 } });
       Object.assign(b, { ghost: true, born: 1, x: at.x, y: at.y });
     }
   }
@@ -312,19 +315,19 @@ export class Stage {
   }
 
   /** Nobody stepped in: it goes home. */
-  run(from: string, to: string): void {
+  run(from: string, to: string, ms: number): void {
     if (!this.torpedoes.some((o) => o.hold !== null)) this.fire(from, to);
     const o = this.torpedoes.find((x) => x.hold !== null);
-    if (o) this.release(o, to, 0.46);
+    if (o) this.release(o, to, there(ms, 0.46));
   }
 
   /** Another boat takes it, and shoots back. */
-  guard(by: string, shooter: string, back: boolean): void {
+  guard(by: string, shooter: string, back: boolean, ms: number): void {
     const o = this.torpedoes.find((x) => x.hold !== null);
-    if (o) this.release(o, by, 0.4);
+    if (o) this.release(o, by, there(ms, 0.4));
     const a = this.bow(by);
     const b = a && this.nose(shooter, a);
-    if (back && a && b) this.torpedoes.push(flying({ from: by, to: shooter, a, b, c: { x: mix(a.x, b.x, 0.5), y: mix(a.y, b.y, 0.5) - 26 }, dur: 0.52 }));
+    if (back && a && b) this.torpedoes.push(flying({ from: by, to: shooter, a, b, c: { x: mix(a.x, b.x, 0.5), y: mix(a.y, b.y, 0.5) - 26 }, dur: there(ms, 0.52) }));
   }
 
   /** A card strikes without a torpedo of its own: barrels sink, the deep pushes, a boat is thrown away on the enemy. */
@@ -434,6 +437,19 @@ export class Stage {
     return b ? this.centre(b) : null;
   }
 
+  /** The middle of a boat once it lies still in its place. */
+  berth(id: string): XY | null {
+    const b = this.bodies.get(id);
+    const pose = this.view?.poses.get(id);
+    if (!b || !pose) return null;
+    const at = this.home(pose);
+    if (pose.ahead) at.x += this.ahead(b);
+    return { x: at.x, y: at.y + (b.hull.mid - this.anchor({ ...b, y: at.y })) * this.high(b) };
+  }
+
+  /** How far a boat that can step in comes forward. */
+  private ahead = (b: Body): number => (b.who === 'you' ? 1 : -1) * (this.view!.m.phone ? 10 : 24);
+
   /** The torpedo that is being pulled, or the one that hangs. */
   tipAt(): XY | null {
     return this.tip ?? this.torpedoes.find((o) => o.hold !== null)?.p ?? null;
@@ -526,7 +542,7 @@ export class Stage {
           at.x += clamp((pointer.x - at.x) * 0.12, -30, 30);
           k = 260;
         } else if (held.depth !== null) at.y = mix(at.y, held.depth ? m.band[held.depth] : m.water, 0.4);
-      } else if (pose?.ahead) at.x += dir * (m.phone ? 10 : 24);
+      } else if (pose?.ahead) at.x += this.ahead(b);
       if (b.sinking !== null) {
         b.sinking += dt * 0.62;
         at.y = b.y + 60;
@@ -543,7 +559,7 @@ export class Stage {
       if (pose) b.long = mix(b.long, pose.berth.long, 1 - Math.exp(-dt * 6));
       b.born = Math.min(1, b.born + dt * 2.6);
       b.shake = Math.max(0, b.shake - dt * 1.8);
-      b.tube = pose?.loaded ? Math.min(1, b.tube + dt * 1.9) : 0;
+      b.tube = Math.min(pose?.tube ?? 0, b.tube + dt * 1.9);
       b.hush = clamp(b.hush + (pose?.hidden ? 1 : -1) * dt * 1.6, 0, 1);
       const ring = this.rings.find((r) => r.id === b.id);
       const veiled = pose && !b.ghost ? pose.berth.seen !== 'hull' : false;
@@ -696,7 +712,7 @@ export class Stage {
     return !held && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.torpedoes.length && !this.rings.length && !this.specks.length
       && Math.abs(this.dim - (focus ? 0.4 : 0)) < 0.01
       && [...this.bodies.values()].every((b) => b.sinking === null && b.born === 1 && !b.shake && Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.veil === (poses.get(b.id)?.berth.seen === 'hull' ? 0 : 1)
-        && b.tube === (poses.get(b.id)?.loaded ? 1 : 0) && b.hush === (poses.get(b.id)?.hidden ? 1 : 0));
+        && b.tube === (poses.get(b.id)?.tube ?? 0) && b.hush === (poses.get(b.id)?.hidden ? 1 : 0));
   }
 
   private paintBack(dt: number): void {
@@ -842,7 +858,7 @@ export class Stage {
       g.restore();
       return;
     }
-    if (pose && own > 0 && (pose.ready || pose.loaded) && b.sinking === null) {
+    if (pose && own > 0 && (pose.ready || pose.tube) && b.sinking === null) {
       if (pose.ready) { // it can still do something: the water about it is lit by its own lamps
         g.save();
         g.translate(0, mid);
@@ -856,7 +872,7 @@ export class Stage {
         g.fillRect(-b.long, -b.long, 2 * b.long, 2 * b.long);
         g.restore();
       }
-      if (pose.loaded && this.torpedo && b.card.kind === 'boat') { // the torpedo lies in the tube
+      if (pose.tube && this.torpedo && b.card.kind === 'boat') { // the torpedo lies in the tube
         const l = clamp(b.long * 0.24, 26, 74);
         const slid = 1 - (1 - b.tube) ** 3; // a new one comes forward from below the deck
         g.globalAlpha = alpha * own * 0.95 * slid;

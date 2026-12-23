@@ -99,6 +99,7 @@
 .hs-large .hs-cost { left: -2cqw; top: -2cqw; }
 .hs-large .hs-attack { left: -1cqw; top: calc(116cqw - 15cqw); }
 .hs-large .hs-health { right: -1cqw; top: calc(116cqw - 15cqw); }
+.hs-large .hs-armor { right: 22cqw; top: calc(116cqw - 14cqw); }
 .hs-scroll { display: block; padding: 10px 12px 12px; background: #f1e8d6; color: #2b2224; font-size: 15px; line-height: 1.3; text-align: center; border-radius: 5px; }
 .hs-scroll b { display: block; font-size: 1.2em; line-height: 1.1; margin-bottom: 3px; }
 .t-inspect .hs-scroll { display: none; }
@@ -178,7 +179,7 @@
 .hs-trough[data-who=foe] .hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(6 * var(--u)) rgb(170 214 255 / .8)); }
 .hs-stone[data-spends] { animation: hs-spend .6s infinite alternate ease-in-out; }
 @keyframes hs-spend { to { transform: translateY(calc(-5 * var(--u))) scale(.9); } }
-.hs-stone[data-dim] > .hs-glass, .hs-stone[data-falls] > .hs-glass { filter: grayscale(.75) brightness(.55); }
+.hs-stone[data-dim] > .hs-glass, .hs-stone[data-falls] > .hs-glass { filter: grayscale(1) brightness(1.1) contrast(.8); }
 .hs-stone::after { inset: 0 !important; clip-path: none; border-radius: 0 !important; }
 .hs-stone:is([data-can=use], [data-can=spot], [data-aimed], [data-struck])::after { box-shadow: none; inset: -6% !important; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%, 7% 50%, 50% 93%, 93% 50%, 50% 7%, 7% 50%, 0 50%); background: var(--t-can); }
 .hs-stone:is([data-can=spot], [data-aimed], [data-struck])::after { background: var(--t-aim); }
@@ -275,7 +276,14 @@
 .hs-ask:not(:has(button)) { padding-right: 20px; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
-.hs-lie { position: static !important; }
+/* The dead held out to be chosen from; Undo stays free. */
+.t-table[data-game=hearthstone] .t-choice-one .hs-card { width: var(--t-card-w); }
+.hs-lie .t-choice-row:has(> :nth-child(7)) .hs-card { width: calc(var(--t-card-w) * .7); }
+.hs-lie .t-choice { max-width: min(calc(100vw - 16px), max(374px, calc(100vw - 680px))); }
+@media (max-width: 700px) {
+  .hs-lie .t-choice { bottom: 68px; padding: 10px 8px; }
+  .hs-lie .t-choice-row { gap: 6px; padding: 4px; }
+}
 .hs-ask ~ .hs-unsure { top: calc(100 * var(--u)); }
 .hs-unsure { left: 50%; top: calc(106 * var(--u)); z-index: 12; width: max-content; translate: -50% -50%; padding: 5px 14px; border-radius: 4px; background: #2b2630; color: #fbeecb; }
 .hs-opening { left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: calc(26 * var(--u)); translate: -50% 0; }
@@ -284,6 +292,20 @@
 .hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); box-shadow: 0 0 0 2px var(--came), 0 6px 16px rgb(0 0 0 / .4); }
 .hs-dealt[data-back] { transform: translateY(calc(26 * var(--u))) rotate(-3deg); filter: brightness(.6) saturate(.6); }
 .hs-shards { position: fixed !important; inset: 0; z-index: 41; width: 100vw; height: 100vh; pointer-events: none; }
+
+/* ---- a hero has fallen: his window, the dim room and the light through the hole (Fall.tsx) */
+.hs-breaks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.hs-hero[data-falls] { --day: 1; }
+.hs-dusk, .hs-beam { inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.hs-dusk { z-index: 39; transition: opacity .4s; }
+.hs-dusk[data-on] { opacity: 1; }
+.hs-beam { z-index: 40; }
+.hs-beam[data-on] { opacity: .8; animation: hs-dawn 1.3s ease-out; }
+/* Once the end is told, the board can be read again behind it. */
+.hs-dusk[data-rests] { opacity: .5; transition: opacity 1s .6s; }
+.hs-beam[data-rests] { opacity: .5; transition: opacity 1s .6s; }
+@keyframes hs-dawn { 0% { opacity: 0; } 9% { opacity: 1; } 24% { opacity: .92; } 100% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .hs-dusk { transition: none; } .hs-beam[data-on] { animation: none; } }
 
 /* ---- phone */
 @media (max-width: 700px) {
@@ -314,7 +336,9 @@
 .hs[data-phone] .hs-controls .t-end::before { height: calc(100 * var(--u)); }
 .hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 15px; }
 .hs[data-phone] .hs-unsure { top: calc(172 * var(--u)); font-size: 13px; }
-.hs[data-phone] .hs-ask { top: calc(80 * var(--u)); font-size: 17px; width: max-content; }
+/* Beside the enemy hero, whose life and what it would be stay in sight, and over none of what can be aimed at. */
+.hs[data-phone] .hs-ask { left: calc(120 * var(--u)); right: calc(6 * var(--u)); top: calc(50 * var(--u)); translate: 0 -50%; justify-content: center; max-width: none; padding: 7px 10px; font-size: 16px; text-align: center; }
+.hs[data-phone] .hs-ask small { font-size: 14px; }
 .hs[data-phone] .hs-opening { top: calc(112 * var(--u)); gap: calc(10 * var(--u)) calc(8 * var(--u)); width: calc(374 * var(--u)); flex-wrap: wrap; }
 .hs[data-phone] .hs-opening:not(:has(> :nth-child(5))) { width: calc(260 * var(--u)); }
 .hs[data-phone] .hs-dealt { width: calc(119 * var(--u)); }
@@ -370,6 +394,10 @@
 .hs-threat[data-change=good] { color: #8ff0b4; }
 .hs-threat[data-change=bad] { color: #ff9d8a; }
 .hs-threat[data-kills] { color: #fff6e2; background: #b01028; }
+.hs-threat[data-own-touch] { cursor: help; }
+.hs-threat > i { display: flex; align-items: center; font-style: normal; color: #ffb45a; }
+.hs-threat > b + i { margin-left: .2em; }
+.hs-threat[data-kills] > i, .hs-threat[data-change] > i { color: inherit; }
 .hs[data-phone] .hs-threat { left: calc(-3 * var(--u)); bottom: calc(70 * var(--u)); font-size: calc(17 * var(--u)); }
 .hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-6 * var(--u)); bottom: calc(68 * var(--u)); }
 
@@ -390,3 +418,6 @@
 .hs-price.hs-shut { opacity: .28; }
 .hs-drawn { position: absolute; z-index: 2; left: 50%; top: 50%; display: grid; place-items: center; width: 46cqw; height: 46cqw; margin: -23cqw 0 0 -23cqw; border-radius: 50%; font-size: 32cqw; background: rgb(43 38 48 / .82); color: #ffb39a; }
 .hs[data-phone] .hs-deck .hs-burnt { --g: calc(28 * var(--u)); left: calc(-16 * var(--u)); top: calc(-12 * var(--u)); }
+.hs-springs em[data-else] { background: #5a4a8a; }
+.hs-springs em:empty { display: none; }
+.hs-springs em .hs-effect { display: inline-flex; align-items: center; gap: .15em; }

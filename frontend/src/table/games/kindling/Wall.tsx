@@ -8,6 +8,7 @@ import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
+import { formOf } from './words';
 import { list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
 
 export const TINTS: Record<Need, string> = { ember: '#a83a30', rain: '#2a56a8', leaf: '#3d7046', sun: '#a5701c', moon: '#5b3f94', any: '#54506e' };
@@ -34,7 +35,7 @@ function wantsOf(needs: Need[], short: Need[], lights: Light[]): { of: Need; emp
   return wants.map((w) => (w.of === 'any' && !w.empty ? { ...w, of: spare.shift() ?? w.of } : w)).sort((a, b) => Number(a.empty) - Number(b.empty));
 }
 
-export function Wall({ who, id }: { who: Who; id: string | null }) {
+export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoint: (id: string | null) => void }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
   const now = id ? play.board.cards[id] : undefined;
@@ -45,15 +46,15 @@ export function Wall({ who, id }: { who: Who; id: string | null }) {
   return (
     <div className="kin-wall" data-who={who}>
       {become.map((b, i) => (
-        <Shadow key={`${id} ${b.form}`} who={who} id={id} b={b} lights={(seen?.form === now.form ? list(seen.lights) : undefined) ?? now.lights ?? []} was={now.can_become?.find((w) => w.form === b.form)} form={forms[i]}
+        <Shadow key={`${id} ${b.form}`} who={who} id={id} onPoint={onPoint} b={b} lights={(seen?.form === now.form ? list(seen.lights) : undefined) ?? now.lights ?? []} was={now.can_become?.find((w) => w.form === b.form)} form={forms[i]}
           tint={tintOf(forms[i], forms.filter((_, j) => j !== i))} spot={plan.half[who].shadows[Math.min(i, plan.half[who].shadows.length - 1)]} />
       ))}
     </div>
   );
 }
 
-function Shadow({ who, id, b, was, lights, form, tint, spot }: {
-  who: Who; id: string; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number];
+function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot }: {
+  who: Who; id: string; onPoint: (id: string | null) => void; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number];
 }) {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
@@ -71,7 +72,12 @@ function Shadow({ who, id, b, was, lights, form, tint, spot }: {
   const wide = Math.min(width, plan.wide ? 440 : 196);
   const tall = (wide / width) * height;
   const move = who === 'you' ? play.table.moves.find((o) => o.kind === 'grow' && o.source === id && o.placement === `form_${b.form}`) : undefined;
-  const grows = play.aimed?.kind === 'grow' && play.aimed.source === id && play.aimed.placement === `form_${b.form}`;
+  // Let go over it, the shadow keeps its face until the creature steps in.
+  const aimed = play.aimed ?? (play.sent ? play.preview?.move : null);
+  const { coming } = play.table;
+  const step = aimed ?? (coming?.by === who ? coming : null);
+  const grows = (step?.kind === 'grow' && step.source === id && step.placement === `form_${b.form}`)
+    || (aimed?.kind === 'play' && aimed.targets[0] === id && formOf(aimed) === b.form);
   const mirror = turned(b.form, half.faces);
   const [fx, fy, fr] = m.face ?? [0.5, 0.25, 0.1];
   const head = { y: (s.y + fy * s.h) * tall, r: Math.max(fr * s.h * tall, plan.wide ? 26 : 11) };
@@ -102,13 +108,15 @@ function Shadow({ who, id, b, was, lights, form, tint, spot }: {
     <>
     <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
-      data-look={b.form}>
-      {move && !move.why_not ? <MoveButton move={move} twice className="kin-step-in">{inside}</MoveButton> : inside}
+      data-look={b.form} onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null)}>
+      {/* As with every creature here, the first click shows what comes of it and the second does it. */}
+      {move && !move.why_not ? <MoveButton move={move} twice="card" className="kin-step-in">{inside}</MoveButton> : inside}
     </Place>
     <span className="kin-wants" style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
       <b>{b.name}</b>
       {full && !open && <small>next turn</small>}
+      {move && play.aimed === move && <span className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</span>}
       <span className="kin-brings">{attack && <Paw cost={attack.cost} has={needs.length - short.length}>{attack.damage ?? '★'}</Paw>}<Heart share={1}>{form?.health}</Heart></span>
     </span>
     </>
