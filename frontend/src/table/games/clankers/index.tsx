@@ -64,6 +64,7 @@ export default defineGame<Clankers>({
     '--t-display': "'Barlow Semi Condensed', 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif",
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700;800&display=swap',
+  drifts: 'swings', // on its chain
   Board,
   Face,
   Picture: DoorHall,
