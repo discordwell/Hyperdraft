@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Place, usePlay, type Preview } from '../../kit';
 import { still } from '../../kit/motion';
+import { introSeen, markIntro } from '../../memory';
 import type { BoardProps } from '../../module';
 import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
@@ -87,6 +88,16 @@ function asks(board: Clankers, yours: boolean): string | null {
   if (board.phase === 'blocks' && board.to_move === 'you' && yours) return 'Put a robot in the way?';
   if (board.phase === 'attacking' && board.attack?.by === 'foe') return 'They attack'; // from the first one that revs up
   return null;
+}
+
+/** Nobody has shown him yet, neither the lesson nor a match before: what it is all about stands over the first question, until that is answered. */
+function useGreeting(asked: boolean): boolean {
+  const [isNew] = useState(() => !introSeen('clankers')), read = useRef(false);
+  useEffect(() => {
+    if (asked) read.current = true;
+    else if (isNew && read.current) markIntro('clankers');
+  }, [asked, isNew]);
+  return isNew && asked;
 }
 
 /** Ms for which an order stays on the sign once its card has come. */
@@ -201,7 +212,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
-  const words = happening ? null : asks(board, table.yours), load = useLoad(board);
+  const asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : asked, load = useLoad(board);
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
   const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
   const half = (who: Who) => (
