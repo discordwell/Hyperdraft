@@ -100,8 +100,8 @@ export function PayMark(props: { readonly pay: SpotPay; readonly size: number; r
 
 // ---- the board ---------------------------------------------------------------------------------------------------------------
 
-/** On a desk it hangs from the top row, and a sentence takes one line of it: the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `drop`: how much lower it hangs over the page's left, where the gods' feats stand along the top. */
-const DESK = { from: 0.405, wide: 690, beside: 580, text: 20, line: 24, foot: 118, chips: 90, edge: 16, drop: 36 } as const;
+/** On a desk it hangs from the top row, and the longest sentence takes one line of it (`letter`: how wide one of its letters is, `sides`: what is round them): the foes' intents begin at `foot`, all but a knight's. `chips`: half a foe's intent and a gap; `edge`: as near the page's edge as it goes; `drop`: how much lower it hangs over the page's left, where the gods' feats stand along the top. */
+const DESK = { from: 0.385, wide: 756, share: 0.44, letter: 9.7, sides: 34, beside: 580, text: 20, line: 24, foot: 118, chips: 90, edge: 16, drop: 36 } as const;
 /** On a phone it is the top row's middle, from who is next in to the buttons: under it the foes' intents stand. */
 const TOUCH = { from: 334, right: 222, text: 13, line: 14 } as const;
 /** Under it, where a kind has its own pay: between the end of her line's counts and the number over the first foe. */
@@ -113,12 +113,15 @@ const WORDED = 2;
 /**
  * Where the board hangs: over the middle of the stage, in the same place in every fight but one. A knight stands so high
  * that the move over his head would be behind it: there it hangs left of him, no wider than leaves room for what is on the
- * bar, and under the gods' feats, which stand along the top there. (By the last boss it hung behind them.)
+ * bar, and under the gods' feats, which stand along the top there. (By the last boss it hung behind them.) On a page too
+ * narrow for the sentence (`says`) in one line its foot is lower, and so more of them stand too high for it: at The Field
+ * Kitchen it lay over what the Greedygut was about to do.
  */
-export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = []): { readonly x: number; readonly w: number; readonly drop: number } {
+export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [], says = ""): { readonly x: number; readonly w: number; readonly drop: number } {
   if (phone) return { x: TOUCH.from, w: w - TOUCH.from - TOUCH.right, drop: 0 };
-  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * 0.4)), drop: 0 };
-  const high = foes.filter((f) => f.intent.y < DESK.foot).map((f) => f.intent.x - DESK.chips);
+  const at = { x: Math.round(w * DESK.from), w: Math.min(DESK.wide, Math.round(w * DESK.share)), drop: 0 };
+  const lines = Math.max(1, Math.ceil((says.length * DESK.letter) / (at.w - DESK.sides)));
+  const high = foes.filter((f) => f.intent.y < DESK.foot + (lines - 1) * DESK.line).map((f) => f.intent.x - DESK.chips);
   if (high.length === 0) return at;
   const wide = Math.min(at.w, DESK.beside);
   const x = Math.max(DESK.edge, Math.min(at.x, ...high.map((x) => x - wide)));
@@ -144,7 +147,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
   const up = paid !== null && paid.to === null && row?.again !== true;
   const tip = useTip({ title: props.place, line: `${trick.rule}${trick.note === null ? "" : ` Now: ${trick.note}.`} ${pays.length === 0 ? "" : `It pays ${payWords(pays, row?.either)}.`}`.trim() });
   if (row === null || (trick.state === "done" && row.again !== true)) return null;
-  const r = boardAt(props.wide, p, props.foes);
+  const r = boardAt(props.wide, p, props.foes, trick.says);
   const then = props.then ?? null;
   const gone = trick.state === "gone";
   const spoilt = !gone && then?.state === "gone";

@@ -188,7 +188,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
   const costs = landCosts(es, s, landing);
   if (costs !== null) words.push(costs.says);
-  const next = cleared ? nextIn(es, s, landing) : null;
+  // One that wins the fight keeps whoever was coming away (The Flyover: "nobody else comes" and "who steps in hits you" stood in one hover).
+  const next = cleared && !landing.endsFight ? nextIn(es, s, landing) : null;
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
   if (next !== null && next.nextDoes !== null && next.nextDoes.says !== "") words.push(next.nextDoes.says);
   if (anyway > 0) words.push(`They close in for ${anyway} all the same.`);

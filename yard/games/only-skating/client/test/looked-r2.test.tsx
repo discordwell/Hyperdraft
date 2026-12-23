@@ -49,7 +49,7 @@ import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { boardAt, stands } from "../spot-board.tsx";
 import { turnOf } from "../turn.tsx";
-import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
+import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -375,6 +375,34 @@ describe("the replay of their turn", () => {
       const by = boardAt(box.size.w, false, boss);
       expect(by.x).toBeLessThan(middle.x);
       expect(by.drop).toBeGreaterThan(middle.drop);
+    }
+  });
+
+  // Regression (2026-12-23, a fresh player on Hard): The Field Kitchen's sentence took a second line, over what the
+  // Greedygut left there alone was about to do.
+  it("hangs a sentence of two lines clear of a move that stands under one line's foot", () => {
+    const s = fightOf(game, fight("a2-pots"), STARTER, { seed: SEED, act: 2 } as never);
+    const alone = edit(game, s, (es) => void es.enc.enemies.splice(0, es.enc.enemies.length - 1));
+    const o = engine.observe(alone);
+    const says = mechOf(o)!.line!.spot.trick!.says;
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const foes = layoutFor(box, encounterOf(o)!).foes;
+      const at = boardAt(box.size.w, false, foes, says);
+      const foot = 94 + 24 * Math.ceil((says.length * 9.7) / (at.w - 34));
+      for (const f of foes.filter((x) => x.intent.y < foot)) expect(at.x + at.w).toBeLessThan(f.intent.x - 60);
+    }
+  });
+
+  // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
+  it("stands who is across a gap apart from the others, with the rope's sign on him", () => {
+    const o = engine.observe(fightOf(game, fight("a2-gap"), STARTER, { seed: SEED, act: 2 } as never));
+    const enc = encounterOf(o)!;
+    const laid = foesLaid(enc);
+    expect(laid.map((f) => f.apart === true)).toEqual([false, false, true]);
+    expect(enc.enemies.map((e) => intentOf(e, enc)!.chips.some((c) => c.glyph === "roped"))).toEqual([false, false, true]);
+    for (const box of [boxOf(1728, 934), box1024]) {
+      const [a, b, c] = layoutFor(box, enc).foes.map((f) => f.feet.x);
+      expect(c! - b!).toBeGreaterThan((b! - a!) * 1.2);
     }
   });
 
