@@ -291,6 +291,17 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
   });
 
+  // Regression: the presented View keeps the beats' steps and not this one, so it read DONE before its symbol had left the card.
+  it("fills the optional step when its symbol lands, not when the turn is ended", () => {
+    const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
+    const size = e.optional!.size!;
+    const full = { ...e, optional: { ...e.optional!, placed: size, filled: true } };
+    const tile = (flying: number, ahead: { symbols: number; fills: boolean }) => bandOf(full, { shown: [], meter: null, landing: () => flying, ahead, preview: null, meanings: {} }).optional!;
+    expect(tile(0, { symbols: 1, fills: true })).toMatchObject({ state: "locked", ways: [{ placed: size - 1 }] });
+    expect(tile(1, { symbols: 0, fills: true })).toMatchObject({ state: "locked", ways: [{ placed: size - 1 }] });
+    expect(tile(0, { symbols: 0, fills: false }).state).toBe("done");
+  });
+
   // Regression (gameplay-client-asks.md, "optional steps that always pay"): a step that pays and sets a flag (Pocket the
   // cufflink: 10 gold and *cufflink*) drew only its first part; the band draws each, the flag's clue last.
   it("draws every part of an optional step's reward, the flag's clue last", () => {

@@ -218,7 +218,7 @@ export async function played(script: Script, set: Played = {}, seconds = 48): Pr
       const refused = store.press(key);
       if (refused !== null) throw new Error(`${script.name}: ${key}: ${refused}`);
       const enc = store.getSnapshot().encounter;
-      if (enc !== null) fx.setScene(enc, () => null, { x: 400, y: 300, w: 152, h: 212 });
+      if (enc !== null) fx.setScene(enc, () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
       await run(room(), () => store.timeline.busy());
       await run(420);
     }

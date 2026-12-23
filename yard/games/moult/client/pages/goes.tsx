@@ -1,0 +1,117 @@
+// What she takes is seen to go where it is kept: a card to the deck, a jar to its place, a relic to the others, gold to the
+// purse. The run has it already; the replay holds the page for TAKES_MS (beats.tsx) while a copy of the thing goes over
+// the page to the bar, and as it lands the bar's number follows.
+
+import type { RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Observation } from "../../../../packages/core/src/index.ts";
+import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
+import type { Model } from "../engine.tsx";
+import { COIN, TAKES_MS } from "./times.ts";
+
+/** What a duration is multiplied by: 1 at normal speed, less at Fast, 0 where nothing moves. */
+export function usePace(): number {
+  const { settings } = useSnap().shell;
+  return levelOf(settings.motion) === "off" ? 0 : speedFactor[settings.speed];
+}
+
+/** What stands on the page as `data-goes`, and the part of the bar it goes to. */
+type Going = { readonly what: string; readonly to: string };
+/** The parts of the bar, by what is kept there. */
+export const BAR = { jars: '[data-region="jars"] .m-thing[data-empty]', strip: ".m-strip", deck: '[data-control="deck"]', purse: '[data-region="run-bar"] [data-value-of="gold"]', health: '[data-region="run-bar"] [data-value-of^="hp"]' } as const;
+
+/** What the run has now that the page does not show yet. */
+function going(was: Observation, is: Observation): readonly Going[] {
+  if (was.screen.view === "encounter") return [];
+  const had = new Set(was.run.deck.map((c) => c.uid)), kept = new Set(was.run.relics.map((r) => r.relic));
+  return [
+    ...is.run.deck.filter((c) => !had.has(c.uid)).map((c) => ({ what: `card:${c.card}`, to: BAR.deck })),
+    ...is.run.relics.filter((r) => !kept.has(r.relic)).map((r) => ({ what: `relic:${r.relic}`, to: BAR.strip })),
+    ...(is.run.favors ?? []).slice((was.run.favors ?? []).length).map((j) => ({ what: `jar:${j.favor}`, to: BAR.jars })),
+  ];
+}
+
+/** A copy of `el` on the page's top, where `el` stands; and how far from there to the middle of `to`, all in the page's own px. */
+export function lift(page: HTMLElement, el: Element, to: Element): { readonly copy: HTMLElement; readonly by: readonly [x: number, y: number]; readonly small: number } {
+  const p = page.getBoundingClientRect(), k = p.width / page.offsetWidth || 1, a = el.getBoundingClientRect(), b = to.getBoundingClientRect(), copy = document.createElement("span");
+  copy.className = "m-lifted";
+  copy.style.cssText = `left:${(a.left - p.left) / k}px;top:${(a.top - p.top) / k}px;width:${a.width / k}px;height:${a.height / k}px`;
+  copy.append(el.cloneNode(true));
+  page.append(copy);
+  return { copy, by: [((b.right + b.left) / 2 - (a.left + a.right) / 2) / k, ((b.top + b.bottom) / 2 - (a.top + a.bottom) / 2) / k], small: Math.min(1, (30 * k) / a.height) };
+}
+export const lands = (to: Element, ms: number): void => void to.animate([{ scale: 1 }, { scale: 1.28 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
+
+/** Sends what is new to the bar while the page is held. True once it is there, and the bar may say so. */
+export function useGoes(page: RefObject<HTMLElement | null>, m: Model): boolean {
+  const pace = usePace(), was = m.shown, is = m.obs, held = was !== null && is !== null && was !== is;
+  const now = held ? going(was, is) : [], key = now.map((g) => g.what).join();
+  const [there, setThere] = useState("");
+  useLayoutEffect(() => {
+    const on = page.current;
+    if (on === null || key === "" || pace === 0) return;
+    const undo: (() => void)[] = [];
+    for (const { what, to } of now) {
+      const el = on.querySelector<HTMLElement>(`[data-goes="${CSS.escape(what)}"]`), end = on.querySelector(to);
+      if (el === null || end === null) continue;
+      const { copy, by: [x, y], small } = lift(on, el, end), up = -0.05 * copy.offsetHeight;
+      el.style.visibility = "hidden";
+      const flight = copy.animate(
+        [{ transform: "none", easing: "ease-out" }, { transform: `translate(${x * 0.06}px, ${up}px) scale(1.04)`, offset: 0.3, easing: "cubic-bezier(.5, 0, .8, .6)" }, { transform: `translate(${x}px, ${y}px) scale(${small})` }],
+        { duration: TAKES_MS.goes * pace, fill: "forwards" },
+      );
+      flight.onfinish = () => {
+        copy.remove();
+        lands(end, TAKES_MS.lands * pace);
+        setThere(key);
+      };
+      undo.push(() => { flight.cancel(); copy.remove(); el.style.visibility = ""; });
+    }
+    return () => undo.forEach((f) => f());
+  }, [key]);
+  return key !== "" && there === key;
+}
+
+/** A number on its way to what it is now, from what it was, or from `first` as the page opens; it sets out after `wait` ms, and later after `then`. */
+export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number = COIN.counts): number {
+  const pace = usePace(), [now, setNow] = useState(pace === 0 ? n : first), shows = useRef(now), opened = useRef(false);
+  useEffect(() => {
+    const from = shows.current, set = (x: number): void => { shows.current = x; setNow(x); }, late = opened.current ? then : wait;
+    opened.current = true;
+    if (pace === 0 || from === n) return set(n);
+    const t0 = performance.now() + late * pace;
+    let at = requestAnimationFrame(function go(t) {
+      const k = Math.min(1, Math.max(0, (t - t0) / (ms * pace)));
+      set(Math.round(from + (n - from) * k));
+      if (k < 1) at = requestAnimationFrame(go);
+    });
+    return () => cancelAnimationFrame(at);
+  }, [n, pace]);
+  return now;
+}
+
+/** Gold a won fight paid goes from where he fell, in the picture (on a phone from its number), to the purse, a coin for every few. */
+export function useCoins(page: RefObject<HTMLElement | null>, gold: number): void {
+  const pace = usePace();
+  useLayoutEffect(() => {
+    const on = page.current, purse = on?.querySelector(BAR.purse), coin = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), field = on?.querySelector(".m-frieze");
+    if (on == null || purse == null || coin == null || gold <= 0 || pace === 0) return;
+    const n = Math.min(COIN.most, Math.max(1, Math.round(gold / 6))), flights = Array.from({ length: n }, (_, i) => {
+      const { copy, by: [x, y] } = lift(on, coin, purse), a = coin.getBoundingClientRect(), f = field?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
+      // Out of the grass, a little apart from one another.
+      const [fx, fy] = f === undefined ? [0, 0] : [(f.left + f.width * (0.6 + 0.018 * ((i * 7) % 5)) - a.left) / k, (f.top + f.height * (0.7 - 0.03 * (i % 3)) - a.top) / k];
+      const flight = copy.animate(
+        [{ transform: `translate(${fx}px, ${fy}px) scale(.8)`, opacity: 0 }, { transform: `translate(${fx}px, ${fy - 34}px) scale(1.4)`, opacity: 1, offset: 0.25, easing: "cubic-bezier(.45, 0, .8, .7)" }, { transform: `translate(${x - 16}px, ${y}px) scale(.7)`, opacity: 1 }],
+        { duration: COIN.goes * pace, delay: (COIN.after + COIN.apart * i) * pace, fill: "both" },
+      );
+      flight.onfinish = () => {
+        copy.remove();
+        if (i === 0) lands(purse, 160 * pace);
+      };
+      return () => { flight.cancel(); copy.remove(); };
+    });
+    return () => flights.forEach((end) => end());
+  }, []);
+}
