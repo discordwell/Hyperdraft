@@ -57,6 +57,7 @@ export default defineGame<CatsBoard>({
   Art: CatPicture,
   tell,
   beat: beatOf as never,
+  reads: () => false, // what a cat does stands on the paper beside it
   endWord: (move) => move.label, // "Take nobody"
   pickWord: ({ kind, label }) => (kind === 'place' ? label.replace(/^(?![^,]* goes )[^,]* to the /, 'To the ') : label), // who takes them there has just won: "To the bowl, Biscuit goes home"
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,

@@ -1,6 +1,6 @@
 /** A creature on the table: cut paper on its feet, with its heart, what it hits for, its cups of light, and what is the matter with it. */
 import type { CSSProperties } from 'react';
-import { Place, Thing, usePlay, useSeen, wayOf } from '../../kit';
+import { Place, Thing, useArrival, usePlay } from '../../kit';
 import { place, thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
@@ -19,6 +19,17 @@ function cupsOf(now: Light[], then: Light[] | undefined): { of: Light; state?: '
 /** What will bring it down has torn it already: white where the paper is open. It burns when the blow comes, and not before. */
 const TORN = 'M52.3 41.7 54.2 33.5 47.5 30.1 51.2 23.3 46.6 15.3 49.1 8.5 44.1 2.9 45.6 -3.8 43.4 3.0 47.9 8.6 43.4 15.7 48.3 23.7 43.4 30.6 49.9 34.0 47.5 42.3ZM46.5 42.7 45.5 50.3 53.6 54.1 50.2 63.1 56.8 66.4 51.7 75.3 60.0 79.8 57.2 87.8 61.9 93.2 60.3 101.1 63.0 93.0 59.1 87.4 62.7 79.2 54.5 74.7 60.6 65.5 53.5 62.4 59.5 52.9 50.8 49.1 52.8 41.4ZM49.8 43.3 56.9 47.2 62.3 41.3 67.8 48.1 77.9 43.7 81.2 49.4 88.1 44.8 95.2 50.6 88.2 44.2 81.4 47.8 78.2 41.6 68.1 46.1 62.7 38.7 57.4 43.9 50.2 40.7ZM49.4 41.0 41.3 41.9 38.4 51.1 28.1 50.5 23.7 57.6 15.2 58.0 12.1 64.4 15.7 59.0 24.4 58.8 29.0 52.3 39.6 53.3 42.7 44.5 50.6 43.1ZM50.5 42.6 57.1 41.9 59.4 32.5 65.6 32.6 69.2 24.4 65.1 31.9 58.6 31.4 55.8 40.3 49.0 40.7ZM49.1 41.5 44.3 45.0 46.6 53.3 37.5 57.1 39.8 64.1 33.8 67.4 40.2 64.3 38.7 57.7 47.8 54.0 45.6 45.7 50.7 42.4Z';
 
+/** Its health in its heart, and what a move will leave of it beside that until it has. */
+function Life({ id, ghost, health, left, most, falls, style }: { id: string; ghost: boolean; health: number; left: number; most: number; falls: boolean; style: CSSProperties }) {
+  const { bind, lands } = usePlay<KinBoard>(), { now, then, went, came } = useArrival(health, ghost || (left === health && !falls) ? null : falls ? 0 : left, lands), will = then ?? went;
+  return (
+    <span className="kin-at" data-then={then !== null ? '' : undefined} data-came={came ? '' : undefined} ref={ghost ? undefined : bind(`stat:${id}.health`)} data-good="up" role="img" aria-label={`Health ${now}${then !== null ? `, would be ${then}` : ''}`} style={style}>
+      <Heart share={now / Math.max(1, most)} then={then === null ? undefined : then / Math.max(1, most)}>{now}</Heart>
+      {will !== null && <em className="kin-will" data-way={will > now ? 'up' : 'down'} data-last={will <= 0 ? '' : undefined} data-went={then === null ? '' : undefined}>{will <= 0 ? '×' : will}</em>}
+    </span>
+  );
+}
+
 export function Kin({ id, who, spot, ghost = false, onPoint }: {
   id: string;
   who: Who;
@@ -30,7 +41,6 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
   const c = play.card(id);
-  const heart = useSeen(ghost ? undefined : `${id}.health`);
   if (!c?.form) return null;
   const half = plan.half[who];
   const front = spot === 'front';
@@ -56,9 +66,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const health = known(c.health) ?? 0;
   const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0);
   const left = falls ? 0 : known(then?.health) ?? health;
-  const beats = known(heart.now as Card['health']) ?? health; // the true one, until the blow has come
-  const change = falls ? null : heart.then ?? heart.went, will = change && known(change.to as Card['health']);
-  const struck = play.aimed?.kind === 'attack' && left < health;
+  const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
+  const struck = play.preview?.move.kind === 'attack' && left < health;
   const room = plan.cup.room[front ? 'front' : 'bench'];
   const rows = front ? (cups.length > 6 ? 2 : 1) : cups.length > 4 ? 2 : 1;
   const cup = Math.min(front ? plan.cup.front * (rows > 1 ? 0.72 : 1) : plan.cup.bench, room / Math.ceil(cups.length / rows || 1) / 1.08);
@@ -100,17 +109,15 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       <span className="kin-cups" data-rows={rows} style={{ ...off(front ? plan.cups[0] : 0, front ? plan.cups[1] : plan.under.cups), width: u(room), '--c': u(cup) } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
-      <span className="kin-at" data-then={falls || heart.then ? '' : undefined} data-came={heart.came ? '' : undefined} ref={ghost ? undefined : play.bind(`stat:${id}.health`)} data-good="up"
-        style={{ ...off(front ? out * plan.heart[0] : best ? out * plan.under.apart : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties}>
-        <Heart share={beats / Math.max(1, c.full_health ?? health)} then={falls ? 0 : will == null ? undefined : will / Math.max(1, known(then?.full_health) ?? c.full_health ?? will)}>{falls ? '×' : beats}</Heart>
-        {change && <em className="kin-will" data-way={wayOf(change)} data-went={heart.then ? undefined : ''}>{will ?? '?'}</em>}
-      </span>
-      {(front ? attacks : best ? [best] : []).map((a, i, { length }) => (
-        <span key={i} className="kin-at" data-then={a.damage !== now[attacks.indexOf(a)]?.damage ? '' : undefined}
+      <Life id={id} ghost={ghost} health={health} left={left} most={most} falls={falls}
+        style={{ ...off(front ? out * plan.heart[0] : best ? out * plan.under.apart : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties} />
+      {(front ? attacks : best ? [best] : []).map((a, i, { length }) => { const was = !then || then.form === c.form ? known(now[attacks.indexOf(a)]?.damage) : undefined, n = known(a.damage), comes = was !== undefined && n !== was; return (
+        <span key={i} className="kin-at" data-then={n !== was ? '' : undefined}
           style={{ ...(front ? off(-out * plan.paw[0], plan.paw[1] - (length - 1 - i) * num * 1.12) : off(-out * plan.under.apart, plan.under.heart)), '--s': u(num) } as CSSProperties}>
-          <Paw cost={a.cost} has={list((then ?? c).lights)?.length ?? 0}>{known(a.damage) ?? '?'}</Paw>
+          <Paw cost={a.cost} has={list((then ?? c).lights)?.length ?? 0}>{(comes ? was : n) ?? '?'}</Paw>
+          {comes && <em className="kin-will" data-way={n === undefined || n > was ? 'up' : 'down'}>{n ?? '?'}</em>}
         </span>
-      ))}
+      ); })}
       {haunts.map((g, i) => (
         <span key={i} className="kin-at kin-mark" style={{ ...off(front ? out * (plan.heart[0] - (plan.wide ? 4 : 2)) : out * (plan.wide ? 40 : 15), (front ? plan.heart[1] - num * 0.86 : -8) - i * sign * 1.12), '--s': u(sign) } as CSSProperties}><HauntSign name={g.name} words={g.text} /></span>
       ))}
