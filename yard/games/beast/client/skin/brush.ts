@@ -36,6 +36,21 @@ export const ROOM_INKS = {
   stair: { deep: "#140e28", steel: "#6f62a4", light: "#c8c0f6", signal: "#9288e0" },
   drains: { deep: "#07191a", steel: "#4f8a84", light: "#ffd08a", signal: "#ff9a3c" },
   swing_doors: { deep: "#1f1126", steel: "#8a5f86", light: "#fff4ec", signal: "#ffc9bb" },
+  light_well: { deep: "#0b1230", steel: "#6f86d2", light: "#ffe49a", signal: "#ffc24e" },
+  own_cell: { deep: "#0f1a2a", steel: "#5c86a0", light: "#d8f0ff", signal: "#f45ab8" },
+  next_door: { deep: "#1e0a14", steel: "#8a4456", light: "#d4ffe8", signal: "#7fe8bc" },
+  corner: { deep: "#0f1420", steel: "#5f7490", light: "#ffd8a8", signal: "#ff5a42" },
+  lengthwise: { deep: "#241418", steel: "#b07a6c", light: "#fff2dc", signal: "#ffb08a" },
+  cloakroom: { deep: "#1c1212", steel: "#9a6a5c", light: "#ffe6c0", signal: "#f0a070" },
+  cube: { deep: "#0c1016", steel: "#7f8b99", light: "#cfe4ff", signal: "#ff2f2a" },
+  bench: { deep: "#1b1226", steel: "#7f86c0", light: "#ffe3a0", signal: "#ff9f4a" },
+  ramp: { deep: "#14181c", steel: "#7a8a6a", light: "#fff0b8", signal: "#f2c230" },
+  quiet: { deep: "#1e1226", steel: "#b08a8c", light: "#fff0c0", signal: "#ffc060" },
+  control: { deep: "#1c0812", steel: "#a87a78", light: "#d4fff2", signal: "#7fe0d0" },
+  ward: { deep: "#110b1a", steel: "#a690b4", light: "#fff4dc", signal: "#ffe0b8" },
+  radio: { deep: "#170c0e", steel: "#a87a5c", light: "#fff0b0", signal: "#ffb04a" },
+  levers: { deep: "#160a0c", steel: "#b08a78", light: "#fff2dc", signal: "#ffc890" },
+  tank: { deep: "#0e091c", steel: "#7f72ac", light: "#f0ffb0", signal: "#b8f03a" },
   old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },
   // The Offices' (2026-12-23), each with the act's violet night in it.
   meeting: { deep: "#14122a", steel: "#5c5792", light: "#e6ecff", signal: "#ff4d5e" },
@@ -48,6 +63,8 @@ export const ROOM_INKS = {
   kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
   storm_drains: { deep: "#0a1622", steel: "#5d7f8d", light: "#ffc06a", signal: "#ff9a2e" },
   dock: { deep: "#0c1824", steel: "#6d92a2", light: "#ffeeb4", signal: "#ffc24a" },
+  // SCP-173's own.
+  chamber: { deep: "#13171b", steel: "#868d93", light: "#f0f6fa", signal: "#c2452e" },
 } as const satisfies Readonly<Record<string, Inks>>;
 export type RoomName = keyof typeof ROOM_INKS;
 

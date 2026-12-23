@@ -15,6 +15,7 @@
 
 import { closeSync, existsSync, openSync, readSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
+import { encodeCells } from "../../shell/node/icons.ts";
 import { rel } from "./site/html.ts";
 
 /** The art run's finals: each final's name (`card.the_prize`, `char.beast_moth.idle`) to its file. */
@@ -72,8 +73,11 @@ export function pointersNote(pointers: readonly string[]): string | null {
   return `${n} of the art run's finals are Git LFS pointers, not pictures, so their frames show no picture in this build. Fetch them with \`git lfs pull\` and build again.`;
 }
 
-/** A picture a game draws in code, by its art key, at a size: an SVG document (the shell's `ArtTable.standIn`). */
-export type Draw = (key: string, size: { readonly w: number; readonly h: number }) => string;
+/** A picture a game draws in code, by its art key, at a size: an SVG document (the shell's `ArtTable.standIn`); null for a key it draws nothing for. */
+export type Draw = (key: string, size: { readonly w: number; readonly h: number }) => string | null;
+
+/** The small picture a list shows of a key, where the game draws one apart from its large one; null where a list shows the large one too. */
+export type DrawSmall = (key: string) => string | null;
 
 /** The SVG document an address holds (shell art/seed.ts `svgUrl`), or null where it leads to a file. */
 export function svgOf(url: string): string | null {
@@ -84,16 +88,34 @@ export function svgOf(url: string): string | null {
 /** What a card's face draws in its picture window (the shell's `CardFace`: `art`, else `glyph` on its ground). */
 export type FaceArt = { readonly art: string | null; readonly glyph: string | null };
 
+/** The card an art key names, or null for a key of anything else. */
+export const cardIn = (key: string): string | null => /^card\/(.+)$/.exec(key)?.[1] ?? null;
+
 /**
  * The glyph a card's art key is drawn as: the glyph its face shows where the game draws the card no picture (the
  * shell's `GameClient.wiki.cardFace`), else null (W1 r1 p1, looker-rules F4: 44 cards of the fourth game showed one
  * stock picture of ore that its faces never draw).
  */
 export function faceGlyph(key: string, cardFace: ((id: string) => FaceArt | null) | undefined): string | null {
-  const id = /^card\/(.+)$/.exec(key)?.[1];
-  if (id === undefined || cardFace === undefined) return null;
+  const id = cardIn(key);
+  if (id === null || cardFace === undefined) return null;
   const face = cardFace(id);
   return face === null || face.art !== null ? null : face.glyph;
+}
+
+/** A card's picture in cells, as a client that draws it in code gives it (the shell's `GameClient.wiki.cardPicture`). */
+export type Cells = { readonly w: number; readonly h: number; readonly pixels: readonly string[]; /** True where its cells are not to be seen: they run into each other. */ readonly smooth?: boolean };
+
+/**
+ * The cells a card's picture is asked for in. On its face: the shape of its frame there (site/assets.ts `.cf-art`), and half
+ * as many as that is wide in the list of all cards, so each is two pixels and they look alike. In a strip or on the plan: fewer.
+ */
+export const CARD_CELLS = { face: { w: 105, h: 63 }, small: { w: 64, h: 48 } } as const;
+
+/** A picture in cells as an SVG document, its cells with sharp edges at any size, or `smooth`. */
+export function cellsPicture({ w, h, pixels, smooth }: Cells, size: { readonly w: number; readonly h: number }): string {
+  const png = Buffer.from(encodeCells(w, h, pixels)).toString("base64");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${w} ${h}"><image width="${w}" height="${h}"${smooth === true ? "" : ' style="image-rendering:pixelated"'} href="data:image/png;base64,${png}"/></svg>`;
 }
 
 /** The ink a glyph's lines take in a picture where the glyph draws in the current colour. */
@@ -112,10 +134,10 @@ const LONG_SIDE = 480;
 
 const viewBoxOf = (svg: string): string | null => /viewBox="([^"]+)"/.exec(svg)?.[1] ?? null;
 
-/** A key's drawing as the site carries it: at its own shape where its viewBox keeps one at any size, else at a place's. */
-export function drawnSvg(draw: Draw, key: string): string {
-  const wide = viewBoxOf(draw(key, { w: 400, h: 300 }));
-  if (wide === null || wide !== viewBoxOf(draw(key, { w: 300, h: 400 }))) return draw(key, PLACE_SIZE);
+/** A key's drawing as the site carries it: at its own shape where its viewBox keeps one at any size, else at a place's; null for a key not drawn. */
+export function drawnSvg(draw: Draw, key: string): string | null {
+  const [wide, high] = [{ w: 400, h: 300 }, { w: 300, h: 400 }].map((size) => viewBoxOf(draw(key, size) ?? ""));
+  if (wide === undefined || wide === null || wide !== high) return draw(key, PLACE_SIZE);
   const [, , w = 1, h = 1] = wide.split(/[\s,]+/).map(Number);
   const k = LONG_SIDE / Math.max(w, h);
   return draw(key, { w: Math.round(w * k), h: Math.round(h * k) });
@@ -123,11 +145,12 @@ export function drawnSvg(draw: Draw, key: string): string {
 
 /**
  * Fills each page's pictures: `src` from the page to `art/<file>`, the key kept. A key with a final takes it, in a list
- * (`pic-thumb`, `pic-tile`) its small one where the art run has `<name>.small` (2026-12-23, Only Skating's 62 places); one with
- * none takes the game's drawing of it (`drawings`, or `draw` where the client draws in code), written into `files` as
- * `art/<final name>.svg`; any other is left empty. Returns the finals the site must carry, by their path in the site, each with the file it copies.
+ * (`pic-thumb`, `pic-tile`, `pic-plan`) its small one where the art run has `<name>.small` (2026-12-23, Only Skating's 62
+ * places); one with none takes the game's drawing of it (`drawings`, or `draw` where the client draws in code, and in a list
+ * `drawSmall`), written into `files` as `art/<final name>.svg`, a small one as `.small.svg`; any other is left empty.
+ * Returns the finals the site must carry, by their path in the site, each with the file it copies.
  */
-export function fillPictures(files: Map<string, string>, finals: Finals, draw?: Draw, drawings: Readonly<Record<string, string>> = {}): Map<string, string> {
+export function fillPictures(files: Map<string, string>, finals: Finals, draw?: Draw, drawings: Readonly<Record<string, string>> = {}, drawSmall: DrawSmall = () => null): Map<string, string> {
   const art = new Map<string, string>();
   const drawn = new Map<string, string>();
   if (finals.size === 0 && draw === undefined && Object.keys(drawings).length === 0) return art;
@@ -139,7 +162,8 @@ export function fillPictures(files: Map<string, string>, finals: Finals, draw?: 
       html.replace(/(<span class="pic ([^"]*)">)?<img data-art="([^"]+)"/g, (all, frame: string | undefined, cls: string | undefined, key: string) => {
         const named = key.replace(/&amp;/g, "&");
         const name = finalName(named);
-        const file = (/\bpic-(thumb|tile)\b/.test(cls ?? "") ? finals.get(`${name}.small`) : undefined) ?? finals.get(name);
+        const listed = /\bpic-(thumb|tile|plan)\b/.test(cls ?? "");
+        const file = (listed ? finals.get(`${name}.small`) : undefined) ?? finals.get(name);
         if (file !== undefined) {
           const site = `${ART_DIR}/${basename(file)}`;
           art.set(site, file);
@@ -147,8 +171,11 @@ export function fillPictures(files: Map<string, string>, finals: Finals, draw?: 
         }
         const drawing = drawings[named];
         if (draw === undefined && drawing === undefined) return all;
-        const site = `${ART_DIR}/${name}.svg`;
-        if (!drawn.has(site)) drawn.set(site, drawing ?? drawnSvg(draw!, named));
+        const small = listed && drawing === undefined ? drawSmall(named) : null;
+        const site = `${ART_DIR}/${name}${small === null ? "" : ".small"}.svg`;
+        const svg = drawn.get(site) ?? small ?? drawing ?? drawnSvg(draw!, named);
+        if (svg === null) return all;
+        drawn.set(site, svg);
         return `${frame ?? ""}<img src="${up}${site}" data-art="${key}"`;
       }),
     );

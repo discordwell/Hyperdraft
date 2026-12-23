@@ -37,8 +37,8 @@ export function small(w: number, h: number, draw: (pen: Pen) => void): HTMLCanva
   return canvas;
 }
 
-/** A room's one lamp: its middle, and how far across and down its light reaches. */
-export type Lamp = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/** A lamp of a room: its middle, how far across and down its light reaches, and how much of it there is (1 is all). */
+export type Lamp = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly full?: number };
 /** How dark a wall falls away from its lamp: up by the ceiling, by its foot, and out at the picture's sides. */
 export type Falls = { readonly top: number; readonly low: number; readonly side: number; readonly most: number };
 
@@ -48,12 +48,13 @@ export type Falls = { readonly top: number; readonly low: number; readonly side:
  * heads and plates are. `ink`: "r g b". It is painted small and stretched over the wall: strip by strip across all of it, it
  * was up to half a second of a room's first picture (2026-12-23).
  */
-export function dusk(pen: Pen, ink: string, lamp: Lamp, falls: Falls): void {
+export function dusk(pen: Pen, ink: string, lamp: Lamp | readonly Lamp[], falls: Falls): void {
+  const lamps = "x" in lamp ? [lamp] : lamp;
   const across = 160, step = 12, rows = Math.ceil(FLOOR / step), wide = 48;
   const dark = small(across, rows, (pen) => { for (let row = 0; row < rows; row++) {
     const y = (row + 0.5) * step, strip = pen.createLinearGradient(0, 0, across, 0), down = Math.min(1, Math.max(0, (y - 60) / 370)), low = down * down * (3 - 2 * down);
     for (let x = -1920; x <= 1920; x += wide) {
-      const lit = Math.exp(-((((x - lamp.x) / lamp.w) ** 2 + ((y - lamp.y) / lamp.h) ** 2) ** 1.4)), side = Math.min(1, Math.max(0, (Math.abs(x) - 900) / 900));
+      const lit = Math.max(...lamps.map((l) => (l.full ?? 1) * Math.exp(-((((x - l.x) / l.w) ** 2 + ((y - l.y) / l.h) ** 2) ** 1.4)))), side = Math.min(1, Math.max(0, (Math.abs(x) - 900) / 900));
       strip.addColorStop((x + 1920) / 3840, `rgb(${ink} / ${((1 - lit) * Math.min(falls.most, falls.top + falls.low * low + falls.side * side)).toFixed(3)})`);
     }
     pen.fillStyle = strip;

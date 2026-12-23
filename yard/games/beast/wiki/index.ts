@@ -9,7 +9,7 @@
 // - `examples`, `exampleWords`: the rules' executable examples (examples/), each shown with the rules bible/rules.json
 //   says it shows, and the sentences for what the cage and the dares show in them (./examples.ts).
 // - `pictures`: the picture table, each thing's picture where the art run's final is named otherwise than its id;
-//   `drawings`, the people drawn in code where none is painted.
+//   `drawings`, the people drawn in code where none is painted; `cardPictures`, what draws the cards' own shots.
 // - `credits`, `licence`, `basedOn`: the client's own list (../client/credits.ts), the notice that the wiki is shared
 //   under CC BY-SA 4.0 (./notice.ts), and the last boss's page linking its credit.
 // - The glossary's terms are the game's registry (./terms.ts), read by the wiki's loader beside this module.
@@ -88,13 +88,10 @@ const ACT_PLATE: Readonly<Record<number, string>> = { 1: "bg/cells/hall", 2: "bg
 
 /**
  * The picture table (W1 r1, looker-rules F1, looker-screen 1: no page showed a picture): each key the wiki names whose
- * art run final is named otherwise, as the client draws it. The three cards the style painted (client/art.tsx
- * `CARD_FINAL`); every fight's place, its room's plate or its act's; and the people the style drew, by their figures.
+ * art run final is named otherwise, as the client draws it: every fight's place, its room's plate or its act's; and the
+ * people the style drew, by their figures. A card has its own shot (`cardPictures`), as in the game.
  */
 const PICTURES: Readonly<Record<string, string>> = {
-  "card/beast_last_to_leave": "card/last_to_leave",
-  "card/beast_prize": "card/the_prize",
-  "card/beast_hundred_days": "card/hundred_days",
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
   "person/beast_keeper": "char/keeper/idle",
   "person/beast_runner": "char/runner/idle",
@@ -230,6 +227,7 @@ export const wikiData: PackWikiData = {
   baseline: fileURLToPath(new URL("./coverage.json", import.meta.url)),
   pictures: PICTURES,
   drawings: DRAWINGS,
+  cardPictures: "yard/games/beast/client/skin/plain/cards.ts",
   glyphs: GLYPHS,
   mechChips,
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts), then the

@@ -64,6 +64,7 @@ const escape = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * that stay. Read from the cards' words, so a card is said by its name as it stands. The shell marks a keyword in any
  * case (ui/card/keywords.ts), so a name that other words say in lower case as plain words is left out: Put Up Bars
  * was, while Squeeze In said "Put up bars equal to the push" (it says "as many bars as" now, mechanics/cage/words.ts).
+ * Only the words that hold a name's letters are read for it: all of them for each name was half of the script's own start (2026-12-23).
  */
 function namedCards(): Record<string, string> {
   const at = { game, combat: null };
@@ -71,9 +72,9 @@ function namedCards(): Record<string, string> {
   const texts = [
     ...cards.flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ name: d.name, text: cardTextAt(at, d, tier) }))),
     ...Object.values(game.content.relics).map((d) => ({ name: d.name, text: relicText(at, d) })),
-  ];
+  ].map((x) => ({ ...x, plain: x.text.toLowerCase() }));
   const named = cards.filter((d) => {
-    const others = texts.filter((x) => x.name !== d.name).map((x) => x.text);
+    const name = d.name.toLowerCase(), others = texts.filter((x) => x.name !== d.name && x.plain.includes(name)).map((x) => x.text);
     const said = (flags: string) => others.flatMap((t) => [...t.matchAll(new RegExp(`(?<![\\w-])${escape(d.name)}s?(?![\\w-])`, flags))].map((m) => m[0]));
     const exact = said("g");
     return exact.length > 0 && said("gi").length === exact.length;
