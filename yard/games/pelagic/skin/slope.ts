@@ -1,11 +1,11 @@
 import { alive, flat, living, moves, part, still, type Piece } from './alive.ts'
 import { foot } from './foot.ts'
-import { HIGH, footAt } from './foot-at.ts'
+import { HIGH, WHALE_LIES, footAt } from './foot-at.ts'
 import { p, sequence, type Act } from './palette.ts'
 import { bottomPlate, plateKind } from './places.ts'
-import { portrait } from './profile.ts'
 import { gradient, oval, path, planes, sea } from './sea.ts'
 import { flecks, shafts } from './story/water.ts'
+import { whale } from './story/whale.ts'
 import { standHer } from './unknowns/kit.ts'
 
 // The slope an act goes down, under the run page's map, in the shape of its window: the rock comes in from the left and
@@ -111,6 +111,12 @@ function vents(long: number) {
   return { s, rises }
 }
 
+/** The dead whale they follow down (story/whale.ts), in the open water past the rock; she sinks on for as long as the page is looked at. */
+function sinks(wide: number): Piece {
+  const k = max(.27,min(.58,wide*.000215)), x = round(wide*.845), y = WHALE_LIES, w = round(1480*k), h = round(760*k)
+  return part('whale',[x,y],[moves(`<g opacity=".64">${whale(x,y,k,0)}</g>`,[x-round(w/2),y-round(h/2),w,h],{ ms: 120000, once: true, about: [x,y], steps: [{},{ y: 46 }] },{ ms: 9000, back: true, ease: 'ease-in-out', about: [x,y], steps: [{ turn: -1.2, x: -5 },{ turn: 1.4, x: 6 }] })])
+}
+
 /** The slope of act `n` for a window of its width (`wideFor`), piece by piece; `key` is the fight at its foot (foot.ts). */
 export function slopePieces(n: number, act: Act, key?: string, wide = 1024): readonly Piece[] {
   const long = min(2.2,wide/1024), open = max(1,wide/1600), across = wide/1600
@@ -124,10 +130,10 @@ export function slopePieces(n: number, act: Act, key?: string, wide = 1024): rea
   const haze = gradient('haze',[p.ink+'00','#4539612b',n===2 ? '#645971' : '#70578a']) + path(`M0 0H${wide}V1400H0Z`,'url(#haze)')
   const moss = oval(374*long,873,496*long,335,'url(#pool)',.23)
   const { x, y, k } = footAt(wide)
-  const c = min(1.45,k), whale = portrait('whale',act,round(x-98*k),round(1296-30*(c-1)),(341+n*115)*c,163*c,true,n===3 ? 0 : -4,'#403654')
   const light = gradient('rim',[p.core,p.glow+'88',p.light+'00'],true) + oval(x,y,338*k,164*k,'url(#rim)')
   return [
-    still(water + gorge + horizon + shaft + (act === 'bottom' ? distantBank(wide) : '') + terrain + haze + moss + whale),
+    still(water + gorge + horizon + shaft + (act === 'bottom' ? distantBank(wide) : '') + terrain + haze + moss),
+    sinks(wide),
     ...vent?.rises ?? [],
     ...n === 3 ? [] : shafts(wide*.55,wide*.7,{ lean: act === 'blue' ? 420 : 100, down: 900, seen: act === 'blue' ? .34 : .2, color: act === 'blue' ? '#fffbc4' : p.light }),
     ...n === 2 ? [moves(colony(wide-395*long,452*long),[round(wide-415*long),-170,round(415*long)+40,720],{ ms: 5200, back: true, ease: 'ease-in-out', about: [wide-170*long,-400], steps: [{ turn: -.8 },{ turn: .8 }] })] : [],

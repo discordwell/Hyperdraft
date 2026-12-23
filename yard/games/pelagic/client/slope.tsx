@@ -18,6 +18,7 @@ import { DEEP } from "./later.tsx";
 import { SeaMap, thread } from "./map.tsx";
 import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
 import { usePlacesReady } from "./place.tsx";
+import { HIGH, WHALE_LIES } from "../skin/foot-at.ts";
 import { ART, DEPTH_OF_ACT, THING } from "./shape.tsx";
 import { comes, fixOn, swimsBy } from "./turns.ts";
 
@@ -50,6 +51,8 @@ const DRESS = `
 [data-her-turns] { transition: transform 240ms cubic-bezier(.3,1.3,.5,1); }
 [data-part="waits"] { transition: scale 600ms cubic-bezier(.2,.8,.3,1), translate 600ms cubic-bezier(.2,.8,.3,1); }
 [data-slope-wakes] [data-part="waits"] { scale: 1.1; translate: -46px -10px; }
+[data-part="whale"] { translate: 0 var(--whale-at); rotate: var(--whale-turn); animation: slope-sinks 5200ms 300ms cubic-bezier(.2,.5,.3,1) backwards; }
+@keyframes slope-sinks { from { translate: 0 var(--whale-was); } }
 [data-comes="whole"] [data-wipe] { overflow: hidden; animation: slope-down ${DOWN_MS}ms linear both; }
 [data-comes="whole"] [data-wipe] > div { animation: slope-down-in ${DOWN_MS}ms linear both; }
 @keyframes slope-down { from { transform: translateY(${-100 * (1 - LIT)}%); } to { transform: none; } }
@@ -107,6 +110,14 @@ function Waits(props: Beater & { readonly size: number; readonly x: number; read
     </div>
   );
 }
+
+/**
+ * How deep the dead whale has sunk, of the slope's height, with her at `row` (-1 before the first): always deeper than she
+ * is, and out of sight below an act's foot by its end; at the end of the last act she lies there.
+ */
+export const whaleAt = (act: number, row: number, rows: number): number => Math.min(act === 3 ? WHALE_LIES / HIGH : 1.12, 0.36 + (0.7 * (row + 1)) / Math.max(1, rows - 1));
+/** The same as the drawing takes it, from where it is drawn. */
+const sunk = (act: number, row: number, rows: number): string => `${Math.round(whaleAt(act, row, rows) * HIGH - WHALE_LIES)}px`;
 
 /** The paths on some way from one of `from` to `to`, by their two stops. */
 export function waysTo(map: MapFacts, from: readonly string[], to: string): readonly (readonly [string, string])[] {
@@ -197,6 +208,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
     setPointed(ahead ? id : null);
     if (ahead && her !== null && Math.abs(chart.at(id!).x - her.x) > 8) setFace(chart.at(id!).x < her.x ? -1 : 1);
   };
+  const rows = mapRows(map), row = map.stops.find((s) => s.id === map.at)?.row ?? -1;
   // The way she took, stop by stop.
   const road = ended === undefined ? [] : map.stops.filter((s) => s.been === "taken" || s.id === map.at).sort((p, q) => (p.row ?? 0) - (q.row ?? 0)).map((s) => s.id);
   const boss = ended?.by?.foe.startsWith("hunter_boss") === true;
@@ -207,7 +219,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const page = (
     <>
       <style>{DRESS + map.stops.map((s) => `[data-slope] [data-lives="${s.id}"]{--lit:${comesAt(s.id)}ms}`).join("\n")}</style>
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: high, overflow: "hidden" }}>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: high, overflow: "hidden", ["--whale-at" as string]: sunk(act, row, rows), ["--whale-was" as string]: sunk(act, row - 1, rows), ["--whale-turn" as string]: act === 3 && whaleAt(act, row, rows) * HIGH >= WHALE_LIES ? "0deg" : "-13deg" }}>
         <Water act={act} foot={props.foot} w={rect.w} h={high} still={!alive} />
         {/* A veil of the skin's ink, so the paths and the stops read over any of it. */}
         <div style={{ position: "absolute", inset: 0, background: ended === undefined ? "var(--ink)" : DARK_WATER, opacity: ended === undefined ? 0.26 : 0.84, ...(ended === undefined || her === null ? {} : { maskImage: `radial-gradient(circle ${2.4 * big}px at ${her.x}px ${her.y}px, rgb(0 0 0 / .2), #000)` }) }} />

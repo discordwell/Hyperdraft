@@ -10,3 +10,5 @@ export function footAt(wide: number) {
   const k = Math.min(1.7,Math.max(1,1+(wide-1024)/1000))
   return { x: Math.round(Math.min(wide*.825,wide-226*k)), y: 1200, k }
 }
+/** How deep the dead whale lies in the drawing where nothing moves: at its foot. The page has her higher, as deep as she has sunk (client/slope.tsx). */
+export const WHALE_LIES = 1296
