@@ -78,7 +78,7 @@ You stand behind Block and strike with it. Block is gone when your next turn sta
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Shellback** `shellback` | 1 | common | Stays. Deal 11 damage plus your Block. | Stays. Deal 11 damage plus your Block. With 15 or more Block, costs nothing. | Payoff that waits for the Block |  | 6+ |
 | **Breakwater** `jetty` | 2 | common | Gain 12 Block. Deal damage equal to your Block. | Gain 12 Block. Deal damage equal to your Block to every foe. | Block and blow in one |  |  |
-| **Reef Knot** `reef` | 1 | common | Gain 5 Block. With 12 or more Block, gain 1 energy. | Gain 10 Block. With 12 or more Block, gain 1 energy. | Energy for Block |  | 11+ |
+| **Reef Knot** `reef` | 1 | common | Gain 5 Block. With 12 or more Block, gain 1 energy. | Gain 8 Block. With 12 or more Block, gain 1 energy. | Energy for Block |  | 11+ |
 | **Life Raft** `raft` | 1 | common | Gain 8 Block. Your Block stays for your next turn. | Gain 8 Block. Your Block stays for your next 2 turns. | Carries Block over a turn | the Tide | 9 |
 | **Turn the Wave** `wave` | 1 | common | Gain 8 Block. Until your next turn, foes take the damage your Block stops. | Gain 8 Block. Until your next turn, foes take twice the damage your Block stops. | Blocked blows hit back |  | 9 |
 | **Cupped Hands** `cupped` | 0 | common | Spend all but 1 energy. For each, gain 9 Block. | Spend all but 1 energy. For each, gain 9 Block and draw a card. | Lands on 1 from any energy | the Wick | 3 |

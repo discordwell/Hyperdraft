@@ -53,26 +53,36 @@ export function stakes({ beacon, warms }: WickView, won: Won, lantern: Lantern, 
   return [beacon > 0 ? { says: `${win}: +${most} max`, glyph: "health", now } : { says: `${win}: +${flame}`, glyph: "grit", now }, { says: `If not: heal ${warms}`, now: !now }];
 }
 
+type Line = { readonly says: string; readonly glyph?: string; readonly now: boolean };
+
+/** The same place while a card is held that would win the fight: what that win does, and nothing of what another would. */
+const outcome = (won: Won, lantern: Lantern): readonly Line[] => {
+  if (won.last === "given") return [{ says: "Lights given", now: true }, { says: `+${won.gave} max health`, now: true }];
+  if (keeps(won)) return [{ says: lantern.lit === 0 ? "Lantern lit" : "Light stays", now: true }, { says: `+${flameOf(won.lit)} next fight`, now: true }];
+  return [{ says: lantern.lit === 0 ? "Stays dark" : "Light goes out", now: true }, ...(won.heals > 0 ? [{ says: `Heals ${won.heals}`, now: true }] : [])];
+};
+
 /**
  * What stands by the lantern while a card is held that would win the fight (`would`): what that win leaves, ringed like a
  * foe's changed move where it is not what a win now would leave.
  */
-export const stakeOf = (wick: WickView | null, would: Won | null): { readonly won: Won | null; readonly turns: boolean } => {
+export function stakeOf(wick: WickView | null, would: Won | null, lantern: Lantern): { readonly kept: boolean; readonly turns: boolean; readonly lines: readonly Line[] } | null {
   const now = wick?.won ?? null;
-  return now === null || would === null ? { won: now, turns: false } : { won: would, turns: keeps(would) !== keeps(now) };
-};
+  if (wick === null || now === null) return null;
+  if (would === null) return { kept: keeps(now), turns: false, lines: stakes(wick, now, lantern, numbers(wick.ones)) };
+  return { kept: keeps(would), turns: keeps(would) !== keeps(now), lines: outcome(would, lantern) };
+}
 
 /** By the end of the turn: what winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
 export function LanternStake({ lantern, wick, would }: { readonly lantern: Lantern; readonly wick: WickView | null; readonly would: Won | null }) {
-  const { won, turns } = stakeOf(wick, would), on = numbers(wick?.ones ?? [1]);
-  const tip = useTip(stakeTip(wick, on));
-  if (won === null || wick === null) return null;
-  const kept = keeps(won);
+  const stake = stakeOf(wick, would, lantern), tip = useTip(stakeTip(wick, numbers(wick?.ones ?? [1])));
+  if (stake === null) return null;
+  const { kept, turns, lines } = stake;
   return (
     <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 4, borderRadius: 8 } : {}) }}>
       <Glyph name={kept ? "lantern" : "lantern-out"} size={30} />
       <span>
-        {stakes(wick, won, lantern, on).map(({ says, glyph, now }) => (
+        {lines.map(({ says, glyph, now }) => (
           <span key={says} style={{ display: "flex", alignItems: "center", gap: 3, color: now ? "var(--focus)" : "var(--line)" }}>
             {says}
             {glyph !== undefined && <Glyph name={glyph} size={15} />}

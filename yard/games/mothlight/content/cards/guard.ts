@@ -10,7 +10,7 @@ export const guardCards: CardDef[] = [
     "Deal $0. With 15 or more Block, costs nothing."], { stays: true, less: (up) => (up ? { free: atLeast(guard, 15) } : null) }),
   card("jetty", "Breakwater", "common", 2, (up) => [block(12), (up ? sweep : hit)(just(guard))],
     "Gain $0. Deal $1."),
-  card("reef", "Reef Knot", "common", 1, (up) => [block(5 + 5 * up), when(atLeast(guard, 12), oil(1))],
+  card("reef", "Reef Knot", "common", 1, (up) => [block(5 + 3 * up), when(atLeast(guard, 12), oil(1))],
     "Gain $0. With 12 or more Block, gain $1.0."),
   card("raft", "Life Raft", "common", 1, (up) => [block(8), does("raft", 1 + up)],
     ["Gain $0. Your Block stays for your next turn.",

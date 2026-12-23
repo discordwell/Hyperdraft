@@ -7,7 +7,7 @@ import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { fight as room, play, withEnergy } from "../../test/table.ts";
 import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import client from "../index.tsx";
-import { keeps, stakeOf } from "../lantern.tsx";
+import { stakeOf } from "../lantern.tsx";
 import { outcomeOf, wonBy } from "../outcome.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -172,9 +172,14 @@ it("says what the lantern is left with by the card that would win the fight", ()
     const over = play(state, key).run;
     expect(outcomeOf(obs, key)?.won).toMatchObject({ lit: lanternOf(over).lit, last: lanternOf(over).last });
     expect(outcomeOf(obs, "play:2")?.won ?? null).toBeNull();
-    const now = wickOf(obs.screen.view === "encounter" ? obs.screen : {})!.won;
-    // A win on the energy you hold now is the other way round from what the card leaves only where the card changes it.
-    expect(stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]))).toEqual({ won: outcomeOf(obs, key)!.won, turns: keeps(now!) !== (lanternOf(over).lit > 0) });
+    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern);
+    expect([said?.kept, said?.turns, said?.lines[0]?.says]).toEqual(energy === 1 ? [true, false, "Light stays"] : [false, false, "Light goes out"]);
+  }
+  // First Light gives nothing back: on 2 it keeps the light a win now would lose, and the other way round on 1.
+  for (const [energy, kept] of [[2, true], [1, false]] as const) {
+    const obs = client.engine.observe(withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy));
+    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern);
+    expect([said?.kept, said?.turns]).toEqual([kept, true]);
   }
 });
 

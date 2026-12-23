@@ -793,7 +793,7 @@ describe("Small things", () => {
       enc(s).player.block = block;
       return page(play(s, "play:1")).energy;
     };
-    expect([left("reef", 6), left("reef", 7), left("reef+", 1), left("reef+", 2)]).toEqual([2, 3, 2, 3]);
+    expect([left("reef", 6), left("reef", 7), left("reef+", 3), left("reef+", 4)]).toEqual([2, 3, 2, 3]);
   });
 
   it("makes of two cards as many Fireflies as Ash Moths says, and burns no third", () => {

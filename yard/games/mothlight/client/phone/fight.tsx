@@ -16,7 +16,7 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
-import { HandFull, LostCard, keeps, lostToDark, numbers, stakeOf, stakeTip, stakes } from "../lantern.tsx";
+import { HandFull, LostCard, lostToDark, numbers, stakeOf, stakeTip } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
 import { Loss, outcomeOf, wonBy } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
@@ -71,13 +71,12 @@ function Piles({ held, l }: { readonly held: NonNullable<ReturnType<typeof prese
 
 /** What winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
 function Stake({ o, enc, l, would }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight; readonly would: Outcome["won"] }) {
-  const wick = wickOf(enc), { won, turns } = stakeOf(wick, would), on = numbers(wick?.ones ?? [1]);
-  const tip = useTip(stakeTip(wick, on));
-  if (won === null || wick === null) return null;
-  const kept = keeps(won);
+  const wick = wickOf(enc), stake = stakeOf(wick, would, o.lantern), tip = useTip(stakeTip(wick, numbers(wick?.ones ?? [1])));
+  if (stake === null) return null;
+  const { kept, turns, lines } = stake;
   return (
     <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="ph-stake display" style={{ ...at(l.lantern), ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}) }}>
-      {stakes(wick, won, o.lantern, on).map(({ says, glyph, now }, i) => (
+      {lines.map(({ says, glyph, now }, i) => (
         <span key={says} data-now={now ? "" : undefined}>
           {i === 0 && <Glyph name={kept ? "lantern" : "lantern-out"} size={16} />}
           {says}

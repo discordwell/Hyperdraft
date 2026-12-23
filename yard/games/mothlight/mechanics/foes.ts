@@ -97,7 +97,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   joins: { title: "Joins", says: (t, foe) => `When your turn ends, two ${foe}s become one ${t.name} with the health of both.` },
   shoal: { title: "Shoal", says: (t, foe) => `Hits ${t.n} harder for each other ${foe}.` },
   cornered: { title: "Cornered", says: () => "At half its health or less, it strikes twice." },
-  asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Wakes when it is alone." },
+  asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Bleeding does not wake it. Wakes when it is alone." },
   mends: { title: "Mends", says: () => "Mends what its hits take from you." },
   eats: { title: "Eats Flame", says: (t) => `Each hit that hurts you takes ${t.n} of your Flame and burns with it.` },
   dims: { title: "Puts out Flame", says: () => "As each of your turns starts, half your Flame goes out." },
