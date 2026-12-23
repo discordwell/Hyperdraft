@@ -17,7 +17,7 @@ const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
 const hashed = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const smooth = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Nobody holds a shield round these: a shutter stands in the shield of the long ship, and a line is no ship. */
-const BARE: ReadonlySet<string> = new Set(["station", "cable"]);
+const BARE: ReadonlySet<string> = new Set(["station", "stationOpen", "cable"]);
 /** Its picture, or that of whoever stands for it; null for what is no ship and has none yet. */
 const pictureOf = (kind: string): string | null => (pictures.includes(`foe/${kind}`) ? `foe/${kind}` : BARE.has(kind) ? null : `foe/${standIn(kind)}`);
 /** Whoever is nobody's rides with the Melk: they ride with anybody. */
