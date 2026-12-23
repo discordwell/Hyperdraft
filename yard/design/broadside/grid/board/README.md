@@ -33,6 +33,7 @@ Everything in `../players/README.md`, and of that:
 
 - A whole side: her districts go dark and the pipes fill one after the other before the first gun (`first`), the row goes from bow to stern (`span`), a ship that a side has killed goes up in one column of ice and water (`../pieces/plume.js`),
   and her lamps come back one by one from the bow. The next card can be laid while all of that runs; Space, or a press on the board with no card lifted, shows the end of it (`hurry` in `table.js`). One gun has none of this.
+- A run ahead: `sea.js` opens a long crack before her stem while she has hardly stirred, sends a slow swell out from her shoulders, and lets the water of her lane rise and sink for some ten seconds after she is by. Nothing waits for that.
 - A swing: she comes round `LAG` seconds behind the table's heading, goes a degree or two past it and back, and leans (`../her/weight.js`). The ice cracks before she stirs (`sea.js`), the eye follows after `LATE` and rests `AFTER` her. The rest of the turn
   goes on at 0.82 of the swing, so nobody waits longer than before.
 - With reduced motion she turns without lag, lean or push, and there is no column and no broken ice: plates lie at once where a ship was.
@@ -84,7 +85,7 @@ with `to: { side }` and no card is a press on that side. `deals(state)` gives th
 and `before(state)` who stands before which side; they become the rows beside the wheel, and pointing at one shows that whole future on the board. Also: `fleet` for small ships that are
 moved like cards, `clock: { left, of }`, a small ship with `rides: true` that goes where she goes, and `hit`, `clock`, `first`, `ends`, `hull` in the words.
 `free: true` on one of them says that what she runs over on that swing costs nothing. `shoots(state)`, `{ 'port stern': 2 }`, is what each side that loses cards to this turn's shots still shoots after them: it stands on the
-side and on End turn, with `words.still` and `words.robbed`. `why(state)` gives `'late'` for a fight that is lost because the time is up: End turn then says who gets away (`words.away`), and the last page how near it was (`words.left`).
+side and on End turn, with `words.still` and `words.robbed`. `words.ran([{ name, came }])` says on End turn who leaves when the fight is won by that; `came` is one that was only on its way. `why(state)` gives `'late'` for a fight that is lost because the time is up: End turn then says who gets away (`words.away`), and the last page how near it was (`words.left`).
 `piles.of: { draw, spent }`, the ids, makes the piles beside the hand a button that shows them.
 
 She is made in one place, `makeHer()` in `scene.js`.
@@ -101,7 +102,7 @@ Every foe there stands in a cell of his own colour, dashed where her hull hides 
 A board with an edge that she never leaves the middle of: `export const TURNS = { pitch: 0.74 }` in the rules. The picture turns with her, her bow is always to the right, and the rows run up and down; pitch says how
 steeply it looks down (0.9 without it). While she swings nothing is previewed (`table.swings`): what is drawn then would stand where she will lie and not where she is.
 
-**A voyage** (`voyage.js`): three fights in a row with one deck. It is the first line of the menu as soon as a toy brings two things in its `rules.mjs`:
+**A voyage** (`voyage.js`): three fights in a row with one deck. It is in the menu, under the road, as soon as a toy brings two things in its `rules.mjs`:
 
     export const VOYAGE = { fights, cards, parts, mends } // cards: one pool, or one pool for each plan, and then an offer holds one of each
 
@@ -122,21 +123,27 @@ and `start(seed, lineup, difficulty, deck)` where `deck` may also be `{ deck: [i
 the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is and which fight comes next, by its `name` and `about` in `LINEUPS` (a line-up may have `hard: { about, foes }`, who comes on Hard instead), and gives no advice. Undo ends there; closing the page ends the voyage.
 
 `options.first?.(table)` is called over the board that stands already, before every voyage and before the first single fight begun from the menu (`table.opening(voyage)`): the first look, `../pieces/firstlook.js`. A toy that wants none gives `first: null`.
-`options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
+`options.dawn?.(table)` is called when the last fight is won, and awaited before the last page: the wall, `../pieces/wall.js`. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
 Everything but the pages runs in node, so whole voyages can be counted: `sail`, `fight`, `beaten`, `take`.
 
+**The road** (`road.js`, `chart.js`, `marks.js`, `road.css`): the first road of a run, from her quay to the first wall: a chart of nine stops, what each stop has, and the way from one to the next. It is the first line of the menu as soon as a toy's `rules.mjs` exports
+`ROAD`. The rules of it are `../../run/road.mjs`, what a toy brings is in `../../run/README.md`, the words of the stops in `../../run/words.mjs`. `table.js` plays the fights and knows nothing else of it. The chart is a guest on the board's stage (`scene.lend`): plain
+ice, the cracks she can go by and the lane behind her are one shader, and a new picture is drawn only while something moves. The road is saved in the browser at every step, under the toy's title. `table.road.state` is where she is, and can be set. While she sails one line is said (`ALONG` in the words, `along` in `voices.mjs`) and nothing else is on the page; any press goes on. A line of the crew in a fight stands until the next press or until it could be read twice, whichever is later, and the ? page says the last six again.
+
+`node grid/board/road.check.mjs [toy ...]` opens the built page and takes a road through every kind of stop to the open wall, with a mouse and with a finger; the fights are settled, not fought. It also fails when a choice of a stop does not stand whole on the page; only a list of the deck's cards may go on below the edge, and then the page says "More below". Styles of the road all begin with `.road` or `:where(.road)`, so that none reaches a fight (`run/road.test.mjs`). Who has spoken and which lines have been heard on this road: `voices.mjs`. Run it before a build goes to anybody: the tests in node open no page.
+
 ## What the address of a toy can open
-- `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.
-- `#speed`, alone or with another (`#dawn#speed`), puts a line on the page, above End turn, that says how long a picture takes on that machine. A press unfolds the whole of it and copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
+- `#wall` opens the wall at once (`../pieces/wall.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.
+- `#speed`, alone or with another (`#wall#speed`), puts a line on the page, above End turn, that says how long a picture takes on that machine. A press unfolds the whole of it and copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
   `worst` the longest; `script` what the page itself works; `card` what the graphics card works, which is the number to look at. `card?` means that the browser does not tell, and the page stops now and then to find out.
-- `#without=sky,town`, beside others (`#dawn#speed#without=town`), leaves these out of the picture: what it costs less then is what they cost. The first lamp knows `shadow`, `crowd`, `sky`, `ice`, `town` and `her` (`without.js`). The board of both ships knows `weather` (clouds and their shadows), `breath` (steam), `train`, `windows` (the small ones), and that of the instrument `town` (then it has the pitched roofs).
+- `#without=sky,town`, beside others (`#wall#speed#without=town`), leaves these out of the picture: what it costs less then is what they cost. The wall knows `sky`, `ice`, `wall`, `air`, `town` and `her` (`without.js`). The board of both ships knows `weather` (clouds and their shadows), `breath` (steam), `train`, `windows` (the small ones), and that of the instrument `town` (then it has the pitched roofs).
 
 A guest has the stage through `scene.lend(make)`: `make({ R, cam, space, ship, her })` gives `{ frame(dt, clock), leave() }`, and until the next fight only that is drawn. Whatever the table paints hangs in two groups
-which the guest hides, so it may paint as often as it likes. `../pieces/dawn.check.mjs` moves a mouse over the ice and counts what is drawn, in the first lamp (`sixsides#dawn`) and in the first look (`sixsides#look`).
+which the guest hides, so it may paint as often as it likes. `../pieces/wall.check.mjs` moves a mouse over the ice and counts what is drawn, before the wall (`sixsides#wall`) and in the first look (`sixsides#look`).
 `scene.home()` gives the stage back. A guest puts back what it changed of the eye's lens, for the board sets only place and size; one that begins on the board, as the first look does, reads `cam` when it is lent.
 
-A ship takes part in the first lamp with `dawn(p, m)`: `m` is `{ night, glow, guns, sing, house, lamp, age(j), day(x), since(x), lights }` for the instant, or null when it is over. `folk()` gives where people come out and where they stand,
-`stays()` what else of hers is drawn, and `eyes` where the eye stands (`{ low, high }`, as `EYE` in dawn.js). All but `dawn` can be left out.
+A ship takes part in the wall with `wall(p, m)`: `m` is `{ glow, house, guns, age(x), shots }` for the instant, or null when it is over: how much light there is round her, how bright her lamps burn, how full her guns to port are, the seconds since the one at `x` spoke
+(below 0: not yet), and `[{ x, age }]` whose light is on her. `stays()` gives what else of hers is drawn, and `eyes` where the eye stands (`{ low, high }`, as `EYE` in wall.js). Everything can be left out. `folk()` is for the first look: where her people come out and where they stand.
 In the first look with `near(p, k)`: `k` is 1 while the eye stands in her town and 0 at the board's eye, null when it is over. By it she brings her fine town and her night and hides what the fight has put on her. `eyes.first` is where the eye begins, `ground()` what of the ice is drawn.
 
 **Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before

@@ -5,7 +5,7 @@ export type { Stands, Strikes } from "./cast.ts";
 export type { BlowBy } from "./blows.ts";
 export { stand } from "./cast.ts";
 export type { Follows } from "./follow.ts";
-export { follow } from "./follow.ts";
+export { embody, follow } from "./follow.ts";
 export type { Falls } from "./falls.ts";
 export type { Figure } from "./read.ts";
 export { figureOf, readFigure } from "./read.ts";

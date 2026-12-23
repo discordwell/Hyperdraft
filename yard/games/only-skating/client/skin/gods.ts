@@ -37,8 +37,14 @@ export function darkGlass(lip:number, single=false,fade=0) {
     vertexShader:`
       varying vec3 vN;
       varying float height;
-      void main(){ vN=normalMatrix*normal; height=position.y;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      #include <skinning_pars_vertex>
+      void main(){
+        vec3 transformed=position, objectNormal=normal;
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <skinning_vertex>
+        vN=normalMatrix*objectNormal; height=position.y;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.); }`,
     fragmentShader:`
       varying vec3 vN;
       varying float height;

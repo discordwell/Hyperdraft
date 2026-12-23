@@ -44,7 +44,7 @@ export const SHARP: number = asked("sharp") > 0 && asked("sharp") < 1 ? asked("s
  */
 const WIDEST: number | undefined = asked("widest") > 0 ? asked("widest") : undefined;
 
-/** A game that asks for a wider 3D buffer (cinema/keyed.ts `Lit.widest`) has as many pixels as the screen on a desk, and on a phone up to this many a design pixel. */
+/** A 3D buffer let wider than `THREE_WIDEST` (a game's own cinema/keyed.ts `Lit.widest`, or the address) has as many pixels as the screen on a desk, and on a phone up to this many a design pixel. */
 const SHARP_PHONE = 2;
 
 /**

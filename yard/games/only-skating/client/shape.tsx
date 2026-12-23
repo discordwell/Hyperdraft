@@ -350,6 +350,11 @@ export const FIG = {
   hero: "hero" as FigureId,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
+/** What the foe on the stage under this name is, in the fight as a cue finds it. */
+export const foeAt = (at: { readonly before?: SkateObs | null; readonly obs: SkateObs | null }, who: string): string | undefined => {
+  const screen = (at.before ?? at.obs)?.screen;
+  return screen?.view === "encounter" ? screen.enemies.find((e) => FIG.foe(e.uid) === who)?.enemy : undefined;
+};
 
 /** The foe a figure id names, or null. */
 export const foeOfFigure = (id: FigureId): number | null => (/^e([1-9][0-9]*)$/.exec(id) === null ? null : Number(id.slice(1)));

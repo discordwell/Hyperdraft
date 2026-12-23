@@ -45,7 +45,7 @@ const STRIKES: Readonly<Record<Part, readonly [number, number]>> = { front: [0, 
 const GATHERS: Readonly<Record<Part, readonly [number, number]>> = { hand: [0, 0.8], holds: [0, 0.8], other: [0, 0.8], trunk: [0.05, 0.85], head: [0, 0.7], hips: [0.1, 0.95], back: [0.3, 1], front: [0.35, 1] };
 
 /** How far of a kind of body whose arm hangs in one piece it can be pushed out, and whose leg is one piece it can be set out and drawn, as shares of its height and of the leg. */
-const ONE = { out: 0.13, step: 1.3, tips: { flat: 0.3, heel: 0.7, up: 0.95 }, long: [0.72, 1.3], sinks: 0.07 } as const;
+const ONE = { out: 0.13, step: 1.3, tips: { flat: 0.3, heel: 0.7 }, long: [0.72, 1.3], sinks: 0.07 } as const;
 /** What a Block does to one who has struck at it: his trunk and what he struck with are thrown up and back off it. */
 const THROWN: Sinks = { hips: { ahead: -0.07 }, trunk: { bent: -34, turned: -14 }, head: { down: 12 }, hand: { at: 34, out: -0.1 }, holds: 40, other: { at: 24, out: -0.1 } };
 /** How much of the way up to one who stands higher than he his hands go with a blow, and how far at the most, in his heights: his arms and not what he carries, which stays level. */
@@ -68,8 +68,10 @@ type Leg = { readonly side: 1 | -1 } & (
   | { readonly as: "hangs"; readonly bone: THREE.Object3D; readonly rest: Stands; /** From the hip to its sole. */ readonly way: THREE.Vector3 }
 );
 
-/** What a blow does to one whose file has no clip of it: his trunk goes back off it and his head after, what he holds is thrown up, and his knees give. */
-const HURT: Sinks = { hips: { ahead: -0.05, down: 0.05 }, trunk: { bent: -24, turned: -10 }, head: { down: -14 }, front: { ahead: 0.02 }, back: { ahead: -0.05 }, hand: { at: 34, out: 0.08 }, holds: -38, other: { at: 26, out: 0.12 } };
+/** What a blow does to him: his trunk goes back off it and his head after, what he holds is thrown up, and his knees give. */
+const HURT: Sinks = { hips: { ahead: -0.05, down: 0.05 }, trunk: { bent: -24, turned: -10 }, head: { down: -14 }, front: { ahead: 0.02 }, back: { ahead: -0.05 }, hand: { at: 34, out: 0.08 }, other: { at: 26, out: 0.12 } };
+/** And how far that is turned as it goes up, towards upright, degrees. */
+const THROWS_UP = 38;
 
 /** What hangs on him that his other hand goes to in a blow (blows.ts `Blow.takes`), and how far it is hitched up now, 0 to 1. */
 type Taken = { readonly thing: string; readonly pulls: number };
@@ -301,11 +303,13 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       put(leg.limb.bones[2], about(Z, -toward * -heel).multiply(turned).multiply(leg.limb.rest[2].turn), root);
       return;
     }
-    // It hangs from under his coat: turned part of the way and pushed the rest, its sole stays nearly level.
     const from = standsOf(leg.bone, root).at, was = leg.way.clone().applyQuaternion(turned), most = ONE.step * was.length();
     to.x = from.x + THREE.MathUtils.clamp(to.x - from.x, -most, most);
-    const goes = to.clone().sub(from), tips = foot.up > 0.1 ? ONE.tips.up : foot.heel > 0 ? ONE.tips.heel : ONE.tips.flat;
-    const turn = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(was.clone().normalize(), goes.clone().normalize()), tips), long = THREE.MathUtils.clamp(-goes.y / -was.clone().applyQuaternion(turn).y, ...ONE.long);
+    const goes = to.clone().sub(from), whole = new THREE.Quaternion().setFromUnitVectors(was.clone().normalize(), goes.clone().normalize());
+    // It hangs from under his coat: turned part of the way and pushed the rest, its sole stays nearly level. One that is off the floor is seen whole: it is turned all the way and is as long as it is.
+    const air = soft(part(foot.up, 0.02, 0.12)), tips = lerp(foot.heel > 0 ? ONE.tips.heel : ONE.tips.flat, 1, air), turn = new THREE.Quaternion().slerp(whole, tips);
+    const long = lerp(THREE.MathUtils.clamp(-goes.y / -was.clone().applyQuaternion(turn).y, ...ONE.long), Math.min(1, goes.length() / was.length()), air);
+    to.lerp(from.clone().addScaledVector(goes.normalize(), long * was.length()), air);
     put(leg.bone, turn.clone().multiply(turned).multiply(leg.rest.turn), root);
     leg.bone.scale.y = long;
     move(leg.bone, to.sub(was.applyQuaternion(turn).multiplyScalar(long)), root);
@@ -415,7 +419,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     },
     takes(far) {
       settle(root);
-      pose(sunk(rests, HURT, far), false, far, 0, 0, true);
+      pose(sunk(rests, { ...HURT, holds: rests.holds > 90 ? -THROWS_UP : THROWS_UP }, far), false, Math.min(1, far), 0, 0, true);
     },
     steps: legs.length === 2 && legs.every((leg) => leg.as === "bends") ? (stride) => {
       settle(root);

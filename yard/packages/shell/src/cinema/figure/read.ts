@@ -29,7 +29,8 @@ export type Figure = {
   /** How much of what a blow takes his hips down is his: little in a coat that lies on his legs to the ankle, which a bent knee would come through. */
   readonly crouch: number;
 };
-export type Point = { readonly mesh: string; readonly at: number; readonly leg: boolean };
+/** `leg`: the leg it is part of, by its name (legs.ts), or null. */
+export type Point = { readonly mesh: string; readonly at: number; readonly leg: string | null };
 
 const nameOf = (clip: THREE.AnimationClip): string => clip.name.toLowerCase().replace(/^.*[|/]/, "");
 /** What it carries is named so, and is no part of its height; nor is what swings on that, which is no part of what it strikes with either. */
@@ -107,6 +108,6 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
     }
   }
   const legs = giveLegs(scene, low, high - low), every = Math.max(1, Math.floor(corners / ASKED));
-  const points = meshes.filter((m) => !isWeapon(m) && !isHung(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) }));
+  const points = meshes.filter((m) => !isWeapon(m) && !isHung(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null }));
   return { scene, clips, tall: high - low, low, legs, points, hangs: hangsIn(scene), crouch: crouchIn(scene) };
 }

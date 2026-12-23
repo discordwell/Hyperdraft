@@ -22,18 +22,16 @@ She may also give:
 `anchor.js` is what stands at the bow of both: a crane, and in it her anchor, as large as a district, which swings later than she does (`Hang`: `step(rate, run, dt)`, then `put(mesh, scale)`). `weight.js` is what both ships have in common when they come round: `late(p, dt)` puts her where so much of her is by now and says how fast she turns, from which each leans as she likes. `ring.js` is the ice both lie in: plates, cracks and bands painted once into a picture that repeats (`ready`), and `lane`, which remembers where she has been. A ship calls `lane.step(x, z, turn, dt)` before every picture and spreads `RING` and `RINGED` into the shader of its ice; `ringed(w, moat)` gives the color there and how far it is open. `travels(on)`: over this board she goes and the lane grows behind her (Six Sides, Her Shadow), or she stays in the middle and it lies straight astern (Full Side), where it shuts after a swing and a new one runs out behind her. `opens(cells, size)`: a toy in which open ice is a rule says which cells are open; the lane is then exactly those and where she goes, and the lane she came with has frozen over. Before every picture a ship also calls `space.shades(numbers, clock, seconds)`
 with whatever throws a shadow: the shadows are painted again only when one of the numbers is another.
 
-## Her part in the first lamp
-`dawn.js` and what `skin.js` knows of the night (`uNight`, `uMorn`, `uAir`, `uHouse`, the first three shared with `../organ/look.js`). In the fights `uNight` is 0 and nothing is different. While the first lamp plays her lights burn cold and go
-out where the morning comes; a district that was dark after the fight (`uOut`) stays dark until then; her gates sound with the part of her they are in. Close by she is plain blocks, so the eye stands beyond her stern and nothing of her is nearer
-than about a kilometer and a half.
+## Away from the board
+`close.js`. Before the wall (`../pieces/wall.js`) `wall(p, m)` takes her out of the evening of the fights: `uNight` is 1, the sun is the cold one behind the wall and comes to her only where `uMorn` says that its light has come, her lamps burn as they always do (`uHouse`), and no district is dark. She is seen from twenty kilometers there and stands black before it.
 
-In the first look `near(p, k)` in `dawn.js` makes it night by taking her sun away and not by `uNight`, so her lamps stay warm and nothing jumps when the eye arrives at the board. The eye begins low over her town, under the great wall (`eyes.first`).
+In the first look `near(p, k)` makes it night by taking her sun away and not by `uNight`, so her lamps stay warm and nothing jumps when the eye arrives at the board. The eye begins low over her town, under the great wall (`eyes.first`).
 
 ## What tells how large she is
 
 Asked how long she is, people who had never seen her said 600 to 1200 m of the dam with only villages on her, and of this one 2400 to 3000 on a page shrunk to less than half, 2000 to 2500 from an arm's length, 3000 to 4000 at full size (2026-12-22, a picture each, three answers).
 
-- `skyline()` in `body.js`: high houses of dark glass in the middle of every village, round her bridge and along the steps of the hill. A village alone was taken for the crowd in a stadium. They stand in the first look and in the first lamp too. On a phone there is a quarter of them.
+- `skyline()` in `body.js`: high houses of dark glass in the middle of every village, round her bridge and along the steps of the hill. A village alone was taken for the crowd in a stadium. They stand in the first look too. On a phone there is a quarter of them.
 - Her windows are smaller on the board (`uFine`), so nobody counts them as ten storeys, and the lamps of her rim and her shore are a line and not beads.
 - `weather.js`: clouds over her villages and their shadows, steam from her three stacks that stays where it was, a train on each avenue. The clouds, the steam and the timetable are those of `../organ/weather.js`, and what is said there holds: none of it can cover a foe, a number or a cell. A side tears the cloud over it, and the steam of her gates lies along her foot as a bank of fog for half a minute after it. On a phone there is only one train. With reduced motion all of it stands.
 - `#without=weather`, `breath`, `train` and `windows` leave these out.

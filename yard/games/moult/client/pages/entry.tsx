@@ -64,6 +64,14 @@ export const Initial = (props: { readonly cost: number | null }): ReactNode => <
 
 export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded ? "+" : ""}`;
 
+/**
+ * What it costs now, where that is other than it was: marked as a changed word is, and first among its words. A cost that
+ * was new in the initial alone went unseen (a player, 2026-12-23). Asked for on 2026-12-23: "Costs 0." and no more; with the
+ * old cost struck beside it, it read as "Costs 10."
+ */
+export const Costs = ({ face }: { readonly face: CardFace }): ReactNode => (costsAnew(face) ? <><mark className="card-new">Costs {face.cost}.</mark>{" "}</> : null);
+export const costsAnew = (face: CardFace): boolean => face.was !== undefined && face.was.cost !== face.cost;
+
 /** How large its initial is, how high a line of its words, and how large its name is written, in the size of the words. */
 export const INITIAL = 2.35, LINE = 1.17, TITLE = 1.36;
 
@@ -83,7 +91,7 @@ export function EntryFace(props: { readonly face: CardFace; /** How many alike t
       <span className="m-bar"><Penwork h={props.h - INITIAL * props.e} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
       <b className="m-entry-name"><span>{nameOf(face)}</span>{props.n !== undefined && props.n > 1 && <i data-less={props.n - 1} aria-label={`${props.n} of them`}><s>×{props.n}</s></i>}</b>
       <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
-      <span className="m-entry-says" data-words="rules">{face.was === undefined ? <Words text={face.text} way="mark" /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}{props.note != null && <span className="m-not">{props.note}</span>}</span>
+      <span className="m-entry-says" data-words="rules"><Costs face={face} />{face.was === undefined ? <Words text={face.text} way="mark" /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}{props.note != null && <span className="m-not">{props.note}</span>}</span>
     </span>
   );
 }

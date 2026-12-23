@@ -93,6 +93,8 @@ export interface Cinema {
   makeShots?():Shots;
   /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
   clears?:boolean;
+  /** Some of its figures go on legs of their own (`Cast.gait`): one who comes in later is built before he sets out, so that the stage knows it of him. */
+  walks?:boolean;
   /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
   ground?:number;
   makeCast(key:string): Cast;
@@ -429,7 +431,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const cast = new Map<string,ReturnType<typeof actor>>();
   // The stage is a user of whatever its figures share, so the next of a kind finds it on the graphics card.
   const shared = new Set<{ dispose(): void }>();
-  let width = 0, height = 0, phone = false;
+  let width = 0, height = 0;
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
@@ -438,7 +440,6 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   // `whole`: the stage's own share of the canvas from its top, where the place goes on under its foot (game.ts `below`).
   let wholeNow = 1;
   function size(scale = 1, form: Form = "desk", whole = 1) {
-    phone = form === "phone";
     const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth,lit?.widest);
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
@@ -475,18 +476,22 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
+  /** The figure standing as `id`, built where nobody stands so yet, or somebody else. */
+  function comes(id:string, key:string): ReturnType<typeof actor> {
+    const stood = cast.get(id);
+    if (stood !== undefined && stood.key !== key && stood.becomes(key)) stood.key = key;
+    if (stood?.key === key) return stood;
+    if (stood) release(stood.group);
+    const figure = actor(key,style,keyed !== undefined);
+    for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
+    actors.add(figure.group);
+    cast.set(id,figure);
+    return figure;
+  }
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
     seen.add(id);
-    let figure = cast.get(id);
-    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
-    if (figure?.key !== key) {
-      if (figure) release(figure.group);
-      figure = actor(key,style,keyed !== undefined);
-      for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
-      actors.add(figure.group);
-      cast.set(id,figure);
-      if (act !== null && !figure.plays(act.name)) act = null;
-    }
+    const stood = cast.get(id), figure = comes(id,key);
+    if (figure !== stood && act !== null && !figure.plays(act.name)) act = null;
     const group = figure.group;
     group.position.set(left,up,attack * .75);
     figure.alpha = Math.min(1,alpha);
@@ -621,7 +626,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,strikes,answers,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,comes,place,rename,plays,gait,falls,strikes,answers,reach,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

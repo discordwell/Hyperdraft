@@ -9,6 +9,7 @@ import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
+import { fallsFor, standsIn } from "../bodies.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { CROWD_SOUNDS } from "../sounds.ts";
@@ -71,6 +72,23 @@ describe("the fight, heard", () => {
     const lies = falls[0]!.at + 245 - blow.at;
     expect(lies).toBeGreaterThanOrEqual(320 + 40);
     expect(lies).toBeLessThanOrEqual(320 + 250);
+  });
+
+  it("hears one who goes over as a tree does on the stones when he lies there, and not before", async () => {
+    standsIn(["brute"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a2-larder"), DECK, { act: 2 }), (es) => {
+        es.enc.enemies[0]!.hp = 1;
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:1"]);
+      const blow = asked.find((a) => a.sound.startsWith("land.hit"))!, falls = asked.find((a) => a.sound.startsWith("foe.falls"))!;
+      const lies = falls.at + 245 - blow.at, takes = fallsFor("brute");
+      expect(takes).toBeGreaterThan(500);
+      expect(lies).toBeGreaterThanOrEqual(takes + 40);
+      expect(lies).toBeLessThanOrEqual(takes + 250);
+    } finally {
+      standsIn([]);
+    }
   });
 
   // The least blow that ends her was heard as the least blow, and nothing at all until the page after it.

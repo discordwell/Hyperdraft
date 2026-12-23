@@ -30,6 +30,11 @@ try {
   }
   const folder = join(here, "client/pictures/cast"), list = join(here, "client/pictures/cast.json");
   const pictures = (await page.evaluate(() => Stills.paintings)).filter(([id]) => wanted("cast") || asked.includes(`cast/${id}`));
+  // The parts of a foe that are met only inside it stand in no painting: the wiki alone shows them, in the light the whole foe has on the last page.
+  if (wanted("cast")) for (const { file, url } of await page.evaluate(() => Object.entries(Stills.WHOLE).map(([foe, whole]) => {
+    const cast = Stills.castIn(Stills.picture(`lost:${whole}`, 3)), stands = cast.figures.find((f) => f.who === whole);
+    return { file: `foe-${foe}`, ...Stills.drawFigure(cast, { ...stands, who: foe }) };
+  }))) await save(join(folder, `${file}.webp`), url);
   if (pictures.length > 0) {
     await mkdir(folder, { recursive: true });
     const sprites = JSON.parse(await readFile(list, "utf8").catch(() => "{}"));
