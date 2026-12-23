@@ -136,7 +136,7 @@ const BLOCK_END: Way = { id: wayId("block_end"), at: 0.95 };
 const CELL_WALL: Way = { id: wayId("cell_wall"), at: 0.9 };
 /** The way the second night guard comes in by: the door of the guard post. */
 const POST_DOOR: Way = { id: wayId("post_door"), at: 0.95 };
-/** The way the night guard and the moth on his lamp come in by: the far end of the old wing. */
+/** The way the grey hands and the night guard come in by: the far end of the old wing. */
 const OLD_WING_END: Way = { id: wayId("old_wing_end"), at: 0.95 };
 /** The way the guards' moth comes in by: the door at the back of the boiler room. */
 const BOILER_DOOR: Way = { id: wayId("boiler_door"), at: 0.95 };
@@ -226,9 +226,10 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // after Two Chairs, and one run in a hundred and seventy met it.
   { key: "third_chair", scene: "a1-third-chair", kind: "post", things: ["third_chair", "chair", "guard"], inTurn: true, then: { things: ["guard"], via: POST_DOOR }, people: [RUTH_BEHIND] },
   // Ten Thousand Years, a wall a day ahead: only bars that stood before this turn hold the thing in the old wing. It takes
-  // two turns to uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then a
-  // night guard and the moth on his lamp. Alone it cost a careful player 9 health less than Cell Nine does.
-  { key: "years", scene: "a1-years", kind: "post", things: ["old_wing"], slow: true, then: { things: ["guard", "moth"], via: OLD_WING_END }, people: [RUTH_BEHIND] },
+  // two turns to uncurl, so the wall he puts up on the first can stand before it hits him. In order: the thing, then
+  // grey hands and a night guard. Alone it cost a careful player 9 health less than Cell Nine does, and with a guard and a
+  // moth after it 8 less.
+  { key: "years", scene: "a1-years", kind: "post", things: ["old_wing"], slow: true, then: { things: ["hands", "guard"], via: OLD_WING_END }, people: [RUTH_BEHIND] },
   // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
