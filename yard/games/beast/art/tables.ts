@@ -134,7 +134,7 @@ const RUNNER_FIGURE: FigureData = {
     // The first repaint's round open eyes read as startled: the glare is said as lids pulled down over them.
     attack: "at its very worst: reared up high off the floor into a great wave of hide leaning far over toward screen-left as if about to fall on whoever is there, both stubby arms raised high and curled forward over its victim. Every one of its many eyes is open and glaring: each heavy lid is pulled down hard over the top of its eye in an angry frown, so every eye is a narrow, hard glare, all of them fixed on one spot toward screen-left. Cold and dreadful, with no fear and no surprise anywhere in it; facing screen-left",
     hit: "squashed back flat toward screen-right as if struck, its hide rippling, its stubby arms flung up, its many eyes rolled and dizzy; still facing screen-left",
-    defeat: CAGED("its hide bulging out between the thick bars on every side, a few of its many eyes peeking out unhappily between the bars, sulking", "squeezed into a square cage far too small for it"),
+    defeat: CAGED("its hide bulging out between the thick bars on every side, its many eyes wide open between the bars and all turned one way", "squeezed into a square cage far too small for it"),
   },
 };
 
