@@ -23,16 +23,19 @@ installStringCss();
 type Send = ViewProps<Shape>["send"];
 export type Piles = { readonly draw: number | null; readonly discard: number | null; readonly exhausted: number | null; readonly top: readonly string[] };
 
-/** The `col`th of `cols` things side by side in a row, two where nothing is said. */
-type Cell = { readonly col: number; readonly row: number; readonly cols?: number };
+/** The `col`th of `cols` things side by side in a row, two where nothing is said; `past`: how far it reaches out of its place, left and right. */
+type Cell = { readonly col: number; readonly row: number; readonly cols?: number; readonly past?: readonly [number, number] };
+/** On a phone the piles have more of the bow than the purse: three numbers of two figures have to stand apart. */
+const PILES_PAST = [4, 6] as const, PURSE_PAST = [-4, 4] as const;
+const placeOf = ({ w }: Berth, { col, cols = 2, past = [0, 0] }: Cell) => { const wide = (w - 8) / cols; return { left: 4 + col * wide - past[0], width: wide + past[0] + past[1] }; };
 type ThingProps = { readonly berth: Berth; readonly at: Cell; readonly picture?: string; readonly label: string; readonly tip: TipWords; readonly control?: string; readonly onClick?: () => void; readonly zone?: string; /** There is none of it. */ readonly none?: boolean; readonly children?: ReactNode };
 
 const boardOf = ({ words }: Berth): number => Math.round(words * 1.3);
 
 /** Something in the boat: its picture on its board, its number painted on it, its words in a tooltip; a button where it opens. */
 function Thing({ berth, at, picture, label, tip: words, control, onClick, zone, none, children }: ThingProps) {
-  const tip = useTip(words), { w, row, bow, picture: size } = berth, wide = (w - 8) / (at.cols ?? 2);
-  const style = { left: 4 + at.col * wide, top: bow + at.row * row, width: wide, height: row };
+  const tip = useTip(words), { row, bow, picture: size } = berth;
+  const style = { ...placeOf(berth, at), top: bow + at.row * row, height: row };
   const attrs = { ...tip, "aria-label": label, className: "boat-thing display", style, ...(none === true ? { "data-none": "" } : {}) };
   const body = <>
     {picture !== undefined && <i style={{ width: size, height: size, bottom: boardOf(berth) - size * 0.09 }}><img src={aboardUrl(picture)} alt="" draggable={false} /></i>}
@@ -60,7 +63,7 @@ function Pile({ berth, at, piles, of }: { readonly berth: Berth; readonly at: Ce
 
 /** All the piles in one thumb's press, which lists them. */
 function SmallPiles({ berth, at, piles }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles }) {
-  const n = (key: (typeof PILES)[number]["key"]): number => piles[key] ?? 0, seen = PILES.filter(({ key }) => key !== "exhausted" || n(key) > 0), wide = (berth.w - 8) / 2 / seen.length;
+  const n = (key: (typeof PILES)[number]["key"]): number => piles[key] ?? 0, seen = PILES.filter(({ key }) => key !== "exhausted" || n(key) > 0), wide = placeOf(berth, at).width / seen.length;
   const tip = listed("Your piles", "", [
     { glyph: "draw", name: `Draw ${n("draw")}.`, line: piles.top.length === 0 ? "Cards still to draw." : `Next, in this order: ${piles.top.join(", ")}.` },
     { glyph: "discard", name: `Discard ${n("discard")}.`, line: "Shuffled back in when the draw pile runs out." },
@@ -117,9 +120,9 @@ export function Boat({ box, send, gold, cards, health, piles, chart, top }: Boat
     <div ref={el} data-region="boat" {...(phone ? { "data-tip-through": "" } : {})} {...(pace > 0 && !phone ? { "data-rides": "" } : {})} className="boat" style={{ left: x, width: w, height: h, ...(top === undefined ? { bottom: 0 } : { top }) }}>
       <img src={hullSvg(w, h, boards, top !== undefined)} width={w + 2 * HULL_PAST} height={h + HULL_PAST} alt="" draggable={false} />
       {health !== undefined && <Thing berth={berth} at={{ col: 0, row: 0 }} picture="heart" label={`Health ${health.hp} of ${health.most}`} tip={{ title: `Health ${health.hp} of ${health.most}`, line: "At 0 the run is over." }}><Number berth={berth} of={valueField.hp(HERO)}>{`${come.hp}/${health.most}`}</Number></Thing>}
-      {piles !== undefined && phone && <SmallPiles berth={berth} at={{ col: 0, row: 0 }} piles={piles} />}
+      {piles !== undefined && phone && <SmallPiles berth={berth} at={{ col: 0, row: 0, past: PILES_PAST }} piles={piles} />}
       {piles !== undefined && !phone && PILES.map((of, i) => <Pile key={of.key} berth={berth} at={{ col: i + 1, row: 1, cols: 4 }} piles={piles} of={of} />)}
-      <Thing berth={berth} at={{ col: low ? 0 : 1, row: 0 }} picture="purse" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }}><Number berth={berth} of="gold">{come.gold}</Number></Thing>
+      <Thing berth={berth} at={{ col: low ? 0 : 1, row: 0, ...(phone && piles !== undefined ? { past: PURSE_PAST } : {}) }} picture="purse" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }}><Number berth={berth} of="gold">{come.gold}</Number></Thing>
       <Thing berth={berth} at={{ col: 0, row: 1, cols: low ? 4 : 2 }} picture="deck" label={`Deck ${cards}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }}><Number berth={berth} of="deck">{come.cards}</Number></Thing>
       {chart !== null && <Thing berth={berth} at={{ col: 1, row: low ? 0 : 1 }} picture="chart" label="Map" control="map" onClick={() => send({ kind: "local", msg: { t: "chart", open: !chart.open } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}
     </div>
