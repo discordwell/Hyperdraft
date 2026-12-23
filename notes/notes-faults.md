@@ -36,6 +36,7 @@ One line for each fault of small-faults.md: what it was, what I did, or why not.
 16. NOT OURS: see the end.
 10. NOT OURS, looked at: the last line's dotted underline touches the card's foot where the picture is at its least height. See the end.
 12. NOT OURS, and done meanwhile by harness (plural names are said, in 9c1b5af329).
+The practice at the cleaners (mine, seen while looking at 32): its second row was cut at the foot on a 1728 by 934 desk. MENDED: the pairs' edges are counted, so both rows stand whole.
 
 ## For yardkit and harness (the lead tells them)
 - harness, 27: `packages/protocol/src/narrate.ts:527` "You take Nip." reads like damage. Wanted: "Nip comes to your hand."
