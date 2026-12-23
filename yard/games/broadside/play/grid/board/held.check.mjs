@@ -426,6 +426,17 @@ const CASES = {
     return n > 0 || 'no board has one'
   },
   // (A stranger on Hard, 23 December: the ×2 "slid from under my pointer, the press did nothing, I ended the turn: no win". What it showed took its place: 6 of 90 badges went up to 78 px off.)
+  'what ×2 does and that the ship rests after it is read when one points at it or rests a finger on it, and only a press gives the order': async (page) => { // (2026-12-23: pointed at it showed the new number, and that the ship rests the next turn stood nowhere)
+    const s = duel.now(duel.step(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state); Object.assign(s, { rubble: [], ships: [], torps: [], still: 1, hand: [] }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1, face: s.face }); shipIn(s, 'corvette', cell(s, 0, 7)); s.ships[0].on = 'him'
+    for (const touch of [false, true]) {
+      if (touch) { await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state) }
+      await page.evaluate((s) => window.table.begin(s), s); await stands(page); const at = () => page.evaluate(() => { const e = document.querySelector('.tag.twice button'), r = e?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null }), pt = await at(); if (!pt) return 'no ×2 stands here'
+      if (touch) { const cdp = await page.context().newCDPSession(page); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] }); await page.waitForTimeout(800); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(200) } else { await page.mouse.move(pt.x, pt.y, { steps: 3 }); await page.waitForTimeout(300) }
+      const box = await page.evaluate(() => (document.querySelector('.tb-info').hidden ? '' : document.querySelector('.tb-info').innerText)), sent = () => page.evaluate(() => !!window.table.state.ships[0].twice); if (!/works twice this turn and rests the next/.test(box) || await sent()) return `${touch ? 'a finger rests on' : 'the mouse points at'} ×2, the box says "${box}"${await sent() ? ', and the order is given' : ''}`
+      const to = await at(); if (touch) await page.touchscreen.tap(to.x, to.y); else await page.mouse.click(to.x, to.y); await page.waitForTimeout(300); if (!await sent()) return `${touch ? 'a tap' : 'a click'} on ×2 gives no order`
+    }
+    return true
+  },
   'the ×2 that is pointed at stays under the pointer': async (page) => {
     const boards = []; let s = duel.start(2, 'road.launchers', 'hard', { deck: ['corvette', 'fighters', 'corvette', 'bombers', 'tug', 'frigate', 'fighters', 'lead', 'drones'], parts: [] }), n = 0
     for (let turn = 1; turn <= 6 && !duel.over(s); turn++) {

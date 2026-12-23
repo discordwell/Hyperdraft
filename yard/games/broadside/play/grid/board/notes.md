@@ -115,3 +115,4 @@ What is let go goes where it is seen to be let go (letter 41)
 - 2026-12-23: a flight behind a great ship is seen through her hull as a single ship is (pieces/hulls.js, `flock`), and a foe that is seen through his hull is what a drop there means (scene.js, `bodyUnder`). Behind the high bow of The Carrier four Fighters had been a red tip.
 - 2026-12-23: with the mouse the second grab at a spot takes the other ship only where both are seen: whoever's outline alone holds the pointer is meant, for a flight sways and its craft are missed by a hair (table.js, `oneOf`).
 - 2026-12-23: the box of a number adds up: what each brought, then who stopped how much (armor, the card in that bay, bulkheads), on her side as on his (signs.js, `counts`). "−8 · Bombers ×2: 8 · Armor stops 2" was read as 6.
+- 2026-12-23: ×2 pointed at, or with a finger resting on it, has a box: what it does, that the ship rests the next turn, and its one order. A finger that has rested gives no order.
