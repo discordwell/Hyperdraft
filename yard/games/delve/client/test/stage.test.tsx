@@ -230,6 +230,28 @@ describe("the marks of a foe that is felled and has one last thing to do", () =>
   });
 });
 
+describe("one who steps in during her Work", () => {
+  // Regression (2026-12-23, first seen as "the foes' plates gone for about 0.35 s as a new foe steps in"): his plate waited until he
+  // stood, and her next blow had landed on him by then.
+  it("has his plate with him before her next blow lands on him, and nobody who stands there loses his", () => {
+    const f = foeFight([{ key: "hallminer", hp: 1 }, { key: "stowe", full: 300, hp: 226 }], ["pick", "pick", "pick", "pick"], { hard: true, lit: true, len: 5 });
+    const shown = new Map<string, number>(), lost: string[] = [];
+    const standsYet = (stage: FightStage, who: string): boolean => {
+      const rig = stage.driver.director.rigs.get(who);
+      return rig?.kind === "fighter" && rig.leaveAt === null;
+    };
+    const { seen } = played(lay(f), (stage, t) => {
+      const there = new Set<string>(stage.present());
+      for (const who of there) if (!shown.has(who)) shown.set(who, t);
+      for (const who of shown.keys()) if (!there.has(who) && !stage.leaving().has(who) && standsYet(stage, who)) lost.push(who);
+    });
+    const came = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "arrive" ? [b.who] : []))), struck = came.map((who) => hits(seen, (id) => id === who)[0]);
+    expect(struck.some((t) => t !== undefined)).toBe(true);
+    for (const [i, who] of came.entries()) expect(shown.get(who)!, who).toBeLessThan((struck[i] ?? Infinity) - 200);
+    expect(lost).toEqual([]);
+  });
+});
+
 describe("The King's fight", () => {
   const KINGS: readonly FoePut[] = [{ key: "hallminer" }, { key: "stowe" }];
   const own = (seen: ReturnType<typeof played>["seen"]) => seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("king-") ? [b.move] : [])));

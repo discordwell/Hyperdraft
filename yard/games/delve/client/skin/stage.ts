@@ -89,6 +89,8 @@ export class FightStage {
   private readonly rising = new Map<string, { readonly t0: number; readonly t1: number }>();
   /** The Standing Stones on their way to a new place in the ring, the struck one behind the others to its back. The page has them there a moment later. */
   private readonly ring = new Map<string, { readonly from: number; readonly to: number; readonly t0: number; readonly t1: number; readonly back: boolean }>();
+  /** Who has stood in its place. */
+  private readonly stood = new Set<string>();
   /** The Great Diggers on their way into the ground or out of it, and the earth each throws up. */
   private readonly digging = new Map<string, Clods & { readonly rises: boolean; /** Out of the bare ground: no hole of its own was there. */ readonly bare?: boolean }>();
   /** Who the noise woke, until the page has it on the stage: from when it comes up, and for how long. */
@@ -196,6 +198,7 @@ export class FightStage {
     this.foes.clear();
     this.rising.clear();
     this.ring.clear();
+    this.stood.clear();
     this.digging.clear();
     this.waking.clear();
     this.lasts.clear();
@@ -325,6 +328,8 @@ export class FightStage {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
       if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
+    // One who makes room takes his plate with him. The plate of one who comes in is at his place before him: he may come down a stair.
+    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who)) out.set(who, { x, went: 0, from: 0, struck: false, up: 0, under: 0 });
     // A boss's plate and marks go with him, and his marks up with his head: the page has them where they will be.
     for (const rig of this.driver.director.rigs.values()) {
       if (!this.boss.is(rig.who)) continue;
@@ -358,7 +363,20 @@ export class FightStage {
   }
   /** The figures in their places, whose plates and moves are shown: one that comes up out of the ground once it is out. */
   present(): ReturnType<StageDriver["director"]["present"]> {
-    return this.driver.director.present(this.driver.time.now()).filter(who => !this.comesUp(who));
+    const there = this.driver.director.present(this.driver.time.now()).filter(who => !this.comesUp(who));
+    for (const who of there) this.stood.add(who);
+    return [...new Set([...there, ...this.walking().keys()])];
+  }
+  /**
+   * How far each foe on its way to its place has yet to go: one who makes room, and one who comes in from half of his way
+   * on. His plate waited until he stood, and Wren's next blow of the same Work had landed by then (seen 2026-12-23: 0.1 s before).
+   */
+  private walking(): ReadonlyMap<string, number> {
+    const now = this.driver.time.now(), { w } = this.scene.rect;
+    return new Map([...this.driver.director.rigs.values()].flatMap((r) => {
+      const home = r.slot.final(), off = r.slot.at(now)-home;
+      return r.kind !== "fighter" || r.leaveAt !== null || r.slot.still(now) || (!this.stood.has(r.who) && off > (w-home)/2) || this.comesUp(r.who) ? [] : [[r.who, off] as const];
+    }));
   }
   /** Who the noise woke and the page has standing by now comes up where it stands; its beat may come before the page has it, or after. */
   private wakeUp() {

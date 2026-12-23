@@ -1164,6 +1164,18 @@ describe("a tooltip on every control and figure", () => {
     const page = render(s);
     told.forEach((t, k) => expect(tagsWith(page, { "data-figure-tip": toldFigure(k), "data-tip": html(t.name) }), t.name).toHaveLength(1));
   });
+  // As asked, 2026-12-23: "where somebody waits, the boss's bar carries one notch at half with the waiting one's head by it
+  // … Nobody waiting, no notch", "from the fight's first frame".
+  it("cuts the boss's bar at the health that calls in who waits, his figure over it, and nobody waiting leaves it whole", () => {
+    const s = frame(FRAME.fightWaits), [who] = engine.observe(s).turn!.noise!.told;
+    const page = render(s);
+    expect([...page.matchAll(/data-hp-cut="([\d.]+)"/g)].map((m) => Math.floor(Number(m[1])))).toEqual([who!.low!.hp]);
+    const at = tagsWith(page, { "data-at-notch": who!.kind });
+    expect(at).toHaveLength(1);
+    expect(at[0]).toContain(`or as soon as he is down to ${who!.low!.hp} health`);
+    const alone = render(frame("tor"));
+    expect([alone.includes("data-hp-cut="), alone.includes("data-at-notch=")]).toEqual([false, false]);
+  });
 });
 
 describe("Names", () => {
