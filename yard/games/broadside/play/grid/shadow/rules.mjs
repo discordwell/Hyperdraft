@@ -426,23 +426,27 @@ export function brings(s) {
 }
 /** The turn as it would end from here, she taken to come through it: what each thing that hits her takes of her, by its id, his guns together as `guns`, and what of his is gone. */
 const ended = (s) => { const { events } = step(afloat(s), 'end'), hurt = new Map(), gone = new Set(); for (const e of events) { if (e.t === 'hit' && e.to === 'me' && (e.dmg || e.lost)) { const by = CARDS[e.by]?.gun ? 'guns' : e.by; hurt.set(by, (hurt.get(by) ?? 0) + e.dmg + (e.lost ? 0.5 : 0)) } if (e.t === 'gone' && e.why !== 'left') gone.add(e.id) } return { hurt, gone } }
+/** What has been thought out bit by bit, all at once. */
+const atOnce = (it) => { for (;;) { const r = it.next(); if (r.done) return r.value } }
 /** Every single thing one can do now with a ship that is out, with a card, or with both at once when the ship goes out in the same moment, and with a gun that is loaded again and lies in its bay: [{ keys, ship, card, bay, state }]. */
-function doings(s) {
-  const out = []; for (const k of legal(s)) {
+function* doings(s) {
+  for (const k of legal(s)) {
     if (k.again) continue // where it was sent to this turn is settled, though she may send it anew
-    if (k.kind === 'send' || k.kind === 'twice') out.push({ keys: [k.key], ship: k.ship, state: step(s, k.key).state })
-    else if (k.kind === 'load') out.push({ keys: [k.key], bay: k.bay, state: step(s, k.key).state })
-    else if (k.key === 'fire') out.push({ keys: [k.key], state: step(s, k.key).state })
+    if (k.kind === 'send' || k.kind === 'twice') yield { keys: [k.key], ship: k.ship, state: step(s, k.key).state }
+    else if (k.kind === 'load') yield { keys: [k.key], bay: k.bay, state: step(s, k.key).state }
+    else if (k.key === 'fire') yield { keys: [k.key], state: step(s, k.key).state }
     else if (k.kind === 'card') { const had = new Set(s.ships.map(sid)), bay = Number(k.key.split(':')[2]), what = { card: k.card, ...(bay >= 0 && { bay }) }, state = step(s, k.key).state, p = state.ships.find((q) => !had.has(sid(q)) && !q.sent)
-      out.push({ keys: [k.key], ...what, state }); if (p) for (const q of legal(state)) if (q.ship === sid(p)) out.push({ keys: [k.key, q.key], ...what, state: step(state, q.key).state }) }
-  } return out
+      yield { keys: [k.key], ...what, state }; if (p) for (const q of legal(state)) if (q.ship === sid(p)) yield { keys: [k.key, q.key], ...what, state: step(state, q.key).state } }
+  }
 }
 /** What of his is on its way to her, and what of hers can still stop it, asked by whoever points at it: [{ id, hurts, by: [{ keys, ship, card, bay, left, lost }] }], the one that hurts most first. left: the hull it still takes then. lost: what lies in the bay it strikes goes for it. Of all ways for one of hers the best is told, and sent straight at it before any other. hurts: the hull it takes when this turn ends, 0 for a torpedo that has yet to come. `guns`: what his guns take, all together. (The owner's second run on Hard, 2026-12-23: Fighters that could take the torpedo out were in hand, and nothing on the board said so.) */
-export function stops(s) {
+export const stops = (s) => atOnce(stopping(s))
+/** The same bit by bit, for whoever has a picture to keep going meanwhile: read at once, the two of them held it up for half a second on a slow machine. */
+export function* stopping(s) {
   if (over(s) || s.waits) return []
   const now = ended(s), come = new Set([...now.hurt.keys()].filter((id) => id === 'guns' || /^[sf]\d/.test(id))); for (const q of s.torps) if (!q.mine && !now.gone.has(sid(q))) come.add(sid(q)); if (!come.size) return []
   const all = [...come].map((id) => ({ id, hurts: Math.floor(now.hurt.get(id) ?? 0), by: [] }))
-  for (const { state, ...d } of doings(s)) { const then = ended(state); for (const q of all) {
+  for (const { state, ...d } of doings(s)) { yield; const then = ended(state); for (const q of all) {
     const n = then.hurt.get(q.id) ?? 0; if (!(now.hurt.has(q.id) ? n < now.hurt.get(q.id) : then.gone.has(q.id))) continue
     const way = { ...d, left: Math.floor(n), lost: n % 1 > 0, rank: n + (d.keys.at(-1).endsWith(`:${q.id}`) ? 0 : 0.25) }, i = q.by.findIndex((r) => r.ship === d.ship && r.card === d.card && r.bay === d.bay); if (i < 0) q.by.push(way); else if (way.rank < q.by[i].rank) q.by[i] = way
   } }
@@ -450,8 +454,10 @@ export function stops(s) {
   return all.sort((a, b) => b.hurts - a.hurts)
 }
 /** Where this End turn is the end of her: every single thing after which she lives, or [] when there is none. */
-export function saves(s) {
+export const saves = (s) => atOnce(saving(s))
+export function* saving(s) {
   if (over(s) || s.waits || step(s, 'end').state.over !== 'lost') return []
-  const lives = (q) => step(q, 'end').state.over !== 'lost', had = doings(s), rest = legal(s).filter((k) => !['send', 'twice', 'load', 'card', 'fire', 'end'].includes(k.kind)).map((k) => ({ keys: [k.key], state: step(s, k.key).state }))
-  return [...had, ...rest].filter((d) => lives(d.state)).map(({ state, ...d }) => d)
+  const out = [], rest = legal(s).filter((k) => !['send', 'twice', 'load', 'card', 'fire', 'end'].includes(k.kind)).map((k) => ({ keys: [k.key], state: step(s, k.key).state }))
+  for (const all of [doings(s), rest]) for (const { state, ...d } of all) { yield; if (step(state, 'end').state.over !== 'lost') out.push(d) }
+  return out
 }
