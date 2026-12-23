@@ -18,25 +18,21 @@ const within = (v: number, from: number, to: number) => (from > to ? (from + to)
 
 /**
  * A hand whose card `up` has come up, `wide` px wide: where each card lies and the middle of the one that is up, in px from the
- * middle of the hand. What comes up covers the place it came from, and on either side something of the next card is still seen.
- * `box`: how wide the hand is; `lies`: where card i lies when none is up, `step` from one to the next.
+ * middle of the hand. What comes up covers the place it came from, and of every other card its own strip is still seen, so that
+ * the mouse goes from one to the next: each lies over the one to its left.
+ * `box`: how wide the hand is; `step`: from one card to the next while none is up.
  */
 export function makesWay({ n, up, wide, card, box, step }: { n: number; up: number; wide: number; card: number; box: number; step: number }): { at: number[]; middle: number } {
-  const lies = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step), most = Math.max(0, (box - card) / 2), over = Math.max(0, (wide - card) / 2);
-  const seen = Math.min(step, card * 0.55), half = box / 2 - wide / 2;
-  const wants = within(lies[up], -half + (up > 0 ? seen : 0), half - (up < n - 1 ? seen : 0));
-  const middle = Math.max(lies[up] - over, Math.min(lies[up] + over, wants));
+  const lies = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * step), end = Math.max(box / 2, lies[n - 1] + card / 2), over = Math.max(0, (wide - card) / 2);
+  const before = up, after = n - 1 - up, bit = Math.max(0, Math.min(step * 0.8, card * 0.4, (2 * end - wide - card) / Math.max(1, n - 2)));
+  // As near to its own place as leaves the others their strips; but always over what was seen of it, where the mouse is.
+  const wants = within(lies[up], before * bit + wide / 2 - end, end - wide / 2 - (after ? (after - 1) * bit + (after > 1 ? card : bit) : 0));
+  const least = lies[up] - card / 2 + (after ? Math.min(card, step * 1.1) : card) - wide / 2;
+  const middle = Math.max(Math.min(least, lies[up]), Math.min(lies[up] + over, wants)), left = middle - wide / 2, right = middle + wide / 2;
   const at = lies.slice();
-  for (const way of [-1, 1]) { // to the left of it, and to the right
-    const first = up + way, last = way < 0 ? 0 : n - 1, many = Math.abs(last - first);
-    if (first < 0 || first >= n) continue;
-    const goes = Math.max(0, (middle * way + wide / 2 + seen) - (lies[first] * way + card / 2)), next = Math.min(most, lies[first] * way + goes);
-    for (let k = 0; k <= many; k++) {
-      const i = first + way * k;
-      // They follow the first one less and less, and where the hand ends they lie closer.
-      at[i] = way * Math.min(lies[i] * way + goes * 0.6 ** k, next + (many ? ((most - next) * k) / many : 0), Math.max(most, lies[i] * way));
-    }
-  }
+  const one = Math.min(step, (left + end) / Math.max(1, before)), next = Math.min(step, (end - card - right) / Math.max(1, after - 1));
+  for (let k = 1; k <= before; k++) at[up - k] = Math.min(lies[up - k], left - k * one + card / 2);
+  for (let k = 1; k <= after; k++) at[up + k] = Math.max(lies[up + k], Math.min(right + (k - 1) * next, end - card) + card / 2);
   return { at, middle };
 }
 

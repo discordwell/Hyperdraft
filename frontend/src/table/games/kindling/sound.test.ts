@@ -40,3 +40,8 @@ it('meets paper on paper where a blow does nothing', () => {
   const voices = (force: number) => heard({ kind: 'blow', id: 'a1', on: 'b1', force })!.map((c) => c.voice);
   expect([voices(0), voices(2)]).toEqual([['leap', 'blocked'], ['leap']]);
 });
+
+it('lets a charm of yours be heard as it leaves the hand (`drop`), and not once more as it is played; theirs is heard as it comes', () => {
+  const played = (theirs: boolean) => sound.hears({ is: 'move', beat: null, step: { kind: 'play', beats: [] }, before: board, after: board, theirs, usual: [{ voice: 'play' }] } as unknown as Moment<KinBoard>);
+  expect([played(false), played(true)]).toEqual([[], [{ voice: 'play' }]]);
+});
