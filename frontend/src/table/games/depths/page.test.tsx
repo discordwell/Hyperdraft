@@ -6,6 +6,8 @@ import MatchPage from '../../Match';
 import { markIntro } from '../../memory';
 import { loadGame } from '../../module';
 import recorded from '../../recorded/depths.json';
+import { forecast } from './Board';
+import type { DepthsBeat } from './beats';
 import type { Card, DepthsBoard } from './board';
 
 vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} foresee() {} berth() { return null; } where() { return null; } tipAt() { return null; } } }));
@@ -107,4 +109,15 @@ it('does not call their turn yours while you are asked who guards', async () => 
   await screen.findByLabelText('Drone');
   await waitFor(() => expect(document.querySelector('.t-strip-said')?.textContent).toBeTruthy());
   expect(document.querySelector('.t-strip-said')?.textContent).not.toMatch(/your turn/i);
+});
+
+// On 2026-12-23 the 23 beside a hull of 25 went away while the other side thought about stepping in, and the hull fell a second later.
+it('what a torpedo of yours will do stands beside the hull until it hits, and goes when another boat takes it', () => {
+  const [me, them] = [dealt.you.flagship, dealt.foe.flagship];
+  const board = { ...dealt, shot: { from: me, to: them, power: 2, damage: 2, hull_left: { [them]: 23 }, seen: true, look: 1, guards: {} } } as DepthsBoard;
+  const held = { move: { kind: 'fire' }, board: { ...dealt, shot: null }, change: () => null, fate: () => null } as unknown as Parameters<typeof forecast>[0]['preview'];
+  const left = (beat: Partial<DepthsBeat> | null) => forecast({ board, aim: null, preview: held }, null, beat as DepthsBeat | null).get(them);
+  expect(left(null)).toBe(23);
+  expect(left({ kind: 'guard', from: them })).toBe(23);
+  expect(left({ kind: 'guard', from: 'f9' })).toBeUndefined();
 });

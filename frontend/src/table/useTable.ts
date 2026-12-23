@@ -11,7 +11,7 @@ import { TableError, table } from './api';
 import { cardOf, type Held } from './beats';
 import { markRead, wasRead } from './memory';
 import type { GameModule } from './module';
-import { printed, tellingOf } from './pace';
+import { inPart, printed, tellingOf } from './pace';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 
 /** What all the times in `pace.ts` are parts of. */
@@ -283,7 +283,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const since = Date.now();
     return () => {
       const there = fresh in coming.board.cards ? coming.board : steps[coming.n - 1].board;
-      if (Date.now() - since >= pace * SEEN && there.cards[fresh]) markRead(gameId, there.cards[fresh].name, printed(game ?? {}, fresh, there));
+      if (Date.now() - since >= pace * SEEN && there.cards[fresh] && !inPart(game ?? {}, fresh, there)) markRead(gameId, there.cards[fresh].name, printed(game ?? {}, fresh, there));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fresh, coming?.n]);

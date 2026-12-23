@@ -25,3 +25,13 @@ it('a card of your hand is heard as it is chosen, and as it is put back', () => 
   expect(heard('mark', 'you', asks([]), asks(['mountain']))).toEqual([['lift'], []]);
   expect(heard('mark', 'you', asks(['mountain']), asks([]))).toEqual([['back'], []]);
 });
+
+it('a creature that grows by its own ability is heard; one that a spell is aimed at is said by its mark', () => {
+  const has = (power: number, targets: string[] | null = null) => board({
+    you: side('p1', { creatures: ['bash'] }), cards: { bash: { name: 'Burnout Bashtronaut', line: '', text: '', types: ['CREATURE'], art: '', face: '', power, toughness: 1 } },
+    stack: targets ? [{ id: 'i1', card: null, name: 'Burnout Bashtronaut', text: '', by: 'you', kind: 'ability', targets } as unknown as MagicBoard['stack'][number]] : [],
+  });
+  expect(heard('resolve', 'you', has(1, []), has(2))[1]).toEqual(['grow']);
+  expect(heard('resolve', 'you', has(1, ['bash']), has(2))[1]).toEqual([]);
+  expect(heard('turn', 'you', has(1), has(2))[1]).toEqual([]);
+});

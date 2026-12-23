@@ -1,7 +1,13 @@
 /* Hearthstone: one great stained-glass window with the sun behind it. `--u` is a unit of the layout (layout.ts) in pixels;
    the board sets it on the table, so that what is held over the board has it too. */
+/* The letters cut in the glass (`glass/letters.json`), for all that is carved or written: Almendra Bold by Ana Sanfelippo, SIL Open Font License 1.1
+   (scripts.sil.org/OFL). Its 1 reads as an I: the numerals beside them are the board's own (`STROKES` in Gem.tsx, made into a font). */
+@font-face { font-family: 'Nine Fires'; src: url(./almendra.woff2) format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+20-2A, U+2C, U+2E-2F, U+3A-3E, U+40-2211, U+2213-FFFF; }
+@font-face { font-family: 'Nine Fires'; src: url(./numerals.woff2) format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+2B, U+2D, U+30-39, U+3F, U+2212; }
 .t-table[data-game=hearthstone] {
   --u: 1px; --warm: #ffe3a1; --cool: #bfe0ff; --came: #2b2630;
+  /* A block of the wall, hewn, and letters cut into it. */
+  --stone: linear-gradient(#b3a798, #998d80 42%, #80746a); --hewn: inset 0 1px 0 #d6ccbd, inset 0 -2px 0 #5e534a, 0 0 0 2px #3a322d, 0 4px 10px rgb(20 10 10 / .5); --carved: #2a1b17; --cut: 0 1px 0 rgb(255 248 230 / .62), 0 -1px 1px rgb(20 8 4 / .5);
   --kite: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --point: polygon(50% 0, 100% 27%, 100% 100%, 0 100%, 0 27%); --round: circle(50%);
   --kite-in: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   --shield: polygon(50% 0, 74% 8%, 98% 8%, 97% 50%, 84% 76%, 50% 100%, 16% 76%, 3% 50%, 2% 8%, 26% 8%);
@@ -91,6 +97,7 @@
 .hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-health { right: 42cqw; }
 .hs[data-phone] .t-hand:has(> :nth-child(8)) > :not(:last-child) .hs-health { right: auto; left: -4cqw; bottom: 25cqw; }
 .hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-plate { left: -3cqw; translate: 0; min-width: 0; padding-inline: 5cqw; }
+.hs-plate, .hs-tab, .hs-piles .t-pile-count { font-family: var(--t-display); }
 .hs-tabs { position: absolute; left: -2cqw; top: 31cqw; z-index: 2; display: grid; justify-items: start; gap: 3cqw; }
 .hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: 14cqw; line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
 .hs-tab .hs-effect { font-size: 13cqw; }
@@ -111,11 +118,43 @@
 .hs-large .hs-attack { left: -1cqw; top: calc(116cqw - 15cqw); }
 .hs-large .hs-health { right: -1cqw; top: calc(116cqw - 15cqw); }
 .hs-large .hs-armor { right: 22cqw; top: calc(116cqw - 14cqw); }
-.hs-scroll { display: block; padding: 10px 12px 12px; background: #f1e8d6; color: #2b2224; font-size: 15px; line-height: 1.3; text-align: center; border-radius: 5px; }
-.hs-scroll b { display: block; font-size: 1.2em; line-height: 1.1; margin-bottom: 3px; }
+/* A card's words: a strip of lead that hangs under its glass. */
+.hs-scroll, .hs-up-words { position: relative; display: block; box-sizing: border-box; padding: 7px 12px 10px; background: #2b2630; color: #f3ead6; font: 400 15px / 1.3 var(--t-font); text-align: center; text-wrap: balance; border-radius: 3px; box-shadow: inset 0 0 0 1px #5d5866, inset 0 1px 0 1px #8b8695, 0 0 0 2px #17141a, 0 6px 16px rgb(0 0 0 / .4); }
+:is(.hs-scroll, .hs-up-words) b { display: block; font: 700 1.36em / 1.05 var(--t-display); color: #ffe6ae; }
+:is(.hs-scroll, .hs-up-words) b:not(:last-child) { margin-bottom: 3px; }
 .t-inspect .hs-scroll { display: none; }
 .t-announce-card .hs-scroll { margin: 10cqw 2.4cqw 0; }
-.t-announce-words { display: none; } /* the frame's; here they stand on the scroll */
+.t-table[data-game=hearthstone] .t-announce-words { display: none; } /* the frame's; here they hang under the pane */
+
+/* ---- a card of theirs, held up against the light of their window to be read. It is the pane itself: from here it goes to its place. */
+.t-table[data-game=hearthstone] .t-announce-card { left: calc(50vw + 246 * var(--u)); top: calc(var(--t-strip, 40px) + 112 * var(--u)); width: calc(236 * var(--u)); translate: none; }
+.hs-up { position: relative; display: block; container-type: inline-size; }
+.hs-up-glass { position: relative; display: block; aspect-ratio: 160 / 208; }
+.hs-up[data-kind=spell] > .hs-up-glass, .hs-up[data-kind=power] > .hs-up-glass { aspect-ratio: 1; }
+.hs-up[data-kind=weapon] > .hs-up-glass { width: 64%; margin: 0 auto; aspect-ratio: 74 / 94; }
+/* Light goes through it: it comes up in it as it is lifted, breathes, and wanders over it. */
+.hs-up-glass::before { content: ''; position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(closest-side, rgb(214 236 255 / .85), rgb(150 200 255 / .38) 62%, transparent); animation: hs-up-breathes 1.3s infinite alternate ease-in-out; }
+.hs-up-glass > .hs-glass > .hs-on { animation: hs-up-lights .5s backwards, hs-up-breathes 1.3s .5s infinite alternate ease-in-out; }
+.hs-up-light { position: absolute; inset: 1.5%; overflow: hidden; border-radius: 50% 50% 0 0 / 8.5% 8.5% 0 0; }
+.hs-up-light[data-shape=round] { border-radius: 50%; }
+.hs-up-light[data-shape=plate] { border-radius: 4px; }
+.hs-up-light::before { content: ''; position: absolute; left: -10%; top: -20%; width: 54%; height: 140%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .16) 30%, rgb(255 255 255 / .62) 52%, rgb(255 255 255 / .16) 74%, transparent); transform: translateX(-160%) skewX(-16deg); animation: hs-up-wanders 1.9s .28s infinite cubic-bezier(.4, 0, .5, 1); }
+@keyframes hs-up-lights { from { opacity: .1; } }
+@keyframes hs-up-breathes { from { opacity: .74; } }
+@keyframes hs-up-wanders { 62%, 100% { transform: translateX(290%) skewX(-16deg); } }
+/* What burns: their blue fire takes it from the foot. */
+.hs-up-fire { position: absolute; left: -4%; right: -4%; bottom: -5%; height: 74%; transform-origin: 50% 100%; opacity: .94; animation: hs-up-licks var(--stands, .8s) cubic-bezier(.3, 0, .8, 1) both; }
+.hs-up-fire > .hs-fire { height: 100%; transition: none; }
+@keyframes hs-up-licks { 0% { transform: scale(.7, .02); } 24% { transform: scale(1, .3); } 60% { transform: scale(1, .46); } 100% { transform: scale(1.04, 1); } }
+.hs-up .hs-gem { --g: 31cqw; }
+.hs-up .hs-cost { left: -5cqw; top: -6cqw; }
+.hs-up .hs-attack { left: -5cqw; bottom: -5cqw; }
+.hs-up .hs-health { right: -5cqw; bottom: -5cqw; }
+.hs-up[data-kind=weapon] .hs-gem { --g: 28cqw; }
+.hs-up[data-kind=power] .hs-cost { --g: 38cqw; left: 50%; top: -12cqw; translate: -50% 0; }
+.hs-up-words { margin-top: calc(22 * var(--u)); font-size: max(14px, calc(16 * var(--u))); }
+.hs-stone[data-pays]::before { content: ''; position: absolute; inset: -34%; background: radial-gradient(closest-side, #f4fbff, rgb(150 205 255 / .75) 45%, transparent); animation: hs-pays .42s infinite alternate ease-in-out; }
+@keyframes hs-pays { from { opacity: .15; transform: scale(.8); } to { opacity: .95; } }
 
 /* A card over the kiln runs together into the stone it will be. */
 .t-table[data-game=hearthstone] .t-held-card { clip-path: polygon(50% -70%, 170% 50%, 50% 170%, -70% 50%); transition: scale .16s, clip-path .22s cubic-bezier(.3, .9, .4, 1), filter .22s; }
@@ -149,7 +188,8 @@
 .hs-row:has(> :nth-child(6)) { gap: calc(6 * var(--u)); }
 .hs[data-phone] .hs-row { inset: 0 calc(7 * var(--u)); gap: calc(8 * var(--u)); }
 .hs-minion { flex: 0 1 calc(var(--pane-w) * var(--u)); min-width: 0; aspect-ratio: 160 / 208; container-type: inline-size; border-radius: 0; background: none; }
-.hs-minion > .hs-glass { filter: drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgb(30 18 24 / .5)); }
+/* Its shadow, and a lit stone's glow further down, are blurred shapes under the glass: as a filter on the glass, which is two canvases, each costs a render pass in every picture. */
+.hs-minion > .hs-glass::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 208' preserveAspectRatio='none'%3E%3Cpath d='M0 17.6A190.6 190.6 0 0 1 160 17.6V208H0Z' fill='%231e1218' fill-opacity='.5'/%3E%3C/svg%3E") 0 0 / 100% 100%; transform: translateY(calc(3 * var(--u))); filter: blur(calc(4 * var(--u))); }
 .hs-minion { --day: .2; }
 .hs-minion[data-lit] { --day: 1; }
 .hs-minion[data-who=foe] { --day: .74; }
@@ -190,9 +230,8 @@
 .hs-stone { position: absolute; border-radius: 0; container-type: inline-size; --day: 0; transition: transform .2s; }
 .hs-stone[data-lit] { --day: 1; }
 .hs-stone > .hs-glass > .hs-on { transition: opacity .3s var(--waits, 0s); }
-.hs-stone > .hs-glass { filter: drop-shadow(0 0 0 transparent); }
-.hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(7 * var(--u)) rgb(255 214 120 / .8)); }
-.hs-trough[data-who=foe] .hs-stone[data-lit] > .hs-glass { filter: drop-shadow(0 0 calc(6 * var(--u)) rgb(170 214 255 / .8)); }
+.hs-stone[data-lit]:not([data-dim], [data-falls]) > .hs-glass::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' preserveAspectRatio='none'%3E%3Cpath d='M1 0L2 1 1 2 0 1Z' fill='%23ffd678' fill-opacity='.8'/%3E%3C/svg%3E") 0 0 / 100% 100%; filter: blur(calc(7 * var(--u))); }
+.hs-trough[data-who=foe] .hs-stone[data-lit]:not([data-dim], [data-falls]) > .hs-glass::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' preserveAspectRatio='none'%3E%3Cpath d='M1 0L2 1 1 2 0 1Z' fill='%23aad6ff' fill-opacity='.8'/%3E%3C/svg%3E") 0 0 / 100% 100%; filter: blur(calc(6 * var(--u))); }
 .hs-stone[data-spends] { animation: hs-spend .6s infinite alternate ease-in-out; }
 @keyframes hs-spend { to { transform: translateY(calc(-5 * var(--u))) scale(.9); } }
 .hs-stone[data-dim] > .hs-glass, .hs-stone[data-falls] > .hs-glass { filter: grayscale(1) brightness(1.1) contrast(.8); }
@@ -214,8 +253,8 @@
 [data-calls] .hs-fire { transform: scale(1, 1.1); }
 .hs-kiln[data-fire=roars] { filter: brightness(1.18); }
 .hs-pips { position: absolute; left: 50%; bottom: 4%; display: flex; gap: calc(8 * var(--u)); translate: -50% 0; font-size: calc(26 * var(--u)); }
-.hs-pips[data-can] { align-items: center; padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u)); background: #f3e8cf; border-radius: calc(26 * var(--u)); box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(20 10 10 / .5); white-space: nowrap; }
-.hs-pips b { font: 700 calc(20 * var(--u)) / 1 var(--t-display); color: #3b1519; }
+.hs-pips[data-can] { align-items: center; padding: calc(5 * var(--u)) calc(18 * var(--u)) calc(5 * var(--u)) calc(8 * var(--u)); background: var(--stone); border-radius: 3px; box-shadow: var(--hewn); white-space: nowrap; }
+.hs-pips b { font: 700 calc(25 * var(--u)) / 1 var(--t-display); color: var(--carved); text-shadow: var(--cut); }
 .hs[data-phone] .hs-pips[data-can] { padding: 0; background: none; box-shadow: none; }
 .hs-pips i { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #3a2b2a; color: #7b6660; box-shadow: 0 0 0 calc(2 * var(--u)) #1f1716; }
 .hs-pips i[data-on] { background: #ffd873; color: #b3300c; }
@@ -241,6 +280,7 @@
 .hs-weapon { width: calc(74 * var(--u)); height: calc(94 * var(--u)); border-radius: 4px; --day: .25; }
 .hs-power[data-lit], .hs-weapon[data-lit] { --day: 1; }
 .hs-power[data-used] { filter: brightness(.8); }
+.hs-power[data-out] > * { visibility: hidden; } /* it is the one held up */
 .hs-arms .hs-gem { --g: calc(38 * var(--u)); }
 .hs-power .hs-cost { left: 50%; top: calc(-12 * var(--u)); translate: -50% 0; }
 .hs-weapon .hs-attack { left: calc(-13 * var(--u)); bottom: calc(-6 * var(--u)); }
@@ -257,7 +297,7 @@
 .hs-grave .hs-card { filter: grayscale(.6) brightness(.8); }
 .hs-backs { display: flex; flex: 1; justify-content: center; padding: 0 calc(10 * var(--u)); }
 .hs-behind { flex: 0 1 calc(36 * var(--u)); min-width: 0; position: relative; height: calc(48 * var(--u)); }
-.hs-behind > * { position: absolute !important; left: 0; top: 0; width: calc(36 * var(--u)) !important; height: calc(48 * var(--u)); aspect-ratio: auto; filter: drop-shadow(-1px 0 1px rgb(0 0 0 / .6)); }
+.hs-behind > * { position: absolute !important; left: 0; top: 0; width: calc(36 * var(--u)) !important; height: calc(48 * var(--u)); aspect-ratio: auto; box-shadow: -1px 0 2px rgb(0 0 0 / .6); } /* a filter here is a render pass for each card they hold, in every picture */
 
 /* ---- your hand, and the end of your turn */
 @media (hover: hover) { .t-table[data-game=hearthstone] .t-hand-card:not([data-held], :focus-visible):hover { transform: translate(var(--x), calc(var(--sink) - 5%)) rotate(var(--turn)); } }
@@ -277,18 +317,23 @@
 .hs-disc[data-sun=you] { --day: 1; }
 .hs-disc[data-sun=foe] { --day: .35; }
 .hs-controls .t-button { position: absolute; border-radius: 6px; font-family: var(--t-display); }
-.hs-controls .t-end { right: calc(12 * var(--u)); bottom: calc(7 * var(--u)); width: calc(172 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 6px; font-size: calc(23 * var(--u)); line-height: 1.05; background: #f3e8cf; color: #3b1519; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(6 * var(--u)) calc(12 * var(--u)) rgb(20 10 10 / .45); }
+.hs-controls .t-end { right: calc(12 * var(--u)); bottom: calc(7 * var(--u)); width: calc(172 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 6px; font-size: calc(28 * var(--u)); line-height: 1.05; border-radius: 3px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); box-shadow: var(--hewn); }
+.hs-controls .t-end[data-quiet] { color: #4a3d36; }
 .hs-controls .t-end::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(150 * var(--u)); }
-.hs-controls[data-nothing] .t-end:not([data-quiet]) { background: #ffd873; }
+.hs-controls[data-nothing] .t-end:not([data-quiet]) { color: #7a2a06; text-shadow: 0 0 7px #ffb340, 0 1px 0 rgb(255 240 200 / .8); background: linear-gradient(#ffe7a8, #f3bd58 55%, #c9883a); }
 /* The glow is drawn once and only fades: a shadow that grows is painted anew sixty times a second. */
 .hs-controls[data-nothing] .t-end:not([data-quiet])::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 calc(26 * var(--u)) calc(9 * var(--u)) #ffd873; opacity: 0; pointer-events: none; animation: hs-ready 1.4s infinite alternate ease-in-out; }
 @keyframes hs-ready { to { opacity: 1; } }
-.hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px 6px; font-size: calc(19 * var(--u)); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
+.hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px 6px; font-size: calc(22 * var(--u)); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
 .hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }
 
+/* What is easily forgotten is cut into the same stone, under the word: no box of its own. */
+.t-table[data-game=hearthstone] .hs-controls .t-reminder { position: static; display: block; width: auto; max-width: none; margin-top: calc(1 * var(--u)); padding: 0; background: none; font: 700 max(12.5px, calc(16.5 * var(--u))) / 1 var(--t-display); text-align: center; text-wrap: balance; color: #7c2207; text-shadow: 0 1px 0 rgb(255 248 230 / .5); }
+.hs-controls .t-end:has(.t-reminder) { flex-direction: column; justify-content: center; gap: calc(2 * var(--u)); padding-inline: 3px; padding-block: calc(5 * var(--u)) calc(6 * var(--u)); }
+
 /* ---- said on the iron between the rows */
-.hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: #f3e8cf; color: #3b1519; font: 700 calc(21px) / 1.15 var(--t-display); box-shadow: 0 0 0 3px var(--came), 0 8px 26px rgb(0 0 0 / .5); border-radius: 5px; }
+.hs-ask { left: 50%; top: calc(38 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: var(--stone); color: var(--carved); text-shadow: var(--cut); font: 700 24px / 1.1 var(--t-display); box-shadow: var(--hewn); border-radius: 3px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
 .hs-ask small { display: block; margin-top: 3px; font: 400 15px / 1.25 var(--t-font); text-align: center; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
@@ -313,7 +358,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 @keyframes hs-lowered-still { to { --down: 1; } } /* heard, not seen */
 @keyframes hs-lowered { 0% { translate: 0 calc(-150 * var(--u)); rotate: 2deg; opacity: 0; } 45% { opacity: 1; } 78% { translate: 0 calc(5 * var(--u)); rotate: -.5deg; } }
 .hs-dealt::after { content: none !important; }
-.hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); box-shadow: 0 0 0 2px var(--came), 0 6px 16px rgb(0 0 0 / .4); }
+.hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); }
 .hs-dealt[data-back] { transform: translateY(calc(26 * var(--u))) rotate(-3deg); filter: brightness(.6) saturate(.6); }
 .hs-felt { position: fixed !important; inset: 0; z-index: 42; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 72% 78% at 50% 46%, rgb(160 10 26 / 0) 55%, rgb(170 12 30 / .5) 84%, rgb(120 4 20 / .85)); }
 .hs-shards { position: fixed !important; inset: 0; z-index: 41; width: 100vw; height: 100vh; pointer-events: none; }
@@ -330,12 +375,13 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-dusk[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 .hs-beam[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 @keyframes hs-dawn { 0% { opacity: 0; } 9% { opacity: 1; } 24% { opacity: .92; } 100% { opacity: .8; } }
-@media (prefers-reduced-motion: reduce) { .hs-down { animation-name: hs-lowered-still; } body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-name: none; } .hs-dusk, .hs-disc > .hs-glass { transition: none; } .hs-beam[data-on] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hs-up-glass::before, .hs-up-glass .hs-on, .hs-stone[data-pays]::before { animation: none !important; } .hs-up-light { display: none; } .hs-up-fire { animation: none; transform: scale(1, .46); }  .hs-down { animation-name: hs-lowered-still; } body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-name: none; } .hs-dusk, .hs-disc > .hs-glass { transition: none; } .hs-beam[data-on] { animation: none; } }
 
 /* ---- phone */
 @media (max-width: 700px) {
+  .t-table[data-game=hearthstone] .t-announce-card { left: auto; right: 16px; top: calc(var(--t-strip, 40px) + 128 * var(--u)); width: 158px; }
   .t-table[data-game=hearthstone] .t-hand-card[data-raised] { transform: translate(clamp(-30vw, var(--x), 30vw), -30%) scale(1.5); }
-  .t-table[data-game=hearthstone] .t-hand-card[data-held=tap] { transform: translate(clamp(-34vw, var(--x), 34vw), 4%) scale(1.14); }
+  .t-table[data-game=hearthstone] .t-hand-card:is([data-held=tap], [data-held][data-raised]) { transform: translate(clamp(-34vw, var(--x), 34vw), 4%) scale(1.14); } /* one that points at a stone does not lie over the stones */
 }
 .hs[data-phone] .hs-gem { --g: calc(40 * var(--u)); }
 .hs[data-phone] .hs-minion .hs-gem { --g: 40cqw; }
@@ -357,9 +403,10 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs[data-phone] .hs-piles .t-pile, .hs[data-phone] .hs-behind > * { width: calc(26 * var(--u)) !important; height: calc(34 * var(--u)); }
 .hs[data-phone] .hs-behind { height: calc(34 * var(--u)); flex-basis: calc(26 * var(--u)); }
 .hs[data-phone] .hs-disc { width: calc(96 * var(--u)); height: calc(96 * var(--u)); right: calc(2 * var(--u)); top: auto; bottom: calc(4 * var(--u)); }
-.hs[data-phone] .hs-controls .t-end { width: calc(100 * var(--u)); right: 0; bottom: calc(6 * var(--u)); min-height: 44px; font-size: 16px; }
+.hs[data-phone] .hs-controls .t-end { width: calc(100 * var(--u)); right: 0; bottom: calc(6 * var(--u)); min-height: 44px; font-size: 19px; }
 .hs[data-phone] .hs-controls .t-end::before { height: calc(100 * var(--u)); }
-.hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 15px; }
+.hs[data-phone] .hs-controls .t-reminder { font-size: 12.5px; line-height: 1.02; }
+.hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 17px; }
 .hs[data-phone] .hs-unsure { top: calc(172 * var(--u)); font-size: 13px; }
 /* Beside the enemy hero, whose life and what it would be stay in sight, and over none of what can be aimed at. */
 .hs[data-phone] .hs-ask { left: calc(120 * var(--u)); right: calc(6 * var(--u)); top: calc(50 * var(--u)); translate: 0 -50%; justify-content: center; max-width: none; padding: 7px 10px; font-size: 16px; text-align: center; }

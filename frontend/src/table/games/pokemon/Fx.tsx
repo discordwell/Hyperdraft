@@ -301,7 +301,7 @@ function Last({ beat, ms }: { beat: PkBeat; ms: number }) {
   const card = useRef<HTMLDivElement>(null);
   const [goes, setGoes] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setGoes(true), ms + ENDS_MS + 300);
+    const timer = setTimeout(() => setGoes(true), ms + ENDS_MS + 40);
     return () => clearTimeout(timer);
   }, [ms]);
   const arts = beat.arts ?? [], art = arts[arts.length - 1], others = Math.max(0, (beat.n ?? 1) - 1);

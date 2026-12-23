@@ -15,13 +15,16 @@ import { layoutOf, poseAt, ringOf, windowBox, type Area, type HouseAt, type Layo
 import { PlainRoom } from './Plain';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
+import { ROUND } from './Story';
 import { Paper, Patch, PlaceSign, Rivals, Score, Token } from './Signs';
-import { endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
+import { WAVES, endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { Stander, Z, isLong, useSpots } from './Stage';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type Part, type House, type PlaceName, type Trick, type Who } from './types';
 
-const areaOf = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y, width: w, height: h });
+/** What of the window the curtains leave open. */
+const between = ({ win, curtains: [left, right] }: Layout): Area => ({ ...win, x: left.x + left.w, w: right.x - left.x - left.w });
+export const areaOf = ({ x, y, w, h }: Area): CSSProperties => ({ left: x, top: y, width: w, height: h });
 
 /** Paints what is the same in every match for this window, so that a match opens on a finished room. */
 export function makeAhead() {
@@ -107,7 +110,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
   const beat = table.beat as CatBeat | null, { fight, struck } = useFight(at, board, beat?.kind === 'bout' ? beat : null, table.beatMs);
   const dealt = useDeal(table);
   useTurns(table, board, fx);
-  const [awake, wakes] = useState(0); // how much of the house that won has woken up at the end
+  const [awake, wakes] = useState(table.over ? WAVES : 0); // how much of the house that won has woken up at the end
   useScenes(at, board, table, beat, hold ? over : null, fx, wakes);
   const spots = useSpots(at, over, struck, table.over && !table.lookingBack ? awake : 0), leading = board.phase === 'lead' && hold !== null;
   const px = dense();
@@ -129,7 +132,7 @@ function Room({ at, board, table }: BoardProps<CatsBoard> & { at: Layout }) {
       <div className="cats-fx" data-behind="" style={{ zIndex: Z.sill + 1 }} aria-hidden />
       <div ref={fx} className="cats-fx" style={{ zIndex: Z.fx }} aria-hidden />
       <Tools at={at} board={board} />
-      {table.over && table.over.won !== null && !table.lookingBack && <div className="cats-out" data-who={table.over.won ? 'foe' : 'you'} style={table.over.won ? { ...areaOf(at.opp), zIndex: Z.ears } : { ...areaOf(at.win), zIndex: Z.tools }} aria-hidden />}
+      {table.over && table.over.won !== null && !table.lookingBack && <div className="cats-out" data-who={table.over.won ? 'foe' : 'you'} style={table.over.won ? { ...areaOf(at.opp), zIndex: Z.ears } : { ...areaOf(between(at)), zIndex: Z.tools }} aria-hidden />}
       {at.phone && <Ribbon at={at} board={board} />}
     </>
   );
@@ -219,12 +222,14 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
   }, [table.over !== null]);
 }
 
-/** Paint what is about to be wanted while nobody waits: how a cat hangs when it is taken up, jumps, and lies down; and in the last round how everybody sits who may wake up at its end. */
+/** Paint what is about to be wanted while nobody waits: how a cat hangs when it is taken up, jumps, and lies down; and in the last round how everybody sits who may wake up at its end, and what stands on the last page. */
 function useWarm(at: Layout, { you, foe, cards, turn, rounds }: CatsBoard) {
   const hand = you.hand.join();
   useEffect(() => {
     if (turn < rounds) return;
     for (const [house, { u }] of [[you, at.you], [foe, at.foe]] as const) for (const id of [...PLACES.flatMap((p) => house[p]), ...house.hand]) if (cards[id]) void bake(catJob(cards[id].key, 'sit', u * at.s), LATER);
+    for (const name of PLACES) void bake({ what: 'sign', name, px: pxFor(ROUND / 118) }, LATER);
+    void document.fonts?.load('800 40px Alegreya', 'You won lost 0123456789');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn >= rounds, at]);
   useEffect(() => {

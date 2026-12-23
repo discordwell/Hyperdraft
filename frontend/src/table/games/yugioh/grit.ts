@@ -60,6 +60,27 @@ export function chips(x: number, y: number, [dx, dy]: Way, much: number, colours
   }
 }
 
+/** What a storm tears out of the floor and the canal: dust and water, round and round `at` and up, for `ms`. `wide`, `high`: how far it reaches. */
+export function whirl(at: { x: number; y: number }, wide: number, high: number, ms: number, many: number) {
+  const dusts = layer('dust'), drops = layer('chips');
+  if (!dusts || !drops) return;
+  const earth = ['255 246 224', '226 205 166', '122 108 104'];
+  for (let i = 0; i < many; i++) {
+    const wet = i % 5 > 2, near = 0.25 + 0.75 * Math.sqrt((i + 0.5) / many), begins = i * 2.4 + Math.random(), turns = (1.5 - near * 0.55) * Math.PI * 2, rises = high * (0.15 + Math.random() * 0.45);
+    // Drawn out along its way: the wind is seen by what it carries.
+    const long = wide * near * (wet ? 0.2 : 0.42) * (0.7 + Math.random() * 0.6), thick = wet ? 5 + Math.random() * 4 : long * (0.13 + Math.random() * 0.12), bit = put(wet ? drops : dusts, 'yg-splinter', at.x, at.y, long);
+    Object.assign(bit.style, { top: `${at.y - thick / 2}px`, height: `${thick}px`, borderRadius: '50%', background: wet ? 'linear-gradient(90deg, transparent, #2f9fe0 45%, #f0fdff)' : `radial-gradient(closest-side, rgb(${earth[i % 3]} / .95), rgb(${earth[i % 3]} / .5) 55%, transparent)` });
+    let along = 0;
+    run(bit, Array.from({ length: 17 }, (_, k) => {
+      const t = k / 16, a = begins + turns * t ** 0.8, r = near * (0.45 + 0.62 * t), x = Math.cos(a) * wide * r, y = Math.sin(a) * high * 0.62 * r - rises * t * t;
+      // As steep as the floor lies, and shorter where it goes to or from the eye.
+      const dx = -Math.sin(a) * wide, dy = Math.cos(a) * high * 0.62, turn = Math.atan2(dy, dx);
+      along = k ? along + Math.atan2(Math.sin(turn - along), Math.cos(turn - along)) : turn; // on from what it was, never all the way back
+      return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${along.toFixed(2)}rad) scaleX(${(0.35 + 0.65 * (Math.hypot(dx, dy) / wide)).toFixed(2)})`, opacity: t < 0.12 ? t * 8 : t > 0.6 ? (1 - t) * 2.4 : 0.96 };
+    }), { duration: ms * (0.8 + Math.random() * 0.2), delay: (i % 7) * 14 });
+  }
+}
+
 /** Light that goes up from where a stone stood. */
 export function rays(at: { x: number; y: number; w: number; h: number } | null) {
   const into = layer('chips');

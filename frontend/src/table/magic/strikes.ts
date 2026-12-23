@@ -48,7 +48,8 @@ export type Hit = [from: string, to: string, amount: number];
 
 /** The blows of one lane as the frame shows them: what they leave of whom they hit stands on the board from then on. */
 export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
-  if (raw.kind === 'falls') return { ...(raw as Beat), targets: [], lasts: 1.4 }; // its mark says it (`Blows`), before the board changes
+  // It goes to what it is aimed at (`Blows`), and as it gets there the board changes: yours at once, theirs is followed with the eye.
+  if (raw.kind === 'falls') return { ...(raw as Beat), targets: [], lasts: board.stack[0]?.by === 'you' ? 0.8 : 1.05 };
   if (raw.kind !== 'blow') return raw as Beat;
   const set: Record<string, number> = {}, hits = raw.blows as Hit[];
   const name = (id: string) => (id === board.you.id ? 'you' : id === board.foe.id ? 'them' : board.cards[id]?.name ?? '?');

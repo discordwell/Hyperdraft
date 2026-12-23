@@ -34,7 +34,7 @@ const COUNTS = 460, STAYS = 1050;
 
 /** Life runs down to what is left, and what was taken is said by a slab that comes down on it. */
 function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: number } | null {
-  const { board, table } = usePlay<DuelBoard>(), life = board[side].life, was = useRef({ life, shown: life }), [taken, setTaken] = useState<{ by: number; n: number } | null>(null);
+  const { phone } = useCourt(), { board, table } = usePlay<DuelBoard>(), life = board[side].life, was = useRef({ life, shown: life }), [taken, setTaken] = useState<{ by: number; n: number } | null>(null);
   useLayoutEffect(() => {
     const by = life - was.current.life, from = was.current.shown, told = !table.lookingBack && table.step?.kind !== 'undo';
     was.current.life = life;
@@ -60,9 +60,9 @@ function useTaken(side: Side, digits: RefObject<HTMLElement>): { by: number; n: 
     count();
     const box = digits.current!;
     if (by < 0) {
-      const way = side === 'you' ? 1 : -1;
+      const way = (side === 'you' ? 1 : -1) * (phone ? 0.5 : 1);
       box.animate([{ translate: '0 0', scale: '1' }, { translate: `0 ${way * (6 + hard * 16)}px`, scale: '.94', offset: 0.18 }, { translate: `0 ${way * (3 + hard * 8)}px`, scale: '.97', offset: 0.36 }, { translate: `0 ${-way * 2}px`, scale: '1.01', offset: 0.7 }, { translate: '0 0', scale: '1' }], { duration: 240 + hard * 160, easing: 'ease-out' });
-      jolt([0, way], side === 'you' ? 3 + hard * 9 : 2 + hard * 5);
+      jolt([0, Math.sign(way)], side === 'you' ? 3 + hard * 9 : 2 + hard * 5);
     }
     return () => cancelAnimationFrame(frame);
   }, [life]); // eslint-disable-line react-hooks/exhaustive-deps

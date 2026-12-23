@@ -163,6 +163,12 @@ const voices: Record<string, Voice> = {
     for (const at of [0, 0.17, 0.33]) boot(s, at + s.between(0, 0.02), s.between(0.7, 1));
     splash(s, 0.02, 0.2, 1500, 700, 0.3, 1);
   }),
+  rungs: v(420, -13, (s) => { // up an iron ladder
+    for (const [i, at] of [0, 0.1, 0.21].entries()) {
+      struck(s, { at: at + s.between(0, 0.012), f: s.vary(410 + 46 * i, 0.03), ring: 0.09, peak: 0.8 - i * 0.12, modes: MODES.bar, dull: 0.7 });
+      boot(s, at, 0.35);
+    }
+  }, 3),
   away: v(900, -13, (s) => {
     for (let i = 0; i < 4; i++) boot(s, i * 0.19 + s.between(0, 0.02), 0.95 - i * 0.22);
   }, 2),

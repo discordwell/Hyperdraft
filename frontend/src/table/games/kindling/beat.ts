@@ -27,11 +27,36 @@ const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', '
 const LASTS: Record<string, number> = { blow: 0.8, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
 const GROWS = { vast: 1.7, other: 1.3 };
+/** Who spits at what it is fed has swallowed first. */
+const SPITS = 1.35;
+
+/** What hurts somebody next and is no blow comes from somebody: who was fed spits, who came or grew or fell takes one along, and a blow
+ * goes over to the next or back at who struck. (A charm's and a power's light is on its way by itself, and a fire burns where it is.) */
+function sendsAfter(b: Told, board: KinBoard, all: Told[]): { from: string; to: string } | null {
+  const seen = (x: Told) => !/^(light|heal)$/.test(x.kind) && !(x.kind === 'lay' && all.some((y) => y.kind === 'front' && y.id === x.id)); // who comes to the front is laid there, too
+  const at = all.indexOf(b), next = all.findIndex((x, i) => i > at && seen(x)), to = all[next]?.kind === 'hurt' ? all[next].id : undefined;
+  if (!to || !seen(b)) return null;
+  const why = all.slice(0, next).reverse().find((x) => seen(x) && x.kind !== 'hurt');
+  const struck = why?.kind === 'attack' ? why.on : undefined;
+  if (struck === to) return null;
+  const by = why?.kind === 'attack' ? struck : why?.kind === 'feed' || why?.kind === 'eat' ? why.to : /^(lay|front|grow|fall)$/.test(why?.kind ?? '') ? why!.id : undefined;
+  const side = sideOf(board, to);
+  const from = by === to ? side && board[side === 'you' ? 'foe' : 'you'].front : by; // they were waiting for whoever comes
+  return from ? { from, to } : null;
+}
+
+/** What flies in a moment of `ms`: when it sets off, so that it is there at the end, and how long it is on its way. Late in a long turn a
+ * moment is shorter than the way: then it sets off at once. (Their charm asked for a time below nothing, and the table was gone, 2026-12-23.) */
+export function flight(ms: number, part: number, least: number, most: number): { sets: number; takes: number } {
+  const takes = Math.min(ms, Math.max(least, Math.min(most, ms * part)));
+  return { sets: ms - takes, takes };
+}
 
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = changed(raw, board, step);
   const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : LASTS[b?.kind ?? ''] ?? 1;
-  return b && { ...b, lasts, ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+  const sends = b && sendsAfter(raw as unknown as Told, board, step.beats as unknown as Told[]);
+  return b && { ...b, lasts: sends && b.kind === 'feed' ? SPITS : lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
 
 function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {

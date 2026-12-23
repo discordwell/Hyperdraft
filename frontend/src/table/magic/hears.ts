@@ -1,11 +1,18 @@
 /** What a match of Magic lets be heard beside what its board says itself as it draws it (a blow at its contact, a creature put down, one torn): the same for both tables. */
 import type { Cue, Moment } from '../audio';
-import type { MagicBoard, Side } from './shape';
+import type { Card, MagicBoard, Side } from './shape';
 
 const ids = (side: Side): string[] => [...side.creatures, ...side.lands, ...side.others];
 /** How many of these are turned in one and not in the other. */
 const turned = (a: MagicBoard, b: MagicBoard, who: 'you' | 'foe', which: (id: string) => boolean): number =>
   ids(b[who]).filter((id) => which(id) && a.cards[id]?.tapped && b.cards[id] && !b.cards[id].tapped).length;
+
+const size = ({ power = 0, toughness = 0 }: Card): number => power + toughness;
+/** A creature has grown by what was aimed at nothing (its own ability, a trigger): no mark falls on it that says so. */
+const grew = ({ step, before, after }: Moment<MagicBoard>): boolean => {
+  const stood = [...before.you.creatures, ...before.foe.creatures], stand = [...after.you.creatures, ...after.foe.creatures];
+  return step.kind === 'resolve' && !before.stack[0]?.targets.length && stand.every((id) => stood.includes(id)) && stand.some((id) => after.cards[id] && before.cards[id] && size(after.cards[id]) > size(before.cards[id]));
+};
 
 /** Said by the board where it is drawn. */
 const LOST = new Set(['hit', 'graze', 'slam']);
@@ -25,6 +32,7 @@ export function hears(m: Moment<MagicBoard>): Cue[] | null {
   const fell = step.beats.some((b) => b.kind === 'blow');
   const bled = !fell && after.foe.life < before.foe.life; // no blow shows it: they pay, or a trigger takes it
   const heard = m.usual.filter((cue) => (!DRAWN.has(cue.voice) || (bled && LOST.has(cue.voice))) && !(fell && cue.voice === 'hurt'));
+  if (grew(m)) heard.push({ voice: 'grow', gain: -2 });
   for (const who of ['you', 'foe'] as const) {
     const lands = turned(before, after, who, land), used = turned(after, before, who, land);
     if (lands) heard.push({ voice: 'open', after: 0.12, gain: Math.min(2, lands - 4) + (who === 'you' ? 0 : -4) });

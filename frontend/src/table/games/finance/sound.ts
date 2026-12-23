@@ -3,7 +3,7 @@
 import type { Cue, Palette, Room, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
 import { pumped } from './blow';
-import type { Card, FinanceBoard } from './types';
+import { list, type Card, type FinanceBoard } from './types';
 
 const db = (n: number) => 10 ** (n / 20);
 
@@ -175,7 +175,7 @@ export default {
     }
     // What the pictures sound by themselves: a blow, a burst, Debt on its way (`Blows.tsx`).
     const own: Record<string, Cue[] | null> = {
-      blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: [{ voice: 'paid' }], throw: [{ voice: 'stamp', after: 0.35 }], air: [{ voice: beat && beat.good ? 'vent' : 'pump3' }],
+      blow: null, burst: null, owing: [{ voice: 'line', gain: 3 }], bill: [{ voice: 'paid' }], throw: list(beat?.at).length ? [{ voice: 'stamp', after: 0.35 }] : [{ voice: 'slip' }], wear: null, air: [{ voice: beat && beat.good ? 'vent' : 'pump3' }],
       grow: [{ voice: 'airs' }], home: [{ voice: 'vent', gain: 2 }, { voice: 'back', after: 0.38, gain: 3 }], join: [{ voice: 'take' }], take: [{ voice: 'take' }], spring: [{ voice: 'spring' }], rate: [{ voice: 'rate' }], insured: [{ voice: 'stamp' }], bet: [{ voice: 'slip', gain: 5 }],
       hurt: [{ voice: 'bump' }], come: null, burn: [{ voice: 'refuse' }],
     };

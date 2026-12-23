@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
 import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
+import { Ending } from './Ending';
 import { Face } from './Face';
 import lesson from './lesson.json';
 import rules from './rules.json';
@@ -64,6 +65,7 @@ export default defineGame<CatsBoard>({
   banner: () => null,
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,
+  Ending,
   ends: () => 2200, // a breath, the light goes out, the winners jump
   cause: (_, last) => `${last.board.you.score} to ${last.board.foe.score}`,
 });
