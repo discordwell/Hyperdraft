@@ -16,10 +16,10 @@ export const GLYPH: Readonly<Record<Sum[0], string>> = {
 };
 const DRAWN: Partial<Readonly<Record<Sum[0], string>>> = { gold: "found/button", health: "found/heart", most: "found/heart" };
 
-/** The picture of a thing by itself, `size` px high. */
+/** The picture of a thing by itself, `size` px high. The most health one can have is a heart under a line it can't pass. */
 export function Sign({ of, size }: { readonly of: Sum[0]; readonly size: number }) {
-  const art = DRAWN[of];
-  return art === undefined ? <Glyph name={GLYPH[of]} size={size} /> : <span aria-hidden="true" style={{ display: "inline-block", flex: "none", width: size, height: size }}><Art artKey={art} w={size} h={size} fit="contain" /></span>;
+  const art = DRAWN[of], cap = of === "most" ? Math.max(3, Math.round(size * 0.2)) : 0;
+  return art === undefined ? <Glyph name={GLYPH[of]} size={size} /> : <span aria-hidden="true" style={{ display: "inline-grid", justifyItems: "center", alignContent: "end", flex: "none", width: size, height: size, ...(cap === 0 ? {} : { boxSizing: "border-box", borderTop: `${Math.max(2, Math.round(cap / 2))}px solid currentColor` }) }}><Art artKey={art} w={size - cap} h={size - cap} fit="contain" /></span>;
 }
 
 /** Each picture with its number, the pictures `size` px high. */
