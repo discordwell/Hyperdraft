@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Stamp } from "../skin/batch.ts";
 import { DIG, DigScene } from "../skin/digs.ts";
 import { METAL } from "../skin.tsx";
+import { look } from "../art.tsx";
+import { liesAcross } from "../skin/rock.ts";
 import { wonPlaces } from "../slabs.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 
@@ -15,7 +17,7 @@ beforeAll(() => {
 });
 
 const SLOW = 320, WOLF = { enemy: "delve_wolf", i: 0, of: 1 };
-const placesOf = (w: number, h: number, n = 3) => wonPlaces({ w, h }, WOLF, { n, least: { w: 150, h: 210 }, most: 200, dig: true });
+const placesOf = (w: number, h: number, n = 3, enemy = WOLF.enemy) => wonPlaces({ w, h }, { ...WOLF, enemy }, { n, least: { w: 150, h: 210 }, most: 200, dig: true });
 const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
 
 describe("the room a fight was won in", () => {
@@ -32,6 +34,15 @@ describe("the room a fight was won in", () => {
       expect(r.w).toBeGreaterThanOrEqual(150);
     }
     expect(p.pit!.y).toBeGreaterThan(p.foot);
+  });
+
+  // Found 2026-12-23 on both sizes: the third slab cut the one she felled in two, and the bar cut the crown off a phone's dark way.
+  it.each([[1024, 768], [1280, 720], [1440, 900]])("on %i by %i has the one she felled lie clear of the slabs and of the hole", (w, h) => {
+    for (const enemy of ["delve_wolf", "delve_noonman", "delve_eel"]) {
+      const p = placesOf(w, h, 3, enemy), body = liesAcross(look.figureArt(enemy), Math.round(p.lies.tall / p.unit)), wide = body.w * p.unit, tall = body.h * p.unit;
+      expect(p.lies.y - tall, enemy).toBeGreaterThanOrEqual(p.offers[0]!.y + p.offers[0]!.h);
+      expect(apart({ x: p.lies.x - wide / 2, y: p.lies.y - tall, w: wide, h: tall }, p.pit!), enemy).toBe(true);
+    }
   });
 
   it("opens the rock as her blow lands, and is still soon after", () => {

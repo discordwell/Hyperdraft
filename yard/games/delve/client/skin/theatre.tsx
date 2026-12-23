@@ -229,7 +229,7 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
   useLayoutEffect(() => {
     if (out !== null && latest.current.lively) stage.current?.scene.leaves(performance.now(), out);
   }, [out]);
-  return <div data-behind="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
+  return <div data-behind="" data-won-room="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
     <canvas ref={canvas} data-dig-room="" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
     {/* Where she digs on: its ore flies from there to the pack (digon.tsx). */}
     <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.floor+6)/rows}%` }} />

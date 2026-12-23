@@ -142,7 +142,7 @@ ${REWARD}>[data-zone="reward"] button:is(:hover,:focus-visible) [data-card-uid]{
 const slabsCss = (pace: number, sooner: number): string => `
 @keyframes delve-slab-out{0%{opacity:0;filter:brightness(.15);translate:0 6px}20%{opacity:1;filter:brightness(.3)}55%{filter:brightness(.65);translate:0 -3px}100%{filter:none;translate:0 0}}
 ${[1, 2, 3, 4, 5].map((i) => `${OFFERED}>:nth-child(${i}){animation:delve-slab-out ${DEALT.ms * pace}ms ${(DEALT.first + (i - 1) * DEALT.apart - sooner) * pace}ms steps(5) backwards}`).join("\n")}
-${REWARD}>:is([data-won-room],[data-won]){animation:none}
+${REWARD}>[data-won]{animation:none}
 ${REWARD}>[data-won]>:nth-child(2),${REWARD}>:is([data-pit],[data-way-on],[data-dig-on]){${`animation:delve-marks-come ${220 * pace}ms ${120 * pace}ms ease-out backwards`}}`;
 
 /** What has been seen to come in, so that a page drawn again brings none of it a second time. */

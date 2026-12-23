@@ -199,10 +199,12 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
  * sign, and up to three pairs of tiles wore one.
  */
 const TILE: TileBox = { w: 150, h: 100, pic: { w: 148, h: 52 } };
+/** On the won fight's ledge, before the rock. */
+const LEDGE_TILE: TileBox = { ...TILE, on: "var(--plate)" };
 /** On a phone the picture stands at the left, its name and marks beside it: a finger's column shows two tiles whole. */
 export const PHONE_TILE: TileBox = { w: 150, h: 60, pic: { w: 44, h: 44 }, beside: true };
 /** A tile's box and its picture's: the picture over the name and the marks, or `beside` them. */
-type TileBox = { readonly w: number; readonly h: number; readonly pic: { readonly w: number; readonly h: number }; readonly beside?: true };
+type TileBox = { /** What it stands on, where that is no plain ground to read it on. */ readonly on?: string; readonly w: number; readonly h: number; readonly pic: { readonly w: number; readonly h: number }; readonly beside?: true };
 /** The least a tile's picture is tall where the rows need its room (`lowered`). */
 const PIC_LEAST = 28;
 /** A tile no taller than `h`, its picture lower for it, as far as that goes. */
@@ -263,6 +265,7 @@ function TileGlyph(props: { readonly name: string; readonly size: number; readon
  * the top of the ladder ringed in that metal's ink.
  */
 const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties => ({
+  background: box.on,
   width: box.w,
   height: box.h,
   boxSizing: "border-box",
@@ -995,12 +998,8 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   const skips = skipWords(o, relics.length), skipTip = useTip(skips.card), leaveTip = useTip(skips.relics);
   const n = cards.length || relics.length, pairBox = deskPair(w), pairs = cards.some((c) => c.partner !== null), fell = fellOn(m);
   const wide = relics.length > 0 ? offerWidth(relics.length) : pairs ? pairBox.size.w : SLAB_MOST;
-  const places = useMemo(() => {
-    const p = wonPlaces({ w, h }, fell, { n, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pairBox.size : CARD, most: wide, dig: o.face !== undefined });
-    // Every keepsake's slab is as tall as the wordiest needs.
-    const tall = Math.max(0, ...relics.map((r) => offerTall(r, p.offers[0]!.w)));
-    return { ...p, offers: p.offers.map((r) => ({ ...r, h: Math.max(r.h, tall) })) };
-  }, [w, h, fell?.enemy, fell?.i, fell?.of, n, relics.map((r) => r.relic).join(), wide, pairs, o.face === undefined]);
+  // Every keepsake's slab is as tall as the wordiest needs.
+  const places = useMemo(() => wonPlaces({ w, h }, fell, { n, least: relics.length > 0 ? { w: 240, h: RELIC_H * (240 / wide) } : pairs ? pairBox.size : CARD, most: wide, dig: o.face !== undefined, tall: (cw) => Math.max(0, ...relics.map((r) => offerTall(r, cw))) }), [w, h, fell?.enemy, fell?.i, fell?.of, n, relics.map((r) => r.relic).join(), wide, pairs, o.face === undefined]);
   const raising = raisingIn(m), pace = usePace(), strikes = useMemo(() => (raising === null || pace === 0 ? null : { of: raising, lead: BLOW * pace }), [raising, pace]);
   useStone(true);
   useWayOut(wonWay(places, size, BAR));
@@ -1008,9 +1007,9 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
   // Her pack's tiles lie on the ledge only while there is ore for one, and while one just raised is seen there.
   const raises = forge.length > 0 || m.raised !== null, cols = Math.floor((w - 2 * PAD + 10) / (TILE.w + 10));
   // More rows than the ledge holds stand up over it, and it with them; what a raise adds scrolls rather than move a tile.
-  const { pit } = places, clear = places.lies.y + 5 * places.unit + (pit?.h ?? 0) + 8, opened = raises ? forgeGrid(o, tiles, m.raised, cols, h - BAR - clear - 16) : null;
+  const { pit } = places, clear = (pit === null ? places.lies.y : pit.y + pit.h) + 8, opened = raises ? forgeGrid(o, tiles, m.raised, cols, h - BAR - clear - 16, 0, LEDGE_TILE) : null;
   const ledge = opened === null ? places.ledge : Math.min(places.ledge, h - BAR - (opened.h - opened.grew) - 16), grid = opened === null ? null : { ...opened, h: Math.min(opened.h, h - BAR - ledge - 16) };
-  const marks = { x: pit === null ? Math.max(places.from * places.unit, (places.plate?.x ?? 0) + (places.plate?.w ?? 0) + 24) : pit.x + pit.w + 24, y: places.lies.y + 5 * places.unit };
+  const marks = { x: pit === null ? Math.max(places.from * places.unit, (places.plate?.x ?? 0) + (places.plate?.w ?? 0) + 24) : pit.x + pit.w + 24, y: pit?.y ?? places.plate?.y ?? places.lies.y };
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate", display: "block", padding: 0 }}>
       <WonPlace model={m} size={size} bar={BAR} places={ledge === places.ledge ? places : { ...places, ledge }} face={o.face} strikes={strikes} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} />

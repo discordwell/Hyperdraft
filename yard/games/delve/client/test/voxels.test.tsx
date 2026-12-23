@@ -164,7 +164,7 @@ describe("textured cubes (LN471)", () => {
 
   // Found 2026-12-23: after a fight on the meadow one stood in the blue rock of Act 2, between the pillars of Act 3.
   it("shows the room after a fight in the rock of its own act", () => {
-    const at = { w: 288, h: 173, from: 80, foot: 70, beds: [], way: { x: 240, y: 26, w: 30, h: 42 }, pit: null, lamp: { x: 40, y: 40 } };
+    const at = { w: 288, h: 173, from: 80, foot: 70, beds: [], way: { x: 240, y: 26, w: 30, h: 42 }, pit: null, lamp: { x: 40, y: 40 }, deep: 136 };
     const has = (ground: "fell" | "salt" | "hall", ink: string) => { const r = ramp(ink); return rock({ ...at, ground }, false).pixels.filter(v => v !== null && r.includes(v)).length; };
     for (const own of ["fell", "salt", "hall"] as const) {
       for (const ground of ["fell", "salt", "hall"] as const) {

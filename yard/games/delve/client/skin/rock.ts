@@ -15,14 +15,14 @@ import { Raster, cached, noise } from "./voxels.ts";
 /** A place in the room, in its cells from its left and its top. */
 export type Cells = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** The rock as it is painted: from which cell on, how far down its foot is, and what is in it. `lamp`: where hers burns. */
-export type Rock = { readonly w: number; readonly h: number; readonly from: number; readonly foot: number; readonly ground: Ground; readonly beds: readonly Cells[]; readonly way: Cells; readonly pit: Cells | null; readonly lamp: { readonly x: number; readonly y: number } };
+export type Rock = { readonly w: number; readonly h: number; readonly from: number; readonly foot: number; readonly ground: Ground; readonly beds: readonly Cells[]; readonly way: Cells; readonly pit: Cells | null; readonly lamp: { readonly x: number; readonly y: number }; /** From this cell down the ground is cut through. */ readonly deep: number };
 
 const B = 12;
 
 /** The rock; `open` once she has struck it. */
 export const rock = (r: Rock, open: boolean): Raster => rocks(JSON.stringify([r, open]));
 const rocks = cached(6, key => {
-  const [{ w, h, from, foot, ground, beds, way, pit, lamp }, open] = JSON.parse(key) as [Rock, boolean];
+  const [{ w, h, from, foot, ground, beds, way, pit, lamp, deep }, open] = JSON.parse(key) as [Rock, boolean];
   const r = new Raster(w, h), g = GROUND[bedrockOf(ground)], base = h-foot, stone = g.strata[0]![0], pale = g.course;
   r.lamp(lamp.x, h-lamp.y, -16, 96, 5);
   r.lamp(way.x+way.w/2, base+way.h+4, -10, 30, 3);
@@ -50,10 +50,28 @@ const rocks = cached(6, key => {
       fill(side ? b.x+b.w+1 : b.x-4, y, 3, 2+s%3, tone(stone, s%3 ? 3 : 5));
     }
   }
+  under(r, deep, stone, g.strata[1]![0], pale);
   arch(fill, way, pale);
   if (pit !== null) hollow(fill, pit, g.lip, stone, pale);
   return r;
 });
+
+/** The ground below her, course under course and darker as it goes down (2026-12-23, asked for: "so the page ends in the rock and not in a colour"). */
+function under(r: Raster, from: number, upper: string, lower: string, pale: string) {
+  for (let j = 0; from+j*B < r.h; j++) for (let i = -1; i*B < r.w; i++) {
+    const seed = noise(i, j, 13), x = i*B+(j%2)*6, y = from+j*B, ink = j === 0 && seed%3 ? upper : lower, dark = -2-j-seed%2;
+    r.fill(x, y, B, B, tone(ink, dark));
+    r.fill(x, y, B, 1, tone(ink, dark+2));
+    r.fill(x, y, 1, B, tone(ink, dark+1));
+    r.fill(x, y+B-1, B, 1, tone(ink, dark-2));
+    r.fill(x+B-1, y, 1, B, tone(ink, dark-2));
+    for (let n = 0; n < 5; n++) {
+      const s = noise(i*7+n, j, 17);
+      r.fill(x+1+s%9, y+2+(s>>4)%8, 1+s%3, 1, tone(ink, dark+(s%2 ? 1 : -1)));
+    }
+    if (seed%11 === 0) r.fill(x+3+seed%5, y+4, 3, 2, tone(pale, -4));
+  }
+}
 
 type Fill = (x: number, y: number, w: number, h: number, ink: string) => void;
 
@@ -90,6 +108,11 @@ const bodies = cached(8, key => {
   const s = modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k);
   return s.raster;
 });
+/** How wide and how high one lies, in cells. */
+export function liesAcross(art: string, tall: number): { readonly w: number; readonly h: number } {
+  const { w, h } = bodies(JSON.stringify([art, tall]));
+  return { w, h };
+}
 export function drawLies(stamp: Stamp, { art, x, y, tall }: Lies) {
   const body = surface(bodies(JSON.stringify([art, tall])), -1), floor = shadow(String(Math.round(tall*figureAspect(art)*.8)));
   stamp(floor, Math.round(x-floor.width/2), Math.round(y-floor.height*.7), floor.width, floor.height, .54);
