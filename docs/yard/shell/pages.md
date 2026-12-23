@@ -68,7 +68,8 @@ A face shares its height between its picture and its words (`fitText` in `src/ui
 their largest with the picture whole; the words get smaller; the picture gets lower, while it is still 22 px high; and only when
 nothing else holds the words does the picture go. A game whose player reads the hand from a distance sets `textLeast`, the size
 its words are kept at: they go under it, down to 12 px, only to keep the picture. With `wordsFirst` as well the picture gives way
-to them altogether: it goes down to nothing before the words go under that size (`least` and `wordsFirst` on the shared hand).
+to them altogether: it goes down to nothing before the words go under that size, and again at 13 and 12 px before they stand at
+the smallest (`least` and `wordsFirst` on the shared hand).
 
 - A game that draws a strip across the foot of its cards (`band` in the skin's `card`) answers null for a card with nothing to
   stand there, and that card's words and picture have the room.
@@ -143,7 +144,8 @@ the whole of it the button. `words` puts the game's own drawing in place of the 
 
 A game's script takes five seconds and more on a poor line. The build draws the title and the new-run page in Node, for each
 size and for what a browser keeps, and puts them into the page (`node/early.ts`, `src/app/early.ts`). NEW RUN, BACK and the two
-difficulties answer at once; a press on any other button is kept until the script stands. A game does nothing for it. It loses
+difficulties answer at once; a press on any other button is kept until the script stands. The script is fetched with the page and
+starts once the title is on the screen. A game does nothing for it. It loses
 it where its title cannot be drawn in Node, and the build says so.
 
 ## Pictures

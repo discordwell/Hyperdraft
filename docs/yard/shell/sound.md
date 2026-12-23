@@ -75,7 +75,8 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
 ## The player's own hand
 
 `GameAudio.touch(what, on)` gives a sound for what the pointer, a finger or a key does on the page: `over` (the mouse comes
-to a thing that can be pressed), `press` (a control), `lift` (a card of the hand picked up), `back` (put back, or let go over
+to a thing that can be pressed), `down` (a control goes down: with the mouse's button, or as a finger or a key presses it,
+just before `press`), `press` (a control), `lift` (a card of the hand picked up), `back` (put back, or let go over
 nothing), `refused` (pressed and cannot be, or let go where it cannot go). `on` is a control by its action's key or its
 `data-control` name, or a card by its uid and `zone`. It is read off the page's own marks, so a hand of the game's own is
 heard as the shared one is. A page with the shared sounds hears a card lifted and put back.

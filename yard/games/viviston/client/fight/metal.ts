@@ -11,10 +11,10 @@ export type Stock = { readonly people: People; readonly grime: number; readonly 
 /** Null: its picture is not here yet, and nothing of the weapon is seen. */
 export type Metal = Stock | null;
 export const FINE = 2;
-/** How many milliseconds of a frame go into new metal, castings and pictures; and how many while nobody sees the fight yet. What is not made in time is seen as it was made before, or flat in the tone of its ship. */
+/** How many milliseconds of a frame go into new metal, castings and pictures; and how many while nobody sees the fight yet. What is not made in time is seen as it was made before, or flat in the tone of its ship. Where the pictures take long and something still waits it is a quarter of their time: at 4 of every 400 the last of eight ships was flat for eight seconds (2026-12-23). */
 const MOST = 4, HASTE = 24, FRAME = 14;
-let frame = -Infinity, spent = 0, most = MOST, refused = 0;
-export function within<T>(make: () => T): T | null { const t = performance.now(); if (t - frame > FRAME) { frame = t; spent = 0; } if (spent > most) { refused++; return null; } const made = make(); spent += performance.now() - t; return made; }
+let frame = -Infinity, spent = 0, most = MOST, refused = 0, room = MOST, waits = false;
+export function within<T>(make: () => T): T | null { const t = performance.now(); if (t - frame > FRAME) { room = waits ? Math.max(MOST, Math.min(HASTE, (t - frame) / 4)) : MOST; waits = false; frame = t; spent = 0; } if (spent > Math.max(most, room)) { refused++; waits = true; return null; } const made = make(); spent += performance.now() - t; return made; }
 /** Draws a thing that nobody sees until all it is made of is there: in haste until then, as performance.now() counts, and after that a little of each frame. */
 export async function whole(draw: () => void, until: number): Promise<void> {
   for (;;) { most = performance.now() < until ? HASTE : MOST; refused = 0; try { draw(); } finally { most = MOST; } if (refused === 0) return; await new Promise((r) => setTimeout(r, FRAME + 1)); }

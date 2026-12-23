@@ -5,6 +5,7 @@
 
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
+import { FIRST, frontCss } from "./front.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -122,7 +123,7 @@ export const RUN_CSS = `
 .lead-pays[data-ways="true"] { order: 1; }
 .lead-pays[data-ways="true"] .pay { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
 .lead-pays[data-ways="true"] .pay-gets { justify-content: flex-end; margin-left: auto; }
-.pay-says, .pay-way, .pay-more { font-size: 13px; line-height: 1.2; }
+.pay-says, .pay-way, .pay-more { font-size: 14.5px; line-height: 1.2; }
 .pay-more { align-self: flex-start; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
@@ -176,19 +177,21 @@ export const RUN_CSS = `
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 /* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
 .receipt-head { display: block; flex: none; width: 112px; height: 112px; align-self: center; overflow: hidden; border: var(--stroke) solid var(--ink); background: var(--paper); }
-.stamp-big { display: inline-block; font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: 0.12em; padding: 2px 10px; border: var(--stroke) solid currentColor; transform: rotate(-4deg); align-self: flex-start; }
+/* The stamp the fight brings down (ui/ClosedStamp.tsx), smaller. */
+.stamp-big { display: inline-block; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; padding: 0.08em 0.3em; background: var(--hot); color: var(--on-hot); border: 0.05em solid var(--hot); outline: 0.035em solid var(--on-hot); outline-offset: -0.085em; transform: rotate(-4deg); align-self: flex-start; }
 .offer { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .relic-offer { display: flex; flex-direction: column; }
 
 /* A thing to take or buy is its own button (screen R4): the card or the relic itself, its price on its foot. */
 button.ware, span.ware { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px; margin: 0; background: transparent; color: var(--paper); border: var(--stroke-hair) solid transparent; border-radius: var(--radius); text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); min-width: 0; min-height: 0; }
-button.ware:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
+button.ware:hover:not(:disabled, [aria-disabled="true"]) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
 /* What you cannot afford is drawn dark and grey, not see-through, so the shop's painting does not show through it (hub look, defect 12). */
-span.ware[data-cannot="true"] > :first-child { filter: grayscale(0.7) brightness(0.55); }
-span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+.ware[data-cannot="true"] > :first-child { filter: grayscale(0.7) brightness(0.55); }
+.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .relic-face { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; flex: 1; padding: 14px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); text-align: left; }
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
+.reward-grid .relic-offer .emblem { width: 150px; height: 150px; }
 .relic-face .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
 .relic-face .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; }
 .piece-offers { display: flex; align-items: stretch; justify-content: center; gap: 20px; max-width: 100%; }
@@ -209,6 +212,10 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
+/* Pressed for all the same: the price shakes its head once, and says what he is short. */
+.price[data-asked] { animation: shakes-no calc(240ms * var(--pace)) ease-out; }
+@keyframes shakes-no { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -4px 0; } 88% { translate: 2px 0; } }
+.price .short-by { margin-left: 6px; white-space: nowrap; color: var(--paper); }
 .sold { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(212px * var(--face-k, 1) + 34px); border: var(--stroke) dashed var(--line); border-radius: var(--radius); }
 .sold-relic { height: 100%; min-height: 160px; }
 .sold .fact { --cut: var(--ink); }
@@ -231,7 +238,8 @@ button.ware-remove { color: var(--paper); }
 .picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
 .picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
-.study-head .count-pip { width: 20px; height: 20px; }
+.study-head .count-sym { display: inline-flex; color: var(--paper); --cut: var(--ground); }
+.study-head .count-sym[data-on="false"] { filter: brightness(0.35); }
 .study-grid[data-closed="true"] .study-slot { filter: brightness(0.6) saturate(0.6); }
 .study-head h1 { line-height: 1; }
 .study-slot { position: relative; display: flex; justify-content: center; }
@@ -239,9 +247,18 @@ button.ware-remove { color: var(--paper); }
 button.study-card { padding: 4px; margin: 0; background: transparent; border: var(--stroke-hair) solid transparent; min-width: 0; min-height: 0; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 .plus-stamp { position: absolute; right: 4px; top: -8px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
+/* The stamp coming down on the card in his hand (Stamped.tsx). */
+.stamping { position: absolute; transform-origin: 0 0; }
+.stamping .plus-stamp { right: 12px; top: -14px; width: 84px; height: 84px; animation: plus-falls calc(var(--fall) * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--falls) * var(--pace)) backwards; }
+@keyframes plus-falls { from { visibility: hidden; scale: 1.8; } 1% { visibility: visible; } }
 .plus-stamp .fact { color: var(--on-spot); --cut: var(--spot); }
 
 /* The summary (SPEC §7.8, screen R4): the run as a row of days, the deck, the relics. */
+/* The act's card: its painting comes up, and its number slides in from the side it stands at. */
+.act-card { animation: act-comes calc(240ms * var(--pace)) linear; }
+@keyframes act-comes { from { opacity: 0; } }
+.act-word { animation: act-word calc(160ms * var(--pace)) var(--ease-out) calc(80ms * var(--pace)) backwards; }
+@keyframes act-word { from { translate: -140% 0; } }
 .over-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 /* A run past its first act: an act to a row, so its deck and its relics stand on the page under it. */
 @media (min-width: 1600px) {
@@ -278,6 +295,31 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
    by 1080 the three cards sat 208 px right of centre; the tidy look: at 1280 by 800, held at 240, 53 px). */
 .reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(190px, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
 .reward-receipt { min-height: 0; overflow-y: auto; max-width: 288px; }
+/* The page as it comes: the receipt from below, under the stamp; what is offered face down, and turned over down the row
+   (TurnUp.tsx). As he chooses: what he takes flies (Flights.tsx), and the rest drop off the page. */
+.reward-receipt { animation: from-below calc(240ms * var(--pace)) var(--ease-out) backwards; }
+[data-region="options"] > * { animation: from-below calc(200ms * var(--pace)) var(--ease-out) backwards; }
+@keyframes from-below { from { translate: 0 100vh; } }
+.turn-up { position: relative; display: flex; flex-direction: column; flex: 1; align-self: stretch; }
+.turn-face { display: flex; flex-direction: column; flex: 1; animation: turns-up calc(var(--turn-back) * var(--pace)) var(--ease-out) calc((var(--turn-at) + var(--turn-back)) * var(--pace)) backwards; }
+@keyframes turns-up { from { scale: 0 1; } }
+.turn-back { position: absolute; inset: 0; display: grid; place-items: center; background: var(--back); color: var(--on-back); border: var(--stroke) solid var(--paper); border-radius: var(--radius-card); animation: turns-away calc(var(--turn-back) * var(--pace)) var(--ease-in) calc(var(--turn-at) * var(--pace)) both; }
+.turn-back::before { content: ""; width: 20%; aspect-ratio: 10 / 14; background: currentColor; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+@keyframes turns-away { to { scale: 0 1; visibility: hidden; } }
+.flies { display: block; }
+.flights { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; }
+[data-flown], [data-bought] .ware > :not(.price) { visibility: hidden; }
+[data-bought] .ware { background: none; border-color: transparent; }
+.flying-coin { position: absolute; visibility: hidden; color: var(--spot); transform: translate(-50%, -50%) scale(1.4); filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--ink) 60%, transparent)); }
+.sold .stamp-big { align-self: center; transform: rotate(-9deg); font-size: calc(var(--fs-xl) * 2); }
+.sold .stamp-big[data-falls="true"] { animation: sold-falls calc(110ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+@keyframes sold-falls { from { scale: 1.8; } }
+[data-goes] > :not([data-taken]) { animation: drops-off calc(140ms * var(--pace)) var(--ease-in) calc(25ms * var(--nth, 0) * var(--pace)) forwards; }
+@keyframes drops-off { to { translate: 0 110vh; rotate: 5deg; } }
+[data-goes] button:disabled { background: transparent; border-style: solid; }
+/* Under the pointer the card lifts in its button, which stays where it is, so a press on its lower edge goes on being one. */
+.offer .turn-up, .relic-offer .turn-up { transition: translate calc(90ms * var(--pace)) var(--ease-out), scale calc(90ms * var(--pace)) var(--ease-out); }
+@media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { translate: 0 -12px; scale: 1.04; } }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
 .fence-shelves { gap: 18px; justify-content: center; }
@@ -375,6 +417,8 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .won-result { flex: 0 1 19vw; min-width: 190px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .won-result h1 { margin: 0; font-size: calc(var(--fs-title) * 0.9); line-height: 0.95; }
 .won-head .over-days { flex: 1; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+/* A run of one act (June Lacey's) fills the same place with half as many to a row. */
+.won-head .over-days:not([data-acts]) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .won-head .day-tile { padding: 3px; gap: 2px; }
 .won-head .day-hp { flex-direction: column; gap: 0; font-size: var(--fs-sm); }
 .won-head .day-hp .fact svg { width: 12px; height: 12px; }
@@ -395,6 +439,13 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .called-name { font-size: clamp(22px, 2.2vw, 46px); line-height: 1; text-transform: uppercase; }
 .called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
 .won-foot { display: flex; gap: 10px; }
+.over-head { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
+/* After a loss they stand in the column under AGAIN, FROM THE TOP, a row each and smaller than it. */
+.over-grid .bench { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.over-grid .called { grid-template-rows: auto auto; gap: 2px 12px; padding: 8px 10px; }
+.over-grid .called-face { grid-row: 1 / 3; width: 60px; }
+.over-grid .called-name { font-size: 22px; }
+.over-grid .called-rule { grid-column: 2; font-size: 14px; line-height: 1.3; }
 /* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
 .folder { display: flex; flex-wrap: wrap; gap: 8px; }
 button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
@@ -419,8 +470,26 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .called-who { display: contents; }
 [data-form="phone"] .called-name { font-size: 21px; }
 [data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
+/* On a phone whoever beat him goes beside the word, so that the column under it holds more of them. */
+[data-form="phone"] .over-head { flex: none; }
+[data-form="phone"] .over-head[data-beside] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+[data-form="phone"] .over-head[data-beside] h1 { font-size: 36px !important; }
+[data-form="phone"] .over-head[data-beside] .end-people { flex: 1; min-width: 0; order: 1; }
+[data-form="phone"] .over-head[data-beside] [data-region="run-count"] { order: 2; }
+[data-form="phone"] .over-grid .called { padding: 5px 8px; }
+[data-form="phone"] .over-grid .called-face { width: 44px; }
+[data-form="phone"] .over-grid .called-name { font-size: 18px; }
 [data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
 [data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
+/* Room 9 out of the dark: the bulb catches, goes, and holds. A press goes on through it. */
+.bulb-on { position: absolute; inset: 0; z-index: 2; pointer-events: none; animation: bulb-on calc(620ms * var(--pace)) step-end both; }
+@keyframes bulb-on { 0% { opacity: 1; } 48.5% { opacity: 0.25; } 57% { opacity: 0.94; } 68% { opacity: 0.2; } 74% { opacity: 0.7; } 82% { opacity: 0.12; } 100% { opacity: 0; } }
+/* The statement comes down the page line by line, as it is typed. */
+.typed-row { animation: typed-row calc(110ms * var(--pace)) linear calc(var(--at, 0ms) * var(--pace)) backwards; }
+@keyframes typed-row { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+/* The paper lands on the page. */
+.paper-drops { animation: paper-drops calc(320ms * var(--pace)) cubic-bezier(0.5, 0, 0.8, 0.6) backwards; }
+@keyframes paper-drops { from { translate: 0 -110vh; rotate: -16deg; } }
 /* Room 9's two ways on: the next run, large and lit, and the statement of the last. Room 9 shows no act's colour. */
 .room9-next { flex: none; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 16px; margin-top: 10px; }
 .room9-proved { display: block; margin-top: 4px; }
@@ -480,17 +549,49 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
 [data-form="phone"] .lead-when .by-day { font-size: 12px; white-space: normal; text-align: center; }
 
+/* The title at a desk (TitlePage.tsx): its words on the picture itself, in the dark at its left. \`--k\`: how large they are
+   on this page against 1728 by 934. Every row's letters begin under the name's, the yellow bar's a little inside it. */
+${frontCss((n) => `calc(${n}px * var(--k))`)}
+.front-room { position: absolute; left: 0; top: calc(470px * var(--k)); bottom: calc(60px * var(--k)); width: calc(700px * var(--k)); }
+.front-side { position: absolute; inset: 0; }
+.front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
+.front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
+.front-menu [data-region="streaks"] { padding-bottom: calc(8px * var(--k)); }
+.new-run-start { padding-bottom: calc(6px * var(--k)); }
+.front-small { gap: calc(16px * var(--k)); }
+button.front-choice, a.front-choice {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: calc(24px * var(--k)); text-align: left; text-decoration: none; white-space: nowrap;
+  min-height: calc(50px * var(--k)); min-width: 0; padding: 0 calc(14px * var(--k)); margin-left: calc(-14px * var(--k)); border: 0; border-radius: 0; background: none; color: var(--paper);
+  font-family: var(--font-display); font-size: calc(33px * var(--k)); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1;
+}
+.front-choice[data-small] { font-size: max(17px, calc(26px * var(--k))); min-height: calc(40px * var(--k)); }
+.front-small .front-choice + .front-choice { margin-left: 0; }
+.front-choice[data-first] { width: calc(${FIRST.wide}px * var(--k)); min-height: calc(${FIRST.high}px * var(--k)); padding: 0 calc(20px * var(--k)); margin-left: 0; font-size: calc(42px * var(--k)); background: var(--spot); color: var(--on-spot); --cut: var(--spot); }
+.front-choice:not([data-first])::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--spot); transform: translateX(-101%); transition: transform calc(90ms * var(--pace)) var(--ease-out); }
+.front-choice:not([data-first]) { transition: color calc(90ms * var(--pace)) linear, translate calc(90ms * var(--pace)) var(--ease-out); }
+.front-choice:not([data-first]):is(:hover, :focus-visible) { color: var(--on-spot); filter: none; }
+.front-choice:not([data-first]):is(:hover, :focus-visible)::before { transform: none; }
+.front .front-choice:hover { outline: none; }
+.title-run { display: inline-flex; align-items: center; gap: calc(12px * var(--k, 1)); }
+.front .title-run { font-size: 0.72em; }
+.title-hp { display: inline-flex; align-items: center; gap: calc(8px * var(--k, 1)); }
+/* What he leaves goes off at the left and what he came to comes in from there, a row after a row. */
+.front-side[data-goes] > * { animation: front-goes calc(100ms * var(--pace)) var(--ease-in) both; }
+.front-side[data-comes] > .front-menu > * { animation: front-comes calc(160ms * var(--pace)) var(--ease-out) both; }
+${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `.front-side[data-comes] > .front-menu > :nth-child(${i + 1}) { animation-delay: calc(${i * 40}ms * var(--pace)); }`).join("\n")}
+@keyframes front-goes { to { translate: calc(-640px * var(--k)) 0; } }
+@keyframes front-comes { from { translate: calc(-640px * var(--k)) 0; } }
+
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
 @keyframes yard-coming { to { opacity: 0.55; } }
 
-/* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned, a lead lifted as it is followed. */
+/* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned. */
 @keyframes yard-pin { from { transform: translateY(-36px) rotate(-2deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
 @keyframes yard-turn { from { transform: rotateX(80deg); } to { transform: none; } }
 @keyframes yard-rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 [data-anim="on"] .lead[data-arrived="true"] { animation: yard-pin var(--t-slow) var(--ease-snap) both; }
 [data-anim="on"] .cal-day[data-today="true"][data-turned="true"] { animation: yard-turn var(--t-beat) var(--ease-out) both; transform-origin: top; }
-[data-anim="on"] .lead[data-lifting="true"] { transform: translateY(-14px) scale(1.04); transition: transform var(--t-slow) var(--ease-out); z-index: 2; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
 
 /* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the

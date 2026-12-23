@@ -107,7 +107,7 @@ export function shieldFontSize(n: number, u: number): number {
   return u * Math.min(19, SHIELD_ROOM / (digits * DIGIT_EM));
 }
 
-export function BlockShield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords }) {
+export function BlockShield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords; /** What is written in it in the number's place (game.ts `PlateModel.blockThen`). */ readonly drawn?: ReactNode }) {
   const tip = useTip(props.tip);
   const fs = usePlateText();
   const phone = useForm() === "phone";
@@ -117,8 +117,8 @@ export function BlockShield(props: { readonly figure: FigureId; readonly n: numb
       <svg width={s} height={s * 1.07} viewBox="0 0 24 26" style={phone ? { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)" } : { position: "absolute", inset: 0 }} aria-hidden="true">
         <path d="M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z" style={{ fill: "currentColor", stroke: "var(--chip-frame)", strokeWidth: 1.5 }} />
       </svg>
-      <span className="display" data-value-of={valueField.block(props.figure)} style={{ position: "relative", fontSize: fs(shieldFontSize(props.n, props.u)), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
-        {props.n}
+      <span className="display" data-value-of={props.drawn === undefined ? valueField.block(props.figure) : undefined} style={{ position: "relative", fontSize: fs(shieldFontSize(props.n, props.u)), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
+        {props.drawn ?? props.n}
       </span>
     </>
   );
@@ -137,7 +137,7 @@ const ROOM_MS = 140;
  * Block's shield while there is some. Its room opens as it comes and closes as it goes: it pushed the health 30 px aside
  * and the statuses down between two frames (filmed 2026-12-23). `gap`: the row's, which opens and closes with it.
  */
-export function Shield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords; readonly gap: number }) {
+export function Shield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords; readonly gap: number; readonly then?: ReactNode }) {
   const { motion, speed } = useSnap().shell.settings;
   const phone = useForm() === "phone";
   const there = props.n > 0;
@@ -145,13 +145,19 @@ export function Shield(props: { readonly figure: FigureId; readonly n: number; r
   const [at, set] = useState<{ readonly there: boolean; readonly how: "opens" | "shuts" | null }>({ there, how: null });
   const now = at.there === there ? at : { there, how: ms === 0 ? null : there ? ("opens" as const) : ("shuts" as const) };
   if (now !== at) set(now);
-  if (!there && now.how === null) return null;
+  // One that is not there yet hangs on the plate's corner: nothing in the plate moves for it.
+  if (!there && now.how === null)
+    return props.then === undefined ? null : (
+      <span aria-hidden="true" style={{ position: "absolute", left: -8 * props.u, top: -22 * props.u, zIndex: 1, pointerEvents: "none" }}>
+        <BlockShield figure={props.figure} n={0} u={props.u} tip={props.tip} drawn={props.then} />
+      </span>
+    );
   return (
     <span
       onAnimationEnd={() => set({ there, how: null })}
       style={{ flex: "none", width: 28 * props.u, transformOrigin: "0 50%", ...(phone ? {} : { marginBlock: -3 * props.u }), ...(now.how === null ? {} : { "--shut": `${-props.gap}px`, animation: `yard-${now.how} ${ms}ms ease-out forwards`, pointerEvents: "none" }) } as CSSProperties}
     >
-      <BlockShield figure={props.figure} n={props.n} u={props.u} tip={props.tip} />
+      <BlockShield figure={props.figure} n={props.n} u={props.u} tip={props.tip} {...(props.then === undefined ? {} : { drawn: props.then })} />
     </span>
   );
 }

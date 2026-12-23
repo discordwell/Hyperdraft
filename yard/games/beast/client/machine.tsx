@@ -3,6 +3,8 @@
 // for. The chute beside them, DISPOSAL, is the Site's and bolted on: it takes a card out of his deck. The sign is its only word.
 
 import type { ReactNode } from "react";
+import { Alive, dims, type Patch } from "./alive.tsx";
+import { chance } from "./skin/lives.ts";
 import type { Brush, Pen } from "./skin/brush.ts";
 import { DEEP_CELLS, randomSource } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
@@ -99,12 +101,49 @@ export function Machine(props: { readonly w: number; readonly h: number; readonl
           <Flap w={p.mouth.w} h={p.mouth.h} u={p.u} />
         </div>
       )}
+      <Alive patches={aliveIn(p)} />
       <div data-window="" style={at(p.window)}>{props.children}</div>
       <div data-slot="" style={at(p.slot)}>{props.slot}</div>
       <div data-chute="" style={at(p.chute)}>{props.chute}</div>
       {props.does != null && <Working p={p} does={props.does} />}
     </div>
   );
+}
+
+/**
+ * What lives in the machine while nobody buys: the four strokes in its window, which go out in no order one can learn, and
+ * something warm that goes up and down behind its slits. A hatch's lamp says whether he can buy there, so those stand.
+ */
+function aliveIn(p: Plan): readonly Patch[] {
+  const { u } = p, { left, wide, key } = padOf(p);
+  const patches: Patch[] = Array.from({ length: 4 }, (_, i): Patch => ({
+    key: `stroke ${i}`,
+    style: { left: left + wide * (0.14 + i * 0.19), top: p.pad.y + key * 0.46 - 2 * u, width: wide * 0.14, height: 7 * u, background: "#7f3108" },
+    at: (t) => {
+      const round = Math.floor(t / 5), at = t - round * 5 - i * 0.16, off = 0.4 + 1.6 * chance(round, 3);
+      return { seen: chance(round, 4) < 0.7 && at > 0 && at < off ? 1 : 0 };
+    },
+  }));
+  patches.push(dims("window", { left, top: p.pad.y, width: wide, height: key, borderRadius: 3 * u, background: "#1b0b05a0" }, 72, true, 0.7));
+  if (p.vents !== null) {
+    const r = p.vents, high = r.h * 0.5, step = 13 * u, slits = `repeating-linear-gradient(#000 0 ${6 * u}px, transparent ${6 * u}px ${step}px)`;
+    // The slits stand still and what is behind them goes by, so the light is laid in a box of its own.
+    patches.push({
+      key: "slits",
+      style: { left: r.x, top: r.y, width: r.w, height: Math.floor((r.h - 6 * u) / step) * step + 6 * u, WebkitMaskImage: slits, maskImage: slits },
+      at: () => ({ seen: 1 }),
+      holds: (
+        <Alive
+          patches={[{
+            key: "warm",
+            style: { left: -r.w * 0.2, top: 0, width: r.w * 1.4, height: high, background: "radial-gradient(closest-side, #ff9a4ac0, #ff7a2a50 45%, transparent)" },
+            at: (t) => ({ seen: 0.25 + 0.55 * Math.max(0, Math.sin(t * 0.43)), y: (r.h - high) * (0.5 + 0.62 * Math.sin(t * 0.29 + Math.sin(t * 0.17))) }),
+          }]}
+        />
+      ),
+    });
+  }
+  return patches;
 }
 
 function Flap(props: { readonly w: number; readonly h: number; readonly u: number }) {
@@ -242,11 +281,14 @@ export function chuteFlap(b: Brush, c: Rect, u: number): void {
   for (const x of [0.12, 0.88]) b.round(c.x + c.w * x - 13 * u, c.y - 2 * u, 26 * u, 9 * u, 4 * u, "#6f98a8");
 }
 
+/** Its window and four rows of keys, as high as the pad: five and a quarter keys and their gaps. */
+function padOf({ pad }: Plan) {
+  const step = Math.min(pad.h / 5.35, (pad.w * 0.84) / 3), key = step * 0.82, wide = step * 3 - (step - key), x = pad.x + pad.w / 2;
+  return { step, key, wide, x, left: x - wide / 2, high: key * 1.1 + step * 4.1 };
+}
+
 function keypad(b: Brush, p: Plan): void {
-  const { u, pad, slot, slit } = p;
-  // Its window and four rows of keys, as high as the pad: five and a quarter keys and their gaps.
-  const step = Math.min(pad.h / 5.35, (pad.w * 0.84) / 3), key = step * 0.82, wide = step * 3 - (step - key);
-  const x = pad.x + pad.w / 2, left = x - wide / 2, high = key * 1.1 + step * 4.1;
+  const { u, pad, slot, slit } = p, { step, key, wide, x, left, high } = padOf(p);
   b.round(left - 8 * u, pad.y - 8 * u, wide + 16 * u, high + 16 * u, 8 * u, "#010308");
   b.round(left - 6 * u, pad.y - 6 * u, wide + 12 * u, high + 12 * u, 7 * u, b.shade(pad.y, pad.y + pad.h, "#323d4c", "#161d28"));
   b.round(left, pad.y, wide, key, 3 * u, "#1b0b05");

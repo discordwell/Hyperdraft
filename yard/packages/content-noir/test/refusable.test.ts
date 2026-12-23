@@ -18,7 +18,8 @@ function* within(x: unknown): Generator<Record<string, unknown>> {
   for (const y of Object.values(x)) yield* within(y);
 }
 
-const costs = (m: StaticMod): boolean =>
+/** What asks something of him. Keeping the whole hand does: Junk stays in it, and a full hand draws nothing. */
+const costs = (m: StaticMod): boolean => (m.mod === "endOfTurnKeep" && m.which === "all") ||
   ("delta" in m && m.delta < 0) || ("set" in m && m.set === 0) || m.mod === "hideIntents" || m.mod === "missPaid" || m.mod === "endOfTurnExhaust" || (m.mod === "hunchThreshold" && m.n > content.tuning.hunch.threshold);
 /** What it does as a case goes on that is against you: a drink, a man more, Grit on them. */
 const against = (o: Op): boolean => (o.op === "setDrunk" && o.n > 0) || o.op === "summon" || o.op === "addJunk" || (o.op === "applyStatus" && o.status === "grit" && o.target.sel === "allEnemies");
