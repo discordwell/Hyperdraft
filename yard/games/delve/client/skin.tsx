@@ -50,6 +50,15 @@ export function ramp(ink: string): readonly string[] {
   return values;
 }
 
+const tints = new Map<string, string>();
+/** `ink` with `much` of the colour of a light on it. */
+export function tinted(ink: string, light: string, much = .3): string {
+  const key = `${ink}${light}${much}`;
+  let value = tints.get(key);
+  if (value === undefined) tints.set(key, value = "#" + [1, 3, 5].map(i => Math.round(parseInt(ink.slice(i, i+2), 16)*(1-much)+parseInt(light.slice(i, i+2), 16)*much).toString(16).padStart(2, "0")).join("").toUpperCase());
+  return value;
+}
+
 export const tone = (ink: string, step: number): string => ramp(ink)[Math.max(0, Math.min(15, 10 + step))]!;
 
 /** The light each act has of its own, which what the pointer is on catches on its edge: the sun on the Fell, the lit salt of the Stair, the hall's lamps. */

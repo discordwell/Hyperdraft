@@ -6,7 +6,7 @@
 // A place is told from hers: x toward the foe, y up from the floor, z away from the viewer of the stage, in her own cells
 // (she stands 33 of them high).
 
-import { INK as I, ramp } from "../skin.tsx";
+import { INK as I, ramp, tinted } from "../skin.tsx";
 import { modelOf } from "./cast.ts";
 import { held, type Item } from "./held.ts";
 import { Model, Raster, TILE, noise, texels, tile, type Block, type Grain, type V3 } from "./voxels.ts";
@@ -14,19 +14,26 @@ import { REST, wren, type Body, type Hands } from "./wren.ts";
 
 /** Where the eye stands, what it looks at, and how many cells of that the picture is high. `up`: what is up in the picture, for an eye that looks straight down. */
 export type Eye = { readonly at: V3; readonly to: V3; readonly high: number; readonly up?: V3 };
-/** A lamp: how far it reaches, and by how many steps it brightens what is beside it. */
-export type Lamp = { readonly at: V3; readonly reach: number; readonly most: number };
+/**
+ * A lamp: how far it reaches, and by how many steps it brightens what is beside it. `toward`: it throws a cone that way, `half`
+ * degrees to each side, or through a `pane` as four-cornered as a window. `ink`: what it lights takes some of its colour, the more the nearer.
+ */
+export type Lamp = { readonly at: V3; readonly reach: number; readonly most: number; readonly toward?: V3; readonly half?: number; readonly pane?: true; readonly ink?: string };
 export type Light = {
   /** From over the eye's left shoulder, as on the stage; or from behind what is seen, so that all of it is black before the sky. */
   readonly from?: "eye" | "behind";
   /** So many steps darker than day, but for what is of lit glass: a room with a lamp in it. */
   readonly dark?: number;
+  /** The moon, as the sky has it: what stands out before a thing farther off has an edge of its colour above and on the moon's side. */
+  readonly moon?: { readonly at: V3; readonly ink: string };
 };
 /** The colours of the ground a picture stands on: the sky's top and foot, the ridge and the floor. */
 export type Behind = readonly [sky: string, low: string, far: string, floor: string];
 
 type Level = { readonly y: number; readonly unit: number; readonly ink: string; readonly grain: Grain; readonly light: number; readonly reach: number };
 type Halo = { readonly at: V3; readonly wide: number; readonly ink: string };
+/** A beam in the air from one place to another, `wide` cells across at its end. */
+type Beam = { readonly at: V3; readonly to: V3; readonly wide: number; readonly ink: string };
 type Shadow = { readonly x: number; readonly z: number; readonly wide: number };
 
 const dot = (a: V3, b: V3) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -48,6 +55,7 @@ export class Scene {
   readonly lamps: Lamp[] = [];
   readonly levels: Level[] = [];
   readonly halos: Halo[] = [];
+  readonly beams: Beam[] = [];
   readonly shadows: Shadow[] = [];
 
   /** Wren, her place at `at`, as `pose` differs from how she stands; or `only` her arms; or her shadow on a rock behind her, `shade` times as large as she is. */
@@ -100,7 +108,7 @@ export class Scene {
     return this.put(m.blocks(), at, facing(up, front), size);
   }
 
-  lamp(at: V3, reach: number, most: number): this { this.lamps.push({ at, reach, most }); return this; }
+  lamp(at: V3, reach: number, most: number, more: Pick<Lamp, "toward" | "half" | "pane" | "ink"> = {}): this { this.lamps.push({ at, reach, most, ...more }); return this; }
   /** The rock she digs: its side toward her about `x`, and in it ore, each so far `up`, so far `along` from her row, away from the viewer, and so large. */
   rock(x: number, ore: readonly (readonly [up: number, along: number, size: number])[] = [], ink: string = I.bluesilver): this {
     const u = 9;
@@ -127,6 +135,8 @@ export class Scene {
   shadow(x: number, z: number, wide: number): this { this.shadows.push({ x, z, wide }); return this; }
   /** Rings of light in the sky about what is at `at`, the widest `wide` cells across there. */
   halo(at: V3, wide: number, ink: string): this { this.halos.push({ at, wide, ink }); return this; }
+  /** The light of a lamp in the air, from `at` to `to`, where it is `wide` cells across. */
+  beam(at: V3, to: V3, wide: number, ink: string): this { this.beams.push({ at, to, wide, ink }); return this; }
   /** A floor, or a roof over an eye that is under it, laid of blocks `unit` across as far as `reach` from her. */
   level(ink: string, y = 0, { unit = 6, grain = "rock", light = 0, reach = 150 }: { readonly unit?: number; readonly grain?: Grain; readonly light?: number; readonly reach?: number } = {}): this {
     this.levels.push({ y, unit, ink, grain, light, reach });
@@ -151,6 +161,12 @@ export class Scene {
 
 /** Nothing nearer than this is seen, in cells: the eye is not inside what it looks at. */
 const NEAR = 1;
+/** How much farther off a thing is than what has the moon's edge before it, in cells. */
+const EDGE = 5;
+/** How much of a lamp's colour is on what it lights, for each step it brightens it by. */
+const WARM = .06;
+/** Where a place is in the picture, and how far off. */
+type Seen = { readonly t: number; readonly x: number; readonly y: number };
 /** By how much a block goes before one that was laid earlier, in cells. */
 const LAID = 1e-4;
 /** The skins' small joints, in the picture's own pixels, as `Model.standing` has them. */
@@ -174,11 +190,25 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
     const x = dot(n, R), y = n[1];
     return Math.round((y > 0 ? 2*y : 3*y)+(x > 0 ? -4*x : -x)*(1-Math.abs(y)));
   };
+  const cones = scene.lamps.map(l => {
+    if (l.toward === undefined) return null;
+    const way = unit(l.toward), side = unit(cross([0,1,0], way));
+    return { way, side, up: cross(way, side), wide: Math.tan((l.half ?? 20)*Math.PI/180), pane: l.pane === true };
+  });
+  /** The colour of the lamp that `lit` found the brightest, if it has one, and how much of it is on what it lights. */
+  let glow: string | undefined, much = 0;
   const lit = (n: V3, X: number, Y: number, Z: number): number => {
     let most = 0;
-    for (const l of scene.lamps) {
-      const a = l.at[0]-X, b = l.at[1]-Y, c = l.at[2]-Z, d = Math.sqrt(a*a+b*b+c*c), near = 1-d/l.reach;
-      if (near > 0) most = Math.max(most, Math.ceil(l.most*near*Math.max(.35, (a*n[0]+b*n[1]+c*n[2])/(d || 1))));
+    glow = undefined;
+    for (const [i, l] of scene.lamps.entries()) {
+      const a = l.at[0]-X, b = l.at[1]-Y, c = l.at[2]-Z, d = Math.sqrt(a*a+b*b+c*c), near = 1-d/l.reach, cone = cones[i];
+      if (near <= 0) continue;
+      if (cone) {
+        const to: V3 = [-a, -b, -c], u = Math.abs(dot(to, cone.side)), v = Math.abs(dot(to, cone.up));
+        if ((cone.pane ? Math.max(u, v) : Math.hypot(u, v)) > cone.wide*dot(to, cone.way)) continue;
+      }
+      const here = Math.ceil(l.most*near*Math.max(.35, (a*n[0]+b*n[1]+c*n[2])/(d || 1)));
+      if (here > most) { most = here; glow = l.ink; much = Math.min(.5, here*WARM); }
     }
     return most;
   };
@@ -235,13 +265,15 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
         if (pools) step += lit(faces[first+side]!, eye.at[0]+near*(F[0]+(R[0]*sx+U[0]*sy)/f), eye.at[1]+near*(F[1]+(R[1]*sx+U[1]*sy)/f), eye.at[2]+near*(F[2]+(R[2]*sx+U[2]*sy)/f));
         depth[at] = near-over;
         level[at] = step;
-        inks[at] = colors;
+        inks[at] = pools && glow !== undefined && !glows ? ramp(tinted(ink, glow, much)) : colors;
         face[at] = first+side;
       }
     }
   }
   yield;
 
+  // What stands is told from the floor it stands on by its face.
+  const stands = faces.length;
   for (const { y, unit: u, ink, grain, light: own, reach } of scene.levels) {
     const colors = ramp(ink), n: V3 = [0, eye.at[1] > y ? 1 : -1, 0], over = y-eye.at[1], id = faces.push(n)-1, step = 10+own+shade(n)-dark;
     for (let j = 0, at = 0; j < h; j++) for (let i = 0; i < w; i++, at++) {
@@ -256,7 +288,7 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
       const flat = Math.abs(over)/t*k < .9;
       depth[at] = t;
       level[at] = step-under-seed%3+(flat ? 0 : texels[tile(grain, seed)+(Math.floor(pz)%TILE)*TILE+Math.floor(px)%TILE]!)-(px < 1 || pz < 1 ? 2 : 0)+(scene.lamps.length > 0 ? lit(n, X, y, Z) : 0);
-      inks[at] = colors;
+      inks[at] = scene.lamps.length > 0 && glow !== undefined ? ramp(tinted(ink, glow, much)) : colors;
       face[at] = id;
     }
     yield;
@@ -281,6 +313,7 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
   }
   yield;
 
+  const moon = light.moon, moonX = moon === undefined ? 0 : midX+dot(less(moon.at, eye.at), R)*across(dot(less(moon.at, eye.at), F));
   // What stands out over a face throws its edge on it (`Raster.contact`); and before a light all that is black has a lit rim.
   for (let j = 0, at = 0; j < h; j++) for (let i = 0; i < w; i++, at++) {
     const colors = inks[at];
@@ -296,6 +329,20 @@ export function* seen(scene: Scene, eye: Eye, { w, h, tall, under }: Window, [sk
       if (i > 0 && covers(at-1, sx-1, sy) || i < w-1 && covers(at+1, sx+1, sy) || j > 0 && covers(at-w, sx, sy+1) || j < h-1 && covers(at+w, sx, sy-1)) step -= 2;
     }
     r.pixels[at] = colors[Math.max(0, Math.min(15, step))]!;
+    if (moon !== undefined && step < 10 && face[at]! < stands) {
+      const beside = i < moonX ? at+1 : at-1, far = depth[at]!+EDGE;
+      if (j > 0 && depth[at-w]! > far) r.pixels[at] = tinted(r.pixels[at]!, moon.ink, .62);
+      else if (i > 0 && i < w-1 && depth[beside]! > far) r.pixels[at] = tinted(r.pixels[at]!, moon.ink, .4);
+    }
+  }
+  for (const b of scene.beams) {
+    const [from, to] = [b.at, b.to].map(p => { const v = less(p, eye.at), t = dot(v, F); return { t, x: midX+dot(v, R)*across(t), y: midY-dot(v, U)*across(t) }; }) as [Seen, Seen];
+    const long = Math.hypot(to.x-from.x, to.y-from.y), ax = (to.x-from.x)/long, ay = (to.y-from.y)/long, end = b.wide/2*across(to.t);
+    for (let j = 0, at = 0; j < h; j++) for (let i = 0; i < w; i++, at++) {
+      const x = i+.5-from.x, y = j+.5-from.y, u = (x*ax+y*ay)/long, off = Math.abs(y*ax-x*ay);
+      if (u <= 0 || u > 1 || off > end*u || depth[at]! < from.t+(to.t-from.t)*u) continue;
+      r.pixels[at] = tinted(r.pixels[at]!, b.ink, off < end*u*.6 ? .28 : .14);
+    }
   }
   return r;
 }
