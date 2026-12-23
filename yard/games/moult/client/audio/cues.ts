@@ -442,9 +442,11 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (cue.t === "event") {
     const e = cue.event, gold: readonly Ask[] = e.e === "hit" && seen.some((b) => b.beat === "hit" && b.by === "heavy") ? [{ sound: "flakes", after: 30 }] : [];
     if (gone(e, cue.within, at) || tradeIn(inside(cue.within, "day"), at) !== null) return [];
-    const ends = seen.some((b) => b.beat === "own" && b.move === "dies"), told = ofEvent(e, cue.within, at);
+    const own = (move: string): boolean => seen.some((b) => b.beat === "own" && b.move === move);
     // The blow that ends her is the worst there is, however little she had left.
-    const dries: readonly Ask[] = seen.some((b) => b.beat === "own" && b.move === "hardens") ? [{ sound: "shell.dries", rate: semitones(held(3 - (fightOf(at.obs)?.block ?? 0) / 8, -3, 3)) }] : [];
+    const ends = own("dies"), told = ofEvent(e, cue.within, at);
+    // Her shell is dry as her turn begins, or it was sprayed and the vinegar has had its wax.
+    const dries: readonly Ask[] = own("hardens") ? [{ sound: "shell.dries", rate: semitones(held(3 - (fightOf(at.obs)?.block ?? 0) / 8, -3, 3)) }] : own("dulls") ? [{ sound: "sours", rate: 0.85, gain: 3 }] : [];
     const asks: readonly Ask[] = [...dries, ...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;
