@@ -40,7 +40,7 @@ import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, s
 import { PALETTE } from "./skin.tsx";
 import { CAGE_BODY } from "./shares.ts";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
-import { DIRECTOR, PORTER, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
+import { DIRECTOR, PORTER, ROOM_DOOR_ART, SIDE_DOOR, SMUDGE } from "./skin/names.ts";
 import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import { DOORMAN_DRAWN, greyManLetOut, noAfterYou } from "./skin/after_you.ts";
 import { lockedIn } from "./skin/locked_in.ts";
@@ -474,6 +474,13 @@ function doorway(l: FigureLook, open: boolean): Drawing {
   return { box: "-14 0 128 120", body: frame + leaf };
 }
 
+/** The door of SCP-3125's room: shut, one steel leaf; open, all light. */
+function roomDoor(l: FigureLook, open: boolean): Drawing {
+  const housing = inked("M4 0H96V120H4Z", l.second) + flat(ellipse(50, 7, 9, 2.6), open ? l.accent : l.main);
+  const way = open ? flat(box(16, 15, 68, 105), l.accent) + inked(box(84, 15, 20, 105), l.main) : inked(box(16, 15, 68, 105), l.main) + flat(box(22, 66, 6, 14), l.second);
+  return { box: "0 0 108 120", body: housing + way };
+}
+
 /** A heap in the air (`CAST_AIR`): smaller in the same box, off the floor, with its shadow under it. */
 function hopped(d: Drawing): Drawing {
   const [x, y, w, h] = d.box.split(" ").map(Number) as [number, number, number, number];
@@ -660,6 +667,7 @@ function drawingOf(key: string): Drawing {
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
   if (l.family === "terminal") return terminal(l);
+  if (key.startsWith(ROOM_DOOR_ART)) return roomDoor(l, key === ROOM_DOOR_ART);
   if (l.family === "doorway") return doorway(l, key !== SIDE_DOOR);
   if (l.family === "doorman") return DOORMAN_DRAWN;
   return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0 ? hopped(heap(l)) : heap(l);

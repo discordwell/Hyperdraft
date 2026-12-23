@@ -1586,7 +1586,7 @@ export function cellBoxOf(props: { readonly m: Model; readonly l: Pick<FightLayo
  * hand is dealt). `door`: where the one just shut is on its way (door.tsx), which carries its cards with it. `tally`: the
  * counting of what the last of them pays, as it shuts.
  */
-export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands" | "cage" | "stage">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly theatre: boolean; readonly cage: CageTurn["cage"] | null; readonly door: Door; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tally: Tally | null }) {
+export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayout, "cells" | "things" | "stands" | "cage" | "stage" | "stood">; readonly enemyOf: (uid: number) => string; readonly g: Game; readonly theatre: boolean; readonly cage: CageTurn["cage"] | null; readonly door: Door; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly tally: Tally | null }) {
   const { l, cage, door } = props;
   const groups = cellGroups(props.m);
   const own = ownKey(props.m);
@@ -1600,7 +1600,7 @@ export function ShutCells(props: { readonly m: Model; readonly l: Pick<FightLayo
     const pays = cage?.pays.shut[i];
     const tally = i === groups.length - 1 ? props.tally : null;
     if (own?.out === true && cell.includes(thingFigure(own.uid)))
-      return <CellLeft key={`cell-${cell[0]}`} comes={props.m.told?.gate} box={b} cage={l.cage} onDoor={props.onDoor} onHeard={props.onHeard} tag={pays !== undefined && <CellPay i={i} pays={pays} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} />} />;
+      return <CellLeft key={`cell-${cell[0]}`} comes={props.m.told?.gate} box={b} cage={l.stood ?? l.cage} onDoor={props.onDoor} onHeard={props.onHeard} tag={pays !== undefined && <CellPay i={i} pays={pays} at={{ x: b.x + b.w / 2, y: b.y + b.h * 0.05 }} />} />;
     return (
       <CellGoes
         key={`cell-${cell[0]}`}

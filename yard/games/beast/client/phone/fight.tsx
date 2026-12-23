@@ -193,7 +193,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageTo = cageFrom + cageW;
 
   // The things' homes across the rest, to the ends' column; a crowd where a home would be narrower than a line's least.
-  const { from, to, row, spots, ceiling } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
+  const { from, to, row, spots, ceiling, door: roomDoor } = lastRoom(i, cageTo + GAP, endsX - GAP, capBottom, ground, heroH, CROWD_SHARE, TAP);
   const n = row.length;
   const crowded = n > 0 && (to - from + LINE_GAP) / n < CROWD_SHARE;
   const upperTop = plateTop - PLATE_H - ROW_GAP;
@@ -233,7 +233,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     return { x: Math.round(from + j * (w + LINE_GAP)), y: upper ? upperTop : plateTop, w: Math.floor(w), h: PLATE_H };
   };
 
-  const stands = new Map<FigureId, Stand>([[HERO, heroStand]]);
+  const stands = new Map<FigureId, Stand>([[HERO, heroStand], ...(roomDoor === null ? [] : [[roomDoor.id, roomDoor] as const])]);
   const lines = new Map<number, Rect>();
   const intents = new Map<number, Rect>();
   const homes: Rect[] = [];
@@ -244,8 +244,10 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const box = boxOf(s, size(uid).reach);
     stands.set(s.id, s);
     homes.push(box);
-    lines.set(uid, i.stands.get(uid) === "shut" ? box : phoneFallenSpot(box));
-    intents.set(uid, box);
+    // The cells of the script's room stand closer than a finger is wide.
+    const spot = i.stands.get(uid) === "shut" && script ? box : phoneFallenSpot(box);
+    lines.set(uid, spot);
+    intents.set(uid, i.stands.get(uid) === "shut" && !script ? { x: spot.x, y: spot.y - INTENT_H, w: spot.w, h: INTENT_H } : box);
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
   const doors: Stand[] = [];

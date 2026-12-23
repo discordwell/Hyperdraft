@@ -37,7 +37,7 @@ export const SOUNDS = [
   // The cage's bars
   "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "price.counts", "cell.sits", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "room.opens", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -294,6 +294,8 @@ const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): Be
 
 /** The Doorman's second form, which comes out of the cell his first was shut in. */
 const HIMSELF_OUT = actThreeThingId("gate_two");
+/** The door of SCP-3125's room, which has stood shut in the yard all fight. */
+const ROOMS_DOOR = actThreeThingId("door");
 
 /**
  * The sound an engine event plays, or null for none. `bosses`: the enemy ids whose arrival is a boss's. Never throws: an
@@ -333,7 +335,7 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
-      return e.def === HIMSELF_OUT ? "gate.unlocks" : bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive";
+      return e.def === HIMSELF_OUT ? "gate.unlocks" : e.def === ROOMS_DOOR ? "room.opens" : bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive";
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;

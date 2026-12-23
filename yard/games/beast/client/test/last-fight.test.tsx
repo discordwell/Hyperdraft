@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
-import type { Delivered, GameShape } from "../../../../packages/shell/src/game.ts";
+import type { Delivered, GameShape, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -14,12 +14,16 @@ import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import { game } from "../../content/index.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
+import { soundOf } from "../../audio/cues.ts";
 import { DRESS } from "../dress.tsx";
 import { Fight } from "../fight.tsx";
 import { beforeGate } from "../gate.ts";
 import client from "../index.tsx";
+import { ROOM_DOOR } from "../room-door.ts";
 import type { BeastEvent, BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
+import { stanced } from "../skin/foe-acts.ts";
+import { ROOM_DOOR_ART } from "../skin/names.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneWith } from "../table.tsx";
 
@@ -71,6 +75,9 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
   return { after, settled: () => look(model({ shown: obs, view: e.present(step.to), told: null })) };
 }
 
+/** The turn that shuts him in for good, whoever he let in still loose. */
+const last = press(edit(press(first.to, "endTurn:press").to, (es, c) => { for (const x of es.enc.enemies) if ((x.enemy as string) === "beast_a3_gate_two") putIn(es, c, x.uid); c.bars = 200; }, game) as BeastState, "endTurn:press");
+
 const isMech = (ev: string) => (x: GameEvent) => x.e === "mech" && x.ev === ev;
 const arrives = (def: string) => (x: GameEvent) => x.e === "arrived" && (x.def as string) === def;
 const inPage = (line: string): string => line.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
@@ -108,8 +115,35 @@ describe("the Doorman lets himself out", () => {
       const then = at.settled();
       expect(then.page, name).toContain(OUT);
       expect(then.page, name).toContain(line);
-      expect(then.figures.map((f) => f.id), name).toEqual(["hero", thingFigure(risen)]);
-      expect(then.figures[1]!.feet, name).toEqual(goes.feet);
+      expect(then.figures.map((f) => f.id), name).toEqual(["hero", ROOM_DOOR, thingFigure(risen)]);
+      expect(then.figures[2]!.feet, name).toEqual(goes.feet);
     }
+  });
+});
+
+// 2026-12-23, asked for so: the door slid in from the edge like a person.
+describe("the door of SCP-3125's room", () => {
+  const shut = stanced(ROOM_DOOR_ART, "closed");
+  const uid = (last.events.find((x) => arrives("beast_a3_door")(x as unknown as GameEvent)) as unknown as { readonly enemy: number }).enemy;
+
+  it("stands shut at the back of the yard all fight, and opens there once he is in for good", () => {
+    for (const size of SIZES) {
+      const name = `${size.w} by ${size.h}`;
+      const from = told(first, size), at = told(last, size);
+      const doors = [from.after((x) => x.e === "defeated"), from.settled(), at.after(arrives("beast_a3_door"))].map((p) => p.figures.filter((f) => f.art.startsWith(ROOM_DOOR_ART)));
+      for (const d of doors) expect(d, name).toHaveLength(1);
+      const [before, after, opens] = doors.map((d) => d[0]!) as [StageFigure, StageFigure, StageFigure];
+      expect([before.art, after.art, opens.art], name).toEqual([shut, shut, ROOM_DOOR_ART]);
+      expect(opens, name).toMatchObject({ id: thingFigure(uid), was: before.id });
+      for (const d of [after, opens]) expect([d.feet, d.height], `${name}: where it stood`).toEqual([before.feet, before.height]);
+      const { figures } = from.settled();
+      expect(figures[1], `${name}: behind everybody`).toEqual(after);
+      expect(before.feet.y, `${name}: up the floor`).toBeLessThan(figures[0]!.feet.y);
+    }
+  });
+
+  it("is no thing of the fight till then: nothing of it is told, heard or pointed at", () => {
+    expect(told(first, SIZES[0]!).settled().page).not.toContain("The Open Door");
+    expect(last.events.filter((x) => x.e === "arrived").map((x) => soundOf(x as unknown as GameEvent))).toEqual(["room.opens"]);
   });
 });

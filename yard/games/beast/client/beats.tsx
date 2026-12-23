@@ -46,6 +46,7 @@ import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, UNLOCKS, UNLOCKS_MS, foeActOf } from "./skin/foe-acts.ts";
+import { ROOM_OPENS } from "./room-door.ts";
 import { GOES, KEYS_AT, STANDS_SHUT } from "./unlocks.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
@@ -939,6 +940,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       if (e.def === BOSSES_LATER.enemies.unlocked && at.level !== "off") return [{ beat: "pose", who: thingFigure(e.enemy as number), pose: UNLOCKS, as: "attack", ms: UNLOCKS_MS }, hold(UNLOCKS_MS, at)];
+      // The door has stood there all fight (room-door.ts).
+      if (e.def === BOSSES_LATER.enemies.door && at.level !== "off") return [hold(ROOM_OPENS, at)];
       return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
     case "defeated": {
       const cell = cellOf(cue);
