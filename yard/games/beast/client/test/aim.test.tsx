@@ -374,6 +374,20 @@ describe("a card that takes a thing, with two things standing", () => {
     expect(t.acts()).toEqual([playOn(card, guards[1]!)]);
   });
 
+  // Regression (2026-12-23): picked by a click, it stayed up on a click where it can't go, and only the card itself or
+  // Escape put it down.
+  it("is put down by a click on him or on the empty band, and is not spent", () => {
+    const s = twoThings();
+    const card = cardIn(s, "surprise");
+    for (const elsewhere of [`[data-figure-tip="${HERO}"]`, '[data-region="band"]']) {
+      const t = table(s);
+      press(t.draw(), handCard(card), MOUSE);
+      expect(t.model().aim, elsewhere).toBe(card);
+      press(t.draw(), elsewhere, MOUSE);
+      expect([t.model().aim, t.acts()], elsewhere).toEqual([null, []]);
+    }
+  });
+
   it("is picked up by Enter, which cannot choose the thing, and a drop on the stage away from both leaves it picked up", () => {
     const s = twoThings();
     const card = cardIn(s, "surprise");
