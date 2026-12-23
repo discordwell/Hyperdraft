@@ -24,6 +24,8 @@
 // `--tough 3,3,2,1.5`: how many times their health the foes have, by the four moments. At once, an ordinary fight; at so much,
 // about what a boss of the time asks, where a pair that breaks the game shows and a fight won in two turns hides it.
 //
+// `--rider`: she rides on until a landing wins the fight, as a person with a long ride in mind does and this player never.
+//
 // She comes to every fight whole, with `HEALTH`, so that what an arm saves is never cut off by her death.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -71,6 +73,18 @@ function choose(bot: Bot, state: GameState): Action {
   const legal = legalAction(game, state, bot.decide(observe(game, state), publicModel(game, state)).key);
   if (legal === null) throw new Error("the player chose what is not legal");
   return legal.action;
+}
+
+/** The most a rider rides on one line, and the health under which she lands. */
+const RIDES = 4;
+const LANDS_AT = 40;
+/** What a rider does where she was about to land: ride on, until the landing would win the fight. The player looks a turn ahead and lands what she has, so what only a long ride shows (the Bald Grip Tape with a Grip every turn) she never finds. */
+function ridesOn(s: GameState, a: Action): Action {
+  if (a.t !== "endTurn" || s.screen.screen !== "encounter" || s.run.hp < LANDS_AT || ((s.screen.enc.mech![LINE] as unknown as LineState).ridden ?? 0) >= RIDES) return a;
+  const ride = legalAction(game, s, "endTurn:ride");
+  if (ride === null) return a;
+  const landed = step(game, s, a, { events: false });
+  return landed.ok && landed.state.screen.screen !== "encounter" ? a : ride.action;
 }
 
 /** The four fights of one run. */
@@ -171,7 +185,7 @@ export function begin(kept: Kept, arm: readonly string[], tough = 1): { readonly
 
 const TURNS = 30;
 
-export function fightOut(kept: Kept, at: number, things: readonly string[], bot: Bot, tough = 1): Fought {
+export function fightOut(kept: Kept, at: number, things: readonly string[], bot: Bot, tough = 1, rider = false): Fought {
   const t0 = Date.now();
   const begun = begin(kept, things, tough);
   let s = begun.state;
@@ -184,7 +198,8 @@ export function fightOut(kept: Kept, at: number, things: readonly string[], bot:
   hear(begun.events);
   const grip = (g: GameState): number => (g.screen.screen === "encounter" ? (g.screen.enc.mech![LINE] as unknown as LineState).grip : 0);
   for (let i = 0; i < 3000 && s.screen.screen === "encounter" && turns <= TURNS; i++) {
-    const a = choose(bot, s);
+    const chosen = choose(bot, s);
+    const a = rider ? ridesOn(s, chosen) : chosen;
     const r = step(game, s, a);
     if (!r.ok) throw new Error("a legal action was rejected");
     hear(r.events);
@@ -327,7 +342,7 @@ export function pageOfHeld(runs: readonly Run[], pairs: readonly (readonly [stri
   return [`| ${known.length} runs | ${BY.map((b) => b.said).join(" | ")} |`, "|---|---|---|---|", ...pairs.map((p) => line(p.map(nameOf).join(" + "), [p])), line("any of them", pairs)].join("\n");
 }
 
-type Job = { readonly do: "keep"; readonly player: string; readonly seed: number } | { readonly do: "fight"; readonly at: number; readonly things: readonly string[]; readonly tough: number };
+type Job = { readonly do: "keep"; readonly player: string; readonly seed: number } | { readonly do: "fight"; readonly at: number; readonly things: readonly string[]; readonly tough: number; readonly rider: boolean };
 
 if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !== undefined) {
   compareRiskWrites(false);
@@ -337,7 +352,7 @@ if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !
   parentPort!.on("message", (j: Job) => {
     if (j.do === "keep") return parentPort!.postMessage(keep(j.player, j.seed));
     kept ??= lines<Kept>(join(dir, "kept.jsonl"));
-    parentPort!.postMessage(fightOut(kept[j.at]!, j.at, j.things, careful, j.tough));
+    parentPort!.postMessage(fightOut(kept[j.at]!, j.at, j.things, careful, j.tough, j.rider));
   });
 } else if (isMainThread && process.argv[1]?.endsWith("players/pairs.ts") === true) {
   const arg = (name: string): string | undefined => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
@@ -346,6 +361,7 @@ if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !
   const keptAt = join(dir, "kept.jsonl");
   const jobs: Job[] = [];
   const by = (arg("--tough") ?? "1").split(",").map(Number);
+  const rider = process.argv.includes("--rider");
   const toughOf = (k: Kept): number => by[MOMENTS.indexOf(k.moment)] ?? by[0]!;
   if (process.argv.includes("--keep")) {
     const had = new Set(lines<Kept>(keptAt).map((k) => `${k.player}:${k.seed}`));
@@ -366,10 +382,10 @@ if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !
     const had = new Set(lines<Fought>(out).map((f) => `${f.at}:${f.with.join("+")}`));
     const ask = (at: number, things: readonly string[]): void => {
       const arm = `${at}:${things.join("+")}`;
-      if (!had.has(arm)) had.add(arm), jobs.push({ do: "fight", at, things, tough: toughOf(kept[at]!) });
+      if (!had.has(arm)) had.add(arm), jobs.push({ do: "fight", at, things, tough: toughOf(kept[at]!), rider });
     };
     const n = Number(arg("--rows") ?? rows.length);
-    if (of === undefined) for (const { at, k } of rows.slice(0, n)) for (const things of armsOf(k)) ask(at, things);
+    if (of === undefined || process.argv.includes("--ones")) for (const { at, k } of among.slice(0, n)) for (const things of armsOf(k)) ask(at, things);
     else {
       for (const p of pairs) {
         const from = Math.floor(draw(p.join("+"), "from") * among.length);
@@ -381,7 +397,7 @@ if (!isMainThread && (workerData as { readonly pairs?: string } | null)?.pairs !
     const done = lines<Fought>(out).length;
     for (let i = done; i < Number(arg("--fights") ?? 1000); i++) {
       const { at, k } = among[i % among.length]!;
-      jobs.push({ do: "fight", at, things: [...some(THINGS, Number(arg("--things") ?? 4), i, "things"), ...some(DEALT, Number(arg("--cards") ?? 3), i, "cards")], tough: toughOf(k) });
+      jobs.push({ do: "fight", at, things: [...some(THINGS, Number(arg("--things") ?? 4), i, "things"), ...some(DEALT, Number(arg("--cards") ?? 3), i, "cards")], tough: toughOf(k), rider });
     }
   }
   const until = Date.now() + 1000 * Number(arg("--seconds") ?? 1e9);
