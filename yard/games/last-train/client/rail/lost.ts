@@ -10,7 +10,7 @@ import { DROPS_MS } from "../blow.ts";
 import { ART } from "../shape.tsx";
 import { DRAW } from "../skin.tsx";
 import type { Marks } from "./marks.ts";
-import { out, over, scrap, star } from "./marks.ts";
+import { out, over, scrap, star, thud } from "./marks.ts";
 import type { Outlines } from "./outline.ts";
 import type { Standing } from "./parts.ts";
 
@@ -93,12 +93,9 @@ export class Lost {
       const at = place();
       if (at === null) return;
       const u = over(now, lands, 170);
-      const y = at.y - 0.16 * at.h;
-      const x = at.x - at.w / 2;
-      pen.at(x, y, 0, k * (1 - u)).poly(star(24, 0.4, 7, 0.2), DRAW.lamp, 3 * k);
-      // The dust it knocks out of the bed, to either side.
-      for (const side of [-1, 1] as const) for (const i of [0, 1]) pen.at(at.x + side * (at.w * 0.4 + (14 + 34 * out(u)) * k * (1 + i * 0.5)), at.y - 4 * k - i * 9 * k, side < 0 ? Math.PI + 0.25 * i : -0.25 * i).poly([0, -3.4 * k * (1 - u), 26 * k * (1 - u), 0, 0, 3.4 * k * (1 - u)], DRAW.white, 2 * k);
+      pen.at(at.x - at.w / 2, at.y - 0.16 * at.h, 0, k * (1 - u)).poly(star(24, 0.4, 7, 0.2), DRAW.lamp, 3 * k);
     });
+    thud(this.marks, lands, place, 2, k);
   }
 
   /** A carriage is torn off by the blow that lands at `t`; `paint`: its card's own. `ground`: where it comes down. */

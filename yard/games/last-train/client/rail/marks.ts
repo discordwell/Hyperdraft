@@ -80,6 +80,18 @@ export const over = (t: number, from: number, ms: number): number => Math.max(0,
 export const out = (u: number): number => 1 - (1 - u) ** 3;
 
 export type Draw = (pen: Pen, t: number) => void;
+/** What a weight coming down knocks out of the ground, to either side of `at`, which stands `w` wide on it; `n` strokes a side. */
+export function thud(marks: Marks, t: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, n: number, k: number): void {
+  const ms = 180;
+  marks.add(t, t + ms, (pen, now) => {
+    const p = at();
+    if (p === null) return;
+    const u = over(now, t, ms);
+    for (const side of [-1, 1] as const)
+      for (let i = 0; i < n; i++) pen.at(p.x + side * (0.36 * p.w + (10 + 30 * out(u)) * k), p.y - (3 + i * 8) * k, side < 0 ? Math.PI + 0.28 * i : -0.28 * i).poly([0, -3.6 * k * (1 - u), (28 - 6 * i) * k * (1 - u), 0, 0, 3.6 * k * (1 - u)], DRAW.white, 2.2 * k);
+  });
+}
+
 type Mark = { readonly from: number; readonly to: number; readonly draw: Draw };
 
 /** The marks under way, in one layer. */

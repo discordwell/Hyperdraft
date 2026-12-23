@@ -9,9 +9,8 @@ import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { FORCE_PAUSE, hitPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { STRENGTH } from "../../content/foes.ts";
 import { aspectOf } from "../art.tsx";
-import { DRAW } from "../skin.tsx";
 import type { Marks } from "./marks.ts";
-import { out, over } from "./marks.ts";
+import { out, over, thud } from "./marks.ts";
 import { gaitOf } from "./ride.ts";
 
 const DEG = Math.PI / 180;
@@ -47,14 +46,7 @@ export class Bearing {
   gains(who: FigureId, glyph: string, delta: number, t: number, at: () => { readonly x: number; readonly y: number; readonly w: number } | null, marks: Marks, k: number): void {
     if (glyph !== STRENGTH || delta <= 0) return;
     this.rears.set(who, t);
-    const lands = t + REARS.up + REARS.down;
-    marks.add(lands, lands + 190, (pen, now) => {
-      const p = at();
-      if (p === null) return;
-      const u = over(now, lands, 190);
-      for (const side of [-1, 1] as const)
-        for (const i of [0, 1, 2]) pen.at(p.x + side * (0.26 * p.w + (10 + 30 * out(u)) * k), p.y - (2 + i * 8) * k, side < 0 ? Math.PI + 0.3 * i : -0.3 * i).poly([0, -4 * k * (1 - u), (30 - 6 * i) * k * (1 - u), 0, 0, 4 * k * (1 - u)], DRAW.white, 2.2 * k);
-    });
+    thud(marks, t + REARS.up + REARS.down, at, 3, k);
   }
 
   /** Where a foe's drawing stands on the stage this frame. */

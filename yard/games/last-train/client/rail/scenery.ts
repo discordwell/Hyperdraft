@@ -23,7 +23,7 @@ import { makeLand } from "./land.ts";
 import { Light } from "./light.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
-import { Marks } from "./marks.ts";
+import { Marks, thud } from "./marks.ts";
 import { Outlines } from "./outline.ts";
 import type { Going, Standing } from "./parts.ts";
 import { CRUISE, FULL_ENGINE, NOBODY, aboardIn, saltOf } from "./parts.ts";
@@ -212,7 +212,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const flatcar = Number(/^lay:(\d+)$/.exec(b.to)?.[1] ?? Number.NaN);
       if (Number.isNaN(flatcar)) return;
       const who = FIG.car(flatcar);
-      ride.dip(who, flatcar, t + 0.9 * dur, CARD_PRESSES);
+      const lands = t + 0.9 * dur;
+      ride.dip(who, flatcar, lands, CARD_PRESSES);
+      thud(marks, lands, () => inPlace(who), 2, k);
     }
   }
 
