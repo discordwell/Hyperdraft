@@ -45,6 +45,7 @@ import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
+import { liftWords } from "../table.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
 
@@ -238,6 +239,36 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     const nights = nightsAt(engine.observe(whole(frame(FRAME.rest))))!.cards.sit;
     expect(nights.length).toBe(offers.length);
     for (const n of nights) expect([n.card.name, n.to.tier]).toEqual([n.card.name, made.get(n.card.uid as unknown as number)]);
+  });
+
+  // Regression (a fresh player, 2026-12-22): under Night's Bargain, which fires every card a tier higher, no card outside
+  // the Work said so: the tile's number, its words and the raised face each read the card's own metal.
+  it("says on its tile, in its words and on the raised face the tier and numbers the card will fire at under a keepsake, and names the metal it is made of", () => {
+    const base = frame("run");
+    const s = withOre({ ...base, inner: { ...base.inner, run: { ...base.inner.run, relics: [keepsakeId("bargain")] } } } as unknown as DelveState, { "2": 99 });
+    const o = engine.observe(s);
+    const offers = forgeOffers(o, o.legal);
+    expect(offers.length).toBeGreaterThan(3);
+    const page = pageOf(storeOf(s));
+    for (const f of offers) {
+      const up = nextFace(f.card!, f.card!.uid as unknown as number, o.inner)!;
+      const from = page.indexOf(`data-action-key="${html(f.key)}"`);
+      const tile = page.slice(from, page.indexOf("</button>", from));
+      const words = offerWords(f);
+      expect([/<span>(\d)<\/span>/.exec(tile)?.[1], /\{glyph:tier\}(\d+)/.exec(up.face.text)?.[1], words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
+      expect(up.said.line, "the peek says the forge's own words").toContain(f.hub.gives!);
+      for (const line of [words.line, up.said.line]) expect(line).toContain(liftWords(1));
+    }
+  });
+
+  it("prices a raise short of ore as the keepsakes held price it", () => {
+    const base = frame("run");
+    const held = (n: number) => engine.observe(withOre({ ...base, inner: { ...base.inner, run: { ...base.inner.run, relics: [keepsakeId("heavyhammer")] } } } as unknown as DelveState, { "2": n }));
+    const rich = held(99);
+    const price = new Map(forgeOffers(rich, rich.legal).map((f) => [f.card!.uid, f.ore]));
+    const short = forgeRaises(held(1));
+    expect(short.length).toBe(price.size);
+    for (const r of short) expect(r.ore, r.card.name).toEqual(price.get(r.card.uid));
   });
 
   // Regression (G2 r2, looker-first-timer F1): asked with ore of every metal, the module priced each raise in the lowest

@@ -472,7 +472,8 @@ export const leastScale = (px: number): number => Math.ceil(100 * Math.max(...TE
 export const NAMES_LEAST = leastScale(NAME_PX);
 
 /**
- * The size a hand card in `slot` is laid out at, then scaled to its slot: the hand's card (`FightLayout.card`); with
+ * The size a hand card in `slot` is laid out at, then scaled to its slot: the hand's card (`FightLayout.card`), and no
+ * narrower than its widest at 1440, so its marks leave its picture whole (client/test/face-room.test.tsx); with
  * Names on, no wider than keeps its names at the text floor once scaled. Regression (G2 r2, pnpm gfx:input's names
  * spec on hall-8 at 1024 by 768): a hand of ten, each card 80 px, laid out at the widest card's 112 px, drew the names
  * at 7.85 px against the floor of 8.
@@ -480,7 +481,8 @@ export const NAMES_LEAST = leastScale(NAME_PX);
 export function handFull(l: Pick<FightLayout, "card">, slot: Pick<Rect, "w" | "h">, names: boolean): { readonly w: number; readonly h: number } {
   // A card grown past its widest at 1440 keeps its words' size as a longer hand narrows it: laid out at its slot's own.
   if (slot.w >= HAND_WIDEST) return { w: slot.w, h: slot.h };
-  if (!names || slot.w >= l.card.w * NAMES_LEAST) return l.card;
+  const card = l.card.w >= HAND_WIDEST ? l.card : { w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) };
+  if (!names || slot.w >= card.w * NAMES_LEAST) return card;
   const w = Math.floor(slot.w / NAMES_LEAST);
   return { w, h: Math.round(w * 1.4) };
 }
@@ -1558,13 +1560,14 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
     case "foldMend": {
       // Laid, what a card next to a wall gives it by the walls it counts this Work. Regression (a fresh player, 2026-12-22):
       // a laid Fold still said its three numbers, too small to read, over the chip that counts the walls.
-      if (counted !== undefined) return `${g("card")}${g("wall")}+${counted * magnitudeAt(t, tier)}`;
-      // In the hand, for as many walls as give no more than the first, then one and two more.
+      if (counted !== undefined) return `${g("card")}+${counted * magnitudeAt(t, tier)}`;
+      // In the hand, for as many walls as give no more than the first, then one and two more. Its number is a wall's gain
+      // with no sign of its own (2026-12-22): one more line of signs cut its picture.
       const at = (w: number) => {
         const s = standingWith(op.count, w);
         return foldGives(op, s.c, s.data, t) * magnitudeAt(t, tier);
       };
-      return `${g("card")}${g("wall")}+${steps([op.from - 1, op.from, op.from + 1].map(at))}${g(fedGlyph(op.count))}`;
+      return `${g("card")}+${steps([op.from - 1, op.from, op.from + 1].map(at))}${g(fedGlyph(op.count))}`;
     }
     case "loose":
       return `+${op.n}${g("ore")}`;
@@ -1778,10 +1781,20 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // Tier 1" past the Mattock's face at every size, its tier's number cut off (T7 r9 p1 fixer, 2026-12-11, looker-screen 4).
   const parts: string[] = [blocks, `${g("tier")}${tier}`];
   if (data.kind === "stands" && data.wall === undefined) parts.push(g("stands"));
+  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right),
+  // by the sign that it stands (2026-12-22: last, it took a line of its own on Counting Stones).
+  const field = fieldLine(data, own);
+  if (field !== "") parts.push(field);
   if (data.wall !== undefined) parts.push(wallLine(data.wall, tier, t));
   // A spike that grows says by how much; one that reads a count instead (the Fold, Temper) shows no number that never
-  // moves (ask T5-fold-chip).
-  if (data.spike !== undefined) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
+  // moves (ask T5-fold-chip). A wall that is one (the Fold) shows none: its wall says it stays, and its noise that it
+  // rings (2026-12-22).
+  // The noise a spike makes at each fire (words.ts `ringText`), as an op that makes noise shows it: Raise the Fold's
+  // words said "Noise 1" and its face nothing (the owner's fresh player, 2026-12-22). Before the spike's own sign, after
+  // which a number is what it grows by, and last on a wall. Struck Lode's is its ore's.
+  const rings = data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore" ? opLine({ op: "noise", n: 1 }, tier, t) : "";
+  if (rings !== "" && data.wall === undefined) parts.push(rings);
+  if (data.spike !== undefined && (data.spike.grows > 0 || data.wall === undefined)) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
   // A4 r2 (LN446, LN457): laid, with the Work as laid previewed, the hits it shows are the hits it deals (`dealt`, the
   // preview's own turn end), in the place of its first op that hits; an op that hits and deals nothing this Work (a
   // digger on the face, a foe already down) shows none, but one that counted nothing says its 0 (2026-12-22, played: a
@@ -1826,17 +1839,24 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     const line = opLine(op, tier, t, undefined, own);
     if (line !== "") parts.push(line);
   }
-  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two).
-  const field = fieldLine(data, own);
-  if (field !== "") parts.push(field);
-  // The noise a spike makes at each fire (words.ts `ringText`), as an op that makes noise shows it: Raise the Fold's
-  // words said "Noise 1" and its face nothing (the owner's fresh player, 2026-12-22). Last, clear of the spike's own mark,
-  // where a number is what it grows by. Struck Lode's is its ore's.
-  if (data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore") parts.push(opLine({ op: "noise", n: 1 }, tier, t));
+  if (rings !== "" && data.wall !== undefined) parts.push(rings);
   if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
-  return parts.flatMap((p) => p.split(THEN)).map(held).join(" ");
+  return sameHits(parts).flatMap((p) => p.split(THEN)).map(held).join(" ");
 }
+
+/** The same hit twice over (a Hammer of bluesilver) is one sign and how often, as `dealtLine` says it of a laid card (2026-12-22). */
+function sameHits(parts: readonly string[]): string[] {
+  const out: { readonly part: string; times: number }[] = [];
+  for (const part of parts) {
+    const last = out.at(-1);
+    if (last?.part === part && HIT_PART.test(part)) last.times++;
+    else out.push({ part, times: 1 });
+  }
+  return out.map((x) => (x.times === 1 ? x.part : x.part.replace(HIT_PART, `$1×${x.times}$2`)));
+}
+/** A part that is one hit's number, and whom it hits. */
+const HIT_PART = /^(\{glyph:hit\}\d+)( [a-z{}:]+)?$/;
 
 /**
  * A card's face as it is drawn with Names on (`names`), each group of its line cut by mark (`byMark`), so a line breaks
@@ -1852,6 +1872,9 @@ export function faceFor(face: CardFace, names: boolean): CardFace {
 /** A card's width as `faceLine` writes it, its blocks one group; and its tier, the mark and the number. */
 const WIDTH_GROUP = /^(?:\{glyph:width\})+$/;
 const TIER_GROUP = /^\{glyph:tier\}(\d+)$/;
+
+/** A face's line with no width: a laid card's (course.tsx `rowFace`). */
+export const withoutWidth = (line: string): string => line.replace(/^(?:\{glyph:width\})+ /, "");
 
 /**
  * With Names on, the two marks every card carries, its width and its tier, are written as their words and numbers
@@ -2021,8 +2044,8 @@ export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LIN
 export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: Counted, scale?: Scale | null, dealt?: readonly Struck[], keeps = true, honedThen?: number, guards?: readonly number[]): Faced {
   const played = playedGame(o);
   // A4 r2 fixer (2026-12-19; LN449: "no edge carries a mark the player cannot see"; LN450): the face is the card as the
-  // fight fires it. Its data and its tier as the keepsakes held leave them (keepsakes.ts `keptData`,
-  // `faceTiers`: Keld's Stamp's Picks fire a tier higher and dig no more), as its words already said; and the tiers it
+  // fight fires it. Its data and its tier as the keepsakes held leave them (keepsakes.ts `keptData`, `faceTiers`; in a
+  // fight the course view's `lifts`, which reads the dark's count and the front foe too); and the tiers it
   // keeps for the rest of the fight (the course view's `kept`: Hone, Keld's Mark, Keld's Heirloom), unless `keeps` is
   // false (a peek shows the card the forge would make). Before, the hand showed the card's own tier and a dig, and the
   // Work fired it higher and hit (client/test/kept-tier.test.tsx).
@@ -2036,7 +2059,9 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // `metalOf`).
   const back = keeps ? fightTiers(o, uid, c.card, "raised") : 0;
   const own = c.tier + back;
-  const lift = data === null ? 0 : faceTiers(held, c.card);
+  // What the keepsakes give in every fight, which the card's words (`c.text`, `cardText`) already say, and what they give now.
+  const always = data === null ? 0 : faceTiers(held, c.card, data);
+  const lift = keeps ? Math.max(always, fightTiers(o, uid, c.card, "lifts")) : always;
   const base = own + lift;
   const kept = keeps ? fightTiers(o, uid, c.card, "kept") : 0;
   // 2026-12-22 (Hone; LN456: nothing lasts that the player cannot see): the tiers it gains at each fire, for the fight; a
@@ -2047,10 +2072,10 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const tier = firesAt ?? base + kept;
   // What a card not laid would hit for with the Rise Wren has now; a laid card's hits are the preview's (`dealt`).
   const rise = keeps && dealt === undefined && data?.ops.some(hitsWithRise) === true ? riseOf(o) : 0;
-  const text = def === undefined || (tier === base && back === 0) ? null : cardText(played, def, tier - lift, held, own);
+  const text = def === undefined || (tier === c.tier + always && back === 0) ? null : cardText(played, def, tier - always, held, own);
   const higher = (n: number): string => `${n === 1 ? "a tier" : `${n} tiers`} higher for the rest of this fight.`;
-  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : [])].join(" ");
-  const raised = text === null ? null : `${why} ${text}`;
+  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : []), ...(lift > 0 ? [liftWords(lift)] : [])].join(" ");
+  const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : counted;
   // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
@@ -2060,16 +2085,28 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
     face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, rise), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised ?? c.text}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${guardSaid(data)}${peek}` },
+    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${guardSaid(data)}${peek}` },
   };
 }
 
+/** Why a card's face says a higher tier than its own metal's: the keepsakes held (`faceTiers`). */
+export const liftWords = (n: number): string => `Your keepsakes fire it ${n === 1 ? "a tier" : `${n} tiers`} higher.`;
+
 /**
- * The tiers the run's card `uid` (of kind `card`) keeps for the rest of the fight, came back higher, or gains each time it
- * fires (the course view's `kept`, `raised` and `honed`); 0 outside a fight, and for a card the run's deck does not hold,
+ * The tier a card of metal `tier` fires at under the keepsakes held, as its face says it outside a fight: the forge's
+ * tile and its raised card (views.tsx).
+ */
+export function firesAtMetal(card: string, tier: number, o: Observation): number {
+  const data = cardData(playedGame(o), card);
+  return tier + (data === null ? 0 : faceTiers(o.run.relics.map((r) => r.relic as string), card, data));
+}
+
+/**
+ * The tiers the run's card `uid` (of kind `card`) keeps for the rest of the fight, the keepsakes give it now, it came back
+ * higher, or it gains each time it fires (the course view's `kept`, `lifts`, `raised` and `honed`); 0 outside a fight, and for a card the run's deck does not hold,
  * as an offer is.
  */
-function fightTiers(o: Observation, uid: number, card: string, by: "kept" | "raised" | "honed"): number {
+function fightTiers(o: Observation, uid: number, card: string, by: "kept" | "lifts" | "raised" | "honed"): number {
   const course = o.screen.view === "encounter" ? (o.screen.mech?.[COURSE] as CourseView | undefined) : undefined;
   const own = o.run.deck.some((d) => (d.uid as unknown as number) === uid && d.card === card);
   return own ? (course?.[by]?.[uid] ?? 0) : 0;

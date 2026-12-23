@@ -1291,7 +1291,7 @@ describe("the course's words: a card's text from its course data, and the course
       lamp: "It is a light: every foe is lit. Leaves its block after its Work, still lit all fight.",
       cairn: "Stays on its block. Every card to the right gains a tier.",
       // A3 r1 B2: separate hits, said as one hit's size and how many (the true-text judge's T5).
-      drive: "Hit the front foe for 5 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after. You find Cairns among the rewards.",
+      drive: "Hit the front foe for 5 once, or more with Cairns standing: twice with one, 4 times with two, 7 times with three, 11 times with four, and more after. You find Cairns among the rewards.",
       topple: "Hit the front foe for 5. Walls to its left but Raise the Fold go to the discard pile: each hits for their total health.",
       dazzle: "Hit every lit foe for 6, and for 5 more for each Blinded it holds.",
       pail: "Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10.",
@@ -1323,7 +1323,7 @@ describe("the course's words: a card's text from its course data, and the course
   // the Fold's M), and Temper's and the two spikes' do not.
   it("the roads' and the spikes' words at bluesilver (M 8): Drive Home and the Fold say their counts at their tier", () => {
     const AT_BLUESILVER: Readonly<Partial<Record<KindKey, string>>> = {
-      drive: "Hit the front foe for 8 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after. You find Cairns among the rewards.",
+      drive: "Hit the front foe for 8 once, or more with Cairns standing: twice with one, 4 times with two, 7 times with three, 11 times with four, and more after. You find Cairns among the rewards.",
       wall: "Wall 16, +8 each fire. At 0 health it breaks.",
       fold: "Wall 16, +8 each fire. At 0 health it lies flat. Each card laid beside a wall gives it 8, 24 with two others, 48 with three, and more after. Walls hit for what cards give. Noise 1.",
     };
