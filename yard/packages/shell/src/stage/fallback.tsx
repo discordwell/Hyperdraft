@@ -130,11 +130,24 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
   );
 }
 
-/** The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here. */
+/**
+ * The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here.
+ * Raised over its own place, its ground goes on under it, turned over at its foot. Regression (Last Train's shop, looked
+ * at 2026-12-23): a flat band of the page's shade lay there.
+ */
 function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly raised?: number | undefined }) {
+  return (
+    <>
+      {(props.raised ?? 0) > 0 && <Picture {...props} style={{ top: props.h - props.raised!, transform: "scaleY(-1)" }} />}
+      <Picture {...props} style={{ top: -(props.raised ?? 0) }} />
+    </>
+  );
+}
+
+function Picture(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly style: CSSProperties }) {
   const at = `center ${props.holds}`;
   const c = useComing(props.url, props.drawing, { across: props.w, fit: "cover", at });
-  return <img ref={c.ref} src={c.src} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} onError={c.onError} data-art-coming={c.mark} style={{ position: "absolute", left: 0, top: -(props.raised ?? 0), width: props.w, height: props.h, objectFit: "cover", objectPosition: at, ...c.style }} />;
+  return <img ref={c.ref} src={c.src} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} onError={c.onError} data-art-coming={c.mark} style={{ position: "absolute", left: 0, width: props.w, height: props.h, objectFit: "cover", objectPosition: at, ...props.style, ...c.style }} />;
 }
 
 /**
