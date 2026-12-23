@@ -33,7 +33,7 @@ export function habitTrait(h: FoeHabit): TraitDef {
       return { id: "keeps", name: "Finders Keepers", says: `Each turn it eats the last card left in your hand, up to ${numberWord(h.n)}. It coughs them up when it falls.` };
     case "bans": {
       const says = (n: number): string => `Each ${KIND_WORD[h.kind!].one} you play hits you for ${n}.`;
-      return { id: `no_${h.kind!}`, name: `No ${capitalize(KIND_WORD[h.kind!].many)}`, says: says(h.n), ...(h.hard === undefined || h.hard === h.n ? {} : { hardSays: says(h.hard) }) };
+      return { id: `no_${h.kind!}`, name: noKind(h.kind!), says: says(h.n), ...(h.hard === undefined || h.hard === h.n ? {} : { hardSays: says(h.hard) }) };
     }
     case "fat":
       return { id: "fat", name: "Hot Fat", says: `Land on him and hot fat spits back: it hits you for 1 for each ${h.n} health the landing took.` };
@@ -47,6 +47,9 @@ export function habitTrait(h: FoeHabit): TraitDef {
     }
   }
 }
+
+/** What a sign against a kind of trick is called, and what it says of itself. */
+export const noKind = (kind: Kind): string => `No ${KIND_WORD[kind].many.split(" ").map(capitalize).join(" ")}`;
 
 /** The kinds of trick in a landing that keep down for good a foe that gets back up. */
 export const KEEPS_DOWN = 3;

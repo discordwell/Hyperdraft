@@ -23,14 +23,13 @@
 // The gods' Bailiffs are content/gods.ts's, and the Last Park's foes content/park.ts's.
 
 import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, EnemyDef, EnemySlot, HowDone, LeadDef, LeadKind, Line, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
-import { HERO, actionId, capitalize, leadId } from "../../../packages/core/src/index.ts";
+import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeParts, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
-import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
-import { KIND_WORD } from "../mechanics/line/say.ts";
+import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { backPay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
@@ -160,7 +159,7 @@ const CAPTAIN = { wall: WALL(14, 5), turn: TURN(7) };
 const hammer = (r: number): Move => move("Great Hammer", "club", hit(13 + 3 * (r - 1)));
 const OLD_NO = { post: move("Mind the Post", "club", block(6), hit(6)), nono: move("No, No, No", "club", hits(4, 3)) };
 /** One of his signs: it does nothing in his turn, and is against one kind of trick in hers. */
-const sign = (kind: Kind): Foe => ({ name: `No ${capitalize(KIND_WORD[kind].many)}`, hp: 14, habit: { does: "bans", kind, n: 2, hard: 4 }, cycle: [move("Stands There", null)] });
+const sign = (kind: Kind): Foe => ({ name: noKind(kind), hp: 14, habit: { does: "bans", kind, n: 2, hard: 4 }, cycle: [move("Stands There", null)] });
 const PROVOST = { whistle: move("Whistle", "fist", hit(7), line("whistle")), call: move("Call the Watch", null, { call: "trooper", upTo: 2 }) };
 const pistol = (r: number): Move => move("Pistol", "gun", hit(12 + 3 * (r - 1)));
 const CATHEDRAL = { glass: move("Stained Glass", "club", block(10), hit(7)) };
