@@ -1,7 +1,7 @@
 /** A card: what it is, standing in its own light, what it costs as things, and its numbers. */
 import type { FaceProps } from '../../module';
 import { useMaybePlay } from '../../here';
-import { Bits, Picture, Sign } from './art';
+import { Picture, Price, Sign } from './art';
 import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard } from './board';
 
 export function Face({ card, size }: FaceProps<McCard>) {
@@ -15,7 +15,7 @@ export function Face({ card, size }: FaceProps<McCard>) {
     <div className="mc-card" data-kind={card.kind} data-size={size}>
       <div className="mc-card-in">
         <div className="mc-card-art"><Picture of={card.name} /></div>
-        {card.cost && <span className="mc-card-cost"><Bits of={card.cost} lack={lack} /></span>}
+        {card.cost && <span className="mc-card-cost"><Price of={card.cost} lack={lack} /></span>}
         {signs.length > 0 && <span className="mc-card-signs">{signs.map((k) => <Sign key={k} of={k} title={k} />)}</span>}
         <span className="mc-card-name" data-long={card.name.length > 13 ? '' : undefined}><span>{card.name.split(',')[0]}<i>{card.name.slice(card.name.split(',')[0].length)}</i></span></span>
         <span className="mc-card-plate">
