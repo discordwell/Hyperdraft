@@ -2,14 +2,14 @@
 // it becomes: one is laid on her flank and stays there while the day goes by, one that has a part of hers is pulled up until that is larger, one that is still small until it is an arm
 // (asked for so, 2026-12-23). What can be done, and what it costs, is the old page's (`client/found.tsx`).
 import type { PointerEvent as Pointed, ReactNode, RefObject } from 'react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Can, Observation } from '../rules/observe.ts';
 import type { Reach, Spot } from '../client/fight/arms-types.ts';
 import { calm, her, under } from '../client/her-layer.tsx';
 import { highOf } from '../client/hold-hand.ts';
 import { Mark } from '../client/marks.tsx';
 import type { PageOf, Props } from '../client/parts.tsx';
-import { Choice, Go, Page, daysWill, isPhone } from '../client/parts.tsx';
+import { Choice, Go, Page, barOf, daysWill, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
 import { QUIET, WHY, days } from '../client/words.ts';
 import { sound } from '../client/sound/mouth.ts';
@@ -17,6 +17,7 @@ import { url } from './art.ts';
 import type { InHand } from './hands.tsx';
 import { Hands } from './hands.tsx';
 import { EMPTY } from './holds.ts';
+import { besideHome, homeAt } from './home.ts';
 import { partIn } from './parts.ts';
 import type { Held } from './pull.ts';
 import { usePull } from './pull.ts';
@@ -62,7 +63,10 @@ function useStill(down: number, near: boolean, ghost: RefObject<HTMLElement | nu
 
 export function DriftPage(props: Props) {
   const { box, model, send } = props, { obs } = model, page = obs !== null && 'at' in obs.page && obs.page.at === 'quiet' ? (obs.page as Quiet) : null;
-  const root = useRef<HTMLDivElement>(null), ghost = useRef<HTMLImageElement>(null), phone = isPhone(box), grown = LARGE[phone ? 'phone' : 'desk'], row = rowOf(box, 3, 3);
+  const root = useRef<HTMLDivElement>(null), ghost = useRef<HTMLImageElement>(null), phone = isPhone(box), grown = LARGE[phone ? 'phone' : 'desk'];
+  // Somebody who is aboard is seen at home there, and she and her hands have the page beside that (asked for so, 2026-12-23).
+  const home = useMemo(() => (page === null || obs === null ? null : homeAt(obs)), [page === null, obs?.chart.at, obs?.people.length]), beside = home === null ? null : besideHome(box, home, barOf(box)), room = beside?.page ?? box, down = beside?.down ?? 0;
+  const lower = <T extends Spot>(p: T): T => ({ ...p, y: p.y + down }), row = rowOf(room, 3, 3).map((at): InRow => ({ ...at, thing: lower(at.thing), all: lower(at.all) }));
   // What lying still cost and gave stands there until the hand is lifted again.
   const [paid, pays] = useState<{ readonly days: number; readonly blood: number } | null>(null);
   const will = obs === null || page === null ? {} : daysWill(obs, page.days, page.after), wills: Readonly<Record<Deed, Will>> = { heal: { ...will, ...(page === null ? {} : { blood: page.heal.to }) }, further: will, grow: will };
@@ -70,9 +74,9 @@ export function DriftPage(props: Props) {
   const way = (deed: Deed) => (): Spot => { if (deed !== 'heal') return { x: 0, y: -(grown[deed][1] - grown[deed][0]) * row[1]!.thing.h * 1.36 * box.scale }; const at = flankOf(); return at === null ? { x: 0, y: 1 } : { x: 0, y: at.on.y - at.over.y }; };
   const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), tells: { will: wills[d] }, skin: d !== 'heal' }])), { done: (id) => { if (id === 'heal') sound.palm(); pays(page === null ? null : { days: page.days, blood: page.heal.n }); } });
   const { held, near, far, grips } = pulled, still = useStill(far('heal'), near === 'heal', ghost), was = (deed: Deed): typeof paid => (held?.id === deed && held.is === 'done' ? paid : null);
-  const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, Picture>> = { heal: url('hand-flat'), further: part, grow: EMPTY }, there = useThere(Object.values(pictures));
+  const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, Picture>> = { heal: url('hand-flat'), further: part, grow: EMPTY }, there = useThere([...Object.values(pictures), ...(home === null ? [] : [url(home.file)])]);
   if (page === null || obs === null) return null;
-  const stand = standsOf(box);
+  const stand = lower(standsOf(room));
   const said: Readonly<Record<Deed, ReactNode>> = {
     heal: <span className="lk-good"><Mark name="blood" size={phone ? 13 : 20} />{QUIET.heal.gives(was('heal')?.blood ?? page.heal.n)}</span>,
     further: SAYS.further, grow: <>{SAYS.grow(page.grow.n)}{page.grow.open && page.grow.overboard && <small className="lk-why">{full(obs.containers)}</small>}</>,
@@ -82,8 +86,9 @@ export function DriftPage(props: Props) {
   const tips = Math.min(tip('further', part), tip('grow', EMPTY)) - 4, overs: Readonly<Record<Deed, number>> = { heal: back - 1.5 * lane, further: tips, grow: tips }, downs: Readonly<Record<Deed, number>> = { heal: back + 1.6 * lane, further: back, grow: back };
   const hand = (deed: 'further' | 'grow', at: InRow, whole: NonNullable<InHand['whole']>): InHand => { const [a, b] = grown[deed], grows = mix(a, b, far(deed)); return { id: deed, thing: at.thing, arm: at.arm, whole, looks: null, find: null, grows, becomes: b / grows, breathes: deed === 'grow' && held?.id !== deed }; };
   return (
-    <Page {...props} at="quiet" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
+    <Page {...props} at="quiet" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={<span style={{ marginRight: beside?.picture.w }}><Go k="leave" quiet>{QUIET.leave}</Go></span>}>
       <Dust obs={obs} />
+      {home !== null && beside !== null && there([url(home.file)]) && <img className="lk-home" src={url(home.file)} alt="" draggable={false} decoding="sync" style={{ left: beside.picture.x - beside.picture.w / 2, top: beside.picture.y - beside.picture.h / 2, width: beside.picture.w, height: beside.picture.h }} />}
       <Lies ghost={ghost} />
       <h1 className="lk-unseen">{QUIET.title}</h1>
       <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)].filter(({ whole }) => there([whole!]))} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />

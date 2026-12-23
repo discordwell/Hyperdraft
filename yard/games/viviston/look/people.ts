@@ -1,6 +1,7 @@
 // The people who are painted for this look. Each painting is large, and it says how it is shown: the place gives way to it, never the other way round.
-// It is what is seen as they come aboard and, smaller, at a dock; a second one, where there is one, on her own page. Whoever has none yet keeps the picture they have (asked for so, 2026-12-23).
+// It is what is seen as they come aboard and, smaller, at a dock. Whoever has none yet keeps the picture they have (asked for so, 2026-12-23).
 import { url } from './art.ts';
+import { SCENES } from './scenes.ts';
 import { SHOTS } from './shots.ts';
 
 /** A round window over the painting: its middle from the left and from the top, and how wide it is; all in widths of the painting. Mostly a face, but any detail that says who it is. */
@@ -16,12 +17,12 @@ export type Shot = {
   readonly over: Over; readonly round: Round;
   /** What no word and no container may lie over. */ readonly clear: Piece;
   /** All that has to be seen of it, so that no cut goes through it. */ readonly body?: Piece;
-  /** It is the picture of an object: nothing is ever cut off it, and it has a little black round it. */ readonly whole?: true;
+  /** Nothing is ever cut off it. It is the picture of an `object`, and has a little black round it; or a `scene` to its very edges, and has none. */ readonly whole?: 'object' | 'scene';
 };
 
-/** Two paintings of one person: as they are `met`, at a dock and as they come aboard, and as they are seen `again`, on her own page and everywhere after. Of whoever has one it is both (asked for so, 2026-12-23). */
-export type Shots = { readonly met: Shot; readonly again: Shot };
-export type When = keyof Shots;
-export const shotOf = (id: string, when: When = 'met'): Shot | null => (SHOTS as Readonly<Record<string, Shots>>)[id]?.[when] ?? null;
+const alone = SHOTS as Readonly<Record<string, Shot>>;
+/** At work, or as they are painted until that picture is there. */
+export const shotOf = (id: string): Shot | null => SCENES[id]?.work ?? alone[id] ?? SCENES[id]?.home ?? null;
+export const atHome = (id: string): Shot | null => SCENES[id]?.home ?? null;
 /** Their painting and the round window over it, wherever they are small: they are aboard then. */
-export function paintedFace(id: string): { readonly src: string; readonly head: Round } | null { const shot = shotOf(id, 'again'); return shot === null ? null : { src: url(shot.file), head: shot.round }; }
+export function paintedFace(id: string): { readonly src: string; readonly head: Round } | null { const shot = shotOf(id); return shot === null ? null : { src: url(shot.file), head: shot.round }; }
