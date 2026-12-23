@@ -7,7 +7,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Step } from '../../types';
-import { BEAD_MS, DOWN_MS, THEN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
+import { ENDS_MS, BEAD_MS, DOWN_MS, THEN_MS, USED_MS, comesDown, energyCame, handCame, usedUp, usesPower, type Came } from './arrive';
 import { COLOURS } from './signs';
 import { still } from './strikes';
 import type { PokemonBoard, Type } from './types';
@@ -142,8 +142,8 @@ function spend(layer: HTMLElement, play: Play<PokemonBoard>, id: string, kind: k
   });
 }
 
-/** A Prize card has been flown to the middle of the hand and goes to its place there; a card taken back comes out of the discard pile. */
-function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'prizes', nth: number) {
+/** A Prize card has been flown to the middle of the hand and goes to its place there, the one that won after its `wait` in the light; a card taken back comes out of the discard pile. */
+function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'prizes', nth: number, wait: number) {
   const card = play.el(`thing:${id}`), source = play.el(from === 'discard' ? 'zone:you.discard' : 'pk:hand:you')?.getBoundingClientRect();
   const face = card?.firstElementChild, to = card?.getBoundingClientRect();
   if (!source || !to?.width || !(face instanceof HTMLElement) || typeof face.animate !== 'function') return;
@@ -153,7 +153,7 @@ function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'priz
     { opacity: 1, offset: 0.3 },
     { transform: 'translate(0, -9px) scale(1.03)', offset: 0.75 },
     { transform: 'none' },
-  ], { duration: 340, delay: nth * 85, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
+  ], { duration: 340, delay: wait + nth * 85, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
 }
 
 /** The cards that were laid out leave as they lay there, all in one; the one you chose is on its way already. */
@@ -190,7 +190,7 @@ export function Lands() {
     if (step !== prev.step && step.n !== prev.step.n + 1) return;
     const moves = !still(), held = play.landed.current;
     if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && step.source === held.id && held.rect.width ? held.rect : undefined));
-    if (moves) handCame(prev.board, board, step).forEach((c, i) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i); });
+    if (moves) handCame(prev.board, board, step).forEach((c, i, all) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i, c.from === 'prizes' && !board.you.prizes_left && i === all.length - 1 ? ENDS_MS + 350 : 0); });
     const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
     if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');
     const used = usedUp(prev.board, board, step);
