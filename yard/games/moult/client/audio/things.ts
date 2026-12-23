@@ -57,6 +57,11 @@ export const THINGS = {
     t.strike(0, skin(t.vary(410, 0.08), 0.024), 0.9, 0.004, 0.6);
     t.band(0, 0.03, { f: [1700, 900], q: 0.8, peak: 0.3, shape: (u) => (1 - u) ** 2 });
   }, "ui"),
+  /** The finger goes down on a button, before it lets go and the button is pressed: the ball of it on vellum. The softest thing there is. */
+  "down": fx(60, -4, 3, (t) => {
+    t.strike(0, skin(t.vary(290, 0.06), 0.02), 1, 0.0032, 0.4);
+    t.band(0, 0.03, { f: [1100, 600], q: 0.7, peak: 0.16, shape: (u) => (1 - u) ** 2 });
+  }, "ui"),
   /** A button or a way on under the pointer: the edge of a nail on gold. */
   "tick": fx(60, 4, 4, (t) => {
     t.strike(0, [{ f: t.vary(2250, 0.05), t: 0.014, a: 1 }, { f: 3900, t: 0.008, a: 0.4 }, { f: 760, t: 0.012, a: 0.35 }], 0.8, 0.0008, 0.3);

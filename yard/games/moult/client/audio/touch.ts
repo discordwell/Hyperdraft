@@ -30,10 +30,11 @@ const tooDear = (): boolean => globalThis.document?.querySelector(":is(button, .
 /** The card laid beside what it becomes goes back among the others: no leaf turns. */
 const putsBack = (id: string): boolean => id === "back" && globalThis.document?.querySelector('[data-region="study"] [data-control="back"]') != null;
 
-export function touch(what: Touch, on: Touched): Ask | null {
+export function touch(what: Touch | "down", on: Touched): Ask | null {
   const said = what === "over" || what === "press" ? undefined : SAID[on.id];
   if (said !== undefined) return { sound: said };
   switch (what) {
+    case "down": return { sound: "down" };
     case "over": return { sound: on.kind === "card" ? "card.under" : on.id.startsWith("travel:") ? "place.under" : "tick" };
     case "lift": return { sound: "card.up" };
     case "back": return { sound: "card.back" };
