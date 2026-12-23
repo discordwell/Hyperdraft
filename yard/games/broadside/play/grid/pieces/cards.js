@@ -15,7 +15,7 @@ const SHOULDER = [-0.50, 0.72, 0.48]
 /** where in the picture the thing stands: its middle, and how wide and how high it may be, of the whole. Above it to the left lies the name, below it the words */
 const CARD = { at: [0.57, 0.32], wide: 0.84, high: 0.52 }
 
-/** draw(id, w, h, later): a canvas with the picture on it, w by h points, or null; later: a promise of it, and the page does not wait for the graphics card meanwhile. ids(): the pictures there are. above(list, w, h, upright): herself with her parts */
+/** draw(id, w, h, later): a canvas with the picture on it, w by h points, or null; its `none`: nothing came of it, and it is not to be kept. later: a promise of it, and the page does not wait for the graphics card meanwhile. ids(): the pictures there are. above(list, w, h, upright): herself with her parts */
 export function makeCards({ R }) {
   let set = null
   const stage = () => {
@@ -47,7 +47,7 @@ export function makeCards({ R }) {
       U.uSun.value.copy(THERE); SUN.value.copy(THERE); R.shadowMap.autoUpdate = true; light.begin(); a.shines(); light.end(0)
       R.setRenderTarget(rt); R.setClearColor(new T.Color().setStyle(bare ? '#000000' : INK.space, T.LinearSRGBColorSpace), bare ? 0 : 1); R.clear(); R.render(scene, cam); const read = later ? R.readRenderTargetPixelsAsync(rt, 0, 0, w, h, bytes) : R.readRenderTargetPixels(rt, 0, 0, w, h, bytes); if (later) { const gl = R.getContext(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null) } // three leaves its buffer bound while it waits, and whatever was read at once meanwhile came out empty: a Frigate's deck stood bare for a whole game (the lead, 2026-12-23, letter 43)
       R.setRenderTarget(on); R.setClearColor(was, alpha); R.shadowMap.autoUpdate = auto; U.uSun.value.copy(suns[0]); SUN.value.copy(suns[1]); rt.dispose(); all.removeFromParent(); for (const q of after) q(); for (const q of gone) q.dispose(); all.traverse((m) => m.isInstancedMesh && m.dispose())
-      const paint = () => { const cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently: true }); cv.width = w; cv.height = h; const px = ctx.createImageData(w, h); for (let y = 0; y < h; y++) px.data.set(bytes.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); if (bare) for (let i = 0; i < px.data.length; i += 4) { const a = px.data[i + 3]; if (a && a < 255) for (let j = 0; j < 3; j++) px.data[i + j] = Math.min(255, px.data[i + j] * 255 / a) } ctx.putImageData(px, 0, 0); return cv }; return later ? read.then(paint) : paint()
+      const paint = () => { const cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently: true }); cv.width = w; cv.height = h; const px = ctx.createImageData(w, h); for (let y = 0; y < h; y++) px.data.set(bytes.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); if (bare) for (let i = 0; i < px.data.length; i += 4) { const a = px.data[i + 3]; if (a && a < 255) for (let j = 0; j < 3; j++) px.data[i + j] = Math.min(255, px.data[i + j] * 255 / a) } ctx.putImageData(px, 0, 0); cv.none = !bytes.some(Boolean); return cv }; return later ? read.then(paint) : paint()
     }
     return later ? beside(all).then(shot) : shot()
   }
