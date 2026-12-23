@@ -4,15 +4,17 @@
 // carbon's band (set-words.ts), the Ledger's masthead and headlines (Ledger.tsx). And the beats between the two
 // cutscenes of a seam: the heal, shown as the HP bar filling with no words.
 
+import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Content, EndingPanel } from "@yard/core";
 import { catalogRow } from "../shared/assets/resolve.ts";
-import type { Cutscene } from "../shared/app/seam.ts";
+import type { Beat, Cutscene } from "../shared/app/seam.ts";
 import { useStore } from "../shared/app/context.tsx";
 import { usePace } from "../shared/app/pace.ts";
 import { ACT_CARD_MS } from "../shared/timeline/durations.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { HealBar } from "../shared/ui/RunBar.tsx";
+import { ActCard } from "./ActCard.tsx";
 import { Face, GoOn, useHold } from "./hub/parts.tsx";
 import { LedgerType } from "./Ledger.tsx";
 import { SetWords } from "./SetWords.tsx";
@@ -79,15 +81,14 @@ function Painting(props: { readonly scene: Cutscene; readonly panel: EndingPanel
   );
 }
 
-/** One page of a cutscene: its painting and its lines on their own ground, so that it lies over the page before it whole. */
-function Sheet(props: { readonly scene: Cutscene; readonly at: number; readonly under?: boolean; readonly comes?: boolean }) {
-  const { scene: s, under = false } = props;
-  const p = s.panels[props.at];
-  if (p === undefined) return null;
+/** One picture of a cutscene with its lines, on its own ground. */
+function Sheet(props: { readonly scene: Cutscene }) {
+  const s = props.scene;
+  const p = s.panels[s.at]!;
   return (
-    <div className="panel-sheet dark" data-comes={props.comes === true ? "true" : undefined} aria-hidden={under || undefined}>
+    <div className="panel-sheet dark">
       <div className="pic-room">
-        <div className="cutscene-pic" data-cutscene-pic={under ? undefined : p.panel} data-panel-pic={under ? undefined : p.panel}>
+        <div className="cutscene-pic" data-cutscene-pic={p.panel} data-panel-pic={p.panel}>
           <Painting scene={s} panel={p} />
         </div>
       </div>
@@ -96,53 +97,75 @@ function Sheet(props: { readonly scene: Cutscene; readonly at: number; readonly 
   );
 }
 
-/** How long a page takes to slide over the one before, in ms at Normal (hub/style.ts `.panel-sheet`). */
-const SLIDE_MS = 240;
+/** A page of the pictures between acts. Two beats with one `key` stand on one page: the heal fills over the picture the act closed on. */
+type Page = { readonly key: string; readonly shows: ReactNode };
 
-/** Plays `scene` from its panel `at`: a press goes on (`next`), Esc ends it (the App's keys, `end`). */
-export function CutscenePlayer(props: { readonly scene: Cutscene; readonly next: () => void }) {
-  const s = props.scene;
-  const pace = usePace();
-  const [now, setNow] = useState<{ readonly scene: Cutscene; readonly under: Cutscene | null }>({ scene: s, under: null });
-  const seen = now.scene.id === s.id && now.scene.at === s.at ? now : { scene: s, under: pace === 0 ? null : now.scene };
-  if (seen !== now) setNow(seen);
-  useHold(seen.under === null ? null : SLIDE_MS * pace, () => setNow((n) => ({ ...n, under: null })), seen);
-  const p = s.panels[s.at];
-  if (p === undefined) return null;
-  return (
-    <div className="cutscene dark" data-region="cutscene" data-cutscene={s.id} data-panel={s.at} data-panel-id={p.panel} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
-      {seen.under !== null && <Sheet key={`${seen.under.id}.${seen.under.at}`} scene={seen.under} at={seen.under.at} under />}
-      <Sheet key={`${s.id}.${s.at}`} scene={s} at={s.at} comes />
-      <GoOn />
-    </div>
-  );
+function pageOf(b: Beat): Page | null {
+  if (b.at === "act") return { key: `act.${b.act}`, shows: <ActCard card={{ act: b.act }} /> };
+  const scene = b.at === "cutscene" ? b.scene : b.over === null ? null : { ...b.over, at: b.over.panels.length - 1 };
+  if (scene === null) return { key: "dark", shows: <div className="panel-sheet dark" /> };
+  return scene.panels[scene.at] === undefined ? null : { key: `${scene.id}.${scene.at}`, shows: <Sheet scene={scene} /> };
 }
+
+/** How long a page takes to slide over the one before, and the last one to leave, in ms at Normal (hub/style.ts `.beat-page`). */
+const SLIDE_MS = 240;
+const LEAVE_MS = 160;
 
 /** How long the heal between acts holds: the bar fills in HEAL_FILL_MS, then stands a moment; in ms at Normal. */
 export const HEAL_FILL_MS = 1200;
 export const HEAL_MS = 1800;
 
 /**
- * Rule 186's heal between acts, with no words: his HP bar over the page the act closed on, filling from what the boss
- * left to what the heal gives. A press goes on.
+ * Plays what stands over the page he is on: a cutscene's pictures, and rule 186's beats between two acts, the heal (his HP
+ * bar filling from what the boss left to what the heal gives, with no words) and the next act's card. Each page slides over
+ * the one before it, as the opening's do, and after the last (`beat` null) that one leaves the way they came. A press goes
+ * on (`next`), Esc ends a cutscene (the App's keys); the heal and the act's card go on by themselves.
  */
-export function HealBeat(props: { readonly from: number; readonly to: number; readonly max: number; readonly over: Cutscene | null; readonly next: () => void }) {
+export function Beats(props: { readonly beat: Beat | null; readonly next: () => void }) {
   const store = useStore();
   const pace = usePace();
-  useHold(HEAL_MS * (pace === 0 ? 1 : pace), props.next, "heal");
+  const b = props.beat;
+  const page = b === null ? null : pageOf(b);
+  const [now, setNow] = useState<{ readonly page: Page | null; readonly under: Page | null }>({ page, under: null });
+  const seen = now.page?.key === page?.key ? now : { page, under: pace === 0 ? null : now.page };
+  if (seen !== now) setNow(seen);
+  const under = seen.under;
+  useHold(under === null ? null : (page === null ? LEAVE_MS : SLIDE_MS) * pace, () => setNow((n) => ({ ...n, under: null })), seen);
+  useHold(b === null || b.at === "cutscene" ? null : (b.at === "heal" ? HEAL_MS : ACT_CARD_MS) * (pace === 0 ? 1 : pace), props.next, b?.at);
+  const pages = (
+    <>
+      {under !== null && (
+        <div key={under.key} className="beat-page" data-goes={page === null ? "true" : undefined} aria-hidden="true" inert>
+          {under.shows}
+        </div>
+      )}
+      {page !== null && (
+        <div key={page.key} className="beat-page" data-comes="true">
+          {page.shows}
+        </div>
+      )}
+    </>
+  );
+  if (b === null || page === null) return under === null ? null : <div key="beats" className="cutscene" data-over="true">{pages}</div>;
+  const panel = b.at === "cutscene" ? b.scene.panels[b.scene.at]! : null;
   return (
-    <div className="cutscene dark" data-region="heal" data-heal-from={props.from} data-heal-to={props.to} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
-      {props.over !== null && <Sheet scene={props.over} at={props.over.panels.length - 1} under />}
-      <div className="heal-over">
-        <HealBar large heal={{ from: props.from, to: props.to, max: props.max, ms: store.clock.frozen() ? 0 : HEAL_FILL_MS * pace }} />
-      </div>
+    <div
+      key="beats"
+      className={b.at === "cutscene" && b.again ? "cutscene" : "cutscene dark"}
+      data-region={b.at === "act" ? "act-beat" : b.at}
+      {...(b.at === "cutscene" ? { "data-cutscene": b.scene.id, "data-panel": b.scene.at, "data-panel-id": panel!.panel } : b.at === "heal" ? { "data-heal-from": b.from, "data-heal-to": b.to } : {})}
+      role="button"
+      tabIndex={0}
+      aria-label="Go on"
+      onClick={props.next}
+    >
+      {pages}
+      {b.at === "heal" && (
+        <div className="heal-over">
+          <HealBar large heal={{ from: b.from, to: b.to, max: b.max, ms: store.clock.frozen() ? 0 : HEAL_FILL_MS * pace }} />
+        </div>
+      )}
+      {b.at === "cutscene" && <GoOn />}
     </div>
   );
-}
-
-/** The act card's hold between the heal and the opening (rule 186): the card stands ACT_CARD_MS, or until a press. */
-export function ActBeat(props: { readonly next: () => void }) {
-  const pace = usePace();
-  useHold(ACT_CARD_MS * (pace === 0 ? 1 : pace), props.next, "act");
-  return <div data-region="act-beat" role="button" tabIndex={0} aria-label="Go on" onClick={props.next} style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-flight) + 1)", cursor: "pointer" }} />;
 }

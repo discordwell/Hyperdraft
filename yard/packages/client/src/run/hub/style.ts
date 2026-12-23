@@ -267,6 +267,13 @@ export const HUB_CSS = `
 /* The cutscenes between acts (rule 186, K1): built from the opening's player, on the same near-black. */
 .cutscene { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); cursor: pointer; isolation: isolate; }
 /* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
+.cutscene[data-over] { pointer-events: none; }
+.beat-page { position: absolute; inset: 0; overflow: hidden; }
+.beat-page[data-comes] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.beat-page[data-goes] { animation: sheet-goes calc(160ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes sheet-goes { to { translate: -100% 0; } }
+.beat-page .act-card { animation: none; }
+.beat-page .act-word { animation-delay: calc(200ms * var(--pace)); }
 .closer { position: absolute; inset: 0; animation: closer calc(6s * min(1, var(--pace) * 9)) linear forwards; }
 @keyframes closer { to { scale: 1.02; } }
 .cutscene .heal-over { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; }
