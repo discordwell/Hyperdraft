@@ -122,6 +122,20 @@ test("a turn of which no picture was drawn leaves the board at its end, and it g
   stage.dispose();
 });
 
+test("the turn that wins the fight ends with the last break, though the page after it is no fight", async () => {
+  // The board got nothing to go by then, and the last ship, a boss too, broke like any other (2026-12-23).
+  for (const [rank, why] of [["fight", "last"], ["boss", "boss"]] as const) {
+    const stage = up(), told: Ev[] = [], s = { ...board({ hand: ["palm:9"], foes: [{ kind: "picket", hull: 3, acts: [] }], on: { a0: "f1" }, turn: 2 }), rank }, done = step(K, s, "end"), see = s as unknown as Fight; let t = 0;
+    expect(done.events.some((e) => e.t === "won")).toBe(true);
+    stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s)) }); await opens(stage); frame?.(16);
+    (stage as unknown as { o: { say: (e: Ev) => void } }).o.say = (e) => void told.push(e);
+    stage.show({ see, next: null, played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+    for (; t < 6000; t += 16) frame?.(1000 + t);
+    expect(told.flatMap((e) => (e.t === "break" ? [e.why] : []))).toEqual([why]);
+    stage.dispose();
+  }
+});
+
 test("a ship that fires twice, nobody knows where, has two marks at two places", async () => {
   const stage = up();
   const s = step(K, board({ hand: ["palm"], foes: ["seenAndNotHeard"] }), "end").state, foe = s.foes[0]!;
