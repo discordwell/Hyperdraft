@@ -196,7 +196,8 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     // core's `cardOnScreen`, its tier said as every screen says it (LN36 (1): "Forge Mattock #3 to salt-iron" named a
     // bluesilver Mattock bare).
     const name = def === undefined ? `${inst.card} #${inst.uid}` : cardOnScreen(game, def, inst.tier, inst.uid);
-    const gives = def === undefined ? null : cardText(game, def, raise.to);
+    // As the keepsakes held leave it, as the raised card's face will say it (2026-12-22: Night's Bargain's tier was missing).
+    const gives = def === undefined ? null : cardText(game, def, raise.to, run.relics);
     // A raise owed for nothing (Keld's Commission) is said so in place of its ore.
     const price = raise.metal === null ? "no ore" : `${raise.price} ${tierName(raise.metal)} ore`;
     out.push({

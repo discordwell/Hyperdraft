@@ -2,7 +2,7 @@
 // object of a core content type. Unit: noir content (U6).
 
 import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
-import { SYMBOLS, actionId, stepKey } from "@yard/core";
+import { SYMBOLS, THROUGH_BLOCK, actionId, stepKey } from "@yard/core";
 import type { CaseRoom, CaseRules } from "@yard/mechanics";
 
 export const chosen = { sel: "chosen" } as const;
@@ -50,6 +50,8 @@ export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
 
 // Enemy and Scene operations (section 8).
 export const attack = (amount: Amount, times: number | Amount = 1): Op => ({ op: "attack", amount, times });
+/** What a move does as well if its blow gets through your Block: stop the blow and it does not come. */
+export const throughBlock = (...then: Op[]): Op => ({ op: "if", cond: THROUGH_BLOCK, then, else: [] });
 export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, target: self });
 export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
 export const advance = (n: number): Op => ({ op: "advance", n });

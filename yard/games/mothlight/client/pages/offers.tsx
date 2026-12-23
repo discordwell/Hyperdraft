@@ -144,7 +144,7 @@ export function Reward(props: PageProps) {
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   if (o !== null && choice !== null && choice.choice !== "card" && choice.choice !== "thing") return <Things {...props} choice={choice} />;
   const { legal } = props.model;
-  const cards = choice?.choice === "card" ? choice.options : [];
+  const cards = choice?.choice === "card" ? choice.options : [], picks = choice?.choice === "card" ? (choice.picks ?? 1) : 1;
   const skip = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic" && l.action.t !== "travel");
   const phone = props.box.form === "phone";
   // Regression (750 by 340, 2026-12-22): the cards stood taller than their room, and the last line of each faded over Skip.
@@ -154,7 +154,7 @@ export function Reward(props: PageProps) {
       {...props}
       region="reward"
       strip={strip}
-      {...(cards.length > 0 ? { head: "Add a card to your deck" } : {})}
+      {...(cards.length > 0 ? { head: picks > 1 ? `Add ${picks} cards to your deck` : "Add a card to your deck" } : {})}
       left={o === null ? null : <LanternStand o={o} told />}
       right={<Paid model={props.model} />}
       foot={skip.map((l) => (
@@ -197,6 +197,9 @@ function PaidRow(props: { readonly art: string; readonly n: number; readonly say
 
 // ---- relics and lanterns ----
 
+/** What a relic or a lantern takes on a phone from its picture's top to its last word: 124 px drawn, five lines of words. */
+const THING_H = 238;
+
 type Choice = Extract<NonNullable<Extract<NonNullable<Model["obs"]>["screen"], { view: "reward" }>["choice"]>, { options: readonly { relic: string }[] }>;
 
 function Things(props: PageProps & { readonly choice: Choice }) {
@@ -214,6 +217,8 @@ function Things(props: PageProps & { readonly choice: Choice }) {
     <Shore
       {...props}
       region="reward"
+      // Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
+      strip={phone && roomOf(props.box, true, false).h < THING_H}
       stand="quay"
       wide={lanterns}
       head={lanterns ? "Choose your lantern" : one ? "Something on the shore" : "Take one with you"}

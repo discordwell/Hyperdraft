@@ -32,9 +32,11 @@ import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { RestYard } from "../skin/theatre.tsx";
 import { FireOut, LIST_LINE, NIGHT_LINE, NightChoice, NightPick, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { RaisedCard } from "../bunk.tsx";
+import type { Change } from "../event.ts";
+import { changes } from "../found.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
-import { DARK, OPEN_REMOVAL, PlusGold, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useLift, useOver, useTrading } from "../stall.tsx";
+import { AddsGold, DARK, OPEN_REMOVAL, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useLift, useOver, useTrading } from "../stall.tsx";
 import { SHAKE_CSS, shake } from "../refused.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
@@ -53,7 +55,7 @@ import { TAB_GHOST } from "./hand.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 import type { WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, PHONE_DIG_ON_H, phoneEventLayout, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
+import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, COL_W, PACK_TAB_GAP, PACK_TAB_H } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -220,7 +222,7 @@ export function PhoneRest(props: Props) {
   const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
   const yard = (
     <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
-      <RestYard left={0.1} right={0.3} />
+      <RestYard place={placeOfAct(o.inner.run.act)} left={0.1} right={0.3} />
     </div>
   );
   const beside = (
@@ -383,7 +385,7 @@ export function PhoneReward(props: Props) {
           </div>
         );
       })}
-      {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={PHONE_DIG_ON_H} tight style={at(rectOf(l, "dig on")!)} />}
+      {o.face !== undefined && <DigOnButton face={o.face} k={dig} h={rectOf(l, "dig on")!.h} tight style={at(rectOf(l, "dig on")!)} />}
       {cards.length > 0 && offer !== null && (
         <div data-zone="reward" data-glide="" {...OFFERS} style={{ ...at(offer), overflowX: l.cardsScroll ? "auto" : "visible", overflowY: "hidden" }}>
           {cards.map(({ partner, ...c }, i) => {
@@ -461,14 +463,14 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
 }
 
 /** A card of the pack on a phone: its name, its metal and its rim. A finger drags it across onto one of hers; up and down, the pack scrolls. */
-function PackTab(props: { readonly c: PackCard; readonly o: DelveObs; readonly held: boolean; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
+function PackTab(props: { readonly change?: Change | undefined; readonly c: PackCard; readonly o: DelveObs; readonly held: boolean; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o.inner);
   const tip = useSaid(f.said);
-  /** The gold a starting card takes with it, where a rarer one has its corner. */
+  /** The gold she adds with a starting card, where a rarer one has its corner. */
   const worn = props.c.worth?.gold ?? 0;
   return (
-    <Peekable card={card} uid={uid} o={props.o.inner} w={COL_W} h={PACK_TAB_H} frame={false}>
+    <Peekable change={props.change} card={card} uid={uid} o={props.o.inner} w={COL_W} h={PACK_TAB_H} frame={false}>
       <UiButton
         control={TRADE.mine(uid)}
         label={f.said.title}
@@ -487,7 +489,7 @@ function PackTab(props: { readonly c: PackCard; readonly o: DelveObs; readonly h
         <span className="display" style={{ flex: "1 1 0", minWidth: 0 }}>
           {card.name}
         </span>
-        {worn > 0 && <PlusGold n={worn} style={{ flex: "none", padding: "0 0 0 2px" }} />}
+        {worn > 0 && <AddsGold n={worn} goes style={{ flex: "none", padding: "0 4px", gap: 2 }} />}
         <RarityCorner rarity={card.rarity} w={96} radius={4} words={false} />
       </UiButton>
     </Peekable>
@@ -654,7 +656,7 @@ function PhoneChoice(props: { readonly c: EventChoiceView; readonly k: ActionKey
   const line = phoneChoiceLine(c);
   const tip = useTip({ title: c.label, line: line ?? choiceLine(c), ...namedIn(line ?? "") });
   return (
-    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload }} style={{ flex: "none", width: "100%", minHeight: choiceH({ label: c.label, line }, props.w), padding: `${CHOICE.padY}px ${CHOICE.padX}px`, boxSizing: "border-box", textTransform: "none", letterSpacing: "normal", textAlign: "left", justifyContent: "flex-start" }}>
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload, ...changes(c.deck ?? {}) }} style={{ flex: "none", width: "100%", minHeight: choiceH({ label: c.label, line }, props.w), padding: `${CHOICE.padY}px ${CHOICE.padX}px`, boxSizing: "border-box", textTransform: "none", letterSpacing: "normal", textAlign: "left", justifyContent: "flex-start" }}>
       <span className="col" style={{ alignItems: "flex-start", gap: 0, textAlign: "left" }}>
         <span style={{ fontSize: CHOICE.label, lineHeight: 1.32 }}>{c.label}</span>
         {line !== null && (

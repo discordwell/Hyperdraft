@@ -87,6 +87,19 @@ const master: Drawing = (strike, hurt) => {
       + turned(9, 140, 58, path("M114 66L112 50Q140 42 168 50L166 66Z", "#1d3557", 3) + path("M106 50Q104 30 140 28Q176 30 174 50Q140 42 106 50Z", ivory, 3) + path("M104 68Q116 60 146 66Q138 80 104 68Z", ink, 2) + line("M114 63Q140 56 166 63", gold, 4) + star(138, 50, 9, gold)));
 };
 
+/** A hammerhead stood on its tail, boarded up in front: its mallet up, swung, or knocked aside. */
+const shipwright: Drawing = (strike, hurt) => {
+  const board = (x: number, y: number, long: number, tilt: number, paint: string) => turned(tilt, x, y, path(`M${x - long / 2} ${y - 9}L${x + long / 2 + 3} ${y - 9}L${x + long / 2} ${y + 9}L${x - long / 2 - 3} ${y + 9}Z`, paint, 3) + line(`M${x - long * 0.3} ${y - 2}H${x + long * 0.22}`, "#6b3c1c", 2) + pair(oval(x - long / 2 + 7, y, 2.6, "#dfe8f4"), x));
+  const mallet = group("", limb("M0 58V-12", "#a86c38", 6) + path("M-34 -34Q0 -40 34 -34V-6Q0 0 -34 -6Z", "#c9843f", 4) + limb("M-22 -35V-5M22 -35V-5", "#e8a24a", 5));
+  return path("M150 214Q196 226 206 176Q204 146 226 126Q230 160 218 178Q234 184 244 204Q220 208 212 194Q204 238 150 238Z", deep, 4) + path("M172 128Q206 106 214 74Q220 122 188 162Z", deep, 4)
+    + path("M84 96Q56 150 68 208Q74 236 122 236Q172 236 178 208Q188 146 160 96Z", deep, 4) + path("M88 98Q66 150 76 210Q84 232 116 232Q150 230 156 208Q166 146 150 98Z", "#d6dfd2", 0)
+    + path("M70 204H178L176 220H72Z", "#7a3a22", 3) + path("M104 202h20v20h-20Z", gold, 3) + (hurt ? "" : board(118, 144, 92, 5, "#dc9850")) + board(116, 168, 104, hurt ? 24 : -5, "#c9843f") + board(118, 190, 100, 3, "#5fb9ae")
+    + path(hurt ? "M160 122Q192 128 206 104Q196 154 166 148Z" : "M162 118Q190 134 190 176Q168 164 158 144Z", deep, 4)
+    + turned(strike ? -9 : hurt ? 10 : 0, 118, 90, path("M84 78H156L152 104Q120 118 88 104Z", "#d6dfd2", 3) + path("M92 88Q120 80 146 88Q142 104 120 104Q98 104 92 88Z", ink, 2) + repeat(5, i => path(`M${97 + i * 9.4} ${87 - (i % 4 ? 2 : 0)}l4 8l4 -8Z`, ivory, 0)) + (strike ? "" : line("M94 98L72 104M94 95L68 95M95 92L72 86", "#dfe8f4", 3))
+      + path("M34 38Q118 54 204 38Q212 60 204 80Q118 90 34 80Q26 60 34 38Z", deep, 4) + limb("M48 40V80M190 40V80", "#e8a24a", 7) + line("M66 48Q118 56 170 48", "#7ea6cc", 4) + eyes(118, 64, 46, strike ? 15 : 13, light, hurt, strike ? 24 : 16) + line("M184 34L196 8", "#d9483f", 7))
+    + limb(strike ? "M78 122Q58 118 46 128" : hurt ? "M78 122Q56 140 44 164" : "M78 122Q52 142 32 132", "#24507a", 10) + group(strike ? "translate(44 128) rotate(-88)" : hurt ? "translate(40 170) rotate(-150)" : "translate(28 128) rotate(-16)", mallet);
+};
+
 export const harbour: Readonly<Record<string, Drawing>> = {
-  post: bollard, clam, sprat, puff: bellows, seal, port: sidelamp(red, "#ffb09a", 1), star: sidelamp("url(#green)", "#b8ffd0", -1), snuff: snuffer, master,
+  post: bollard, clam, sprat, puff: bellows, seal, port: sidelamp(red, "#ffb09a", 1), star: sidelamp("url(#green)", "#b8ffd0", -1), snuff: snuffer, master, wright: shipwright,
 };

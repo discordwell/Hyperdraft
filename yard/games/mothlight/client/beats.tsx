@@ -66,8 +66,8 @@ function struckBy(log: readonly (GameEvent | Block<GameEvent>)[], i: number): Fi
 function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], foes = struckBy(log, log.indexOf(e));
   const card = e.by.src === "habit" ? cardOf(e.by.card, at) : null;
-  // At a turn's end there is time to see a wall come down; what goes off at every card must hold nothing up.
-  if (e.on === "turnEnd" && foes.length > 0 && card !== null) return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "play" }, attackOf(HERO, foes, "shot", at), wait(blowOf(card).lead, at));
+  // As a turn ends or starts there is time to see a wall come down; what goes off at every card must hold nothing up.
+  if ((e.on === "turnEnd" || e.on === "turnStart") && foes.length > 0 && card !== null) return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "play" }, attackOf(HERO, foes, "shot", at), wait(blowOf(card).lead, at));
   return [{ beat: "pose", who: HERO, pose: say.again(card, foes.length), as: "idle", quick: true }];
 }
 

@@ -135,7 +135,7 @@ it("shows a card's own blow, and waits for it only as long as it takes to come",
 });
 
 it("names a foe's blow by its move, and a Habit's by its card", () => {
-  const state = fight("1_pier", ["wall", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = 5; });
+  const state = fight("1_pier", ["wall", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = 5; enc.player.block = 90; });
   const next = stepped(state, "play:1").state, turn = toldOf(next, "endTurn:");
   if (next.screen.screen !== "encounter") throw new Error("no fight");
   const moves = next.screen.enc.enemies.map((e) => e.intent?.action);

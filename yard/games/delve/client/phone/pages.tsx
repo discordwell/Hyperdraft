@@ -17,14 +17,14 @@ import type { PhoneFightLayout } from "./fight.tsx";
 // ---- the run bar -------------------------------------------------------------------------------------------------
 
 /** What the bar holds at the moment: a rest just taken, the keepsakes held, the keepers' count, the ore's metals, the run's deal. */
-export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number; readonly deal: boolean };
+export type BarNeeds = { readonly found?: boolean; readonly rested: boolean; readonly keepsakes: number; readonly keepers: boolean; readonly ore: number; readonly deal: boolean };
 
 /**
  * Each bar item's width on a phone: its glyph (18) and its number at 13 px, a finger wide at least. Health holds
  * "999/999". The keepsakes fold to one chip (the first one's picture and "+N"); a tap lists them all. The ore folds to
  * one chip too (`oreFolded`) when the bar has no room for a chip a metal.
  */
-export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, rules: TAP, settings: TAP } as const;
+export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, found: 52, deck: 56, stats: TAP, rules: TAP, settings: TAP } as const;
 /** Between two of the bar's items (phone/bar.tsx `PHONE_BAR_CSS` sets it; the shell's own gap is a desk's). */
 export const BAR_GAP = 4;
 
@@ -42,6 +42,7 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolde
   const right = (fold: boolean, depth: boolean): [string, number, Part["kind"]][] => [
     ...(depth ? ([["depth", BAR_ITEM.depth, "explain"]] as [string, number, Part["kind"]][]) : []),
     ...(fold ? ([["ore", BAR_ITEM.oreFolded, "explain"]] as [string, number, Part["kind"]][]) : Array.from({ length: need.ore }, (_, i): [string, number, Part["kind"]] => [`ore ${i}`, BAR_ITEM.ore, "explain"])),
+    ...(need.found === true ? ([["found", BAR_ITEM.found, "explain"]] as [string, number, Part["kind"]][]) : []),
     ["deck", BAR_ITEM.deck, "control"],
     ["stats", BAR_ITEM.stats, "control"],
     // The shell's own two, last (RunBar.tsx): the "?" was left out of this sum, and a bar with a deal's mark, keepsakes and
@@ -347,8 +348,8 @@ export const REWARD_HEAD_W = 170;
 /** A gain's mark: its glyph and "+21" at 16 px, three to the column's row. */
 export const GAIN = { w: 50, h: TAP } as const;
 
-/** Dig on's height in the column (digon.tsx): a finger's, and room for his health under the figure. */
-export const PHONE_DIG_ON_H = 48;
+/** Dig on's height in the column (digon.tsx), where it has the room: a line for the ore and the noise, and his health under the figure. */
+export const PHONE_DIG_ON_H = 60;
 
 /**
  * The reward: the heading (and "Take a card." after it) over the next fight's line, the cards offered (or the keepsakes,
@@ -382,8 +383,9 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: col.x + (i % 3) * (GAIN.w + 3), y: top + Math.floor(i / 3) * (GAIN.h + 2), w: GAIN.w, h: GAIN.h }, { px: 16 }));
     top += rows * (GAIN.h + 2) + (rows > 0 ? GAP : 0);
     if (need.digOn === true) {
-      parts.push(part("dig on", "control", { x: col.x, y: top, w: col.w, h: PHONE_DIG_ON_H }, { px: 14 }));
-      top += PHONE_DIG_ON_H + GAP;
+      const h = Math.max(TAP, Math.min(PHONE_DIG_ON_H, ways.top - top - (ways.parts.length > 0 ? GAP : 0)));
+      parts.push(part("dig on", "control", { x: col.x, y: top, w: col.w, h }, { px: 14 }));
+      top += h + GAP;
     }
   }
   let forgeScrolls = false;

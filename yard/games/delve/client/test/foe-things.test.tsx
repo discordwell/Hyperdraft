@@ -14,14 +14,15 @@ import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HU
 import { coilEnd } from "../coils.tsx";
 import { CHIPS_H, FoeThings, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { asShown, foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
-import { runOf } from "../plan.ts";
+import { BELOW, runOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
 import { besideShown, cellAt, fightLayout, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
+import { signsOf } from "../signs.tsx";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
@@ -447,5 +448,44 @@ describe("what a foe holds or does on the stage", () => {
       expect(posesOf(art), key).toEqual(posesOf(plain(art)));
       expect(figure(art).pixels.join(), key).not.toBe(figure(plain(art)).pixels.join());
     }
+  });
+});
+
+// 2026-12-23, as asked: "the man standing on her block (what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her)", and of one who stepped down, "he no longer stands in front: say which it is on his figure."
+describe("a Hall Miner on her course", () => {
+  const RANK = [{ key: "hallminer", move: "Strike" }, { key: "hallminer", move: "Close Ranks" }], OUT = { size: { w: 1280, h: 800 }, form: "desk" } as const;
+  /** A row whose first card, a Chisel, takes the King past his three notches at one blow. */
+  function row(): DelveState {
+    const lay = (king: { readonly hp: number; readonly maxHp: number }): DelveState => {
+      const f = foeFight([...RANK, { key: "stowe" }], ["chisel", null, "pick", "pick", "pick", "pick"], { hard: true, lit: true, len: 6, before: (es) => void Object.assign(es.enc.enemies.at(-1)!, king) });
+      let s: DelveState = { inner: f.s, row: [] };
+      for (const pair of f.payload.split(",")) {
+        const r = engine.step(s, KEY.lay(...(pair.split("@").map(Number) as [number, number])));
+        if (!r.ok) throw new Error(r.reason);
+        s = r.state;
+      }
+      return s;
+    };
+    const f = foeFight([...RANK, { key: "stowe" }], ["chisel"], { hard: true, lit: true, len: 6 });
+    const strikes = asShown(f).hits[0]![1], part = Math.floor((strikes - 1) / 2);
+    return lay({ hp: part * 3 + 1, maxHp: part * 4 });
+  }
+
+  it("is faint on each block the row's notches cost her, stands there once he has climbed down, and goes as he is felled", () => {
+    const o = engine.observe(row()), men = (did: readonly FoeSign[]) => thingsOn(o.turn!.course, new Set([0, 2, 3, 4, 5]), did, signsOf({ obs: o, shown: null, view: engine.present(row()) })).filter((t) => t.thing === "man").map((t) => [t.block, t.faint === true, t.goes === true]);
+    expect(men([])).toEqual([[5, true, false], [4, true, false], [3, true, false]]);
+    const c = course([{ uid: 7, ask: "hallminer", at: 3 }, { uid: 8, ask: "hallminer" }]), now = (did: readonly FoeSign[]) => thingsOn(c, none, did).map((t) => [t.key, t.block, t.falls === true, t.goes === true]);
+    expect(now([])).toEqual([["man-7", 3, false, false]]);
+    expect(now([{ foe: 7, kind: "topples", on: { foe: 9 }, n: 171 }, { foe: 8, kind: "steps", on: { block: 4 } }])).toEqual([["man-7", 3, false, true], ["man-8", 4, true, false]]);
+  });
+
+  it("is lower on the stage by the part he has climbed down, his marks with him, and the one who stands in front is not", () => {
+    const s = row(), { state } = flights(s), o = engine.observe(state), m = { obs: o, shown: null, view: engine.present(state) };
+    const at = o.turn!.course.foes.filter((f) => f.ask === "hallminer").map((f) => f.at !== undefined);
+    expect(at).toEqual([true, true, true]);
+    const { figures } = layoutOfModel(m, OUT), king = figures.at(-1)!, his = figures.slice(1, -1);
+    for (const f of his) expect([f.feet.y - king.feet.y, f.feet.y - f.height - f.intent.y]).toEqual([Math.round(BELOW * f.height), 10]);
+    const stood = layoutOfModel({ obs: engine.observe(s), shown: null, view: engine.present(s) }, OUT).figures;
+    expect(new Set(stood.map((f) => f.feet.y)).size).toBe(1);
   });
 });

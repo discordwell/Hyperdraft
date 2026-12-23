@@ -73,8 +73,8 @@ const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "
  */
 export function keepersWords(o: DelveObs): TipWords {
   const held = keepersHeld(o);
-  const title = held.length === 0 ? "Keepers beaten" : `Keepers beaten: ${held.length}`;
-  if (held.length === 0) return { title, line: "Beat one of the King's keepers and you take its thing. Each thing you carry takes away some of his help in his fight." };
+  const title = held.length === 0 ? "Taken from the King" : `Taken from the King: ${held.length}`;
+  if (held.length === 0) return { title, line: "Some fights in this act give a thing of the King's, and the map says which. Each thing you carry takes away some of his help in his fight." };
   return { title, line: `You carry ${andList(held.flatMap((f) => (f.name === undefined ? [] : [lowerThe(f.name)])))}. Each one takes away some of the King's help in his fight.` };
 }
 
@@ -124,7 +124,7 @@ export function statLines(o: DelveObs): readonly Line[] {
   lines.push(count("keepsakes", "relic", "Keepsakes", c.keepsakes, keepsakesWords(o)));
   if (c.fights !== null) lines.push(count("fights", "fight", "Fights won", c.fights, { title: `${c.fights} fights won`, line: "Every fight you won was a night you lived through." }));
   if (c.harder !== null) lines.push(count("harder", "elite", "Hard fights won", c.harder, { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay a keepsake." }));
-  if (keepersShown(o)) lines.push(count("keepers", "kit", "Keepers beaten", c.keepers, keepersWords(o)));
+  if (keepersShown(o)) lines.push(count("keepers", "kit", "Taken from the King", c.keepers, keepersWords(o)));
   if (c.dug !== null) lines.push(count("dug", "ore", "Ore dug", c.dug, { title: `${c.dug} ore dug`, line: "All the ore you've dug this run." }));
   return lines;
 }

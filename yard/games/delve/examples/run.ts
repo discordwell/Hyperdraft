@@ -113,7 +113,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   {
     // course.dig-on (2026-12-22). Two roots-metal Picks fell the Diggers and no ore is dug; the fight pays 3. The face stands open, so she digs
     // on twice: 1 bluesilver ore each time. The first dig sends a Starving Wolf ahead to the Great Tor as he is; the second
-    // gives him 20 more health (tuning.digOnHealth: 10 in Act 1, times the digs made).
+    // gives him 4 more health (tuning.digOnHealth: 2 in Act 1 for each noise there, which is the two digs).
     id: "dig-on",
     title: "Digging on after a fight won: 1 bluesilver ore each time; the first dig sends a wolf ahead to the Great Tor, and each one after gives him more health",
     teaches: [],
@@ -124,7 +124,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       { act: { do: "hub", id: COURSE, payload: DIG_ON } },
       expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1 } }),
       { act: { do: "hub", id: COURSE, payload: DIG_ON } },
-      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 5 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1, more: 20 } }),
+      expect({ check: "carried", id: COURSE, at: "ore", is: { "2": 5 } }, { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1, more: 4 } }),
     ],
   },
   {

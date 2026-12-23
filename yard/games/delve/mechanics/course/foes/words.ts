@@ -86,6 +86,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} gets ${at} up.`;
     case "comes":
       return `${foe} comes to ${at}.`;
+    case "steps":
+      return `${s.by === undefined ? "" : `${thing(s.by)} breaks a notch. `}${foe} steps onto ${at}: nothing there fires until he is felled.`;
     case "nears":
       return `${foe} runs on to ${at}.`;
     case "shakes":

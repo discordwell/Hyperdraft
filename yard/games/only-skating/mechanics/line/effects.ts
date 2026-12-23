@@ -16,6 +16,7 @@ import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts
 import type { ActKey, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, holds, spotPays, symbolBlock, symbolParts, timesOf, timesParts } from "./bar.ts";
+import { countedFx } from "./boards.ts";
 import { POOL } from "./cards.ts";
 import { crowdPart } from "./crowd.ts";
 import { cardFxOf } from "./data.ts";
@@ -786,7 +787,7 @@ export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (
 export function clausesOf(es: EncSim, uid: CardUid): readonly Clause[] {
   const card = es.run.deck[uid];
   if (card === undefined) return [];
-  return cardFxOf(defOf(es.game, es.run, uid))?.fx[card.tier > 0 ? 1 : 0] ?? NONE;
+  return countedFx(es.game, cardFxOf(defOf(es.game, es.run, uid))?.fx[card.tier > 0 ? 1 : 0] ?? NONE);
 }
 const NONE: readonly Clause[] = [];
 

@@ -268,10 +268,12 @@ describe("map transitions", () => {
   it("the text game names the stops by the map's words and the harder way's pay, with no lead", () => {
     const text = renderObservation(observe(game, boardAt(7, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2)));
     expect(text).toMatch(/^Map \(7 rows/m);
-    // A3 r1 (the pool's offers, synthesis 6): a harder fight offers a keepsake too (economy `eliteRelicOffer` 1).
+    // A3 r1 (the pool's offers, synthesis 6): a harder fight pays a keepsake too (economy `eliteRelicOffer`).
     // ADDENDUM-12 part 1 (2026-12-19; LN540): its gold is a range, said as one.
     expect(text).toMatch(/Ahead: .*Hard fight, 25 to 35 gold, a keepsake and a card/);
-    expect(text).toMatch(/Ahead: Fight, .*10 to 20 gold, a card and \d+ bluesilver ore/);
+    // Fights of one word that pay differently each stand on a line of their own, by their stops.
+    expect(text).toMatch(/^ *Fight 1a.*: 10 to 20 gold and a card\.$/m);
+    expect(text).toMatch(/^ *Fight 2a.*: 10 to 20 gold, a card and \d+ bluesilver ore\.$/m);
     // A3 r1: the pool holds keepsakes, said by the game's word where a stop pays one (the harder fight, the boss), and no lead.
     expect(text).not.toMatch(/Leads:/);
   });

@@ -12,5 +12,16 @@ export const FEWER = 2;
 /** Nothing Overboard: the whole hand stays as the turn ends. */
 export const handStays = (game: Game): boolean => playsDeal(game, "nothing-overboard");
 
+/** All to Ash: every card you play burns, as under Burn the Boats, but costs what it says. */
+export const everyCardBurns = (game: Game): boolean => playsDeal(game, "all-to-ash");
+/** All to Ash: how many more cards each turn draws. The number to turn. */
+export const MORE = 2;
+/** All to Ash: how many cards of a win's go in the deck. With one, half of a test player's runs were out of cards at the first beacon (2026-12-23). */
+export const PICKS = 2;
+
+/** Stolen Light: the Flame every foe starts with, which is yours when it falls, with all it has gained since. The number to turn. */
+export const THEIRS = 2;
+export const lightIsTaken = (game: Game): boolean => playsDeal(game, "stolen-light");
+
 /** Keep It Lit: every win gives a light, and a turn ended on energy that does not count as 1 puts out the lantern and all Flame. */
 export const litByEveryWin = (game: Game): boolean => playsDeal(game, "keep-it-lit");
