@@ -1013,6 +1013,8 @@ export class Fight implements C {
       const i = where.indexOf(card);
       if (i < 0) continue;
       where.splice(i, 1);
+      // Of two of a kind in the deck, which one it is hangs on the order nobody knows.
+      if (where === this.s.deck && where.some((x) => x.card === card.card)) this.showed = true;
       return this.play(card, on);
     }
     return undefined;
@@ -1376,32 +1378,33 @@ export class Fight implements C {
     return cubiclesIn(this.s).filter((n) => !full.has(n));
   }
   /** The cubicle a thing goes to when nobody says which: its own; else one that is nobody's, at the bay it stood before or where the fewest stand; else one whose own is away. */
-  private rackFor(x: Thing): number | undefined {
+  rackFor(x: Thing): number | undefined {
     const { s } = this;
     const tall = (r: number): number => s.things.reduce((n, t) => n + (t.home === r ? 1 : 0), 0), theirs = new Set(s.things.flatMap((t) => (t !== x && t.home === null && t.rack !== undefined ? [t.rack] : [])));
     const empty = this.empties(), open = empty.some((n) => !theirs.has(n)) ? empty.filter((n) => !theirs.has(n)) : empty, least = (ns: readonly number[]): number | undefined => ns.reduce<number | undefined>((p, n) => (p !== undefined && tall(bayAt(p)) <= tall(bayAt(n)) ? p : n), undefined);
     return x.rack !== undefined && empty.includes(x.rack) ? x.rack : (open.find((n) => bayAt(n) === x.rib) ?? least(open));
   }
-  /** `to`: the cubicle a hand brings it to. */
-  stow(y: SeenThing, to?: number, by?: Hand): void {
+  /** `to`: the cubicle a hand brings it to. One thing to a cubicle, whoever's words bring it in (asked for so, 2026-12-23): with none free it stays where it is. */
+  stow(y: SeenThing, to?: number, by?: Hand): boolean {
     const x = y as Thing;
     const { s } = this;
-    if (!s.things.includes(x)) return;
+    if (!s.things.includes(x)) return false;
+    const rack = to ?? this.rackFor(x);
+    if (rack === undefined) return false;
     const { going } = this;
     this.going = x.id;
     for (const a of this.holders(x.id)) this.release(a, [x.id], "made");
     this.going = going;
-    if (!s.things.includes(x)) return;
-    // With none empty it stands in the bay with the fewest: only words that bring something in out of turn come to that.
-    const tall = (r: number): number => s.things.reduce((n, t) => n + (t.home === r ? 1 : 0), 0);
-    const rack = to ?? this.rackFor(x), home = bayAt(rack ?? cubiclesIn(s).reduce((p, n) => (tall(bayAt(p)) <= tall(bayAt(n)) ? p : n)));
+    if (!s.things.includes(x)) return false;
+    const home = bayAt(rack);
     s.things.splice(s.things.indexOf(x), 1);
     s.things.push(x);
     x.home = home;
-    if (rack === undefined) delete x.rack; else x.rack = rack;
+    x.rack = rack;
     x.rib = x.left = x.land = null;
     x.stands = false;
-    this.ev.push({ t: "stow", id: x.id, rib: home, ...(rack === undefined ? {} : { rack }), ...(by === undefined ? {} : { arm: by.id }) });
+    this.ev.push({ t: "stow", id: x.id, rib: home, rack, ...(by === undefined ? {} : { arm: by.id }) });
+    return true;
   }
   loft(y: SeenThing, on: number | string, later = 0): void {
     const x = y as Thing;
@@ -1609,7 +1612,12 @@ export class Fight implements C {
   stower(id: string): Arm | undefined {
     const x = this.thing(id);
     if (x === undefined || (x.kind !== "crate" && x.kind !== "wreck") || x.card !== null || x.land !== null || x.bag.length > 1) return undefined;
-    return this.holders(id).filter((a) => this.ready(a)).reduce<Arm | undefined>((p, a) => (p === undefined || a.grip < p.grip ? a : p), undefined);
+    const hs = this.holders(id), weakest = (of: readonly Arm[]): Arm | undefined => of.reduce<Arm | undefined>((p, a) => (p === undefined || a.grip < p.grip ? a : p), undefined);
+    return weakest(hs.filter((a) => this.ready(a))) ?? weakest(hs.filter((a) => this.stowsNow(a, id)));
+  }
+  /** Whether somebody's words let a hand stow this though it has had its act: it took it only now. */
+  stowsNow(a: Arm, id: string): boolean {
+    return !a.threw && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null && (this.defs(a).some((d) => d.on.stowsNow?.(this, a, d.n, id)) || this.crew.some((m) => m.d.on.stowsNow?.(this, a, m.d.n, id)));
   }
   private canThrowAt(id: string, to: string): boolean {
     if (id === to || !this.there(to)) return false;
@@ -1843,8 +1851,11 @@ export class Fight implements C {
           hand.memo = { ...hand.memo, stowed: Number(to), stays: 1 };
           for (const b of s.arms.slice()) if (holds(b, hand.id)) this.release(b, [hand.id], "gone");
         }
-        this.stow(this.thing(who) as Thing, Number(to), hand);
-        return this.grip(hand, -Math.min(RULES.stowing, Math.max(0, hand.grip - 1)));
+        const x = this.thing(who) as Thing;
+        this.stow(x, Number(to), hand);
+        this.grip(hand, -Math.min(RULES.stowing, Math.max(0, hand.grip - 1)));
+        this.moment("stowed", hand, x, undefined, "otherStowed");
+        return;
       }
       case "sit": {
         const p = Number(to);
@@ -2057,7 +2068,7 @@ export class Fight implements C {
       }
       if (!g) {
         this.vanish(x);
-        this.hit(land as number, n, x.by ?? x.id);
+        this.hit(land as number, n, x.by ?? x.id, x.memo["blunt"] === 1);
         continue;
       }
       // As a throw does: both lose the smaller number. What is left of it drifts.
@@ -2142,6 +2153,7 @@ export class Fight implements C {
         if (rib === null || n <= 0) return;
         const x = this.make("shell", n, null, { land: rib });
         x.by = f.id;
+        if (this.blunt(f, act)) x.memo = { ...x.memo, blunt: 1 };
         return void this.ev.push({ t: "lob", by: f.id, id: x.id, rib, n });
       }
       case "call": {
@@ -2276,20 +2288,15 @@ export class Fight implements C {
       if (a.on === null) a.limp = false;
     }
   }
-  /** Step 8: the next turn. */
-  dawn(first: boolean): void {
+  /** Up to how many places the hands are filled as a turn begins. `tell` hears each change with whose it is, so that the page can say why fewer hands come, or more. */
+  room(first = false, tell?: (by: string, n: number) => void): number {
     const { s } = this;
-    if (!first) s.turn++;
-    if (!first) this.arrive();
-    this.late();
     let room = s.places.length;
-    // Every change is told with whose it is, so that the page can say why fewer hands come, or more.
     const now = (by: string, n: number): void => {
-      if (n !== room) this.ev.push({ t: "room", by, n: n - room });
+      if (n !== room) tell?.(by, n - room);
       room = n;
     };
     now(s.moreBy, room + s.more);
-    s.more = 0;
     if (first) for (const [by, n] of [["tired", -RULES.begins], ["rested", RULES.begins]] as const) if (s.begins.includes(by)) now(by, room + n);
     for (const a of s.arms) for (const d of [this.def(a), ...a.learned.map((l) => this.def(l))]) if (d.on.room !== undefined) now(a.id, d.on.room(this, a, d.n, room));
     for (const [i, p] of (this.odd ?? NONE).entries()) if (p?.on.room !== undefined) now(`place${i}`, p.on.room(this, null, p.n, room));
@@ -2298,7 +2305,17 @@ export class Fight implements C {
       const k = this.kind(f);
       if (k.hooks.room !== undefined) now(f.id, k.hooks.room(this, f, k.n, room));
     }
-    this.fill(Math.max(RULES.least, room));
+    return Math.max(RULES.least, room);
+  }
+  /** Step 8: the next turn. */
+  dawn(first: boolean): void {
+    const { s } = this;
+    if (!first) s.turn++;
+    if (!first) this.arrive();
+    this.late();
+    const room = this.room(first, (by, n) => this.ev.push({ t: "room", by, n }));
+    s.more = 0;
+    this.fill(room);
     this.aim();
     this.all("turn");
     this.foesAll("turn");
@@ -2329,23 +2346,28 @@ export class Fight implements C {
       }
       const k = this.kind(f);
       const roll = (n: number): number => this.roll(n);
-      const acts = (f.next ?? k.plan(f, s.turn, roll, k.n, this)).map((x) => this.sized(f, x));
+      const acts = this.planned(f, f.next ?? k.plan(f, s.turn, roll, k.n, this));
       f.acts = this.unseen() ? NONE : acts;
       f.next = sees ? k.plan(f, s.turn + 1, roll, k.n, this) : null;
       for (const x of f.acts) if (x.rib !== undefined && x.n !== undefined) f.most = Math.max(f.most, x.n);
     }
   }
+  /** All it plans for a turn, with the numbers as they will be. What the siege adds goes on the first blow of a ship in a turn, and not on each of several (asked for so, 2026-12-23). */
+  planned(f: Foe, plan: readonly Act[], turn: number = this.s.turn): Act[] {
+    const first = plan.findIndex((x) => x.rib !== undefined && x.n !== undefined);
+    return plan.map((x, i) => this.sized(f, x, turn, x.t === "load" || i === first));
+  }
   /**
    * An act with its number as it will be: the difficulty's share, the siege, what has been taken off it. A gun that loads
-   * says what it will fire, in the turn it fires. `turn`: the one this act is for.
+   * says what it will fire, in the turn it fires. `turn`: the one this act is for. `first`: the siege adds to it.
    */
-  sized(f: Foe, x: Act, turn: number = this.s.turn): Act {
+  private sized(f: Foe, x: Act, turn: number, first: boolean): Act {
     const { s } = this;
     if ((x.rib === undefined && x.t !== "load") || x.n === undefined) return x;
     const at = x.t === "load" ? turn + (x.in ?? 1) : turn;
     const late = Math.max(0, at - RULES.calm) * RULES.grows;
     const share = s.hits * (at === 1 && s.begins.includes("seen") ? RULES.seen : 1);
-    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + harderAt(s.lights) - f.weak) };
+    return { ...x, n: Math.max(0, Math.round((x.n + late) * share) + (first ? harderAt(s.lights) : 0) - f.weak) };
   }
 
   // -------------------------------------------------------------------------

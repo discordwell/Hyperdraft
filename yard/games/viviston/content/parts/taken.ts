@@ -99,16 +99,21 @@ export const dogLead = part({
 
 export const coatHooks = part({
   id: "coatHooks", name: "Hauling Hook", family: "taken", rarity: "common", looks: "hook", grip: 1, places: 1, n: { bleed: 5 },
-  text: "A ship it holds is caught, whatever its pull, and does not strike. This hand slips as each turn ends.",
+  // The price is a place with nobody in it: a slip by itself costs nothing, for a fresh hand comes (asked for so, 2026-12-23).
+  text: "A ship it holds is caught, whatever its pull, and does not strike. This hand slips as each turn ends, and one new hand fewer comes.",
   job: "one sure catch for one turn",
   on: {
     catches: () => true,
     tire: (_c, a) => a.grip,
-    // It slips though a hand holds it, and though nobody tires.
-    night: (c, a) => { if (a.on !== null && a.memo["hung"] !== c.s.turn) c.grip(a, -a.grip); },
+    slip: (c, a) => c.memo(a, "slid", c.s.turn),
+    night: (c, a) => {
+      // It slips though a hand holds it, and though nobody tires.
+      if (a.on !== null && a.memo["hung"] !== c.s.turn) c.grip(a, -a.grip);
+      if (a.on === null && a.memo["slid"] === c.s.turn) c.more(-1, a.id);
+    },
   },
   own: {
-    name: "Second Cast", grip: 2, text: "When it slips off a ship, it grabs the next ship to the right.",
+    name: "Second Cast", grip: 2, text: "When it slips off a ship, it grabs the next ship to the right, and no new hand is missing.",
     on: {
       letGo: (c, a, _n, l) => {
         // Alone, a foe would be caught for good (the lead, 2026-12-22).
