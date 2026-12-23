@@ -85,7 +85,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     // Two ships of a kind, or two containers: what it takes now is this one (2026-12-22: "Lets go of the Picket. Catches it").
     const one = instead ? "this one" : "it", the = instead ? "this" : "the";
     // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (2026-12-22).
-    if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || e.t === "wound"); return made === undefined ? "Holds the rib" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
+    if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || e.t === "wound"); return made === undefined ? "Holds the bay" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
     // A piece that comes off in the hand is what it holds then, and not the ship.
     const torn = it.events.some((e) => e.t === "make" && e.kind === "wreck") ? thingOf(it.state, handOf(it.state, m.who)?.on ?? "") : undefined;
     if (is !== undefined && was !== undefined && torn !== undefined) return `Tears off ${torn.n}`;
@@ -93,7 +93,7 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; const closes = end.events.reduce((k, e) => k + (e.t === "knit" && e.rib === Number(m.to?.[1]) ? (e.n ?? 0) : 0), 0); return twice(n <= 0 ? `Holds ${one} shut` : closes > 0 ? `Closes ${closes} of ${before.wounds[Number(m.to[1])]?.n ?? closes}` : `Holds: bleeds ${n}`); }
     // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
     const thing = m.to === null ? undefined : thingOf(before, m.to), kind = THINGS[thing?.kind ?? ""], rib = thing?.home != null && m.to !== null ? thingOf(it.state, m.to)?.rib : null, stands = rib != null, stopped = rib == null || m.to === null ? null : stops(m.to, rib, end);
-    return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? "Holds this hand" : handsOn(before, m.to).length > 0 ? `Holds ${one} too` : stands ? twice(stopped ?? `Holds the ${kind ?? "container"} before this rib`) : `Holds ${kind === undefined ? one : `${the} ${kind}`}`;
+    return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? "Holds this hand" : handsOn(before, m.to).length > 0 ? `Holds ${one} too` : stands ? twice(stopped ?? `Holds the ${kind ?? "container"} before this bay`) : `Holds ${kind === undefined ? one : `${the} ${kind}`}`;
   };
   switch (m.verb) {
     // A wreck that would be hers if the fight ended now, and is not any more: said while it is still in the hand (2026-12-22).

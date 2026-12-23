@@ -22,12 +22,13 @@ import { rules } from "./rules.ts";
 import type { Ev, Fight } from "./seam.ts";
 import { handsOn } from "./seam.ts";
 import type { Goes, Living, Shown } from "./stage.ts";
+import { torn } from "./shows.ts";
 import { voice } from "./voice.ts";
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const quick = (): boolean => readSettings(localStorage, namespaceOf("viviston")).speed !== "normal";
 
-const longer = (v: Fight): Longer => (by) => 1000 * (wayOf(v.foes.find((f) => f.id === by)?.kind ?? "")?.longer ?? 0);
+const longer = (v: Fight): Longer => (by, of = "comes") => { const f = v.foes.find((q) => q.id === by), way = f === undefined ? null : wayOf(f.kind); return f === undefined || way == null ? 0 : 1000 * ((of !== "comes" ? way[of] : torn(f, v) === "rams" ? (way.rams ?? way).longer : way.longer) ?? 0); };
 
 /** `containers`: how many she has on her back, as she is drawn. `lifted`: told which of them the fight has moved. */
 export type Rest = { readonly obs: Observation | null; readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; };
