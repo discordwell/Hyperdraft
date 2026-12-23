@@ -6,6 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
+import { fromOffice } from './sent';
 import { known, sideOf, type Scp } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -148,6 +149,13 @@ const voices: Record<string, Voice> = {
     flame(s, 0, 0.36, s.vary(105, 0.06));
     const f = s.vary(220, 0.04);
     for (const x of [f, f * 1.51]) s.chain(s.osc('triangle', x, 0.03, 0.42, x * 1.26), s.swell(0.03, 0.1, 0.05, 0.24, 0.16));
+  }),
+  fuse: v(420, -15, (s) => { // it runs along the floor to where the lamps are
+    s.burst({ at: 0, dur: 0.38, type: 'bandpass', freq: 420, to: 1700, q: 1.2, attack: 0.3 });
+    embers(s, 0.02, 0.34, 12, 0.7);
+  }),
+  confers: v(560, -21, (s) => { // cards that are gone through, behind a window
+    for (const [i, at] of [0, 0.1, 0.19, 0.27, 0.34].entries()) paper(s, at + s.between(0, 0.015), 0.07, 1500 + 160 * i, 2700 + 200 * i);
   }),
   wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
     creak(s, 0, 0.16, 90, 0.7);
@@ -315,6 +323,10 @@ const SELF = new Set(['run', 'close', 'break', 'way', 'take', 'open', 'reveal', 
 
 function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   const card = step.source ? after.cards[step.source] ?? before.cards[step.source] : undefined;
+  if (fromOffice(step)) { // what comes out of the office says itself on its way (`Sent.tsx`)
+    if (step.kind === 'end_turn') return usual.filter((cue) => cue.voice !== 'draw');
+    if (step.source === null) return [];
+  }
   switch (step.kind) {
     case 'gain': return purse(before, after, theirs ? 'foe' : 'you');
     case 'draw': return [{ voice: 'draw' }];
@@ -337,7 +349,7 @@ const bared = (before: Scp, after: Scp): Cue[] => {
 function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
   const drawn = usual.filter((cue) => cue.voice === 'draw');
   if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : [...drawn, ...bared(before, after)];
-  if (SELF.has(String(beat.kind))) return [];
+  if (SELF.has(String(beat.kind)) || beat.sent) return [];
   switch (beat.kind) {
     case 'back': return [{ voice: 'away', pan: -0.3 }];
     case 'burn': return [{ voice: 'ashes' }];
