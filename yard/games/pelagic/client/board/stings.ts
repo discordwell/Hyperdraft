@@ -9,7 +9,7 @@ import { along, letter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { plateH } from "./pins.ts";
 import type { Rest } from "./stand.ts";
-import { byHunter, hangs, hunterTag, statusesOn } from "./stand.ts";
+import { byHunter, hangs, hunterTag, ruleFoot, statusesOn } from "./stand.ts";
 
 /** `reach`: how far the mark reaches in over its plate, in its own letters. */
 export type Corner = { readonly up: boolean; readonly right: boolean; readonly reach: number };
@@ -53,12 +53,12 @@ export function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): 
   }));
 }
 
-/** The rule of the hunter's own under its life on a desk, three rows and what it counts: as low as it is ever written. */
+/** The rule of the hunter's own under its life on a desk: as low as it is ever written, and what it does later with it. */
 export function ruleAt(b: Pick<Board, "hunter">, m: Measure): Box | null {
   if (m.phone || b.hunter === null || b.hunter.own === null) return null;
   const wide = lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / 2;
   const t = stagesAt(m).b;
-  return { l: m.hunterBar.x * m.k - wide, r: m.hunterBar.x * m.k + wide, t, b: t + letter(m, 14.5, 11) * 5 };
+  return { l: m.hunterBar.x * m.k - wide, r: m.hunterBar.x * m.k + wide, t, b: Math.max(t + letter(m, 14.5, 11) * 5, ruleFoot(b, m) * m.k) };
 }
 
 /** Both lives, the hunter's stages and its rule, and the number of each strike of its. */
@@ -71,10 +71,11 @@ function others(b: Board, m: Measure, rest: Rest): readonly Box[] {
   };
   return [
     life(m.marenBar, true, true, 1),
-    ...(b.hunter === null ? [] : [life(m.hunterBar, false, b.hunter.after !== b.hunter.hp, statusesOn(b.hunter.foe)), stagesAt(m, hangs(b.hunter))]),
+    // As wide as it comes to be written, so that no mark changes corners as her plan changes that.
+    ...(b.hunter === null ? [] : [life(m.hunterBar, false, true, Math.max(1, statusesOn(b.hunter.foe))), stagesAt(m, hangs(b.hunter))]),
     ...[ruleAt(b, m)].filter((x) => x !== null),
     ...[...rest.ways.values()].filter((w) => byHunter(w.lane.ref)).map((w): Box => {
-      const p = along(w.way, hunterTag(b, m));
+      const p = along(w.way, hunterTag(b, m, w.lane));
       const wide = (px * (m.phone ? 2.4 : 1.16 * (2 + w.lane.flags.length))) / 2;
       return { l: p.x * m.k - wide, r: p.x * m.k + wide, t: p.y * m.k - px * 0.8, b: p.y * m.k + px * 0.8 };
     }),

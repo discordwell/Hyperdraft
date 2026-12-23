@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { held, rolls } from "../src/plan/held.ts";
 import type { Deal, Dealt } from "../src/plan/held.ts";
+import { metBy, onAverage } from "../src/plan/met.ts";
 import { alike, oddsAlong, standsAt } from "../src/plan/odds.ts";
 import type { Act, Draw, Offer, Pool, RunPlan, Thing } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
@@ -369,6 +370,18 @@ describe("the chance of having met a thing, against runs rolled out of the same 
       expect(oddsAlong(full, route, [g[0]!])).toEqual(oddsAlong(full, route, g[0]!));
     });
     expect(oddsAlong(full, route, []).at(-1)).toMatchObject({ seen: 0, free: 0 });
+  });
+
+  it("counts how many of several a run meets by the end of each act, and how often at least one", () => {
+    const cards = things("card", "common", 4);
+    const p = plan({ things: cards, pools: { cards: all(cards) }, stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "cards", times: 2 }] }] }], acts: [act(["fight"]), act(["fight", "fight"])] });
+    const route = p.acts.map((a) => a.ways[0]!.stops);
+    const two = [cards[0]!.id, cards[1]!.id];
+    const met = metBy(route, two.map((id) => oddsAlong(p, route, id)), oddsAlong(p, route, two), "free");
+    // Two of the four in each fight: each of these half the time, and neither of them once in six.
+    near(met.map((m) => m.n), [1, 2 * (7 / 8)]);
+    near(met.map((m) => m.any), [5 / 6, 1 - 1 / 216]);
+    expect([0, 0.04, 1, 1.75, 9.94, 9.96, 23.4].map(onAverage)).toEqual(["0", "<0.1", "1", "1.8", "9.9", "10", "23"]);
   });
 
   it("agrees where a pool is all seen and begins again, and where no foe stands twice", () => {

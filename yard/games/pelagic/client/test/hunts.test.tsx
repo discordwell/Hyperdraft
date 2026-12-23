@@ -178,4 +178,70 @@ describe("a hunter's own rule on the page", () => {
     }
     expect(seen).toBeGreaterThan(1);
   });
+
+  it("each boss says from its first turn what turns its fight, until that has", () => {
+    for (const hunt of ["boss-1", "boss-2", "boss-3"]) {
+      const { was, now } = turns({ hunt, floor: FLOOR }, 1, none)[0]!;
+      for (const b of [was, now!]) expect([b.hunter!.own!.later?.length ?? 0, b.hunter!.own!.turned, b.hunter!.own!.turns], hunt).toEqual([expect.toSatisfy((n: number) => n > 20), false, false]);
+    }
+  });
+
+  it("Broadbill's sword is marked in the guard that lives through it, with the power it gets, and stands in it after", () => {
+    const given: Given = { hunt: "boss-1", floor: ["squat-lobster^7", "krill"] };
+    const [, broken, after] = turns(given, 3, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" });
+    const { was, now } = broken!;
+    const keeps = was.fish[0]!;
+    if (was.hunter!.fate?.word !== "sword" || now!.hunter!.fate?.word !== "sword") throw new Error("no sword");
+    expect([was.lanes.map((l) => l.flags.includes("sword")), was.hunter!.fate.holder, was.hunter!.own!.turns]).toEqual([[true], null, true]);
+    expect(was.hunter!.fate.gives).toEqual({ who: keeps.fig, n: keeps.then!.power - keeps.plate.power });
+    expect(now!.hunter!.fate).toEqual({ word: "sword", holder: keeps.fig, gives: null });
+    expect(now!.fish.find((f) => f.id === keeps.id)!.plate).toMatchObject(keeps.then!);
+    // He has none now, and strikes three times.
+    expect([now!.lanes.map((l) => l.flags.includes("sword")), now!.hunter!.own!.turned, after!.was.hunter!.own!.later]).toEqual([[false, false, false], true, null]);
+  });
+
+  it("whoever strikes Auntie Glim is in her mouth the turn after, and all are out again in the turn her light is said to go out", () => {
+    let turn = 0;
+    // Two strike first, and leave her light a little; the third puts it out.
+    const [went, , out] = ((t) => [t[0]!, t[1]!, t.at(-1)!])(turns({ hunt: "boss-2", floor: ["grouper^2", "rockfish^1", "squat-lobster^5"], health: 69 }, 2, (ids) => (turn++ === 0 ? ids.slice(0, 2) : ids.slice(0, 1))));
+    const mouth = (b: Board) => (b.hunter!.fate?.word === "mouth" ? b.hunter!.fate : null)!;
+    const sent = went.was.fish.filter((f) => f.order.kind === "s");
+    expect([mouth(went.was).enters, mouth(went.was).opens, sent.map((f) => f.goes)]).toEqual([sent.map((f) => f.id), false, ["in", "in"]]);
+    // Whisk is in there from the first turn on, till the fight is won.
+    expect(mouth(out.was).inside.filter((x) => !x.stays).map((x) => [x.art, x.body.power])).toEqual(sent.map((f) => [f.art, f.plate.power]));
+    expect(out.was.hunter!.own!.count!.n).toBe(went.was.hunter!.own!.then);
+    expect([mouth(out.was).opens, out.was.hunter!.own!.turns, out.was.hunter!.own!.will]).toEqual([true, true, 0]);
+    // Whoever the plan has back stands on her floor, and nobody is held any more.
+    expect([mouth(out.now!).inside.filter((x) => !x.stays), out.now!.hunter!.own!.turned, out.now!.comes]).toEqual([[], true, []]);
+    expect(out.now!.fish.map((f) => f.name)).toEqual(expect.arrayContaining(out.was.ghosts.filter((x) => !x.goes).map((x) => x.name)));
+    expect(out.was.ghosts.length).toBeGreaterThan(0);
+  });
+
+  it("Carmine's smallest is marked and gone the turn after, on either side; and one he eats stops nothing it was told to", () => {
+    // Regression (the bosses, 2026-12-22): a guard he had eaten by then still stopped the strike on the page.
+    const eaten = (b: Board): readonly string[] => [...b.fish, ...b.kin].filter((x) => x.eaten !== null).map((x) => x.fig);
+    const sides = new Set<string>();
+    for (const sends of [all, none]) for (const { was, now } of turns({ hunt: "boss-3", floor: ["krill", "grouper^2", "rockfish^1"], health: 200 }, 4, sends, { kind: "g", guards: "h" }, 400)) {
+      const fate = was.hunter!.fate?.word === "smallest" ? was.hunter!.fate : null;
+      expect(fate!.meals.map((x) => x.who)).toEqual(eaten(was));
+      const left = new Set([...now!.fish, ...now!.kin].map((x) => x.fig));
+      for (const x of fate!.meals) {
+        sides.add(x.hers ? "hers" : "his");
+        expect(left.has(x.who)).toBe(false);
+      }
+      expect(now!.maren.hp).toBe(was.maren.after);
+      // With nobody else in front of it, that strike comes on whole.
+      const alone = was.fish.filter((f) => f.order.kind === "g");
+      if (alone.length === 1 && alone[0]!.eaten !== null) expect(was.lanes.filter((l) => l.ref === "h").map((l) => l.lands)).toEqual(was.lanes.filter((l) => l.ref === "h").map((l) => l.amount));
+    }
+    expect([...sides].sort()).toEqual(["hers", "his"]);
+  });
+
+  it("Carmine rises with the health his second bar said, his pack in him and none of it left", () => {
+    const { was, now } = turns({ hunt: "boss-3", floor: ["grouper^5", "wreckfish", "rockfish^3", "goatfish"], health: 1 }, 1, all)[0]!;
+    const second = was.hunter!.view!.second!;
+    expect([was.hunter!.own!.turns, was.kin.length, second.now]).toEqual([true, 2, second.health + 2 * second.each]);
+    expect([now!.hunter!.max, now!.hunter!.view!.second, now!.kin.length, now!.hunter!.hp]).toEqual([second.now, null, 0, was.hunter!.after]);
+    expect(now!.hunter!.own!).toMatchObject({ turned: true, later: null });
+  });
 });

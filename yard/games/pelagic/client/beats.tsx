@@ -88,6 +88,11 @@ const MS = {
   unfound: { on: 760, off: 160 },
   air: { on: 2100, off: 300 },
   second: { on: 1500, off: 300 },
+  // What a boss's does.
+  sword: { on: 1250, off: 300 },
+  mouth: { on: 520, off: 200 },
+  lightOut: { on: 900, off: 300 },
+  meal: { on: 760, off: 240 },
 } as const;
 type Move = keyof typeof MS;
 
@@ -407,6 +412,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return h === null || e.n <= 0 ? [] : [own(lv, "vent", FIG.hero, { to: FIG.foe(h), n: e.n })];
       }
       case FALL_EV.join:
+        // Those her light lets go come out of her mouth, close on one another.
+        if (fish !== null && kids.slice(0, i).some((x) => isEv(x, FALL_EV.lightOut))) return [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, FIG.foe(hunterOf(at) ?? 0)) }, 0.6)];
         return fish === null ? [] : [own(lv, "join", fish, { to: comes(was === undefined ? "" : was.key, isEv(kids[i - 1], FALL_EV.frees) ? FIG.foe(hunterOf(at) ?? 0) : by) })];
       case FALL_EV.room:
         return fish === null ? [] : [own(lv, "room", fish)];
@@ -418,7 +425,20 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.swallowed:
         return fish === null || foe === undefined ? [] : [own(lv, "swallow", fish, { to: FIG.foe(foe), n: e.n })];
       case FALL_EV.mouth:
-        return fish === null || foe === undefined ? [] : [own(lv, "into", fish, { to: FIG.foe(foe) }), own(lv, "eat", FIG.foe(foe), {}, bite)];
+        return fish === null || foe === undefined ? [] : [own(lv, "mouth", fish, { to: FIG.foe(foe), n: e.n })];
+      case FALL_EV.sword:
+        return fish === null || foe === undefined ? [] : [own(lv, "sword", fish, { to: FIG.foe(foe), n: e.n })];
+      case FALL_EV.lightOut: {
+        const h = foe ?? hunterOf(at);
+        return h === null ? [] : [own(lv, "lightOut", FIG.foe(h), { n: e.n })];
+      }
+      // `about.foe` is the one that eats; whom it eats is told with it. With nobody told, it is what his pack still gives him.
+      case FALL_EV.meal: {
+        const it = ownOf(e).who;
+        const eaten = it === undefined ? null : "f" in it ? FIG.follower(it.f) : "e" in it ? FIG.foe(it.e as number) : null;
+        const h = FIG.foe(foe ?? hunterOf(at) ?? 0);
+        return [own(lv, "meal", eaten ?? h, { to: h, n: e.n }, eaten === null ? 0.3 : 1)];
+      }
       // What a body left is told again as food that dropped.
       case FALL_EV.drop:
         return isEv(kids[i - 1], FALL_EV.sink) && mechOf(kids[i - 1])!.n === e.n ? [] : [own(lv, "drop", by, { n: e.n })];

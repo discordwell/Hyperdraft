@@ -290,6 +290,21 @@ describe("The Great Tor's fight", () => {
     expect(jumped).toEqual([true, false, true, true]);
   });
 
+  // Regression (2026-12-22, seen on its Hail behind a wall): the second blow of two was over before its number, for whatever the first did on her course came between them.
+  it("brings the rocks of each blow of its Hail down as that blow's number shows, whatever comes between the two", () => {
+    const f = foeFight([{ key: "tor", move: "Hail" }], ["wall", null, null, null], { lit: true, len: 4 }), jumps: number[] = [];
+    let was = 0;
+    const { seen } = played(lay(f), (stage, t) => {
+      const n = stage.shaken().size;
+      if (n > 0 && was === 0) jumps.push(t);
+      was = n;
+    });
+    const at = hits(seen, (who) => who === HERO), late = jumps.map((t, i) => t - at[i]!);
+    expect(at).toHaveLength(2);
+    expect(late).toHaveLength(2);
+    for (const ms of late) expect(ms >= 0 && ms <= 60, `${late}`).toBe(true);
+  });
+
   it.each([["Gather", TOR_GATHERS], ["Batter", TOR_RAMS], ["Hail", TOR_HAILS]])("knows %s in the first turn after a save is opened in the dark", (move, is) => {
     const { seen } = played(lay(foeFight([{ key: "tor", move }], [], { len: 4 })), () => {});
     expect(seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("tor-") ? [b.move] : [])))).toEqual([is]);

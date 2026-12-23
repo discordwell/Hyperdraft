@@ -41,4 +41,14 @@ export const ROOM_CUTS: Readonly<Record<string, StageCut>> = {
     },
     why: "The cell's bars and rails, for Dot, whom Royce has locked in behind them (0.86).",
   },
+  "bg.case.ashworths_mirrors": {
+    raw: "0aa7fe01d35404a3",
+    ways: { mirror: [[0.4115, 0.101], [0.596, 0.101], [0.596, 0.43], [0.4115, 0.43]] },
+    why: "The great mirror's glass, inside its gilt frame: fx.mirror_door opens in it, and the Guests come out of it.",
+  },
+  "bg.case.the_lamplighters_round": {
+    raw: "217fb38aeeeed2d0",
+    ways: { yard_office: [[0.905, 0.234], [0.938, 0.234], [0.938, 0.331], [0.905, 0.331]] },
+    why: "The lit window of the yard office, which the Usher and the second Lamplighter come from.",
+  },
 };

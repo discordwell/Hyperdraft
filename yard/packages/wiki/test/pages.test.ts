@@ -7,9 +7,13 @@ import { foesOf } from "../src/cases.ts";
 import { slugOf } from "../src/glossary.ts";
 import { loadSource, wikiGame } from "../src/game.ts";
 import { buildModel } from "../src/model.ts";
+import type { CardFacts } from "../src/model.ts";
+import type { Act, RunPlan, Thing } from "../src/plan/plan.ts";
+import { planFaults } from "../src/plan/plan.ts";
 import { foesSaid } from "../src/plan/words.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
 import { esc } from "../src/site/html.ts";
+import { cardPage } from "../src/site/pages.ts";
 
 const result = buildWiki(wikiGame, { seeds: 20 });
 const model = buildModel(loadSource(), loadRules(), loadSource().examples, loadNoExample());
@@ -234,5 +238,47 @@ describe("tabs and spoilers (defects 12 and 16)", () => {
 
   it("says rule for one rule", () => {
     expect(html("rules/index.html")).not.toMatch(/>1 rules</);
+  });
+});
+
+// Asked by Delve!'s builder (2026-12-22): a card's page ended in a strip of other cards of its rarity, which said nothing of it.
+describe("where a card comes from, on its own page", () => {
+  const [card, beside, start, story] = model.cards.filter((c) => c.def.type !== "junk") as [CardFacts, CardFacts, CardFacts, CardFacts];
+  const foe = model.enemies[0]!;
+  const id = (c: CardFacts): string => `c:${c.def.id}`;
+  const thing = (c: CardFacts, more: Partial<Thing> = {}): Thing => ({ id: id(c), kind: "card", name: c.def.name, rarity: c.def.rarity, forms: [{ text: c.text }], ...more });
+  const count = { least: 1, most: 1, mean: 1 };
+  const act = (n: number): Act => ({
+    name: `Act ${n}`,
+    holds: { fight: count },
+    ways: [{ name: "The usual way", stops: ["fight"] }],
+    who: { fight: [{ name: foe.def.name, chance: 1, page: `e:${foe.def.id}`, ...(n === 1 ? {} : { offers: [{ how: "given" as const, draws: [{ pool: "one" }] }] }) }] },
+  });
+  const plan: RunPlan = {
+    game: "toy", title: "Toy", kinds: [{ id: "card", one: "card", many: "cards" }],
+    things: [thing(card), thing(beside), thing(start, { from: "You start with four." }), thing(story, { hidden: true, from: "Won from the ferryman." })],
+    pools: { two: { holds: [{ id: id(card) }, { id: id(beside) }] }, one: { holds: [{ id: id(beside) }] } },
+    stops: [{ id: "fight", name: "Fight", as: "fight", offers: [{ how: "choose", draws: [{ pool: "two" }] }] }],
+    acts: [act(1), act(2)],
+  };
+  const said = (h: string): string => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const of = (c: CardFacts): string => ((page) => page.slice(page.indexOf("<h2>How ")))(cardPage(model, c, plan));
+
+  it("gives its chance by the end of each act, what can bring it and how often, and the way to the plan of a run", () => {
+    expect(planFaults(plan)).toEqual([]);
+    expect(said(of(card))).toMatch(/^ How often you meet it Act 1 50% End 75% Yours to take by the end of the act, going the usual way\. Plan a run to see it along your own\. How often one of them has it Act 1 Act 2 Fight You choose 50% 50% /);
+    expect(of(card)).toContain(`href="../plan.html#${encodeURIComponent(id(card))}">Plan a run</a>`);
+    // A foe that brings one is the way to its own page.
+    expect(said(of(beside))).toContain(` ${foe.def.name} At random 100% `);
+    expect(of(beside)).toContain(`<a href="../enemies/${foe.slug}.html">${esc(foe.def.name)}</a>`);
+    expect(cardPage(model, card, plan)).not.toMatch(/<h2>More /);
+    // Without a plan it keeps the strip.
+    expect(cardPage(model, card)).toMatch(/<h2>More [^<]+<\/h2><ul class="strip">/);
+  });
+
+  it("says how one that no stop offers comes, and keeps one the story brings behind a press", () => {
+    expect(said(of(start))).toMatch(/^ How it comes to you You start with four\. /);
+    expect(of(story)).toMatch(/<details class="spoiler"><summary>.*?The story brings it\.<\/summary><div class="spoiler-body"><p>Won from the ferryman\.<\/p>/);
+    expect(said(of(story).replace(/<details[\s\S]*?<\/details>/g, " "))).not.toContain("ferryman");
   });
 });

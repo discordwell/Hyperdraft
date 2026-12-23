@@ -83,7 +83,9 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
         mat.transparent = clear > .01
         mat.needsUpdate = true
       }
-      color.setRGB(light, light, light)
+      // One that has gone red with what it ate (cephalopods.ts) is so all over.
+      const flush = Number(model.body.userData['flush'] ?? 0)
+      color.setRGB(light * (1 - .12 * flush), light * (1 - .7 * flush), light * (1 - .62 * flush))
       pale.value = ghost
     }
   }

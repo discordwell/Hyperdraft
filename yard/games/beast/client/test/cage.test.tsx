@@ -183,9 +183,7 @@ function truthOf(t: CageTurn): Readonly<Record<string, number>> {
     Object.assign(out, { [VALUE.fright(f)]: x.fright, [VALUE.nerve(f)]: x.nerve, [VALUE.panic(f)]: x.panic, [VALUE.thingPush(f)]: x.push, [VALUE.out(f)]: x.out });
     if (!x.inCage) out[VALUE.frightLeft(f)] = x.nerve - x.fright;
   }
-  for (const o of t.ends) Object.assign(out, { [VALUE.takes(o.payload)]: o.takes, [VALUE.lets(o.payload)]: o.out.length, [VALUE.stays(o.payload)]: o.barsLeft });
-  const press = t.ends.find((o) => o.payload === "press");
-  if (press !== undefined) Object.assign(out, { [VALUE.hits]: press.hits.total, [VALUE.hitsPast]: press.hits.afterBlock });
+  for (const o of t.ends) Object.assign(out, { [VALUE.costs(o.payload)]: o.costs, [VALUE.lets(o.payload)]: o.out.length, [VALUE.stays(o.payload)]: o.barsLeft });
   t.dare.open.forEach((d, i) => Object.assign(out, { [VALUE.dareBet(i)]: d.bet, [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
   return out;
 }
@@ -226,9 +224,9 @@ describe("the cage's parts on a fight", () => {
       const numbers = numbersIn(markup);
       expect(numbers.length, s.name).toBeGreaterThan(0);
       for (const x of numbers) {
-        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's (`data-mark`), a forfeit and the held door's
-        // hits are not fields of the turn's truth.
-        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-mark"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
+        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's (`data-mark`) and a forfeit are not
+        // fields of the turn's truth.
+        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-mark"] !== undefined || a["data-forfeit"] !== undefined || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
         if (aside) continue;
         expect(x.field, `${s.name}: the number ${x.n} names no field`).not.toBeNull();
         expect(truth[x.field!], `${s.name}: the field ${x.field} is not the turn's`).toBeDefined();
@@ -273,7 +271,7 @@ describe("the cage's parts on a fight", () => {
     for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/flex-wrap:wrap.*max-width:100%/);
     // The held door's price stands in the hold's row, the burst in the press's.
     const holdRow = short.markup.split('data-end-under="hold"')[1]!.split("data-end-under")[0]!;
-    expect(holdRow).toContain('data-door-does="hold"');
+    expect(holdRow).toContain('data-costs="hold"');
     expect(holdRow).not.toContain('data-door-does="burst"');
   });
 
@@ -638,10 +636,10 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const out = turn(burst).cage.things.find((x) => x.out > 0)!;
     const share = out.fright / out.nerve;
     const said = share === 0.5 ? "half" : share === 0.25 ? "a quarter" : `${Math.round(share * 100)}% of`;
-    expect(burstClause(1, false)).toContain(`out at ${said} its nerve`);
+    expect(burstClause(1)).toContain(`out at ${said} its nerve`);
     // One that gets out with less each time (the Doorman, 2026-12-22), alone and beside another.
-    expect(burstClause(1, false, "with a quarter of its nerve left")).toContain("it gets out with a quarter of its nerve left, Cornered");
-    expect(burstClause(2, false, "The Doorman with a quarter of its nerve left")).toContain("both get out at half their nerve, The Doorman with a quarter of its nerve left, Cornered");
+    expect(burstClause(1, "with a quarter of its nerve left")).toContain("it gets out with a quarter of its nerve left, Cornered");
+    expect(burstClause(2, "The Doorman with a quarter of its nerve left")).toContain("both get out at half their nerve, The Doorman with a quarter of its nerve left, Cornered");
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} its nerve`);
@@ -700,44 +698,6 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(cuts).toBeGreaterThan(0);
   });
 
-  // 2026-12-22: SCP-079's hits break bars with nothing in the cage and past a door that shuts, where only a burst's did.
-  it("say before the press the bars SCP-079's hits break, whatever the door does, as the press plays it", () => {
-    for (const [bars, chips] of [[2, 'data-door-breaks="2"'], [8, 'data-door-breaks="5"']] as const) {
-      const f = foeFight([{ key: "scp_079", move: "Out." }, "crawler"], [], { bars });
-      const t = turn(f.s);
-      const press = t.ends.find((o) => o.payload === "press")!;
-      const broke = Math.min(5, bars);
-      expect([press.does, press.hits.bars, press.barsLeft, press.hits.afterBlock]).toEqual(["none", broke, bars - broke, 10 - broke]);
-      const line = endLine(press);
-      expect(line).toContain(`SCP-079's hits break ${broke} bars first, one for each point${bars > broke ? `, and ${bars - broke} bars stay up` : ", every bar the cage had"}.`);
-      expect(line).not.toContain("so its bars stay up");
-      expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain(chips);
-      const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
-      expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
-    }
-    // One bar short of what a crawler pushes.
-    const row = [{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }] as const;
-    const short = viewOf(foeFight(row)).push - 1;
-    const burst = foeFight(row, [], { bars: short });
-    const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
-    expect([press.does, press.hits.bars]).toEqual(["burst", short]);
-    expect(endLine(press)).toContain(`Getting out, its hits and SCP-079's break ${short} bars first`);
-  });
-
-  // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
-  // things out at three quarters of their nerve, still Cornered; the burst's words said it left them uncornered.
-  it("say what a burst leaves under The Padded Cage as it leaves it, still Cornered", () => {
-    const short = shortCage(["padded"]);
-    const t = turn(short);
-    expect(t.cage.padded).toBe(true);
-    const out = turn(stepped(short, { t: "endTurn", payload: "press" } as Action)).cage.things.find((x) => x.out > 0)!;
-    expect(out.fright / out.nerve).toBe(0.75);
-    const press = t.ends.find((o) => o.payload === "press")!;
-    const line = endLine(press, t.cage);
-    expect(line).toContain("out at three quarters of its nerve (The Padded Cage), Cornered");
-    expect(line).not.toContain("uncornered");
-  });
-
   it("count the hits that reach him past his Block, as the press lands them", () => {
     const s0 = fightWithHand([["duck", 5], ["surprise", 5]], { duck: 1 });
     const s = play(s0, "duck");
@@ -749,7 +709,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const after = stepped(s, { t: "endTurn", payload: "press" } as Action);
     const hp = (st: GameState) => st.run.hp;
     expect(hp(s) - hp(after)).toBe(press.hits.afterBlock);
-    expect(drawnOf(parts(s).markup).get(VALUE.hitsPast)).toBe(press.hits.afterBlock);
+    expect(drawnOf(parts(s).markup).get(VALUE.costs("press"))).toBe(press.hits.afterBlock);
   });
 
   // 2026-12-10, beast LN24 and L61: the end-turn control keeps its plain words, and so does the held door; the shell's

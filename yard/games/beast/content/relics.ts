@@ -100,14 +100,38 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
 export const TROPHY_NUMBERS = {
   /** Old Boombox: the big noise each fight's first turn starts with. */
   boombox: { noise: 4 },
-  /** Clicker: Block each time a thing runs into the cage. */
-  clicker: { block: 2 },
+  /**
+   * Clicker: the heads a card that counts heads in the cage counts more than there are, on an empty cage too. 2026-12-22 (the
+   * trophies round): it gave 2 Block for each thing that ran in, the same small help to every deck, and saved a Crowd deck
+   * no health at all (68 fights).
+   */
+  clicker: { heads: 2 },
   /** Toolbox: bars up as each fight starts. */
   toolbox: { bars: 8 },
-  /** Hard Hat: Block each time a door shuts. */
-  hard_hat: { block: 4 },
-  /** Night-Vision Camera: no number; every thing that hides shows its intent. */
-  night_vision: {},
+  /**
+   * Hard Hat: Block as each turn ends for every `per` bars up, before the door takes any. 2026-12-22 (the trophies round): it
+   * gave 4 Block at each door, to every deck alike. For every 5 bars it was worth twice what any other trophy is to a deck
+   * that builds its bars; for every 2 that deck lost next to nothing in a Hard room.
+   */
+  hard_hat: { block: 1, per: 10 },
+  /**
+   * Night-Vision Camera: the bars a thing that runs in puts up for each Creeped Out on it. 2026-12-22 (the trophies round):
+   * it showed the intents of things that hide, which most rooms have none of. A Creeped Out deck has Fright to spare and no
+   * bars as its landing runs things in: the same stack as Fright on every aimed card saved it no health (160 fights), as
+   * bars 4 a fight (120).
+   */
+  night_vision: { bars: 1 },
+  /**
+   * The Padded Cage: a card of the big noise's size gives its Loud, as it lands, this many times in Block. 2026-12-22
+   * (the trophies round): it let a burst's things out at three quarters of their nerve, and was the least wanted trophy of all.
+   */
+  padded: { times: 1 },
+  /**
+   * Double or Nothing: with `at` Hype or more, every Hype he gains counts this many times. 2026-12-22 (the trophies round):
+   * it paid a won dare twice, and half the runs met no dare by the end of Act 1 ("I never met a dare, so it felt like no
+   * prize").
+   */
+  double: { at: 10, times: 2 },
   /** Whistle: bars each card of the big noise's size puts up as its noise lands. */
   whistle: { bars: 3 },
   /**
@@ -125,8 +149,6 @@ export const TROPHY_NUMBERS = {
   foam_finger: { hype: 2 },
   /** Folding Chairs (the fixer's F1, no cap): bars a door leaves standing for each head it shuts on. */
   folding_chairs: { bars: 2 },
-  /** Gaffer Tape: the share of the bars a thing's cut takes, rounded down. */
-  gaffer: { cutBps: 5000 },
   /**
    * The Tally Wall: Block as each fight starts, `block` for every `every` things shut in this run, counted as Tally Marks
    * counts them (2026-12-22, the cards round; Block and not bars: A3 r2, judge-sameness 5 and LN171).
@@ -203,5 +225,12 @@ export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
  */
 export const NAN_TEN: readonly TrophyKey[] = ["biscuit", "boombox", "creepy_doll", "clicker", "toolbox", "poker_chip", "gift_bag", "snack_bag", "clipboard", "night_vision"];
 
-/** How many of Nan's ten the opening offers: three, so a given one shows in three runs of ten (LN340: under 67%). */
+/** How many of Nan's ten the opening offers: three, so no given one shows in half the runs (LN340: under 67%). */
 export const NAN_DRAWS = 3;
+
+/**
+ * Those of the ten that do something for the starting deck: one is in every opening (core `FirstChoice.sureRelics`), and
+ * the other six each point to a kind of deck, a reason to choose it. 2026-12-22, the coordinator: "at least one must do
+ * something with the first deck"; one opening in six had held none.
+ */
+export const NAN_SURE: readonly TrophyKey[] = ["creepy_doll", "toolbox", "snack_bag", "clipboard"];

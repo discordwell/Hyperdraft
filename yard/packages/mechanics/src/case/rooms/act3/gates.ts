@@ -26,6 +26,7 @@ export const gatesRule: RoomRule = {
     const fit = pool.symbols.filter((x) => goal.accepts.includes(x)).slice(0, goal.count - gate.placed);
     return { symbols: fit, wilds: Math.min(pool.wilds, goal.count - gate.placed - fit.length) };
   },
+  carries: true,
   value: (es) => -A_CARD * (es.enc.taken ?? []).filter((t) => t.keeps === true).length,
   observe: (es) => ({ ...(wanted(es) as object), wild: true }),
 };

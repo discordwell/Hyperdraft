@@ -85,11 +85,14 @@ const harmless = (a: ActionDef): boolean => {
   return !d.hits && !d.calls && !d.fills;
 };
 
+/** His pattern without the moves a step puts a stop to: that he does less once it fills is what the step is for. */
+const unstopped = (p: PatternDef): PatternDef => ({ ...p, swaps: p.swaps.filter((s) => !(s.when.swap === "stepFilled" && s.to === "hesitate")) });
+
 /** Lint 16: an enemy that can show two harmless actions in a row (one that leaves by its fourth action is let off). */
 export function harmlessEnemies(content: Content): string[] {
   const out: string[] = [];
   for (const e of Object.values(content.enemies)) {
-    if (!badRun(e.pattern, 2, harmless)) continue;
+    if (!badRun(unstopped(e.pattern), 2, harmless)) continue;
     // "Or leaves by its fourth": every run of four actions holds a flee.
     if (!badRun(e.pattern, 4, (a) => !does(a.effect).leaves, true)) continue;
     out.push(`${e.id}: can show two harmless actions in a row`);
@@ -115,7 +118,7 @@ export function quietFirstTurns(content: Content): string[] {
 export function eliteNotGrowing(content: Content): string[] {
   return Object.values(content.enemies)
     .filter((e) => e.role === "elite" || e.role === "boss")
-    .filter((e) => badRun(e.pattern, 4, (a) => !does(a.effect).grows))
+    .filter((e) => badRun(unstopped(e.pattern), 4, (a) => !does(a.effect).grows))
     .map((e) => `${e.id}: can show four actions in a row without gaining Grit`);
 }
 
