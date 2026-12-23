@@ -5,10 +5,10 @@ import { ledger } from './ledger.mjs'
 const LONG = 40 // turns after which a fight has stalled, as in the build's own count
 /** The players. strongest: what the build itself measures with. simple: a person on a first evening: the player in a hurry by which the map guesses what a fight costs (one turn ahead, a few plans), and every card that lies there is taken.
  *  quick and hoarder are the two between them, for telling the fight from the way: quick thinks like the simple one and chooses like the strongest, hoarder thinks like the strongest and takes every card. */
-const QUICK = { how: 'hurry', match: { ships: 3, sets: 1, cards: 2, plans: 3, last: 0, far: 1 } }
+const QUICK = { how: { far: 1, width: { ships: 5, sets: 2, cards: 3, first: 6, again: 0 } }, match: { ships: 3, sets: 1, cards: 2, plans: 3, last: 0, far: 1 } }
 export const PLAYERS = { strongest: { plan: 'best' }, simple: { plan: 'any', ...QUICK }, quick: { plan: 'best', ...QUICK }, hoarder: { plan: 'any' } }
 /** The mind in her chair: mind(B, 'strongest')(s) gives the keys of a turn. */
-export function mind(B, who) { const { how, match } = PLAYERS[who], looks = B.player('looks', how && B.HURRY); return match ? (s) => (s.him ? B.answer(B.R.veiled(s), undefined, match) : looks(s)) : looks }
+export function mind(B, who) { const { how, match } = PLAYERS[who], looks = B.player('looks', how); return match ? (s) => (s.him ? B.answer(B.R.veiled(s), undefined, match) : looks(s)) : looks }
 /** The captain's: his keys, in his own chair. */
 export const his = (B) => (s) => B.R.minds.captain(B.R.veiled(B.R.turned(s)), s.captain.temper)
 
@@ -21,20 +21,20 @@ export function sides(CARDS, own) {
     return cost > own.orders ? [] : [[...keys, 'fire']]
   })
 }
-/** What a chair could do as its turn begins, in kinds: `card:<id>`, `fire`, `load:<id>` (an empty gun can be loaded again), `wheel`, `tugs`, `ring`, `send:<id>`, `home:<id>`; and with a reason to it: `fire!` (as she lies, a gun of hers would hurt somebody this turn), `full!` (three guns of one side, some of them still in the hand or empty in their bays, can be fired this turn and hurt him), `again!` (Again lies in the hand and two ships or more are at his side), `last:<id>` (it has fuel for this turn only and can come home), `empty:<id>` (nothing left to drop, and it can come home).
+/** What a chair could do as its turn begins, in kinds: `card:<id>`, `fire`, `load:<id>` (an empty gun can be loaded again), `twice:<id>` (a ship can work twice for an order), `wheel`, `tugs`, `ring`, `send:<id>`, `home:<id>`; and with a reason to it: `fire!` (as she lies, a gun of hers would hurt somebody this turn), `full!` (three guns of one side, some of them still in the hand or empty in their bays, can be fired this turn and hurt him), `again!` (Again lies in the hand and two ships or more are at his side), `last:<id>` (it has fuel for this turn only and can come home), `empty:<id>` (nothing left to drop, and it can come home).
  *  own: the state from that chair. whole: the state as it is, and c the chair, for what a Fire would do. */
 function could(B, own, whole, c) {
   const kinds = new Set(), cards = new Map(own.hand.map((q) => [q.uid, q.id])), ships = new Map(own.ships.map((p) => [`s${p.id}`, p]))
-  for (const { key } of B.R.legal(own)) { const [w, a, b] = key.split(':'); if (w === 'card') kinds.add(`card:${cards.get(a)}`); else if (w === 'send') { const p = ships.get(a); kinds.add(`send:${p.card}`); if (b[0] === 'b') { kinds.add(`home:${p.card}`); if (p.fuel !== null && p.fuel <= 1) kinds.add(`last:${p.card}`); if (B.CARDS[p.card].loads && !p.load) kinds.add(`empty:${p.card}`) } } else if (w === 'load') kinds.add(`load:${own.guns[a]}`); else if (w !== 'end') kinds.add(w) }
+  for (const { key } of B.R.legal(own)) { const [w, a, b] = key.split(':'); if (w === 'card') kinds.add(`card:${cards.get(a)}`); else if (w === 'send') { const p = ships.get(a); kinds.add(`send:${p.card}`); if (b[0] === 'b') { kinds.add(`home:${p.card}`); if (p.fuel !== null && p.fuel <= 1) kinds.add(`last:${p.card}`); if (B.CARDS[p.card].loads && !p.load) kinds.add(`empty:${p.card}`) } } else if (w === 'load') kinds.add(`load:${own.guns[a]}`); else if (w === 'twice') kinds.add(`twice:${ships.get(a).card}`); else if (w !== 'end') kinds.add(w) }
   /** Does a gun of this chair hurt somebody (him: the great ship) when these keys are given and nothing else? */
   const hurts = (keys, him, full) => { try { let q = whole; if (c) q = B.R.step(q, `his:${keys.join(';')}`).state; else for (const k of keys) q = B.R.step(q, k).state; const { events } = B.R.step(q, 'end'), me = c ? 'him' : 'me'; let gun = null; for (const e of events) { if (e.t === 'gun') gun = e.id === me ? e : null; if (gun && e.t === 'hit' && B.CARDS[e.by]?.gun && e.to !== me && (e.dmg || e.n || 0) > 0 && (!him || e.to === (c ? 'me' : 'him')) && (!full || gun.full)) return true } } catch { /* not to be told */ } return false }
   if (kinds.has('fire') && hurts(['fire'])) kinds.add('fire!')
   if (own.him && sides(B.CARDS, own).some((keys) => hurts(keys, true, true))) kinds.add('full!')
-  if (own.him && own.ships.filter((p) => p.bay === null && p.on === 'him' && (B.CARDS[p.card].hits || 0) > 0).length >= 2) for (const id of ['again', 'again2']) if (kinds.has(`card:${id}`)) kinds.add('again!')
+  if (own.him && own.ships.filter((p) => p.bay == null && p.on === 'him' && (B.CARDS[p.card].hits || 0) > 0).length >= 2) for (const id of ['again', 'again2']) if (kinds.has(`card:${id}`)) kinds.add('again!')
   return [...kinds]
 }
 /** Orders left at the end of a turn and what they could have gone to: { n: as many as had a card or Fire to be spent on, left: all that are left, for: ['card:<id>', 'fire', 'wheel'...], hand: cards in the hand, free: bays that could take one }. A swing for its own sake is not counted in n. */
-const spare = (B, own) => { if (own.orders <= 0) return { n: 0, left: 0 }; const things = new Set(), kinds = new Set(), id = new Map(own.hand.map((q) => [q.uid, q.id])); for (const { key, kind } of B.R.legal(own)) { const [w, a] = key.split(':'); if (kind === 'card' || kind === 'fire' || kind === 'load') things.add(w === 'load' ? key : a ?? w); if (w === 'card') kinds.add(`card:${id.get(a)}`); else if (w !== 'send' && w !== 'end') kinds.add(w) } return { n: Math.min(own.orders, things.size), left: own.orders, for: [...kinds], hand: own.hand.length, free: own.bays.filter((q, b) => !q && !own.shut[b]).length } }
+const spare = (B, own) => { if (own.orders <= 0) return { n: 0, left: 0 }; const things = new Set(), kinds = new Set(), id = new Map(own.hand.map((q) => [q.uid, q.id])); for (const { key, kind } of B.R.legal(own)) { const [w, a] = key.split(':'); if (kind === 'card' || kind === 'fire' || kind === 'load' || kind === 'twice') things.add(w === 'load' ? key : a ?? w); if (w === 'card') kinds.add(`card:${id.get(a)}`); else if (w !== 'send' && w !== 'end') kinds.add(w) } return { n: Math.min(own.orders, things.size), left: own.orders, for: [...kinds], hand: own.hand.length, free: own.bays.filter((q, b) => !q && !own.shut[b]).length } }
 /** Where the other great ship lies as a chair sees it: [ahead, to starboard, its face against ours]. */
 const lie = (own) => { const h = own.him, [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][own.face], x = h.x - own.x, y = h.y - own.y; return [x * dx + y * dy, y * dx - x * dy, (h.face - own.face + 4) % 4] }
 

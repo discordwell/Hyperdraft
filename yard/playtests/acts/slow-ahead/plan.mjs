@@ -16,9 +16,9 @@ export function held(runs, B, least = 8, most = 16) {
 /** The answer that is hardly ever given, and what plays it: from what was open and taken. */
 export function others(runs, B, least = 30) {
   const out = []; for (const chair of [0, 1]) {
-    const c = chair ? 'he' : 'she', m = T.opened(runs, 'strongest', chair), names = new Set([`${c}:fill`, `${c}:fire`, `${c}:nofire`, ruled(B, 'home') ? `${c}:home` : `${c}:nohome`, ...([...m.keys()].some((k) => k.startsWith('load:')) ? [`${c}:load`, `${c}:noload`] : [])])
+    const c = chair ? 'he' : 'she', m = T.opened(runs, 'strongest', chair), names = new Set([`${c}:fill`, `${c}:fire`, `${c}:nofire`, ruled(B, 'home') ? `${c}:home` : `${c}:nohome`, ...([...m.keys()].some((k) => k.startsWith('load:')) ? [`${c}:load`, `${c}:noload`] : []), ...([...m.keys()].some((k) => k.startsWith('twice:')) ? [`${c}:twice`, `${c}:notwice`] : [])])
     for (const { key, taken } of T.always(m, least)) { const [w, card] = key.split(':'); if (w === 'card') names.add(`${c}:${taken ? 'hide' : 'lay'}:${card}`) }
-    if (!chair) { names.add('she:full'); names.add('she:again') } for (const name of names) { const [, w, card] = name.split(':'), open = card ? `card:${card}` : /home$/.test(w) ? 'home:' : /load$/.test(w) ? 'load:' : w === 'fill' ? 'card:torpedo' : w === 'full' ? 'full!' : w === 'again' ? 'again!' : 'fire'; out.push({ name, chair, open }) }
+    if (!chair) { names.add('she:full'); names.add('she:again') } for (const name of names) { const [, w, card] = name.split(':'), open = card ? `card:${card}` : /home$/.test(w) ? 'home:' : /load$/.test(w) ? 'load:' : /twice$/.test(w) ? 'twice:' : w === 'fill' ? 'card:torpedo' : w === 'full' ? 'full!' : w === 'again' ? 'again!' : 'fire'; out.push({ name, chair, open }) }
   } return out
 }
 /** All jobs after the runs. */

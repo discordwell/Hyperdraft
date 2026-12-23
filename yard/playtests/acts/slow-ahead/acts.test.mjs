@@ -64,6 +64,13 @@ test('an empty gun that is loaded again is an order like any other: the shot aft
   let bay; const plays = (i, press, uid, s) => { if (i === 1) { const { x, y, face, foes: [f] } = s(); bay = (f.y - y) * [1, 0, -1, 0][face] - (f.x - x) * [0, 1, 0, -1][face] > 0 ? 4 : 1; press(`card:${uid('gun')}:${bay}`) } else press(`load:${bay}`); press('fire') }, { t, rows } = by(['gun'], plays, 4, { beside: true })
   assert.deepEqual(four(t.gun), [0, 0, 0, 0]); assert.deepEqual([t.gun.laid, t.gun.loaded, t.gun.orders, t.gun.did], [1, 3, 4, 4]); assert.deepEqual(rows.map((r) => [r.done, r.orders, r.self]), Array(4).fill([2, 2, 0])); assert.equal(rows[1].acts[0], 'load:gun')
 })
+test('a ship that works twice for an order gives nothing beyond it, and rests in the next turn', { skip: skip || (RULES.twice === undefined && 'no ship works twice in this build') }, () => {
+  const { t, rows } = by(['corvette'], (i, press, uid, s) => { beside(i, press, uid, s); if (i === 3) press(`twice:s${s().ships[0].id}`) })
+  assert.deepEqual(four(t.corvette), [0, 2, 0, 0]); assert.deepEqual([t.corvette.orders, t.corvette.twice, t.corvette.did], [2, 1, 3]); assert.deepEqual(rows.map((r) => [r.done, r.self, r.idle]), [[1, 0, 0], [1, 0, 0], [1, 1, 0], [0, 0, 0], [0, 1, 0]])
+})
+test('a flight that is sent home is one act returned, whether it is aboard at once or when the turn is over', { skip }, () => {
+  const { t } = by(['fighters'], (i, press, uid, s) => { if (i === 1) press(`card:${uid('fighters')}:1`); if (i === 2) press(R.legal(s()).map((k) => k.key).find((k) => /^send:s\d+:b/.test(k))) }, 3); assert.deepEqual(four(t.fighters), [0, 0, 1, 0]); assert.equal(t.fighters.sent, 1)
+})
 test('a foe that is broken is denied its act in every later turn, and what broke it has the credit', { skip }, () => {
   stage(); FOES.chaser = { ...was.chaser, size: 2, idle: 1 }; R.FOES_OF['test.one'] = [[0, 'chaser', -6, 0, 0], [0, 'chaser', -9, 5, 0]]
   let s = R.start(1, 'test.one', 'hard', { deck: ['jammed'], lights: 12, of: 12 }); FOES.chaser = { ...FOES.chaser, size: 2 }; const L = ledger(B, s), first = s.foes[0].id

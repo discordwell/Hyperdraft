@@ -28,9 +28,9 @@ export async function open(folder, lifted = null) {
   const load = async (file, ...names) => { const m = await import(pathToFileURL(join(at, file)).href + (lifted ? `?lifted=${lifted}` : '')); for (const n of names) if (!(n in m)) throw new Error(`${file} of this build has no ${n}`); return m }
   const R = await load('grid/shadow/rules.mjs', 'start', 'step', 'over', 'legal', 'veiled', 'turned', 'minds', 'ROAD', 'NAMES', 'CAPTAIN_OF', 'FOES_OF')
   const { CARDS, FOES, PARTS, RULES } = await load('grid/shadow/core.mjs', 'CARDS', 'FOES', 'PARTS')
-  const { player } = await load('grid/players/who.mjs', 'player'), { answer, captain } = await load('grid/players/captain.mjs', 'answer', 'captain'), { HURRY } = await load('grid/players/guess.mjs', 'HURRY')
+  const { player } = await load('grid/players/who.mjs', 'player'), { answer, captain } = await load('grid/players/captain.mjs', 'answer', 'captain')
   const { road } = await load('run/road.mjs', 'road'), { sailor } = await load('run/sailor.mjs', 'sailor'), { VALUES } = await load('grid/players/plans.mjs', 'VALUES')
-  return { folder, at, R, CARDS, FOES, PARTS, RULES, player, answer, captain, HURRY, road, sailor, VALUES }
+  return { folder, at, R, CARDS, FOES, PARTS, RULES, player, answer, captain, road, sailor, VALUES }
 }
 /** What lies in a hand and does nothing: what stands in a card's place when the card is taken away. */
 export const BLANK = 'jammed'

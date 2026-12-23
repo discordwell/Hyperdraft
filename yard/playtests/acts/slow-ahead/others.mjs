@@ -37,10 +37,10 @@ export const TURNS = {
   nofire: () => ({ base }) => (own) => base(own).filter((k) => k !== 'fire'),
   /** Gives Fire every time it can be given. */
   fire: () => ({ R, base }) => (own) => first(R, own, R.legal(own).some((k) => k.key === 'fire') && 'fire', base),
-  /** Leaves no order over: what is left goes to a torpedo out of a free bay on the side where the other lies, then to an empty gun, if this build has them, and then to Fire if a gun is loaded. */
+  /** Leaves no order over: what is left goes to a torpedo out of a free bay on the side where the other lies, then to an empty gun, if this build has them, to Fire if a gun is loaded, and to a ship that can work twice. */
   fill: () => ({ R, CARDS, base }) => (own) => {
     const keys = base(own); let q = keys.reduce((s, k) => R.step(s, k).state, own); const [dx, dy] = [[0, 1], [-1, 0], [0, -1], [1, 0]][own.face], right = (own.him.x - own.x) * dx + (own.him.y - own.y) * dy > 0
-    for (;;) { if (q.orders <= 0) return keys; const l = R.legal(q), key = l.map((k) => k.key).find((k) => { const [w, a, b] = k.split(':'), c = w === 'card' && q.hand.find((h) => h.uid === a); return c && CARDS[c.id].torp && +b > 2 === right }) ?? l.find((k) => k.kind === 'load' || k.key === 'fire')?.key; if (!key) return keys; keys.push(key); q = R.step(q, key).state }
+    for (;;) { if (q.orders <= 0) return keys; const l = R.legal(q), key = l.map((k) => k.key).find((k) => { const [w, a, b] = k.split(':'), c = w === 'card' && q.hand.find((h) => h.uid === a); return c && CARDS[c.id].torp && +b > 2 === right }) ?? l.find((k) => k.kind === 'load' || k.key === 'fire' || k.kind === 'twice')?.key; if (!key) return keys; keys.push(key); q = R.step(q, key).state }
   },
   /** Her chair only: fires a full side every time she can have one this turn, some of the guns still in the hand or empty, and it would hurt him. */
   full: () => ({ R, CARDS, base }) => (own) => {
@@ -48,7 +48,7 @@ export const TURNS = {
     return base(own)
   },
   /** Plays Again every time two ships of hers or more are at his side. */
-  again: () => ({ R, CARDS, base }) => (own) => { const c = own.hand.find((q) => (CARDS[q.id].of ?? q.id) === 'again'), n = own.ships.filter((p) => p.bay === null && p.on === 'him' && CARDS[p.card].hits > 0).length; return first(R, own, c && n > 1 && lay(R, own, c.id), base) },
+  again: () => ({ R, CARDS, base }) => (own) => { const c = own.hand.find((q) => (CARDS[q.id].of ?? q.id) === 'again'), n = own.ships.filter((p) => p.bay == null && p.on === 'him' && CARDS[p.card].hits > 0).length; return first(R, own, c && n > 1 && lay(R, own, c.id), base) },
   /** May send any ship home, and weighs it. */
   home: () => ({ lifted, base }) => lifted ?? base,
   /** Never sends a ship home. */
@@ -56,6 +56,9 @@ export const TURNS = {
   /** Loads an empty gun every time one can be loaded; never loads one. */
   load: () => ({ R, base }) => (own) => first(R, own, R.legal(own).find((k) => k.kind === 'load')?.key, base),
   noload: () => ({ base }) => (own) => base({ ...own, guns: own.guns?.map(() => null) }),
+  /** Has a ship work twice every time one can; never has one. */
+  twice: () => ({ R, base }) => (own) => first(R, own, R.legal(own).find((k) => k.kind === 'twice')?.key, base),
+  notwice: () => ({ base }) => (own) => base(own).filter((k) => !k.startsWith('twice:')),
   /** Plays that card every time it can be played. */
   lay: (id) => ({ R, base }) => (own) => first(R, own, lay(R, own, id), base),
   /** Never plays it. */
