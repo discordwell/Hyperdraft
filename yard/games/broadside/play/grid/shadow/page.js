@@ -195,7 +195,7 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
   t.outline(sc.high, c.cells, shot ? HARM : '#ffffff', shot ? 1 : c.shut ? 0.12 : holds ? 0.75 : 0.32, { w: shot ? 3.4 : 1.4, y: sc.UP + 0.3 })
   if (c.shut) for (const q of c.cells) sc.high.hatch(sc.poly(q, 0.92), '#0a0f18', 0.7, sc.UP + 0.2, { every: 11, w: 1.5 }) // its doors are shut: thin bars, and what is under them stays readable
   const lies = tone === HERS && t.seen.me.bays[c.bay]; if (c.empty || lies?.load && holds === 'gun') { // a gun that has fired. While the button is pointed at, the turn is shown as it goes with the gun loaded, and the button stays where it is
-    const gun = c.empty ?? id, tag = t.tag(sc.flat(c.at), sc.UP + 6, `<i>${short(gun)}<em>${c.empty ? 'empty' : 'loaded'}</em></i>${lies?.load ? `<button data-key="load:${c.bay}">Load</button>` : ''}`, `chip empty${tone === THEIRS ? ' his' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); return
+    const gun = c.empty ?? id, tag = t.tag(sc.flat(c.at), sc.UP + 6, lies?.load ? `<button data-key="load:${c.bay}">Load<small>${short(gun)}</small></button>` : `<i>${short(gun)}<em>empty</em></i>`, `chip empty${tone === THEIRS ? ' his' : ''}${lies?.load ? ' loads' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); return
   }
   if (!id) return
   const at = sc.flat(c.at), to = sc.flat([c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]), dir = holds === 'home' ? [to, at] : [at, to]
@@ -328,7 +328,6 @@ function fires(t, v) {
 
 // ---------------------------------------------------------------- while a turn plays
 function land(what, d, t) {
-  if (what === 'hit' && d.plate !== undefined) t.scene.voice.strip(d.plate, d.to === 'him') // the blow has cost a plate of a bow, and one hears it go
   const clear = () => t.root.querySelectorAll('.tag.chip').forEach((e) => e.remove()), redraw = () => { clear(); t.scene.high.clear(); for (const c of was.bays) bay(t, was.me, c); t.scene.high.done() }
   if (what === 'act' && d.falls && was) { was.falls = was.falls.filter((c) => c.id !== d.falls); t.draw() } // it is there itself now, and not the word of it
   if (what === 'act') { if ((d.do === 'side' || ['move', 'turn'].includes(d.do) && d.id === 'me') && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }

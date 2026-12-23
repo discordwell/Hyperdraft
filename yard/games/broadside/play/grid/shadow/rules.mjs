@@ -86,6 +86,14 @@ const SHUT = { taken: 'That bay is taken: it stays shut for the rest of the figh
 const full = (s, b) => { const c = s.bays[b]; return !c ? null : c.what === 'home' ? `${NAMES[c.card]} comes aboard at that bay` : `${NAMES[c.card]} lies in that bay` }
 /** Why Fire cannot be ordered, in a few words, or null. */
 const silent = (s) => (s.fire || canFire(s) ? null : s.aim === 1 ? 'fire is held' : !s.bays.some((c) => c?.what === 'gun') ? 'no gun is loaded' : s.orders ? 'Close Guns fire by themselves' : 'no orders left')
+/** Why an order that stands there cannot be given now, in a few words. (The lead, 2026-12-23: "if two orders do not go together, both ways are closed, with the reason".) */
+export function closed(s, key) {
+  const [what, by] = key.split(':'), none = s.orders ? null : 'No orders left', swings = s.helm ? 'A swing is ordered' : null
+  if (what === 'wheel') return swings ?? (s.stuck ? 'Not with Full Burn' : none)
+  if (what === 'tugs') return s.tugged ? 'Once a fight' : swings ?? (s.dash ? 'Not with Full Burn' : s.orders < s.crew ? `Takes all ${s.crew} orders` : null)
+  if (what === 'ring') return s.rung ? 'Once a turn' : none ?? (Number(by) > 0 ? 'She goes no faster' : 'She goes no slower')
+  return what === 'fire' ? silent(s) : null
+}
 /** Why a lifted card, or a ship that was picked up, cannot go somewhere: no press is swallowed. */
 export function refuses(s, id) {
   const list = [], p = s.ships.find((q) => sid(q) === id), c = s.hand.find((q) => q.uid === id), no = (b, why, wide) => { if (why) for (const at of [...outer(s, b), ...(wide ? beside(s, b) : [])]) list.push({ to: { own: at }, why }) }
@@ -120,8 +128,8 @@ export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
   if (canWheel(s)) keys.push({ key: 'wheel:-1', kind: 'helm', text: `Swing to port${quick(s, -1) ? ' now' : ''}`, brief: 'port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: `Swing to starboard${quick(s, 1) ? ' now' : ''}`, brief: 'starboard', to: { wheel: 1 } }) // near the mass the wheel answers at once
-  if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Swing to port now', brief: 'port now', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Swing to starboard now', brief: 'starboard now', hot: 'E', to: { wheel: 1 } })
-  for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead`, brief: `${by > 0 ? 'Faster' : 'Slower'} ${s.speed + by}` })
+  if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Swing to port now', brief: 'port now', part: 'bowTugs', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Swing to starboard now', brief: 'starboard now', part: 'bowTugs', hot: 'E', to: { wheel: 1 } })
+  for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', part: 'telegraph', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead`, brief: `${by > 0 ? 'Faster' : 'Slower'} ${s.speed + by}` })
   if (canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
   for (let b = 0; b < 6; b++) if (canLoad(s, b)) keys.push({ key: `load:${b}`, kind: 'load', bay: b, text: `Load the ${NAMES[s.guns[b]]}`, to: { own: outer(s, b) }, undo: `${NAMES[s.guns[b]]} loaded, ${BAYS[b]}` })
   for (const c of s.hand) if (s.orders >= costs(s, c)) {
