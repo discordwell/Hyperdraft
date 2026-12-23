@@ -3,23 +3,27 @@
 import type { G } from "./scene.ts";
 
 type Copy = { readonly high: number; readonly lit: HTMLCanvasElement; readonly dark: HTMLCanvasElement };
-const copies = new WeakMap<HTMLImageElement, Copy>();
+export type Painting = HTMLImageElement | HTMLCanvasElement;
+const copies = new WeakMap<Painting, Copy>();
+/** How large it was painted. */
+export const sizeOf = (im: Painting): { readonly w: number; readonly h: number } => (im instanceof HTMLImageElement ? { w: im.naturalWidth, h: im.naturalHeight } : { w: im.width, h: im.height });
 const sheet = (w: number, h: number): readonly [HTMLCanvasElement, G] => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d") as G]; };
 
-function copyOf(im: HTMLImageElement, high: number): Copy {
-  const had = copies.get(im), h = Math.min(im.naturalHeight, Math.ceil(high));
+function copyOf(im: Painting, high: number): Copy {
+  const had = copies.get(im), own = sizeOf(im), h = Math.min(own.h, Math.ceil(high));
   if (had !== undefined && had.high >= h * 0.9) return had;
-  const w = Math.round((im.naturalWidth / im.naturalHeight) * h), [lit, a] = sheet(w, h), [dark, b] = sheet(w, h);
+  const w = Math.round((own.w / own.h) * h), [lit, a] = sheet(w, h), [dark, b] = sheet(w, h);
   a.imageSmoothingQuality = "high"; a.drawImage(im, 0, 0, w, h);
   b.drawImage(lit, 0, 0); b.globalCompositeOperation = "source-atop"; b.fillStyle = "rgba(24,26,33,.86)"; b.fillRect(0, 0, w, h);
   const made = { high: h, lit, dark };
   copies.set(im, made);
   return made;
 }
+const scaleOf = (g: G): number => { const q = g.getTransform(); return Math.hypot(q.a, q.b); };
 /** A painting with its middle here, `high` tall; `dark` 1: only its outline is seen, 0: all of it. */
-export function painting(g: G, im: HTMLImageElement | null, x: number, y: number, high: number, full: number, turn = 0, dark = 0): void {
+export function painting(g: G, im: Painting | null, x: number, y: number, high: number, full: number, turn = 0, dark = 0): void {
   if (im === null || high <= 0) return;
-  const { lit, dark: shade } = copyOf(im, full * g.getTransform().a), w = (high * im.naturalWidth) / im.naturalHeight;
+  const { lit, dark: shade } = copyOf(im, full * scaleOf(g)), own = sizeOf(im), w = (high * own.w) / own.h;
   g.save();
   g.translate(x, y); g.rotate(turn);
   if (dark < 1) g.drawImage(lit, -w / 2, -high / 2, w, high);

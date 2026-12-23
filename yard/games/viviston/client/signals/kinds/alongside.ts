@@ -1,19 +1,15 @@
 // Somebody comes in out of the dark, from far off and small, and lies beside her.
 
-import { BLOWS } from "../../fight/blows.ts";
 import { picture } from "../../fight/foes.ts";
 import { metalOf } from "../../fight/metal.ts";
+import { BLOWS } from "../../fight/blows.ts";
 import { painting } from "../draw.ts";
 import { AT } from "../moments.ts";
 import type { G, Palm, Place, Shows, Spot } from "../scene.ts";
-import { between, clamp, comes, falls, hangs, mix, nearest, rings, soft } from "../scene.ts";
+import { between, clamp, comes, falls, hangs, mix, nearest, nears, rings, soft } from "../scene.ts";
 import type { Happens } from "../table.ts";
+import { ships } from "./ships.ts";
 
-/** How whoever comes is seen on the way: where, how large (1 there), and how much of the dark still lies on them. */
-export function nears(from: Spot, to: Spot, t: number, there = AT.there): Spot & { readonly size: number; readonly dark: number } {
-  const q = comes(0, there + 80, t);
-  return { ...between(from, to, q), size: mix(0.34, 1, q), dark: 1 - soft(0, there * 0.62, t) };
-}
 /** A steel line: `slack` is how far it hangs out of the straight. */
 function line(g: G, a: Spot, b: Spot, slack: number, k: number): void {
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
@@ -42,9 +38,10 @@ function tows(at: Place, t: number, behind: G, him: Spot & { readonly size: numb
   return [{ ...hang, x: hang.x + 58 * at.k * push, y: hang.y - 10 * at.k * push, shut: hang.shut + 0.4 * push }];
 }
 
-export const alongside = (what: Extract<Happens, { readonly is: "alongside" }>): Shows => (at, t, behind) => {
+type Somebody = Extract<Happens, { readonly is: "alongside"; readonly who: "person" }>;
+const person = (what: Somebody): Shows => (at, t, behind) => {
   const { room, k } = at, wide = room.right - room.left, tall = room.bottom - room.top, u = Math.min(k, tall / 400), high = 318 * u;
-  const to = { x: room.left + wide * 0.62, y: room.bottom - high * 0.5 - 6 * u }, him = nears({ x: room.left + wide * 0.16, y: room.bottom - 70 * u }, to, t);
+  const to = { x: room.left + wide * 0.62, y: room.bottom - high * 0.5 - 6 * u }, him = nears({ x: room.left + wide * 0.16, y: room.bottom - 70 * u }, to, t, AT.there);
   const calm = t > AT.there ? soft(AT.there, AT.there + 1500, t) : 0, y = him.y + 4 * u * Math.sin(at.now * 0.5) * calm;
   // When the line behind him goes taut he feels it.
   const pull = rings(AT.taut, 420, t, 1), x = him.x - 9 * u * pull;
@@ -54,3 +51,4 @@ export const alongside = (what: Extract<Happens, { readonly is: "alongside" }>):
   behind.restore();
   return works;
 };
+export const alongside = (what: Extract<Happens, { readonly is: "alongside" }>): Shows => (what.who === "person" ? person(what) : ships(what));

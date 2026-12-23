@@ -46,6 +46,11 @@ export const comes = (from: number, to: number, t: number): number => 1 - (1 - c
 export const rings = (from: number, ms: number, t: number, swings = 2.5): number => (t < from || t > from + ms ? 0 : Math.cos(((t - from) / ms) * swings * 2 * Math.PI) * (1 - (t - from) / ms) ** 2);
 export const between = (a: Spot, b: Spot, t: number): Spot => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) });
 
+/** How whoever comes is seen on the way: where, how large (1 there), and how much of the dark still lies on them. */
+export function nears(from: Spot, to: Spot, t: number, there: number): Spot & { readonly size: number; readonly dark: number } {
+  const q = comes(0, there + 80, t);
+  return { ...between(from, to, q), size: mix(0.34, 1, q), dark: 1 - soft(0, there * 0.62, t) };
+}
 /** Where a hand hangs that does nothing: under its root, no two alike. */
 export function hangs(at: Place, arm: number): Palm | null {
   const root = at.roots[arm];

@@ -28,7 +28,7 @@ export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   usher: { happens: { is: "alongside", who: "person", id: "usher", tows: "hammer" }, calls: true },
   supperPaid: { happens: { is: "container", does: "falls open" }, calls: false },
   dinner: { happens: { is: "alongside", who: "ship", id: "bitaxi1", does: "breaks off" }, calls: true },
-  school: { happens: { is: "alongside", who: "ship", id: "court2", does: "wakes" }, calls: true },
+  school: { happens: { is: "alongside", who: "ship", id: "court1", does: "wakes" }, calls: true },
   pilot: { happens: { is: "alongside", who: "ship", id: "passenger", does: "shies" }, calls: true },
   wages: { happens: { is: "alongside", who: "ship", id: "station", does: "opens" }, calls: true },
   rentedArm: { happens: { is: "crane", does: "gives" }, calls: true },

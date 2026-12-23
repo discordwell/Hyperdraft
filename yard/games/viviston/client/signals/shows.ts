@@ -5,6 +5,7 @@ import { alongside } from "./kinds/alongside.ts";
 import { crane } from "./kinds/crane.ts";
 import { hands } from "./kinds/hands.ts";
 import { mirrors } from "./kinds/mirrors.ts";
+import { shipOf } from "./kinds/ships.ts";
 import { picture } from "../fight/foes.ts";
 import { metalOf } from "../fight/metal.ts";
 import { printOf } from "./draw.ts";
@@ -16,7 +17,7 @@ export function brings(what: Happens, box: number): boolean {
   switch (what.is) {
     case "container": return picture(`box/${box}`) !== null;
     case "hands": return what.does === "disagree" || (what.does === "takes" ? printOf(picture("whole/wilf")) !== null : picture("foe/picket") !== null && metalOf("picket") !== null);
-    case "alongside": return what.who === "ship" ? ship(what.id) !== null : picture(`whole/${what.id}`) !== null && (what.tows === undefined || (picture("foe/picket") !== null && metalOf("picket") !== null));
+    case "alongside": return what.who === "ship" ? shipOf(what.id) !== null : picture(`whole/${what.id}`) !== null && (what.tows === undefined || (picture("foe/picket") !== null && metalOf("picket") !== null));
     default: return true;
   }
 }

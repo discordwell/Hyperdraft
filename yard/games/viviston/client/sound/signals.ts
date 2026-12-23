@@ -85,6 +85,15 @@ export const SIGNALS = {
       sings(b, [[0, 176], [0.09, 246], [0.55, 236]], [[0, 0], [0.05, 0.7], [0.2, 0.3], [0.55, 0]], g);
     },
   },
+  /** A Bitaxi engine is put out: what was singing sinks, and is gone, and thin bones settle. */
+  winds: {
+    bus: "effects", takes: 1, ms: 1500, level: -9,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.4, out);
+      sings(b, [[0, 1090], [0.3, 860], [0.75, 470], [1.1, 300]], [[0, 0], [0.04, 0.34], [0.5, 0.22], [1.1, 0]], g);
+      for (const [at, freq, loud] of [[0.62, 392, 0.4], [0.94, 330, 0.3], [1.02, 494, 0.18]] as const) strike(b, at, loud, { freq, ratios: BAR, ring: 0.05, secs: 0.12, hard: 0.26 }, g);
+    },
+  },
   /** A great dead piece of iron comes against her, slowly, once. */
   bump: {
     bus: "effects", takes: 2, ms: 1500, level: -3,

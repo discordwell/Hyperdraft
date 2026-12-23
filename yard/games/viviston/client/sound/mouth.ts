@@ -210,6 +210,7 @@ export const sound = {
   trinket: (how?: How): void => say("trinket", how),
   halves: (how: How = {}): void => say("halves", { dip: 3, ...how }),
   taut: (how?: How): void => say("taut", how),
+  winds: (how?: How): void => say("winds", how),
   bump: (how: How = {}): void => say("bump", { dip: 3, ...how }),
   // The radio.
   radio: (how?: How): void => say("radio", how),
