@@ -7,6 +7,7 @@ import type { Act, Told } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
+import { type Sight, NOTHING, follow } from "./sight.ts";
 
 /**
  * A figure of the stage. The shell darkens one that is out of the light (waiting, or lying on the floor) through its own
@@ -34,6 +35,8 @@ export interface Cast {
    * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
    */
   becomes?(key:string): boolean;
+  /** What it looks at from now on (sight.ts), told before it is drawn. Without it, it looks as it was built to. */
+  sees?(at:Sight): void;
 }
 
 export interface Cinema {
@@ -239,7 +242,15 @@ function actor(key: string, style: Cinema) {
     return [across,up] as const;
   }
   const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
-  return { group, root: model.root, animate, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  let sight = NOTHING;
+  /** Turns its look after a point in the stage's own units, or away from any, over the `ms` since it was asked last. */
+  const looks = (to: { readonly x:number; readonly y:number; readonly points?:boolean } | null, ms:number): void => {
+    if (model.sees === undefined || (to === null && sight === NOTHING)) return;
+    const { x, y } = group.position, tall = group.scale.y || 1;
+    sight = follow(sight, to === null ? null : { x: (to.x-x)/tall, y: (to.y-y)/tall, points: to.points === true }, ms);
+    model.sees(sight);
+  };
+  return { group, root: model.root, animate, looks, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -342,6 +353,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     cast.delete(was);
     cast.set(id,figure);
   }
+  /** Has the figure standing as `id` look at a point in the stage's units, or at nothing again (`actor`'s `looks`). */
+  function looks(id:string, to: { readonly x:number; readonly y:number; readonly points?:boolean } | null, ms:number) {
+    cast.get(id)?.looks(to,ms);
+  }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
   function draw(time:number, jolt=0) {
     const zoom = 1 + .045 * jolt;
@@ -373,7 +388,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,look,place,rename,plays,built,stands,body,draw,camera,
+  return {size,look,looks,place,rename,plays,built,stands,body,draw,camera,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
