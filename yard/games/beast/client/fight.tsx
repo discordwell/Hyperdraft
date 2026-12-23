@@ -1963,7 +1963,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const [pointed, setPeek] = useState<number | null>(null);
   const peek = livePeek(pointed, presentedHand(m)?.hand ?? []);
   useEffect(() => {
-    if (pointed !== null && peek === null) setPeek(null);
+    // The card that came into the place of the one played may be up already (`row`).
+    if (pointed !== null && peek === null) setPeek((p) => (p === pointed ? null : p));
   }, [pointed, peek]);
   const cardEls = useRef(new Map<number, HTMLElement>());
   const handRef = useRef<HTMLDivElement>(null);

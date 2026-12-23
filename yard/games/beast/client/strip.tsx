@@ -20,7 +20,7 @@ const EDGE = 5;
 /** What stays white between the name's end and the next card. */
 const CLEAR = 4;
 /** The name's sizes, largest first, and the one down to which its words stay whole; how high a line of it is. */
-const NAME_PX = [18, 17, 16, 15, 14, 13, 12, 11, 10, 9] as const, NAME_GOOD = 15;
+const NAME_PX = [18, 17, 16, 15, 14, 13, 12, 11, 10, 9] as const, NAME_GOOD = 14;
 const LINE = 1.08, NAME_TOP = 6;
 /** On every strip of a row a name has one height, two lines' or on a narrow one three, so that the pictures begin at one height too. */
 const nameTall = (inSight: number): number => (inSight >= 100 ? 35 : 52);
