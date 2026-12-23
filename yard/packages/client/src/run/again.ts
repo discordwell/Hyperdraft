@@ -81,6 +81,12 @@ export function calledFirst(deals: readonly { readonly id: DealId }[], book: Dea
   return call === undefined ? null : { id: call.calls, says: call.says(told) };
 }
 
+/** Whoever told one of the last two runs stands behind those who did not: the next telling offered is a new one. */
+export function freshFirst<D extends { readonly id: DealId }>(offered: readonly D[], lately: Lately | undefined): readonly D[] {
+  const told = (d: D): boolean => lately?.tellers.includes(d.id) === true;
+  return [...offered.filter((d) => !told(d)), ...offered.filter(told)];
+}
+
 /** The bench: who is called first, then whoever's turn it is, three in all. */
 export function benchOf<D extends { readonly id: DealId }>(deals: readonly D[], offered: readonly D[], called: DealId | null): readonly D[] {
   const one = deals.find((d) => d.id === called);
