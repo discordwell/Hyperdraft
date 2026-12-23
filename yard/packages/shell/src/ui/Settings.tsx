@@ -18,6 +18,7 @@ import { LESSON_TIP as PLAYED, playLesson } from "../lesson/play.ts";
 
 /** What asking for the guide again says when pointed at. */
 const GUIDE_AGAIN_TIP = { title: "Show the guide again", line: "The next fight shows the first steps again." } as const;
+const STORY_TIP = { title: "The story", line: "The pictures your first run began with." } as const;
 /** The row that plays the game's first lesson again, for each kind (game.ts `lessonOf`): its tooltip, whose title it bears. */
 const LESSON_TIP = {
   lesson: PLAYED,
@@ -98,13 +99,15 @@ export function Settings() {
   const skins = store.game.skin.skins;
   const skinNow = store.game.skin.pick(null, s.skin).id;
   const first = lessonOf(store.game);
+  // The pictures a run began with once (game.ts `Intro.once`): asked for again here, over the run.
+  const story = store.game.words.intro?.once === true && snap.shell.screen === "game";
   const opens = { lesson: () => playLesson(store), boards: () => store.send({ kind: "boards", open: true }), coached: () => store.openCoached() };
   return (
     <Drawer title="SETTINGS" kind="settings" rules={false}>
       <div className="col" style={{ gap: 18, marginTop: 8 }}>
         {/* The game's rules, a way in for a player who never points at a word (the YARD kit's design 2.3), and its
             first fight's guide asked for again. First, so a phone's short sheet shows it with no scroll. */}
-        {(store.game.words.terms !== undefined || (store.game.tutorial ?? []).length > 0 || first !== null) && (
+        {(store.game.words.terms !== undefined || (store.game.tutorial ?? []).length > 0 || first !== null || story) && (
           <Group title="RULES">
             {store.game.words.terms !== undefined && (
               <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()} style={{ alignSelf: "flex-start" }}>
@@ -119,6 +122,11 @@ export function Settings() {
             {(store.game.tutorial ?? []).length > 0 && first !== "boards" && first !== "coached" && (
               <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
                 SHOW THE GUIDE AGAIN
+              </TipButton>
+            )}
+            {story && (
+              <TipButton words={STORY_TIP} data-control="story" onClick={() => (store.openDrawer(null), store.openIntro())} style={{ alignSelf: "flex-start" }}>
+                THE STORY
               </TipButton>
             )}
           </Group>

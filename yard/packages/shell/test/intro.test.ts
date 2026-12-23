@@ -6,9 +6,11 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { Intro } from "../src/game.ts";
 import { introFacts } from "../src/game.ts";
+import { Settings } from "../src/ui/Settings.tsx";
 import { IntroPanel, introLayout, linesRoom } from "../src/app/Intro.tsx";
 import { INTRO_OPEN } from "../src/app/store.ts";
 import { boxFor } from "../src/layout/screens.ts";
+import { memoryStore } from "../src/session/save.ts";
 import { introScreenOf } from "../src/page.ts";
 import { tiny } from "./fixture/game.tsx";
 import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
@@ -35,6 +37,35 @@ describe("the run's introduction", () => {
     expect(store.getSnapshot().shell.intro).toBe(true);
     store.toTitle();
     expect(store.getSnapshot().shell.intro).toBe(false);
+  });
+});
+
+describe("an introduction that comes once", () => {
+  const once = { ...tiny, words: { ...tiny.words, intro: { ...withIntro.words.intro, once: true as const } } };
+
+  // Regression (2026-12-23): the story's pictures stood before every new run, not the first alone.
+  it("opens by itself over a browser's first run and no later one, and again when it is asked for", () => {
+    const { store } = testStore({ game: once, storage: memoryStore() });
+    const open = () => store.getSnapshot().shell.intro;
+    store.newRun("regular");
+    expect(open()).toBe(true);
+    store.closeIntro();
+    store.toTitle();
+    store.newRun("hard");
+    expect(open()).toBe(false);
+    expect(render(store, createElement(Settings))).toContain('data-control="story"');
+    store.openIntro();
+    expect(open()).toBe(true);
+  });
+
+  it("gives a game whose introduction stands before every run no row to ask for it", () => {
+    const { store } = testStore({ game: withIntro, storage: memoryStore() });
+    store.newRun("regular");
+    store.closeIntro();
+    store.toTitle();
+    store.newRun("regular");
+    expect(store.getSnapshot().shell.intro).toBe(true);
+    expect(render(store, createElement(Settings))).not.toContain('data-control="story"');
   });
 });
 
