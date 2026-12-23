@@ -561,7 +561,7 @@ describe("what an offer says before the press is what comes of it", () => {
           pressed++;
           const [ask] = state.asks;
           if (state.place.at === "fight") {
-            expect(c.gain, what).toMatch(/as far as racks are free by then/);
+            expect(c.gain, what).toMatch(/as far as cubicles are free by then/);
             continue;
           }
           if (ask?.ask !== "home") {
