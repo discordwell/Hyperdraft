@@ -4,7 +4,7 @@
 // two Handfuls that crawl out of him are a wave of his case.
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
-import { capitalize, caseDef, dealHit, defOf, emitMech, enemyByUid, enemyDef, enemyMaxHp, raiseFallen, toExhausted } from "../../../../packages/core/src/index.ts";
+import { capitalize, caseDef, computeHit, dealHit, defOf, emitMech, enemyByUid, enemyDef, enemyMaxHp, hitFactors, raiseFallen, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
 import { barLanded } from "./bar.ts";
@@ -118,6 +118,9 @@ function having(es: EncSim, does: HabitKey): { readonly foe: EnemyState; readonl
   });
 }
 
+/** What a habit's hit of `n` from this foe is as it lands on her, with what makes his hits harder counted in (an Oathless is, for each debt she owes). */
+const hitOf = (es: EncSim, foe: EnemyState, n: number): number => computeHit(n, foe.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+
 /** The spins of a landing the worms in her bearings take. */
 export const spinsLost = (es: EncSim): number => having(es, "worms").reduce((n, h) => n + h.n, 0);
 
@@ -176,11 +179,11 @@ export function trickAgainstSign(es: EncSim, s: LineState, kind: Kind | null): v
 function patience(es: EncSim, s: LineState): ManagementView["long"] {
   const who = es.enc.enemies.flatMap((foe) => {
     const h = foe.hp > 0 ? habitOf(es.game, foe.enemy) : null;
-    return h?.does === "long" ? [h] : [];
+    return h?.does === "long" ? [{ n: h.n, hits: hitOf(es, foe, h.hits ?? 0) }] : [];
   });
   if (who.length === 0) return null;
   const n = Math.min(...who.map((h) => h.n));
-  return { left: Math.max(0, n - s.tricksThisTurn), hits: who.reduce((sum, h) => sum + (h.n === n ? (h.hits ?? 0) : 0), 0) };
+  return { left: Math.max(0, n - s.tricksThisTurn), hits: who.reduce((sum, h) => sum + (h.n === n ? h.hits : 0), 0) };
 }
 
 /** The same said to her: how many are left, or that each one costs from here. */
@@ -243,7 +246,7 @@ export function managementNow(es: EncSim, s: LineState): ManagementView {
   return {
     worms: spinsLost(es),
     hush: nth === null ? null : { nth, next: hushedNow(es, s) },
-    sign: s.sign === null || signs.length === 0 ? null : { kind: s.sign, hits: signs.reduce((n, h) => n + h.n, 0) },
+    sign: s.sign === null || signs.length === 0 ? null : { kind: s.sign, hits: signs.reduce((n, h) => n + hitOf(es, h.foe, h.n), 0) },
     long: patience(es, s),
     eats: eaten(es, s)?.uid ?? null,
     seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),
