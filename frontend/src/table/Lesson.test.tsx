@@ -43,6 +43,14 @@ describe('where a lesson stands', () => {
     expect(follow(LESSON, [deal, burnt], [wake, END])).toMatchObject({ say: 'Wake it first.', moves: [wake] });
     expect(follow(LESSON, [deal, burnt], [{ ...STRIKE, why_not: 'It sleeps' }, END])).toMatchObject({ say: 'Not this turn.', moves: [END] });
   });
+  it('says a line only while the board is as it says, and what helps at any step after what helps at this one', () => {
+    const told: Lesson = {
+      ...LESSON, else: [{ say: 'Ring it.', do: { kind: 'play' } }],
+      steps: [{ say: 'It is late.', do: { kind: 'burn' }, if: { turn: 3 }, else: [{ say: 'The imp is there.', do: { kind: 'burn' }, if: { 'foe.front': 'imp', turn: 2 } }] }],
+    };
+    const said = (turn: number) => follow(told, [{ ...deal, board: board(turn) }], [BURN, RING, END]).say;
+    expect([1, 2, 3, 4].map(said)).toEqual(['Ring it.', 'The imp is there.', 'It is late.', 'It is late.']);
+  });
   it('is over at its end, and for somebody who plays three turns of their own', () => {
     expect(follow(LESSON, [deal, burnt, step(2, 'you', STRIKE)], [END]).over).toBe(true);
     const ends = [1, 2, 3].map((n) => step(n, 'you', END, n + 1));

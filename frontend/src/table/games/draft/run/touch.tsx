@@ -7,7 +7,7 @@ import { splitAtTerms } from '../../../kit/Words';
 import { MagicFace, magic, withSigns } from '../../../magic';
 import { say } from '../../../audio';
 import type { PackCard } from './api';
-import { Air, comesDown, edgeOf, pan, still } from './feel';
+import { Air, comesDown, edgeOf, pan, still, useCovered } from './feel';
 
 const SLACK = 7;
 const HOVER_MS = 420;
@@ -280,7 +280,12 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
   const source = useRef(coming);
   source.current = coming;
   const [measured, measure] = useState(''); // for what `at` it has been looked at twice
+  const covered = useCovered();
   useLayoutEffect(() => {
+    const page = root.current;
+    if (page && covered) page.dataset.covered = source.current()?.how === 'down' ? 'lays' : '';
+    if (covered) return;
+    delete page?.dataset.covered;
     const all = [...root.current?.querySelectorAll<HTMLElement>('[data-glide]') ?? []];
     if (measured !== at && all.some((el) => !el.offsetWidth)) return measure(at); // a place that is only now being measured: in a moment it has its size
     const quiet = still();
@@ -325,11 +330,18 @@ export function useGlide(root: RefObject<HTMLElement>, at: string, coming: () =>
     if (slid > 9 && !fresh.length && !flew) say('spread', { gain: -4 });
     if (fresh.length && start) comes(fresh, start, quiet);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [root, at, measured]);
+  }, [root, at, measured, covered]);
+  // A room that is measured anew moves the places as well: the next one to go starts from where it is seen.
+  useLayoutEffect(() => {
+    root.current?.querySelectorAll<HTMLElement>('[data-glide]').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (stood.current && r.width && !el.getAnimations().some((a) => a.id === 'glide')) stood.current.set(el.dataset.glide!, r);
+    });
+  });
 }
 
 function comes(cards: [HTMLElement, DOMRect][], { how, at }: Coming, quiet: boolean): void {
-  const few = cards.length < 4, all = Math.min(320, cards.length * 26);
+  const few = cards.length < 4, all = Math.min(how === 'down' ? 620 : 320, cards.length * 26);
   if (how === 'over') say('slide', { pan: at ? pan(at.left) : 0 });
   if (!few) say('spread', { after: how === 'over' ? 0.17 : 0.04 });
   if (quiet) return;
