@@ -50,8 +50,11 @@ export function hitWordsText(tc: TextCtx, op: { readonly flags?: readonly string
   return said.length === 0 ? "" : ` (${said.join("; ")})`;
 }
 
-/** Whether a module's words tell the hit's size, which its move leaves at 0 until a fight gives it: "damage (as much as the Shell you wear)". */
-export const sizedByWords = (tc: TextCtx, op: AttackOp): boolean => tc.combat === null && op.amount === 0 && hitWordsText(tc, op) !== "";
+/**
+ * Whether a module's words tell the hit's size, which its move leaves at 0 until a fight gives it: "damage (as much as the
+ * Shell you wear)". A game that sized the hit itself (`sized`) means its 0.
+ */
+export const sizedByWords = (tc: TextCtx, op: AttackOp): boolean => tc.combat === null && op.sized !== true && op.amount === 0 && hitWordsText(tc, op) !== "";
 
 /** An attack as it lands now: as its move says it, or as a module sizes a foe's (mechanic.ts `FoeRules.attack`), read once. */
 export function attackNow(es: EncSim, op: AttackOp, ctx: EffectCtx): AttackOp {
