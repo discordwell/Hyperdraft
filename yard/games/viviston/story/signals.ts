@@ -36,7 +36,7 @@ export const SIGNALS = {
   // The Approach.
   sister: {
     acts: [1],
-    picture: "A woman alongside, holding on to our ribs with four arms and pointing at us with three.",
+    picture: "A small old lady alongside, very upright, pointing at us with somebody else's arm.",
     says: ["One of you is my brother, she says, and he's still got my left arm.", "We asked round. Eleven of us think it might be them."],
     choices: [
       { id: "own", label: "Say sorry and pay for the arm", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
@@ -76,7 +76,7 @@ export const SIGNALS = {
   // Anywhere.
   rentedArm: {
     acts: [1, 2],
-    picture: "A man grown for measuring, all thin arms and fingertips, with a slate. He's looking at our arms.",
+    picture: "A man with a slate, and fingers as fine as wire. He's looking at our arms.",
     says: ["He'd like to hire one. He'll have it back by Thursday.", "We asked what for, and he said lifting."],
     choices: [
       { id: "hire", label: "Let him have one", price: [{ v: "next", how: "tired" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
@@ -164,7 +164,7 @@ export const SIGNALS = {
   // The Shadow.
   pilot: {
     acts: [3],
-    picture: "A pilot, grown into a small hull of his own, a good way off, and staying there.",
+    picture: "A pilot in a very small hull of his own, a good way off, and staying there.",
     says: ["He's to take us in, he says. He'll do it from where he is, if it's all the same to us."],
     choices: [
       { id: "fold", label: "Fold every arm away and keep still", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "weak" }], then: "He came alongside in the end. He was all right once he'd touched one." },
@@ -193,7 +193,7 @@ export const SIGNALS = {
   // The ones that come back.
   maudBack: {
     after: "sister",
-    picture: "The same woman, with a bag, and one arm fewer than last time.",
+    picture: "The same old lady, with a bag, and a different left arm.",
     says: ["It was a nice arm, she says, but it wasn't mine. Now, which of you is he?", "We still don't know. She says she'll wait."],
     choices: [
       { id: "room", label: "Make room for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }] },

@@ -28,7 +28,7 @@ export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
   rentedArm: "An Arm for Hire", ticking: "Still Burning", vote: "The Vote", afloat: "A Strong Grip",
   tableLaid: "Every Perch Empty", dinner: "Talk First", fairExchange: "The Fair Exchange", directions: "Ten in a Hull for Four", school: "Thirty at the Shutters",
   pilot: "The Pilot", wages: "Nine Hundred Portions", eastSide: "The East Quarter",
-  maudBack: "One Arm Fewer", wilfWrites: "A Card with a Hill", wilfBack: "A Good Coat", usherAgain: "Four Degrees Up", usherLast: "Going Our Way",
+  maudBack: "Another Left Arm", wilfWrites: "A Card with a Hill", wilfBack: "A Good Coat", usherAgain: "Four Degrees Up", usherLast: "Going Our Way",
   supperPaid: "Swept Out", blanketBack: "Our Blanket", armBack: "Back on Thursday", register: "Thirty Names",
 };
 
