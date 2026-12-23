@@ -44,6 +44,7 @@ import { OwesMark, PartPops } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { spineFace } from "../hand-face.tsx";
 import { TurnedUp } from "../trace.tsx";
+import { LiftFlight } from "../lifted.tsx";
 import { PayFlight, SpotBoard, SpotMoves, SpotThing, wakes, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate } from "../fallen.tsx";
 import { BlowMarks, LandingCount, chestIn } from "../sum.tsx";
@@ -452,6 +453,7 @@ export function PhoneFight(props: Props) {
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} unit={PHONE_UNIT} />
       <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} phone />
+      <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
