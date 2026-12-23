@@ -1,6 +1,7 @@
 // The stops as plain round nodes on the vessels, and their signs on them: flat planes with sure edges.
 
 import type { CSSProperties, ReactNode } from "react";
+import { url } from "../look/art.ts";
 import type { StopKind } from "../rules/types.ts";
 
 const [A, B] = ["var(--sign)", "var(--signShade)"];
@@ -23,8 +24,17 @@ const SIGNS: Readonly<Record<StopKind, ReactNode>> = {
 export const isStop = (kind: string): kind is StopKind => Object.hasOwn(SIGNS, kind);
 const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
 
+/** The stops as they are painted for the new look: how wide and high each is for a badge of 64. They lie on the way as they are, without a badge; one that has no picture yet keeps its drawn sign. */
+const PAINTED: Partial<Readonly<Record<StopKind, readonly [w: number, h: number]>>> = { fight: [114, 47.4], hard: [119, 37.1], port: [87, 67.9], quiet: [121.5, 51.4] };
+/** What the chart fetches before it is seen. */
+export const STOP_PICTURES: readonly string[] = Object.keys(PAINTED).map((kind) => `stop-${kind}`);
+/** How wide and high a stop is that is drawn `size` across. */
+export const reach = (kind: StopKind, size: number): readonly [w: number, h: number] => { const [w, h] = PAINTED[kind] ?? [64, 64]; return [(w * size) / 64, (h * size) / 64]; };
+
 /** A stop, `size` across, on the chart and wherever the wiki shows one. `whose`: its rim has the colour of a people. */
 export function Node({ kind, size, whose, className }: { readonly kind: StopKind; readonly size: number; readonly whose?: string | undefined; readonly className?: string }) {
+  const paint = PAINTED[kind];
+  if (paint !== undefined) return <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none" }}><image href={url(`stop-${kind}`)} x={32 - paint[0] / 2} y={32 - paint[1] / 2} width={paint[0]} height={paint[1]} /></svg>;
   return (
     <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" style={{ flex: "none", ...(FOUGHT.has(kind) ? FOUGHT_IN : ELSE_IN) }}>
       <circle cx={32} cy={32} r={whose === undefined ? 30 : 28.6} fill={DISC} stroke={whose === undefined ? RIM : `var(--${whose})`} strokeWidth={whose === undefined ? 2.4 : 5.4} />
@@ -36,3 +46,5 @@ export function Node({ kind, size, whose, className }: { readonly kind: StopKind
 export const Bare = ({ size, here }: { readonly size: number; readonly here: boolean }) => (
   <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true"><circle cx={32} cy={32} r={27} fill={here ? "var(--hers)" : "var(--passed)"} stroke={here ? "var(--passed)" : "var(--passedRim)"} strokeWidth={here ? 9 : 7} /></svg>
 );
+/** Where the ships of a fight lie, they are its sign: the stop itself is only a light. */
+export const Light = ({ size, className }: { readonly size: number; readonly className?: string }) => <svg className={className} viewBox="0 0 64 64" width={size} height={size} aria-hidden="true"><circle cx={32} cy={32} r={26} fill={DISC} stroke="var(--space)" strokeWidth={8} /></svg>;

@@ -7,7 +7,7 @@ import { SITS } from './flank.ts';
 import { shipOf, wreckage } from './ships.ts';
 
 export const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('her') !== 'old';
-if (wanted && typeof document !== 'undefined') { document.documentElement.dataset['look'] = 'new'; const s = document.createElement('style'); s.textContent = '[data-look="new"] #hf-under{background:#0d0310}[data-look="new"] .hf-water:not([data-place="chart"]){background:#0d0310!important}[data-look="new"] .hf-water:not([data-place="chart"])>*{display:none!important}[data-look="new"] .hf-bar{background:linear-gradient(180deg,rgba(38,14,36,.96),rgba(28,9,28,.80) 74%,transparent)}'; document.head.append(s); }
+if (wanted && typeof document !== 'undefined') { document.documentElement.dataset['look'] = 'new'; const s = document.createElement('style'); s.textContent = '[data-look="new"] #hf-under{background:#0d0310}[data-look="new"] .hf-water:not([data-place="chart"]){background:#0d0310!important}[data-look="new"] .hf-water:not([data-place="chart"])>*{display:none!important}[data-look="new"] .hf-photo{background-color:#7b5a70}[data-look="new"] .hf-bar{background:linear-gradient(180deg,rgba(38,14,36,.96),rgba(28,9,28,.80) 74%,transparent)}'; document.head.append(s); }
 
 export const whale: HerBody = {
   high: 0.40,
@@ -32,6 +32,7 @@ export const whale: HerBody = {
     void import('./arms.ts').then(async (m) => { it = await m.armsOn(behind, front); if (gone) return; if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
     return {
       draw(arms, now, calm, over) { last = [arms, now, calm, over]; it?.draw(arms, now, calm); shields.draw([], now, calm, over); },
+      web: (id) => it?.web?.(id) ?? null,
       size(...all) { size = all; it?.size(...all); shields.size(...all); },
       dispose() { gone = true; behind.remove(); front.remove(); shields.dispose(); },
     };

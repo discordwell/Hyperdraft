@@ -1,7 +1,7 @@
 // Before a run: the name, the one line, her in the dark, and the ways on.
 
 import type { CSSProperties } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -19,9 +19,11 @@ import type { Difficulty } from "../rules/types.ts";
 import { First } from "./first/first.tsx";
 import { Greets } from "./greets.tsx";
 import type { Stand } from "./her-layer.tsx";
-import { Her, within } from "./her-layer.tsx";
+import { Her, afterHer, within } from "./her-layer.tsx";
 import { lastLook } from "./last.ts";
 import { Mark } from "./marks.tsx";
+import { picture } from "../look/art.ts";
+import { STOP_PICTURES } from "./node.tsx";
 import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
@@ -43,6 +45,8 @@ function Name() {
 const sitting = (view: Stand, y: number): Stand => (made.sits === undefined ? view : { x: view.x - made.sits.x * view.w, y: y - made.sits.y * view.w, w: view.w, band: [view.band![0], 2 * y - view.band![0]] });
 
 export function Title({ box, model, send }: Props) {
+  // The chart comes next: the stops on it are there with it.
+  useEffect(() => afterHer(() => { for (const name of STOP_PICTURES) void picture(name); }), []);
   const store = useStore();
   const { save } = model.shell;
   const { sure } = model.local;

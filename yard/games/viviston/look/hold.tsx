@@ -23,7 +23,7 @@ import { laidOn, onPage, otherHand, takenBy, turned } from "../client/hold-hand.
 import { Box, Mark } from "../client/marks.tsx";
 import { pace } from "../client/move/pace.ts";
 import type { AskOf, Props } from "../client/parts.tsx";
-import { Choice, Exchange, Page, fighting, isPhone } from "../client/parts.tsx";
+import { Choice, Exchange, Page, isPhone } from "../client/parts.tsx";
 import type { Will } from "../client/point.ts";
 import { point, usePoint } from "../client/point.ts";
 import type { Mark as Place } from "../client/ship.ts";
@@ -36,6 +36,7 @@ import type { HandSpot, Sized } from "./hold-lay.ts";
 import { layOf, rootAt } from "./hold-lay.ts";
 import { HOLD, holds as handPicture } from "./holds.ts";
 import { partIn } from "./parts.ts";
+import { lies } from "./stand.ts";
 
 /** Where a thing can be pulled to, and what comes of it there. */
 type Goal = "ribs" | "mouth" | "racks";
@@ -155,7 +156,7 @@ export function HeldPage(props: Props) {
 }
 /** Where she fought, a little lower: there her hands have room over her. */
 function standsOf(box: Props["box"]): Stand {
-  const at = fighting(box), { w, h } = box.size;
+  const at = lies(box), { w, h } = box.size;
   return { ...at, y: h * 0.605, w: w * (isPhone(box) ? 0.7 : 0.74) };
 }
 /** Whether this is one of the first two times that the page is there. */
