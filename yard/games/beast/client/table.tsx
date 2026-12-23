@@ -108,13 +108,17 @@ export const heldNow = (o: BeastObs | null): readonly number[] => cageOf(o)?.thi
 /** A thing's line in the cage's view, by uid. */
 export const lineOf = (cage: CageTurn["cage"] | null, uid: number): CageThing | null => cage?.things.find((x) => x.uid === uid) ?? null;
 
-/** The things the presented view holds, in board order: until the replay folds a fight's start in, none. */
+/**
+ * The things the presented view holds, in board order: until the replay folds a fight's start in, none. Ruth, who came in
+ * for the last fight's script, sits at her laptop until the page turns: she goes only as the fight itself ends. Regression
+ * (seen on film, 2026-12-23): she and her desk faded out of the still room before the ending.
+ */
 export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
   const enc = encounterOf(pageObs(m));
   const v = m.view?.encounter ?? null;
   if (enc === null || v === null) return [];
   const woke = wokeNow(m);
-  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
+  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid) || (e.enemy as string) === BOSSES_LATER.enemies.terminal).map((e) => woke.get(e.uid as unknown as number) ?? e), ...cameIn(m)];
 }
 
 /**
@@ -775,15 +779,24 @@ function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
 function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, FigureSize> {
   const g = gameAt(pageObs(m));
   const cage = turnShown(m)?.cage ?? cageOf(pageObs(m));
-  return new Map(
-    placesOf(m).map((x) => {
+  return new Map([
+    ...(deskWaits(m) ? [[DESK, sizeOf(BOSSES_LATER.enemies.terminal, g)] as const] : []),
+    ...placesOf(m).map((x) => {
       const size = sizeOf(x.enemy, g);
       const k = grown(lineOf(cage, x.uid), x.enemy, g);
       // As wide in the row as it was, so no other moves over for it.
-      return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }];
+      return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }] as const;
     }),
-  );
+  ]);
 }
+
+/**
+ * Ruth's desk in SCP-3125's room, by the uid it has in the layout: it stands there with nobody at it while the room's part
+ * does (2026-12-23), and it is hers once she has run in (skin/scp_3125.ts `terminal`). Regression: she, her desk, her
+ * stool and her laptop were all there in the same moment, out of nothing.
+ */
+export const DESK = -1;
+const deskWaits = (m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "told">>): boolean => (cageOf(pageObs(m))?.gate?.stage === "part" || inTheRoom({ told: m.told ?? null })) && !placesOf(m).some((x) => x.enemy === BOSSES_LATER.enemies.terminal);
 
 /**
  * What stands bigger as his cards make it push harder (2026-12-22): `by` of its height for each `push` more, over `from`,
@@ -827,7 +840,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
   return (m, box) => {
     const o = pageObs(m);
     if (o === null || encounterOf(o) === null) return null;
-    const roster = rosterOf(m).filter((uid) => uid !== unseen(m));
+    const roster = [...rosterOf(m).filter((uid) => uid !== unseen(m)), ...(deskWaits(m) ? [DESK] : [])];
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
     const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}) };
     if (box.form !== "phone") return layoutFrom(input);
@@ -888,6 +901,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
       switch (keyOf(enemy)) {
+        // The script's last turn: they are hardly there any more, and make no move.
+        case "spider":
+          return cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN && !x.inCage ? "thins" : null;
         case "patient":
           return x.inCage ? "lies" : null;
         case "head":
@@ -952,6 +968,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const nth = (figure: FigureId): number => Math.max(0, (l.cells.find((c) => c.includes(figure)) ?? l.things.filter((x) => x.stand === "cage").map((x) => x.figure)).indexOf(figure));
     for (const t of l.things) {
       const s = l.stands.get(t.figure)!;
+      if (t.uid === DESK) {
+        figures.push({ id: t.figure, art: stanced(look.figureArt(BOSSES_LATER.enemies.terminal), "empty"), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false });
+        continue;
+      }
       const enemy = enemyOf.get(t.figure) ?? "";
       if (own?.out === true && t.uid === own.uid) continue;
       // The front of his cell is off him: he stands in it as he was.
@@ -964,7 +984,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       // His own cell has no gate standing open beside him, so he is in the middle of it.
       else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: own?.uid === t.uid && t.stand === "cage" ? { ...local(s.feet), x: l.cage.x - l.stage.x + l.cage.w / 2 } : local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
       else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
-        const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false };
+        const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false, ...(enemy === BOSSES_LATER.enemies.terminal ? { was: thingFigure(DESK) } : {}) };
         // The room's door is the one that stood shut there.
         if (look.figureArt(enemy) === ROOM_DOOR_ART) figures.splice(1, 0, { ...prop, was: ROOM_DOOR });
         else if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);

@@ -73,7 +73,11 @@ function told(step: ReturnType<typeof press>, size: { readonly w: number; readon
     }
     return look(model({ shown, view, told: tells }));
   };
-  return { after, settled: () => look(model({ shown: obs, view: e.present(step.to), told: null })) };
+  const settled = (settings: Partial<typeof shell.settings> = {}) => {
+    const m = model({ shown: obs, view: e.present(step.to), told: null });
+    return look({ ...m, shell: { ...shell, settings: { ...shell.settings, ...settings } } });
+  };
+  return { after, settled };
 }
 
 /** The turn that shuts him in for good, whoever he let in still loose. */
@@ -123,7 +127,9 @@ describe("the Doorman lets himself out", () => {
 
       const then = at.settled();
       expect(then.page, name).toContain(OUT);
+      // At Instant no bubble came up, so his line stands with the fight's; at Normal one has said it, and it is not said again.
       expect(then.page, name).toContain(line);
+      expect(at.settled({ speed: "normal", motion: "lively" }).page, name).not.toContain(line);
       expect(then.page, name).toContain(`data-intent-of="${is}"`);
       expect(then.figures.map((f) => f.id), name).toEqual(["hero", ROOM_DOOR, is]);
     }
