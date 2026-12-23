@@ -58,6 +58,8 @@ export type Fight = {
   next: number;
   draw: string[]; hand: string[]; gone: string[];
   down: End | null;
+  /** A board of the lesson: nothing that happens on it ends the fight, so what came of it can be looked at. */
+  readonly lesson?: true;
 };
 
 export type Ev =
@@ -93,7 +95,7 @@ export const halfOf = (place: number): End | null => (place < MID ? 0 : place > 
 /** What the piano itself weighs on an end now: with what stands on its lid for good, and more as arms tire. */
 export const own = (f: Fight, e: End): number => OWN + (f.rules[e === 0 ? "lidHis" : "lidHers"] ?? 0) + Math.floor((f.turn - 1) / TIRE);
 export const health = (f: Fight): number => (f.down !== null ? 0 : f.reach[0] + f.reach[1]);
-export const over = (f: Fight): "won" | "lost" | null => (f.down !== null ? "lost" : people(f).length === 0 ? "won" : null);
+export const over = (f: Fight): "won" | "lost" | null => (f.lesson ? null : f.down !== null ? "lost" : people(f).length === 0 ? "won" : null);
 
 /** The first place free, counted from an end. */
 function free(f: Fight, end: End): number {

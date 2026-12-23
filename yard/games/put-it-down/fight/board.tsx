@@ -16,7 +16,7 @@ import { IDLE, TALL, WIDE, boxAt, chipAt, grandAt, moverAt, play, settle, shadeA
 import { HUE, INK } from "../client/skin.tsx";
 import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TOP, isThing, kindOf, turnOver } from "./beam.ts";
 import { door, readKey } from "./door.ts";
-import { BODY, FOOT, type Lay, type Spot, THICK, type Two, layIn, spotOf, stand, yOf } from "./moves.ts";
+import { BODY, FOOT, LEG, type Lay, type Spot, THICK, type Two, layIn, spotOf, stand, yOf } from "./moves.ts";
 
 const named = (w: Body): string => `who-${w.uid}`;
 /** The people, as the hand knows them. */
@@ -27,8 +27,8 @@ export function playOf(key: string): { readonly uid: string; readonly at: string
   return does === null || !("uid" in does) ? null : { uid: does.uid, at: does.aim === null ? TABLE : `who-${does.aim}` };
 }
 
-/** The fight with the held act done (its key, or null for none), and what the turn's end would then do. */
-export type Then = { readonly fight: Fight; readonly end: Fight; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly lost: Readonly<Record<string, number>> };
+/** The fight with the held act done (its key, or null for none), and what the turn's end would then do. `left`: what each will want after the act, or after the turn's end where no act is held. */
+export type Then = { readonly fight: Fight; readonly end: Fight; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>> };
 export function tried(f: Fight, key: string | null): Then {
   const act = key === null ? null : door.read(f, key);
   const done = act === null ? null : door.step(f, act);
@@ -37,9 +37,9 @@ export function tried(f: Fight, key: string | null): Then {
   const log: Shown[] = [];
   turnOver(structuredClone(fight), log);
   const weigh = log.map((m) => m.ev).find((e): e is Extract<Ev, { t: "weigh" }> => e?.t === "weigh") ?? null;
-  const lost: Record<string, number> = {};
-  for (const w of f.who) if (!isThing(w)) lost[w.uid] = w.want - (fight.who.find((x) => x.uid === w.uid)?.want ?? 0);
-  return { fight, end, weigh, lost };
+  const left: Record<string, number> = {};
+  for (const w of f.who) if (!isThing(w)) left[w.uid] = (fight === f ? end : fight).who.find((x) => x.uid === w.uid)?.want ?? 0;
+  return { fight, end, weigh, left };
 }
 
 /** What moves with a hand that tries an end; what a moment of the fight moves is ../client/moving.ts. */
@@ -55,8 +55,8 @@ function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; 
         <rect x={2} y={2} width={long - 4} height={THICK - 4} rx={6} fill={ink} fillOpacity={0.1} stroke={ink} strokeWidth={3} strokeDasharray="12 9" />
       ) : (
         <g className={IDLE.piano}>
-          {[0.08, 0.5, 0.92].map((t) => <path key={t} d={`M${long * t - 9} ${THICK}h18l-4 44h-10Z`} fill={INK.lacquer} />)}
-          {[0.08, 0.5, 0.92].map((t) => <circle key={t} cx={long * t} cy={THICK + 48} r={7} fill={INK.brass} />)}
+          {[0.08, 0.5, 0.92].map((t) => <path key={t} d={`M${long * t - 10} ${THICK}h20l-5 ${LEG - 9}h-10Z`} fill={INK.lacquer} />)}
+          {[0.08, 0.5, 0.92].map((t) => <circle key={t} cx={long * t} cy={THICK + LEG - 7} r={7} fill={INK.brass} />)}
           <rect width={long} height={THICK} rx={5} fill={INK.lacquer} />
           <rect x={6} y={3} width={long - 12} height={5} rx={2} fill={INK.sky} opacity={0.55} />
           {Array.from({ length: keys }, (_, i) => <rect key={i} x={12 + (i * (long - 24)) / keys} y={16} width={(long - 24) / keys - 1.5} height={24} rx={1.5} fill={INK.ivory} data-ivory="" />)}
@@ -102,7 +102,7 @@ function Ladder(props: { readonly l: Lay; readonly e: End; readonly f: Fight; re
         const here = h === f.h[e];
         const up = h - f.h[e];
         return (
-          <span key={h} data-rung={`${e}-${h}`} onPointerEnter={() => props.look(key)} onPointerLeave={() => props.look(null)} style={at({ x, y: yOf(l, h) - l.u / 2, w: 44, h: l.u }, { zIndex: 3 })}>
+          <span key={h} data-rung={`${e}-${h}`} onPointerEnter={() => props.look(key)} onPointerLeave={() => props.look(null)} style={at({ x, y: yOf(l, h) - l.u / 2, w: 44, h: l.u }, { zIndex: 3, pointerEvents: "auto" })}>
             <ActionButton actionKey={gone || under ? null : key} tip={null} label={`${e === 0 ? "His" : "Her"} end to ${h}${up > 0 ? `, costs ${up} strength` : ""}`} style={{ width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none" }}>
               <span style={{ display: "block", height: here ? 12 : 8, borderRadius: 4, margin: "0 2px", background: gone ? "transparent" : goes ? "repeating-linear-gradient(90deg, var(--hot) 0 7px, transparent 7px 11px)" : here ? HUE[e] : INK.linen, border: gone ? `2px dashed ${INK.stone}` : `1px solid ${INK.lacquer}`, opacity: gone ? 0.35 : up > f.arms[e] ? 0.45 : 1 }} />
             </ActionButton>
@@ -114,8 +114,8 @@ function Ladder(props: { readonly l: Lay; readonly e: End; readonly f: Fight; re
 }
 
 /** What weighs on an end, over the strength there to hold it. A weight nobody holds is red. */
-function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight }) {
-  const { l, e, weigh, f } = props;
+function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** It would touch the floor. */ readonly down: boolean }) {
+  const { l, e, weigh, f, down } = props;
   const heavy = weigh?.heavy[e] ?? 0;
   const held = weigh?.held[e] ?? f.arms[e];
   const full = f.rules[e === 0 ? "his" : "hers"]!;
@@ -123,8 +123,9 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
   const one = (key: string, mark: object, style: object) => <span key={key} {...mark} style={{ width: 20, height: 20, boxSizing: "border-box", ...style }} />;
   const w = 26 * Math.max(heavy, held, full) + 8;
   return (
-    <div {...tip} role="img" aria-label={`${e === 0 ? "His" : "Her"} end: ${heavy} weighs on it, ${held} to hold it`} style={at({ x: e === 0 ? l.x[0] - 122 : l.x[1] + 122 - w, y: l.floor + 14, w, h: 54 }, { zIndex: 3, display: "grid", gridTemplateRows: "22px 24px", gap: 4 })}>
-      <span style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, i < held ? {} : { "data-red": `${e}-${i - held}` }, { background: i < held ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
+    <div {...tip} data-scale={e} role="img" aria-label={`${e === 0 ? "His" : "Her"} end: ${heavy} weighs on it, ${held} to hold it`} style={at({ x: e === 0 ? l.x[0] - 122 : l.x[1] + 122 - w, y: l.floor + 14, w, h: 54 }, { zIndex: 3, display: "grid", gridTemplateRows: "22px 24px", gap: 4, pointerEvents: "auto" })}>
+      {heavy > held && <span className="display" data-sinks={e} style={{ position: "absolute", top: 2, [e === 0 ? "left" : "right"]: w + 6, padding: "4px 12px", borderRadius: 8, background: "var(--hot)", color: INK.ivory, fontSize: 20, lineHeight: 1.2, whiteSpace: "nowrap" }}>{down ? "TOUCHES THE FLOOR" : `SINKS ${heavy - held}`}</span>}
+      <span data-weights="" style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, i < held ? {} : { "data-red": `${e}-${i - held}` }, { background: i < held ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
       <span style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: Math.max(held, full) }, (_, i) => one(`h${i}`, {}, { borderRadius: "50%", background: i < held ? HUE[e] : "transparent", border: `3px solid ${HUE[e]}`, opacity: i < held ? 1 : 0.4 }))}</span>
     </div>
   );
@@ -141,9 +142,12 @@ const Goer = ({ w }: { readonly w: Body }) => (
   </div>
 );
 const SHADE = { position: "absolute", left: 0, top: 0, width: BODY, height: 12, borderRadius: "50%", background: INK.lacquer, opacity: 0.22, transformOrigin: "50% 50%" } as const;
-const CHIP = { background: INK.ivory, color: INK.lacquer, borderRadius: 12, padding: "1px 10px", fontSize: 22, lineHeight: 1.15, boxShadow: `0 2px 0 ${INK.shade}` } as const;
+const CHIP = { background: INK.ivory, color: INK.lacquer, borderRadius: 12, padding: "1px 10px", fontSize: 24, lineHeight: 1.15, whiteSpace: "nowrap" } as const;
+/** What one says, out of his own mouth: that he wants it put down, and how much. */
+const SAYS = { position: "relative", display: "flex", flexDirection: "column", alignItems: "center", background: INK.ivory, color: INK.lacquer, borderRadius: 14, boxShadow: `0 2px 0 ${INK.shade}` } as const;
+const TAIL = { position: "absolute", left: "50%", bottom: -9, width: 0, height: 0, marginLeft: -3, borderLeft: "5px solid transparent", borderRight: "9px solid transparent", borderTop: `11px solid ${INK.ivory}` } as const;
 
-function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: Spot | null; readonly left: number; readonly will: string; readonly glide: string }) {
+function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: Spot | null; readonly left: number; readonly will: string; readonly glide: string; /** He says it in words too. */ readonly aloud: boolean }) {
   const { w, spot } = props;
   const k = kindOf(w);
   const tip = useTip({ title: k.name, line: `Wants it ${w.want}. Weighs ${w.weight}${k.grip < 9 ? ` and slides at a slope of ${k.grip}` : ""}. ${props.will}` }, { page: `e:${w.id}` });
@@ -155,9 +159,13 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
       <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} /></div>
       <div {...tip} data-chip={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transform: chipAt(now), transition: glide, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
         {!isThing(w) && (
-          <span className="display" data-number={w.uid} style={{ ...CHIP, position: "relative" }}>
-            {props.left < w.want ? <>{w.want}<span style={{ color: "var(--hot)" }}> {"→"} {props.left}</span></> : w.want}
-            <span aria-hidden="true" data-was={w.uid} style={{ ...CHIP, position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", opacity: 0 }} />
+          <span style={{ ...SAYS, marginTop: props.aloud ? -30 : -8 }}>
+            {props.aloud && <span style={{ fontSize: 16, lineHeight: 1, padding: "7px 12px 0", whiteSpace: "nowrap" }}>Put it down!</span>}
+            <span className="display" data-number={w.uid} style={{ ...CHIP, position: "relative" }}>
+              {props.left < w.want ? <>{w.want}<span style={{ color: "var(--hot)" }}> {"→"} {props.left === 0 ? "home" : props.left}</span></> : w.want}
+              <span aria-hidden="true" data-was={w.uid} style={{ ...CHIP, position: "absolute", left: "50%", top: 0, transform: "translateX(-50%)", opacity: 0 }} />
+            </span>
+            <span aria-hidden="true" style={TAIL} />
           </span>
         )}
       </div>
@@ -166,7 +174,7 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
 }
 
 const WILL: Readonly<Record<string, string>> = {
-  on: "Gets on.", hang: "It slopes too steeply to get on: hangs from it instead.", put: "Puts a crate on, and goes round to the other end.", walk: "Goes three places towards the higher end.", run: "Runs to the other end.",
+  on: "Gets on.", hang: "It sloped too steeply to get on when the turn began: hangs from it.", put: "Puts a crate on, and goes round to the other end.", walk: "Goes three places towards the higher end.", run: "Runs to the other end.",
   settle: "Settles down: 1 heavier.", jump: "Jumps: 2 more weight this turn.", tug: "Goes to the end that hung lower when the turn began, and pulls at it.", rise: "Its floor comes up 1 under her end.", open: "Lets somebody out.",
 };
 
@@ -190,14 +198,19 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     else if (was !== null && k > 0) play({ root: root.current!, air: air.current!, l, was, drawn, shown: props.shown, pace: k, glides: props.glides });
   }, [props.shown]);
   const later = (w: Body): Spot | null => ((x) => (then === null || x === undefined ? null : spotOf(l, end, x)))(end.who.find((x) => x.uid === w.uid));
+  const grabbed = useRef(0);
+  /** As far as the hand has gone, so far goes the end, and no further than it can. */
   const rungAt = (e: End, y: number): string | null => {
-    const near = ENDS.length && [...document.querySelectorAll<HTMLElement>(`[data-rung^="${e}-"]`)].map((n) => ((b) => ({ h: Number(n.dataset["rung"]!.slice(2)), off: Math.abs(b.top + b.height / 2 - y) }))(n.getBoundingClientRect())).sort((a, b) => a.off - b.off)[0];
-    if (!near) return null;
-    const key = `lift:${e}=${near.h}`;
-    return door.read(f, key) === null ? null : props.prefix + key;
+    const u = (root.current?.getBoundingClientRect().height ?? 1) / (root.current?.offsetHeight || 1) * l.u;
+    const want = f.h[e] + Math.round((grabbed.current - y) / u), step = want > f.h[e] ? -1 : 1;
+    for (let h = want; h !== f.h[e]; h += step) if (door.read(f, `lift:${e}=${h}`) !== null) return `${props.prefix}lift:${e}=${h}`;
+    return null;
   };
   const drag = (e: End) => ({
-    onPointerDown: (v: PointerEvent) => v.currentTarget.setPointerCapture(v.pointerId),
+    onPointerDown(v: PointerEvent) {
+      grabbed.current = v.clientY;
+      v.currentTarget.setPointerCapture(v.pointerId);
+    },
     onPointerMove: (v: PointerEvent) => void (v.currentTarget.hasPointerCapture(v.pointerId) && props.look(rungAt(e, v.clientY))),
     onPointerUp(v: PointerEvent) {
       if (!v.currentTarget.hasPointerCapture(v.pointerId)) return;
@@ -208,20 +221,20 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     },
   });
   return (
-    <div ref={root} data-region="board" className={props.glides ? IDLE.on : undefined} style={{ position: "absolute", inset: 0 }}>
-      <div aria-hidden="true" style={at({ x: props.rect.x - 40, y: l.floor, w: props.rect.w + 80, h: FOOT + 60 }, { background: INK.slab, borderTop: `4px solid ${INK.shade}` })} />
+    <div ref={root} data-region="board" className={props.glides ? IDLE.on : undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <div aria-hidden="true" style={at({ x: props.rect.x - 40, y: l.floor, w: props.rect.w + 80, h: FOOT + 500 }, { background: INK.slab, borderTop: `4px solid ${INK.shade}` })} />
       {ENDS.map((e) => (f.floor[e] > 0 || (was !== null && was.floor[e] > 0)) && <div key={e} aria-hidden="true" data-floor={e} style={at({ x: e === 0 ? l.x[0] - 300 : l.x[1] - 60, y: l.floor - TOP * l.u, w: 360, h: TOP * l.u }, { clipPath: `inset(0 0 0 0)`, overflow: "hidden", pointerEvents: "none" })}><div style={{ height: "100%", background: INK.seam, borderTop: `6px solid ${INK.brass}`, transform: `translateY(${(TOP - f.floor[e]) * l.u}px)` }} /></div>)}
       {then !== null && now === f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       {ENDS.map((e) => <Mover key={e} l={l} e={e} h={now.h[e]} floor={f.floor[e]} glide={glide} />)}
       <Grand l={l} h={now.h} glide={glide} />
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={now === f ? f : { ...f, h: now.h, arms: now.arms }} end={end} prefix={props.prefix} look={props.look} />)}
-      {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} />)}
-      {f.who.map((w) => <Person key={w.uid} w={w} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={now === f ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={w.want - (then?.lost[w.uid] ?? 0)} will={w.plan === null ? "" : (WILL[w.plan.do] ?? "")} glide={glide} />)}
+      {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} />)}
+      {f.who.map((w) => <Person key={w.uid} w={w} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={now === f ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={f.turn === 1} will={w.plan === null ? "" : (WILL[w.plan.do] ?? "")} glide={glide} />)}
       {goers.map((w) => <Goer key={w.uid} w={w} />)}
       {then !== null && (now === f ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, now === f ? end : now, x)} />)}
       <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
-      {then !== null && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} {...drag(e)} style={at({ x: l.x[e] - 30, y: yOf(l, now.h[e]) - THICK / 2 - 30, w: 60, h: 60 }, { zIndex: 4, borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width="26" height="34" viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg></div>)}
+      {then !== null && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} {...drag(e)} style={at({ x: l.x[e] - 30, y: yOf(l, now.h[e]) - THICK / 2 - 30, w: 60, h: 60 }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width="26" height="34" viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg></div>)}
     </div>
   );
 }

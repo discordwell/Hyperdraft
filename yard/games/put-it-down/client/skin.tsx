@@ -30,6 +30,8 @@ const morning: Skin = {
     card: { fill: INK.ivory, text: INK.lacquer, frame: INK.lacquer, back: { fill: INK.lacquer, text: INK.ivory }, rarity: { starter: INK.lacquer, common: INK.lacquer, uncommon: INK.tile, rare: INK.rust, special: INK.plum } },
     stage: { keyline: INK.dark, flash: INK.linen, pool: INK.lamp, dark: INK.dark, rim: INK.dust, shade: INK.dark },
   },
+  // The lesson says the one thing there is to read on its page: it is as large as that, and stands clear of the edge.
+  sheet: '[data-region="lesson"]:not([data-form="phone"]) { top: 16px; padding: 12px 14px 12px 24px; border-radius: 12px; font-size: 24px; line-height: 1.3; max-width: 1240px; } [data-region="lesson"]:not([data-form="phone"]) p { max-width: 54ch; min-width: 24ch; } [data-region="lesson"]:not([data-form="phone"]) > span:first-child { flex-direction: column; gap: 0; } [data-region="lesson"][data-good="false"] { border-color: var(--hot); }',
   fonts: {
     faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: BODY, card: BODY, mono: "Menlo, Consolas, monospace" },
     load: (fonts) => loadFaces(fonts, []),

@@ -114,6 +114,9 @@ export const door: FightDoor<Fight> = {
     foes.forEach((id, i) => add(f, id, id === "lift" ? 1 : (((first + i) % 2) as End), Math.round(KINDS[id]!.want * rules.foeHits)));
     // After noon everybody is home: one more of them on every floor.
     if ((own as { readonly late?: boolean } | undefined)?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(16 * rules.foeHits));
+    // They come round the turn, and one of them sits on it already: there is something to do in the first turn.
+    const sits = people(f).find((w) => !["put", "tug", "lift"].includes(KINDS[w.id]!.way));
+    if (sits !== undefined) sits.place = sits.side === 0 ? 2 : 6;
     begin(f);
     return f;
   },

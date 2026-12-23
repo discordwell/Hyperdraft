@@ -6,6 +6,8 @@ import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf,
 import { GO_EACH, PRESS, falls, when } from "./times.ts";
 
 export const THICK = 46;
+/** Its legs, wheels and all: an end at 0 stands on them. */
+export const LEG = 32;
 export const BODY = 118;
 export const FOOT = 74;
 
@@ -15,10 +17,10 @@ type Rect = { readonly x: number; readonly y: number; readonly w: number; readon
 export type Lay = { readonly x: Two; readonly edge: Two; readonly floor: number; readonly u: number };
 export const layIn = (r: Rect): Lay => {
   const long = Math.min(r.w * 0.5, 920);
-  return { x: [r.x + (r.w - long) / 2, r.x + (r.w + long) / 2], edge: [r.x - BODY, r.x + r.w + BODY], floor: r.y + r.h - FOOT, u: Math.min(52, (r.h - FOOT - THICK - BODY - 34) / TOP) };
+  return { x: [r.x + (r.w - long) / 2, r.x + (r.w + long) / 2], edge: [r.x - BODY, r.x + r.w + BODY], floor: r.y + r.h - FOOT, u: Math.min(52, (r.h - FOOT - LEG - THICK - BODY - 34) / TOP) };
 };
 /** The underside of the piano, at a height. */
-export const yOf = (l: Lay, h: number): number => l.floor - h * l.u;
+export const yOf = (l: Lay, h: number): number => l.floor - LEG - h * l.u;
 export type Spot = { readonly x: number; readonly y: number; readonly turn: number };
 export const tilt = (l: Lay, h: Two): number => (Math.atan2(yOf(l, h[1]) - yOf(l, h[0]), l.x[1] - l.x[0]) * 180) / Math.PI;
 /** Feet on the lid at a place, which may lie between two. */

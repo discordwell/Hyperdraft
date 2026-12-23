@@ -34,13 +34,13 @@ export function plan(map: MapFacts, w: number, h: number): Plan {
 const pickOf = (n: number, of: number): number => (((n * 2654435761) >>> 0) >>> 7) % of;
 const DOORS = [INK.leaf, INK.tile, INK.rust, INK.ochre, INK.plum] as const;
 
-/** A flight of the stair from one gallery up to the next: its steps, and its rail. */
-function flight(a: At, b: At, tall: number): { readonly steps: string; readonly rail: string } {
+/** A flight of the stair from one gallery up to the next: its steps. */
+function flight(a: At, b: At, tall: number): string {
   const [from, to] = [{ x: a.x, y: a.y + tall * 0.44 }, { x: b.x, y: b.y + tall * 0.44 }];
   const n = 9;
   let steps = `M${from.x.toFixed(1)} ${from.y.toFixed(1)}`;
   for (let i = 1; i <= n; i++) steps += `V${(from.y + ((to.y - from.y) * i) / n).toFixed(1)}H${(from.x + ((to.x - from.x) * i) / n).toFixed(1)}`;
-  return { steps, rail: `M${from.x.toFixed(1)} ${(from.y - 15).toFixed(1)}L${to.x.toFixed(1)} ${(to.y - 15).toFixed(1)}` };
+  return steps;
 }
 
 /** One gallery: its slab, the two bands of paint, its doors and what hangs over the rail. */
@@ -99,9 +99,8 @@ export function Building(props: { readonly map: MapFacts; readonly act: number; 
         const open = a === map.at && (map.next ?? []).includes(b);
         return (
           <g key={`${a}>${b}`} opacity={behind ? 0.3 : 1} fill="none" strokeLinejoin="round">
-            <path d={f.steps} stroke={INK.lacquer} strokeWidth={open ? 11 : 8} opacity={0.35} transform="translate(0 3)" />
-            <path d={f.steps} stroke={walked ? INK.rust : open ? INK.ochre : INK.ivory} strokeWidth={open ? 8 : 5} />
-            <path d={f.rail} stroke={INK.lacquer} strokeWidth={1.5} opacity={0.7} />
+            <path d={f} stroke={INK.lacquer} strokeWidth={open ? 11 : 8} opacity={0.35} transform="translate(0 3)" />
+            <path d={f} stroke={walked ? INK.rust : open ? INK.ochre : INK.ivory} strokeWidth={open ? 8 : 5} />
           </g>
         );
       })}

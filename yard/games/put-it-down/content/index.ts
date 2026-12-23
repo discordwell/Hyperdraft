@@ -23,7 +23,7 @@ export const TURN_MINUTES = 5;
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door,
-  starter: ["heave", "heave", "brace", "brace", "shove", "hoist", "hoist", "hoist", "startle", "foot"],
+  starter: ["heave", "heave", "brace", "grip", "shove", "hoist", "hoist", "hoist", "startle", "foot"],
   // Twelve floors and the boss on the thirteenth: every floor is somebody's, so every floor is a stop. An open door on every way,
   // a floor where nobody is home in the middle and one before the last.
   map: rows({

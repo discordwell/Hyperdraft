@@ -67,6 +67,7 @@ const once = { stays: true } as const;
 export const CARDS: Readonly<Record<string, Key>> = {
   heave: key("starter", "starter", "his", 2, [{ v: "up", e: 0, n: 3 }], { does: [{ v: "up", e: 0, n: 5 }] }),
   brace: key("starter", "starter", "his", 1, [{ v: "hold", e: 0, n: 4 }], { does: [{ v: "hold", e: 0, n: 4 }, { v: "hold", e: 1, n: 3 }] }),
+  grip: key("starter", "starter", "hers", 1, [{ v: "hold", e: 1, n: 3 }], { does: [{ v: "hold", e: 1, n: 3 }, { v: "draw", n: 1 }] }),
   shove: key("starter", "starter", "his", 1, [{ v: "shove", e: 0, n: 4 }], { does: [{ v: "shove", e: 0, n: 8 }] }),
   hoist: key("starter", "starter", "hers", 1, [{ v: "up", e: 1, n: 2 }], { does: [{ v: "up", e: 1, n: 4 }] }),
   startle: key("starter", "starter", "hers", 1, [{ v: "startle" }], { cost: 0 }),
@@ -93,7 +94,6 @@ export const CARDS: Readonly<Record<string, Key>> = {
   // Anybody's.
   word: key("common", "any", "hers", 1, [{ v: "tell", n: 6 }], { does: [{ v: "tell", n: 10 }] }),
   breath: key("common", "any", "his", 0, [{ v: "arms", e: 1, n: 1 }, { v: "draw", n: 1 }], { does: [{ v: "arms", e: 1, n: 1 }, { v: "arms", e: 0, n: 1 }, { v: "draw", n: 1 }] }),
-  grip: key("common", "any", "hers", 1, [{ v: "hold", e: 1, n: 3 }, { v: "draw", n: 1 }], { does: [{ v: "hold", e: 1, n: 5 }, { v: "draw", n: 1 }] }),
   three: key("uncommon", "any", "both", 2, [{ v: "up", e: 0, n: 2 }, { v: "up", e: 1, n: 2 }, { v: "draw", n: 1 }], { does: [{ v: "up", e: 0, n: 3 }, { v: "up", e: 1, n: 3 }, { v: "draw", n: 1 }] }),
   meeting: key("uncommon", "any", "hers", 2, [{ v: "tellAll", n: 5 }], { does: [{ v: "tellAll", n: 8 }] }),
   second: key("rare", "any", "both", 0, [{ v: "arms", e: 0, n: 2 }, { v: "arms", e: 1, n: 2 }], { does: [{ v: "arms", e: 0, n: 2 }, { v: "arms", e: 1, n: 2 }, { v: "draw", n: 1 }] }),

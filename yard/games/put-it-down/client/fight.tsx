@@ -13,11 +13,13 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, placesOf, playOf, tried } from "../fight/board.tsx";
-import { over } from "../fight/beam.ts";
+import { over, people } from "../fight/beam.ts";
 import { cardOf, costOf } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { FIGHT } from "./engine.ts";
 import { Key } from "./key.tsx";
+import { pointsAt } from "./lesson.ts";
 import type { Props } from "./parts.tsx";
 import { BAR_H, Bar, Behind, faceOf, key, uidOf } from "./parts.tsx";
 
@@ -32,6 +34,26 @@ function Counter(props: { readonly glyph: string; readonly n: string; readonly t
   const look = { display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" } as const;
   const says = <><Glyph name={props.glyph} size={26} />{props.n}</>;
   return props.open === undefined ? <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="display" style={look}>{says}</span> : <button type="button" {...tip} data-control={props.control} aria-label={`${props.title} ${props.n}`} className="display" onClick={props.open} style={{ ...look, padding: "0 10px", minHeight: 40 }}>{says}</button>;
+}
+
+/** In the lesson: what the step speaks of is ringed, and an end that is to be dragged shows which way. */
+function Points() {
+  const said = useStore().lesson();
+  const it = said === null ? undefined : pointsAt(said.at);
+  if (it === undefined) return null;
+  const hides = it.hides === undefined ? "" : `:is(${it.hides}) { visibility: hidden; }`;
+  if (said!.waits === null) return <style>{hides}</style>;
+  const s = said!.waits === "end" ? '[data-control="end-turn"]' : it.points;
+  const go = it.pull === "down" ? 1 : -1;
+  return (
+    <style>{`${hides}
+@keyframes pid-point { from { outline-color: var(--focus); outline-offset: 4px; } to { outline-color: transparent; outline-offset: 16px; } }
+:is(${s}) { outline: 4px solid var(--focus); animation: pid-point 1.1s ease-out infinite; border-radius: 12px; }
+[data-end]:is(${s}) { border-radius: 50% !important; }
+${it.pull === undefined ? "" : `@keyframes pid-pull { from { transform: translateY(0); opacity: 0.95; } 70% { opacity: 0.8; } to { transform: translateY(${go * 120}px); opacity: 0; } }
+:is(${s})::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 4px solid var(--focus); animation: pid-pull 1.5s ease-in-out infinite; pointer-events: none; }`}
+`}</style>
+  );
 }
 
 export function FightPage(props: Props) {
@@ -62,6 +84,7 @@ export function FightPage(props: Props) {
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string) => <Counter glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
+      <Points />
       <Behind picture="bg/fight" w={w} h={h} />
       <Bar {...props} />
       <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} />
@@ -73,7 +96,7 @@ export function FightPage(props: Props) {
         <UndoButton />
         <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" style={{ minWidth: 156, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
           <span>END TURN</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{then?.end.down != null ? "IT IS DOWN" : left < has ? `${has} to ${left}` : has}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{then?.end.down != null ? "IT IS PUT DOWN" : then !== null && people(then.end).length === 0 && !f.lesson ? "ALL GO HOME" : left < has ? `${has} to ${left}` : has}</span>
         </ActionButton>
       </div>
       <Hand

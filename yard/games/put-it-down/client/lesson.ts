@@ -1,5 +1,6 @@
-// The first lesson: the rule nobody knows from elsewhere, one thing in each step, on the real landing and by the player's own hand,
-// before the first floor. The people plan here as they do in a run.
+// The first lesson: the rules nobody knows from elsewhere, one in each step, on the real landing and by the player's own hand, before the
+// first floor. What one is there to do comes first, how it is lost comes last, and both are seen to happen. The people plan here as they do
+// in a run.
 
 import type { Lesson } from "../../../packages/shell/src/lesson/play.ts";
 import type { Step } from "../../../packages/shell/src/lesson/lead.ts";
@@ -21,52 +22,87 @@ function landing(h: readonly [number, number], who: readonly One[], hand: readon
   for (const one of who) Object.assign(add(f, one.id, one.side ?? 1, one.want), { place: one.place ?? -1, ...(one.weight === undefined ? {} : { weight: one.weight }) });
   f.h = [...h];
   plan(f);
-  return f;
+  return { ...f, lesson: true };
 }
-const onLid = (f: Fight): number => people(f).filter((w) => w.place >= 0).length;
+const gone = (f: Fight): boolean => people(f).length === 0;
+/** What the one of the second step wants, before he slides. */
+const FAR = 7;
 
-const steps = (): readonly Step<Fight>[] => [
+/** Each step, and what on the page it speaks of (a selector), which is marked until it is done. `pull`: the way that thing is dragged. */
+type Told = Step<Fight> & { readonly points: string; readonly pull?: "down" | "up"; /** What the page shows in a fight and nothing has been said of yet. */ readonly hides?: string };
+const steps = (): readonly Told[] => [
   {
-    over: "Let it down",
-    state: landing([5, 5], [{ id: "sitter", place: 6, want: 30 }]),
-    moves: /^lift:0=[1-3]$/,
-    given: (now) => onLid(now) === 0,
-    asks: "He has sat down on it. Drag the left end down until he slides.",
+    over: "What you are here for",
+    state: landing([5, 5], [{ id: "sitter", place: 3, want: 6 }]),
+    points: '[data-end="1"]', pull: "down", hides: "[data-scale]",
+    moves: /^lift:1=[1-4]$/,
+    given: gone,
+    asks: "He wants the piano put down, and his number says how much. Drag the blue end down, until he slides off.",
     then: [],
     good: () => true,
-    answer: "Letting an end down costs nothing.",
+    answer: "He slid 6 places and wants it 6 less. At 0 he goes home. When nobody is left, you have won the floor.",
   },
   {
     over: "The long way",
-    state: landing([5, 5], [{ id: "sitter", place: 1, want: 8 }]),
-    moves: /^lift:1=[1-3]$/,
-    given: (now) => people(now).length === 0,
-    asks: "He wants it put down 8 more. Each place he slides is 1 less. Send him the long way.",
+    state: landing([5, 5], [{ id: "sitter", place: 2, want: FAR }]),
+    points: "[data-end]", pull: "down", hides: "[data-scale]",
+    moves: /^lift:[01]=[1-4]$/,
+    given: (now) => gone(now) || people(now)[0]!.want < FAR,
+    asks: `Each place he slides is 1 less. He wants it ${FAR}. Which end do you let down?`,
     then: [],
-    good: () => true,
-    answer: "At 0 he goes home.",
+    good: gone,
+    answer: `${FAR} places: the whole way along. Letting an end down costs nothing.`,
+    wrong: "Only 3 places. The other way is longer.",
   },
   {
-    over: "Into each other",
-    state: landing([5, 5], [{ id: "sitter", place: 2, want: 4 }, { id: "crate", place: 7 }]),
-    moves: /^lift:0=4$/,
-    given: (now) => people(now).length === 0,
-    asks: "A crate slides before he does. Let the left end down by one.",
+    over: "Strength",
+    state: landing([3, 4], [{ id: "sitter", place: 0, want: 9 }]),
+    points: '[data-end="0"]', pull: "up", hides: "[data-weights], [data-sinks]",
+    moves: /^lift:0=[4-8]$/,
+    given: gone,
+    asks: "Down is free. Up costs him 1 of his red dots for each rung. Drag the red end up, until the man slides the other way.",
     then: [],
     good: () => true,
-    answer: "Whoever is run into loses as much as the other came far.",
+    answer: "The dots are strength: his are red, hers are blue. Lifting and cards use them up. They are back every turn.",
   },
   {
-    over: "Hold it",
-    state: landing([3, 4], [{ id: "sitter", place: 0, want: 30, weight: 4 }], ["brace"]),
+    over: "Holding",
+    state: landing([4, 4], [{ id: "sitter", place: 0, want: 30, weight: 4 }], ["brace"]),
+    points: '[data-scale="0"], [data-card-uid]',
     moves: /^play:c1/,
     given: (now) => now.hold[0] > 0,
-    asks: "A square is weight, a dot is strength. Each red square sinks that end by 1, and it can't be lifted that high again. Play Brace.",
-    then: ["No red square is left on his side. Press END TURN."],
-    good: (now, was) => now.reach[0] === was.reach[0],
-    answer: "An end that touches the floor is put down, and stays there.",
+    asks: "The squares are weight. When the turn ends, every square needs a dot that is left to hold it. One is red: nobody holds it. Play BRACE.",
+    then: ["Now every square has a dot. Press END TURN."],
+    good: () => true,
+    answer: "It stays where it is. So keep some strength back: what you spend can't hold.",
+  },
+  {
+    over: "Too heavy",
+    state: landing([5, 4], [{ id: "sitter", place: 0, want: 30, weight: 4 }, { id: "crate", place: 1 }]),
+    points: '[data-scale="0"], [data-control="end-turn"]',
+    moves: /^$/,
+    given: () => true,
+    asks: "",
+    then: ["Two squares are red. Press END TURN, and watch his end."],
+    good: () => true,
+    answer: "It sank by 2, and the 2 top rungs broke. They stay broken for the whole run. The rungs are your hearts.",
+  },
+  {
+    over: "Put down",
+    state: landing([1, 2], [{ id: "sitter", place: 0, want: 30, weight: 4 }]),
+    points: '[data-scale="0"], [data-control="end-turn"]',
+    moves: /^$/,
+    given: () => true,
+    asks: "",
+    then: ["His end hangs one rung over the floor, and one square is red. Press END TURN, to see it once."],
+    good: () => true,
+    answer: "It touched the floor. Now it is put down, and that is how a run is lost. Send them all home before it happens.",
   },
 ];
+
+/** What step `at` speaks of. */
+export const pointsAt = (at: number): Pick<Told, "points" | "pull" | "hides"> | undefined => (all ??= steps())[at];
+let all: readonly Told[] | null = null;
 
 export const lesson: Lesson<Shape, Fight> = {
   steps,

@@ -2,12 +2,13 @@
 
 import { expect, test } from "vitest";
 import type { Cue } from "../../../packages/shell/src/game.ts";
+import { played, told } from "../../../packages/shell/src/lesson/lead.ts";
 import { layoutReplay } from "../../../packages/shell/src/stage/timeline.ts";
 import type { PageEvent } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
 import { lesson } from "../client/lesson.ts";
 import { audio, cueOf, noteOf } from "../client/sound.ts";
-import type { Fight, Shown } from "../fight/beam.ts";
+import { type Fight, type Shown, add } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { when } from "../fight/times.ts";
 
@@ -38,7 +39,7 @@ test("the last moment of a step has its whole time before the page after it", ()
 });
 
 test("a blow is heard as it lands, and nothing is heard that the table has not", () => {
-  const { cues } = seen(2, () => {}, "lift:0=4");
+  const { cues } = seen(1, (f) => void (add(f, "crate", 1).place = 7), "lift:0=4");
   const slides = cues.flatMap((c) => (c.e.e === "moment" && c.e.shown.ev?.t === "slide" ? [{ ...c, ev: c.e.shown.ev }] : []));
   expect(slides.length).toBeGreaterThan(1);
   for (const { ev, heard } of slides) expect(heard.find((s) => s.sound === (ev.off === undefined ? "hit" : "fall"))?.after).toBe(when(ev).land);
@@ -58,4 +59,21 @@ test("every card has a key of its own, his low and hers high, sour until it is t
   expect(Math.max(...by("his"))).toBeLessThan(Math.min(...by("both")));
   expect(Math.max(...by("both"))).toBeLessThan(Math.min(...by("hers")));
   expect([noteOf("heave", 0).sound, noteOf("heave", 1).sound, noteOf("stuck", 0).sound]).toEqual(["note.0.sour", "note.0", "stuck"]);
+});
+
+// Sending the last one home in a step ended its fight, the page went on to the reward, and the lesson waited for ever (12-23).
+test("every step of the lesson goes on once it is played, its fight won or lost or neither", () => {
+  const right = ["lift:1=2", "lift:1=3", "lift:0=6", "play:c1", "end", "end"];
+  lesson.steps().forEach((step, i) => {
+    let state = lesson.run(step.state);
+    for (const key of [right[i]!, ...(right[i] === "end" ? [] : step.then.map(() => "end"))]) {
+      const r = engine.step(state, `f:${key}` as never);
+      if (!r.ok) throw new Error(`${step.over}: ${r.reason}`);
+      state = r.state;
+    }
+    const now = lesson.at(engine.observe(state)) as Fight | null;
+    expect(now, step.over).not.toBeNull();
+    expect(played(step, now!), step.over).toBe(true);
+    expect(told(step, now!).good, step.over).toBe(true);
+  });
 });
