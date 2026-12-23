@@ -333,9 +333,10 @@ describe("a turn of many plays", () => {
 describe("the beds", () => {
   const under = (page: Parameters<typeof audio.bed>[0], act: number | null, part?: number) => audio.bed(page, { act, boss: part !== undefined, ...(part === undefined ? {} : { part }) });
   /** The beds of a fight begun at case `id`. */
-  const inFight = (id: string, a: number) => {
+  const inFight = (id: string, a: number, hp?: number) => {
     const state = newRun(game, { seed: seed(3), difficulty: "regular" });
     state.run.act = a as ActNo;
+    state.run.hp = hp ?? state.run.hp;
     startEncounter({ game, state, log: createLog(false) }, { caseId: id as never, soured: false, street: null });
     const obs = engine.observe(state);
     return { beds: audio.bed("fight", audio.at!(obs)) as readonly string[], soon: audio.soon!("run", audio.at!(obs)) };
@@ -361,6 +362,12 @@ describe("the beds", () => {
     }
   });
 
+  it("a hard fight's pulse gives way where Pip's heart is heard, and the tune goes on", () => {
+    const hard = Object.values(game.content.cases).find((c) => c.tier === "elite" && c.act === 1)!;
+    expect(inFight(hard.id, 1).beds).toEqual(["sea.1", "tune.1", "hard.1"]);
+    expect(inFight(hard.id, 1, 7).beds).toEqual(["sea.1", "tune.1"]);
+  });
+
   it("no tune has the third of the chord in it: a D, an E, a G, an A or a C, which the climb and the wick sound well over", () => {
     for (const score of Object.values(SCORES)) for (const [, note] of Object.values(score).flat()) expect(["D", "E", "G", "A", "C"]).toContain(String(note).replace(/\d/, ""));
   });
@@ -371,7 +378,9 @@ describe("the beds", () => {
       const night = act === 2 ? ["sea.2", "hymn"] : [`sea.${act}`];
       expect(under("ending", act)).toEqual(night);
       expect(under("fight", act)).toEqual(night);
-      expect(under("rest", act)).toEqual([...night, "cove"]);
+      expect(under("rest", act)).toEqual([...night, "cove", "near"]);
+      // Lying at something in the dark water, on the page the chart has too.
+      expect(audio.bed("run", { act, boss: false, part: 0 })).toEqual([...night, "near"]);
       expect(under("fight", act, 1)).toEqual([`sea.${act}`, `keeper.${act}`]);
       expect(under("fight", act, 2)).toEqual([`sea.${act}`, `keeper.${act}`, `keeper.${act}.late`]);
     }
