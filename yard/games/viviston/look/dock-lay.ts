@@ -36,10 +36,12 @@ function cap(wide: readonly number[], room: number): number {
   let left = room, most = Infinity; const up = [...wide].sort((a, b) => a - b);
   for (const [i, x] of up.entries()) { most = left / (up.length - i); if (x > most) return Math.max(0, most); left -= x; } return Infinity;
 }
+/** In a row that is so full what is held out does not get smaller than this for a collar or a price: those stand before the next one then. */
+const SMALL = 0.5;
 /** How much smaller something has to be that goes so far out to both sides, where there is `room`, and its foot stays as large as it is. */
 function fits(left: number, right: number, foot: Reach, room: number): number {
   const both = room / (left + right); if (both * left >= foot.left && both * right >= foot.right) return both;
-  return both * left < foot.left ? (room - foot.left) / right : (room - foot.right) / left;
+  return Math.max(both * left < foot.left ? (room - foot.left) / right : (room - foot.right) / left, Math.min(both, SMALL));
 }
 /** The places of a row whose hands are `high`. What is broad in its picture has a broader place, and where there is no more room it is smaller: nothing that is held out lies on what is beside it, or goes over the edge of the page (2026-12-23). `room`: somebody has one of their own. `foot`: so far its collar goes to the left of the wrist, and to the right what it costs; that has its room too, for it stood before what the next hand holds (asked for so, 2026-12-23). `beside`: the words stand beside each hand, and not under it. */
 export function standing(row: readonly { readonly room: number | null; readonly reach: Reach | null; readonly foot: Reach }[], ends: { readonly first: boolean; readonly last: boolean }, { w, gap, side, high, beside }: { readonly w: number; readonly gap: number; readonly side: number; readonly high: number; readonly beside: { readonly hand: number; readonly most: number; readonly words: number } | null }): readonly At[] {

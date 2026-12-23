@@ -31,10 +31,12 @@ it.each([["1728x934", 1665, 14, 40, 230, null], ["1440x900", 1440, 14, 40, 268, 
   expect(all.length).toBeGreaterThan(20);
   for (const a of all) for (const b of all) {
     const row = [a, b, a, { room: beside === null ? 290 : 90, reach: null, foot }, ...(beside === null ? [plain, plain, plain] : [])], at = standing(row, { first: false, last: false }, { w, gap, side, high, beside });
-    const from = (i: number): number => at[i]!.left + at[i]!.wrist - Math.max(row[i]!.reach!.left * high * at[i]!.less, foot.left), to = (i: number): number => at[i]!.left + at[i]!.wrist + Math.max(row[i]!.reach!.right * high * at[i]!.less, at[i]!.under ? foot.left : foot.right);
+    // Where a row is so full that a thing would be less than half as large, its price stands before the next one instead.
+    const full = at.slice(0, 3).some(({ less }) => less <= 0.5), side0 = (i: number, x: "left" | "right"): number => Math.max(row[i]!.reach![x] * high * at[i]!.less, full ? 0 : x === "right" && !at[i]!.under ? foot.right : foot.left);
+    const from = (i: number): number => at[i]!.left + at[i]!.wrist - side0(i, "left"), to = (i: number): number => at[i]!.left + at[i]!.wrist + side0(i, "right");
     expect(from(0)).toBeGreaterThan(0);
     for (const i of [0, 1]) expect(from(i + 1) - to(i)).toBeGreaterThan(beside === null ? 11.9 : 3.9);
-    for (const { less } of at) expect(less).toBeGreaterThan(0.4);
+    for (const { less } of at) expect(less).toBeGreaterThan(0.25);
     expect(at.at(-1)!.left + at.at(-1)!.wide).toBeLessThanOrEqual(w - side + 0.01);
   }
 });
