@@ -1574,6 +1574,17 @@ describe('a match in the page', () => {
     expect(lines[lines.length - 1]).toContain('Beta');
   });
 
+  // In Magic, where the last step is often one that says nothing, and after every Undo, what happened opened at its very beginning (2026-12-23).
+  it('what happened opens at the last thing told, though the step after it says nothing or takes something back', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, tell: (s) => (s.kind === 'quiet' ? '' : s.label) });
+    const by = { by: 'you' as const };
+    first = page([step(0, board()), step(1, board(), { ...by, label: 'waits' }), step(2, board(), { ...by, label: 'hurries' }), step(3, board(), { ...by, kind: 'undo', undoes: 2, label: 'takes it back' }), step(4, board(), { ...by, kind: 'quiet' })]);
+    await sit();
+    fireEvent.click(screen.getByLabelText('What happened'));
+    const lines = within(await screen.findByRole('dialog', { name: 'What happened' })).getAllByRole('button').filter((b) => b.dataset.kind);
+    expect(lines.map((b) => [b.textContent, b.getAttribute('aria-current')]).pop()).toEqual(['You wait', 'step']);
+  });
+
   // Asked something in their half of the turn, one's own half was then not called out (Kindling, 2026-12-22).
   it('calls out your turn also when you had to answer in it before', async () => {
     vi.mocked(loadGame).mockResolvedValue({ ...small, banner: (b) => (b.you.asked ? null : 'Now you') });

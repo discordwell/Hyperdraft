@@ -134,6 +134,13 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
   const list = useRef<HTMLOListElement>(null);
   const seen = lines.filter((s) => s.n <= (table.lookingBack ? Infinity : step?.n ?? 0));
   const count = seen.length;
+  const told = seen.flatMap((s) => {
+    const at = steps[s.n - 1]?.board; // the turn it was made in
+    const said = s.kind === 'over' && page?.over ? `${resultOf(page.over, page)}. ${causeOf(game, page.over, s, page)}` : tell(s, at ?? s.board);
+    return said ? [{ s, at, said }] : [];
+  });
+  // What is on the table was last told of here: the step itself may say nothing, or be the taking back of another.
+  const now = told.filter(({ s }) => s.n <= (step?.n ?? 0)).pop()?.s;
   useEffect(() => {
     list.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
   }, [count, step]);
@@ -141,17 +148,14 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
   return (
     <Sheet title="What happened" onClose={onClose} side className="t-log" opened="log">
       <ol ref={list}>
-        {seen.map((s) => {
-          const at = steps[s.n - 1]?.board; // the turn it was made in
-          const said = s.kind === 'over' && page?.over ? `${resultOf(page.over, page)}. ${causeOf(game, page.over, s, page)}` : tell(s, at ?? s.board);
-          if (!said) return null;
+        {told.map(({ s, at, said }) => {
           const of = s.kind === 'turn' ? s.board : at, name = of && (game.turnName?.(of) ?? `Turn ${of.turn}`);
           const head = name && name !== turn ? (turn = name) : null;
           return (
             <li key={s.n}>
               {head && <h3>{head}</h3>}
               <button
-                type="button" data-by={s.by ?? 'table'} data-kind={s.kind} data-look={s.source ?? undefined} aria-current={s === step ? 'step' : undefined}
+                type="button" data-by={s.by ?? 'table'} data-kind={s.kind} data-look={s.source ?? undefined} aria-current={s === now ? 'step' : undefined}
                 onClick={() => {
                   table.revisit(s.n === steps.length - 1 ? null : s.n);
                   if (window.innerWidth < 700) onClose();
