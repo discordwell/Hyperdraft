@@ -46,7 +46,7 @@ import { encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { heartOf, idleOf } from "./plan.ts";
+import { heartOf, hookAsEnds, idleOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
@@ -89,7 +89,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
   // What a scry turned up waits until the card that asked for it is in his hand.
   const told = drawn !== null && drawn.enc.pending?.choice === "scryPlace" && fx.scryAhead() ? { ...drawn, enc: { ...drawn.enc, pending: null } } : drawn;
-  const m = told === null || plan === null ? told : { ...told, idle: idleOf(plan) };
+  const m = told === null || plan === null ? told : { ...told, enc: hookAsEnds(told.enc, plan.plan), idle: idleOf(plan) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);

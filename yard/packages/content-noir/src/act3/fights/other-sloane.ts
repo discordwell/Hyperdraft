@@ -14,9 +14,9 @@ const SIGNED = stepKey("which_of_us_signed_it");
 const DRAWER = stepKey("the_open_drawer");
 const OUTSIDE = stepKey("defeat_the_other");
 
-/** How many of your coming cards he plays as he takes a step from you, how many in the turns between, and what a card he has no use for hits for, thrown. */
+/** How many of your coming cards he plays with both hands free, how many as he takes a step from you, and what a card he has no use for hits for, thrown. */
 const PLAYS = 3;
-const BETWEEN = 2;
+const TAKING = 2;
 const THROWN = 8;
 const THROWN_ON_HARD = 18;
 /** How much it takes to have him out of the door on his feet. */
@@ -25,18 +25,18 @@ const rule = (thrown: number): CaseRules => ({ says: { line: `He goes first: he 
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const plays = (n: number, throws: number) => [{ op: "playsYours" as const, n, throws }];
-/** All three of your cards, and with the other hand a step of yours is his: all that stood on it. */
-const takes = (step: typeof SIGNED, id: string, name: string) => onHard([...plays(PLAYS, THROWN_ON_HARD), takesOff(EVERYTHING, step)], action(id, name, [...plays(PLAYS, THROWN), takesOff(EVERYTHING, step)], "fist"));
+/** Two of your cards, and with the other hand a step of yours is his: all that stood on it. */
+const takes = (step: typeof SIGNED, id: string, name: string) => onHard([...plays(TAKING, THROWN_ON_HARD), takesOff(EVERYTHING, step)], action(id, name, [...plays(TAKING, THROWN), takesOff(EVERYTHING, step)], "fist"));
 /** He puts your name to it: what you have on who signed is his. With that settled he goes for the drawer, and with both settled he sits down again at your desk. A boot stops him each time: he is at it two turns running, and what fills a step changes which one he is at, so the symbol told the turn before has to hold for all three. */
 const signs = onTheCase("boot", takes(SIGNED, "signs_your_name", "Signs Your Name"));
 const shuts = onTheCase("boot", takes(DRAWER, "shuts_the_drawer", "Shuts the Drawer"));
 const sits = onTheCase("boot", takes(OUTSIDE, "sits_back_down", "Sits Back Down"));
-const two = onHard(plays(BETWEEN, THROWN_ON_HARD), action("does_what_youd_do", "Does What You'd Do", plays(BETWEEN, THROWN), "fist"));
+const three = onHard(plays(PLAYS, THROWN_ON_HARD), action("does_what_youd_do", "Does What You'd Do", plays(PLAYS, THROWN), "fist"));
 
 const people: readonly EnemyDef[] = [
   {
     id: OTHER, name: "The Other Mr. Sloane", named: true, acts: [3], role: "elite", hp: 150, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
-    pattern: cycle([], [signs, signs, two], [onceFilled(SIGNED, signs, shuts), onceFilled(DRAWER, shuts, sits)]),
+    pattern: cycle([], [signs, signs, three], [onceFilled(SIGNED, signs, shuts), onceFilled(DRAWER, shuts, sits)]),
   },
 ];
 
