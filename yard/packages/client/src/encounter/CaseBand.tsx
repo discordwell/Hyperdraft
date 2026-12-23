@@ -93,7 +93,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const told = foundSoFar(band, store.currentSession()?.filled(m.enc.case.id) ?? []);
   return (
     <>
-    <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} />
+    <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} reduced={reduced} />
     <div
       ref={ref}
       data-band="true"
