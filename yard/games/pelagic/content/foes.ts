@@ -124,8 +124,8 @@ type HunterSpec = {
   /** The body it rises in when it falls: its health, and what each kin still standing adds as it eats them. */
   readonly second?: { readonly health: number; readonly each: number };
   /**
-   * Of a boss: its turns once its own rule has turned the hunt, one after another from the turn after, and the last of them
-   * again and again, each stronger than the one before. `frenzy`: it frenzies in them, whatever turn it is.
+   * Of a boss: its turns once its own rule has turned the hunt, from the turn after on, round and round, each stronger than
+   * the one before. `frenzy`: it frenzies in them, whatever turn it is.
    */
   readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean };
   readonly how?: ActionDef["how"];

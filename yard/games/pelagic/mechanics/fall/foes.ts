@@ -329,14 +329,15 @@ function takesForm(es: EncSim, s: FallState, e: EnemyState): void {
  * What the hunt shows for this round. Core drew each foe's next act as the hunt's last turn ended; on turn 1 each kin waits
  * instead, and its order begins the round after. A foe shows an Eat only over food: a kin shows its next act in its place,
  * and a hunter the same turn without its Eat, since its turns are the plate's. Then its own rule picks the form. Once the
- * hunt has turned the hunter has its other turns, one after another, and the last of them again and again.
+ * hunt has turned the hunter has its other turns, one after another, round and round.
  */
 export function drawHunt(es: EncSim, s: FallState): void {
   for (const e of es.enc.enemies) {
     const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
     if (pattern === null) continue;
-    const turned = isKin(es, e) ? 0 : Math.min(turnsSince(s, es.enc.turn), foeData(es, e)?.turned?.turns ?? 0);
-    if (turned > 0) shows(es, e, pattern.actions.find((x) => x.id === `turned_${turned}`));
+    const since = isKin(es, e) ? 0 : turnsSince(s, es.enc.turn);
+    const turned = foeData(es, e)?.turned;
+    if (since > 0 && turned !== undefined) shows(es, e, pattern.actions.find((x) => x.id === `turned_${((since - 1) % turned.turns) + 1}`));
     else if (!isKin(es, e)) {
       const a = shownAction(es, e);
       if (a !== null && s.fall <= 0) shows(es, e, pattern.actions.find((x) => x.id === `${a.id}_dry`));
