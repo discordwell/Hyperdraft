@@ -25,7 +25,7 @@
 
 import { CRISP } from "../mechanics/cage/tuning.ts";
 import type { CardId, CaseDef, EnemyView, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, createLog, dealsOf, endTurnPlan, finishEndedEncounters, newRun, observe, seed, startEncounter, stateUnder, step, travel } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, dealsOf, encSim, endTurnPlan, finishEndedEncounters, legalActions, newRun, observe, observeMech, seed, startEncounter, stateUnder, step, travel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FigureFacts, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import { DEALS_TAG, FRESH_DEAL_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
@@ -89,7 +89,7 @@ function partChips(p: PartView): Chip[] {
       return [{ glyph: "mend", n: p.amount === 0 ? null : p.amount, times: 1 }];
     case "arrives":
     case "call":
-      return [{ glyph: "call", n: p.arrivals.length, times: 1 }];
+      return [{ glyph: "call", n: p.arrivals.length === 1 ? null : p.arrivals.length, times: 1 }];
     default:
       return [];
   }
@@ -201,8 +201,6 @@ export const facts: FactsTable<Shape> = {
     for (const x of e.enemies) {
       const fig = thingFigure(uidOf(x.uid));
       Object.assign(t, { [valueField.hp(fig)]: x.hp, [valueField.maxHp(fig)]: x.maxHp, [valueField.block(fig)]: x.block });
-      // A loose thing's remaining nerve is its health in the encounter.
-      if (x.hp > 0) t[VALUE.frightLeft(fig)] = x.hp;
     }
     const cage = cageOf(o);
     if (cage !== null) {
@@ -215,7 +213,7 @@ export const facts: FactsTable<Shape> = {
       if (cage.nextHand !== undefined) t[VALUE.nextHand] = cage.nextHand;
       for (const x of cage.things) {
         const fig = thingFigure(x.uid);
-        Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
+        Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
       }
     }
     dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
@@ -382,14 +380,12 @@ const chooseKey = (s: S, name: string): ActionKey => `chooseCard:${cardIn(s, nam
 // ---- a player for the frames: `turnBy` ---------------------------------------------------------------------------------
 
 /**
- * What an end of the turn would leave, as `turnBy` scores it, or null when the pack does not offer it now (synthesis
+ * What an end of the turn the pack offers would leave, as `turnBy` scores it, or null where nothing is planned (synthesis
  * 2.5, 2.6): a door that clears the room is worth most; each thing shut in much; a burst costs more than any shut; each
  * point of health a held door takes, and each point of hit past his Block, costs; each loose thing's Fright toward its
  * nerve is a little progress, and bars up in an empty cage, to the push that will need them, a little more.
  */
-function endWorth(g: Game, s: GameState, o: Observation, payload: "press" | "hold"): number | null {
-  if (!o.legal.some((l) => l.key === `endTurn:${payload}`)) return null;
-  const cage = (fightOf(o)?.mech?.[CAGE] as CageView | undefined) ?? null;
+function endWorth(g: Game, s: GameState, cage: CageView | null, payload: "press" | "hold"): number | null {
   const plan = endTurnPlan(g, s, payload);
   if (cage === null || plan === null) return null;
   const loose = cage.things.filter((x) => !x.inCage);
@@ -404,13 +400,17 @@ function endWorth(g: Game, s: GameState, o: Observation, payload: "press" | "hol
   return v;
 }
 
-/** The best end of a state's turn: its payload and worth. */
+/**
+ * The best end of a state's turn: its payload and worth. Of the page it reads the cage and the ends offered: the whole page,
+ * made for every card tried, was half of the frames' time (2026-12-23).
+ */
 function bestEnd(s: GameState): { readonly payload: "press" | "hold"; readonly worth: number } {
   const g = played(s);
-  const o = observe(g, s);
+  const cage = s.screen.screen === "encounter" ? ((observeMech(encSim({ game: g, state: s, log: createLog(false) }))?.[CAGE] as unknown as CageView | undefined) ?? null) : null;
   let best: { payload: "press" | "hold"; worth: number } = { payload: "press", worth: -Infinity };
+  const offered = new Set(legalActions(g, s).map((l) => l.key as string));
   for (const p of ["press", "hold"] as const) {
-    const w = endWorth(g, s, o, p);
+    const w = offered.has(`endTurn:${p}`) ? endWorth(g, s, cage, p) : null;
     if (w !== null && w > best.worth) best = { payload: p, worth: w };
   }
   return best;
@@ -426,7 +426,7 @@ function playBy(s: S, enough: (s: S) => boolean = () => false): S {
     const g = played(s);
     let pick: string | null = null;
     let best = bestEnd(s).worth;
-    for (const l of observe(g, s).legal) {
+    for (const l of legalActions(g, s)) {
       if (l.action.t !== "play") continue;
       const r = step(g, s, l.action, { events: false });
       if (!r.ok) continue;
@@ -1124,7 +1124,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     s = play(play(play(play(s, "Put Up Bars"), "Put Up Bars"), "Surprise!", moth), "Surprise!", moth);
     if (cageIn(s)?.door.press !== "shut") throw new Missed("the bars do not cover the moth's push");
     push("shut-ready", s);
-    push("shut", s, [`${MOMENT_TAG}:${PRESS}`]);
+    // Held where a blow lands, in a room where one is still loose: a door shut on all there is strikes nobody, and the frame waited for good.
+    const room = enterHolding(fight("drain"), { variant, deck: STARTER }, ["Put Up Bars", "Put Up Bars", "Surprise!", "Surprise!"]);
+    const hands = thingsIn(room)[0]!;
+    const ready = play(play(play(play(room, "Put Up Bars"), "Put Up Bars"), "Surprise!", hands), "Surprise!", hands);
+    if (cageIn(ready)?.door.press !== "shut") throw new Missed("the bars do not cover the push of the hands");
+    push("shut", ready, [`${MOMENT_TAG}:${PRESS}`]);
     const shut = press(s, PRESS);
     push("caged", shut, [composeTag("caged")]);
     // The same run lost from there, every turn ended with nothing played: the lost ending of a run that caged something,
@@ -1222,7 +1227,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     let s = enterHolding(fight("moths"), { variant, deck: ["last_one", "surprise", "surprise", "put_up_bars", "duck"] }, ["Last One In", "Surprise!"]);
     const moth = thingsIn(s)[0]!;
     s = play(s, "Surprise!", moth);
-    if (cageIn(s)?.picks.runNow !== moth) throw new Missed("Last One In picks no moth at half its nerve");
+    if (cageIn(s)?.picks.runNow !== moth) throw new Missed("Last One In picks no moth halfway to breaking");
     push("pick-last-one", s, [`${AIM_TAG}:${cardIn(s, "Last One In")}`]);
   });
 

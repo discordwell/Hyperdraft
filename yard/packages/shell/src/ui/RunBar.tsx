@@ -190,6 +190,7 @@ function Face(props: { readonly artKey: string; readonly size: number }) {
  */
 export function DressMark(props: { readonly item: DressItem }) {
   const { glyph, n, word, field, tip } = props.item;
+  if (props.item.waits === true) return <span aria-hidden="true" data-dress-waits="" style={{ visibility: "hidden", display: "inline-flex" }}><DressBody glyph={glyph} n={n} word={word} field={undefined} tip={{}} /></span>;
   return tip === undefined ? <DressBody glyph={glyph} n={n} word={word} field={field} tip={{}} /> : <DressTipped glyph={glyph} n={n} word={word} field={field} tip={tip} />;
 }
 
@@ -300,7 +301,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
       {items.map((it, i) => (
         <DressMark key={i} item={it} />
       ))}
-      {items.length > 0 && <span aria-hidden="true" style={{ alignSelf: "stretch", margin: "8px 0", borderLeft: "var(--stroke-hair) solid var(--line)" }} />}
+      {items.length > 0 && <span aria-hidden="true" style={{ alignSelf: "stretch", margin: "8px 0", borderLeft: "var(--stroke-hair) solid var(--line)", ...(items.every((it) => it.waits === true) ? { visibility: "hidden" } : {}) }} />}
       {props.right}
       {store.game.words.terms !== undefined && <RulesButton />}
       <SettingsButton />

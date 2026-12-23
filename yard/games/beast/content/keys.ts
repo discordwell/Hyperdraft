@@ -38,8 +38,16 @@ export const FIGHT_TIERS: Readonly<Record<FightKey, "normal" | "elite" | "boss">
   moths: "normal", guards: "normal", drain: "normal", chairs: "normal", drains: "normal", eyes: "elite", monitor: "elite", boss: "boss",
 };
 
-/** The fifteen trophies of 3.1, 3.2, 6 and 8.4 as relics; the modules read the run's relics by these ids. */
-export const trophyId = (k: TrophyKey): RelicId => relicId(`${PREFIX}${k}`);
+const trophyIds = new Map<TrophyKey, RelicId>();
+/**
+ * The fifteen trophies of 3.1, 3.2, 6 and 8.4 as relics; the modules read the run's relics by these ids. Each id's spelling
+ * is checked once and the id kept: a page asks for them two thousand times, for every clause of every card (2026-12-23).
+ */
+export function trophyId(k: TrophyKey): RelicId {
+  let id = trophyIds.get(k);
+  if (id === undefined) trophyIds.set(k, (id = relicId(`${PREFIX}${k}`)));
+  return id;
+}
 
 /**
  * The statuses the cage writes (8.5; `content/statuses.ts`): Cornered (core `hitBonus`, never ticks: stacks sized from

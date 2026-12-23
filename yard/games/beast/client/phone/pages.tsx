@@ -61,10 +61,10 @@ export type FightNeeds = {
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
   const { size } = l;
   const parts: Part[] = [...phoneBar(size, need.bar).parts];
-  // The stage's picture, his camera and the video's timeline: under every part of the page.
+  // The stage's picture, his camera and the hand's rail: under every part of the page.
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   if (l.camera.w > 24) parts.push(part("camera", "picture", l.camera, { layer: -1 }));
-  parts.push(part("timeline", "picture", l.phone.timeline, { layer: -1 }));
+  parts.push(part("rail", "picture", l.phone.rail, { layer: -1 }));
   // A choice's prompt stands where the captions stand: the hand is its choices, and the lines wait.
   parts.push(need.choice ? part("prompt", "words", l.choice, { px: 13 }) : part("captions", "words", l.phone.caption, { px: 13 }));
   parts.push(part("hero", need.free ? "control" : "explain", l.phone.heroColumn));

@@ -26,6 +26,7 @@ import { DRESS } from "./dress.tsx";
 import { runSaid } from "./end.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
+import { needs } from "./first.ts";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine, regularLine } from "./hard.ts";
@@ -166,6 +167,10 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   // One page rides past and the next comes (turns.ts).
   turn,
+  // A fight's page comes when it can stand there whole; until then the one before it stays (first.ts).
+  needs,
+  // The first one too: they step up and the cards are dealt.
+  comesIn: true,
   // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
   // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
   upgradesOf: (face) => upgradeFaces(face),

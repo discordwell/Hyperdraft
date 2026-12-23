@@ -121,8 +121,8 @@ export type PhoneFightParts = {
   readonly split: { readonly top: Rect; readonly bottom: Rect };
   /** The right corner over the ends: his channel's mark, his dares and notes. */
   readonly mark: Rect;
-  /** The video's timeline: a strip under the feet, no words, no pointer. */
-  readonly timeline: Rect;
+  /** The rail the snapshots hang on: a strip under the feet, no words, no pointer. */
+  readonly rail: Rect;
   /** The floor the fallen are laid on (fallen.tsx `fallenPlaces`, `fallenCarried`). */
   readonly floor: Floor;
   /** A hand tab's height. */
@@ -374,7 +374,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   // The right corner over the ends: the channel's mark at its top right, the dares and notes beside and under it.
   const mark: Rect = { x: W - SIDE - MARK, y: capBottom + 4, w: MARK, h: MARK };
   const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
-  const timeline: Rect = { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
+  const rail: Rect = { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
 
   // The fallen lie on the floor clear of him, his camera, every home, the open cage at its largest and the right corner
   // (the dares) over the ends.
@@ -418,7 +418,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     camera,
     slots: (count) => equalTabs(count, hand),
     form: "phone",
-    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, crowded, thingsGround, split, mark, timeline, floor, tabH },
+    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, crowded, thingsGround, split, mark, rail, floor, tabH },
   };
 }
 

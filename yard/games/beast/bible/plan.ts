@@ -94,10 +94,10 @@ const SCALES_SAID = {
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the weaker one's push.
   "the push in the cage": /\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe weaker(?: one)?'s push\b/i,
   "things in the cage": "for each thing in the cage",
-  "things in the cage with no panic": "for each caged thing with no panic",
+  "things in the cage with no panic": "for each caged thing with no extra push",
   "classes in the cage": "for each different class in the cage",
   // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
-  "panic in the cage": /\bthe panic in the cage\b|\bpanic calmed\b|\bthe panic lands on\b/i,
+  "panic in the cage": /\bthe extra push in the cage\b|\bpush calmed\b/i,
   // 2026-12-22 (the cards round): "mark" is the game's word for all eight.
   "kinds of mark on it": "for each kind of mark on it",
   // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.

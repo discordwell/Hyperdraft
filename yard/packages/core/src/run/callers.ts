@@ -220,7 +220,7 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
   const many = (p.n ?? 1) === 1 ? "a dead card" : `${p.n} dead cards`;
   // What it does that a dead card does not is said here too: he has no other sight of it before he takes it.
   const forGood = def.type === "junk" && def.leaves === "never" ? " for good" : "";
-  const asks = def.type === "junk" && def.lastBossAsks !== undefined ? `, and ${def.lastBossAsks * (p.n ?? 1)} more on the last boss's biggest step` : "";
+  const asks = def.type === "junk" && def.lastBossAsks !== undefined ? `, and the last boss asks ${def.lastBossAsks * (p.n ?? 1)} more` : "";
   return `${many} in your deck${forGood} (${def.name})${asks}`;
 }
 
@@ -230,7 +230,7 @@ export function giftWords(game: Game, run: RunState | null, g: CallerGift): stri
   if ("gold" in g) return sumSaid(wordsOf(game), g.gold);
   if ("heal" in g) return g.heal === "all" ? "all your health back" : `heal ${g.heal}`;
   if ("maxHp" in g) return `${g.maxHp} more max health`;
-  if ("exhibit" in g) return `an exhibit, ${game.content.flags[g.exhibit]?.name ?? g.exhibit}`;
+  if ("exhibit" in g) return game.content.flags[g.exhibit]?.name ?? g.exhibit;
   if ("sends" in g) return `${a(game.content.enemies[g.sends]?.name ?? g.sends)} in this act's boss fight`;
   if ("relic" in g) return inside(relicText({ game, combat: null }, relicDef(game.content, g.relic)));
   // Said before he pays for it: with a full kit he gets gold and not the piece.

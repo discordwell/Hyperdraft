@@ -319,7 +319,8 @@ describe("the ending (screens.json 'Death and victory')", () => {
         expect(cells.length, at).toBe(count);
         const all = [his, ...cells, ...spare];
         for (const s of all) expect(s.x >= -0.01 && s.y >= 0 && s.x + s.w <= size.w + 0.01 && s.y + s.h <= size.h + 0.01, at).toBe(true);
-        for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) expect(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01, at).toBe(true);
+        const overlaps = all.flatMap((a, i) => all.slice(i + 1).filter((b) => !(a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01)).map((b) => [a, b]));
+        expect(overlaps, at).toEqual([]);
         // Those beside his fill first: on the end card a won run's deals lie over the ones under it.
         const under = (s: { readonly y: number }): boolean => s.y >= his.y + his.h - 0.01;
         if (cells.some(under)) expect(spare.every(under), at).toBe(true);
