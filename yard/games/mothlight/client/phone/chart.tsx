@@ -81,7 +81,9 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const start = startOf(box);
   const [picked, setPicked] = useState<string | null>(null);
   const at = map.at === null ? start : spots[map.at]!;
-  const { chart, there, sail } = useSail(props.moving, (id) => course(at, spots[id]!, 0, 0));
+  /** Pip over the place he is at; at one in the top row he has no room there, and stands beside it. */
+  const drawnAt = (p: Point): { readonly left: number; readonly top: number } => (p.y - 62 < topOf(box) ? { left: -33, top: 16 } : { left: Math.max(0, 36 - p.x), top: -5 });
+  const { chart, there, sail } = useSail(props.moving, (id) => course(at, spots[id]!, 0, 0), (id) => { const is = drawnAt(at), then = drawnAt(spots[id]!); return { x: then.left - is.left, y: then.top - is.top }; });
   const lit = props.onLit !== undefined;
   useSweep(props.onLit, props.moving);
   usePaintedAhead(map, road, act);
@@ -107,8 +109,6 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const step = (box.size.w - fromOf(box) - TILL) / Math.max(1, map.rows - 1);
   const reach = road.reach === 0 ? 74 : road.reach * step + 30;
   const pool = 70 + Math.min(4, road.reach) * 14;
-  /** At a stop in the top row he has no room over it, and stands beside it. */
-  const high = pip.y - 62 < topOf(box);
   const beacon = spots[map.stops.at(-1)!.id]!;
   const key = picked === null || lit ? undefined : props.open[picked];
   const shown = map.stops.find((s) => s.id === picked);
@@ -139,8 +139,8 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <Arrives at={pip} size={84} />
-        <div data-sails="" aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, pointerEvents: "none" }}>
-          <div className="road-bob"><PipMark high={44} lit={props.lantern.lit > 0} {...(high ? { left: -33, top: 16 } : { left: Math.max(0, 36 - pip.x), top: -5 })} /></div>
+        <div data-sails="pip" aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, pointerEvents: "none" }}>
+          <div className="road-bob"><PipMark high={44} lit={props.lantern.lit > 0} {...drawnAt(pip)} /></div>
           {props.note != null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
         </div>
       </div>

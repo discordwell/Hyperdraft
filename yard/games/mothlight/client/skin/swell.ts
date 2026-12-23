@@ -145,9 +145,8 @@ button.turn-ends, button.turn-ends:disabled { position: relative; isolation: iso
 button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 [data-control="end-turn"] { transition: filter 200ms, opacity 200ms, translate 80ms; }
 /* Nothing else is left to do: it stands in the light of its lamp. */
-[data-control="end-turn"][data-ready] { filter: brightness(1.34) saturate(1.08) drop-shadow(0 0 20px rgba(${LAMP}, 0.6)) !important; transition-duration: 420ms; }
-[data-control="end-turn"][data-ready]:hover { filter: brightness(1.5) saturate(1.08) drop-shadow(0 0 26px rgba(${LAMP}, 0.75)) !important; }
-.ph .ph-end[data-ready] { background: #2b4a78; border-color: rgb(${LAMP}); }
+[data-control="end-turn"][data-ready] { filter: brightness(1.34) saturate(1.08) drop-shadow(0 0 20px rgba(${LAMP}, 0.6)); transition-duration: 420ms; }
+[data-control="end-turn"][data-ready]:hover { translate: 0 -2px; filter: brightness(1.5) saturate(1.08) drop-shadow(0 0 26px rgba(${LAMP}, 0.75)); }
 /* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
 [data-control="end-turn"][data-would] { outline: 2px solid var(--focus); outline-offset: 3px; }
 
