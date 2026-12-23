@@ -31,7 +31,7 @@ import { BILL_IS_ON } from "../marks.tsx";
 import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
-import { Bolt, RIM, Signs, holesPath, signRows, slipPath } from "../ticket.tsx";
+import { Bolt, RIM, Signs, Wheels, holesPath, signRows, slipPath } from "../ticket.tsx";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
@@ -69,7 +69,7 @@ export function Tab(props: TabProps & { readonly flying?: boolean }) {
   const no = !props.playable;
   const parts = cardSides(face.text);
   const tear = (parts?.length ?? 0) < 2 ? null : w - TAB_STUB;
-  const [plays, couples] = signRows(face.marks ?? []);
+  const [plays, couples] = signRows(face.marks ?? [], face.text);
   const out = slipPath(w, h, SLIP.corner, SLIP.notch, tear);
   const holes = tear === null ? "" : holesPath(h, tear, SLIP.notch, true, true);
   // A sign of its own or a bill beside its cost leaves the tab no room for more.
@@ -119,6 +119,11 @@ export function Tab(props: TabProps & { readonly flying?: boolean }) {
           <path data-rim="" d={out} style={{ fill: "none", stroke: RIM[face.rarity] ?? "var(--card-frame)", strokeWidth: 2 * TAB_BORDER - 1 }} />
         </svg>
       </span>
+      {tear !== null && (
+        <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+          <g transform={`translate(${tear} 0)`}><Wheels w={TAB_STUB} y={h - 1} r={4} /></g>
+        </svg>
+      )}
       {face.upgraded && (
         <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
           {[[1, 1, 45], [w - 1, 1, -45], [w - 1, h - 1, 45], [1, h - 1, -45]].map(([x, y, turn], i) => <Bolt key={i} x={x!} y={y!} r={SLIP.bolt} turn={turn!} />)}

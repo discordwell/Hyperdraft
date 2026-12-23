@@ -25,6 +25,21 @@ export const CARD_CSS = `
 [data-ticket][data-narrow] [data-side] { padding: 5px 3px 6px; }
 [data-ticket][data-narrow] [data-side="1"] { padding-block: 6px 5px; }
 [data-form="phone"] [data-ticket] [data-side="0"] { border-top-width: 1.5px; }
+/* At rest: what a half does outright first, as large signs; its words in a row beside them, or round them. */
+[data-look] { display: flow-root; }
+[data-look] [data-lead] { display: inline-flex; align-items: center; gap: .38em; }
+[data-look="round"] [data-lead] { float: left; height: 2.2em; margin: .02em .5em 0 0; }
+[data-look="row"] { display: flex; align-items: center; gap: .55em; min-height: 2.2em; }
+[data-look="row"] [data-lead] { flex: none; }
+[data-look] [data-rest] { display: block; min-width: 0; }
+[data-look="round"] [data-rest] { display: inline; }
+[data-outright] { display: inline-flex; align-items: center; gap: .34em; font-size: 1.95em; line-height: 1; }
+[data-outright] [data-sign] { display: inline-flex; align-items: center; gap: .08em; white-space: nowrap; }
+[data-outright] small { font-size: .62em; align-self: center; margin-right: .06em; }
+[data-ticket] [data-couple-cost] { width: 1.55em; height: 1.55em; font-size: 1em; flex: none; }
+/* A half that is a sign and nothing more takes no room from the painting: it stands on a tab of its ground, at the painting's foot. */
+[data-ticket] [data-side="0"][data-pure] { position: absolute; left: 0; bottom: 100%; border-top: none; padding: .3em .7em .22em var(--side); border-radius: 0 .55em 0 0; min-height: 0; }
+[data-ticket] [data-side="1"][data-look] { padding-top: .4em; }
 /* Pointed at while it can be played, or taken up: lemon round it. */
 [data-ticket] [data-glow] { opacity: 0; }
 [data-ticket][data-lit] [data-glow] { opacity: 1; }

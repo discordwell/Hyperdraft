@@ -57,7 +57,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   fire: { svg: fill("M12 1.5l2.2 6.1 6.4-1.9-3.9 5.3 5.5 3.6-6.6.5.9 6.5L12 16.7l-4.5 4.9.9-6.5-6.6-.5 5.5-3.6-3.9-5.3 6.4 1.9Z"), title: "Fires" },
 
   // ---- intents and statuses ----
-  hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
+  hit: { svg: fill("M21.6 2.4L20.9 7 10.8 17.1 6.9 13.2 17 3.1ZM5.1 11.3L12.7 18.9 10.8 20.8 3.2 13.2ZM5.5 16.1L7.9 18.5 4 22.4 1.6 20Z"), title: "Hit" },
   // A hit on a car: the blow coming down on a flatcar (T7 r2 first-timer 1: a hit that takes a car looked the same as one
   // on Daisy).
   "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: SIGN_SAYS["car-hit"].title },
