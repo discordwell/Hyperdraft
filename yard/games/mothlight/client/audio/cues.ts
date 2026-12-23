@@ -147,6 +147,7 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
   const k = Math.max(0, alike.indexOf(e));
   if (e.to === "exhausted") return [{ sound: "card.burn", gain: -Math.min(6, 2 * k), after: Math.min(240, 60 * k) }];
   if (e.to === "habits") return [{ sound: "habit" }];
+  if (e.to === "taken") return [{ sound: "card.gulp", rate: semitones(-2 * k), gain: -2 * k, after: 90 * k }];
   if (e.to === "hand" && e.from !== "resolving") return [{ sound: "card.draw", rate: semitones(Math.min(9, k)), gain: -Math.min(3, k / 2) }];
   if (e.from === "hand" && e.to === "discard") return k > 5 ? [] : [{ sound: "card.drop", rate: semitones(-k), gain: -k, after: 38 * k }];
   return [];

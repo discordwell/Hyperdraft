@@ -524,6 +524,46 @@ export const VOICES = {
       blast(hz("A2"), 0.63, 0.3, 0.34);
     }),
   ),
+  // The Whale: one long note that rises out of the deep and goes back into it, and its own echo a good way off.
+  "voice.whale": fx("effects", 2600, -4, 1, (s) =>
+    room(s, 1.9, 700, -5, (d) => {
+      const sung = (at: number, dur: number, from: number, top: number, to: number, peak: number) => {
+        const all = d.swell(at, dur * 0.3, dur * 0.25, dur * 0.45, peak);
+        for (const [part, amp] of [[1, 0.75], [2, 0.3], [3.01, 0.09]] as const) {
+          const o = d.osc("sine", from * part, at, dur), g = d.ctx.createGain(), shake = d.ctx.createGain();
+          o.frequency.exponentialRampToValueAtTime(top * part, at + dur * 0.45);
+          o.frequency.exponentialRampToValueAtTime(to * part, at + dur);
+          shake.gain.value = from * part * 0.012;
+          d.osc("sine", 5.2, at, dur).connect(shake).connect(o.frequency);
+          g.gain.value = amp;
+          o.connect(g).connect(all);
+        }
+        d.chain(all);
+      };
+      sung(0, 1.35, hz("D2"), hz("A2"), hz("G2"), 0.95);
+      sung(0.85, 0.9, hz("D3"), hz("A3"), hz("D3"), 0.3);
+      d.burst({ at: 0, dur: 0.9, type: "bandpass", freq: 260, to: 520, q: 0.8, attack: 0.35, peak: 0.16 });
+    }),
+  ),
+  // A Rib: old bone bent, and let go.
+  "voice.rib": fx("effects", 820, -8, 2, (s) =>
+    room(s, 0.7, 900, -9, (d) => {
+      creak(d, 0, 0.34, 96, 0.5);
+      rap(d, 0.36, 210, 1);
+      thud(d, 0.36, 84, 0.18, 0.5);
+      clicks(d, 0.42, 3, 0.05, 640, 0.22);
+    }),
+  ),
+  // Its Heart: two strokes through all that water, and the glass of the lamp against it ringing a little after each.
+  "voice.heart": fx("effects", 1150, -3, 1, (s) =>
+    room(s, 0.9, 500, -8, (d) => {
+      for (const [at, f, peak] of [[0, 58, 1], [0.27, 47, 0.8]] as const) {
+        thud(d, at, f, 0.32, peak);
+        d.burst({ at, dur: 0.09, type: "lowpass", freq: 240, q: 0.8, attack: 0.004, peak: 0.6 * peak });
+        lampglass(d, at + 0.05, hz("D5"), 0.7, 0.07 * peak);
+      }
+    }),
+  ),
 } satisfies Record<string, AudioSound>;
 
 export type Voice = keyof typeof VOICES;
@@ -594,6 +634,9 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_3_light: as("voice.tower"),
   moth_3_keeper: as("voice.bare"),
   moth_3_lit: as("voice.horn"),
+  moth_3_whale: as("voice.whale"),
+  moth_3_rib: as("voice.rib"),
+  moth_3_heart: as("voice.heart"),
 };
 
 /** The few moves that have a sound of their own, laid under the voice. */

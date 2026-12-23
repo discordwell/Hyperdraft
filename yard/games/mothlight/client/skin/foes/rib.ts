@@ -12,7 +12,7 @@ const weed: Finish = ["#16302f", 0.1, 0.5, 0.03], net: Finish = ["#4c4a4a", 0, 0
 
 export const rib: Build = (kit) => {
   const { body, joint, three } = kit;
-  kit.tall = 1.9;
+  kit.tall = 1.16;
   kit.wide = 1.1;
   kit.float = -0.16;
   kit.wades = true;

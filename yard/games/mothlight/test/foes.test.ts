@@ -837,23 +837,23 @@ describe("the Whale, who swallows your cards", () => {
   it("has two more as each of your turns starts, says which, and hits harder for each it holds", () => {
     const s = whale(["flash", "sweep"], FILL, "lens", "spark", ...FILL, ...FILL), all = foes(s)[0]!;
     expect(cards(s)).toEqual(Array.from({ length: 5 }, () => "Cocoon"));
-    expect(marks(s)).toMatchObject({ swallows: 60, belly: 2 });
-    expect(plateOf(s)["belly"]).toMatch(/^Flash, Sweep\. It hits 4 harder for them\./);
+    expect(marks(s)).toMatchObject({ swallows: 80, belly: 2 });
+    expect(plateOf(s)["belly"]).toMatch(/^Flash, Sweep\. It hits 6 harder for them\./);
     const later = end(s);
-    expect(marks(later)).toMatchObject({ swallows: 60, belly: 4 });
-    expect(plateOf(later)["belly"]).toMatch(/^Flash, Sweep, Lens, Sparks\. It hits 8 harder/);
+    expect(marks(later)).toMatchObject({ swallows: 80, belly: 4 });
+    expect(plateOf(later)["belly"]).toMatch(/^Flash, Sweep, Lens, Sparks\. It hits 12 harder/);
     // The plate's number falls as they come up, before you end your turn.
     const free = play(near(whale(["flash", "sweep"], ["flash", ...FILL]), 5), "play:3:e1");
-    expect(shown(all) - shown(foes(free)[0]!)).toBe(4 * all.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0));
+    expect(shown(all) - shown(foes(free)[0]!)).toBe(6 * all.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0));
     end(free);
   });
 
-  it("gives them all back to your hand once it has lost 60, by one hit, between two of a card or by a card that happens twice", () => {
+  it("gives them all back to your hand once it has lost 80, by one hit, between two of a card or by a card that happens twice", () => {
     for (const [card, left] of [["flash", 5], ["spark", 4], ["spark", 9], ["sweep", 1]] as const) {
       const s = near(whale(["lens", "diver"], [card, "fold", "fold", "fold", "fold"], ...FILL), left), hp = hps(s)[0]!;
       const after = play(s, legalOf(s).find((k) => k.startsWith("play:3"))!);
       expect(cards(after), card).toEqual(["Cocoon", "Cocoon", "Cocoon", "Cocoon", "Lens", "Dive"]);
-      expect(marks(after)).toEqual({ swallows: 60 - (hp - hps(after)[0]! - left), returns: null });
+      expect(marks(after)).toEqual({ swallows: 80 - (hp - hps(after)[0]! - left), returns: null });
     }
     const short = near(whale(["lens", "diver"], ["flash", ...FILL]), 6);
     expect(marks(play(short, "play:3:e1"))).toMatchObject({ swallows: 1, belly: 2 });
@@ -861,15 +861,15 @@ describe("the Whale, who swallows your cards", () => {
     expect(cards(play(twice, "play:3", "play:4:e1")).slice(-2)).toEqual(["Lens", "Dive"]);
   });
 
-  it("gives them back once for each 60, and keeps count through a blow that passes one", () => {
+  it("gives them back once for each 80, and keeps count through a blow that passes one", () => {
     const s = laid.withEnergy(near(whale(["lens", "diver"], ["sweep", "sweep", "sweep", "fold", "fold"], ...FILL, ...FILL), 8), 9);
     const one = play(s, "play:3");
-    expect(marks(one)).toMatchObject({ swallows: 55 });
+    expect(marks(one)).toMatchObject({ swallows: 75 });
     const next = end(one);
-    expect(marks(next)).toMatchObject({ swallows: 55, belly: 2 });
+    expect(marks(next)).toMatchObject({ swallows: 75, belly: 2 });
   });
 
-  it("gives them back as your turn starts where it bled past the 60 on its own, and strikes first with what its plate showed", () => {
+  it("gives them back as your turn starts where it bled past the 80 on its own, and strikes first with what its plate showed", () => {
     const s = near(whale(["lens", "diver"], FILL, ...FILL, ...FILL), 3);
     foesOf(s)[0]!.statuses.bleeding = 4;
     const next = end(s);

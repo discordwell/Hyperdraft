@@ -65,8 +65,30 @@ const givenBack: Gift = (c, ms) => {
     if (u > 0.8) c.pen.put("dot", x, HORIZON - 0.42, 0.13, 0.62, 0, C.warm, 0.5 * burns * (u - 0.8) * 5, 1, 0, -1.6);
   }
 };
+/** The lamp the Whale swallowed: it burns on in the dark, and as the mouth opens it goes home, up to the tower it was taken from. */
+const LAMP_MS = 2300;
+const homeward: Gift = (c, ms) => {
+  const from: readonly [number, number] = [c.to.x - 0.5 * c.to.size, c.to.y + 0.1 * c.to.size], u = soft((ms - 980) / 1000), [x, y] = over(from, c.spots.beacon, u, 0.7), s = 1.5 - 1.1 * u, burns = Math.min(1, ms / 240) * (1 - clamp((ms - LAMP_MS + 320) / 320)) * (0.9 + 0.1 * Math.sin(ms / 60));
+  for (let i = 1; i < 12 && u > 0 && u < 1; i++) { const [tx, ty] = over(from, c.spots.beacon, Math.max(0, u - 0.03 * i), 0.7); c.pen.put("dot", tx, ty, 0.5 * (1 - i / 12), 0.5 * (1 - i / 12), 0, C.warm, 0.5 * burns * (1 - i / 12), 1, 0, 2.2); }
+  c.pen.put("dot", x, y, 1.7 * s, 1.7 * s, 0, C.warm, 0.55 * burns, 1, 0, 2.3);
+  c.pen.put("star", x, y, 1.2 * s, 0.8 * s, 0, C.gold, 0.9 * burns, 1, 0, 2.4);
+  c.pen.put("orb", x, y, 0.36 * s, 0.4 * s, 0, C.gold, burns, 1, 0, 2.4);
+  shine(c, [x, y], 2.4 * s, 0.9 * burns, C.warm);
+};
+/** `n` cards go down a throat, from the water at Pip's feet to where the one who takes them has its mouth; or come up out of it. */
+const MOUTH = [-0.86, 0.02] as const;
+const swallowed = (n: number): Gift => (c, ms) => {
+  for (let i = 0; i < Math.min(8, n); i++) {
+    const u = clamp((ms - 110 * i) / 560), [x, y] = c.from, a: readonly [number, number] = [c.pip.x + 0.2 - 0.34 * i, c.spots.ground - 0.35], b: readonly [number, number] = [x + MOUTH[0] * c.power, y + MOUTH[1] * c.power];
+    if (u <= 0 || u >= 1) continue;
+    const v = u ** 1.9, [px, py] = over(a, b, v, 0.75 + 0.12 * i), s = 1 - 0.5 * v, turn = v * 5 + i;
+    c.pen.put("pane", px, py, 0.4 * s * (0.35 + 0.65 * Math.abs(Math.cos(v * 6 + i))), 0.56 * s, turn * 0.3, C.gold, Math.min(1, u * 6), 0.4, 0, 2.5);
+    c.pen.put("dot", px, py, 0.9 * s, 0.9 * s, 0, C.warm, 0.4 * Math.min(1, u * 6), 1, 0, 2.4);
+    if (u > 0.05) for (let k = 0; k < 4; k++) { const [tx, ty] = over(a, b, Math.max(0, v - 0.05 * (k + 1)), 0.75 + 0.12 * i); c.pen.put("star", tx, ty, 0.13, 0.13, k, C.gold, 0.7 * (1 - k / 4), 1, 0, 2.4); }
+  }
+};
 /** The ones who leave more behind them than their own light, and for how long it is seen. */
-const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS] };
+const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS], "enemy/moth_3_heart": [homeward, LAMP_MS] };
 /** The one whose Block is planks. */
 const PLANKED = "enemy/moth_1_wright";
 const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);
@@ -159,6 +181,7 @@ export function makeFray() {
         const [kind, id, n] = pose.pose.split(":");
         if (kind === "again") again(id!, Number(n), t, dur, attack?.at ?? [...stood.keys()].filter((w) => w !== HERO), still);
         else if (kind === "later") acts = [{ who: HERO, look: fallen, blow: { ...NONE, power: 0.7 }, at: attack?.at ?? [], act: 1, left: Number(n), k: 0, last: null, gave: false }];
+        else if (kind === "gulp") { if (!still) add({ ...IDLE, who: pose.who, blow: { ...NONE, power: stood.get(pose.who)?.size ?? 1 } }, t, 1100, pose.who, swallowed(Number(id))); }
         else if (pose.who !== HERO) foe(pose.who, pose.pose, attack, t, dur, still);
         else if (id === undefined) played(pose.pose, attack, t, dur, still);
         if (kind === "later" && acts[0]!.left > 0) come(acts[0]!, t, dur, acts[0]!.at[0]!, still);

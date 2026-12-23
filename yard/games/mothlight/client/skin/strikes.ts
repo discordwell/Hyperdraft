@@ -1036,6 +1036,57 @@ export const foeLooks: Readonly<Record<FoeBlow["move"], Look>> = {
     },
     lasts: 900,
   },
+  // All of it let fall: its shadow comes over Pip, and the sea stands up on both sides.
+  topple: {
+    come(c, u) {
+      const g = c.spots.ground, x = c.to.x, dark = into(u * 1.1);
+      for (let i = 0; i < 5; i++) c.pen.put("smoke", x + 1.1 - 0.5 * i + 1.4 * (1 - u), mix(3.1, 1.5, dark) + 0.12 * sin(i * 2), 2.6, 1.5, i, C.night, 0.75 * dark, 0, i, 2.8);
+      c.pen.put("dot", x + 0.3, g - 0.05, 2.2 + 2.4 * u, 0.45, 0, C.night, 0.7 * u, 0, 0, 2.6);
+      c.sky.dark = max(c.sky.dark, 0.42 * dark);
+      ripple(c, x + 0.4, 200, 0.6 * u);
+    },
+    land(c, ms) {
+      const p = ms / 760, g = c.spots.ground, x = c.to.x + 0.35, h = (1.2 + 1.5 * c.power) * (1 - soft(p));
+      c.sky.dark = max(c.sky.dark, 0.42 * (1 - soft(ms / 200)));
+      if (p < 1) for (const way of [-1, 1]) crest(c, x + way * (0.5 + 2.2 * out(p)), h, 2.3, fade(p * 0.8), C.sea, C.foam, 3, way);
+      for (let i = 0; i < 9; i++) { const q = clamp(ms / 620 - 0.03 * i), far = (i - 4) * 0.3; if (q > 0 && q < 1) c.pen.band(trail(8, (v) => [x + far * (0.5 + 1.3 * v), g + v * (1.3 + 1.5 * c.power) * (1 - 0.13 * abs(i - 4)) * sin(Math.PI * min(1, q * 1.05))]), (v) => 0.2 * (1 - 0.75 * v), i % 2 ? C.foam : C.moon, (v) => 0.75 * fade(q * 0.9) * (1 - 0.6 * v), "water", 0.5); }
+      scatter(c, "drop", [x, g + 0.5], ms, { n: 34, far: 1.6, size: 0.13, tint: C.foam, up: 3.6, fall: 5.4, life: 760 });
+      splash(c, x, ms, 1.5 + 0.9 * c.power, C.foam);
+      struck(c, ms, 1.2 + 0.7 * c.power, C.moon);
+      for (const late of [0, 140, 300]) ripple(c, x, ms - late, 1);
+      c.sky.knock = max(c.sky.knock, 0.13 * fade(ms / 340));
+    },
+    lasts: 960,
+  },
+  // Ribs of it close on Pip from both sides, and let go.
+  ribs: {
+    come: (c, u) => cage(c, 1.25 * (1 - into(u)), 0.25 + 0.75 * soft(u * 1.4)),
+    land(c, ms) {
+      const p = ms / 460;
+      if (p < 1) cage(c, 0.5 * soft(part(p, 0.2, 1)), 1 - soft(part(p, 0.2, 1)));
+      struck(c, ms, 0.85 + 0.6 * c.power, C.silk);
+      scatter(c, "shard", mark(c), ms, { n: 8, far: 0.9, size: 0.07, tint: C.silk, up: 1.2, fall: 4.4, add: 0.2, life: 520 });
+    },
+    lasts: 700,
+  },
+  // What a lamp draws: they come off it all at once, and out at the other light.
+  moths: {
+    come(c, u) {
+      const m = mark(c), a: P = [c.from[0] - 0.5, c.from[1]];
+      for (let i = 0; i < 16; i++) {
+        const v = clamp(u * 1.45 - 0.45 * rnd(i, 3 + c.k)), p = over(a, [m[0] + 0.7 * (rnd(i, 4) - 0.5), m[1] + 0.9 * (rnd(i, 5) - 0.5)], v, 1.1 * (rnd(i, 6) - 0.4)), beat = abs(sin(u * 26 + i * 1.9));
+        if (v <= 0 || v >= 1) continue;
+        c.pen.put("moth", p[0] + 0.09 * sin(u * 19 + i), p[1] + 0.12 * sin(u * 15 + i * 2), 0.32 * (0.35 + 0.65 * beat), 0.3, 0.4 * sin(u * 9 + i), i % 3 ? C.silk : C.gold, 0.95, 0.75);
+      }
+      shine(c, over(a, m, soft(u), 0.2), 1.3, 0.5, C.warm);
+    },
+    land(c, ms) {
+      const m = mark(c), p = ms / 520;
+      for (let i = 0; i < 10; i++) { const a = rnd(i, 8 + c.k) * TAU, r = 0.2 + 0.9 * out(p) * (0.4 + 0.6 * rnd(i, 9)); c.pen.put("moth", m[0] + cos(a) * r, m[1] + sin(a) * r + 0.35 * p, 0.26 * (0.3 + 0.7 * abs(sin(ms / 32 + i))), 0.24, a, C.silk, fade(p) * 0.9, 0.75); }
+      struck(c, ms, 0.6 + 0.4 * c.power, C.warm);
+    },
+    lasts: 620,
+  },
   // Three of its arms at a time: they uncurl across the water, slap, and are gone back.
   arms: {
     come(c, u) { for (let i = 0; i < 3; i++) arm(c, i, into(u * 1.05 - 0.05 * i), 1); },
@@ -1066,6 +1117,15 @@ function key(c: Cut, [x, y]: P, size: number, turn: number, alpha: number, t: Ti
   c.pen.put("ring", x, y, 0.5 * size, 0.5 * size, 0, t, alpha, 0.7, 0.62);
   c.pen.band([along(0.24), along(0.6), along(1)], () => 0.075 * size, t, () => alpha, "light", 0.7);
   for (const d of [0.74, 0.94]) c.pen.band([along(d), along(d, 0.13 * flat), along(d, 0.26 * flat)], () => 0.085 * size, C.white, () => alpha, "light", 0.7);
+}
+/** Three ribs to a side, bowed about whom they close on, `open` in glass units. */
+function cage(c: Cut, open: number, alpha: number) {
+  const { x, y, size } = c.to, g = c.spots.ground - 0.1, high = size * 0.98;
+  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const wide = size * (0.46 + 0.1 * i) + open * (1 + 0.25 * i), lean = 0.16 * (i - 1), line = trail(14, (u) => { const a = -0.5 + u * 1.95; return [x + lean + side * wide * cos(a), mix(g, y, 0.4) + high * 0.72 * sin(a) + 0.35 * open * u]; });
+    c.pen.band(line, (u) => 0.135 * (1 - 0.72 * u), C.silk, () => alpha * (0.92 - 0.16 * i), "solid", 0.12, 1.4 + 0.2 * i);
+    c.pen.band(line, (u) => 0.05 * (1 - 0.7 * u), C.white, () => 0.5 * alpha, "light", 1, 1.5 + 0.2 * i);
+  }
 }
 /** The Verger's door of light about whom it closes on, each leaf `open` in radians. */
 function leaves(c: Cut, open: number, alpha: number) {

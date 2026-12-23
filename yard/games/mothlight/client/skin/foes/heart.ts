@@ -16,7 +16,7 @@ const lub = (x: number): number => exp(-(((x - 0.08) / 0.045) ** 2)) + 0.62 * ex
 
 export const heart: Build = (kit) => {
   const { body, joint } = kit;
-  kit.tall = 1.28;
+  kit.tall = 1.14;
   kit.wide = 1.3;
   kit.float = 0.14;
   kit.halos = 2;

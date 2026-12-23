@@ -370,7 +370,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     // The last beacon lit is the end of the night.
     const within = l.within ?? null, inside = within !== null && within.way >= 1;
     const sky: Weather = { calm: 0, blood: 0, dawn: act === 3 && !inside ? 0.6 * l.beacon.beam : 0, dark: l.dark, glows: [], rings: [], knock: 0 };
-    strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, ground, half, time }, sky);
+    strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, beacon: night.lampAt(half), ground, half, time }, sky);
     const blows = sky.glows.sort((a, b) => b.power * b.reach - a.power * a.reach);
     air.end();
     float.end();
@@ -443,4 +443,4 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
 }
 
 export type Spot = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly size: number; readonly foe: boolean };
-export type Spots = { readonly list: readonly Spot[]; readonly lamp: { readonly x: number; readonly y: number }; readonly ground: number; readonly half: number; readonly time: number };
+export type Spots = { readonly list: readonly Spot[]; readonly lamp: { readonly x: number; readonly y: number }; /** Where the beacon's lamp is. */ readonly beacon: readonly [x: number, y: number]; readonly ground: number; readonly half: number; readonly time: number };

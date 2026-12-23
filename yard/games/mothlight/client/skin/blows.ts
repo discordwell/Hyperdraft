@@ -115,7 +115,7 @@ export function blowOfDef(def: CardDef | undefined): Blow {
  * down from the sky; shadow is thrown; wreck is a ship's timbers; brace, swell and call are done where it stands; maw
  * drinks the light, and dark puts it out. keys, doors, bolts and snuff are the Verger's, who never leaves his door.
  */
-export type Move = "claw" | "dive" | "slam" | "lash" | "ring" | "wave" | "stars" | "burn" | "shadow" | "wreck" | "brace" | "swell" | "call" | "maw" | "dark" | "launch" | "tacks" | "jet" | "arms" | "beak" | "keys" | "doors" | "bolts" | "snuff";
+export type Move = "claw" | "dive" | "slam" | "lash" | "ring" | "wave" | "stars" | "burn" | "shadow" | "wreck" | "brace" | "swell" | "call" | "maw" | "dark" | "launch" | "tacks" | "jet" | "arms" | "beak" | "topple" | "ribs" | "moths" | "keys" | "doors" | "bolts" | "snuff";
 export type FoeBlow = { readonly move: Move; readonly act: number; readonly power: number; readonly lead: number; readonly swing: Swing };
 
 /** Moves told by their name rather than by what they do. */
@@ -125,11 +125,12 @@ const NAMED: Readonly<Record<string, Move>> = {
   "Falling stars": "stars", Moonburn: "burn", Penumbra: "shadow", "Waxing dark": "shadow", Snatch: "shadow", "Swallow the sun": "maw", Totality: "dark",
   Dive: "dive", Bank: "dive", Breach: "dive", "Down the slip": "launch", Tacks: "tacks",
   Jet: "jet", "Ninety arms": "arms", Beak: "beak",
+  Fluke: "wave", "Come down": "topple", "Old song": "ring", "Draw breath": "maw", Press: "ribs", "Close up": "ribs", Splinters: "tacks", Beat: "ring", Flutter: "moths", Quicken: "ring",
   Rattle: "keys", "Slam the door": "doors", "Shoot the bolts": "bolts", "Put out the candles": "snuff",
 };
 /** The heaviest blow each act deals, in damage. */
 const HEAVIEST = [16, 21, 32] as const;
-const LEADS: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, keys: 200, doors: 360, bolts: 220, snuff: 300 };
+const LEADS: Readonly<Partial<Record<Move, number>>> = { ring: 240, wave: 280, stars: 240, burn: 260, shadow: 220, wreck: 240, maw: 280, dark: 520, lash: 200, tacks: 190, jet: 260, arms: 180, topple: 420, ribs: 240, moths: 220, keys: 200, doors: 360, bolts: 220, snuff: 300 };
 
 export function foeBlowOf(action: Pick<ActionDef, "name" | "effect">, act: number, body = ""): FoeBlow {
   const ops = action.effect, hit = ops.find((o) => o.op === "attack");

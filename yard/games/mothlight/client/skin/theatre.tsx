@@ -134,7 +134,7 @@ function makeTold() {
         f.numbers.set("fresh", fresh);
         return;
       }
-      if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
+      if (!still && ((next.health ?? 0) > (f.numbers.get("health")?.to ?? 1) || (next.belly ?? 0) > (f.numbers.get("belly")?.to ?? 0))) f.fedAt = t;
       if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
       for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
       for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
