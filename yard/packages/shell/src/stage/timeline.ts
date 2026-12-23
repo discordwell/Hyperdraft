@@ -217,15 +217,19 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
   return laid;
 }
 
+type SceneryBeat = Extract<Beat, { readonly beat: "scenery" }>;
+
 /**
  * Lays a fall with the blow it is from, or answers null for one that keeps its own moment. The engine says the blow, the
  * health it took and the fall one after another, and each had its time, so a foe with nothing left stood for half a
  * second before it fell (the polish of every game, 2026-12-23). The fall's beat goes on the blow's cue, where the stage
  * makes the blow a killing one's and has the figure fall as its pause ends; the fall's own cue keeps its time and changes
- * the page as it did, so a plate stands while its bar runs out.
+ * the page as it did, so a plate stands while its bar runs out. What the game's own drawing does for the fall
+ * (`scenery` that holds nothing) goes with it.
  */
 function withItsBlow<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, beats: readonly Beat[], d: LayoutDeps<G>): MutLaid<G> | null {
-  const [fall, ...more] = beats.filter((b) => b.beat !== "sound");
+  const beside = beats.filter((b): b is SceneryBeat => b.beat === "scenery" && (b.ms ?? 0) === 0);
+  const [fall, ...more] = beats.filter((b) => b.beat !== "sound" && !(beside as readonly Beat[]).includes(b));
   if (fall?.beat !== "defeat" || fall.how !== "fall" || fall.late === true || fall.by !== undefined || more.length > 0 || d.timing.level === "off") return null;
   const from = s.struck.get(fall.who);
   if (from === undefined) return null;
@@ -233,7 +237,8 @@ function withItsBlow<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>
   const going = d.timing.going?.(fall.who, fall.how, from.after - KILL_GAP) ?? 0;
   if (going <= (d.timing.going?.(fall.who, fall.how, null) ?? 0)) return null;
   const { by, after } = from, dur = defeatMs(fall.how, fall.weight);
-  by.beats = [...by.beats, { ...fall, after }];
+  // A scenery's `after` is the page's own clock, the fall's is the replay's.
+  by.beats = [...by.beats, { ...fall, after }, ...beside.map((b) => ({ ...b, after: (b.after ?? 0) + after * (d.timing.factor ?? 1) }))];
   by.falls = [...(by.falls ?? []), { cue, beats, after, dur }];
   s.struck.delete(fall.who);
   s.falls = Math.max(s.falls, by.at + after + dur);
