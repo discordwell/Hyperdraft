@@ -738,6 +738,12 @@ describe("crane", () => {
     expect(allowed(s, "grab:a5:c2")).toBe(true);
     expect(allowed(press(s, "grab:a5:c2"), "throw:c2:f1")).toBe(false);
   });
+  // With a second act after it, Training Fibre lets go of a ship and grabs it again every turn, three stronger each time, and holds it for good.
+  it("is done with its turn once it lets go", () => {
+    const s = board({ hand: places.map((p) => (p === "crane" ? "itchyPalm" : "palm")), places, foes: [POST], crates: 1, on: { a5: "f1" } });
+    const free = press(s, "drop:a5");
+    expect([held(free, "a5"), allowed(free, "grab:a5:f1"), allowed(free, "grab:a5:c0")]).toEqual([null, false, false]);
+  });
   it("draws a hand of two places, which takes only this one", () => {
     const s = begin({ places, deck: ["greatArm", "palm", "palm", "palm", "palm", "palm"] });
     expect([s.arms.find((a) => a.card === "greatArm")?.at, s.arms.length, ask(s).taken()]).toEqual([5, 6, 6]);
