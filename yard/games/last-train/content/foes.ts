@@ -1,6 +1,6 @@
 // The game's foes, made of their rows (foes/, one file for each act). The rows hold every number as Hard plays it;
-// Regular's are made from them here (`regularOf`): 15% less health, and 1 less on each hit in Act 1 and 10% less from
-// Act 2. A foe's definition carries both, so the core plays the difficulty's (`hardBaseHp`, `hardEffect`).
+// Regular's are made from them here (`regularOf`): 15% less health, and 1 less on each hit in Act 1, 10% less in Act 2
+// and 15% less in Act 3. A foe's definition carries both, so the core plays the difficulty's (`hardBaseHp`, `hardEffect`).
 //
 // Two of a kind start a move apart (`startOf`), so their turns differ, but where a row or a room says otherwise.
 
@@ -47,7 +47,7 @@ export const PRESS = 6;
 export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
 
 /** Regular's share of a foe's health on Hard, and of each of its hits by act, in ten thousandths. A hit is always at least 1 less than Hard's, and in Act 1 it is that. */
-const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 9000 } } as const;
+const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 } } as const;
 
 const regularHp = (hp: number): number => Math.round((hp * REGULAR.hpBps) / 10000);
 const regularHit = (n: number, act: ActNo): number => Math.max(1, Math.min(n - 1, Math.round((n * REGULAR.hitBps[act]) / 10000)));
