@@ -78,4 +78,8 @@ What else he said of it, on single cards, controls and scenes, is in `docs/yard/
 
 "One more trick makes it bigger, and they hit me while I ride."
 
+**What only this game does:** The turn is one line of tricks that she lands or rides on with, and every place has a trick of its own and answers it. Its bosses are places too: a pay wagon taken apart plate by plate, a cook behind his pots, a white floor that every trick marks. She falls, and her board rolls on alone; after a run lost it lies in the rich man's museum, behind his glass. Two gods' gifts, each with a debt that stands in the fight as a Bailiff. A card is made better by a new sticker over the old one. A reward is a sticker off a wall, and the deck is the underside of her board with every sticker on it. The frame is what lies about a street: the stone kerb she skates along, iron, tape, a small radio for the settings, the tail of a board for the way on. It counts in marks, plates, plasters of ten and brass nuts. Letters are sprayed; a boss's name is ground into the stone.
+
+**What it leaves to others:** a heart, for health or near death; a hammer or a stamp for a bettered card; a table, a book, a map of paper; a hand of five equal boxes; water, tides and the deep; anybody who follows the pointer; a joke in the mouth of whoever hits her.
+
 **Why things are there** is in `docs/yard/only-skating/story/reasons.md`, a plain sentence each, said nowhere in the game.

@@ -177,7 +177,7 @@ describe("the parts at work", () => {
     const blown = (r: { readonly events: readonly unknown[] }) => seen(r.events as never).filter(([k]) => k === "provosts_whistle").length;
     const ollied = (s: GameState) => play(game, s, one(s, "ollie")).state;
 
-    it("on her first ride of a fight and as a line rides on a second time every foe loses its turn, and nobody closes in", () => {
+    it("as a line rides on a second time every foe loses its turn, and nobody closes in; its first ride and its third cost what they cost", () => {
       let on = ollied(big());
       const heard: number[] = [];
       const lost: number[] = [];
@@ -192,24 +192,26 @@ describe("the parts at work", () => {
         expect(price.words.includes("Every foe loses its turn.")).toBe(heard[i] === 1);
         on = r.state;
       }
-      expect(heard).toEqual([1, 1, 0]);
-      expect(lost.slice(0, 2)).toEqual([0, 0]);
+      expect(heard).toEqual([0, 1, 0]);
+      expect(lost[0]).toBeGreaterThan(0);
+      expect(lost[1]).toBe(0);
       expect(lost[2]).toBeGreaterThan(0);
     });
 
-    it("asks for the turn: who lands on the first turn meets them all, and has it still for her first ride", () => {
+    it("asks for the turn: a landing leaves every foe its own, and the next line's first ride is not free either", () => {
       const s = bare(ollied(big(["ollie", "ollie"])));
       expect(read(game, s).enc.enemies.some((e) => e.intent!.hesitate)).toBe(false);
       const landed = endTurn(game, s, `land:${firstFoe(s)}`);
       expect(blown(landed)).toBe(0);
       expect(landed.state.run.hp).toBeLessThan(s.run.hp);
       const rode = endTurn(game, bare(landed.state), "ride");
-      expect([blown(rode), rode.state.run.hp]).toEqual([1, landed.state.run.hp]);
+      expect(blown(rode)).toBe(0);
+      expect(rode.state.run.hp).toBeLessThan(landed.state.run.hp);
     });
 
-    it("an empty line's ride is a first ride, and never a line's second", () => {
+    it("an empty line's ride never blows it", () => {
       const once = endTurn(game, bare(big()), "ride");
-      expect([blown(once), blown(endTurn(game, once.state, "ride"))]).toEqual([1, 0]);
+      expect([blown(once), blown(endTurn(game, once.state, "ride"))]).toEqual([0, 0]);
     });
   });
 

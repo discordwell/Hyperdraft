@@ -5,6 +5,7 @@
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { GlyphSet } from "../../game.ts";
+import { CardBack } from "../../ui/card/Card.tsx";
 import type { Effects, Item } from "./fx.ts";
 import { ON_BODY, ease, poseAt } from "./fx.ts";
 
@@ -75,6 +76,22 @@ function Copy(props: { readonly node: Element }) {
   return <div ref={box} />;
 }
 
+/** How high over the straight way a piece flies that crosses over, px. */
+const ARC = 48;
+
+/** How much of its way a card drawn from a pile is turned up over. */
+const TURNS_BY = 0.7;
+
+/** A card on its way from a pile it lay face down in, `f` of the way there: its back, then its face. */
+function Turned(props: { readonly node: Element; readonly size: { readonly w: number; readonly h: number }; readonly f: number }) {
+  const u = Math.min(1, Math.max(0, props.f / TURNS_BY));
+  return (
+    <div data-fx-face={u < 0.5 ? "down" : "up"} style={{ width: props.size.w, height: props.size.h, transform: `scaleX(${Math.abs(Math.cos(Math.PI * u))})` }}>
+      {u < 0.5 ? <CardBack w={props.size.w} h={props.size.h} /> : <Copy node={props.node} />}
+    </div>
+  );
+}
+
 export function FxLayer(props: FxLayerProps) {
   const fx = props.fx;
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
@@ -90,19 +107,32 @@ export function FxLayer(props: FxLayerProps) {
           // Scaled rather than laid out again, so a shrinking card keeps its print.
           return (
             <div key={it.id} data-fx="card" data-fx-uid={it.uid} style={{ position: "absolute", left: r.x, top: r.y, width: it.size.w, height: it.size.h, transform: `scale(${r.w / Math.max(1, it.size.w)})`, transformOrigin: "0 0", ...(it.fades === undefined ? {} : { opacity: 1 - Math.min(1, Math.max(0, (t - it.fades) / Math.max(1, it.until - it.fades))) }) }}>
-              <Copy node={it.clone} />
+              {it.turns === true ? <Turned node={it.clone} size={it.size} f={(t - it.keys[0]!.t) / Math.max(1, it.until - it.keys[0]!.t)} /> : <Copy node={it.clone} />}
             </div>
           );
         }
         if (t < it.from) return null;
-        const f = (t - it.from) / Math.max(1, it.until - it.from);
+        if (it.kind === "piece") {
+          const w = Math.min(1, (t - it.from) / Math.max(1, it.until - it.from)), size = 24;
+          return (
+            <div key={it.id} data-fx="piece" data-fx-glyph={it.glyph} style={{ position: "absolute", left: it.at.x + (it.to.x - it.at.x) * ease(w) - size / 2, top: it.at.y + (it.to.y - it.at.y) * ease(w) - ARC * Math.sin(Math.PI * w) - size / 2, width: size, height: size, transform: `scale(${1 - 0.3 * w * w})` }}>
+              <Glyph glyphs={props.glyphs} name={it.glyph} size={size} />
+            </div>
+          );
+        }
+        // One that comes across is on its way first, as large as it slams on.
+        const way = it.kind === "stamp" && it.lands > 0 ? Math.min(1, (t - it.from) / it.lands) : 1;
+        const from = it.kind === "stamp" ? it.from + it.lands : it.from;
+        const f = Math.max(0, t - from) / Math.max(1, it.until - from);
         if (it.kind === "stamp") {
           // Slams on large, holds, and drops toward the plate's chips as it shrinks.
-          const slam = f < 0.3 ? 1 + 0.8 * (1 - ease(f / 0.3)) : f > 0.75 ? 1 - 0.4 * ((f - 0.75) / 0.25) : 1;
+          const slam = way < 1 ? 1 + 0.4 * ease(way) : it.comes !== null && f < 0.15 ? 1 + 0.4 * (1 - ease(f / 0.15)) : it.comes !== null && f <= 0.75 ? 1 : f < 0.3 ? 1 + 0.8 * (1 - ease(f / 0.3)) : f > 0.75 ? 1 - 0.4 * ((f - 0.75) / 0.25) : 1;
           const drop = f > 0.75 ? ((f - 0.75) / 0.25) * it.at.h * 0.6 : 0;
           const size = Math.max(28, Math.min(48, it.at.h * 1.4));
+          const x = it.at.x + it.at.w / 2, y = it.at.y - size / 2 - 6;
+          const [left, top] = it.comes === null ? [x, y] : [it.comes.x + (x - it.comes.x) * ease(way), it.comes.y + (y - it.comes.y) * ease(way)];
           return (
-            <div key={it.id} data-fx="stamp" data-fx-glyph={it.glyph} style={{ position: "absolute", left: it.at.x + it.at.w / 2 - size / 2, top: it.at.y - size - 6 + drop, width: size, height: size, transform: `scale(${slam})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div key={it.id} data-fx="stamp" data-fx-glyph={it.glyph} style={{ position: "absolute", left: left - size / 2, top: top - size / 2 + drop, width: size, height: size, transform: `scale(${slam})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Glyph glyphs={props.glyphs} name={it.glyph} size={size} />
             </div>
           );

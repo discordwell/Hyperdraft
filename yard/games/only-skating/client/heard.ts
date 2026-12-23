@@ -7,6 +7,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
+import { CROSSES, STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
 import type { SkateSound } from "../audio/patches.ts";
@@ -142,8 +143,8 @@ const DIPS = { 1: 5, 2: 8, 3: 12, 4: 18 } as const;
 /** How long each way up to the blow is, in ms, as it is drawn. */
 const RISES = [["land.rise.3", 510], ["land.rise.2", 400], ["land.rise.1", 290]] as const;
 
-/** Her poses in one cue: a landing's line and its blow, or a trick by itself. `strikes`: a landing worth nothing comes down on the stone and on nobody. */
-function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean): readonly Ask[] {
+/** Her poses in one cue: a landing's line and its blow, or a trick by itself. `strikes`: a landing worth nothing comes down on the stone and on nobody. `four`: it is an Ultimate. `lands`: when the blow falls. */
+function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean, four = false, lands = 0): readonly Ask[] {
   const out: Ask[] = [];
   const line = poses.filter((p) => p.pose.startsWith("line/"));
   const last = lineAt(at.before) ?? { tricks: line.length, times: 1 };
@@ -159,7 +160,7 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean): r
     if (p.pose === DIE && foeAt(at, p.who) === "pay_wagon") out.push({ sound: "boss.falls", dip: GONE });
     if (p.pose.startsWith("slam")) {
       // She is up for the breath before it.
-      const breath = breathOf(line.length), from = (p.after ?? 0) + breath, wind = (p.ms ?? 0) * SLAM_LANDS - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
+      const breath = breathOf(line.length), from = (p.after ?? 0) + breath, wind = (p.ms === undefined ? lands - (p.after ?? 0) : p.ms * SLAM_LANDS) - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
       // It begins as the count's breath is over and never in it: a short way up is the quicker one.
       const rate = Math.min(1.7, Math.max(1, rise[1] / (wind * pace)));
       if (!strikes) {
@@ -167,6 +168,8 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean): r
         continue;
       }
       if (line.length === 0) out.push({ sound: "land.breath", after: Math.max(0, from - 200) });
+      // Four of a kind: three light up on her way down at the top of the scale, and the fourth is the blow (sum.tsx `FourLit`).
+      if (four) out.push(...[5, 7, 9].map((step, i): Ask => ({ sound: "line.note", rate: rateOf(step), after: Math.max(0, Math.round(from + wind - (3 - i) * 70)), gain: 3 })));
       // The music goes out of the street with the air.
       out.push({ sound: rise[0], after: Math.max(0, Math.round(from + wind - rise[1] / (rate * pace))), dip: 9, ...(rate === 1 ? {} : { rate }) });
       continue;
@@ -311,11 +314,9 @@ function stampAsks(b: BeatOf<"status">): readonly Ask[] {
     case "gold":
     case "wipeout":
       return [];
-    case "ultimate":
-      // Four of a kind: the top of the scale, over the blow it lands with.
-      return [5, 7, 9].map((step, i): Ask => ({ sound: "line.note", rate: rateOf(step), after: 90 + 70 * i, gain: 3 }));
     default:
-      return (KINDS as readonly string[]).includes(b.glyph) ? [] : [{ sound: HERS.has(b.glyph) ? "mark.grip" : (DONE_TO_HER[b.glyph as GlyphName] ?? "mark.her") }];
+      // One that comes across to her is heard as it is there.
+      return (KINDS as readonly string[]).includes(b.glyph) ? [] : [{ sound: HERS.has(b.glyph) ? "mark.grip" : (DONE_TO_HER[b.glyph as GlyphName] ?? "mark.her"), ...(b.by === undefined ? {} : { after: CROSSES.stamp - STAMP.land }) }];
   }
 }
 
@@ -473,7 +474,7 @@ function hersHits(children: Extract<Cue<GameEvent>, { readonly t: "block" }>["bl
 /** Every sound of a cue, from the beats it was given. */
 export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   const strikes = cue.t !== "block" || hersHits(cue.block.children);
-  const out: Ask[] = [...poseAsks(beats.filter((b): b is BeatOf<"pose"> => b.beat === "pose"), at, strikes)];
+  const out: Ask[] = [...poseAsks(beats.filter((b): b is BeatOf<"pose"> => b.beat === "pose"), at, strikes, cue.t === "block" && cue.block.children.some((e) => "e" in e && e.e === "mech" && e.by === LINE && e.ev === LINE_EV.ultimate), beats.reduce((ms, b) => (b.beat === "hold" ? Math.max(ms, b.ms) : ms), 0))];
   for (const b of beats) {
     switch (b.beat) {
       case "attack":
