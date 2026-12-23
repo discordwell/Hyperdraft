@@ -167,6 +167,19 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 1100, q: 0.6, attack: 0.001, peak: 1.2 });
     embers(s, 0.05, 0.5, 16, 0.6);
   }),
+  slay: v(420, -3, (s) => { // shears, driven in
+    struck(s, { at: 0, f: s.vary(1240, 0.03), ring: 0.16, peak: 0.55, modes: MODES.steel, dull: 0.8 });
+    beam(s, 0, s.vary(104, 0.04), 1.1);
+    s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: s.vary(1700, 0.08), q: 0.7, attack: 0.0006, peak: 0.9 });
+    threads(s, 0.02, 0.22, 22, 900, 3600, 0.8, 0.9);
+  }),
+  rip: v(1300, 0, (s) => s.hall(1, 1500, -11, () => { // the whole cloth, from its middle to both sides
+    beam(s, 0, 84, 1.3);
+    thud(s, 0, 62, 0.4, 1);
+    s.burst({ at: 0, dur: 0.1, type: 'bandpass', freq: 900, to: 420, q: 0.6, attack: 0.0007, peak: 1.6 });
+    s.burst({ at: 0.02, dur: 0.42, type: 'bandpass', freq: s.vary(700, 0.06), to: 3000, q: 0.7, attack: 0.02, peak: 1.1 });
+    threads(s, 0.01, 0.5, 60, 700, 3900, 1, 0.9);
+  }), 2),
   grow: v(700, -9, (s) => {
     for (const [i, name] of (['D4', 'F#4', 'A4', 'D5'] as const).entries()) gut(s, i * 0.045, note(name), 0.5, 0.6);
     creak(s, 0, 0.2, 210, 0.35);
