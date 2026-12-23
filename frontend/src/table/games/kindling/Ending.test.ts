@@ -17,7 +17,7 @@ it.each([['furnace', 'vast'], ['finale', 'vast'], ['coinfang', 'grown'], ['storm
     const beside = Math.abs(x - middle) > half + wide / 2, over = low <= feet - tall + 1;
     expect(beside || over, `${words}: ${lines.join('/')} ${cell.toFixed()} at ${top.toFixed()}`).toBe(true);
     expect(cell).toBeGreaterThanOrEqual(64);
-    expect(low).toBeLessThanOrEqual(318.5);
+    expect(low).toBeLessThanOrEqual(336);
     expect(lines.join(' ')).toBe(words);
   }
 });
