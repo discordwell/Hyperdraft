@@ -1625,7 +1625,7 @@ export class Stage {
   get clears(): boolean { return this.trial; }
   /** Where a note about this stands, in one of these shapes: beside the way of the blow, where it speaks of a bay that is struck, else beside the thing itself, or in the upper left. */
   notes(about: Mark & { readonly rib?: number }, sizes: readonly Size[], had: Place | null): Place | null {
-    const v = this.view; /* before they are there nobody knows what they will take, and there is nothing yet to speak of */ if (v === null || this.arms.there?.() === false || this.o.her.coming()) return null;
+    const v = this.view; /* before they are there nobody knows what they will take, and there is nothing yet to speak of */ if (v === null || this.arms.there?.() === false || this.o.her.coming() || (this.arms.along !== undefined && v.arms.length > 0 && v.arms.every((a) => this.arms.along!(a.id, 0) === null))) return null;
     const { w, h } = this, ways = this.struckBy.filter(({ rib }) => rib === about.rib);
     return noteAt(sizes, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => [0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }))), this.taken(v), { w, h, top: this.bar }, had);
   }

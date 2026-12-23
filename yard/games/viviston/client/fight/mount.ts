@@ -74,8 +74,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   let read = false;
   /** Where the line stands. There it stays while it says the same in the same turn, whatever moves a little beside it (asked for so by the lead, 2026-12-23). Only another act may bring something under it. */
   let stood: (Lay & { readonly says: string; readonly acts: number }) | null = null;
-  /** The widths a note may have, the best one first: two or three lines, one long one, or a narrow column. */
-  const WIDE = [330, 640, 230] as const;
+  /** The widths a note may have, the best one first: two lines, one, or more. */
+  const WIDE = [400, 640, 320, 230] as const;
   let shapes: { readonly says: string; readonly all: readonly { readonly w: number; readonly h: number }[] } | null = null, shape = 0;
   /** Where it lies on nothing, in the shape that has room there. None: it waits. */
   const clear = (at: Parameters<Stage["notes"]>[0], had: Spot | null): (Spot & { readonly clear: boolean }) | null => {
