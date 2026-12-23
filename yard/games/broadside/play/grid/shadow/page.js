@@ -9,7 +9,7 @@ import CSS from './page.css'
 
 document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
 const root = document.getElementById('table'), { cards, kinds } = WORDS
-const DARK = '#000106', EDGE = '#eaf3ff', THEN = '#ffb35c', GOLD = '#ffe39a', HARM = '#ff5a6b', FOE = '#5f9dff'
+const DARK = '#000106', EDGE = '#eaf3ff', THEN = '#b9d3ff', GOLD = '#ffe39a', HARM = '#ff5a6b', FOE = '#5f9dff'
 const same = (a, b) => String(a) === String(b), short = (id) => cards[id].short ?? cards[id].name, has = (cells, c) => cells.some((q) => same(q, c))
 let foes = new Map(), broke = [] // who stood on the board when the turn ended, and where in this fight she has come down on somebody
 let was = null // what stood there when the turn ended, for as long as it plays: { me, then, chips }
