@@ -32,7 +32,7 @@ export function city(t: CanvasRenderingContext2D, at: Spot, z: number, lights: n
   t.restore();
   t.strokeStyle = cheer > 0 ? C.lamp : "rgba(235,228,216,.32)"; t.lineWidth = 1 * z; frame(); t.stroke();
   if (soon !== null) write(t, soon > 0 ? "Goes out next turn" : "Goes out this turn", 0, h / 2 + 15 * z, 16 * z, C.lamp);
-  if (guns > 0 && cheer <= 0) write(t, `Fires ${guns} with us`, 0, h / 2 + (soon === null ? 15 : 35) * z, 16 * z, C.chalk);
+  if (guns > 0 && cheer <= 0) write(t, `Burns it for ${guns}`, 0, h / 2 + (soon === null ? 15 : 35) * z, 16 * z, C.chalk);
   t.restore();
 }
 /** A mirror of the city turns its light on a ship: a pale ray that widens on its way, seen for a moment. `q`: how far on it is, 0 to 1. */

@@ -981,8 +981,8 @@ export class Stage {
           const came = end?.events.filter((e) => e.by === f.id && e.rib === rib) ?? [], harmless = !off && came.some((e) => e.t === "blank") && !came.some((e) => e.t === "wound" || e.t === "block");
           // Those of the great hull's windows run over it.
           this.shot(f.kind === "station" ? t : g, muzzle, to, a.n, off || harmless, dim, about?.has(id) === true, a.t === "lob");
-          // Under her arms it is still one line: a thread of it runs over them, so that two never read as one that bends.
-          if (!off && !harmless && a.t !== "lob" && f.kind !== "station") { t.save(); t.globalAlpha = 0.6 * dim; t.strokeStyle = "#ff8b78"; t.lineWidth = 2 * z; t.beginPath(); t.moveTo(muzzle.x, muzzle.y); t.lineTo(to.x, to.y); t.stroke(); t.restore(); }
+          // Under her arms it is still one line: it runs over them, paler, so that two never read as one that bends.
+          if (!off && !harmless && a.t !== "lob" && f.kind !== "station") { this.shot(t, muzzle, to, a.n, false, 0.6 * dim, about?.has(id) === true, false); }
           numbers.push({ id, text: `${a.n}`, ...(waits ? { note: when(a.in ?? 1) } : harmless ? { note: "does nothing" } : {}), at: { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z }, to: muzzle, color: off || harmless ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, harmless ? 0.75 * dim : dim) });
         });
       }
@@ -993,13 +993,13 @@ export class Stage {
         if (from === to) { const at = { x: p.x + r + 34 * z, y: p.y - 10 * z }; numbers.push({ id: key, text: `${n}`, note: "at itself", at, to: { x: at.x + 9, y: at.y }, color: HERS, alpha: 1 }); continue; }
         const muzzle = (by === undefined || DRAWN.has(by.kind) ? null : this.hulls?.gun(from)) ?? { x: p.x, y: p.y }, tip = rim(to, muzzle);
         this.shot(g, muzzle, tip, n, false, dim, about?.has(key) === true, false, true);
-        t.save(); t.globalAlpha = 0.6 * dim; t.strokeStyle = HERS; t.lineWidth = 2 * z; t.beginPath(); t.moveTo(muzzle.x, muzzle.y); t.lineTo(tip.x, tip.y); t.stroke(); t.restore();
+        this.shot(t, muzzle, tip, n, false, 0.6 * dim, about?.has(key) === true, false, true);
         numbers.push({ id: key, text: `${n}`, at: { x: tip.x, y: tip.y - 24 * z }, to: muzzle, color: HERS, alpha: Math.max(0.35, dim) });
       }
       for (const q of v.things) if (typeof q.land === "number" && lands.has(q.id)) { const to = lands.get(q.id) as Spot, p = this.p(q.id); this.shot(g, { x: p.x, y: p.y + 40 * z }, to, q.n, false, about !== null && !about.has(q.id) ? 0.22 : 1, about?.has(q.id) === true, true); }
     }
     const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), mark: (f) => this.mark(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
-    behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null);
+    behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null, this.hulls?.there?.("station") !== false);
     this.talk(t, v);
     // The page's own line of hers has the same place: one of the two at a time.
     const hers = this.line !== null && this.line.line.who === "her" && this.line.from !== null;
@@ -1081,19 +1081,11 @@ export class Stage {
   }
   /** `hers`: she has made somebody fire it at a ship. */
   private shot(g: CanvasRenderingContext2D, a: Spot, b: Spot, n: number, off: boolean, alpha: number, lit: boolean, lobbed: boolean, hers = false): void {
-    const glow = hers ? "255,216,128" : "255,91,69", core = hers ? HERS : lit ? "#ff9a86" : C.hurt, wide = (1.6 + Math.min(8, n * 0.42)) * this.z * (lit ? 1.35 : 1), far = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    // Thin and dashed: nobody shoots here, they come in along it (asked for by the lead, 2026-12-23).
+    const color = hers ? HERS : lit ? "#ffb3a5" : "#ff8b78";
     g.save();
-    g.globalAlpha = alpha * (off ? 0.3 : 1); g.lineCap = "round";
-    const c = g.createLinearGradient(a.x, a.y, b.x, b.y); c.addColorStop(0, `rgba(${glow},.1)`); c.addColorStop(1, core);
-    const curve = (): void => { g.beginPath(); g.moveTo(a.x, a.y); if (lobbed) g.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - 20 * this.k, b.x, b.y); else g.lineTo(b.x, b.y); g.stroke(); };
-    if (off) g.setLineDash([9 * this.z, 11 * this.z]);
-    else if (lobbed) g.setLineDash([2 * this.z, 13 * this.z]);
-    if (!off) { g.strokeStyle = `rgba(${glow},.16)`; g.lineWidth = wide * 3.1; curve(); }
-    g.strokeStyle = c; g.lineWidth = wide; curve();
-    g.setLineDash([]);
-    // it runs towards her, so that nobody has to ask which end is whose
-    if (!off && !lobbed && !this.o.calm) { const q = (this.now * 0.55 + a.x * 0.01) % 1; g.fillStyle = "#ffe3da"; g.globalAlpha *= Math.sin(q * Math.PI); g.beginPath(); g.arc(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q, wide * 0.7, 0, 7); g.fill(); g.globalAlpha = alpha; }
-    if (!lobbed) { const ux = (b.x - a.x) / far, uy = (b.y - a.y) / far, s = 8 * this.z + wide; g.fillStyle = core; g.beginPath(); g.moveTo(b.x + ux * s, b.y + uy * s); g.lineTo(b.x - ux * s * 0.6 - uy * s * 0.8, b.y - uy * s * 0.6 + ux * s * 0.8); g.lineTo(b.x - ux * s * 0.6 + uy * s * 0.8, b.y - uy * s * 0.6 - ux * s * 0.8); g.fill(); }
+    g.globalAlpha = alpha * (off ? 0.22 : lit ? 0.85 : 0.5); g.lineCap = "round"; g.strokeStyle = color; g.lineWidth = (lit ? 2.6 : 1.9) * this.z; g.setLineDash(lobbed ? [2 * this.z, 11 * this.z] : [7 * this.z, 11 * this.z]);
+    g.beginPath(); g.moveTo(a.x, a.y); if (lobbed) g.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - 20 * this.k, b.x, b.y); else g.lineTo(b.x, b.y); g.stroke();
     g.restore();
   }
   private jitter(id: string): Spot { const q = this.pos.get(id); return q === undefined || q.shake === 0 || this.o.calm ? { x: 0, y: 0 } : { x: Math.sin(this.now * 91) * 9 * q.shake * this.k, y: Math.cos(this.now * 77) * 5 * q.shake * this.k }; }
@@ -1187,6 +1179,8 @@ export class Stage {
     const f = this.view === null ? undefined : foeOf(this.view, id), p = this.p(id), x = Math.max(this.rib(4).x, Math.min(this.rib(0).x, p.x)), to = { x, y: this.rib(2).y }; if (f === undefined || this.o.calm || this.hulls?.struck?.(id, to, "rubs", "ours", 0.75, 0) !== true) return false;
     this.aura.struck("rubs", { x, y: p.y }, to, peopleOf(f.kind), 1, this.now); return true;
   }
+  /** Its shield goes out in `after` seconds: that comes before the ship itself. */
+  falls(id: string, after: number): void { if (!this.o.calm) this.hulls?.falls?.(id, after); }
   breaks(id: string, into: string | null): void { this.hulls?.breaks(id, into); }
   private thing(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, q: Thing, end: Fight | null, alpha: number): void {
     const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null, drifts = !held && q.left !== null && (q.land === undefined || q.land === null);
@@ -1222,7 +1216,7 @@ export class Stage {
       // Where it comes down, and when.
       const f = this.below(v, q), wait = q.air ?? 0;
       if (f !== undefined) { const to = this.p(f.id), r = this.radius(f.id) * 0.55, far = Math.hypot(to.x - p.x, to.y - p.y) || 1, x = to.x + ((p.x - to.x) / far) * r, y = to.y + ((p.y - to.y) / far) * r; t.save(); t.strokeStyle = C.good; t.lineWidth = 2.6 * z; t.lineCap = "round"; t.setLineDash([2 * z, 9 * z]); t.beginPath(); t.moveTo(p.x, p.y + 34 * z); t.quadraticCurveTo(p.x, y, x, y); t.stroke(); t.restore(); }
-      write(t, wait <= 0 ? "comes down this turn" : wait === 1 ? "comes down next turn" : `comes down in ${wait} turns`, p.x, p.y + 46 * z, this.phone ? 10 : 15 * z, C.bone, "center", "sans");
+      write(t, wait <= 0 ? "lands this turn" : wait === 1 ? "lands next turn" : `lands in ${wait} turns`, p.x, p.y + 46 * z, this.phone ? 10 : 15 * z, C.bone, "center", "sans");
     }
     // Under what is dragged over it, the word at the pointer speaks instead.
     if (drifts && (this.grab === null || Math.hypot(this.mouse.x - p.x, this.mouse.y - p.y - 60 * z) > 96 * z)) {

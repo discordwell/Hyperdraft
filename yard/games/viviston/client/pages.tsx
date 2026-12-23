@@ -295,7 +295,7 @@ export function HomePage(props: Props) {
 // Stops.
 
 /** What it costs, standing beside the thing: the very containers it takes, which are the last in her racks. */
-const Price = ({ n, have, racks, size }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span><b>{boxes(n)}</b></span>;
+const Price = ({ n, have, racks, size, told }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number; /** In words, too. */ readonly told: boolean }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span>{told && <b>{boxes(n)}</b>}</span>;
 /** Something to be had that is no part of the ship, laid out like a part. */
 function Deed({ picture, name, w, h, children }: { readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
   return (
@@ -318,11 +318,13 @@ export function PortPage(props: Props) {
   const { w, h } = box.size;
   const cols = 4;
   const gap = phone ? 6 : 18;
-  const slipW = Math.floor((w - (phone ? 20 : 96) - gap * (cols - 1)) / cols);
+  // In a small window the first line alone says the price in words: the room goes to what it buys.
+  const tight = phone || w < 1500;
+  const slipW = Math.floor((w - (phone ? 20 : tight ? 48 : 96) - gap * (cols - 1)) / cols);
   const rest = phone ? 92 : h * 0.285;
   const slipH = Math.floor((h - rest - (phone ? 46 : 116) - gap) / 2);
   // A slip: who wants how much on its first line, and under it the price beside what it buys.
-  const [priceW, head, pad] = phone ? [32, 24, 5] : [76, 56, 12];
+  const [priceW, head, pad] = phone ? [32, 24, 5] : tight ? [46, 52, 10] : [76, 56, 12];
   const cardW = slipW - priceW - pad * 2 - (phone ? 3 : 8);
   const cardH = slipH - head - pad * 2 - (phone ? 2 : 6);
   const mark = Math.min(cardW * 0.26, cardH * 0.5);
@@ -344,7 +346,7 @@ export function PortPage(props: Props) {
             <Choice key={d.key} k={d.key} className="hf-slip" control={d.key} can={can} quiet {...over}>
               <span className="hf-slip-head" style={{ height: head }}><span><b>{nameOf(d.who)}</b><Wants can={can} done={PORT.done[goods.kind]}>{PORT.wants(d.price, goods.kind)}</Wants></span></span>
               <span className="hf-goods">
-                {!d.done && <Price n={d.price} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : 24} />}
+                {!d.done && <Price n={d.price} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : 24} told={!tight} />}
                 {goods.kind === "part" ? bare(goods.card) ? <PartTile card={goods.card} w={cardH / 1.02} /> : <PartFits card={goods.card} w={w} h={cardH} size={letters(faceOf(goods.card), w, cardH, 9)} />
                   : goods.kind === "person" ? <Deed name={nameOf(goods.id)} w={w} h={cardH} picture={<Figure id={goods.id} w={cardW * (phone ? 0.27 : 0.35)} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
                   : goods.kind === "blood" ? <Deed name={PORT.blood(d.done ? 0 : d.gets)} w={w} h={cardH} picture={<Mark name="blood" size={mark} />}>{d.done ? PORT.bloodGone : d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>

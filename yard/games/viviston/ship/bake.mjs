@@ -1,7 +1,7 @@
-// The pictures of the parts, the people's growths and the arms, taken of the ship itself: one small webp for each.
+// The pictures of the parts and the arms, taken of the ship itself, nothing behind them: one small webp for each.
 //   node bake.mjs                    all of them
-//   node bake.mjs palm frontDoor     only these
-// They go to ../art/part/<card>.webp (and <card>-own.webp, <card>-metal.webp for the two ways of growing further), ../art/person/<id>.webp, ../art/arm/<kind>.webp; and
+//   node bake.mjs palm hullIron      only these
+// They go to ../art/part/<card>.webp (and <card>-own.webp, <card>-metal.webp for the two ways of growing further), ../art/arm/<kind>.webp; and
 // ../art/ship/start.webp is all of her as she sets out, with nothing behind her (`node bake.mjs start`).
 // CHROME names the browser, PAGES how many pages work at once. Needs no graphics card.
 import { execFileSync } from 'node:child_process';
@@ -29,13 +29,13 @@ const open = async () => {
   await page.goto(`http://127.0.0.1:${server.address().port}/bench.html?still&bare&n=0`); await page.evaluate(() => window.ready);
   return page;
 };
-const first = await open(), names = await first.evaluate(() => ({ things: Object.keys(window.THINGS), folk: Object.keys(window.FOLK), arms: window.ARMS_OF_HER }));
+const first = await open(), names = await first.evaluate(() => ({ things: Object.keys(window.THINGS), arms: window.ARMS_OF_HER }));
 const jobs = [
   ...names.things.flatMap((id) => [['part', id, ''], ['part', id, 'own'], ['part', id, 'metal']]),
-  ...names.folk.filter((id) => !names.arms.includes(id)).map((id) => ['person', id, '']), ...names.arms.map((id) => ['arm', id, '']),
+  ...names.arms.map((id) => ['arm', id, '']),
   ['ship', 'start', ''],
 ].filter(([, id]) => only.length === 0 || only.includes(id));
-for (const d of ['part', 'person', 'arm', 'ship']) mkdirSync(join(art, d), { recursive: true });
+for (const d of ['part', 'arm', 'ship']) mkdirSync(join(art, d), { recursive: true });
 
 let bytes = 0, done = 0, heavy = 0;
 const work = async (page) => {
@@ -46,11 +46,10 @@ const work = async (page) => {
         const image = new Image(); image.src = await window.ship.still(window.start, { from: 'side' }, 2800, 1040); await image.decode();
         const c = document.createElement('canvas'); c.width = 1400; c.height = 520; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(image, 0, 0, 1400, 520); return c.toDataURL('image/webp', 0.86);
       }
-      const part = { id: where === 'arm' ? 'arm:0' : where === 'person' ? `person:${id}` : 'one', what: id, kind: 'gland', ...(where === 'arm' ? { size: 1.3, at: 0.45, around: 1.45 } : where === 'person' ? { size: 0.8 } : { size: 1.6, at: 0.47 }), ...(way ? { way, level: 1 } : {}) };
+      const part = { id: where === 'arm' ? 'arm:0' : 'one', what: id, kind: 'gland', ...(where === 'arm' ? { size: 1.3, at: 0.45, around: 1.45 } : { size: 1.6, at: 0.47 }), ...(way ? { way, level: 1 } : {}) };
       const image = new Image(); image.src = await window.ship.still([part], { from: 'close', part: part.id, bare: true }, W * 2, H * 2); await image.decode();
       const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-      const ground = x.createRadialGradient(W * 0.5, H * 0.46, 0, W * 0.5, H * 0.5, W * 0.68); ground.addColorStop(0, '#4d7078'); ground.addColorStop(0.45, '#2c4650'); ground.addColorStop(1, '#101b22');
-      x.fillStyle = ground; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(image, 0, 0, W, H);
+      x.imageSmoothingQuality = 'high'; x.drawImage(image, 0, 0, W, H);
       for (let q = 0.86; ; q -= 0.05) { const u = c.toDataURL('image/webp', q); if ((u.length - 23) * 0.75 < MOST || q < 0.4) return u; }
     }, [where, id, way, W, H, MOST]);
     const b = Buffer.from(data.slice(data.indexOf(',') + 1), 'base64'); writeFileSync(join(art, where, `${id}${way ? `-${way}` : ''}.webp`), b);

@@ -89,11 +89,11 @@ function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; r
 /** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
 export const everythingInItsPlace = foe({
   act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5, graze: 2 },
-  text: "The {lit:word} open shutters fire. Then the next ones open, but never one that a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another shutter round, up to {most:word}. Burns us for {graze} a turn.",
+  text: "The {lit:word} open shutters strike. Then the next ones open, but never one that a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another shutter round, up to {most:word}. Burns us for {graze} a turn.",
   plan: (_f, turn, _roll, n) => [...(turn % 2 === 0 ? [{ t: "call", of: "station", most: n.most, always: true }] : []), graze(n.graze)],
   does: GRAZES,
   on: {
-    // It's as long as she is.
+    // Forty kilometres of it: nothing holds that.
     caught: () => false,
     turn: (c, f, n) => {
       const k = f.hull * n.half <= f.max ? n.both : n.lit;
@@ -120,6 +120,6 @@ export const everythingInItsPlace = foe({
 export const station = foe({
   act: 0, hull: 28, pull: 12, wreck: 6, parts: [], n: { hit: 13 }, meek: true,
   // Player seven asked on the last day whether the shutters have to go too (2026-12-22).
-  text: "Fires when it's open. A hand on a shut one holds it shut. We don't have to break it.",
+  text: "Strikes when it's open. A hand on a shut one holds it shut. We don't have to break it.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

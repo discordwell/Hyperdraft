@@ -92,8 +92,10 @@ const Pod = ({ id, w, h }: { readonly id: string; readonly w: number | string; r
     <text x={110} y={163} textAnchor="middle" fill="var(--game-bone)" fillOpacity={0.62} style={{ font: "600 15px var(--font-body)", letterSpacing: ".04em" }}>{nameOf(id)}</text>
   </svg>
 );
-/** Somebody as large as `w` by `h` lets them be, whole, on whatever they are before. */
+/** Somebody as large as `w` by `h` lets them be: whole, on whatever they are before, or down to the waist in the window of their pod. */
 export function Figure({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) {
-  const url = painted(`whole/${id}`);
-  return url === null ? <Pod id={id} w={w} h={h} /> : <img className="hf-figure" src={url} alt="" draggable={false} style={{ width: w, height: h }} />;
+  const url = painted(`whole/${id}`), style = { width: w, height: h };
+  if (url === null) return <Pod id={id} w={w} h={h} />;
+  if (HEADS[id]?.[3] === "waist") return <span className="hf-figure hf-window" style={style}><span><img src={url} alt="" draggable={false} /></span></span>;
+  return <img className="hf-figure" src={url} alt="" draggable={false} style={style} />;
 }

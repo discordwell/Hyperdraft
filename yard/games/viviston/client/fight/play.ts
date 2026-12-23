@@ -40,6 +40,8 @@ export function play(events: readonly Ev[], _at: (id: string) => Spot): Playing 
 
 /** What comes slowly has to set out before the moment it arrives: so many milliseconds. */
 const LEAD = 620;
+/** Seconds a ship is without its shield before it breaks. */
+const BARE = 0.2;
 /** What has been seen on its way: it needs no line. */
 const flown = new WeakSet<Ev>();
 function launch({ at, e }: Beat, t: number, s: Stage): void {
@@ -49,6 +51,7 @@ function launch({ at, e }: Beat, t: number, s: Stage): void {
     const key = `${by}.${rib}`, on = e.t === "wound" && under.get(s) === key; under.set(s, e.t === "wound" ? "" : key);
     if (on || s.fires(by, e.t === "wound" ? s.rib(rib) : s.front(rib), e.n ?? 0, lasts, e.t === "blank")) flown.add(e);
   }
+  if (e.t === "break") s.falls(e.id ?? "", Math.max(0, (at - t) / 1000 - BARE));
   if (e.t === "gun" && e.to != null && s.fires(e.id ?? "", s.at()(e.to), e.n ?? 0, lasts)) { flown.add(e); s.enters(e.to, s.at()(e.id ?? ""), e.id ?? null, lasts * 0.8); }
 }
 const under = new WeakMap<Stage, string>();
