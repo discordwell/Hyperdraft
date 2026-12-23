@@ -15,7 +15,7 @@ const S = {
   thrown: (x, k, p) => voice.thrown?.(x, p.side === 'you'), bites: (x, k, p) => voice.bites?.(x, p.side !== 'you'), taut: (x, k, p) => voice.taut?.(x, k, p.side !== 'you'), parted: (x, k, p) => voice.parted?.(x, p.side === 'you'), drawnIn: (x, k, p) => voice.drawnIn?.(x, p.side === 'you'),
   // it touches her. raps: a splinter of what broke knocks on her plates; k: how heavy
   raps: (x, k) => voice.raps(x, k),
-  crush: (x, k) => voice.crush(x, k), ice: (x) => voice.ice(x), board: (x) => voice.board(x), home: (x) => voice.home(x),
+  crush: (x, k) => voice.crush(x, k), ice: (x) => voice.ice(x), board: (x) => voice.board(x), home: (x) => voice.home(x), prize: (x) => voice.far(x, 'taken'),
   // the page. part: it sits on her hull now; mark: one of her hull is whole again
   // counts: what strikes one ship in a turn adds up; k: the how manyth step of it, each a tone higher
   counts: (x, k) => voice.counts(k, x),
