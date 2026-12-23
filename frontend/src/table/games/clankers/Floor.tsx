@@ -210,7 +210,7 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
 /** What a blow took of a workshop: it comes off beside the number. `up`: the next one is there, and pushes it away. */
 const Lost = ({ n, up, small }: { n: number; up: boolean; /** Dark on the bright wall, with a thin edge: outlined in the dark, a small -3 is read as =8. */ small?: boolean }) => (
   <svg className="clk-lost" data-up={up ? '' : undefined} viewBox="-1.6 -.9 3.2 1.8" aria-hidden>
-    {(small ? [['#fff3d8', 3.2], ['#20292c', 1.6]] as const : [['#1c1a22', 3.9], ['#fff3d8', 1.75]] as const).map(([ink, thick]) => <Digits key={ink} n={`-${n}`} high={1.36} ink={ink} thick={thick} />)}
+    {small ? <Digits n={`-${n}`} high={1.36} ink="#20292c" thick={1.6} edge={{ ink: '#fff3d8', wide: 0.8 }} /> : <Digits n={`-${n}`} high={1.36} ink="#fff3d8" thick={1.75} edge={{ ink: '#1c1a22', wide: 1.08 }} />}
   </svg>
 );
 const STANDS = 1000;

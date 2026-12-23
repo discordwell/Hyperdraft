@@ -200,6 +200,27 @@ it('a Bed that breaks is gone up to as the blow begins, and the world stands sti
   }
 });
 
+it('they put up torches in one row, a quarter of a second apart, and it is seen who throws them', () => {
+  const torch = { name: 'Torch', kind: 'building' as const, health: 1, max_health: 1, side: 'foe' as const, lit: true, keywords: [], says: '', text: '' };
+  const steps = [0, 2, 3, 5].reduce<Step<McBoard>[]>((all, q, i) => {
+    const { board } = all[i], id = `t1${i}`;
+    const next = { ...board, foe: { ...board.foe, base: board.foe.base.map((s, k) => (k === q ? { ...s, piece: id } : s)) }, cards: { ...board.cards, [id]: torch } };
+    return [...all, { ...page.steps[0], n: i + 1, by: 'foe', kind: 'craft', source: 'torch', placement: `sq${q}`, board: next, beats: [{ is: 'come', id, name: 'Torch', side: 'foe', place: `foe${q}` }] } as unknown as Step<McBoard>];
+  }, [{ ...page.steps[0] } as unknown as Step<McBoard>]);
+  let waited = 0;
+  const each = steps.slice(1).map((_, i) => {
+    const told = tellingOf(steps, i + 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited });
+    const lasts = told.before + told.stands + told.beats.reduce((a, b) => a + b, 0);
+    waited += lasts;
+    expect(told.inside.map(({ beat }) => beat.source)).toEqual(['p2']);
+    return lasts * 1300;
+  });
+  for (const ms of each.slice(1)) {
+    expect(ms).toBeGreaterThan(180);
+    expect(ms).toBeLessThan(290);
+  }
+});
+
 it('a heart without a Bed has a crack, and one with a Bed has none', async () => {
   await open({ ...page, steps: [{ ...page.steps[0], board: { ...world, foe: { ...world.foe, bed: null } } }] });
   expect([...document.querySelectorAll<HTMLElement>('.mc-life:has(.mc-heart[data-broken])')].map((e) => e.dataset.who)).toEqual(['foe']);
