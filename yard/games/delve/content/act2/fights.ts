@@ -59,6 +59,8 @@ export type ActTwoFight = {
   /** Its Crawlers start over the last block, where the face is. */
   readonly over?: CourseCaseData["over"];
   readonly noHole?: true;
+  /** Nobody more comes in on Hard (content/second.ts). */
+  readonly noMore?: true;
   /** The piece of the King's kit it gives as it closes. */
   readonly gives?: Piece;
 };
@@ -84,7 +86,9 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], turnOne: { 1: "waits" }, then: ["crawler"], sends: "crawler" },
   // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
-  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler" },
+  // Nobody more on Hard (2026-12-23): with a third Watch in on turn two, two of them struck together, 44 in one turn, and nine
+  // whole runs of the strongest paid nothing here or 62 and more.
+  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler", noMore: true },
 
   // ---- the middle fight, every route's: the Mason takes Marl (story 7.2, boss-2.harm) ----------------------------------
   // In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
@@ -148,7 +152,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }), ...(f.noHole === undefined ? {} : { noHole: f.noHole }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
   // Who else comes on Hard (content/second.ts).
-  const more = f.slot === "elite" ? f.sends : f.by === undefined && (f.slot === "cold-open" || f.slot === "pool") ? f.foes[0]! : null;
+  const more = f.noMore === true ? null : f.slot === "elite" ? f.sends : f.by === undefined && (f.slot === "cold-open" || f.slot === "pool") ? f.foes[0]! : null;
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,

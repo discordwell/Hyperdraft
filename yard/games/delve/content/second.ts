@@ -2,7 +2,7 @@
 // Hard", and then of their ordinary rooms). In a hard room it is whoever that room's noise sends: its one foe was felled on turn one
 // or two by the strongest decks before he had struck. In an ordinary room it is one more of the foe at its front: the
 // strongest decks lost nothing in half of those rooms, since what stood there struck twice at most, into walls. An ordinary
-// room whose own second wave is there by a set turn keeps only that (as asked). The middle fights and the bosses have none. He is named from turn one, comes in after the Work, and stands all of turn two with his
+// room whose own second wave is there by a set turn keeps only that (as asked). The middle fights and the bosses have none, and one room where two of its kind at once were too many (act2/fights.ts `noMore`). He is named from turn one, comes in after the Work, and stands all of turn two with his
 // move in sight. He is the fight's own: it ends once he has fallen too.
 
 import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
