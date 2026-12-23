@@ -172,5 +172,6 @@ test("the Successor says when it takes a wreck, the Champion that it leaves, and
   const alone = end(board({ hand: ["palm:20", "palm:20"], foes: ["duellist", { kind: "picket", hull: 5 }], on: { a0: "f2", a1: "f1" }, turn: 2 }));
   expect(says(alone, "f1")).toContain("[leave]");
   const dark = (turn: number): string => says(board({ hand: ["palm:30"], foes: ["monitor", {}], on: { a0: "f1" }, turn, lights: 20 }), "f1");
-  expect([dark(3).includes("[light]"), dark(2).includes("[load]")]).toEqual([true, true]);
+  const every = Number(KINDS["monitor"]!.n["every"]);
+  expect([dark(every).includes("[light]"), dark(every + 1).includes("[load]")]).toEqual([true, true]);
 });

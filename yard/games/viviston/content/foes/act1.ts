@@ -2,26 +2,24 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-import { dropsWhenCaught, graze, GRAZES, takesOrFires } from "./common.ts";
+import { dropsWhenCaught, takesOrFires } from "./common.ts";
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
-  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 13, every: 2, graze: 1 },
-  text: "Strikes every other turn. Burns us for {graze} a turn, even caught.",
+  act: 1, hull: 36, pull: 8, wreck: 6, parts: CARRIES.picket, n: { hit: 15, every: 2 },
+  text: "Strikes every other turn.",
   plan: (f, turn, roll, n) => {
     const past = (turn + f.slot) % n.every;
     const wait = past > 0 ? n.every - past : turn === 1 ? n.every : 0;
-    return [wait === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: wait }, graze(n.graze)];
+    return [wait === 0 ? { t: "shot", rib: roll(5), n: n.hit } : { t: "load", n: n.hit, in: wait }];
   },
-  does: GRAZES,
 });
 
 /** What can't be held? */
 export const greaser = foe({
-  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 4, hit: 6, share: 2, graze: 1 },
-  text: "Slides out of every hand. Squeezing does half, a throw or a hit does all. Burns us for {graze} a turn.",
-  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
-  does: GRAZES,
+  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 5, hit: 8, share: 2 },
+  text: "Slides out of every hand. Squeezing does half, a throw or a hit does all.",
+  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
   on: {
     caught: () => false,
     squeezed: (_c, _f, n, x) => Math.ceil(x / n.share),
@@ -55,10 +53,9 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 
 /** What hides behind another? */
 export const tagalong = foe({
-  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 4, hit: 6, graze: 1 },
-  text: "Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach. Burns us for {graze} a turn, even caught.",
-  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }, graze(n.graze)],
-  does: GRAZES,
+  act: 1, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { first: 5, hit: 8 },
+  text: "Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach.",
+  plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }],
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
     canHit: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
