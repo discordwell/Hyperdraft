@@ -2173,7 +2173,7 @@ export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, h: H
   const lies = liesAt(h, block, width);
   /** How far off a place is, the least first: the blocks under the card in their order, then the free ones, then those that make room. */
   const off = (at: number, free: boolean): number => (under.includes(at) ? under.indexOf(at) : Math.abs(at - lies) + (free ? 100 : 200));
-  const taking = all.flatMap((s, at) => (s === null ? [{ to: null, off: off(at, true) }] : "key" in s ? [{ to: s, off: off(at, moves !== undefined || s.back === undefined) }] : []));
+  const taking = all.flatMap((s, at): readonly { readonly to: { readonly key: ActionKey } | null; readonly off: number }[] => (s === null ? [{ to: null, off: off(at, true) }] : "key" in s ? [{ to: s, off: off(at, moves !== undefined || s.back === undefined) }] : []));
   if (taking.length > 0) return taking.reduce((a, b) => (b.off < a.off ? b : a)).to;
   const no = putFor(turn, h.uid, block);
   return { why: no !== null && "why" in no ? no.why : `Block ${block + 1} cannot take it.`, at: block };

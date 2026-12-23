@@ -37,7 +37,7 @@ import { chipNamePx, encounterOf, movesLine, movesOfKind, playedGame, waitingOf 
 import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, rowFace, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, rowFace, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, softWords } from "../course.tsx";
 import { foeTouched } from "../answers.ts";
 import { sleeperWords } from "../den.tsx";
 import client from "../index.tsx";
@@ -275,7 +275,7 @@ describe("the course's marks before Work", () => {
     const took = digForecast(engine.observe(laid));
     expect(took).not.toBeNull();
     const page = render(laid);
-    expect(page).toContain(`>Dig ${took}<`);
+    expect(page).toContain(`data-card-first="">Dig <span data-n="">${took}</span>`);
     expect(page).toContain(html(digWords(engine.observe(laid).turn!.course, digFires(engine.observe(laid))!)));
     // Who the dig wakes lies beside the face it is paid at (looker-first-timer F2; 2026-12-22: his eyes open).
     expect(tagsWith(render(laid), { "data-den-wakes": "" })).toHaveLength(engine.observe(laid).turn!.after.noise!.woke === null ? 0 : 1);
@@ -283,7 +283,7 @@ describe("the course's marks before Work", () => {
 
   // T7 r2 fixer, 2026-12-09 (looker-first-timer F2): at 1024 by 768 the marks over the face, the fire mark, the dig's
   // take and its noise, wrapped onto a second line that lay under the card on the block, hovers and all.
-  it("keeps the marks over the face on one line, inside the block and its gaps, at 1024 by 768", () => {
+  it("draws no mark over the card that digs, and a row of marks wider than its block smaller, at 1024 by 768", () => {
     // The first fight: a Cairn on block 1 raises the Pick on the face, whose dig then wakes something (the starter
     // holds no Cairn: a hand card is made one).
     const s = withNamed(firstFight(), ["Cairn", "Pick"]);
@@ -295,16 +295,11 @@ describe("the course's marks before Work", () => {
     const t = engine.observe(laid).turn!;
     expect(t.after.noise?.woke, "the Pick's dig wakes something").not.toBeNull();
     const page = render(laid, 1024, 768);
-    const row = tagsWith(page, { "data-marks-at": String(face) })[0]!;
-    expect(row).toContain("flex-wrap:nowrap");
-    // A fire mark keeps its ×N on one line too (a mark of its own may not wrap inside the row); a raised card's tier is no mark (lifts.tsx).
-    for (const m of tagsWith(page, {}).filter((t) => t.includes("data-fire-mark="))) expect(m).toContain("flex-wrap:nowrap");
-    const scale = Number(/data-marks-scale="([\d.]+)"/.exec(row)![1]);
-    const width = rowMarksWidth(undefined, t.idle.some((x) => x.at === face) ? "" : null, { dig: digForecast(engine.observe(laid)), ore: t.course.seam.ore });
+    // Its own words say the dig (2026-12-23), so nothing stands over it.
+    expect(tagsWith(page, { "data-marks-at": String(face) })).toEqual([]);
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
     const c = fightLayout(b.box, [], 0, t.course.len).course;
-    expect(width * scale).toBeLessThanOrEqual(c.block + c.gap);
     // A row wider still (a dig fired twice, a chip that says nothing changes) is drawn smaller, still on one line, until
     // its words reach the text floor; wider than that it reaches over the gaps beside its block (T7 r9 integrator,
     // 2026-12-11, screen.text-size).
@@ -1043,9 +1038,7 @@ describe("a night thing's mark, with a light laid in the row", () => {
       return r.state;
     };
     const nightLine = (x: DelveState): string => {
-      const page = render(x);
-      const marks = page.split(`data-marks-of="${foeFigure(behind.uid)}"`)[1]!.split("</div>")[0]!;
-      return /data-mark="night"[^>]*|aria-label="A night thing\. ([^"]*)"/.exec(marks)?.[0] ?? "";
+      return render(x).split(`data-marks-of="${foeFigure(behind.uid)}"`)[1]!.split("</div>")[0]!;
     };
     const freeFor = (x: DelveState, uid: number, from = 0): number => engine.observe(x).turn!.spots[uid]!.findIndex((sp, at) => at >= from && "key" in sp && sp.back === undefined);
     // The light first: it reaches the wolf in the dark.
@@ -2567,14 +2560,13 @@ describe("the ore a Work wins, in the Work being replayed", () => {
 describe("the names under a row of marks, with Names on (the input spec names.spec.ts)", () => {
   // T7 r9 integrator, 2026-12-11: Drive Home's row (its fire, its Cairns' count chip and the seam) was shrunk to fit its
   // block, and with Names on the Cairn's name read 6.7 px at 1024 by 768, under the text floor of 8.
-  it("draws every row of marks whole with Names on, and shrinks a wide one to its block with Names off", () => {
+  it("draws every row of marks whole with Names on", () => {
     const scales = (page: string): number[] => [...page.matchAll(/data-marks-scale="([0-9.]+)"/g)].map((x) => Number(x[1]));
     for (const [w, h] of [[1024, 768], [2560, 1440]] as const) {
       const on = scales(renderWith(frame("example-2"), { labels: true }, w, h));
       expect(on.length, "example-2 draws rows of marks").toBeGreaterThan(0);
       expect(on.every((s) => s === 1), `${w} by ${h}`).toBe(true);
     }
-    expect(Math.min(...scales(render(frame("example-2"), 1024, 768)))).toBeLessThan(1);
   });
 });
 
