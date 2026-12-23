@@ -361,7 +361,7 @@ function lastCardSlug(at: At): string | null {
 /**
  * A landing, at its turn end's start (the block holds the line's `landed`, wherever the landing's hits stand in it), or at
  * a card's own `landed` in the middle of a turn; `entries`, what the log says of it: the
- * line again, trick by trick (playback.ts), then the blow, one attack at every foe its hits reach, named foe first: a 720
+ * line again, trick by trick (playback.ts), then up for a breath and the blow, one attack at every foe its hits reach, named foe first: a 720
  * where the bar holds its spins. A press while the line plays goes straight to the blow. With no landing shown to play
  * back, her pose is the 720 or the line's last card.
  */
@@ -371,10 +371,9 @@ function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed
   const landing = cardLanding(landed)?.landing ?? landingOn(at.before, landedOn(entries));
   if (landing !== null && landing.tally.length > 0) {
     const p = playbackOf(landing, at.level);
-    const wind = p.hit - p.sum;
     return [
       ...p.steps.map((s): Beat => ({ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) })),
-      { beat: "pose", who: HERO, pose: slam(landing.seven20, p.force), as: AS.trick, after: p.sum, ms: Math.round(wind / SLAM_LANDS) },
+      { beat: "pose", who: HERO, pose: slam(landing.seven20, p.force), as: AS.trick, after: p.counted, ms: Math.round((p.hit - p.counted) / SLAM_LANDS) },
       { beat: "hold", ms: p.hit, press: "ends" },
       ...blow,
     ];

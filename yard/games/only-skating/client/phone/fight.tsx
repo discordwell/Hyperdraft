@@ -46,7 +46,7 @@ import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { PayFlight, SpotBoard, SpotMoves, SpotThing, wouldDo } from "../spot-board.tsx";
 import { FallenWords, FoePlate } from "../fallen.tsx";
-import { LandingCount } from "../sum.tsx";
+import { BlowMarks, LandingCount, chestIn } from "../sum.tsx";
 import { LINE_UID, LandMark, NextIn, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd, written } from "../line.tsx";
 import type { N } from "../num.tsx";
 import { Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
@@ -120,6 +120,9 @@ export function intentX(f: FightLayout["foes"][number], chips: number): number {
  * over its place, and it stood across the run bar's edge (2026-12-23).
  */
 const JOINED_DROP = 12;
+
+/** The size of a landing's count and of a blow's number, against a desk's. */
+const PHONE_UNIT = 0.62;
 
 /** How wide a row of chips stands on a phone, each a tap wide. */
 const intentW = (chips: number): number => chips * PHONE.tap + Math.max(0, chips - 1) * PHONE.u * 6;
@@ -441,7 +444,8 @@ export function PhoneFight(props: Props) {
       {/* Under what her parts do and what is said, which stand over it. */}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} touch />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
-      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} room={box.size.w - l.hero.feet.x - l.hero.height * 0.46 - 12} unit={0.62} />
+      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} unit={PHONE_UNIT} />
+      <BlowMarks layout={l} wide={box.size.w} unit={PHONE_UNIT} />
       <PayFlight paid={m.paid ?? null} wide={box.size.w} top={0} phone />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}

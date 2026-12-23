@@ -55,6 +55,8 @@ export const ATTR = {
   plateOf: "data-plate-of",
   /** Where the numbers that rise from a figure are born, by the figure's id: over the top edge of this element. A figure with none has them over its plate. */
   numbersOf: "data-numbers-of",
+  /** Where on a figure a blow's number stands, by the figure's id: its middle on this element's, and no wider than it. A figure with none has it as its other numbers. */
+  blowsOn: "data-blows-on",
   /** A figure's intent, by the figure's id; each chip inside it is a glyph, with the engine's number and how many times. */
   intentOf: "data-intent-of",
   chipGlyph: "data-chip-glyph",
