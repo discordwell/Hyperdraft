@@ -22,7 +22,6 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { ThingOffer, offerWidth, phoneOfferWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
@@ -372,33 +371,10 @@ export function printedView(card: string): CardFaceView | null {
   return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: null, ...(head === null ? {} : { head }), symbols: [], upgraded: false, tier: 0, tierMark: tierMark(game, def, 0), text: mechCardText(game, def, 0) ?? "", upgrade: null };
 }
 
-// ---- keepsakes offered --------------------------------------------------------------------------------------------------------
+// ---- a fight's reward, and the Treasure ------------------------------------------------------------------------------------
 
 /** A keepsake offered: what it is, and the key that takes it. */
 export type KeepsakeOffer = { readonly relic: string; readonly name: string; readonly text: string; readonly key: ActionKey | null };
-
-/**
- * Keepsakes offered side by side, each drawn as itself (its picture, its name, what it does in its own words, seen
- * without a pointer: LN2009, LN2045), the whole of it the button that takes it. One alone is offered so too (a boss's).
- */
-export function Keepsakes(props: { readonly offers: readonly KeepsakeOffer[]; readonly box: DesignBox; readonly gap: number }) {
-  const phone = props.box.form === "phone";
-  const n = props.offers.length;
-  // On a phone the row stands whole in the box's width: each its share, at most the shell's width for a phone's offer.
-  const wide = isWide(props.box);
-  const w = phone ? Math.min(phoneOfferWidth(n), Math.floor((props.box.size.w - 2 * PHONE.edge - (n - 1) * props.gap) / Math.max(1, n))) : Math.round(offerWidth(n) * (wide ? 1.25 : 1));
-  return (
-    <div data-region="options" className="row" style={{ width: "100%", gap: props.gap, alignItems: "stretch", justifyContent: "center", flexWrap: phone ? "nowrap" : "wrap" }}>
-      {props.offers.map((r) => (
-        <span key={r.relic} style={{ display: "flex", flex: `0 1 ${w}px`, minWidth: 0 }}>
-          <ThingOffer thing={{ picture: ART.relic(r.relic), name: r.name, text: r.text }} actionKey={r.key} width={w} {...(wide ? { picture: 220 } : {})} take={STOP_WORDS.takeKeepsake(r.name)} moveOn="relic" style={{ flex: "1 1 auto" }} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
-// ---- a fight's reward, and the Treasure ------------------------------------------------------------------------------------
 
 /** The keepsakes a reward offers, each with the key that takes it. */
 function keepsakeOffers(m: Model, options: readonly { readonly relic: string; readonly name: string; readonly text: string }[]): readonly KeepsakeOffer[] {
@@ -406,8 +382,8 @@ function keepsakeOffers(m: Model, options: readonly { readonly relic: string; re
 }
 
 /**
- * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake to take or leave. What
- * a boss leaves lies where it went down, and a Treasure's keepsakes in their hoard (lying.tsx).
+ * After a fight: one card of three to take, or none (SKIP); after a hard fight or a boss, a keepsake to take or leave, which
+ * lies where that hunter went down (skin/stops/beaten.ts), as a Treasure's lie in their hoard (lying.tsx).
  */
 export function Reward(props: Props) {
   const m = props.model;
@@ -415,38 +391,33 @@ export function Reward(props: Props) {
   if (o === null || o.screen.view !== "reward") return null;
   if (o.screen.choice.choice === "prizeRelic") return <Treasure {...props} />;
   const choice = o.screen.choice;
-  const card = choice.choice === "card";
-  const takes = card ? choice.options.map((f) => keyWhere(m.legal, (a) => a.t === "takeCard" && a.card === f.card)) : [];
+  const takes = choice.choice === "card" ? choice.options.map((f) => keyWhere(m.legal, (a) => a.t === "takeCard" && a.card === f.card)) : [];
   const offers = keepsakeOffers(m, relicsOffered(choice));
   // SKIP a card, or LEAVE a keepsake.
-  const on = card ? keyWhere(m.legal, (a) => a.t === "skipCard") : keyWhere(m.legal, (a) => a.t === "leaveRelic");
+  const on = keyWhere(m.legal, (a) => a.t === (choice.choice === "card" ? "skipCard" : "leaveRelic"));
   const drawn = new Set<string>([...takes, ...offers.map((r) => r.key), on].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, on !== null || others.length > 0);
-  const foot = on === null && others.length === 0 ? null : (
-    <Foot box={props.box} others={others}>
-      {on !== null && (choice.choice === "card" && choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : card ? <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} /> : <MoveOn k={on} word={STOP_WORDS.leave} moveOn="leave" tip={STOP_WORDS.leaveKeepsakes} box={props.box} />)}
-    </Foot>
-  );
   // Where the foot has no control, the line stands in the same place.
+  const alone = on === null && others.length === 0;
   const row = stopLayout(props.box, o, true).foot;
-  const said = row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={foot === null} />;
-  // What a boss leaves lies where it went down.
-  if (choice.choice === "bossRelic") {
+  const said = row !== null && <SaidLine o={o} box={props.box} foot={row} wide={isWide(props.box)} alone={alone} />;
+  if (choice.choice !== "card") {
     return (
-      <Lying m={m} box={props.box} send={props.send} region="reward" art={ART.stop(`boss-${o.run.act}`)} title={<Title word={STOP_WORDS.keepsake} thing={THING.term(TERM.keepsake)} box={props.box} />} offers={offers} leave={on} others={others}>
+      <Lying m={m} box={props.box} send={props.send} region="reward" art={ART.stop(`fallen-${o.won ?? `a${o.run.act}`}`)} bank={choice.choice !== "bossRelic"} title={<Title word={STOP_WORDS.keepsake} thing={THING.term(TERM.keepsake)} box={props.box} />} offers={offers} leave={on} others={others}>
         {said}
       </Lying>
     );
   }
+  const l = stopLayout(props.box, o, !alone);
+  const foot = alone ? null : (
+    <Foot box={props.box} others={others}>
+      {on !== null && (choice.pass !== undefined ? <Pass k={on} pays={choice.pass} tap={l.tap} /> : <MoveOn k={on} word={STOP_WORDS.skip} moveOn="skip" tip={STOP_WORDS.skipTip} box={props.box} />)}
+    </Foot>
+  );
   return (
     <>
-      <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={card ? (choice.take ?? STOP_WORDS.reward) : STOP_WORDS.keepsake} thing={card ? undefined : THING.term(TERM.keepsake)} box={props.box} />}>
-        {choice.choice === "card" ? (
-          <Offered zone="reward" size={facesFor(props.box, l, choice.options.length)} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
-        ) : (
-          <Keepsakes offers={offers} box={props.box} gap={l.gap} />
-        )}
+      <StopPage m={m} box={props.box} send={props.send} region="reward" foot={foot} head={<Title word={choice.take ?? STOP_WORDS.reward} box={props.box} />}>
+        <Offered zone="reward" size={facesFor(props.box, l, choice.options.length)} gap={l.gap} cards={choice.options.map((f, i) => ({ face: f, uid: 1000 + i, key: takes[i] ?? null, tip: STOP_WORDS.takeCard(f.name) }))} />
       </StopPage>
       {said}
     </>

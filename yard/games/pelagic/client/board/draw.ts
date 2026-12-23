@@ -159,6 +159,14 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     stillWater(g, way, blunt ? stop + 60 : 20, way.len - 6, wide * 0.92, L, blunt ? open : clamp(1 - l.open) * (spent ? 0 : 0.8));
     const quiet = lane.reaches > 0 && !blunt ? 34 : 0;
     current(g, way, 0, stop, wide * 0.5, wide, L, clock, { blunt, alpha: open, surge: l.surge, swells, quiet });
+    // One that leaves Maren alone turns off to whom it bites.
+    const prey = l.prey === null || l.nip < 0.03 ? undefined : s.actor(FIG.follower(l.prey));
+    if (prey !== undefined) {
+      const q = along(way, stop);
+      const to = { x: prey.x + prey.w * 0.16, y: prey.y };
+      const off = swimway(q, { x: q.x + q.dx * 70, y: q.y + q.dy * 70 }, { x: lerp(q.x, to.x, 0.55), y: to.y }, to);
+      current(g, off, 0, off.len * clamp(l.nip), wide * 0.86, wide * 0.6, L, clock, { alpha: clamp(l.nip) });
+    }
     if (blunt) {
       bowWave(g, way, stop + 4, wide, L, clock, open);
       // Through: what the guards do not stop runs on to her.

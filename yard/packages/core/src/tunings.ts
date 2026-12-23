@@ -64,6 +64,16 @@ export type Tunings = {
   readonly base: Content;
   /** Every tuning the game offers, the default first (it sets nothing). */
   readonly list: NonEmpty<NamedTuning>;
+  /** What the game asks of its deals past laying three out after a win on Hard (deals.ts); absent for a game that asks nothing. */
+  readonly asks?: DealAsks;
+};
+
+export type DealAsks = {
+  /**
+   * A run lost on Hard in this act, or a later one, lays one deal out for the next, and each such run one more, up to
+   * three. (2026-12-23, asked for so: with one run on Hard in ten won, half the players had met no deal in six runs.)
+   */
+  readonly lostIn: number;
 };
 
 function isLeaf(v: unknown): v is number | string | boolean {
