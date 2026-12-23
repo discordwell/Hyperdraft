@@ -16,9 +16,9 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
-import { CORNERED, COUNTED } from "../../content/keys.ts";
+import { CORNERED, COUNTED, thingId } from "../../content/keys.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { carries, cues } from "../beats.tsx";
+import { blowForce, carries, cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
@@ -256,7 +256,7 @@ describe("beast's cue table on the cage", () => {
     const { view, obs } = handOpen();
     const came = (them: string) => {
       const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: them, intent: null }] } } as unknown as BeastObs;
-      const arrived = { e: "arrived", enemy: 9, def: BOSSES_LATER.enemies.scp3125, hp: 10, cast: null, from: null } as unknown as BeastEvent;
+      const arrived = { e: "arrived", enemy: 9, def: thingId("moth"), hp: 10, cast: null, from: null } as unknown as BeastEvent;
       return all(layOut(view, [block("enemyAct", arrived, cage("arrived", 1, 9))], room, room), "arrive").map((x) => x.b);
     };
     expect(came(BOSSES_LATER.enemies.unlocked)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right", out: expect.objectContaining({ of: thingFigure(1) }) }]);
@@ -350,7 +350,7 @@ describe("beast's cue table on the cage", () => {
     const { f, thing, price } = shortCage();
     const { laid } = f.act("hold");
     const held = cageCue(laid, "held");
-    expect(beatsOf(held, "hit")).toEqual([{ beat: "hit", who: HERO, amount: price, blocked: false, by: null }]);
+    expect(beatsOf(held, "hit")).toEqual([{ beat: "hit", who: HERO, amount: price, blocked: false, by: null, force: blowForce(price) }]);
     // His health lost is told once: the player's own `hp` gives no beat of its own.
     expect(all(laid, "hit").filter((x) => x.b.who === HERO && x.c.seq < cageCue(laid, "shut").seq)).toHaveLength(1);
     const cell = all(laid, "defeat");

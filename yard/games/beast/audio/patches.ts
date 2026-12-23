@@ -653,6 +653,20 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 0, dur: 0.06, type: "lowpass", freq: 700, q: 0.7, attack: 0.001 });
     s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2600, q: 1.4, attack: 0.0005, peak: 0.4 });
   }),
+  // Block gives way: it hits the cushion, and the cushion splits, stuffing and all.
+  "block.breaks": fx(340, -1, (s) => {
+    s.burst({ at: 0, dur: 0.05, type: "lowpass", freq: 800, q: 0.7, attack: 0.0008 });
+    scrape(s, 0.012, 0.16, 1500, 3400, 0.7);
+    s.grains({ at: 0.03, span: 0.22, count: 24, dur: [0.004, 0.014], freq: [900, 3000], q: 3, db: [-16, -5] });
+    thump(s, 0, 170, 0.07, 0.6);
+  }),
+  // Under a heavy blow, his or theirs: the floor goes down with it, and the lamps and the pipes of the room ring on.
+  "blow.deep": fx(1300, -1, (s) => {
+    thump(s, 0, 46, 0.55);
+    rumble(s, 0.02, 0.95, 74, 44, 0.6);
+    s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 700, to: 160, q: 0.7, attack: 0.001, peak: 0.6 });
+    for (let i = 0; i < 3; i++) steel(s, 0.05 + i * s.vary(0.07, 0.1), 150 + i * 62, 0.7 - i * 0.1, 0.2 - i * 0.04);
+  }, 2),
   // Block up: he ducks, a quick whoosh down.
   "block.up": fx(220, -5, (s) => {
     s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 2400, to: 500, q: 1.4, attack: 0.004 });
