@@ -19,6 +19,8 @@ export const FOES = {
   torpedoer: { needs: 3, load: 3, shot: 'torpedo', most: 6 }, // far out on her emptier side
   // At the end of the Harbor (the lead, 2026-12-22: "tugs with lines on her, toll boats, fire boats, the chain across the mouth. The Harbormaster is right and nobody is wicked"). Whoever breaks the chain is through, and the others let her go.
   powder: { needs: 4, load: 3, shot: 'two', most: 4, lobs: 1 }, // off her bow or her quarter, where no gun reaches it, its first shot goes over whoever lies between; then it comes beside her. (The lead, 2026-12-23: "somebody who fires at the end of the first or second turn from where she cannot reach them yet, and says so, so that the question is which blow to take and not whether")
+  // Two that share its place and whose first blow is no shot. (The lead, 2026-12-23: "the same boat every time becomes furniture. Let two or three kinds share that work, each asking its own question … takes one order from next turn, or shuts one gun for two turns, and says so")
+  inspect: { needs: 3, load: 2, shot: 'board', most: 0, lobs: 1 }, water: { needs: 4, load: 3, shot: 'ice', most: 0, lobs: 1 },
   tug: { needs: 3, load: 0, shot: 'line', most: 0 }, // beside her, on her emptier side: while its line is on her the wheel does not answer
   chain: { needs: 12, load: 3, shot: 'chain', blow: 3, gives: 2, most: 3, wide: 1 }, // ahead, and beside her for one turn after a swing. Each time she comes up against it it is `gives` smaller, so that it ends for the weakest deck too
 }
@@ -102,11 +104,11 @@ for (const [id, more] of Object.entries(DRILLED)) CARDS[`${id}*`] = { ...CARDS[i
  *  (The lead, 2026-12-22: "a first deck that a card player would call a deck"; then, after a fresh player found that "most hands looked alike": "Try six and one more card with a question".) */
 export const START = [...Array(6).fill('shell'), 'shutter', 'shutter', 'breath', 'double', 'fighters', 'tow']
 /** Where each part sits on a voyage: its row, 0 at the bow. guns: it is for the two guns of that row; over: those fire over that end of her. */
-export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, ironbow: { row: 0 }, doors: { row: 0 }, magazine: { row: 1, guns: 1 }, mast: { row: 1, guns: 1 }, passage: { row: 2, guns: 1 }, gallery: { row: 2 }, bench: { row: 2 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4 }, boatyard: { row: 4 } }
+export const SEAT = { battery: { row: 0, guns: 1, over: 1 }, ironbow: { row: 0 }, doors: { row: 0 }, magazine: { row: 1, guns: 1 }, mast: { row: 1 }, passage: { row: 2, guns: 1 }, gallery: { row: 2 }, bench: { row: 2 }, anchor: { row: 3 }, fires: { row: 3 }, deck: { row: 4 }, boatyard: { row: 4 } }
 /** Each part gives something and takes something away (the lead, 2026-12-22: "a small one helps, a great one changes how the deck is played. Each takes something away"). What it takes: DEAR, a hit there costs one district more; and in the words of the others. */
-const DEAR = ['battery', 'mast'], has = (s, id) => s.parts.includes(id)
-/** How many cards she draws: a Boat Yard takes one, and so do the Fighters that stand ready on a Flight Deck. */
-const draws = (s) => RULES.hand - has(s, 'boatyard') - (has(s, 'deck') && s.turn % 5 === 1)
+const DEAR = ['battery'], has = (s, id) => s.parts.includes(id)
+/** How many cards she draws: a Workshop takes one on the first turn, and so do the Fighters that stand ready on a Flight Deck. */
+const draws = (s) => RULES.hand - (has(s, 'bench') && s.turn === 1) - (has(s, 'deck') && s.turn % 5 === 1)
 export const GUNS = [0, 1, 2, 3, 4], other = { L: 'R', R: 'L' }, OUT = { L: -1, R: 1 }
 
 // ---------------------------------------------------------------- what is told
@@ -141,7 +143,7 @@ export const ships = (s) => s.pieces.filter((p) => p.kind === 'barge').length + 
 const heavyLast = (s) => foes(s).sort((a, b) => wide(a) - wide(b) || a.id - b.id)
 
 const copyGun = (c) => c && { ...c }
-export const clone = (s) => ({ ...s, hand: s.hand.slice(), deck: s.deck.slice(), pile: s.pile.slice(), back: s.back.slice(), out: s.out.slice(), open: { ...s.open }, helm: s.helm && { ...s.helm }, guns: { L: s.guns.L.map(copyGun), R: s.guns.R.map(copyGun) }, pieces: s.pieces.map((p) => ({ ...p })), late: s.late.slice(), fallen: s.fallen?.slice() ?? [], gaps: { ...s.gaps } })
+export const clone = (s) => ({ ...s, ice: { ...s.ice }, hand: s.hand.slice(), deck: s.deck.slice(), pile: s.pile.slice(), back: s.back.slice(), out: s.out.slice(), open: { ...s.open }, helm: s.helm && { ...s.helm }, guns: { L: s.guns.L.map(copyGun), R: s.guns.R.map(copyGun) }, pieces: s.pieces.map((p) => ({ ...p })), late: s.late.slice(), fallen: s.fallen?.slice() ?? [], gaps: { ...s.gaps } })
 export function rnd(s) { s.seed = (s.seed * 1664525 + 1013904223) >>> 0; return s.seed / 4294967296 }
 export const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
 /** No two cards of a turn have the same uid. (Found 2026-12-23: it was the length of the hand, and a card drawn in the middle of a turn, by the Boat Yard or Boats Away, got the uid of one that lay there: a press on one played the other.) */
@@ -157,13 +159,12 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
     const jf = Math.abs(f) < 3 && !FOES[kind].wide && kind !== 'torpedoer' ? Math.max(-2, Math.min(2, f + Math.floor(rnd(s) * 3) - 1)) : f
     if (t) s.late.push({ t, kind, f: jf, l: l * mirror, wait, quiet }); else come(s, kind, jf, l * mirror, wait ?? 1 + ((s.next - 1) % 2))
   }
-  if (has(s, 'bench')) s.orders-- // the Workshop's price
   plans(s); draw(s, draws(s)); fly(s)
   return s
 }
-/** Flight Deck: every fifth turn, from the first, Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
+/** Flight Deck: every fifth turn, from the first, Fighters stand on it. They cost an order like others (2026-12-23: for nothing they took the first blow of every fight, and The Boats came through 91 of 100 roads, 78 without). They are the deck's own, and go to no pile.
  *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51, every third 80 against 20, every fourth 67 against 18, every fifth 46. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
-const fly = (s) => { if (s.parts.includes('deck') && s.turn % 5 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
+const fly = (s) => { if (s.parts.includes('deck') && s.turn % 5 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', own: 1 }) }
 function come(s, kind, f, l, wait, quiet) {
   const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
@@ -197,7 +198,7 @@ export const size = (s, p) => (p.spotter ? Math.max(1, p.needs - ships(s)) : p.n
 const watched = (s, p) => ['L', 'R'].some((S) => GUNS.some((g) => inLane(s, S, g)[0] === p))
 
 // ---------------------------------------------------------------- hits
-const home = (s, card, shot) => (shot ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
+const home = (s, card, shot) => (shot && !has(s, 'boatyard') ? s.out : s.parts.includes('deck') ? s.back : s.pile).push(card) // what is shot down is out for this fight
 function gone(s, p, why = 'destroyed') {
   s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why }); if (p.kind === 'chain') s.through = 1
   if (p.fighters === 1) home(s, p.flies); if (p.bombers) home(s, p.bombs); if (p.spotter) spotOn(s, p); if (p.kind === 'barge') home(s, p.card, why === 'destroyed')
@@ -216,25 +217,25 @@ function hit(s, p, n, by, cell_ = at(s, p)) {
  *  On Hard a loaded gun stops 1 of it, and the rest costs lights. (2026-12-22: when loaded guns stopped everything, a perfect turn cost nothing, and somebody who had never seen the game won a whole voyage on Hard with all 12 lights. "You're going to take damage", and the play is in how little of it.) */
 function hitGun(s, S, g, n, by, who) {
   if (g < 0 || g > 4 || s.over) return
-  const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine' || has(s, 'doors') || CARDS[c.card].open, where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
-  let through = into ? n : s.hard ? n - 1 : 0; if (through && S && DEAR.includes(s.parts[g])) through++; s.hull -= through; s.dark += through
+  const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine' || CARDS[c.card].open, where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
+  let through = into ? n : s.hard ? n - 1 : 0; if (through && S && (DEAR.includes(s.parts[g]) || (!c && has(s, 'doors')))) through++; s.hull -= through; s.dark += through
   let lost = null
   if (c) for (const q of s.guns[S]) if (q === c || (q && CARDS[q.card].kin)) q.took = (q.took ?? 0) + 1
-  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; if (has(s, 'bench') && s.lost === s.had) s.back.push(lost); else { s.out.push(lost); s.fallen.push(lost) } s.gaps[S + g] = 1; s.lost++; if (CARDS[c.card].bites) s.sprung++ }
+  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; if (has(s, 'bench')) s.back.push(lost); else { s.out.push(lost); s.fallen.push(lost) } s.gaps[S + g] = 1; s.lost++; if (CARDS[c.card].bites) s.sprung++ }
   say({ t: 'hit', by, to: 'me', dmg: through, stopped: n - through, cell: where, card: c?.card ?? null, lost: !!lost })
   if (s.hull <= 0) { s.over = 'lost'; return }
   if (lost && CARDS[lost].bites && who && s.pieces.includes(who)) {
     for (const p of [who, ...nearest(s, who).slice(0, CARDS[lost].pair ?? 0)]) hit(s, p, CARDS[lost].bites, 'trap')
   }
-  else if (lost && has(s, 'doors') && who && s.pieces.includes(who)) hit(s, who, DOORS, 'trap')
+  else if (c && has(s, 'doors') && who && s.pieces.includes(who)) hit(s, who, DOORS, 'trap')
   if (lost && CARDS[lost].word) { const n = count(s, S) + 1; salvo(s, S, [[S, g, c], ...(CARDS[lost].word > 1 ? firing(s, S) : [])], n) }
 }
 /** Everybody Pays: whoever hits her this turn is hit for 5; with the drilled one before its shot. Says whether it is still there. */
-const PAYS = 5, DOORS = 5, GALLERY = 4, MAST = 2, BOW = 3
+const PAYS = 5, DOORS = 5, LONG = 3, GALLERY = 4, MAST = 3, BOW = 4
 function pay(s, p, before) { if (s.pays && !!CARDS[s.pays].first === before && !s.over && s.pieces.includes(p)) hit(s, p, PAYS, 'trap'); return s.pieces.includes(p) }
 
 // ---------------------------------------------------------------- her turn: three orders, and a side fires when she likes
-export const value = (s, c) => CARDS[c.card].count(s, c)
+export const value = (s, c) => CARDS[c.card].count(s, c) + (has(s, 'magazine') && [s.guns.L, s.guns.R].some((l) => l[SEAT.magazine.row] === c) ? 1 : 0)
 export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(s, c) : 0), 0)
 
 /** Fighters have something to take from it. A Freighter does not shoot, it comes on. */
@@ -295,16 +296,17 @@ export function lay(s, i, S, g, x) {
   }
   if (many > 1) s.hand[i] = { ...s.hand[i], free: many - 1 }; else s.hand.splice(i, 1)
   s.orders -= costs
-  if (C.ship && has(s, 'boatyard') && s.yard !== s.turn) { s.yard = s.turn; draw(s, 1) }
   return true
 }
 
+/** For so many turns a gun that a Water Boat has hit is shut: no card goes in, and the one that lies there does not fire. */
+const ICED = 2
 /** The guns across her that fire with this side, through a Cross Passage. */
 const across = (s, S) => s.parts.map((p, g) => { const c = s.guns[other[S]][g]; return p === 'passage' && c?.ready && CARDS[c.card].shoots && [other[S], g, c] }).filter(Boolean)
 /** How strong each shot is if this side fires now; 0 if it cannot: a card that only counts does not fire by itself. */
 export function strength(s, S) {
-  const n = firing(s, S).length, long = has(s, 'gallery'); if (!n || (long && s.guns[S].filter((c) => c?.ready).length < 3)) return 0
-  return count(s, S) + across(s, S).reduce((k, [, , c]) => k + value(s, c), 0) + (long && n >= 4 ? GALLERY : 0) + (has(s, 'mast') && ships(s) > 0 ? MAST : 0)
+  const n = firing(s, S).length, long = has(s, 'gallery'); if (!n || (long && s.guns[S].filter((c) => c?.ready).length < LONG)) return 0
+  return Math.max(1, count(s, S) + across(s, S).reduce((k, [, , c]) => k + value(s, c), 0) + (long ? GALLERY : 0) + (has(s, 'mast') ? (ships(s) > 0 ? MAST : -1) : 0))
 }
 export const fires = (s, S) => strength(s, S) > 0
 /** Small ships of hers that are away: out on the board, or lost in this fight. */
@@ -361,17 +363,19 @@ function slide(s, n) {
 }
 /** With an Anchor the wheel costs no order. (Counted 2026-12-22 on Hard: when it only answered at once, it won 13 last fights of 100 more than no part; now 22.) */
 export const helmFree = (s) => s.parts.includes('anchor')
+/** What the wheel costs in orders: a Boat Yard takes one more. (With a card fewer each turn as its price, whoever sails The Boats came through 54 of 100 roads with it and 67 without: README.md, 2026-12-23.) */
+export const wheelCosts = (s) => (helmFree(s) ? 0 : has(s, 'boatyard') ? 2 : 1)
 /** After that swing the anchor is hauled in, and for so many turns the wheel does not answer. (The lead, 2026-12-23: "a great deed, not a habit". When it cost nothing, 96 of 100 roads through the Harbor on Hard, with no part 73.) */
 const HAUL = 2
 /** She swings at the end of the next turn; with an Anchor at the end of this one. how 'fires': the Second Engine, at once, once a turn.
  *  (The lead, 2026-12-22: "A part must change what she does in the very next fight". Counted: an Anchor that was good for once a fight and shook every loaded card was used in 1 of 100 fights, now in all; an engine that drew ahead only after the shots in 11, now in 80.) */
 export function wheel(s, by, how) {
-  const paid = how || !helmFree(s)
-  if (s.over || (s.orders < 1 && paid)) return false
+  const costs = how ? 1 : wheelCosts(s)
+  if (s.over || s.orders < costs) return false
   if (how === 'fires') { if (!s.parts.includes('fires') || s.ran === s.turn) return false; s.ran = s.turn; s.orders--; say({ t: 'order', is: 'done', what: 'ahead' }); slide(s, 2); return true }
   if (s.helm || s.haul) return false
   s.helm = { by, in: s.delay }
-  if (paid) s.orders--
+  s.orders -= costs
   say({ t: 'order', is: 'given', what: 'wheel', by, in: s.delay })
   return true
 }
@@ -393,13 +397,15 @@ function won(s) {
 export function shots(s) {
   return s.pieces.filter((p) => p.side === 'foe' && p.wait === 0 && FOES[p.kind] && !['crash', 'line'].includes(FOES[p.kind].shot) && !hides(s, p)).map((p) => {
     const z = zone(p), shot = FOES[p.kind].shot, e = z === 'front' ? 0 : 4
-    if (z === 'corner') return FOES[p.kind].lobs && !p.near ? { p, z, hits: (p.f > 0 ? [0, 1] : [4, 3]).map((g) => [p.l < 0 ? 'L' : 'R', g]) } : null // the two guns nearest to it
+    const does = (hits) => (shot === 'board' ? { p, z, hits: [], board: 1 } : shot === 'ice' ? { p, z, hits: [], ice: hits } : { p, z, hits })
+    if (z === 'corner') return FOES[p.kind].lobs && !p.near ? does((p.f > 0 ? [0, 1] : [4, 3]).map((g) => [p.l < 0 ? 'L' : 'R', g])) : null // the two guns nearest to it
     if (shot === 'chain') return z === 'front' ? { p, z, hits: [[null, 0]] } : null
     if (shot === 'rake') return z === 'back' && p.l ? { p, z, hits: [4, 3, 2, 1, 0].map((g) => [p.l < 0 ? 'L' : 'R', g]) } : null
     if (shot === 'torpedo') return { p, z, hits: [], torpedo: 1 }
     if (shot === 'through' && !beside(z)) return { p, z, hits: GUNS.map((g) => [null, g]) } // from end to end of her, a light in each of five places
-    if (beside(z)) { const g = 2 - p.f; return { p, z, hits: shot === 'two' ? [[z, g], [z, g + (g < 4 ? 1 : -1)]] : [[z, g]] } }
-    return { p, z, hits: shot === 'two' ? [['L', e], ['R', e]] : [[p.l < 0 ? 'L' : p.l > 0 ? 'R' : null, e]] }
+    const two = shot === 'two' || shot === 'ice'
+    if (beside(z)) { const g = 2 - p.f; return does(two ? [[z, g], [z, g + (g < 4 ? 1 : -1)]] : [[z, g]]) }
+    return does(two ? [['L', e], ['R', e]] : [[p.l < 0 ? 'L' : p.l > 0 ? 'R' : null, e]])
   }).filter(Boolean)
 }
 /** It waits behind a Freighter, and does not shoot. */
@@ -408,7 +414,7 @@ const between = (s, p) => { const z = zone(p); return s.pieces.filter((q) => q !
 /** From where it is to the edge of her hull, cell by cell. */
 const line = (s, p) => { const z = zone(p), out = []; for (let r = ring(p) - 1; r > (beside(z) ? 1 : 3); r--) out.push(beside(z) ? cell(s, p.f, r * Math.sign(p.l)) : cell(s, r * Math.sign(p.f), p.l)); return out }
 
-function shoot(s, { p, z, hits, torpedo }) {
+function shoot(s, { p, z, hits, torpedo, board, ice }) {
   p.wait = FOES[p.kind].load
   const by = name(p)
   if (p.fighters) { const safe = CARDS[p.flies].returns; if (p.fighters === 1) home(s, p.flies, !safe); p.fighters = 0; say({ t: 'shot', id: by, cells: [], at: at(s, p) }); say({ t: 'hit', by, to: 'fighters', dmg: 0, stopped: 0, cell: at(s, p), card: 'fighters', lost: !safe }); return }
@@ -419,7 +425,9 @@ function shoot(s, { p, z, hits, torpedo }) {
     s.pieces.push(t); say({ t: 'new', piece: bodyOf(s, t) }); return
   }
   const lobs = z === 'corner', b = p.kind !== 'chain' && !lobs && between(s, p), cells = lobs ? [1, 2].map((k) => cell(s, p.f - k * Math.sign(p.f), p.l - k * Math.sign(p.l))) : line(s, p); if (lobs) p.near = 1
-  if (b) { const c = beside(z) ? cell(s, p.f, b.l) : cell(s, b.f, p.l); say({ t: 'shot', id: by, cells: cells.slice(0, 1 + cells.findIndex((q) => String(q) === String(c))), at: c }); hit(s, b, 3, by, c); return }
+  if (b) { const c = beside(z) ? cell(s, p.f, b.l) : cell(s, b.f, p.l); say({ t: 'shot', id: by, cells: cells.slice(0, 1 + cells.findIndex((q) => String(q) === String(c))), at: c }); if (!board && !ice) hit(s, b, 3, by, c); return }
+  if (board) { s.fewer = 1; say({ t: 'shot', id: by, cells, at: cell(s, z === 'front' ? 3 : z === 'back' ? -3 : Math.max(-2, Math.min(2, p.f)), beside(z) || z === 'corner' ? Math.sign(p.l) : 0) }); say({ t: 'board', id: by }); return }
+  if (ice) { const on = ice.map(([S, g]) => gunCell(s, S, g)); say({ t: 'shot', id: by, cells: [...cells, ...on], at: on.at(-1) }); for (const [i, [S, g]] of ice.entries()) { s.ice[S + g] = ICED + 1; say({ t: 'ice', id: by, cell: on[i] }) } return }
   if (!pay(s, p, true)) return
   const on = hits.map(([S, g]) => (S ? gunCell(s, S, g) : cell(s, 2 - g, 0)))
   if (shotOf(p) === 'rake') cells.push(cell(s, -3, p.l)); else if (!beside(z) && !lobs) cells.push(cell(s, 3 * Math.sign(p.f), p.l))
@@ -451,7 +459,7 @@ export function plan(s, p) {
     p.to = [2 - from, p.l < 0 ? -NEAR : NEAR]
     for (const S of ['L', 'R']) for (const g of GUNS) if (!s.guns[S][g] && !s.pieces.some((q) => q !== p && q.to && q.to[0] === 2 - g && Math.sign(q.to[1]) === OUT[S])) { const w = Math.abs(g - from) + (S === mine ? 0 : 5.5); if (w < least) { least = w; p.to = [2 - g, NEAR * OUT[S]] } }
   } else if (p.kind === 'fireboat') p.to = [p.row, NEAR * p.home]
-  else if (p.kind === 'powder') p.to = zone(p) === 'corner' && !p.near ? [p.f, p.l] : [Math.max(-1, Math.min(2, p.f)), p.l < 0 ? -NEAR : NEAR]
+  else if (FOES[p.kind].lobs) p.to = zone(p) === 'corner' && !p.near ? [p.f, p.l] : [Math.max(-1, Math.min(2, p.f)), p.l < 0 ? -NEAR : NEAR]
   else if (p.kind === 'pilot') p.to = [-NEAR - 1, n('L') === n('R') ? (p.l < 0 ? -1 : 1) : -emptier]
   else if (p.kind === 'torpedoer') p.to = [0, FAR * emptier]
   else if (p.kind === 'gunbarge' || p.kind === 'chain') p.to = [NEAR + 1, 0]
@@ -517,7 +525,7 @@ const quieter = (s, or) => { const n = (S) => s.guns[S].filter(Boolean).length; 
 
 export function end(s) {
   if (s.over) return s
-  const flew = s.pieces.some((p) => p.fighters), lost = s.had = s.lost
+  const flew = s.pieces.some((p) => p.fighters), lost = s.lost
   const held = tied(s)
   if (s.helm && !held) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
@@ -533,18 +541,20 @@ export function end(s) {
   s.came = by ? 1 : 0 // she has swung: Hard Over counts 3 for one turn
   if (by) { swing(s, by); s.helm = null; for (const c of [...s.guns.L, ...s.guns.R]) if (c) c.swung = 1 }
   if (has(s, 'ironbow')) { const p = foes(s).filter((q) => zone(q) === 'front' && q.kind !== 'torpedo').sort((a, b) => a.f - b.f)[0]; if (p && size(s, p) <= BOW) { say({ t: 'hit', by: 'her bow', to: name(p), dmg: p.needs, stopped: 0, cell: at(s, p) }); gone(s, p) } }
-  for (const S of ['L', 'R']) for (const c of s.guns[S]) if (c) { if ((c.ready || CARDS[c.card].early) && CARDS[c.card].waits?.(s, c, flew)) c.waited++; c.ready = true }
+  for (const S of ['L', 'R']) for (const [g, c] of s.guns[S].entries()) if (c) { if ((c.ready || s.ice?.[S + g] || CARDS[c.card].early) && CARDS[c.card].waits?.(s, c, flew)) c.waited++; c.ready = true }
   for (const e of s.late.filter((q) => q.t === s.turn)) come(s, e.kind, e.f, e.quiet ? Math.abs(e.l) * quieter(s, Math.sign(e.l)) : e.l, e.wait ?? 1, e.quiet)
   s.late = s.late.filter((e) => e.t !== s.turn)
   won(s)
   s.turn++
   if (s.over) return s
   s.fellB = s.fell; s.fell = s.lost - lost; s.pays = null
-  s.open = {}; s.orders = RULES.orders; s.pile.push(...s.hand.filter((c) => !c.own).flatMap((c) => Array(c.free ?? 1).fill(c.id))); s.hand = s.back.map((id, i) => ({ uid: `${s.turn}b${i}`, id })); s.back = []
+  s.open = {}; s.orders = RULES.orders - (s.fewer ?? 0); s.fewer = 0; thaw(s); s.pile.push(...s.hand.filter((c) => !c.own).flatMap((c) => Array(c.free ?? 1).fill(c.id))); s.hand = s.back.map((id, i) => ({ uid: `${s.turn}b${i}`, id })); s.back = []
   plans(s); draw(s, draws(s)); fly(s)
   return s
 }
 
+/** A turn less for every gun that is shut with ice; what lies in one that still is does not count and does not fire. */
+function thaw(s) { for (const k of Object.keys(s.ice ?? {})) if (--s.ice[k] > 0) { s.open[k] = 1; const c = s.guns[k[0]][k[1]]; if (c) c.ready = false } else delete s.ice[k] }
 /** What it costs her when p, ahead of her, fires or is run against: 1 more over an Iron Bow. */
 export const blow = (s, p) => (FOES[p.kind].blow ?? 5) + (has(s, 'ironbow') ? 1 : 0)
 /** The shot of a Gun Barge ahead of her, told from two turns before: the cells from its bow to her stern. (../board/README.md: falls) */

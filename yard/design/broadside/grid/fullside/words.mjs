@@ -15,15 +15,15 @@ const drill = (cards, texts) => ({ ...cards, ...Object.fromEntries(Object.entrie
 const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].row + 1}`
 const SITS = {
   battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more.`,
-  ironbow: 'At the end of a turn it wrecks the nearest foe ahead of her, up to size 3, and any Freighter that meets it. A shot from ahead costs 1 district more.',
-  doors: 'Whoever knocks out a card is hit for 5. Loaded guns stop nothing of a hit.',
-  mast: `Each side counts 2 more while a small ship is out. A hit on ${guns('mast')} costs 1 district more.`,
-  gallery: 'Four guns or more that fire together count 4 more. A side with fewer than three ready guns does not fire.',
-  bench: 'The first card knocked out each turn is back in your hand next turn. Every fight begins with two orders.',
-  boatyard: 'Small ships cost no order, and the first one each turn draws a card. You draw four cards, not five.',
+  ironbow: 'At the end of a turn it wrecks the nearest foe ahead of her, up to size 4, and any Freighter that meets it. A shot from ahead costs 1 district more.',
+  doors: 'Whoever hits a loaded gun is hit for 5. A hit on an open gun costs 1 district more.',
+  mast: 'Each side counts 3 more while a small ship is out, and 1 less while none is.',
+  gallery: 'A side of three ready guns or more counts 4 more. A side of fewer does not fire.',
+  bench: 'A card that is knocked out is back in your hand next turn. You draw four cards on the first turn.',
+  boatyard: 'Small ships cost no order, and one that is wrecked goes to your pile and is not lost. The wheel costs two.',
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready, and stands open too.`,
-  deck: 'Every fifth turn from the first, Fighters stand on it in the place of a card, and cost no order. Small ships come home to your hand.',
-  magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
+  deck: 'Every fifth turn from the first, Fighters stand on it in the place of a card. Small ships come home to your hand.',
+  magazine: `Between ${guns('magazine')}. Cards there are ready at once and count 1 more, and stop nothing of a hit.`,
   anchor: 'The wheel costs no order, and she swings at the end of this turn, not of the next. Then the anchor is hauled in: the wheel does not answer for two turns.',
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
 }
@@ -71,7 +71,9 @@ export const WORDS = {
   astern: '2 of them at her stern, where she has no gun', inWay: (name) => `The ${name} is in its way. When that is gone, it comes on.`,
   // the first line of a fight on Hard, true for her parts. (A player, 2026-12-23: "The wheel answers one turn late" stood there while they had the Anchor.)
   through: (n, cost, anchor) => `The Gun Barge ahead fires in ${n}: ${cost} districts, and no gun stops it. ${anchor ? 'With your Anchor the wheel answers this turn' : 'The wheel answers one turn late'}.`,
-  lobs: (name, n, side, guns) => `The ${name} fires ${n ? `in ${n}` : 'now'} at ${side} guns ${guns}. No gun reaches it there.`, // the first line, beside the Gun Barge's
+  // the first line, beside the Gun Barge's: one for each of those who lie where no gun reaches them
+  lobs: { powder: (n, side, guns) => `The Powder Boat fires ${n} at ${side} guns ${guns}. No gun reaches it there.`, water: (n, side, guns) => `The Water Boat shuts ${side} guns ${guns} with ice ${n}, for two turns. No gun reaches it there.`, inspect: (n) => `The Inspection Boat comes aboard ${n}: one order fewer the turn after. No gun reaches it there.` },
+  does: { inspect: 'takes an order', water: 'ice' }, fewer: 'then one order fewer', shut: 'then 2 guns are shut', iced: (n) => (n > 1 ? `ice, ${n} turns` : 'ice, 1 turn'), icy: (n) => `Shut with ice, ${n > 1 ? `${n} turns` : '1 turn'}`,
   hauls: (n) => `hauling in, ${n === 1 ? '1 turn' : `${n} turns`}`, // on the wheel after an Anchor's swing (the lead's words, 2026-12-23)
   /** Where one lies to her when her swing is done: f to her bow, l to starboard. */
   lies: (f, l, short) => { const side = l < 0 ? 'port' : 'starboard', at = Math.abs(f) <= 2 && Math.abs(l) >= 2 ? (short ? `${side} ${3 - f}` : `at ${side} gun ${3 - f}`) : Math.abs(l) <= 1 ? (f > 0 ? (short ? 'ahead' : 'ahead of her') : short ? 'astern' : 'astern of her') : `off her ${f > 0 ? 'bow' : 'stern'}`; return short ? `then ${at}` : `next turn, ${at}` },
@@ -127,6 +129,8 @@ export const WORDS = {
     laden: foe('freighter', { name: 'Laden Freighter', who: 'Hauls cut ice for the harbor. If she goes, that work goes.', text: 'A Freighter with its holds full: it hits each gun for 3, on Hard a loaded one for 2. If it meets your bow, it glances off, 1 smaller, and comes again.' }),
     gunbarge: { name: 'Gun Barge', who: 'The harbor\'s one ice gun, on a barge.', text: 'Keeps ahead of her, where she has no gun. From there its shot costs 5 districts, and no gun stops it. After a swing it lies beside her for one turn.', piece: 'depot' },
     powder: { name: 'Powder Boat', who: 'Opens ice with charges, a hundred yards at a time. Knows to the yard how far one carries.', text: `Its first charge comes from off her bow or her stern, where no gun reaches it, and hits the two guns nearest to it. Then it comes beside her. ${COSTS}`, piece: 'minelayer' },
+    inspect: { name: 'Inspection Boat', who: 'Comes aboard with forty questions, and each of them is fair.', text: 'Its people come aboard from off her bow or her stern, where no gun reaches them: next turn you have one order fewer. Then it comes beside her and sends them again. It has no gun.', piece: 'ferry' },
+    water: { name: 'Water Boat', who: 'Brings the districts on the ice their water. What it pumps is ice before it can run off.', text: 'Its first jet comes from off her bow or her stern, where no gun reaches it, and shuts the two guns nearest to it with ice for two turns: no card goes in, and the one that is in does not fire. Then it comes beside her. It has no gun.', piece: 'icebreaker' },
     tug: { name: 'Harbor Tug', who: 'Has brought her in for thirty winters. Today it holds her.', text: 'Makes a line fast to her on the side you load less. While the line holds, the wheel does not answer. It has no gun.', piece: 'tug' },
     chain: { name: 'The Chain', who: 'Closes the mouth at night. The Harbormaster had it drawn at noon.', text: 'Lies across the mouth ahead of her. Coming up against it costs 3 districts, and then it is 2 smaller. After a swing it lies beside her for one turn. When it breaks she is through, and the others let her go.', piece: 'depot' },
     torpedo: { name: given.things['their torpedo'].name, who: given.things['their torpedo'].who, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits').replace('Any shot stops it.', `Any shot stops it. ${COSTS}`), piece: 'torpedo' },
