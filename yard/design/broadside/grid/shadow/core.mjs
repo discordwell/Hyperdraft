@@ -11,7 +11,6 @@ export const RULES = {
   tugs: true, // in steam every card that is no small ship goes out as a Tug
   seen: true, // when the Anchor falls, they choose again where to go: only who cannot leave is caught
   leaves: 1, dark: 4, creep: 2, // with so many lights or fewer she can put them out, once a fight: one bold thing is left when she is going down (a fresh player, 2026-12-22: 'slowly drowning'). creep: so far the foes get in the dark. When they stood still, a player that turned the wheel blindly waited for 4 lights and won the last fight 93 times of 100
-  breaks: 0, // 1: a full side that is told to fire breaks the loose ice that comes down on her
   wake: true, // a foe that fires out of her wake fires past every card: whoever stays in one place opens the ice all around her
   alone: 8, // so many turns the last big ship stays by itself, or several that have nothing left to throw; then they break off. A bay full of what never fires could not hurt it, and it could not hurt her: 1 fight in 400 never ended (22 December)
 }
@@ -37,7 +36,7 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
   breath: { count: (s, c) => 1 + c.waited },
   hands: { count: (s, c, b) => s.bays.filter((q, i) => q && i !== b).length },
   echo: { copies: 1, count: (s, c, b) => { const q = b % 3 && s.bays[b - 1]; return q && CARDS[q.card].count ? CARDS[q.card].count(s, q, b - 1) + 1 : 1 } },
-  roll: { free: 1, count: (s, c, b) => (fullSide(s, b - (b % 3)) ? 2 : 0) }, // it fills a side for nothing, so whatever stands in a full side is worth more beside it: that makes the plan (22 December: for an order and with 3 it helped no card of its plan)
+  roll: { free: 1, breaks: 1, count: (s, c, b) => (fullSide(s, b - (b % 3)) ? 2 : 0) }, // breaks: a full side with it that is told to fire breaks loose ice that comes down on her: `tight`. With that the plan opens the first wall on 75 to 85 of 100 Hard roads and not on 65, and the other two stand where they stood, at 82 and 73 (23 December). For any full side it made the road easy for everybody: 93 of 100. it fills a side for nothing, so whatever stands in a full side is worth more beside it: that makes the plan (22 December: for an order and with 3 it helped no card of its plan)
   escort: { count: (s) => 3 * ships(s) },
   gust: { count: () => 1, pushes: 3 },
   hook: { count: () => 1, holds: 2, itself: 1 }, // it waits for no Fire, and there is no steam after it: laid with the wheel put over, she comes down next turn on whoever it holds. As a gun that holds what it does not break it held somebody in 15 of 100 fights (22 December)
@@ -404,8 +403,10 @@ function loosen(s) {
 function tight(s) {
   for (const c of s.chains.slice()) if (!--c.in) {
     s.chains = s.chains.filter((q) => q !== c); const lies = B.nums(her(s)), at = c.cells.find(([x, y]) => lies.includes(y * W + x)); if (s.dark === 1) continue
-    const breaks = at && s.fire && (c.kind === 'ice' || (RULES.breaks > 1 && c.kind === 'depot')) && [0, 3].filter((q) => fullSide(s, q) && (RULES.breaks === 1 || [0, 1, 2].some((i) => CARDS[s.bays[q + i].card].breaks))); if (breaks?.length) { s.fire = 2; say({ t: 'broke', id: `c${c.by}.${s.turn + 1}`, at, n: c.n, bays: breaks }); continue }
+    // The moment of whoever lays a full side: the ice is told three turns ahead, so the side is kept for the turn in which it lands (the lead, 2026-12-23: "a moment nobody else has"). It costs the Fire, steam and all, though no foe comes past.
+    const side = at && s.fire && c.kind === 'ice' ? [0, 3].find((q) => fullSide(s, q) && s.bays.slice(q, q + 3).some((b) => CARDS[b.card].breaks)) : undefined, broke = side !== undefined
     say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid, falls: `c${c.by}.${s.turn + 1}` }); if (!at) continue
+    if (broke) { s.fire = 2; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: 0, stopped: c.n, card: null, lost: false, past: 'falls', broke: side ? 'starboard' : 'port' }); continue }
     const { n } = c; s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false, past: 'falls' }); if (s.lights <= 0) { s.over = 'lost'; return }
   }
 }

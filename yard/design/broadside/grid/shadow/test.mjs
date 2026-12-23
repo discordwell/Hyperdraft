@@ -129,6 +129,13 @@ test('What falls on her keeps its name from the turn it is told until it is ther
   assert.ok(struck >= 3)
 })
 
+test('a full side with a Long Roll that is told to fire breaks loose ice that comes down on her, and no other side does', () => { // the lead, 2026-12-23: a moment for whoever lays a full side that nobody else has
+  let s = rules.start(4, 'road.reach', 'hard', { deck: rules.DECKS.first }); while (!rules.see(s).falls.some((c) => c.in === 1 && c.cells.some((q) => rules.see(s).me.cells.some((w) => w[0] === q[0] && w[1] === q[1])))) { s = rules.step(s, 'end').state; assert.ok(!rules.over(s)) }
+  const with3 = (...ids) => ({ ...s, lights: 12, foes: s.foes.map((f) => ({ ...f, aims: 0 })), steam: 0, orders: 2, bays: [...ids.map((card, i) => ({ ...s.bays.find(Boolean), uid: `t${i}`, card, waited: 0, takes: 1 })), null, null, null] })
+  const falls = (q) => rules.step(q, 'end').events.filter((e) => e.t === 'hit' && e.past === 'falls'), told = (q) => rules.step(q, 'fire').state
+  assert.deepEqual(falls(told(with3('charge', 'charge', 'roll'))).map((e) => [e.dmg, e.broke]), [[0, 'port']]); assert.equal(rules.step(told(with3('charge', 'charge', 'roll')), 'end').state.steam, 1)
+  for (const q of [told(with3('charge', 'charge', 'charge')), with3('charge', 'charge', 'roll')]) assert.ok(falls(q)[0].dmg > 0 && !falls(q)[0].broke)
+})
 test('a fight ends: the last lone Freighter breaks off, and so does an empty Laden one', () => { // 23 December: a fresh player waited three turns for steam, twice, with one Freighter left and no danger
   const last = (foe, more, thrown = 0) => { const s = { ...board([foe]), many: 1, ...more }; s.foes[0].thrown = thrown; return rules.over(rules.step(s, 'end').state) }
   assert.equal(last(['freighter', 12, 3, 2]), 'won'); assert.equal(last(['laden', 12, 3, 2], {}, 3), 'won')

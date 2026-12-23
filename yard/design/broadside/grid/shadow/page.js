@@ -95,10 +95,10 @@ function apart(t) {
   for (const e of t.root.querySelectorAll('.tag.chip')) { e.style.translate = ''; const b = box(e), q = still.find((c) => over(b, c) && Math.min(b.right, c.right) - Math.max(b.left, c.left) > 8); if (q) e.style.translate = `0 ${(up(b) ? q.top - b.bottom - 2 : q.bottom - b.top + 2).toFixed(0)}px`; still.push(box(e)) } // two long ones on neighboring bays stand one under the other; two that only touch stay in their row
   for (const e of t.root.querySelectorAll('.tag:is(.hit,.ns,.later)')) e.style.translate = ''
   for (const e of t.root.querySelectorAll('.tag.fullside')) { e.style.translate = ''; const b = box(e), q = still.find((c) => over(b, c)); if (q) e.style.translate = `${(q.left - b.right - 4).toFixed(0)}px 0` } // beside the bays, not on them
+  const rims = []; for (const e of t.root.querySelectorAll('.tag.needs[data-rim]')) { e.classList.remove(...SIDES, 'tight', 'low'); e.style.marginTop = e.style.marginLeft = ''; const aside = innerWidth - 6 - box(e).right; if (aside < 0) e.style.marginLeft = `${aside.toFixed(0)}px`; const b = box(e), way = b.top < innerHeight / 2 ? 1 : -1; let by = 0; for (let k = 0; k < 6; k++) { const q = rims.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c)); if (!q) break; by = way > 0 ? q.bottom - b.top + 2 : q.top - b.bottom - 2 } if (by) e.style.marginTop = `${by.toFixed(0)}px`; rims.push(box(e)) } // who lies outside the picture: one name under the other; still.push(...rims)
   // What she loses gives way to nothing: on a bay with somebody at her rail the chip stands on her deck, and the number moves inward from it (a fresh player, 2026-12-22: a -4 under the label of a Tug)
   for (const e of [...t.root.querySelectorAll('.tag:is(.hit,.later)')].sort((a, b) => a.classList.contains('later') - b.classList.contains('later') || box(a).top - box(b).top)) { const b = box(e), way = up(b) ? 1 : -1; let by = 0; for (let k = 0; k < 6; k++) { const q = still.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c)); if (!q) break; by = way > 0 ? q.bottom - b.top + 1 : q.top - b.bottom - 1 } if (by) e.style.translate = `0 ${by.toFixed(0)}px`; still.push(box(e)) }
   for (const e of t.root.querySelectorAll('.tag.ns')) { const b = box(e); let by = 0; for (const q of still) if (over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, q)) by = up(b) ? q.top - b.bottom - 1 : q.bottom - b.top + 1; e.style.translate = by ? `0 ${by.toFixed(0)}px` : '' } // the numbers of the shots give way outward
-  const rims = []; for (const e of t.root.querySelectorAll('.tag.needs[data-rim]')) { e.classList.remove(...SIDES, 'tight', 'low'); e.style.marginTop = e.style.marginLeft = ''; const aside = innerWidth - 6 - box(e).right; if (aside < 0) e.style.marginLeft = `${aside.toFixed(0)}px`; const b = box(e), way = b.top < innerHeight / 2 ? 1 : -1; let by = 0; for (let k = 0; k < 6; k++) { const q = rims.find((c) => over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, c)); if (!q) break; by = way > 0 ? q.bottom - b.top + 2 : q.top - b.bottom - 2 } if (by) e.style.marginTop = `${by.toFixed(0)}px`; rims.push(box(e)) } // who lies outside the picture: one name under the other
   const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.later,.ns,.chip,.runs,.when,.fullside,.needs[data-rim]), .tb-first:not(:empty)')].map(box), bar = [...t.root.querySelectorAll('.tb-top > *, .tb-left > *, .tb-right > *, .tb-hand .card, .tb-info:not([hidden])')].map(box)
   const ships = t.seen.foes.map((q) => { const [x, y] = t.scene.px(t.scene.flat(q.at), 4), r = q.cells.length > 1 ? 20 : 12; return { of: q.id, left: x - r, right: x + r, top: y - r, bottom: y + r } })
   // nobody's words stand in the black who does not lie there: "4 fires next turn" in it read as a foe about to be crushed (my own road on a phone, 2026-12-23)
@@ -171,26 +171,27 @@ let known = null
 const losses = (f) => (known?.state === f.state ? known : known = { state: f.state, all: rules.over(f.state) ? [] : rules.losses(f.state) }).all
 const crowd = (ids) => [...new Set(ids)].map((k) => { const n = ids.filter((q) => q === k).length; return `${n > 1 ? `${n} ` : ''}${kinds[k].name}${n > 1 ? 's' : ''}` }).join(', ')
 const way = (f) => losses(f).flatMap(({ sides, lost }, i) => [
-  ...sides.flatMap((q) => (q.side.startsWith('falls') ? [{ text: `${kinds[q.side.slice(6)].falls}: −${q.n}`, harm: true }] : [q.n && { text: `${q.side} −${q.n}: ${crowd(q.by)}`, harm: true }, q.out.length && { text: `${q.side}: ${q.out.map((c) => (c === 'tug' ? 'the Tug' : cards[c].name)).join(', ')} shot out` }])),
+  ...sides.flatMap((q) => (q.side.startsWith('falls') ? [q.n ? { text: `${kinds[q.side.slice(6)].falls}: −${q.n}`, harm: true } : { text: `${kinds[q.side.slice(6)].falls}: broken` }] : [q.n && { text: `${q.side} −${q.n}: ${crowd(q.by)}`, harm: true }, q.out.length && { text: `${q.side}: ${q.out.map((c) => (c === 'tug' ? 'the Tug' : cards[c].name)).join(', ')} shot out` }])),
   lost && { text: 'She is lost', harm: true },
 ].filter(Boolean).map((q) => ({ in: i + 1, ...q })))
 /** Under End turn: what the END after this one costs, so that it is said on the phone too, where the rows do not stand. */
 const then = (f) => { const q = losses(f)[1]; return q?.n ? `next turn −${q.n}${q.lost ? ', and she is lost' : ''}` : '' }
 /** On the number itself: what let it by a card, or a Tug (a fresh player, 2026-12-22: only the ? page said it). */
 const past = (all) => { const by = new Set(all.map((h) => h.past)); return by.has('falls') || by.has('ice') ? '<em>past card and Tug</em>' : by.has('wake') ? '<em>past any card<s>:<br>it lies in open water</s></em>' : '' }
-const band = (t, c, k) => { const { low } = t.scene; for (const q of c.cells) low.hatch(t.scene.poly(q), HARM, (c.in === 1 ? 0.8 : 0.55) * k, 0.66); t.outline(low, c.cells, HARM, k, { w: k === 1 ? 3.6 : 2, dash: c.in === 1 ? 0 : 9, y: 0.82 }) }
+const band = (t, c, k, color = HARM) => { const { low } = t.scene; for (const q of c.cells) low.hatch(t.scene.poly(q), color, (c.in === 1 ? 0.8 : 0.55) * k, 0.66); t.outline(low, c.cells, color, k, { w: k === 1 ? 3.6 : 2, dash: c.in === 1 ? 0 : 9, y: 0.82 }) }
 /** What comes down where she would lie two turns on: where, when, for how much, and whether she lies there by then. No card takes it, so the only answer is to be somewhere else. */
 function falls(t, v, future) {
-  const sc = t.scene, { low } = sc
+  const sc = t.scene, { low } = sc, broken = future.turns[0].events.find((e) => e.t === 'hit' && e.broke), roll = v.breaks
   const won = future.turns[0].over === 'won' // then only what comes down before that threatens (a fresh player, 2026-12-22)
   for (const c of v.falls) {
     const { on, off } = strikes(c, future), loose = c.kind === 'ice' && !on; if ((won && !on) || (loose && c.in === 1)) continue // it lands beside her, whatever she does now
     const k = on ? 1 : 0.45, stray = (q) => Math.abs(Math.abs(q[0] - c.at[0]) + Math.abs(q[1] - c.at[1]) - 5) - Math.min(4, ...v.foes.map((f) => Math.abs(q[0] - f.at[0]) + Math.abs(q[1] - f.at[1]))), by = v.foes.find((q) => q.id === c.by)
+    if (broken && c.in === 1 && broken.by === c.by) { band(t, c, k, GOLD); t.tag(sc.flat(c.at), 0, `<b>${c.n}</b><span>broken</span><u></u>`, `needs falls lost there ${outer(t, { at: c.at })}`, true); continue }
     band(t, c, k)
     if (by) low.line([sc.flat(by.at), sc.flat(c.at)], 1.6, HARM, 0.5 * k, { y: 0.8, dash: 5 })
     // the label of a band that misses her stands farther out on it, away from the foes: two chains at once had theirs side by side (the lead, 2026-12-22)
     const at = on ? c.at : c.cells.slice().sort((a, b) => stray(a) - stray(b))[0]
-    if (c.in > 1 || !on) t.tag(sc.flat(at), 0, `<b>${c.n}</b><span class="${on ? 'now' : ''}">${loose ? '' : `${kinds[c.kind].falls}, `}${['now', 'next turn', 'in 2 turns'][c.in - 1]}<em>${on ? 'she lies there then<s>: no card stops it</s>' : off ? 'its ship is broken first' : loose ? '' : 'she is not there then'}</em></span><u></u>`, `needs comes falls${on ? ' there' : ''} ${on ? outer(t, { at }) : 'over'}`, true)
+    if (c.in > 1 || !on) t.tag(sc.flat(at), 0, `<b>${c.n}</b><span class="${on ? 'now' : ''}">${loose ? '' : `${kinds[c.kind].falls}, `}${['now', 'next turn', 'in 2 turns'][c.in - 1]}<em>${on ? `she lies there then${roll && c.kind === 'ice' ? ': a Long Roll breaks it' : '<s>: no card stops it</s>'}` : off ? 'its ship is broken first' : loose ? '' : 'she is not there then'}</em></span><u></u>`, `needs comes falls${on ? ' there' : ''} ${on ? outer(t, { at }) : 'over'}`, true)
   }
 }
 /** The button says before it is pressed what it does: how many bays, and whom they wreck. */
@@ -212,8 +213,9 @@ function fires(t, v) {
   const goes = new Set(turn.events.filter((e) => e.t === 'gun').map((e) => e.bay)).size, loaded = brings(turn)?.n.filter(Boolean).length ?? 0, mine = (e) => turn.events.some((h) => h.t === 'hit' && h.to === e.id && (h.by === 'gust' || v.me.bays.some((c) => c.id === h.by)))
   const wrecks = turn.gone.filter((e) => e.why === 'destroyed' && v.foes.some((q) => q.id === e.id) && mine(e)).map((e) => kinds[v.foes.find((q) => q.id === e.id).kind].name)
   const bays = goes === loaded ? (goes === 1 ? '1 bay' : `${goes} bays`) : `${goes} of ${loaded} bays`
-  const does = `${out ? `${out} shot out first, ` : ''}${!brings(turn) ? 'she is lost before' : !loaded ? 'none is left to fire' : !goes ? bars(t, v) : wrecks.length ? `wrecks ${wrecks.length > 2 ? `${wrecks.length} foes` : wrecks.join(', ')}` : 'wrecks nobody'}${pushed ? `: the Gust pushes ${pushed} away before the rest hit` : ''}`
-  say(`${v.me.fires ? 'She fires' : 'Fire'} ${goes ? bays : ''}<small>${does}</small>`, `${v.me.fires ? 'told' : wrecks.length ? 'good' : goes ? '' : 'none'}${out ? ' less' : ''}`)
+  const ice = turn.events.some((e) => e.broke) ? `breaks the ice${wrecks.length ? ', ' : ''}` : ''
+  const does = `${out ? `${out} shot out first, ` : ''}${!brings(turn) ? 'she is lost before' : !loaded ? 'none is left to fire' : !goes ? ice || bars(t, v) : wrecks.length ? `${ice}wrecks ${wrecks.length > 2 ? `${wrecks.length} foes` : wrecks.join(', ')}` : ice || 'wrecks nobody'}${pushed ? `: the Gust pushes ${pushed} away before the rest hit` : ''}`
+  say(`${v.me.fires ? 'She fires' : 'Fire'} ${goes ? bays : ''}<small>${does}</small>`, `${v.me.fires ? 'told' : wrecks.length || ice ? 'good' : goes ? '' : 'none'}${out ? ' less' : ''}`)
 }
 
 /** The one bold thing that is left when she is going down (a fresh player, 2026-12-22: "slowly drowning"). */
@@ -227,6 +229,7 @@ function land(what, d, t) {
   const clear = () => t.root.querySelectorAll('.tag.chip').forEach((e) => e.remove())
   if (what === 'act' && d.falls && was) { was.falls = was.falls.filter((c) => c.id !== d.falls); t.draw() } // it is there itself now, and not the word of it
   if (what === 'act') { if (['move', 'turn'].includes(d.do) && d.id === 'me' && was?.chips.length) { was.chips = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
+  if (what === 'hit' && d.broke) { t.fly(d.cell, 'broken', 'good'); t.scene.jolt(0.8); t.scene.sound('deep'); return true }
   if (what === 'hit' && d.to === 'me' && d.card) {
     t.fly(d.cell, d.side ? 'The whole side is out' : d.card === 'tug' ? (d.lost ? 'The Tug is gone' : 'The Tug holds') : `${short(d.card)} ${d.lost ? 'is out' : 'holds'}`, d.lost ? 'harm' : 'held')
     if (was) { was.chips = was.chips.map((c) => (d.card === 'tug' ? (c.bay === (d.tug ?? d.bay) ? { ...c, tug: c.tug - 1 } : c) : (d.side ?? [d.bay]).includes(c.bay) ? (d.lost ? { ...c, id: null } : d.bends ? { ...c, n: 1 } : { ...c, takes: c.takes - 1 }) : c)); clear(); t.scene.high.clear(); for (const c of was.chips) bay(t, was.me, c, t.seen); t.scene.high.done() }

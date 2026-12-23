@@ -51,6 +51,7 @@
     "leaveDepot": "The Depot Ship has thrown all its ice, and nobody else big is left. After this turn they break off.",
     "ferry": "A ferry brings its chain up across her way. No card stops it. Put the wheel over now, and she lies clear of it.",
     "ice": "Loose ice comes down two turns from now, wherever she lies by then. No card stops it. Straight on or a swing: which costs you less?",
+    "iceRoll": "Loose ice comes down two turns from now, wherever she lies by then. Fire a full side with a Long Roll on that turn, and it breaks.",
     "depot": "The Depot Ship throws its ice to where she will be. No card stops it. Put the wheel over now, and she lies clear of it."
   },
   "cards": {
@@ -58,7 +59,7 @@
     "doubleCharge": { "was": "new", "name": "Double Charge", "text": "Counts 2.", "drilled": "Counts 2. Once it has fired, it is back in your hand next turn.", "goes": "On an open bay", "piece": null },
     "heldBreath": { "was": "Long Fuse", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited on its bay.", "drilled": "Counts 1, and 1 more for each turn it has waited. A hit takes only the waiting.", "goes": "On an open bay", "piece": null },
     "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each other loaded bay, on both sides.", "drilled": "Counts 1 for each other loaded bay, on both sides, and for each small ship out.", "goes": "On an open bay", "piece": null },
-    "longRoll": { "was": "new", "name": "Long Roll", "text": "For no order. Counts 2. Fires only in a full side.", "drilled": "For no order. Counts 2. Fires only in a full side, and stays on its bay.", "goes": "On an open bay", "piece": null },
+    "longRoll": { "was": "new", "name": "Long Roll", "text": "For no order. Counts 2. Fires only in a full side, and breaks loose ice.", "drilled": "For no order. Counts 2. Fires only in a full side, and breaks loose ice that comes down on her. It stays on its bay.", "goes": "On an open bay", "piece": null },
     "escort": { "was": "new", "name": "Escort", "text": "Counts 3 for each small ship out: Tug, Torpedo, Bombers.", "drilled": "Counts 3 for each small ship out: Tug, Torpedo, Bombers. Once fired, it goes out as a Tug.", "goes": "On an open bay", "piece": null },
     "echo": { "was": "Say Again", "name": "Say Again", "text": "Copies the card on the next bay toward the bow, and counts 1 more.", "drilled": "Copies whichever loaded bay counts most, on both sides, and counts 1 more.", "goes": "On an open bay", "piece": null },
     "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "drilled": "Goes off by itself. Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
@@ -97,7 +98,7 @@
     "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 10, "hits": 3, "falls": "Its ice", "who": "A winter store, frozen in. She is coming straight at it.", "text": "Never moves. Throws ice where she will be in two turns, for 6, three times, and leaves. Crushed before that, it gives one back.", "asks": "How do you reach it?", "piece": "carrier" }
   },
   "things": {
-    "looseIce": { "was": "new", "name": "Loose Ice", "falls": "Loose ice", "who": "Pressed up by her own weight, and it does not hold.", "text": "Comes down where she would lie in two turns, one price straight on and one if she swings. No card stops it.", "piece": null },
+    "looseIce": { "was": "new", "name": "Loose Ice", "falls": "Loose ice", "who": "Pressed up by her own weight, and it does not hold.", "text": "Comes down where she would lie in two turns, one price straight on and one if she swings. Only a full side with a Long Roll breaks it.", "piece": null },
     "theirTorpedo": { "was": "torpedo", "name": "Their Torpedo", "who": "An ice charge with an engine.", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo" }
   },
   "lineups": [

@@ -25,6 +25,7 @@ export const WORDS = {
     petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   },
   parts: given.parts,
+  bare: 'As things stand', // over the number of the turn after, once the wheel is over: with "No gun saves" nobody knew what to do (my own road on a phone, 2026-12-23)
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
   kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
