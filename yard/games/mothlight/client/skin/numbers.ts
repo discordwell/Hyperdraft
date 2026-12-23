@@ -1,17 +1,18 @@
 // The numbers of a fight, over whom they happen to: how much health a blow takes, what a shield takes of it, what
-// Bleeding takes, what comes back. A number is as large as what it says, is there within a tenth of a second of the
-// blow, and stands until it is read; the next one stands beside it, never on it. They keep the page's own time, so the
-// last blow of a turn is read as long as the first.
+// Bleeding takes, what one that burns down loses by itself, what comes back. A number is as large as what it says, is
+// there within a tenth of a second of the blow, and stands until it is read; the next one stands beside it, never on
+// it. They keep the page's own time, so the last blow of a turn is read as long as the first.
 
 import { glyphs } from "../glyphs.tsx";
 
-export type Kind = "hit" | "held" | "bleeds" | "heal" | "guard";
+export type Kind = "hit" | "held" | "bleeds" | "burns" | "heal" | "guard";
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 const LOOKS: Readonly<Record<Kind, { readonly ink: string; readonly glyph: string | null; readonly sign: string; /** Beside the size of a blow's. */ readonly size: number }>> = {
   hit: { ink: "#fff6dc", glyph: null, sign: "−", size: 1 },
   held: { ink: "#a9d4ff", glyph: "guard", sign: "−", size: 0.8 },
   bleeds: { ink: "#9df07c", glyph: "bleeding", sign: "−", size: 0.9 },
+  burns: { ink: "#ffbe6a", glyph: "foe-burns", sign: "−", size: 0.9 },
   heal: { ink: "#7cf0c2", glyph: "health", sign: "+", size: 0.8 },
   guard: { ink: "#a9d4ff", glyph: "guard", sign: "+", size: 0.8 },
 };

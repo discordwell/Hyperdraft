@@ -197,7 +197,7 @@ for (const size of SIZES) {
       // No callout, no selection, on the card and on its explanation.
       // (An element's "auto" selection is its parent's, which WebKit reports as "auto": read up to the first that says.)
       // Only iOS's WebKit has a callout to read. Where the engine has none (Chromium, WebKit on Linux) it drops the
-      // property from every rule it parses, so the page's own sheet is read for it instead: the app's rule asks for none.
+      // property from every rule it parses, so the page's own sheet is read for it instead: the whole page asks for none.
       // Regression (shell-things verify r1): an engine with no callout read as "none", and the check could not fail.
       const touchLook = await page.evaluate(() => ["[data-pick]", "[data-explain]"].map((s) => {
         type Look = CSSStyleDeclaration & { webkitTouchCallout?: string; webkitUserSelect?: string };
@@ -210,7 +210,7 @@ for (const size of SIZES) {
         };
         const el = document.querySelector(s);
         const engineReads = typeof (document.documentElement.style as Look).webkitTouchCallout === "string";
-        const sheetSays = el?.closest('[data-region="app"]') != null && [...document.querySelectorAll("style")].some((st) => /\[data-region="app"\]\s*\{[^}]*-webkit-touch-callout:\s*none/.test(st.textContent ?? ""));
+        const sheetSays = el !== null && [...document.querySelectorAll("style")].some((st) => /:root\s*\{[^}]*-webkit-touch-callout:\s*none/.test(st.textContent ?? ""));
         return { callout: engineReads ? said(el, (cs) => cs.webkitTouchCallout) : sheetSays ? "none" : "auto", select: said(el, (cs) => cs.userSelect || cs.webkitUserSelect) };
       }));
       for (const l of touchLook) expect(l).toEqual({ callout: "none", select: "none" });
