@@ -6,6 +6,7 @@
 import * as T from 'three'
 import { Quads } from './light.js'
 import { shape } from './shape.js'
+import { fleet, shapes } from './fleet.js'
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return s - Math.floor(s) }
@@ -141,6 +142,10 @@ export const BOATS = {
   hulk: { long: 31, wide: 4.4, light: COLD, lamps: [], jets: [], wake: null, still: true, dead: true },
 }
 
+/** the light of the ships of the whole game: fleet.js */
+const OURS = { lamp: '#fff3d6', drive: '#ffd27a', ice: '#e9dcc0' }, THEIRS = { lamp: '#cfe8ff', drive: '#3fa9ff', ice: '#5a94d8' }
+Object.assign(SHAPES, shapes(hue)); Object.assign(BOATS, fleet({ OURS, THEIRS }))
+
 // ---------------------------------------------------------------- what a hull is drawn with
 export const SUN = { value: new T.Vector3(0, 1, 0) }
 export const sunAt = (v) => SUN.value.copy(v)
@@ -171,8 +176,22 @@ const geo = (name, thin = false) => shape(`boat ${name}${thin ? ' rim' : ''}`, (
 const seen = (light) => new T.ShaderMaterial({ toneMapped: false, transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, uniforms: { c: { value: new T.Color(light) } }, vertexShader: 'void main(){ vec4 v = modelViewMatrix*vec4(position, 1.0), a = projectionMatrix*v, b = projectionMatrix*vec4(v.xyz*(1.0 - 30.0/length(v.xyz)), 1.0); gl_Position = vec4(a.xy, b.z/b.w*a.w, a.w); }', fragmentShader: 'uniform vec3 c; void main(){ gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 0.85); }' })
 /** One ship, and its outline once more, a little wider and black, so that it stands off the light it lies in. */
 export function body(name) {
+  if (BOATS[name]?.swarm) return flock(name)
   const g = new T.Group(), a = new T.Mesh(geo(name), skin(false, BOATS[name]?.light.lamp)), b = new T.Mesh(geo(name, true), skin(true)); a.renderOrder = 1; g.add(b, a); if (BOATS[name] && !BOATS[name].dead) { g.through = new T.Mesh(a.geometry, seen(BOATS[name].light.drive)); g.through.renderOrder = 2.5; g.through.visible = false; g.add(g.through) } g.skins = [a.material, b.material]
-  g.dress = (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }; return g
+  g.dress = dressed(g); return g
+}
+const dressed = (g) => (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }
+/** Several of one shape that go together, each with a place and a mind of its own. fly(t, run, load): where each is now; where: their places then, [x, y, z, heading] */
+function flock(name) {
+  const it = BOATS[name], w = it.swarm, g = new T.Group(), n = w.at.length, lead = w.lead ? 1 : 0, set = []; g.skins = []; g.where = w.at.map(([x, z]) => [x, w.high, z, 0])
+  const crowd = (what, from, to, load) => { for (const thin of [true, false]) { const m = new T.InstancedMesh(geo(what, thin), skin(thin, it.light.lamp), to - from); m.frustumCulled = false; m.renderOrder = thin ? 0 : 1; g.add(m); g.skins.push(m.material); set.push({ m, from, load }) } }
+  if (lead) crowd(w.lead, 0, 1); crowd(w.of, lead, n); if (w.load) crowd(w.load, 0, n, true)
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), P = new T.Vector3(), one = new T.Vector3(1, 1, 1)
+  g.fly = (t, run = 0, load = 1) => {
+    w.at.forEach(([x, z], i) => { const q = g.where[i], a = i * 2.4, s = w.loose * (1 - 0.5 * run); if (w.ring) { const r = Math.hypot(x, z), h = Math.atan2(z, x) + t * w.ring; q[0] = Math.cos(h) * r; q[2] = Math.sin(h) * r; q[3] = h } else { q[0] = x + s * Math.sin(t * 0.9 + a); q[2] = z + s * Math.sin(t * 0.7 + a * 1.7); q[3] = 0.16 * s * Math.cos(t * 0.7 + a * 1.7) } q[1] = w.high + (0.3 + 0.5 * w.loose) * Math.sin(t * 1.1 + a) })
+    for (const { m, from, load: l } of set) { m.visible = !l || load > 0.02; for (let i = 0; i < m.count; i++) { const [x, y, z, h] = g.where[i + from]; m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, -h, 0)), one)) } m.instanceMatrix.needsUpdate = true }
+  }
+  g.fly(0); g.dress = dressed(g); return g
 }
 /** What is left of a ship: plates, n at most. */
 export function chips(n) { const m = new T.InstancedMesh(shape('boat chip', (g) => hue(g, '#ffffff', 0.12).prism([[0.6, -0.35], [0.4, 0.45], [-0.5, 0.3], [-0.6, -0.4]], -0.14, 0.14, { bev: 0.05, both: true })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.count = 0; return m }
