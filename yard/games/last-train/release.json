@@ -1,14 +1,14 @@
 {
- "commit": "91b374e631730af82f055c56cc4b29b73041f0f8",
+ "commit": "ee4f36ba678e827cc8e2560eb45259f01a3bed7a",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T06:17:49Z",
+ "moved": "2026-12-23T06:52:52Z",
  "news": {
-  "said": "Haywire hits softer",
-  "at": "2026-12-23T06:17:49Z"
+  "said": "Foes show the move after",
+  "at": "2026-12-23T06:52:52Z"
  }
 }
