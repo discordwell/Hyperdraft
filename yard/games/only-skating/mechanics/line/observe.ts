@@ -12,8 +12,8 @@
 // The copy reads nothing hidden, as `forecastTurn`'s does: the draw pile is drawn again from what is public, a foe
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
-import type { AmountNow, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, mechKeptBlock, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import type { AmountNow, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, mechKeptBlock, onInAt, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
@@ -183,6 +183,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const goesOn = landsFree(es, s);
   const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
+  const swing = cleared ? nextIn(es).nextSwing : 0;
+  if (swing > 0) words.push(`Who steps in hits you for ${swing}.`);
   if (anyway > 0) words.push(`They close in for ${anyway} all the same.`);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
@@ -238,8 +240,19 @@ function stillStands(es: EncSim, s: LineState, foe: EnemyState, deals: number): 
   return [...(seenShare(es, s, foe.uid, deals) > 1 ? [`${name} has seen better.`] : []), `${name} stands at ${left}.`, ...(back > 0 ? [`Hot fat hits you for ${back}.`] : [])];
 }
 
+/** What a wave's blow as it steps in (core `WaveDef.onIn`) comes to with these of it here. */
+function stepsIn(es: EncSim, wave: number, come: readonly EnemyId[]): number {
+  return (onInAt(es, wave) ?? []).reduce((n, op) => {
+    if (op.op !== "attack") return n;
+    const { amount } = op;
+    const named = typeof amount === "number" || amount.of.count !== "enemiesNamed" ? null : amount.of.enemy;
+    const one = typeof amount === "number" ? amount : amount.base + amount.per * come.filter((x) => x === named).length;
+    return n + one * (typeof op.times === "number" ? op.times : 1);
+  }, 0);
+}
+
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody; and what they hit for first, all told. */
-function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits"> {
+function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits" | "nextSwing"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   // Those of them who still come (a place can keep some away, spot-verbs.ts `onlyCome`).
   const slots = (es.game.content.cases[es.enc.caseId]?.waves[i]?.enemies ?? []).filter((_, k) => es.enc.waves[i]!.brings?.includes(k) !== false);
@@ -252,6 +265,7 @@ function nextIn(es: EncSim): Pick<LineView, "next" | "nextHits"> {
   return {
     next: [...new Set(names)].map((name) => ({ name, n: names.filter((x) => x === name).length })),
     nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
+    nextSwing: slots.length === 0 ? 0 : stepsIn(es, i, slots.map((x) => x.enemy)),
   };
 }
 
