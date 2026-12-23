@@ -376,9 +376,9 @@ describe("taken uncommons", () => {
     expect(allowed(s, "throw:f1:f2")).toBe(false);
     expect(hulls(press(s, "end", "throw:f1:f2"))).toEqual([100 - 27]);
   });
-  it("Stoop, Breaks Up: on every ship, whole", () => {
+  it("Stoop, Breaks Up: on every ship, whole, three times as large", () => {
     const s = press(board({ hand: ["bigLoudOne+own"], crates: 1, foes: [{}, { hull: 5 }, {}] }), "grab:a0:c0", "throw:c0:f1", "end");
-    expect(hulls(s)).toEqual([90, 90]);
+    expect(hulls(s)).toEqual([100 - 21, 100 - 21]);
     expect(s.things.filter((x) => x.kind === "crate")).toEqual([]);
   });
   it("Stoop, Pins Down: the ship it lands on does nothing that turn", () => {

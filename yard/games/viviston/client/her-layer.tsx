@@ -119,9 +119,11 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const el = under().her;
     el.style.visibility = away ? "hidden" : "visible";
     shown = [(top ?? 0) * box.scale + box.offset.y, bottom === undefined ? Infinity : bottom * box.scale + box.offset.y];
-    const at = (y: number): string => `${Math.round(y * box.scale + box.offset.y)}px`;
-    const soft = 14 * box.scale;
-    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent ${at(top - 2)}, #000 calc(${at(top)} + ${soft}px), #000 calc(${at(bottom)} - ${soft}px), transparent ${at(bottom + 2)})`;
+    // The edges of the band go with her as she goes from page to page (`move/css.ts`): cut at once to the new one, she would be seen in half on the way.
+    const soft = 14 * box.scale, out = 2 * box.scale;
+    el.style.setProperty("--band-top", `${Math.round(top === undefined ? -100 : shown[0])}px`);
+    el.style.setProperty("--band-foot", `${Math.round(bottom === undefined ? innerHeight + 100 : shown[1])}px`);
+    el.style.maskImage = top === undefined || bottom === undefined ? "" : `linear-gradient(180deg, transparent calc(var(--band-top) - ${out}px), #000 calc(var(--band-top) + ${soft}px), #000 calc(var(--band-foot) - ${soft}px), transparent calc(var(--band-foot) + ${out}px))`;
   }, [away, top, bottom, box]);
   useLayoutEffect(() => {
     if (away) return;

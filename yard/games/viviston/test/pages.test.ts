@@ -7,10 +7,12 @@ import { laid, letters, lettersAt, lettersOf } from "../client/fit.ts";
 import { HEADS } from "../client/heads.ts";
 import { fresh, letGo, update } from "../client/local.ts";
 import { behindOf, bledOf, meetsLast } from "../client/say.ts";
+import { startBody } from "../client/start.ts";
 import { nearOf } from "../client/engine.ts";
 import { madeBy } from "../client/whose.ts";
 import { END } from "../client/words.ts";
 import { SIGNALS } from "../content/signals.ts";
+import { STARTS } from "../content/starts.ts";
 import { PEOPLE } from "../content/people.ts";
 import { run } from "../content/index.ts";
 import { partsOf, withMaybe } from "../client/her.ts";
@@ -136,4 +138,10 @@ test("a boss's fight that is lost says how much of the ship was left", () => {
   expect(nearOf(foes, [])).toEqual({ left: 60, of: 265 });
   expect(END.lostLine("Everything in Its Place", { left: 20, of: 265 })).toBe("Against Everything in Its Place. It had 20 of 265 left.");
   expect(END.lostLine("The Picket", null)).toBe("Against the Picket.");
+});
+
+// 2026-12-23: the title gave her parts names of its own, so at the first press all of her was another's and made anew: she vanished and stood small on the chart.
+test("she who lies on the title is she who sets out", () => {
+  expect(startBody().deck).toEqual(start.deck);
+  for (const [way, { parts }] of Object.entries(STARTS)) expect(startBody(parts).deck).toEqual(run.observe(run.newRun({ seed: 3, difficulty: "hard", start: way })).deck);
 });

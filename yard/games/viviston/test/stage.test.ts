@@ -1156,16 +1156,17 @@ test("a ship that goes away unbroken has no green cross, and says in red what it
 
 // What the Successor had taken was to be seen nowhere (2026-12-23).
 test("the wreck that the Successor takes goes to it in the play of the turn, and hangs there after, though it is caught", async () => {
-  const s0 = board({ hand: ["palm:20"], deck: ["palm:20", "palm:20"], foes: ["relief", { kind: "picket", hull: 5 }, "monitor"], on: { a0: "f2" }, turn: 2 }), stage = up(), hang = (s: ReturnType<typeof board>): readonly string[] => (stage as unknown as { takers(v: Fight): readonly { id: string; load: unknown }[] }).takers(s as unknown as Fight).filter((t) => t.load !== null).map((t) => t.id);
+  const s0 = board({ hand: ["palm:20"], deck: ["palm:20", "palm:20"], foes: ["relief", { kind: "picket", hull: 5 }, "monitor"], on: { a0: "f2" }, turn: 2 }), stage = up(), hang = (s: ReturnType<typeof board>): readonly string[] => (stage as unknown as { takers(v: Fight): readonly { id: string; tool: string; gripped: boolean; load: unknown }[] }).takers(s as unknown as Fight).filter((t) => t.load !== null).map((t) => `${t.id} ${t.tool}${t.gripped ? " over her hands" : ""}`);
   await lies(stage, s0);
   expect(hang(s0)).toEqual([]);
   const it = step(K, s0, "end"), s = it.state;
   stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: { n: 1, key: "end", events: it.events as readonly Ev[] }, clock: () => null, legal: new Set(keys(K, s)) });
   for (let i = 1; i < 90; i++) frame?.(1000 + 100 * i);
   const seen = (stage as unknown as { view: Fight }).view.foes.find((f) => f.id === "f1") as unknown as { has: readonly unknown[] };
-  expect([seen.has.length, hang(s)]).toEqual([1, ["f1"]]);
+  expect([seen.has.length, hang(s)]).toEqual([1, ["f1 scoop"]]);
   const held = step(K, s, `grab:${s.arms.find((a) => a.on === null && a.grip === 20)!.id}:f1`).state;
-  expect([rules.caught(held as unknown as Fight, held.foes[0] as never), hang(held)]).toEqual([true, ["f1"]]);
+  await lies(stage, held);
+  expect([rules.caught(held as unknown as Fight, held.foes[0] as never), hang(held)]).toEqual([true, ["f1 scoop over her hands"]]);
   stage.dispose();
 });
 
@@ -1633,4 +1634,20 @@ test("one arm gives several one after the other, each within half a second, and 
   g.lets("k3", 5.1);
   expect(g.caught(5.1)).toEqual([{ thing: "k3", more: 5, by: false }]);
   expect(g.carried("k3", to.k1, 5.11)).toBeNull();
+});
+
+test("a turn that plays twice as fast has each blow in her as its wound opens", async () => {
+  for (const fast of [1, 2]) {
+    const stage = up(1728, 934, false, false), seen = stage as unknown as { astray: ReadonlyMap<string, { readonly how: number }> }, see = (q: State): Fight => q as unknown as Fight;
+    const before = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 30, acts: [{ t: "shot", n: 6, rib: 2 }] }] }), after = step(K, before, "end"), played = { n: 1, key: "end", events: after.events as readonly Ev[] };
+    stage.show({ see: see(before), next: see(before), played: null, clock: () => null, legal: new Set(keys(K, before)) });
+    await opens(stage);
+    let now = 1000; frame?.(now);
+    let t = 0;
+    stage.show({ see: see(before), next: see(after.state), played, clock: () => t, legal: new Set() });
+    for (; stage.view?.wounds[2]?.n === 0 && t < 4000; t += 16 * fast) frame?.((now += 16));
+    expect(stage.view?.wounds[2]?.n, `${fast}`).toBe(6);
+    expect(seen.astray.get("f1")?.how, `${fast}`).toBeGreaterThan(0.95);
+    stage.dispose();
+  }
 });

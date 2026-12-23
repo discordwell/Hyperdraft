@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { readAhead } from "../wiki/pages.ts";
 import { fetchAhead } from "./art.ts";
-import { ChartPage, DAY_MS } from "./chart.tsx";
+import { ChartPage } from "./chart.tsx";
 import { CSS } from "./css.ts";
 import { EndPage } from "./ending.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
@@ -14,6 +15,9 @@ import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { LessonPage, useLesson } from "./lesson/page.tsx";
 import { fresh, letGo, update } from "./local.ts";
+import { MOVE_CSS } from "./move/css.ts";
+import { softly } from "./move/leave.ts";
+import { ARRIVED, sails } from "./move/pace.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, PortPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
@@ -32,12 +36,19 @@ const fitted = (Of: View<Shape>): View<Shape> => (props) => {
   const box = { ...props.box, size: { w: NARROWEST, h: size.h / k }, scale: scale * k };
   return <div style={{ width: box.size.w, height: box.size.h, transform: `scale(${k})`, transformOrigin: "0 0" }}><Of {...props} box={box} /></div>;
 };
+/** A little of it whenever the page has nothing else to do. */
+function spare(work: Iterator<unknown>): void {
+  const idle = window.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 60));
+  const go = (): void => { if (work.next().done !== true) idle(go); };
+  idle(go);
+}
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + MOVE_CSS }));
   listen();
-  setTimeout(fetchAhead, 1500);
+  softly();
+  setTimeout(() => { fetchAhead(); spare(readAhead()); }, 1500);
 }
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
@@ -109,7 +120,7 @@ export default defineGame<Shape>({
     beats(cue, at) {
       if (cue.t !== "event") return [];
       // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: 260 + cue.event.days * DAY_MS }, ...heard(cue.event, at.before ?? null)];
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null)];
       if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null)];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];

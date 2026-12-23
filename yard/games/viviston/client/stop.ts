@@ -17,5 +17,5 @@ export function whoOf(foes: SeenStop["foes"]): readonly { readonly id: string; r
   return [...all].map(([id, n]) => ({ id, n }));
 }
 
-/** The hull a kind of ship has before anybody has touched it. */
-export const hullOf = (id: string): number => KINDS[id]?.hull ?? 0;
+/** The hull a kind of ship has before anybody has touched it, where every hull is multiplied by `share`. */
+export const hullOf = (id: string, share: number): number => Math.round((KINDS[id]?.hull ?? 0) * share);

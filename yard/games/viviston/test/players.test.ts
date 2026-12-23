@@ -6,6 +6,8 @@ import { NUMBERS } from "../content/numbers.ts";
 import { start } from "../fight/engine.ts";
 import { player, playOut, PLAYERS } from "../fight/players.ts";
 import type { State } from "../fight/types.ts";
+import { HABITS, worst } from "../players/captain.ts";
+import type { CardInDeck, Way } from "../rules/types.ts";
 import { board, K, press } from "./board.ts";
 
 const DECK = ["palm", "palm", "palm", "palm", "palm", "seam", "seam", "sling", "sling", "greatArm", "whip", "coatHooks", "hug"];
@@ -55,4 +57,12 @@ it("sees that somebody aboard gives what she lets go of to another hand, which t
     while (s.turn === 1 && s.over === null) s = press(s, play(s));
     expect(s.foes.length === 0).toBe(throws);
   }
+});
+
+// 2026-12-23: it sent a Suture home, which she misses more than one Palm of five.
+it.each(["known", "looks"] as const)("sends a Palm home before a Suture, unless a Paired one has a grip by it (%s)", (taste) => {
+  const card = (id: string, way: Way | null = null): CardInDeck => ({ uid: `${id}-${way}`, id, level: way ? 1 : 0, way, from: "start" });
+  const goes = (...deck: CardInDeck[]): string => worst({ deck }, { ...HABITS, taste }).uid;
+  expect(goes(card("greatArm"), card("seam"), card("palm"))).toBe("palm-null");
+  expect(goes(card("greatArm"), card("palm"), card("seam"), card("palm", "own"))).toBe("seam-null");
 });

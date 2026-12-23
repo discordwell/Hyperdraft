@@ -512,6 +512,9 @@ export type Rule<N> = {
   /** What they ask for it: words and hooks, told right after `on`, once however many hands hold them, and not at all while a hand that `excuses` them holds them. */
   readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null> };
 };
+/** Whether a ship was hurt by the squeeze of a hand on it, which no rule for what hurts a ship from outside means. */
+export const squeezed = (c: C, f: SeenFoe, by: string): boolean => by === "hands" || c.holders(f.id).some((a) => a.id === by);
+
 export const rule = <N extends Record<string, number>>(r: Rule<N>): Rule<any> => r;
 
 export type FoeOf<N> = {

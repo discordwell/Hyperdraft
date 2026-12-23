@@ -110,6 +110,11 @@ test.each(ANEW)("a run saved with %s aboard goes on, on the chart and in the mid
   }
 });
 
+const withRows = (): void => {
+  const { strikes, hulls } = book.numbers;
+  Object.assign(book.numbers, { strikes: [1, 1.5, 1.5], hulls: [1, 1.2, 1.2] });
+  onTestFinished(() => void Object.assign(book.numbers, { strikes, hulls }));
+};
 // 2026-12-23: from the second act on every ship may strike harder than it did until then, and have more hull.
 test("a run saved in the second act before ships struck harder there goes on: the fight she stands in keeps its blows, and the next has the new ones", () => {
   const { hash, saves } = kept("59d0d7c13");
@@ -117,9 +122,8 @@ test("a run saved in the second act before ships struck harder there goes on: th
   const open = (state: RunState): RunState => { const slot = opened(state, hash); if (slot.kind !== "ok") throw new Error(slot.kind); expect(slot.envelope.state).toEqual(state); return slot.envelope.state; };
   const press = (s: RunState, key: string): RunState => { const r = run.step(s, key); if (!r.ok) throw new Error(r.why); return r.state; };
   const fightOf = (s: RunState): any => (s.place.at === "fight" ? s.place.fight : null);
-  const { strikes, hulls } = book.numbers, before = book.numbers.foeHits.hard;
-  Object.assign(book.numbers, { strikes: [1, 1.5, 1.5], hulls: [1, 1.2, 1.2] });
-  onTestFinished(() => void Object.assign(book.numbers, { strikes, hulls }));
+  const before = book.numbers.foeHits.hard;
+  withRows();
 
   let s = open({ ...saves["2 fight"]!, place: { ...saves["2 fight"]!.place, fight: { ...fightOf(saves["2 fight"]!), blood: 9999 } } } as RunState), turns = 0;
   for (; turns < 4 && fightOf(s) !== null; turns++) {
@@ -138,6 +142,25 @@ test("a run saved in the second act before ships struck harder there goes on: th
   }
   expect([met.act, fightOf(met).hits]).toEqual([2, before * 1.5]);
   for (const f of fightOf(met).foes) expect(f.max, f.kind).toBe(Math.round(KINDS[f.kind]!.hull * 1.2));
+});
+
+// The ships at a way out had several pairs of numbers within that day.
+test.each([{}, { hits: 1.3, hulls: 1 }, { hits: 1.3 * 1.3, hulls: 1.1 }])("a run saved inside the fight at a way out keeps the blows and the hull of that fight: %o", (laid) => {
+  withRows();
+  const saved = structuredClone(old.saves["3 fight boss late"]) as any, { fight } = saved.place;
+  // Without its shutters, which are called again.
+  Object.assign(fight, { blood: 9999, foes: fight.foes.slice(0, 1), ...laid });
+  const had = new Map<string, number>(fight.foes.map((f: any) => [f.id, f.max]));
+  let s = inTheSlot(saved), called = 0;
+  for (let turn = 0; turn < 8 && s.place.at === "fight"; turn++) {
+    const now = s.place.fight as State;
+    expect([now.hits, now.hulls]).toEqual([fight.hits, fight.hulls]);
+    for (const f of now.foes) if (had.has(f.id)) expect(f.max, f.id).toBe(had.get(f.id)); else { called++; expect(f.max, f.id).toBe(Math.round(KINDS[f.kind]!.hull * (fight.hulls ?? 1))); }
+    const r = run.step(s, "f:end");
+    if (!r.ok) throw new Error(r.why);
+    s = r.state;
+  }
+  expect(called).toBeGreaterThan(0);
 });
 
 test("one that names what is no longer there is refused, whatever it is", () => {
