@@ -163,8 +163,6 @@ export const COIL: Readonly<Record<Weight, { readonly pull: number; readonly lif
 const OVERLAP_PX = 24;
 /** How far behind its nose his fist comes down on what is on the floor (`char.augie.low`), a share of his height: between his feet, on its head and shoulders. */
 const FIST_DOWN = 0.22;
-/** What is lower than this share of his height lies under his fist; a dog on her feet stands before it. */
-const FLAT = 0.4;
 /** A wind-up never travels in less than this share of its class's reach, so a blow from close by still moves. */
 const CLOSE_SHARE = 0.4;
 /**
@@ -312,8 +310,6 @@ export type Rig = {
   pole: NonNullable<StagePerson["pole"]> | null;
   /** Asleep on his feet: who he stands there as once he is woken (scene.ts `StagePerson.asleep`); null for one awake. */
   asleep: string | null;
-  /** Down in his blow at the floor over something so flat that it lies between his feet: he is drawn behind it, his fist on it. */
-  astride: boolean;
   /** He has a seat, and stays in it. */
   sits: boolean;
   /** Where the face of a figure seen from the chest up through an opening shows, on the canvas; null otherwise. */
@@ -498,7 +494,6 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     clip: null,
     pole: null,
     asleep: null,
-    astride: false,
     sits: false,
     face: null,
     side,
@@ -1690,10 +1685,7 @@ export class Director {
       a.blows++;
       a.coil = null;
       pose = this.strikePose(a);
-      if (pose === "boot" && a.approach > 0 && v !== undefined && this.stoopsTo(a, v)) {
-        pose = "low";
-        a.astride = v.height < FLAT * a.height;
-      }
+      if (pose === "boot" && a.approach > 0 && v !== undefined && this.stoopsTo(a, v)) pose = "low";
       a.pose.cut(t, pose);
     }
     const by = this.struckAt(a, t);
