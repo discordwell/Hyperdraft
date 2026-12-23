@@ -1678,11 +1678,13 @@ export type AudioSound = {
  * the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less. `layerOf`: the loop, as long as this
  * one, that it is a layer of: it joins that one in step, wherever it stands. `enters`: a layer with a beginning that is to
  * be heard (a boss's own part, the last page's tune) starts at it, on the next multiple of so many seconds of the loop it
- * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`).
+ * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`). `begins`: where in
+ * itself a tune may begin, s: at the first of them the first time it is wanted, at the next one each time after, and round
+ * again, so that a fight's music heard twenty times an evening does not always open with the same bars. Absent: at its start.
  */
 export type AudioBed =
   | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; draw(ctx: BaseAudioContext): void | Promise<void> };
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {

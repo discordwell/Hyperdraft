@@ -135,10 +135,11 @@ type Way = { readonly from: readonly BiquadFilterNode[]; readonly to: readonly B
 type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode; readonly wall: BiquadFilterNode | null };
 /**
  * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: when a
- * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step. `level`: how loud it
+ * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step, and `at` when it is first
+ * heard, which is later for one that begins part way (`AudioBed.begins`). `level`: how loud it
  * stands once it is in. `way`: what a tune is heard through, where a page may hear it otherwise (`GameAudio.heard`).
  */
-type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number } | null; level: number; way: Way | null };
+type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number; readonly at: number } | null; level: number; way: Way | null };
 /** One sound playing: which, at what pitch, when it began, and the gain it dies away by. */
 type Voice = { readonly src: AudioBufferSourceNode; readonly gain: GainNode; readonly sound: string; readonly rate: number; readonly at: number };
 /** A drawn loop: its buffer once drawn, or why it could not be. */
@@ -197,6 +198,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /** Until when a sound wants to be alone (`leaveAlone`). */
   private aloneUntil = 0;
   private readonly loops = new Map<string, Loop>();
+  /** How often each bed that begins now here, now there (`AudioBed.begins`) has begun. */
+  private readonly begun = new Map<string, number>();
   private readonly media = new Map<string, Media | null>();
   /** The page is hidden: its sound is stopped until it shows again (`shown`). */
   private hidden = false;
@@ -415,7 +418,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const old = this.beds.get(id)!;
     this.beds.delete(id);
     const out = now + fade;
-    if (id !== this.ground && (old.loop?.from ?? 0) <= now) this.tunesFrom = Math.max(this.tunesFrom, out);
+    if (id !== this.ground && (old.loop?.at ?? 0) <= now) this.tunesFrom = Math.max(this.tunesFrom, out);
     old.gain.gain.cancelScheduledValues(now);
     old.gain.gain.setValueAtTime(old.gain.gain.value, now);
     old.gain.gain.linearRampToValueAtTime(0, out);
@@ -568,15 +571,25 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     // A layer that enters is in step by its beat, and begins at its beginning. What goes out meanwhile is in step with it
     // too: a game that fades slowly (2.6 s, in one) does not keep it waiting, only a sound that wants to be alone does.
     if (under !== null && bed.enters !== undefined) {
-      const beats = Math.ceil((Math.max(ctx.currentTime + TUNE.stop, under.from, this.aloneUntil) - under.from) / bed.enters - 1e-6);
-      now.loop = { from: under.from + beats * bed.enters };
-      src.start(now.loop.from);
-      return fadeIn(now.loop.from, TUNE.enters);
+      const beats = Math.ceil((Math.max(ctx.currentTime + TUNE.stop, under.at, this.aloneUntil) - under.from) / bed.enters - 1e-6);
+      const at = under.from + beats * bed.enters;
+      const into = this.beginsAt(id, bed);
+      now.loop = { from: at - into, at };
+      src.start(at, into);
+      return fadeIn(at, TUNE.enters);
     }
-    const at = under !== null ? Math.max(ctx.currentTime, under.from) : tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
-    now.loop = under ?? { from: at };
+    const at = under !== null ? Math.max(ctx.currentTime, under.at) : tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
+    now.loop = under ?? { from: at - this.beginsAt(id, bed), at };
     src.start(at, (at - now.loop.from) % bed.seconds);
-    fadeIn(at, tune && at === now.loop.from ? TUNE.in : fade);
+    fadeIn(at, tune && at === now.loop.at ? TUNE.in : fade);
+  }
+
+  /** Where in itself a drawn bed begins this time, s (`AudioBed.begins`). */
+  private beginsAt(id: string, bed: DrawnBed): number {
+    if (bed.begins === undefined || bed.begins.length === 0) return 0;
+    const n = this.begun.get(id) ?? 0;
+    this.begun.set(id, n + 1);
+    return bed.begins[n % bed.begins.length]!;
   }
 
   /** A file bed's element, made once (null: the browser plays none of its files). Only with a context. */

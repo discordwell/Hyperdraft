@@ -370,6 +370,33 @@ describe("the beds a page plays", () => {
     expect(it!.from ?? 0).toBe(0);
   });
 
+  it("begin elsewhere in themselves each time they are wanted, where they say so, with a layer of theirs in step", async () => {
+    let on: readonly string[] = ["sea"];
+    const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.5, begins: [0, 4, 2] };
+    const over: DrawnBed = { ...loop(6), layerOf: "own", enters: 2 };
+    const p = page(table({ beds: { ...BEDS, own, over }, bed: () => on }));
+    p.press();
+    await flush();
+    const wants = async (ids: readonly string[]) => {
+      on = ids;
+      p.world.now += 10;
+      p.store.newRun("regular");
+      await flush();
+    };
+    for (let i = 0; i < 4; i++) {
+      await wants(["sea", "own"]);
+      await wants(["sea"]);
+    }
+    expect(beds(p.world, own).map((s) => s.from)).toEqual([0, 4, 2, 0]);
+    await wants(["sea", "own"]);
+    await wants(["sea", "own", "over"]);
+    const [it, layer] = [beds(p.world, own).at(-1)!, beds(p.world, over)[0]!];
+    expect(it.from).toBe(4);
+    // Its own clock where the layer comes in: a whole number of the layer's beats from its start.
+    expect(((layer.at - it.at + 4) / 2) % 1).toBeCloseTo(0, 5);
+    expect(layer.from).toBe(0);
+  });
+
   it("wait, a layer drawn first, for the loop it lies on", async () => {
     let done: (() => void) | null = null;
     class Slow extends RecordingWorld {
