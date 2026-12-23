@@ -38,8 +38,10 @@ export function makeRoad(table, toy, words) {
     const all = fresh(card(plainOf[id]).text, card(id).text), mark = all.some(([, how]) => how > 0) ? 1 : -1, tag = mark > 0 ? 'ins' : 'del', words = all.filter(([, how]) => how >= 0 || mark < 0)
     return words.map(([w, how], i) => `${how === mark && words[i - 1]?.[1] !== mark ? `<${tag}>` : ''}${esc(w)}${how === mark && words[i + 1]?.[1] !== mark ? `</${tag}>` : ''}`).join(' ')
   }
-  const face = (id, more = '') => { const w = card(id); return `<div class="card${w.text.length > 66 ? ' long' : ''}${plainOf[id] ? ' refitted' : ''}" data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}</header><p>${text(id)}</p><footer>${esc(w.goes ?? '')}${more}</footer></div>` }
+  const face = (id, more = '') => { const w = card(id); return `<div class="card${w.text.length > 66 ? ' long' : ''}${w.text.length > 150 ? ' longest' : ''}${plainOf[id] ? ' refitted' : ''}" data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}</header><p>${text(id)}</p><footer>${esc(w.goes ?? '')}${more}</footer></div>` }
   const partFace = (id, more = 'On her hull') => { const w = part(id); return `<div class="card part" data-pic="${esc(w.pic ?? id)}"><header>${esc(w.name)}</header><p>${esc(w.text)}</p><footer>${more}</footer></div>` }
+  /** Whoever holds the end of the act she is in. */
+  const endName = (q) => R.captain(q.chart.end).name
   const nameOf = (q) => ({ fight: () => `the fight, ${T.trades[q.trade]}`, captain: () => R.captain(q.id).name, signal: () => 'the signal', wreck: () => 'the wreck', quiet: () => 'cover', yard: () => 'the foundry' })[q.kind]().replaceAll(' ', '\u00a0').replace('\u00a0', ' ')
 
   /** What a stop gives, and how. First who is there, then one column for each thing. */
@@ -78,7 +80,8 @@ export function makeRoad(table, toy, words) {
   /** What is known by now of those on the map is written under them. */
   const marked = () => { for (const e of sheet.querySelectorAll('[data-guess]')) { const g = guesses.get(meets(e.dataset.guess, as())); e.hidden = !g; if (g) { e.textContent = hardly(g) ? 'hardly' : `about \u2212${Math.max(0, Math.round(g.hull))}`; e.classList.toggle('worst', hardly(g) || g.hull > as().hull / 2) } } }
 
-  const picOf = (q) => { const p = q.kind === 'captain' ? R.captain(q.id).parts[0] : null; return p && (part(p).pic ?? p) }
+  const drawn = new Set(table.scene.cards?.ids?.() ?? []) // the pictures there are. Without one a part stands on the map by its name in the captain's tip alone
+  const picOf = (q) => { const p = q.kind === 'captain' ? R.captain(q.id).parts[0] : null, pic = p && (part(p).pic ?? p); return drawn.has(pic) ? pic : null }
   // ------------------------------------------------ the chart
   let W = null, of = null // the water, while it has the stage, and whose it is
   const rows = () => R.rows(s), abreast = () => s.chart.rows[0].length, lanes = () => [...Array(abreast()).keys()]
