@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
+import { Tray } from './lay';
 import { Bead } from './signs';
 import { Scan } from './Mon';
 import type { Card, PokemonBoard, Question } from './types';
@@ -68,6 +69,13 @@ export function modeName(move: Move, board: PokemonBoard) {
   return move.kind === 'attack' ? move.label.replace(/ damage to .*$/, '') : move.label;
 }
 
+/** A Benched Pokémon's Ability and a Stadium's use stand alone in their menu, with what they do. */
+export function lone(move: Move, board: PokemonBoard) {
+  const card = move.source ? board.cards[move.source] : undefined;
+  const text = move.kind === 'ability' ? card?.ability?.text : move.kind === 'stadium' ? card?.text : undefined;
+  return text ? <span className="pk-lone"><b>{modeName(move, board)}</b><small>{text}</small></span> : undefined;
+}
+
 export function Asked({ board }: { board: PokemonBoard }) {
   const { table } = usePlay<PokemonBoard>();
   const { ask } = board;
@@ -88,11 +96,11 @@ export function Asked({ board }: { board: PokemonBoard }) {
         {ask.looked_at.map((id) => <span key={id} data-look={id} data-no={board.cards[id].kind === 'Energy' ? undefined : ''}><Scan card={board.cards[id]} width={150} /></span>)}
       </div>
     )}
-    <div className="pk-asked" data-big={words.length ? '' : undefined}>
+    {ask.lay ? <Tray board={board} /> : <div className="pk-asked" data-big={words.length ? '' : undefined}>
       <strong>{ask.words}</strong>
       {words.map((m) => <MoveButton key={m.id} move={m} className="t-main">{ask.option_words?.[ask.options.indexOf(m.id.split('|')[1])] ?? m.label}</MoveButton>)}
       {stop && !!words.length && <MoveButton move={stop} className="pk-stop">{ask.may_stop}</MoveButton>}
-    </div>
+    </div>}
     </>
   );
 }
