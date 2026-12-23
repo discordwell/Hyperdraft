@@ -25,7 +25,7 @@ export const lessonStyle = `
 [data-region="lesson"] button[data-is="skip"] { position: absolute; right: ${u(24, 10)}; top: ${u(20, 6)}; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
 [data-region="lesson"] button[data-is="skip"]:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 /* A wrong move is taken back by the tide, with nothing to press; and after the last water Done and Skip are one. */
-[data-region="lesson"][data-good="false"] button:not([data-is="skip"]), [data-region="lesson"]:has([data-control="lesson-done"]) [data-is="skip"] { display: none; }
+[data-region="lesson"][data-good="false"] button:not([data-is="skip"]), [data-region="lesson"]:has([data-control="lesson-done"][data-is="on"]) [data-is="skip"] { display: none; }
 /* A water that is over takes no more cards, and nothing on them says so in red. */
 [data-region="app"]:has([data-region="lesson"][data-good]) [data-cant-play] { display: none; }
 @keyframes lesson-asks { from { opacity: 0; translate: 0 ${u(10, 5)}; } }
