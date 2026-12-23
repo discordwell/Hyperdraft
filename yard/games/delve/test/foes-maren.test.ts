@@ -74,7 +74,8 @@ describe("The Mason", () => {
       return [t.lost, courseIn(t.next, game).built[0]!.health];
     };
     // The wall mends 5 as it fires.
-    expect(at("Spear")).toEqual([15, 60 + 5 - 15]);
+    // 2026-12-23: past the wall he strikes for 26 on Hard.
+    expect(at("Spear")).toEqual([26, 60 + 5 - 15]);
     expect(at("Stand and Jab")).toEqual([0, 60 + 5 - 8]);
     expect(at("Call the Watch")).toEqual([0, 60 + 5 - 8]);
   });
@@ -102,7 +103,7 @@ describe("The Mason", () => {
   });
 
   it("shakes no ore loose with another move, or when he has lost the Break", () => {
-    for (const put of [{ key: "maren", move: "Spear" }, { ...BREAK, stilled: true as const }]) expect(asShown(foeFight([put], [], HARD)).signs).toEqual([]);
+    for (const put of [{ key: "maren", move: "Call the Watch" }, { ...BREAK, stilled: true as const }]) expect(asShown(foeFight([put], [], HARD)).signs).toEqual([]);
   });
 
   // 2026-12-23: strong decks felled him in three or four turns and lost nothing to him in 52 fights of 285.
@@ -112,9 +113,9 @@ describe("The Mason", () => {
     const step = (move: string, row: Row = []) => foeFight([{ key: "maren", move }], row, { ...HARD, room: fightId(14) });
     const next = (f: FoeFight, s: GameState, row: Parameters<typeof nextTurn>[2] = []) => asShown(nextTurn(f, s, row));
 
-    it("lays two after First Step and after Stand and Jab, on the free blocks nearest her, and none after another move", () => {
-      for (const move of ["First Step", "Stand and Jab"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([0, 1]);
-      for (const move of ["Break", "Spear", "Call the Watch"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([]);
+    it("lays two after First Step, after his Spear and after Stand and Jab, on the free blocks nearest her, and none after another move", () => {
+      for (const move of ["First Step", "Spear", "Stand and Jab"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([0, 1]);
+      for (const move of ["Break", "Call the Watch"]) expect(stonesOf(asShown(step(move)).next), move).toEqual([]);
       // What stands has been pushed to blocks 2 and 4 by then.
       expect(stonesOf(asShown(step("First Step", stood("cairn", null, "cairn"))).next)).toEqual([0, 2]);
       // Four things fill all but the block his push bares.

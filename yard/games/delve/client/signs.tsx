@@ -312,9 +312,11 @@ const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
 /** An Eel's shock along the row: its move's, or the last as it falls. */
 const isShock = (s: Sign): boolean => s.kind === "stretch" || s.kind === "runs";
-/** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
+/** Two kinds of blow that land as one number and the next: an Eel's two shocks, and the bite of a Hound that goes in after a Miner's pick (2026-12-23). */
+const landTogether = (a: Sign, b: Sign): boolean => a.kind === b.kind || (isShock(a) && isShock(b)) || (a.kind === "pick" && b.kind === "bite");
+/** What a thing's mark shows where several blows land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
-  const ns = lookOf(sign).blow === true ? on.flatMap((s) => ((s.kind === sign.kind || (isShock(s) && isShock(sign))) && s.n !== undefined ? [s.n] : [])) : [];
+  const ns = lookOf(sign).blow === true ? on.flatMap((s) => (landTogether(sign, s) && s.n !== undefined ? [s.n] : [])) : [];
   if (ns.length < 2) return undefined;
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }

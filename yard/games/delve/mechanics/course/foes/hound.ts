@@ -6,7 +6,8 @@
 //
 // Where one of the fight's own stands with a Miner, it goes in after him (2026-12-23, asked of Miner, Hound and Mender: "a
 // question of whom to fell first and where to stand"): the turn he digs under her thickest wall it bites there too, and
-// that wall meets neither. Until then nothing but his pick took health in that room from the strongest decks, on Hard.
+// that wall meets neither. Until then nothing but his pick took health in that room from the strongest decks, on Hard. It
+// bites harder there, so of the two it is the one to fell first where she cannot stand clear of them.
 
 import type { Foe, FoeCtx } from "./foe.ts";
 import { go, ready } from "./place.ts";
@@ -17,6 +18,9 @@ const BROUGHT: readonly number[] = [1, 2, 3, 4, 5];
 
 /** The move it opens on where a fight says so (content/act3/fights.ts `turnOne`), by name: it bites from the turn after. */
 const GROWLS = "Growl";
+
+/** What its bite is more by from under a wall of hers, all its hits together. */
+const FROM_UNDER = 12;
 
 /**
  * The block a Miner digs in under a wall of hers this turn, and that wall; undefined while none does, or while another
@@ -37,11 +41,11 @@ export const hound: Foe = {
     "The first to stand has block 3, the next block 4, the next block 5. One the noise brings bites from your next Work, and takes the first block from 2 to 6 that no Hound has.",
     "In the foes' turn it runs one block nearer to you, and from block 1 back to the last. No two are over one block: the second takes the next one nearer. If it loses its move it stays.",
     "It bites just before that block fires, with a card on it or none. Your Guard so far meets the bite, then the walls standing on its block or left of it.",
-    "In the Old Country, on the turn a King's Miner digs under a wall of yours, a Hound of the fight's own that stands with him goes in there too. It bites as the Work comes to that block, and that wall does not meet the bite. One the noise brings keeps to its own block.",
+    `In the Old Country, on the turn a King's Miner digs under a wall of yours, a Hound of the fight's own that stands with him goes in there too. It bites as the Work comes to that block, for ${FROM_UNDER} more, and that wall does not meet the bite. One the noise brings keeps to its own block.`,
     "The bite is its move for the turn. Felled or stilled before the Work comes to its block, it does not bite.",
     `Of two who open a fight together the second opens on ${GROWLS}, and bites from the next turn on.`,
   ],
-  has: ({ mines }, thing) => (typeof mines === "number" ? `It has gone in under your ${thing(mines)}, which does not meet its bite.` : null),
+  has: ({ mines }, thing) => (typeof mines === "number" ? `It has gone in under your ${thing(mines)}, which does not meet its bite, and bites for ${FROM_UNDER} more.` : null),
   seen: true,
   enters: (x) => {
     const taken = new Set(Object.values(x.c.foes ?? {}).flatMap((m) => (m.ask === x.me.ask && m.at !== undefined ? [m.at] : [])));
@@ -71,5 +75,5 @@ export const hound: Foe = {
     if (x.me.at !== undefined) x.sign("nears", { block: go(x) });
   },
   // Its head goes on saying what it bit for, though Bay raised it as it bit.
-  blow: (x, as) => (bitten(x) ? { amount: as.amount - (x.rise - Number(x.me.own!["rise"])), times: as.times } : null),
+  blow: (x, as) => ({ amount: as.amount + (x.me.mines === undefined ? 0 : FROM_UNDER / as.times) - (bitten(x) ? x.rise - Number(x.me.own!["rise"]) : 0), times: as.times }),
 };
