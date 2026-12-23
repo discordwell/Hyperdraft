@@ -1,0 +1,42 @@
+// The ring round a ship and the number on it are the sign of how much grip catches it: a notch for each, filled as hands take hold (the owner's choice, asked for so, 2026-12-23).
+// As the last is filled a bright run goes once round it, and behind that it is closed, in the colour of what is hers.
+
+import type { Spot } from "./arms-types.ts";
+import { C } from "./ink.ts";
+
+/** Seconds: until the notches that were still open are filled, for the run round it, and until its glow is gone. */
+const FILLS = 0.2, RUNS = 0.45, GLOWS = 0.4;
+const TOP = -Math.PI / 2, WHOLE = 2 * Math.PI, WHITE = "#fffaf0", OPEN = "rgba(235,228,216,.34)", DARK = "rgba(4,6,10,.62)";
+
+export type Ring = {
+  /** Its notches, those that are filled by now, those that hands hold, and those they will hold with what is dragged. */
+  readonly pull: number; readonly lit: number; readonly grip: number; readonly will: number;
+  readonly caught: boolean; /** What is dragged would set it free. */ readonly freed: boolean;
+  /** So many of them are still held next turn; undefined: all. */
+  readonly stays: number | undefined;
+  /** Seconds since it was caught. */ readonly since: number;
+  readonly warn: string;
+};
+
+export function ringed(t: CanvasRenderingContext2D, at: Spot, r: number, z: number, { pull, lit, grip, will, caught, freed, stays, since, warn }: Ring): void {
+  const step = WHOLE / pull, gap = Math.min(0.06, 0.9 / pull), line = (from: number, to: number, wide: number, color: string): void => { if (to <= from) return; t.strokeStyle = color; t.lineWidth = wide * z; t.beginPath(); t.arc(at.x, at.y, r, TOP + from, TOP + to); t.stroke(); };
+  const notch = (i: number, wide: number, color: string): void => { line(i * step + gap, (i + 1) * step - gap, wide + 4, DARK); line(i * step + gap, (i + 1) * step - gap, wide, color); };
+  t.save(); t.lineCap = "butt";
+  const filled = caught ? Math.max(lit, (pull * since) / FILLS) : lit, run = caught && !freed ? Math.max(0, Math.min(1, (since - FILLS) / RUNS)) : 0, held = stays === undefined ? pull : Math.min(pull, stays), closed = run * WHOLE;
+  const fills = caught ? since < FILLS : filled < Math.min(pull, grip);
+  for (let i = 0; i < pull; i++) {
+    if (run > 0 && (i + 1) * step <= closed + 1e-6 && i < held) continue;
+    if (i < grip && i >= will && (freed || !caught)) notch(i, 10, warn);
+    else if (run === 1 && i >= held) notch(i, 10, warn);
+    else if (i < filled) { const fresh = fills && i >= filled - 1.5; notch(i, fresh ? 16 : 10, fresh ? WHITE : C.flesh); }
+    // What the hand that is dragged would fill.
+    else if (i < will) { t.save(); t.globalAlpha *= 0.5; notch(i, 10, C.flesh); t.restore(); }
+    else line(i * step + gap, (i + 1) * step - gap, 4.5, OPEN);
+  }
+  if (run > 0) {
+    const to = Math.min(closed, held * step), glow = run < 1 ? 1 : Math.max(0, 1 - (since - FILLS - RUNS) / GLOWS);
+    line(0, to, 13, DARK); if (glow > 0) { t.shadowColor = C.lamp; t.shadowBlur = 24 * z * glow; } line(0, to, 9 + 5 * (run < 1 ? 0 : glow), C.lamp);
+    if (run < 1) line(Math.max(0, closed - 0.7), closed, 17, WHITE); else if (glow > 0) { t.globalAlpha *= glow; line(0, to, 9, WHITE); }
+  }
+  t.restore();
+}
