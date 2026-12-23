@@ -9,6 +9,7 @@ import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { bodies, future } from '../board/future.js'
 import { amount, taken } from '../board/signs.js'
+import { answered, turnsOf } from '../board/back.js'
 const { refuses, see, start, step } = rules
 import { WORDS } from './words.mjs'
 
@@ -71,4 +72,13 @@ test('a side of his says how much of its armor is reached as long as nothing goe
     assert.equal(see(s).him.hull - see(step(s, 'end').state).him.hull, m.n); side.push(amount(m))
   }
   assert.deepEqual(side, ['1 of 3', '2 of 3', '3 of 3', '−2'])
+})
+
+// Held by a Grapple she lost 5 to a ram, and nothing said what could have freed her. (A stranger, 2026-12-23, letters 46 and 47.)
+const gripped = (hull, fuel) => { const s = step(start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state; Object.assign(s, { rubble: [], ships: [], torps: [], hand: [], grip: 2, still: 0, lights: hull, helm: null }); [s.him.x, s.him.y] = cell(s, 10, 0); Object.assign(s.him, { ships: [], hand: [], still: 0, dash: 0, helm: null, face: (s.face + 2) % 4 }); shipIn(s, 'claw', cell(s, 4, 0)); s.him.ships = [Object.assign(s.ships.pop(), { on: 'him', keep: [4, 0] })]; shipIn(s, 'fighters', cell(s, 1, -3)); Object.assign(s.ships[0], { fuel, on: 'here' }); return s }
+test('a match that was lost to a ram in the hold of a Grapple is looked back over from the last turn in which that could be broken, and it says by whom', () => {
+  for (const [fuel, turn] of [[1, 0], [9, 1]]) { // without fuel they are gone after the first of the two turns
+    let s = gripped(4, fuel); const tape = [{ key: null, state: s }], who = `s${s.ships[0].id}`, claw = `s${s.him.ships[0].id}`; for (const key of ['end', 'his:', 'end']) { s = step(s, key).state; tape.push({ key, state: s }) }
+    assert.equal(rules.over(s), 'lost'); const turns = turnsOf(rules, WORDS, tape), { n, ways } = answered(rules, turns); assert.equal(n, turn); assert.ok(ways.some((d) => d.ship === who && d.keys[0] === `send:${who}:${claw}`), `${who} could have broken it`)
+  }
 })
