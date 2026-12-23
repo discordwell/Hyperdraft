@@ -282,7 +282,7 @@ export function NightKept(props: { readonly kept: KeptCard; readonly o: DelveObs
           </span>
         </span>
       </Peekable>
-      <Alike n={alike} hangs />
+      <Alike n={alike} />
     </span>
   );
 }
