@@ -17,7 +17,6 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
@@ -27,13 +26,9 @@ import { Foot, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, s
 
 type Props = ViewProps<Shape>;
 
-/** The cleaners' one line, the same at every Shop (bible/story.ts `strings`, "shop/line"), or null with none. */
-const SHRIMP = story.strings?.find((s) => s.path === "shop/line")?.text ?? null;
-
 /** Every word the cleaners' page says at rest and in its tooltips (the words unit's table may take them over). */
 export const SHOP_WORDS = {
   title: game.words?.dayOffName?.fence ?? "The cleaners",
-  line: SHRIMP,
   catch: (n: number) => `${n} catch`,
   sold: "Sold",
   buyCard: (name: string, n: number) => ({ title: `Buy ${name}: ${n} catch`, line: "It joins the gang's deck." }),
@@ -118,7 +113,7 @@ function Stock(props: Page) {
     </Foot>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={<ShopTitle box={props.box} />}>
+    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={<Title glyph="stop-shop" word={SHOP_WORDS.title} thing={THING.term(TERM.cleaners)} box={props.box} />}>
       <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
@@ -129,19 +124,6 @@ function Stock(props: Page) {
       )}
       {f.noRemoval === true ? <PractiseButton {...props} /> : <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} send={props.send} box={props.box} />}
     </StopPage>
-  );
-}
-
-/** The cleaners' title and the shrimp's one line. */
-function ShopTitle(props: { readonly box: DesignBox }) {
-  return (
-    <Title glyph="stop-shop" word={SHOP_WORDS.title} thing={THING.term(TERM.cleaners)} box={props.box}>
-      {SHOP_WORDS.line !== null && (
-        <q data-line="shop" style={{ fontStyle: "italic", fontSize: "var(--fs-sm)" }}>
-          {SHOP_WORDS.line}
-        </q>
-      )}
-    </Title>
   );
 }
 

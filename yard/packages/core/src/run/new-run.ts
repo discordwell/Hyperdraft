@@ -55,9 +55,11 @@ export function profileAfterRun(profile: Profile, state: GameState, game?: Game)
   const next: Profile = { ...withOpenStarted(profile, state.run.coldOpen), runsPlayed, met: { ...profile.met, ...Object.fromEntries(metIn(state).map((c) => [c, runsPlayed])) } };
   const deals = game === undefined ? [] : dealsOf(game);
   if (deals.length === 0) return next;
-  const won = state.screen.screen === "over" && state.screen.result === "won";
+  const result = state.screen.screen === "over" ? state.screen.result : null;
+  const hard = state.run.difficulty === "hard";
   const deal = deals.find((d) => d.tuning === state.run.tuning)?.id ?? null;
-  return { ...next, deals: bookAfterRun(deals, profile.deals ?? NO_DEALS, { deal, won, hard: state.run.difficulty === "hard" }) };
+  const far = result === "lost" && hard && state.run.act >= (game?.tunings?.asks?.lostIn ?? Infinity);
+  return { ...next, deals: bookAfterRun(deals, profile.deals ?? NO_DEALS, { deal, won: result === "won", hard, far }) };
 }
 
 export type RunSetup = {
