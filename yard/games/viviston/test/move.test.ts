@@ -76,8 +76,8 @@ describe("it is forbidden wherever letting go or taking hold is", () => {
   });
   it("a hand that can hold nothing else, and one to itself or to what it has", () => {
     expect(["a0", "f1", "f9", "r3", "x"].map((to) => allowed(holding("f1"), `move:a0:${to}`))).toEqual([false, false, false, false, false]);
-    // Only the top one of a stack.
-    expect([allowed(holding("f1", { crates: 6 }), "move:a0:c0"), allowed(holding("f1", { crates: 6 }), "move:a0:c5")]).toEqual([false, true]);
+    // Each container stands in a cubicle of its own, open to the side: every one is in reach.
+    expect([allowed(holding("f1", { crates: 6 }), "move:a0:c0"), allowed(holding("f1", { crates: 6 }), "move:a0:c5")]).toEqual([true, true]);
   });
   it("a ship out of reach, whoever keeps it so", () => {
     expect(no({ foes: ["blockship", {}], on: { a0: "w1" } }, "f2")).toBe(false);
