@@ -11,7 +11,7 @@ import { useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { beside, flies } from '../../kit/flies';
-import { copyOf, still } from '../../kit/motion';
+import { copyOf, fromNow, still } from '../../kit/motion';
 import { bake, baked, type Job } from './bake';
 import { BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, armedAt, burnsIn, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
 import { readJob, upJob } from './Face';
@@ -63,8 +63,9 @@ function came(e: HTMLElement | null): { x: number; y: number; grown: number } | 
 }
 function go(e: Element | null | undefined, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | undefined {
   const a = (e as HTMLElement | null)?.animate?.(inTime(frames), options);
-  if (a) a.id = 'hs';
-  return a;
+  if (!a) return undefined;
+  a.id = 'hs';
+  return fromNow(a);
 }
 
 /** For so long the sun stands behind it still, as it did where it was held up. */

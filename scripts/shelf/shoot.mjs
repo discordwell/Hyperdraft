@@ -47,6 +47,7 @@ export const SERVER = process.env.SERVER ?? 'http://127.0.0.1:8131';
 /** Widths, and the bytes a picture may weigh: a box is up to 800 wide for a roguelike and 520 for a card game. */
 const LARGE = { roguelike: { width: 1280, most: 118_000 }, card: { width: 1040, most: 118_000 } };
 const FAINT = join(ROOT, 'frontend/src/shelf/pictures/faint.json');
+const LAID = join(ROOT, 'frontend/src/shelf/pictures/laid.json');
 const SMALL = { roguelike: { width: 800, most: 50_000 }, card: { width: 450, most: 30_000 } };
 
 /** How far a picture's light spreads round its mean, of 255, at least. */
@@ -86,7 +87,7 @@ function stale(id) {
   const board = [`games/${id}`, ...(DRAWN[id] ?? [])].map((at) => `frontend/src/table/${at}`);
   return touched(...board, ':(exclude)*/sound.ts', ':(exclude)*.test.*') > touched(picture);
 }
-const old = aging ? readdirSync(join(ROOT, 'frontend/src/table/games')).filter((id) => existsSync(pictureOf(id)) && !RECIPES[id]?.kept && stale(id)) : [];
+const old = aging ? readdirSync(join(ROOT, 'frontend/src/table/games')).filter((id) => existsSync(pictureOf(id)) && stale(id)) : [];
 if (aging) console.log(old.length ? `older than its board: ${old.join(', ')}` : 'every picture is as new as its board');
 if (aging && !taking) process.exit(0);
 
@@ -94,21 +95,52 @@ const wanted = args.length ? args : aging ? old : missing;
 const browser = await chromium.launch({ args: ['--mute-audio', '--disable-gpu'] });
 
 /** A picture of the page (PNG) as a WebP of the width asked, as good as the weight allows. */
-async function webp(png, { width, most }) {
+async function webp(png, { width, most, ground }) {
   const page = await browser.newPage();
   try {
-    return await page.evaluate(async ({ data, width, most }) => {
+    return await page.evaluate(async ({ data, width, most, ground }) => {
       const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
       const height = Math.round((width * picture.height) / picture.width);
       const canvas = new OffscreenCanvas(width, height);
       const pen = canvas.getContext('2d');
       pen.imageSmoothingQuality = 'high';
+      if (ground) {
+        pen.fillStyle = ground;
+        pen.fillRect(0, 0, width, height);
+      }
       pen.drawImage(picture, 0, 0, width, height);
       for (let quality = 0.88; ; quality -= 0.04) {
         const blob = await canvas.convertToBlob({ type: 'image/webp', quality });
         if (blob.size <= most || quality < 0.4) return [...new Uint8Array(await blob.arrayBuffer())];
       }
-    }, { data: png.toString('base64'), width, most });
+    }, { data: png.toString('base64'), width, most, ground });
+  } finally {
+    await page.close();
+  }
+}
+
+/** One picture out of two that differ only in what stands behind windows in them, white and black: what is as bright in both
+ * is there, what differs is seen through. */
+async function pierced({ onWhite, png }) {
+  const page = await browser.newPage();
+  try {
+    return Buffer.from(await page.evaluate(async (both) => {
+      const [white, black] = await Promise.all(both.map(async (data) => {
+        const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const pen = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
+        pen.drawImage(picture, 0, 0);
+        return pen.getImageData(0, 0, picture.width, picture.height);
+      }));
+      for (let i = 0; i < black.data.length; i += 4) {
+        const through = Math.max(0, Math.min(1, ((white.data[i] - black.data[i]) + (white.data[i + 1] - black.data[i + 1]) + (white.data[i + 2] - black.data[i + 2])) / 765));
+        const there = through < 0.02 ? 1 : 1 - through;
+        for (let c = 0; c < 3; c++) black.data[i + c] = there < 0.01 ? 0 : Math.min(255, black.data[i + c] / there);
+        black.data[i + 3] = Math.round(there * 255);
+      }
+      const canvas = new OffscreenCanvas(black.width, black.height);
+      canvas.getContext('2d').putImageData(black, 0, 0);
+      return [...new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer())];
+    }, [onWhite.toString('base64'), png.toString('base64')]));
   } finally {
     await page.close();
   }
@@ -168,6 +200,7 @@ for (const id of wanted) {
       continue;
     }
     const best = taken.find((t) => t.name === recipe.pick) ?? taken.sort((a, b) => b.score - a.score)[0];
+    if (best.onWhite) best.png = await pierced(best);
     const [file, small] = [Buffer.from(await webp(best.png, LARGE[game.kind])), Buffer.from(await webp(best.png, SMALL[game.kind]))];
     if (own) {
       if (own.missing.length) throw new Error(`${own.missing.length} of its files are not in its build, ${own.missing[0]} first`);
@@ -181,7 +214,8 @@ for (const id of wanted) {
     }
     writeFileSync(pictureOf(id), file);
     writeFileSync(pictureOf(id, true), small);
-    const faint = Buffer.from(await webp(best.png, { width: 16, most: 200 })).toString('base64');
+    if (best.laid) writeFileSync(LAID, `${JSON.stringify({ ...JSON.parse(readFileSync(LAID, 'utf8')), [id]: best.laid }, null, 1)}\n`);
+    const faint = Buffer.from(await webp(best.png, { width: 16, most: 200, ground: '#8f97a3' })).toString('base64');
     const all = { ...JSON.parse(readFileSync(FAINT, 'utf8')), [id]: `data:image/webp;base64,${faint}` };
     writeFileSync(FAINT, `${JSON.stringify(Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
     console.log(`${id}: ${best.name}, ${Math.round(file.length / 1024)} KB and ${Math.round(small.length / 1024)} KB`);

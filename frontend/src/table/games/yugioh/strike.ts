@@ -1,7 +1,7 @@
 /** One blow in three parts, all on one clock: it rears back, it meets (the picture stands still for a moment), and what is struck gives
  *  way. Every drawing, piece and sound of it is set by `meets`. */
 import { say } from '../../audio';
-import { still } from '../../kit/motion';
+import { fromNow, still } from '../../kit/motion';
 import { chips, dust, footOf, jolt, streak, type Way } from './grit';
 import type { BlowKind } from './Blow';
 
@@ -57,7 +57,7 @@ function whiten(body: HTMLElement, delay: number, ms: number) {
   const white = document.createElement('i');
   white.className = 'yg-white';
   top.append(white);
-  const goes = white.animate([{ opacity: 1 }, { opacity: 0.9, offset: 0.45 }, { opacity: 0 }], { duration: ms, delay });
+  const goes = fromNow(white.animate([{ opacity: 1 }, { opacity: 0.9, offset: 0.45 }, { opacity: 0 }], { duration: ms, delay }));
   goes.onfinish = goes.oncancel = () => white.remove();
 }
 
@@ -99,24 +99,24 @@ export function strike(s: Strike): () => void {
     const b = s.from, turn = swings(s.kind), poised = getComputedStyle(b), stood = Math.abs(parseFloat(poised.translate.split(' ')[1]) || 0) / (b.offsetHeight || 1);
     const back = Math.max(near ? 0.2 + hard * 0.14 : 0.1 + hard * 0.05, stood + (near ? 0.1 : 0.02)); // from where it stood waiting
     const hit = near ? (s.life ? 0.3 : 0.2) : s.life ? 0.14 : 0.07, after = s.falls.from ? -0.5 : blocked ? -0.34 : near ? 0.24 : -0.12;
-    b.animate([
+    fromNow(b.animate([
       { translate: poised.translate, scale: poised.scale, rotate: poised.rotate, easing: 'cubic-bezier(.2, .7, .4, 1)' },
       { translate: y(-back, b), scale: near ? '.97' : '1.05', rotate: `${way * turn}deg`, offset: BACK, easing: 'cubic-bezier(.7, 0, 1, .7)' },
       { translate: y(hit, b), scale: near ? '1.07' : '1', rotate: `${-way * turn * 0.8}deg`, offset: MEETS, easing: 'linear' },
       { translate: y(hit, b), scale: near ? '1.07' : '1', rotate: `${-way * turn * 0.8}deg`, offset: HOLDS, easing: 'cubic-bezier(.1, .7, .3, 1)' },
       { translate: y(after, b), scale: '1', rotate: `${blocked || s.falls.from ? 5 : 0}deg`, offset: 0.72, easing: s.falls.from ? 'linear' : 'cubic-bezier(.4, 0, .3, 1)' },
       s.falls.from ? { translate: y(after - 0.05, b), rotate: '6deg' } : { translate: '0 0', scale: '1', rotate: '0deg' },
-    ], { duration: whole });
+    ], { duration: whole }));
     if (s.falls.from) whiten(b, meets, holds * 2.2);
   }
   if (animates(s.to)) {
     const b = s.to, gives = s.falls.to ? 0.26 : 0.06 + hard * 0.05;
     whiten(b, meets, holds * (s.falls.to ? 2.4 : 1.4));
-    b.animate([
+    fromNow(b.animate([
       { translate: '0 0', rotate: '0deg' }, { translate: y(gives * 0.3, b), rotate: '0deg', offset: 0.12 }, { translate: y(gives * 0.3, b), rotate: '0deg', offset: 0.26, easing: 'cubic-bezier(.1, .7, .3, 1)' },
       { translate: y(gives, b), rotate: s.falls.to ? '-4deg' : '0deg', offset: 0.55 },
       s.falls.to ? { translate: y(gives * 1.1, b), rotate: '-5deg' } : { translate: '0 0', rotate: '0deg' },
-    ], { duration: whole - meets, delay: meets });
+    ], { duration: whole - meets, delay: meets }));
   }
   const timer = setTimeout(() => {
     const push: Way = [0, way];
