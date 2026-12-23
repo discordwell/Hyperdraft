@@ -10,8 +10,8 @@ import type { Stand } from "./room.ts";
 
 const { sin, cos, exp, floor, max, min, PI } = Math, TAU = PI * 2;
 
-/** How a part is, from how it was painted: turned clockwise about its hold, moved in the wall's px, as wide and tall as so many of itself, and how much of it is seen. */
-export type Pose = { readonly turn?: number; readonly right?: number; readonly down?: number; readonly wide?: number; readonly tall?: number; readonly seen?: number };
+/** How a part is, from how it was painted: turned clockwise about its hold, its free side brought toward us about the upright through its hold, moved in the wall's px, as wide and tall as so many of itself, and how much of it is seen. */
+export type Pose = { readonly turn?: number; readonly open?: number; readonly right?: number; readonly down?: number; readonly wide?: number; readonly tall?: number; readonly seen?: number };
 /** A kind of movement with its measures: how the part is at a time in seconds. Every time below is in seconds, every way in the wall's px, every turn in radians; `late`: the share of its round it is ahead by at the time 0. */
 export type Kind = (time: number) => Pose;
 
@@ -22,12 +22,16 @@ const round = (time: number, every: number, late = 0): readonly [gone: number, n
 };
 /** Up from 0 to 1 and down to 0 again between `from` and `to`, softly. */
 const hump = (at: number, from: number, to: number): number => (at <= from || at >= to ? 0 : 0.5 - 0.5 * cos((TAU * (at - from)) / (to - from)));
+/** Once in every so long, for most of a second. */
+const dip = (time: number, every: number): number => hump(round(time, every)[0] * every, every - 1.6, every - 0.7);
 
 /** A light that comes and goes a little about `seen`, and by `sways` to one side and the other. `dips`: once in so long it goes down for most of a second, and comes back. */
-export const light = (o: { readonly seen: number; readonly by: number; readonly every: number; readonly sways?: number; readonly dips?: number }): Kind => (time) => ({
-  right: (o.sways ?? 0) * sin((TAU * time) / o.every),
-  seen: max(0, o.seen + o.by * sin((TAU * time) / o.every) - (o.dips === undefined ? 0 : 0.6 * o.seen * hump(round(time, o.dips)[0] * o.dips, o.dips - 1.6, o.dips - 0.7))),
-});
+export const light = (o: { readonly seen: number; readonly by: number; readonly every: number; readonly late?: number; readonly sways?: number; readonly dips?: number }): Kind => (time) => {
+  const a = sin(TAU * (time / o.every + (o.late ?? 0)));
+  return { right: (o.sways ?? 0) * a, seen: max(0, o.seen + o.by * a - (o.dips === undefined ? 0 : 0.6 * o.seen * dip(time, o.dips))) };
+};
+/** While a light with the same `dips` is down it is there, and then it is not. */
+export const glimpse = (o: { readonly seen: number; readonly dips: number }): Kind => (time) => ({ seen: o.seen * dip(time, o.dips) });
 
 /** A flame on its foot: it stretches, and leans a little to one side and the other. `ducks`: once in so long a breath goes over it. */
 export const flame = (o: { readonly leans: number; readonly every: number; readonly ducks?: number }): Kind => (time) => {
@@ -38,16 +42,19 @@ export const flame = (o: { readonly leans: number; readonly every: number; reado
 /** It hangs, and goes to and fro. What it lights goes with it: a second part with the same measures, held at the same place. */
 export const swing = (o: { readonly by: number; readonly every: number; readonly late?: number; readonly seen?: number }): Kind => (time) => ({ turn: o.by * sin(TAU * (time / o.every + (o.late ?? 0))), seen: o.seen ?? 1 });
 
+/** It stands `open` on its upright hinge, and goes a little to and open again. */
+export const door = (o: { readonly open: number; readonly by: number; readonly every: number; readonly late?: number }): Kind => (time) => ({ open: o.open + o.by * sin(TAU * (time / o.every + (o.late ?? 0))) });
+
 /** It goes round, on and on; by `teeth`, one after another, where it is a wheel of them. */
 export const turn = (o: { readonly every: number; readonly teeth?: number }): Kind => (time) => {
   const [gone, nth] = round(time, o.every), step = o.teeth === undefined ? gone : (floor(gone * o.teeth) + min(1, ((gone * o.teeth) % 1) * 4)) / o.teeth;
   return { turn: TAU * (nth + step) };
 };
 
-/** It is carried round something seen aslant, narrower where it goes by at the sides: a mark on a record, a moth at a lamp. */
-export const orbit = (o: { readonly across: number; readonly deep: number; readonly every: number; readonly late?: number }): Kind => (time) => {
-  const a = TAU * (time / o.every + (o.late ?? 0));
-  return { right: o.across * cos(a), down: o.deep * sin(a), wide: 0.3 + 0.7 * Math.abs(sin(a)) };
+/** It is carried round something seen aslant, narrower where it goes by at the sides: a mark on a record, a moth at a lamp. `every` below nothing: the other way round. `strays`: it flies, off its round by so much, and leans as it turns. */
+export const orbit = (o: { readonly across: number; readonly deep: number; readonly every: number; readonly late?: number; readonly strays?: number }): Kind => (time) => {
+  const a = TAU * (time / o.every + (o.late ?? 0)), s = o.strays ?? 0;
+  return { right: o.across * cos(a) + s * sin(2 * a), down: o.deep * sin(a) + s * sin(3 * a), wide: 0.3 + 0.7 * Math.abs(sin(a)), turn: s === 0 ? 0 : 0.4 * sin(a) };
 };
 
 /** A drop: it swells where it hangs, lets go, falls `falls`, and is gone. */
@@ -56,22 +63,26 @@ export const drip = (o: { readonly falls: number; readonly every: number; readon
   return { down: min(down, o.falls), tall: min(1, 0.3 + t / hangs) + min(0.5, off), wide: min(1, 0.4 + t / hangs), seen: down < o.falls ? min(1, (3 * t) / hangs) : 0 };
 };
 
-/** Steam, mist, dust: it comes, goes up `up` and to one side and the other, grows, and thins away. */
-export const steam = (o: { readonly up: number; readonly sways: number; readonly every: number; readonly late?: number; readonly seen: number; readonly grows?: number }): Kind => (time) => {
+/** Steam, mist, dust: it comes, goes up `up` and off by `right`, to one side and the other, grows, and thins away. What goes by goes so too. */
+export const steam = (o: { readonly up: number; readonly right?: number; readonly sways: number; readonly every: number; readonly late?: number; readonly seen: number; readonly grows?: number }): Kind => (time) => {
   const [gone] = round(time, o.every, o.late), size = 1 + (o.grows ?? 1) * gone;
-  return { down: -o.up * gone, right: o.sways * sin(4 * gone + TAU * (o.late ?? 0)), wide: size, tall: size, seen: o.seen * sin(PI * gone) };
+  return { down: -o.up * gone, right: (o.right ?? 0) * gone + o.sways * sin(4 * gone + TAU * (o.late ?? 0)), wide: size, tall: size, seen: o.seen * sin(PI * gone) };
 };
 
+/** What a kind does to a part at its most: turned, moved, and wider and taller by these shares. */
+type Most = { readonly turn?: number; readonly right?: number; readonly down?: number; readonly wide?: number; readonly tall?: number };
+const partly = (o: Most, up: number, side = 1): Pose => ({ turn: side * (o.turn ?? 0) * up, right: (o.right ?? 0) * up, down: (o.down ?? 0) * up, wide: 1 + (o.wide ?? 0) * up, tall: 1 + (o.tall ?? 0) * up });
+
 /** It goes slowly to where it is wanted, by `pushes`, waits there, and goes back faster. */
-export const creep = (o: { readonly right?: number; readonly down?: number; readonly every: number; readonly pushes: number; readonly late?: number }): Kind => (time) => {
+export const creep = (o: Most & { readonly every: number; readonly pushes: number; readonly late?: number }): Kind => (time) => {
   const [gone] = round(time, o.every, o.late), n = (gone / 0.6) * o.pushes, up = gone < 0.6 ? (floor(n) + min(1, (n % 1) * 2.2)) / o.pushes : gone < 0.76 ? 1 : 1 - ((gone - 0.76) / 0.24) ** 2;
-  return { right: (o.right ?? 0) * up, down: (o.down ?? 0) * up };
+  return partly(o, up);
 };
 
 /** It lies still, and once in so long it stirs `times` times, less each time. `about`: to one side in one round and to the other in the next. */
-export const twitch = (o: { readonly turn?: number; readonly down?: number; readonly every: number; readonly times: number; readonly about?: true; readonly late?: number }): Kind => (time) => {
+export const twitch = (o: Most & { readonly every: number; readonly times: number; readonly about?: true; readonly late?: number }): Kind => (time) => {
   const [gone, nth] = round(time, o.every, o.late), t = (gone * o.every - 0.5) / 0.6, k = floor(t), up = t <= 0 || k >= o.times ? 0 : (0.5 - 0.5 * cos(TAU * (t % 1))) * exp(-0.35 * k);
-  return { turn: (o.about && nth % 2 === 1 ? -1 : 1) * (o.turn ?? 0) * up, down: (o.down ?? 0) * up };
+  return partly(o, up, o.about && nth % 2 !== 0 ? -1 : 1);
 };
 
 /** It breathes: wider and taller by these shares, and back. */
@@ -86,12 +97,28 @@ export const bubble = (o: { readonly every: number; readonly late?: number }): K
   return { wide: max(0.01, size), tall: max(0.01, size), seen: gone < 0.5 ? 1 : 0 };
 };
 
+// Asked for so (2026-12-23): of two kinds in one room one leads while the other rests, and both move in the same second no longer
+// than a moment. Each has its spell of the room's round.
+type Spell = { readonly every: number; readonly from: number; readonly to: number };
+/** A thing that may stop: it sets off softly, stops softly, and stands. The spell is as long as so many whole rounds of its own, so that it stops as it began. */
+export const spell = ({ every, from, to }: Spell, kind: Kind): Kind => (time) => {
+  const [gone, nth] = round(time - from, every), long = to - from, t = min(1, (gone * every) / long), r = 0.2;
+  const soft = (u: number): number => (u * u) / (2 * r * (1 - r)), on = t < r ? soft(t) : t > 1 - r ? 1 - soft(1 - t) : (t - r / 2) / (1 - r);
+  return kind(long * (nth + on));
+};
+/** A thing that cannot stop in the air, as steam: it goes on, and is seen only then. */
+export const shown = ({ every, from, to }: Spell, kind: Kind): Kind => (time) => {
+  const t = round(time - from, every)[0] * every, pose = kind(time);
+  return { ...pose, seen: (pose.seen ?? 1) * (0.5 - 0.5 * cos(PI * max(0, min(1, t, to - from - t)))) };
+};
+
 /** A part of a room that moves, or stands still over one that does. The later in the list, the nearer. */
 export type Part = {
   readonly w: number;
   readonly h: number;
-  /** Paints it, `w` by `h` from its left upper corner; where none, it is a round soft light or cloud. */
+  /** Paints it, `w` by `h` from its left upper corner, `fine` px to one of the wall's; where none, it is a round soft light or cloud. */
   readonly paint?: (pen: Pen) => void;
+  readonly fine?: number;
   /** Of a soft one. */
   readonly color?: string;
   /** It gives light: added to what is under it. */
@@ -104,16 +131,17 @@ export type Part = {
 
 /** Puts a room's parts before its wall and gives what sets them to a time. Never hidden, only unseen: a part shown late would be sent to the graphics in the middle of a fight. */
 export function movesOf(parts: readonly Part[], { patch, picture, soft }: Stand): (time: number) => void {
-  const made = parts.map(({ w, h, paint, color, lit, at, hold = [w / 2, h / 2], does }, k) => {
-    const map = paint === undefined ? soft : picture(w, h, paint);
+  const made = parts.map(({ w, h, paint, fine = 1, color, lit, at, hold = [w / 2, h / 2], does }, k) => {
+    const map = paint === undefined ? soft : picture(Math.ceil(w * fine), Math.ceil(h * fine), (pen) => { pen.scale(fine, fine); paint(pen); });
     const mesh = patch({ x: at[0] - hold[0], y: at[1] - hold[1], w, h }, 1 + k * 0.2, new THREE.MeshBasicMaterial({ map, color: color ?? "#ffffff", transparent: true, depthWrite: false, ...(lit ? { blending: THREE.AdditiveBlending } : {}) }));
-    return { mesh, w, h, at, off: [w / 2 - hold[0], h / 2 - hold[1]] as const, does };
+    return { mesh, w, h, at, back: mesh.position.z, off: [w / 2 - hold[0], h / 2 - hold[1]] as const, does };
   });
   return (time) => {
-    for (const { mesh, w, h, at, off, does } of made) {
+    for (const { mesh, w, h, at, back, off, does } of made) {
       if (does === undefined) continue;
-      const { turn: a = 0, right = 0, down = 0, wide = 1, tall = 1, seen = 1 } = does(time), c = cos(a), s = sin(a), x = off[0] * wide, y = off[1] * tall;
-      mesh.rotation.z = -a;
+      const { turn: a = 0, open = 0, right = 0, down = 0, wide = 1, tall = 1, seen = 1 } = does(time), c = cos(a), s = sin(a), x = off[0] * wide * cos(open), y = off[1] * tall;
+      mesh.rotation.set(0, off[0] < 0 ? open : -open, -a);
+      mesh.position.z = back + (Math.abs(off[0]) * sin(open)) / 100;
       mesh.scale.set((w * wide) / 100, (h * tall) / 100, 1);
       mesh.position.x = (at[0] + right + x * c - y * s) / 100;
       mesh.position.y = (540 - at[1] - down - x * s - y * c) / 100;
