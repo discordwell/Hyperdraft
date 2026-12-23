@@ -142,7 +142,7 @@ const toward = (b, at) => [at ? clamp(Math.atan2(at[0] - b.x, Math.max(20, Math.
 function trains(p, b, to, n = 0) { if (b.aim.to.every((v, i) => Math.abs(v - to[i]) < 0.01)) return false; b.aim = { from: looks1(b), to, t0: clock + n * NEXT }; return b.gun > 0 }
 export function aims(p, list = []) {
   p.asked = new Map(list.map(({ bay, at }) => [bay, at ?? null])); const free = p.bays.filter((b) => !b.holds), moved = []
-  for (const b of [...free].sort((a, c) => c.x - a.x || a.i - c.i)) if (trains(p, b, p.asked.has(b.i) ? toward(b, p.asked.get(b.i) && own(p, p.asked.get(b.i))) : LIES, moved.length)) moved.push(aside(p, b.x, b.s * 60)); if (moved.length && p.kind === 'her') voice.trains?.(moved, COMES, NEXT, p.asked.size > 0)
+  for (const b of [...free].sort((a, c) => c.x - a.x || a.i - c.i)) if (trains(p, b, p.asked.has(b.i) ? toward(b, p.asked.get(b.i) && own(p, p.asked.get(b.i))) : LIES, moved.length)) moved.push(aside(p, b.x, b.s * 60)); if (moved.length && p.kind === 'her') voice.trains(moved, COMES, NEXT, p.asked.size > 0)
 }
 /** the card that is held lies over the bay at this place, or over none: the light in it goes up before the card is let go */
 export const over = (p, at) => { const q = at && own(p, at); p.over = q && Math.abs(q[1]) > 10 /* else it goes to the whole of her */ ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
@@ -227,10 +227,10 @@ const DO = {
       const row = rows.at(-1), fly = FLY(Math.hypot(to[0] - from[0], to[1] - from[1]) / p.u); row.guns.push({ b, s, x, on, onto, fly, l: [...from, ...to], k: (p.slot + i) % SHOTS }); row.fly = Math.max(row.fly, fly); row.t = first + lands[i]
     }); p.slot = (p.slot + n) % SHOTS
     for (const [i, row] of rows.entries()) { const there = row.t; row.t = both ? first + i * Math.min(0.1, 0.24 / rows.length) : Math.max(first * 0.8, there - row.fly); if (both) for (const e of row.guns) e.fly = there - row.t; row.guns.forEach((e, j) => { e.mine = p.build.muzzles.filter((_, i) => row.guns.length === 1 || (p.build.besides ? (i < 2 ? 0 : row.guns.length === 2 ? 1 : 1 + (i - 2 >> 1)) : i % row.guns.length) === j); e.t = row.t + j * RIPPLE; if (e.onto && !both) e.fly = Math.max(0.10, there - e.t) /* it is there when its number is */ }) }
-    { const ps = rows.map(({ b, s }) => aside(p, b.x, s * 60)); if (p.kind === 'her') voice.aims(ps, first); else voice.far(ps[0] ?? 0, 'turns') }
+    const ps = rows.map(({ b, s }) => aside(p, b.x, s * 60)); if (p.kind !== 'her') voice.far(ps[0] ?? 0, 'turns')
     const last = rows.at(-1)?.t ?? 0, len = first + (lands.at(-1) ?? 0) + 1.2; let come = false
     return { len, f(t) {
-      if (!come) { come = true; rows.forEach(({ b, guns: [{ l }] }, i) => { b.holds = clock + len + 0.3; trains(p, b, toward(b, own(p, l.slice(2))), i * Math.min(1, first * 0.2 / NEXT / rows.length)) }) } // they have come round before they are drawn in
+      if (!come) { come = true; const by = Math.min(1, first * 0.2 / NEXT / rows.length), round = rows.map(({ b, guns: [{ l }] }, i) => { b.holds = clock + len + 0.3; return trains(p, b, toward(b, own(p, l.slice(2))), i * by) }); if (p.kind === 'her') voice.aims(ps, first, ps.filter((_, i) => round[i]), COMES, NEXT * by) } // they have come round before they are drawn in
       for (const { b } of rows) b.draw = calm ? 0 : lerp(0.34 * smooth(0, 0.34, t / first), 0, clamp((t / first - 0.44) / 0.14) ** 2) - 0.05 * smooth(0.56, 0.60, t / first) * (1 - smooth(0.60, 0.80, t / first))
       rows.forEach(({ guns, b, s }) => guns.forEach((e, j) => { if (e.gone || t < e.t) return; e.gone = true; e.t0 = clock - (t - e.t); if (!j) { p.backV -= s * 0.085; p.slideV -= s * 24; b.shot = e.t0; b.back = 1 } p.uni.uGun.value[e.k].set(e.x, s * 62); p.fired[e.k] = e; if (p.kind === 'her') { const side = rows.filter((q) => q.s === s); voice.gun(aside(p, b.x, s * 60), side.findIndex((q) => q.b === b), side.length, j > 0) } else if (!j) voice.far(aside(p, b.x, s * 60), 'gun') }))
       put(p, { hush: t < last + 1.15 ? all : 0 }) } }

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on, ways } from './chart.mjs'
 import { fresh, pairs, road, struck, VERSION } from './road.mjs'
+import { hung } from '../grid/board/hangs.js'
 import { dull } from '../grid/shadow/captain.mjs'
 import { shipIn } from '../grid/shadow/ships.mjs'
 import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
@@ -235,6 +236,10 @@ test('a run of an older build comes back the same where everything in it is stil
   const won = ends(R, to(R, 'captain', 7), 5), { offer, one: { parts: [part], crew }, ...here } = won.here, seven = { ...won, v: 7, here: { ...here, one: { cards: offer, part, crew } }, want: { one: 'card:1' } }; assert.deepEqual(R.migrate(seven), won) // until 7 he left one thing of all of it
 })
 // (23 December: a stranger's Boarding Pod took a Gunship, and in the next fight "the taken one was simply gone".)
+// (23 December: over every wreck hung an empty claw, "Taken: 10 steel".)
+test('as many claws of their own as ships were taken, and none where none was', () => {
+  for (const prizes of [0, 1, 2]) assert.equal(hung([[false, false, false, true]], { W: 1728, H: 934, k: 1, phone: false, prizes }).won.length, prizes)
+})
 test('each ship of theirs that is taken brings steel when the fight is won, and nothing when it is lost', () => {
   const s = to(R, 'fight'), has = { deck: ['boat', 'boat'] }, begins = () => { const f = full.start(1, 'road.picket', 'hard', has); for (const q of f.foes) { q.held = 3; shipIn(f, 'boat', [q.x, q.y - 1]); Object.assign(f.ships.at(-1), { on: q.id, boards: q.id, boarded: 1 }) } return f }
   const taken = full.step(begins(), 'end').state; assert.deepEqual(full.see(taken).prizes, ['flight', 'gunboat'])
