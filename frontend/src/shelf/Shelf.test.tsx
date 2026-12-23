@@ -112,6 +112,7 @@ describe('the shelf', () => {
 
   // The front page as a stranger has it, filmed 2026-12-23: every picture under a ribbon of news about games they had never seen.
   it('tells somebody who comes for the first time nothing of what is new, and which game to press', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 864e5 }); // a card game's own line may be dated a few minutes ahead (2026-12-23)
     served[SHELF_URL] = { games: [NOIR, DELVE, { ...DELVE, id: 'third', title: 'Third' }].map((g) => ({ ...g, news: { said: 'The docks are open.', at: new Date(Date.now() - 1000).toISOString() } })) };
     const first = open();
     await screen.findByTestId('shelf-delve');

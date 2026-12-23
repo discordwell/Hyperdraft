@@ -13,7 +13,7 @@ import { usePlay } from '../../kit';
 import { beside, flies } from '../../kit/flies';
 import { copyOf, still } from '../../kit/motion';
 import { bake, baked, type Job } from './bake';
-import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
+import { BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, armedAt, burnsIn, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
 import { readJob, upJob } from './Face';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
@@ -91,6 +91,8 @@ function tintsOf(art: string, small: ImageBitmap | undefined): readonly string[]
   return tints.get(art)!;
 }
 
+/** A row closes the gap one of it has left. */
+const CLOSES = 340;
 /** Their fire licks again after this. */
 const LICK_MS = 560;
 
@@ -137,7 +139,7 @@ export function Blows({ l }: { l: Layout }) {
   useEffect(() => {
     if (!shows) return;
     say('held', { theirs: true, pan: 0.25 });
-    if (coming?.kind !== 'burn' || coming.by !== 'foe' || coming.source !== shows.id) return;
+    if (!coming || !burnsIn(coming) || coming.by !== 'foe' || coming.source !== shows.id) return;
     // The fire at its foot is heard for as long as it climbs, and no longer.
     const licks = Array.from({ length: Math.max(1, Math.round(standsMs / LICK_MS)) }, (_, i) => setTimeout(say, i * LICK_MS, 'licks', { theirs: true, pan: 0.25 }));
     return () => licks.forEach(clearTimeout);
@@ -154,7 +156,7 @@ export function Blows({ l }: { l: Layout }) {
       const card = s.by === 'foe' && s.source !== null && s.kind !== 'attack' ? s.board.cards[s.source] : undefined;
       if (!known(card) || card.kind === 'hero') continue;
       void bake(upJob(card), true);
-      if (s.kind === 'burn') void bake(jobOf(card.art, 'stone', 'cool', k, l.trough.foe.bed), true);
+      if (burnsIn(s)) void bake(jobOf(card.art, 'stone', 'cool', k, l.trough.foe.bed), true);
       else if (card.kind === 'minion') void bake(jobOf(card.art, 'pane', 'cool', k, l.pane), true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -245,6 +247,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     }
   }
   // The others close the gap once they have seen it: until then they stand where they stood.
+  const closing = new Map<string, { by: Spot; after: number }>();
   for (const who of ['you', 'foe'] as const) {
     const fallen = before[who].minions.filter((id) => gone.has(id));
     if (!fallen.length) continue;
@@ -253,8 +256,9 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       const e = el(`thing:${id}`), to = ends.get(id), from = before[who].minions.includes(id) ? came(e) : null;
       if (!e || !to || !from) continue;
       stands.set(id, { x: to.x + from.x, y: to.y + from.y });
+      closing.set(id, { by: { x: -from.x, y: -from.y }, after: closes });
       const stood = `${from.x}px ${from.y}px`;
-      go(e, [{ translate: stood }, { translate: stood, offset: closes / (closes + 340), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: closes + 340 });
+      go(e, [{ translate: stood }, { translate: stood, offset: closes / (closes + CLOSES), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: closes + CLOSES });
     }
   }
   /** How much more of something a minion has now than it had. */
@@ -311,6 +315,8 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (!float) return;
     float.dataset.on = 'pane';
     if (dies) float.style.animationDuration = `${690 * slow}ms`;
+    const gap = dies ? undefined : closing.get(id);
+    if (gap) go(float, [{ translate: '0 0' }, { translate: '0 0', offset: gap.after / (gap.after + CLOSES), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: `${gap.by.x}px ${gap.by.y}px` }], { duration: gap.after + CLOSES, fill: 'forwards', composite: 'add' }); // it goes along as the row closes
     if (off.x || off.y) {
       const there = `calc(-50% + ${off.x}px) calc(-50% + ${off.y}px)`, held = (BLOW.held + 40) * slow, ms = held + BLOW.home * slow;
       go(float, [{ translate: there }, { translate: there, offset: held / ms, easing: 'cubic-bezier(.25,.6,.2,1)' }, { translate: '-50% -50%' }], { duration: ms, delay: late, fill: 'backwards' });
@@ -595,13 +601,15 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   }
   // ---- a weapon comes into the hero's hand, plates close over them, and what freezes is white for a moment
   for (const who of ['you', 'foe'] as const) {
-    const [was, now] = [before[who], board[who]], wait = d.kind === 'power' || source?.kind === 'spell' ? 100 : 0, small = l.phone ? 0.6 : 1;
-    if (now.weapon && now.weapon !== was.weapon) {
+    const [was, now] = [before[who], board[who]], armed = armedAt(d, who), small = l.phone ? 0.6 : 1;
+    if (now.weapon && armed) {
       const e = el(`thing:${now.weapon}`), at = middle(e), side = at && at.x > innerWidth / 2 ? 1 : -1;
       const slid = came(e), shown = eye && at && now.weapon === eye.id ? { x: centre(eye.rect).x - at.x, y: centre(eye.rect).y - at.y, grown: eye.rect.width / e!.offsetWidth } : null;
       const from = shown ?? slid ?? { x: side * -60 * u, y: -90 * u, grown: 1.5 };
-      go(e, [{ transform: `translate(${from.x}px, ${from.y}px) rotate(${shown ? 0 : side * -70}deg) scale(${from.grown})`, opacity: shown ? 1 : 0, easing: 'cubic-bezier(.5,0,.8,.6)' }, { opacity: 1, offset: 0.3 }, { transform: 'scale(1.06)', offset: ARMED / 240 }, { transform: 'none' }], { duration: 240, delay: wait, fill: 'backwards' });
-      if (at) sheet.add(acts.glow(at, 90 * u * small, '#ffe3a0', t0 + wait + ARMED, 380), acts.splinters(at, { n: 10, colours: ['#fff6d6', '#cfd6e0', '#ffd98a'], u: u * small, speed: 320, size: 3.4 }, t0 + wait + ARMED, 420));
+      const z = { zIndex: 40 }, whole = armed.comes + 50, seen = shown || (letGo && now.weapon === d.source); // over the window, and in the light it was read in
+      go(e, [{ transform: `translate(${from.x}px, ${from.y}px) rotate(${seen ? 0 : side * -70}deg) scale(${from.grown})`, opacity: seen ? 1 : 0, easing: 'cubic-bezier(.5,0,.8,.6)', ...z }, { opacity: 1, offset: 0.3, ...z }, { transform: 'scale(1.06)', offset: armed.comes / whole, ...z }, { transform: 'none', ...z }], { duration: whole, delay: armed.at - armed.comes, fill: 'backwards' });
+      if (e && shown) shines(e, armed.at);
+      if (at) sheet.add(acts.glow(at, 90 * u * small, '#ffe3a0', t0 + armed.at, 380), acts.splinters(at, { n: 10, colours: ['#fff6d6', '#cfd6e0', '#ffd98a'], u: u * small, speed: 320, size: 3.4 }, t0 + armed.at, 420));
     }
     if (now.armor > was.armor) {
       const hero = el(`thing:${now.hero}`), at = middle(hero?.querySelector('.hs-armor') ?? null), late = d.kind === 'power' ? 90 : 0;

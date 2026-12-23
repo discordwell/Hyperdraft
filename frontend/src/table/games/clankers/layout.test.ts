@@ -58,6 +58,25 @@ it('while a crowd sets out, only those who are sent move, each of them once', ()
   expect(sending([...steps, { kind: 'fight', by: 'foe', board: all }], 7)).toBeNull(); // and with the last of them the hall is laid out
 });
 
+// Yours changed places as their third or fourth set out, and again as the workshop fell (the critic, 2026-12-23).
+it('who is attacked stays where he is, however many come, and nobody changes places when one steps into the way', () => {
+  for (const [w, h] of [[1728, 894], [1280, 680], [390, 800], [360, 596]]) {
+    const at = hallFor(w, h);
+    for (const you of [1, 2, 3, 5, 8]) for (const foe of [1, 3, 7, 11]) {
+      const zone = (board: Clankers) => (who: 'you' | 'foe') => board[who].robots, all = hall(foe, you, 'foe', foe, 0), home = placesOf(at, { ...all, attack: null }, zone(all));
+      const mine = all.you.robots, places = (lanes: Lane[]) => placesOf(at, { ...all, attack: { by: 'foe', lanes } } as unknown as Clankers, zone(all));
+      for (let sent = 1; sent <= foe; sent++) for (const id of mine) expect(places(all.attack!.lanes.slice(0, sent)).get(id)).toMatchObject({ x: home.get(id)!.x, y: home.get(id)!.y });
+      for (const blocker of mine) {
+        const then = places(all.attack!.lanes.map((lane, i) => (i ? lane : { ...lane, blocker }))), rest = mine.filter((id) => id !== blocker);
+        rest.forEach((a, i) => rest.slice(i + 1).forEach((b) => {
+          const far = (p: string, q: string) => Math.hypot(home.get(p)!.x - then.get(q)!.x, home.get(p)!.y - then.get(q)!.y);
+          expect(far(a, a) + far(b, b)).toBeLessThan(far(a, b) + far(b, a) + 1.5); // no two of them walk to each other's side
+        }));
+      }
+    }
+  }
+});
+
 it('after a fight those who struck go home first, one after another, then those in their way, then the rest', () => {
   for (const [w, h] of [[1728, 894], [390, 800]]) for (const quick of [1, 0.6]) {
     const at = hallFor(w, h), all = hall(5, 6, 'you', 4, 2), zone = (who: 'you' | 'foe') => all[who].robots, ways = homeward(at, placesOf(at, all, zone), placesOf(at, { ...all, attack: null }, zone), all.attack!, quick);
