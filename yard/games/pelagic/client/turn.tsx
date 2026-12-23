@@ -366,6 +366,9 @@ export function redraft(prev: FallPayload | null, inner: GameState): FallPayload
 
 // ---- what END TURN does ----------------------------------------------------------------------------------------------
 
+/** More health than any turn takes. */
+const UNDYING = 1_000_000;
+
 /**
  * What ending the turn with this draft does, up to the end of the hunt's turn: the engine's own run of it on a copy, and
  * each figure's numbers read off that. A look at the deck may be waiting: her orders stand all the same. Null off her
@@ -381,6 +384,10 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
   if (a === null || s === null) return null;
   const strikers: Record<number, StrikerAhead> = Object.fromEntries(strikesAhead(es, s, draft.orders).map((x) => [x.striker, x]));
   const read = afterOf(es, a, strikers);
+  // The run ends at the strike that kills her, and those behind it would be told of no more: she has to see them all to
+  // set her guards, so they are read from the same turn as somebody lives it who cannot die (2026-12-23).
+  const lived = a.hunt !== null && a.after.run.hp <= 0 ? runAhead(g, { ...at, run: { ...at.run, hp: UNDYING } }, { t: "endTurn", payload: payloadText(draft) }, unread) : null;
+  const hunt = lived === null ? read.hunt : afterOf(es, lived, strikers).hunt;
   // A dark strike is all the hunt can hide, and a fight won before its turn has none.
   const hidden = a.blind.length > 0 && a.hunt !== null;
   const end = endRead(es, a);
@@ -395,7 +402,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     pulled: [...new Set(late.flatMap((t) => (t.ev === FALL_EV.guard && fishOf(t.who) !== null && orderOf(draft, fishOf(t.who)!).guards !== t.strike?.ref ? [fishOf(t.who)!] : [])))],
     joins: comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id)),
     strikes: strikesOn(es, s, draft.orders).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
-      const h = read.hunt.find((q) => q.ref === x.ref);
+      const h = hunt.find((q) => q.ref === x.ref);
       return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0, lands: h?.lands ?? 0, reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [] };
     }),
     strikers,

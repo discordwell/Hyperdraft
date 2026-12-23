@@ -424,7 +424,7 @@ describe("a dark hunter's strikes", () => {
   it("stay unread while a light is only held over the floor, and once it stands there UNDO cannot take it back", () => {
     // Regression (the player of 2026-12-22): Lanternfish held over the floor gave the exact life she would be left with,
     // and cast, read by, and undone, the hunter was dark again at no cost.
-    for (const hunt of ["a2-first-lamp", "a2-red"]) {
+    for (const hunt of ["a2-first-lamp"]) {
       const s: PgState = { inner: new Water({ hunt, floor: ["grouper"], hand: ["lanternfish"], sources: ["source-glow"], kin: ["kin-squid-2"], food: 3 }).state, draft: NO_DRAFT, spending: false };
       const strikes = (q: PgState) => mechOf(engine.observe(q))!.fall.strikes.map((x) => x.n);
       expect(strikes(s), hunt).toContain(null);

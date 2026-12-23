@@ -282,4 +282,18 @@ describe("a draft's order", () => {
     const back = ordered(w.state, guarded, a, { kind: "w" });
     expect([lanes(strikes), orderOf(guarded, b), lanes(back), orderOf(back, b)]).toEqual([["h", "h2"], { kind: "g", guards: "h" }, [], { kind: "w" }]);
   });
+
+  // Regression (Carmine risen, played by mouse, 2026-12-23): of three strikes only the first, which would kill her, had its number; the two behind it lay there as if they did not come.
+  it("every strike is told on a turn that kills her, those behind the one she dies of too", () => {
+    const w = new Water({ hunt: "boss-3", floor: ["grouper^9"] });
+    const lanes = (hp: number) => {
+      w.state.run.hp = hp;
+      const o = outcomeOf(w.state, { orders: [], spend: [] })!;
+      return [o.after.hp, o.strikes.map((x) => [x.ref, x.comes, x.lands, x.reaches])];
+    };
+    const [left, whole] = lanes(60);
+    expect(left).toBeGreaterThan(0);
+    expect((whole as unknown[]).length).toBeGreaterThan(1);
+    expect(lanes(1)).toEqual([0, whole]);
+  });
 });

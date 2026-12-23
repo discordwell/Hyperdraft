@@ -419,7 +419,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.stays:
       return `${foeOfTold(es, t, who)} waits, and can block`;
     case FALL_EV.fed:
-      return `${foeOfTold(es, t, who)} has eaten, and cannot block`;
+      return `${foeOfTold(es, t, who)} has eaten, and can still block`;
     case FALL_EV.rests:
       return `${foeOfTold(es, t, who)} strikes nothing this turn`;
     case FALL_EV.fewer:
@@ -430,6 +430,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, "")} swallows ${who}`;
     case FALL_EV.frees:
       return `${foeOfTold(es, t, "")} lets ${who} go${n === 0 ? "" : `, and still holds ${numberWord(n)}`}`;
+    case FALL_EV.crowds:
+      return `the hunter sees ${n} of yours, and strikes ${n} harder this turn`;
     case FALL_EV.smells:
       return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
     case FALL_EV.arms:

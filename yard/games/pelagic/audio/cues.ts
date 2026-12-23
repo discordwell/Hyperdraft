@@ -138,6 +138,7 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   fewer: "hunt.fewer",
   away: "hunt.away",
   ring: "hunt.ring",
+  crowds: "hunt.smells",
   smells: "hunt.smells",
   arms: "hunt.arms",
   // It stirs up mud and comes back with nothing.
