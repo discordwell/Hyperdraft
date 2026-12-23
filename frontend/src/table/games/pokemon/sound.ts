@@ -6,7 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { creak, drone, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, TURNED_MS, USED_MS, energyCame, handCame, usedUp, uses, usesPower } from './arrive';
+import { BEAD_MS, DEALT, DEAL_EVERY_MS, THEN_MS, TURNED_MS, USED_MS, energyCame, evolved, handCame, usedUp, uses, usesPower } from './arrive';
 import { still } from './strikes';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
@@ -49,6 +49,15 @@ function letDown(s: Synth) {
   s.grains({ at: 0, span: 0.32, count: 20, dur: [0.004, 0.01], freq: [700, 1800], q: 2, db: [-16, -7], accel: 0.9 });
   thump(s, 0.35, 96, 0.24, 0.75);
   for (const at of [0.26, 0.39]) glass(s, at, 1480, 0.08, 0.4);
+}
+
+/** Light runs together, higher and tighter, for so many seconds. */
+function gathers(s: Synth, dur: number, tones: readonly number[]) {
+  s.burst({ at: 0, dur, type: 'bandpass', freq: 500, to: 4600, q: 1.1, attack: dur * 0.85, peak: 0.6 });
+  for (const [i, f] of tones.entries()) {
+    const at = (i * dur * 0.5) / tones.length;
+    s.chain(s.osc('triangle', f, at, dur - at, f * 1.5), s.swell(at, (dur - at) * 0.86, 0.01, (dur - at) * 0.1, 0.28));
+  }
 }
 
 const CASTS: Record<Type, Voice> = {
@@ -151,14 +160,13 @@ function happens(b: PkBeat, m: Moment<PokemonBoard>): Cue[] {
 
 /** What lies on the court now and did not before, at the moment `Lands.tsx` sets it down; that lets a Pokémon be heard itself, when it is down. */
 function arrives({ before, after, step }: Moment<PokemonBoard>): Cue[] {
-  const became = [after.you, after.foe].flatMap((s) => [s.active, ...s.bench]).filter((id): id is string => !!id && !!before.cards[id]?.place && before.cards[id].name !== after.cards[id]?.name);
   const power = usesPower(before, step), used = step.beats.length ? null : usedUp(before, after, step); // with beats it was heard before them
   return [
     ...(used ? [shines(used)] : []),
     ...(power ? [{ voice: `cast${before.cards[power]?.type ?? 'Colorless'}`, pan: side(power, before) }] : []),
     ...draws(handCame(before, after, step).filter((c) => c.from !== 'prizes').length, used ? THEN_MS : 0),
     ...energyCame(before, after).slice(0, 5).map((e, i): Cue => ({ voice: 'energy', after: (BEAD_MS + i * 70) / 1000, gain: -i, pan: side(e.on, after) })),
-    ...became.slice(0, 1).map((id): Cue => ({ voice: 'grow', pan: side(id, after) })),
+    ...(still() ? evolved(before, after).slice(0, 1).map((id): Cue => ({ voice: after.cards[id].stage === 'Stage 2' ? 'opensLast' : 'opens', pan: side(id, after) })) : []), // else `Evolve.tsx` lets it be heard, by its own clock
     ...(after.stadium && after.stadium !== before.stadium && step.kind !== 'deal' ? [{ voice: 'stadium' }] : []),
   ];
 }
@@ -190,11 +198,19 @@ export default {
       s.tone({ type: 'triangle', freq: 196, at: 0, dur: 0.24, peak: 0.6, attack: 0.004 });
       s.burst({ at: 0.03, dur: 0.4, type: 'bandpass', freq: 1200, to: 3400, q: 2.2, attack: 0.16, peak: 0.16 });
     }),
-    grow: voice(1300, -5, (s) => { // it becomes another: it gathers, opens, and stands there
-      s.burst({ at: 0, dur: 0.5, type: 'bandpass', freq: 500, to: 4200, q: 1.1, attack: 0.3, peak: 0.6 });
-      for (const [f, at] of [[220, 0], [330, 0.09], [495, 0.18], [742, 0.27]] as const) s.chain(s.osc('triangle', f, at, 0.62 - at, f * 1.5), s.swell(at, 0.3 - at / 2, 0.04, 0.12, 0.28));
-      thump(s, 0.46, 130, 0.22, 0.8);
-      for (const f of [440, 660, 990]) glass(s, 0.46, f, 0.7, 0.4);
+    grows: voice(520, -9, (s) => gathers(s, 0.48, [220, 330, 495, 742]), 2), // it evolves: light gathers in it, and breaks off where it opens
+    growsLast: voice(760, -7, (s) => { gathers(s, 0.72, [147, 220, 330, 495, 742]); s.grains({ at: 0.1, span: 0.6, count: 26, dur: [0.004, 0.012], freq: [2400, 6400], q: 2.4, db: [-26, -12], accel: 0.6 }); }, 2),
+    opens: voice(1000, -4, (s) => {
+      thump(s, 0, 130, 0.22, 0.8);
+      s.burst({ at: 0, dur: 0.34, type: 'bandpass', freq: 5200, to: 1500, q: 0.7, attack: 0.002, peak: 0.4 });
+      for (const f of [440, 660, 990]) glass(s, 0, f, 0.7, 0.42);
+    }, 2),
+    opensLast: voice(1900, -2.5, (s) => { // what the deck was built for: deeper, wider, and the people have seen it
+      thump(s, 0, 92, 0.42, 1.1);
+      s.burst({ at: 0, dur: 0.6, type: 'bandpass', freq: 6000, to: 1100, q: 0.6, attack: 0.002, peak: 0.5 });
+      for (const [i, f] of [294, 440, 587, 880, 1175].entries()) glass(s, i * 0.035, f, 1.1 - i * 0.1, 0.44);
+      for (const [f, at] of [[294, 0.02], [440, 0.06], [587, 0.1]] as const) s.brushed(f, at, 1, 0.3);
+      crowd(s, 0.08, 0.18, 0.4, 0.9, 700, 0.6);
     }, 2),
     stadium: voice(1500, -6, (s) => { // the place itself opens
       s.burst({ at: 0, dur: 0.8, type: 'bandpass', freq: 240, to: 1500, q: 0.6, attack: 0.3 });
@@ -323,7 +339,9 @@ export default {
     if (m.is === 'beat') {
       // What its beats have shown is not heard once more as the move settles.
       const own = arrives(m), told = m.step.beats.length ? /^(hit|graze|slam|hurt|heal|fall|blocked|draw)$/ : own.some((c) => c.voice === 'draw' || c.voice === 'deal') ? /^draw$/ : null;
-      return [...(told ? m.usual.filter((c) => !told.test(c.voice)) : m.usual), ...own];
+      // What evolves has the Hit Points of another card: fewer of them are no blow, and more of them heal nothing.
+      const grown = evolved(m.before, m.after).length > 0;
+      return [...m.usual.filter((c) => !told?.test(c.voice) && !(grown && /^(hit|graze|slam|hurt|heal)$/.test(c.voice))), ...own];
     }
     switch (m.step.kind) {
       case 'energy': return [{ voice: 'draw' }];
