@@ -484,6 +484,5 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   countTurn(s.ledger, "bled", lost);
   if (hit.source.src !== "enemy") return;
   tell(es, s, FALL_EV.reaches, s.flags[PAST] ?? lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
-  // A squeeze is made with the arms that have her already.
-  if (hit.source.enemy === theHunter(es) && !hit.flags.includes("squeeze")) ownHears(es, s, "reached", lost);
+  if (hit.source.enemy === theHunter(es)) ownHears(es, s, "reached", lost);
 }

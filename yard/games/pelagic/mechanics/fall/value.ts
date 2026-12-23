@@ -647,7 +647,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (k > 1) for (const x of strikes) x.n *= lot.strikes;
     strikes.sort((x, y) => y.n - x.n);
     // His pack strikes after him, at whoever has bled by then.
-    const mad = blood && turned !== null && turn >= turned;
+    const bleeds = blood && turned !== null && turn >= turned;
     let smelt = 0;
     if (blood) {
       strikes.sort((x, y) => Number(x.from !== null) - Number(y.from !== null));
@@ -708,12 +708,13 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     for (const x of strikes) {
       if (x.squeeze) {
         through += x.n;
+        reached += 1;
         continue;
       }
-      if (blood && x.from !== null && !mad && through < 0.5) continue;
+      if (blood && x.from !== null && through < 0.5) continue;
       let best: Body | null = null;
       // While nothing of his has got through, the first drop would bring the whole pack on her.
-      let low = x.bites === null ? (x.n + (blood && x.from === null && !mad && through < 0.5 ? smelt : 0)) * dear : x.n * BITTEN * Math.min(3, rounds);
+      let low = x.bites === null ? (x.n + (blood && x.from === null && through < 0.5 ? smelt : 0)) * dear : x.n * BITTEN * Math.min(3, rounds);
       let past = 0;
       for (const b of mine) {
         if (b.busy || b === prey || meals.includes(b)) continue;
@@ -824,7 +825,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (own?.word === "curls" && hits > 0 && out.length > 0) shut = turn + 1;
     hits = spared ? 0 : Math.min(most, hits + Math.min(cap, Math.max(0, sting)));
     if (hits >= 0.5) hits += a.guardsBite * guarding;
-    if (blood && (mad || hits >= 0.5)) for (const x of kin) if (!dark.has(x) && x.health > 0) hits += x.power;
+    if (blood && (bleeds || hits >= 0.5)) for (const x of kin) if (!dark.has(x) && x.health > 0) hits += x.power;
     sting = Math.max(0, sting - 1);
     hunter -= hits;
     dealt += hits;

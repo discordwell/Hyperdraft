@@ -829,7 +829,7 @@ export function eatSaid(e: EatView, hunter: number | null): string {
 }
 
 /** What turns the fight of a boss, as its own rule says: no more kin come after it. */
-export const TURNS_AS: Partial<Readonly<Record<OwnView["word"], string>>> = { sword: "his sword breaks off", mouth: "her light goes out", smallest: "he falls", blood: "his pack goes mad" };
+export const TURNS_AS: Partial<Readonly<Record<OwnView["word"], string>>> = { sword: "his sword breaks off", mouth: "her light goes out", smallest: "he falls", blood: "he cannot stop bleeding" };
 
 function hunterLines(v: FallView): string[] {
   const h = v.hunter;
@@ -869,9 +869,9 @@ function bossSaid(v: FallView, named: (ids: readonly number[]) => string): strin
     ...(turns && then.word === "mouth" ? ["Her light goes out: all who struck her swim out, and she frenzies from the next turn."] : []),
     ...(turns && then.holder !== null ? [`${named([then.holder.f])} lives through his sword and keeps it: he frenzies from the next turn.`] : []),
     ...(arms > 0 ? [`${arms === 1 ? "One arm takes" : `${numberWord(arms).replace(/^./, (c) => c.toUpperCase())} arms take`} hold of you: from the next turn all strikes are ${then!.count!.n} stronger, yours and hers.`] : []),
-    ...(turns && then.word === "clasp" ? ["She lets go of Whisk, who joins your floor, and from the next turn she squeezes."] : []),
+    ...(turns && then.word === "clasp" ? [`She lets go of Whisk, who joins your floor. ${then.now?.replace(/^Whisk is out\. /, "") ?? ""}`] : []),
     ...packSaid(v),
-    ...(turns && then.word === "blood" ? ["His own blood is too much for them: next turn more of his pack come, and from then on all bite you both every turn."] : []),
+    ...(turns && then.word === "blood" ? [then.now ?? ""] : []),
     ...(turns && then.word === "smallest" ? [`He falls and rises again: from the next turn he eats ${numberWord(then.figure ?? 0)} a turn.`] : []),
     ...(eaten.length === 0 ? [] : [`He eats ${andList(eaten)}: ${more === 0 ? "nothing more on his strikes" : `+${more} on each of his strikes, counted above`}.`]),
   ];

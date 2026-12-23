@@ -388,8 +388,11 @@ export type FallFoe = {
  *   turns it: nothing hurts him for the rest of the turn he fell in, and from then on he eats `risen` a turn, and one more for
  *   each kin he ate as he fell, and loses `jets` health a turn at the most, as one that `jets` does.
  * - `blood`: a kin's strike goes for whoever has lost health this turn: Maren, the hunter himself, both or neither. With `at`
- *   health left (Hard's number) his pack goes mad: `more` of `kin` come on the next turn, and all go for both from then on;
- *   that turns it.
+ *   health left (Hard's number) he cannot stop bleeding, so he has bled in every turn from then on, and `more` of `kin` come
+ *   on the next one; that turns it.
+ * - `clasp`: each strike of hers that takes health off Maren is an arm round her, and from the next turn every strike is 1
+ *   stronger for each, hers and Maren's. With the arm that is the `at`th she lets go of `holds` and squeezes; that turns it.
+ *   A squeeze reaches Maren too, so it is one arm more. `most`: how many arms she has.
  */
 export type OwnRule = { readonly says: string } & (
   | { readonly word: "fewer"; readonly each: number }
@@ -553,7 +556,7 @@ export const FALL_EV = {
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own
   blood: "blood", // one of his pack bites the hunter himself, who has bled this turn: about.foe is who bites; n: the health it takes; `strike` in own
   circles: "circles", // one of his pack bites nobody, for neither he nor Maren has bled this turn: about.foe; n: 0; `strike` in own
-  mad: "mad", // his blood drives his pack mad: from the next turn it bites them both; n: how many more come then
+  mad: "mad", // he cannot stop bleeding, and his pack is mad with it: from now on he has bled in every turn; n: how many more come on the next
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives
   mouth: "mouth", // she closes her mouth on one of hers that struck her, or as the fight opens on the one she had: about.foe; n: how many she holds now; `was` in own
   clasp: "clasp", // a strike of hers that reached Maren is an arm round her: about.foe; n: how many hold her now

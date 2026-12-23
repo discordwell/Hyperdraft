@@ -300,7 +300,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "clasp", at: 5, most: 8, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
     turns: [[grow(1)], [light(4), light(3)], [heavy(11), light(3)], [light(5), light(5), light(3)], [heavy(13), light(4), light(3)], [light(7), light(5), light(4)], [heavy(15), light(5), light(4)]],
     frenzy: [[light(8), heavy(14), light(6)]],
-    turned: { turns: [[squeeze(3), light(3)], [squeeze(5), light(5)], [squeeze(8), light(6)], [squeeze(11), light(7)], [squeeze(15), light(8)]], frenzy: true } },
+    turned: { turns: [[squeeze(3), light(3), light(2)], [squeeze(4), light(4), light(3)], [squeeze(6), light(5), light(4)], [squeeze(8), light(6), light(5)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes and who eats, turn about: what struck it last turn is worth half of what a fresh one is until it has eaten.
   "a3-first-slime": { name: "Hagfish Knot", health: 88,
