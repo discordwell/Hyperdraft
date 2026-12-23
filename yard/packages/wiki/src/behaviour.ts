@@ -143,15 +143,16 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // (about 65%) or Grab (about 35%)".
   const told = new Set<ActionId>();
   const sizes = sizesOf(game, pattern);
+  const allOf = (id: ActionId): readonly ActionDef[] | undefined => sizes.find((x) => x.some((a) => a.id === id));
   const part = (id: ActionId): Part => {
     if (told.has(id)) return actionOf(pattern, id).name;
-    const all = sizes.find((x) => x.some((a) => a.id === id)) ?? [actionOf(pattern, id)];
+    const all = allOf(id) ?? [actionOf(pattern, id)];
     for (const a of all) told.add(a.id);
     return { intent: moveText(game, all, actor), name: all[0]!.name };
   };
   // An action a sequence names a second time is that action "again", never its bare name, which reads as another move
   // (W1 r1 p1, looker-rules F22: Fieldstone "Roll 8 (...), then Roll, then Settle").
-  const inOrder = (ids: readonly ActionId[]): Part[] => ids.map((id, i) => (ids.indexOf(id) < i ? `${actionOf(pattern, id).name} again` : part(id)));
+  const inOrder = (ids: readonly ActionId[]): Part[] => ids.map((id, i) => (ids.slice(0, i).some((was) => was === id || (allOf(id) !== undefined && allOf(was) === allOf(id))) ? `${actionOf(pattern, id).name} again` : part(id)));
   if (pattern.ruled === true) {
     const all = pattern.actions.map((x) => x.id);
     return { sentences: [["The room's rule picks its move each turn: ", ...all.flatMap((id, i) => (i === 0 ? [part(id)] : [i === all.length - 1 ? " or " : ", ", part(id)])), "."]], claims, swapsBack: [], setByFight: [] };
@@ -303,7 +304,8 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // wind-ups, 2026-12-22), or further on in it. One that every fight has so is told in the order itself.
   const starts = actor === "enemy" ? startsOf(game, pattern) : [];
   const openings = starts.filter((o) => o.moves.length > 0);
-  const some = openings.filter((o) => (here ? o.moves.some((id) => told.has(id)) : o.who !== "all"));
+  const its = ownMoves(pattern);
+  const some = openings.filter((o) => (here ? o.moves.some((id) => its.has(id)) : o.who !== "all"));
   const at = (o: Opening): ActionId | undefined => orderFrom(pattern, o.from)[0];
   // One made before its order that its order begins with is made twice (the Fence Walker's Step Over, 2026-12-23).
   const onTo = (o: Opening): Part[] => (at(o) === undefined ? [] : o.moves.at(-1) === at(o) ? [" twice"] : o.from === 0 ? [] : [", then goes straight to ", actionOf(pattern, at(o)!).name]);
@@ -316,8 +318,7 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // last turn of SCP-3125's script). No odds or place in an order can be claimed for it, so it is only named.
   // Regression (2026-12-21, ask A4-wiki-besides): the page left it out, and the game's shelf build failed on it.
   const swapped = new Set(pattern.swaps.map((w) => w.to));
-  const inPlace = new Set(orderFrom(pattern, 0));
-  const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !inPlace.has(a.id) && !swapped.has(a.id) && !openings.some((o) => o.moves.includes(a.id)));
+  const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !its.has(a.id) && !swapped.has(a.id) && !openings.some((o) => o.moves.includes(a.id)));
   // One that is the same as a move said already, or as one before it here, is no news. Regression (2026-12-22): "Every
   // turn: Swings Wide 8. When the fight calls for it, instead: Swings Wide 8.", and four foes of Delve! with a move kept
   // under its old id for the fights saved on it.
@@ -332,6 +333,9 @@ const isStart = (a: Opening) => (b: Opening): boolean => a.from === b.from && a.
 
 /** A pattern's opener and then its round once, from the place `from`: a pick at random has no round. */
 const orderFrom = (pattern: PatternDef, from: number): readonly ActionId[] => [...pattern.opener, ...(pattern.then.kind === "cycle" ? pattern.then.order : [])].slice(from);
+
+/** The moves a pattern gives of itself: its order's, or those it picks from. */
+const ownMoves = (pattern: PatternDef): ReadonlySet<ActionId> => new Set([...orderFrom(pattern, 0), ...(pattern.then.kind === "cycle" ? [] : pattern.then.options.map((o) => o.action))]);
 
 /** Whether some fight or foe of the game's data calls this one in, beside the slots that bring it. */
 const calledIn = (game: Game, kind: EnemyId): boolean =>
@@ -573,7 +577,7 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<
   const then = pattern.then;
   const out: string[] = [];
   const starts = startsOf(game, pattern);
-  const its = new Set<ActionId>([...pattern.opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))]);
+  const its = ownMoves(pattern);
   // Where it began: where every fight has it begin, and in a hover where the one did that has it make this move before its order.
   const began = next == null || its.has(next) ? starts.find((o) => o.who === "all") : starts.find((o) => o.moves.includes(next));
   const { once, round: order } = orderOf(game, pattern, began, said);
