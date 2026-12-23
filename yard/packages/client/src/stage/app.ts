@@ -48,7 +48,7 @@ import { bodyState, isMade, loadBody, loadFolds } from "./body.ts";
 import { keepsShape } from "./noir-cast.ts";
 import { SHADE } from "./figure-shade.ts";
 import { listening, mannerOf } from "./manner.ts";
-import type { Chest } from "./reach.ts";
+import type { Chest, Foot } from "./reach.ts";
 import type { StageScene } from "./scene.ts";
 
 export type StageDeps = {
@@ -832,6 +832,10 @@ export class StageApp {
   /** Where somebody's chest is as he stands, on the canvas: his place, not where the blow has thrown him. */
   chest(who: "augie" | number): Chest | null {
     return this.destroyed ? null : this.driver.director.chest(who, this.driver.time.now());
+  }
+
+  foot(uid: number): Foot | null {
+    return this.destroyed ? null : this.driver.director.foot(uid, this.driver.time.now());
   }
 
   destroy(): void {

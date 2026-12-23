@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import type { CardUid } from "@yard/core";
 import { AIM_LIFT, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -51,13 +52,16 @@ describe("dragging a card", () => {
     const { store } = testStore();
     store.load(firstTurnSession(noir, "the_wake_for_augie_sloane" as never, { cards: ["jab"] }));
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
-    const jab = uidOf(store, "Jab");
     const home = { zone: null, target: null };
-    const places = enc(store).enemies.map((e) => ({ uid: e.uid, asks: e.answer?.symbol, takes: placeTakes(m, jab, { answerOf: String(e.uid) }) }));
-    expect(places.map((p) => p.asks)).toEqual(["lips", "lens", "book", "boot", "key"]);
-    for (const p of places) expect(p.takes, `a boot where ${p.asks} is asked`).toEqual(p.asks === "boot" ? { zone: "answer", target: p.uid } : home);
-    expect(placeTakes(m, jab, { stepKey: "sign_your_own_book" })).toEqual(home);
-    expect(placeTakes(m, jab, { stepKey: "serve_the_papers" }).zone).toBe("spend");
+    const asks = enc(store).enemies.map((e) => ({ uid: e.uid, symbol: e.answer!.symbol! }));
+    expect(asks.map((a) => a.symbol)).toEqual(["lips", "lens", "book", "boot", "key"]);
+    const steps = { sign_your_own_book: ["lens", "book"], serve_the_papers: ["boot", "lips"] };
+    for (const card of enc(store).hand) {
+      const fits = (...asked: readonly string[]) => card.symbols.some((x) => asked.includes(x));
+      const at = (place: Parameters<typeof placeTakes>[2]) => placeTakes(m, card.uid as CardUid, place);
+      for (const { uid, symbol } of asks) expect(at({ answerOf: String(uid) }), `${card.name} where ${symbol} is asked`).toEqual(fits(symbol) ? { zone: "answer", target: uid } : home);
+      for (const [stepKey, asked] of Object.entries(steps)) expect(at({ stepKey }), `${card.name} on ${stepKey}`).toEqual(fits(...asked) ? { zone: "spend", target: null } : home);
+    }
   });
 
   it("asks for a target when the card has several and none is under it", () => {

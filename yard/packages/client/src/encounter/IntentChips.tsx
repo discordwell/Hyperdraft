@@ -27,6 +27,7 @@ import { useFontsIn } from "../shared/ui/fonts.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
+import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
 import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips } from "./chips.ts";
 import type { EncounterModel } from "./model.ts";
@@ -92,6 +93,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       justIn={justIn}
       row={{
         "data-intent-of": uid,
+        ...along(uid),
         "data-nothing": intent?.nothing ?? undefined,
         "aria-label": said,
         // While aiming, or with a card raised, pressing a chip plays on its enemy; aiming, pointing at it moves the aim (SPEC §6.2); the plate is the

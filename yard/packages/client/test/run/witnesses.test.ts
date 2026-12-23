@@ -109,7 +109,7 @@ describe("a run as a witness tells it", () => {
     const { store, clock } = open();
     store.callWitness("deal-june");
     for (let i = 0; i < 5; i++) store.advancePrologue(true);
-    for (const [pages, take, picks] of [[4, "takeCard", 5], [1, "takeRelic", 5], [1, "takeRelic", 2]] as const) {
+    for (const [pages, take, picks] of [[4, "takeCard", 5], [1, "takeRelic", 3], [1, "takeRelic", 1]] as const) {
       for (let p = 0; p < pages; p++) {
         clock.advance(400);
         const keys = legalOf(store.getSnapshot().obs!, take).slice(0, picks).map((l) => l.key);
@@ -122,7 +122,7 @@ describe("a run as a witness tells it", () => {
     expect(obs!.screen.view).toBe("board");
     // Hard's Hangover and the twenty he took.
     expect(obs!.run).toMatchObject({ act: 3, day: 1 });
-    expect([obs!.run.deck.length, obs!.run.relics.length]).toEqual([21, 7]);
+    expect([obs!.run.deck.length, obs!.run.relics.length]).toEqual([21, 4]);
   });
 
   it("counts, is gone on with after a reload, and is begun again the same way when it is lost", () => {
