@@ -240,7 +240,7 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
     };
   }, []);
   return (
-    <div ref={own} data-locked-up="" style={{ position: "absolute", left, top: Math.min(props.floor, props.y + CELL.foot * tall) - h, width: w, height: h, zIndex: 2, animation: "beast-cell-falls 260ms cubic-bezier(.5, 0, .9, .5)" }}>
+    <div ref={own} data-locked-up="" style={{ position: "absolute", left, top: Math.min(props.floor, props.y + CELL.foot * tall) - h, width: w, height: h, zIndex: 2, animation: `beast-cell-falls ${FALLS_IN}` }}>
       <DrawnBox svg={look.bareCell({ w, h }, bars.map((b) => (b - left) / w))} w={w} h={h} style={{ position: "absolute", inset: 0 }} />
       <svg aria-hidden="true" viewBox="0 0 40 50" width={lock * 0.8} height={lock} style={{ position: "absolute", left: bars[2]! - left - lock * 0.4, top: h * 0.56 }}>
         <path d="M10 24V14a10 10 0 0 1 20 0v10" fill="none" stroke={PALETTE.ink} strokeWidth="9" />
@@ -252,7 +252,9 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
   );
 }
 
-const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%); } to { transform: none; } } [data-tape-hall] > div { animation: none !important; }`;
+/** What is pinned over the picture falls into it with his cell, from over its upper edge (2026-12-23, as asked: "it comes in as the other things of that page do"). */
+const FALLS_IN = "260ms cubic-bezier(.5, 0, .9, .5)";
+const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%); } to { transform: none; } } @keyframes beast-pinned-falls { from { transform: translateY(calc(-100% - 130px)); } } [data-tape-over] :is([data-region="ending-run"], [data-region="ending-block"]) { animation: beast-pinned-falls ${FALLS_IN}; } [data-tape-hall] > div { animation: none !important; }`;
 
 /** The shell's own stage on the page: what of it there is to move with the tape. */
 const stageOn = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="stage"]');
@@ -442,7 +444,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
           {!halted && (box.form === "phone" || tape.at === "back") && <Sign on={tape.at} at={box.form === "phone" ? { left: 14, top: 14 } : { left: 24, top: HEAD }} />}
           {!halted && parts !== undefined && <PhoneLine parts={parts} />}
         </div>
-        {halted && props.over}
+        {halted && <div data-tape-over="" style={{ display: "contents" }}>{props.over}</div>}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: props.h, bottom: 0 }}>{props.children}</div>
     </div>
