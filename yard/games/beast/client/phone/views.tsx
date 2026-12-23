@@ -178,15 +178,32 @@ function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]
   );
 }
 
+/** The size of a bonus's name on a phone. */
+export const BONUS_PX = 13;
+/** What of a bonus's plate its words have not: its padding and its edge. */
+export const BONUS_REST = 2 * 8 + 2;
+
+/** A bonus's words on a phone: its name on two lines at most over all the plate's width, and under it its mark and one line. Side by side, the name was cut to three letters, or to none. */
+function PhoneBonusWords(props: { readonly name: string; readonly says: string }) {
+  return (
+    <span className="col" style={{ flex: 1, minWidth: 0, gap: 0, textAlign: "left", fontFamily: "var(--font-body)", letterSpacing: "normal", whiteSpace: "normal" }}>
+      <span style={{ fontSize: BONUS_PX, fontWeight: 600, lineHeight: 1.1, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>{props.name}</span>
+      <span className="row" style={{ gap: 4, fontSize: 11, lineHeight: 1.15, whiteSpace: "nowrap" }}>
+        <Glyph name="liked" size={12} title="Bonus" />
+        {props.says}
+      </span>
+    </span>
+  );
+}
+
 /** A room's bonus on a phone's reward page: the crowd's thumbs-up, its name and its price, the whole the button that takes it. */
 function PhoneBonus(props: { readonly b: BonusOffered; readonly r: Rect }) {
   const tip = useTip(bonusTip(props.b));
   return (
     <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
-      <ActionButton actionKey={props.b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", whiteSpace: "nowrap", overflow: "hidden" }}>
-        <Glyph name="liked" size={22} title="Bonus" />
-        <span className="display" style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>{props.b.name}</span>
-        <span className="small" style={{ fontSize: 11, flex: "none", marginLeft: "auto" }}>{props.b.price}</span>
+      <ActionButton actionKey={props.b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, textTransform: "none", overflow: "hidden" }}>
+        {/* "This room's" is left to its tooltip. */}
+        <PhoneBonusWords name={props.b.name} says={`For ${props.b.price.replace("this room's ", "")}`} />
       </ActionButton>
     </div>
   );
@@ -198,10 +215,8 @@ function PhoneBonusDone(props: { readonly b: BonusTaken; readonly r: Rect }) {
   const tip = useSaid({ title: words.title, line: words.line });
   return (
     <div data-region="bonus" style={{ ...box(props.r), display: "flex" }}>
-      <span {...tip} {...thingAttr("t:bonus")} data-bonus-taken="" role="img" aria-label={`${words.title}. ${words.line}`} className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, boxSizing: "border-box", border: "var(--stroke-hair) dashed currentColor", borderRadius: "var(--radius)", whiteSpace: "nowrap", overflow: "hidden" }}>
-        <Glyph name="liked" size={22} title="Bonus" />
-        <span style={{ fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>{props.b.name}</span>
-        <span className="small" style={{ fontSize: 11, flex: "none", marginLeft: "auto" }}>{props.b.healed === null ? "Taken" : `Healed ${props.b.healed}`}</span>
+      <span {...tip} {...thingAttr("t:bonus")} data-bonus-taken="" role="img" aria-label={`${words.title}. ${words.line}`} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "0 8px", minHeight: TAP, boxSizing: "border-box", border: "var(--stroke-hair) dashed currentColor", borderRadius: "var(--radius)", overflow: "hidden" }}>
+        <PhoneBonusWords name={props.b.name} says={props.b.healed === null ? "Taken" : `Healed ${props.b.healed}`} />
       </span>
     </div>
   );
