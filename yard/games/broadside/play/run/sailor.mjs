@@ -5,7 +5,7 @@
 // It is a sensible player and no perfect one. It takes cards of its kind, mends when she is hurt, buys a part when it can, and picks its way by what is left of her. It never looks further into a wreck and never turns her off a way.
 import { ways } from './chart.mjs'
 import { ACTS, WRECK, YARD } from './table.mjs'
-import { cardFor, partFor, PLANS, suits, VALUES } from '../grid/players/plans.mjs'
+import { cardFor, partFor, partIn, PLANS, suits, VALUES } from '../grid/players/plans.mjs'
 
 /** What a thing is worth, in sections of her hull. Guesses, and none of them is a rule of the game. `steel` in all, however much she has, and most of it comes with the first `much`: whoever has two hundred waits for nothing. */
 const WORTH = { own: 1.2, old: 0.4, other: -0.3, refitted: 0.5, jammed: -0.3, part: { small: 0.3, great: 0.4 }, steel: 0.4, much: 90, harder: -1.5, low: 0.8 }
@@ -25,11 +25,11 @@ export function sailor(R, toy, plan) {
   const named = (deck) => (plan === 'knows' ? suits(deck.map(R.plain)) : PLANS[plan] ? plan : null)
   const card = (id, by) => { if (id === 'jammed') return left * WORTH.jammed; const itself = left * (VALUES[id] ?? VALUES[R.plain(id)] ?? 0); if (plan === 'best') return itself; const [kind, how] = T.cards[R.plain(id)] ?? []; if (by) return itself + 0.4 * left * cardFor(by, R.plain(id)); return (kind === undefined ? 0 : kind === plan || plan === 'any' ? WORTH.own + (how === 'old' ? WORTH.old : 0) : WORTH.other) + (R.plain(id) !== id ? WORTH.refitted : 0) }
   const cards = (deck, by) => deck.reduce((n, id) => n + card(id, by), 0) - first.reduce((n, id) => n + card(id, by), 0) - (lean ? left * THICK.each * Math.max(0, deck.length - THICK.from) : 0)
-  const part = (id, by) => left * (plan === 'best' ? Math.max(0.1, VALUES[id] ?? 0) : by && partFor(by, id) ? partFor(by, id) / 5 : WORTH.part[R.PARTS[id]]), rich = (steel) => left * WORTH.steel * (1 - Math.exp(-steel / WORTH.much))
+  const part = (id, by, deck) => left * (plan === 'best' ? Math.max(0.1, partIn(id, deck)) : by && partFor(by, id) ? partFor(by, id) / 5 : WORTH.part[R.PARTS[id]]), rich = (steel) => left * WORTH.steel * (1 - Math.exp(-steel / WORTH.much))
   /** What a wreck costs and brings: what lies in it stands on the map. She leaves it there when it is not worth its hull to her as she is. */
-  const sunk = (t, stop, hull) => { const q = R.lies(t, stop), by = named(t.deck), v = q.steel ? rich(t.steel + q.steel) - rich(t.steel) : q.part ? part(q.part, by) : card(q.card, by), n = q.steel ? 0 : WRECK.looks[0]; return q.steel || (hull - n >= SAFE && v > n) ? [-n, v] : [0, 0] }
+  const sunk = (t, stop, hull) => { const q = R.lies(t, stop), by = named(t.deck), v = q.steel ? rich(t.steel + q.steel) - rich(t.steel) : q.part ? part(q.part, by, t.deck) : card(q.card, by), n = q.steel ? 0 : WRECK.looks[0]; return q.steel || (hull - n >= SAFE && v > n) ? [-n, v] : [0, 0] }
   /** What she is worth when she has sailed from here. */
-  const worth = (t, by = named(t.deck)) => t.hull - WORTH.low * Math.max(0, t.of / 2 - t.hull) + cards(t.deck, by) + t.parts.reduce((n, id) => n + part(id, by), 0) + rich(t.steel) + t.next.length * WORTH.harder
+  const worth = (t, by = named(t.deck)) => t.hull - WORTH.low * Math.max(0, t.of / 2 - t.hull) + cards(t.deck, by) + t.parts.reduce((n, id) => n + part(id, by, t.deck), 0) + rich(t.steel) + t.next.length * WORTH.harder
   /** The best way on from here for what she is then: every way of the chart that begins as hers did. */
   function way(s, t) {
     let best = null, high = -Infinity

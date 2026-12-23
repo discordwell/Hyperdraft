@@ -2,7 +2,7 @@
 // foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers: 2 toward her bow and the usual, 0 her way]. She lies from -3 to 3 along her way and from -1 to 1 across it, and a large one stands on two spaces each way from the place that is told.
 // rubble, drift, mass: the ground, ground.mjs. The seed turns port and starboard about. Who comes is told two turns before, and nobody fires on turn one.
 // Each lasts five to eight turns. What they cost stands in foes.md; count it with `node grid/shadow/count.mjs fights`.
-import { CAPTAINS } from './captains.mjs'
+import { AGAIN as GROWN, CAPTAINS } from './captains.mjs'
 import { groundOf, rock } from './ground.mjs'
 
 const F = 'flight', L = 'torpedoBoat', G = 'gunboat', C = 'chaser', R = 'monitor', M = 'minelayer', S = 'screen', B = 'boarder', K = 'breaker'
@@ -60,7 +60,10 @@ const act3 = {
 export const TRADES = ['Small Craft', 'Escorts', 'Ordnance']
 const list = (o = {}, name = null) => Object.entries(o).map(([id, f], i) => ({ id: `road.${id}`, name: name ?? TRADES[i], ...f, ground: groundOf(f) }))
 /** The matches, act by act: a captain in the other chair, by the same rules (../../../duel.md). Whoever `stays` is the end of the act. part: the first of his own, and what the map shows. */
-export const BY_ACT = CAPTAINS.map((l) => l.map(({ id, name, foes = [], rubble, drift, mass, ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ground: groundOf({ rubble, drift, mass }), captain: { name, great: id, ...captain } })))
+const match = ({ id, name, foes = [], rubble, drift, mass, again, first, ...captain }) => ({ id: `match.${id}`, name, part: captain.parts[0], foes, ground: groundOf({ rubble, drift, mass }), captain: { name, great: first ?? id, form: first ? 2 : 1, ...captain } })
+export const BY_ACT = CAPTAINS.map((l) => l.map(match))
+/** Those of them who are met an act later than their own, as they are then: { the id of the first form: the match }. */
+export const AGAIN = Object.fromEntries(GROWN.map((c) => [`match.${c.first}`, match(c)]))
 /** Two matches for the tests: a plain captain with a plain deck. at: ahead of her, to her starboard, face against hers. */
 const d = (o) => Object.entries(o).flatMap(([id, n]) => Array(n).fill(id))
 const PLAIN = [
@@ -68,7 +71,7 @@ const PLAIN = [
   { id: 'match.crossing', name: 'Across the Bow', about: 'A captain crosses her way, and a Chaser is behind her.', captain: { name: '', hull: 12, deck: d({ fighters: 2, corvette: 2, frigate: 1, bombers: 2, boat: 1, tug: 1, torpedo: 2, gun: 2 }), parts: ['magazine'], temper: 'plain', at: [8, -6, 1] }, foes: [[2, 'chaser', -7, 4, 0]], ground: groundOf({}) },
 ]
 /** Every match by itself, for `start`. */
-export const MATCHES = [...PLAIN, ...BY_ACT.flat()]
+export const MATCHES = [...PLAIN, ...BY_ACT.flat(), ...Object.values(AGAIN)]
 /** In every act the hard ones and the end are matches. */
 export const ACTS = [act1, act2, act3].map((a, act) => ({ first: list(a.first), kinds: a.kinds.map((k, i) => list(k, TRADES[i])), hard: BY_ACT[act].filter((m) => !m.captain.stays), end: BY_ACT[act].filter((m) => m.captain.stays) }))
 /** The hard ones and the end of act 1 without a captain: for the counts. */

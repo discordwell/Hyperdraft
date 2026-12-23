@@ -59,7 +59,6 @@ export function worth(M, s, T) {
   if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += shipWorth(M, c.id) * T.ships * T.home // who came home lies in the hand, whole and with fuel
   for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
-  if (T.wait) for (const [q, w] of [[s, T.bite], [h, -T.care]]) for (const c of [...q.bays, q.tube]) if (c?.kept) v += Math.max(0, M.CARDS[c.card].hits + (q.parts.includes('magazine') ? M.PARTS.magazine.hits : 0) - 2) * w * 0.45 * T.wait
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
   let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s.mass); you = M.next(calm(you), s.mass) }
@@ -69,7 +68,8 @@ export function worth(M, s, T) {
 // ---------------------------------------------------------------- a quick hand, in the chair it is given
 /** What can reach each side of the other this turn, together with what is there: [{ keys, n: past the armor }], the best first. */
 export function strikes(M, s) {
-  const free = M.ships(s, 1).filter((p) => !p.sent && !p.rests).map((p) => { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); return { p, k, to: k && Math.abs(p.x - M.him(s).x) + Math.abs(p.y - M.him(s).y) <= p.go + 7 ? M.ways(s, p) : null } }).filter((q) => q.to), out = []
+  const from = (p) => { const c = p.back ? M.recalled(s, p) : s; return M.ways(c, c === s ? p : c.ships.find((q) => q.id === p.id)) } // one that went on by itself is sent from where it was as the turn began
+  const free = M.ships(s, 1).filter((p) => !p.sent && !p.rests).map((p) => { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); return { p, k, to: k && Math.abs(p.x - M.him(s).x) + Math.abs(p.y - M.him(s).y) <= p.go + 7 ? from(p) : null } }).filter((q) => q.to), out = []
   for (const q of M.sides(s)) {
     let n = 0; const keys = []
     for (const { p, k, to: all } of free) { const to = M.reaches(s, p, q, all); if (to === null) continue; n += k; if (to) keys.push(`send:s${p.id}:${to}`) }
@@ -85,7 +85,7 @@ export function quick(M, s, keep = 0) {
   const h = M.him(s), [t, o] = M.rel(M.next(s, s.mass), h.x, h.y), before = t > 0 && t < 14 && Math.abs(o) < 3 /* he lies ahead: a torpedo leaves by the bow */, bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
   if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
   const load = () => { for (const b of bays) if (s.orders > keep) M.act(s, `load:${b}`) }
-  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; if (!M.isShip(c.id)) load(); if (before && M.CARDS[c.id].torp && M.act(s, `card:${c.uid}:bow`)) continue; for (const b of bays.filter((b) => !s.guns[b] && !s.bays[b]).concat(bays.filter((b) => s.guns[b] && !s.bays[b]), bays.filter((b) => s.bays[b]?.kept))) if (M.act(s, `card:${c.uid}:${b}`)) break }
+  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { const cost = M.costs(s, c); if (M.isOrder(c.id) || (cost && s.orders - cost < keep)) continue; if (!M.isShip(c.id)) load(); if (before && M.CARDS[c.id].torp && M.act(s, `card:${c.uid}:bow`)) continue; for (const b of bays.filter((b) => !s.guns[b]).concat(bays.filter((b) => s.guns[b]))) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
   load(); for (const [k] of M.twices(s)) if (s.orders - M.RULES.twice >= keep) M.act(s, k)
   return s
 }

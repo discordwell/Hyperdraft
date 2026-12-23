@@ -14,6 +14,7 @@ import { voice } from '../her/voice.js'
 import { hear, loud, ready } from '../pieces/sound.js'
 import { hexes, makeSpace, squares } from '../pieces/space.js'
 import { gridOf, rim } from './cells.js'
+import { isBlow, rows, ways } from './acts.js'
 import { openField } from './open.js'
 import { flight } from './flight.js'
 import { begins as first, entrance, PACE } from './entrance.js'
@@ -290,14 +291,21 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** Plays the acts. say(kind, data) is called as things land: 'hit', 'gone', 'order'. Ends early when `live()` turns false. won: with the last who falls in them the match is won. */
   async function run(list, say, live, won = false, end = false, own = false) {
     if (own) { // what he orders between two turns: each of his goes its own way, and nobody waits for the one before (the lead, 2026-12-23: "The turn is no longer than it was")
-      const ways = new Map(); for (const a of list) { const id = a.piece?.id ?? a.id ?? ''; ways.set(id, [...(ways.get(id) ?? []), a]) }
-      return void await Promise.all([...ways.values()].map((way, n) => wait(n * 0.1).then(() => live() && run(way, say, live))))
+      const all = new Map(); for (const a of list) { const id = a.piece?.id ?? a.id ?? ''; all.set(id, [...(all.get(id) ?? []), a]) }
+      return void await Promise.all([...all.values()].map((way, n) => wait(n * 0.1).then(() => live() && run(way, say, live))))
     }
     if (end && !list.some((a) => goes1(a))) boats.strains()
     const last = won && list.flatMap((a) => a.does ?? []).filter((d) => d.t === 'gone' && !d.mine && d.why !== 'left' && on.get(d.id)?.side === 'them').at(-1)
-    if (B.open) list = volley(list)
+    const great = (id) => ship.has(on.get(id)?.kind); if (B.open) list = rows(volley(list), great)
     list.forEach((a, i) => { if (a.do !== 'side' || a.pace) return; const q = list[i + 1], two = q?.do === 'side' && q.id !== a.id && [a, q].every((r) => ship.has(on.get(r.id)?.kind)); for (const r of two ? [a, q] : [a]) r.pace = pace(r, two) })
+    await through(list); await wait(B.open ? 0.12 : 0.3)
+    /** One act after the other, as far as they are that. */
+    async function through(list) {
+    let there = 0; const late = [] // when the last of those that sail now is where it goes; and who is still on the way while the great ships go already
     const gone = new Set() // the acts that were played with another
+    /** The seconds from the beginning of a blow until whatever comes next begins. Small ones land close behind one another, a volley; the one that costs the most hull and whatever breaks something have their own moment. Never two in the same tenth of a second. (The lead, 2026-12-23, letter 39) */
+    const lead = (a) => (a.do === 'strike' ? 0.4 : a.how === 'clear' && on.get(a.id)?.it?.swarm ? boats.PASS : 0.32), costs = (a) => a.does.reduce((n, d) => n + (d.t === 'hit' && great(d.to) ? d.dmg ?? 0 : 0), 0), most = list.filter((q) => isBlow(q, great)).reduce((a, q) => (costs(q) >= Math.max(1, costs(a)) ? q : a), { does: [] }), own = (a) => a === most || a.does.some((d) => d.t === 'gone' && d.id !== a.id)
+    const next = (i) => { const a = list[i], b = list.slice(i + 1).find((q) => !gone.has(q)); return b && isBlow(b, great) ? Math.max(0.05, lead(a) + (own(a) || own(b) ? 0.3 : 0.15) - lead(b)) : lead(a) + (own(a) ? 0.2 : 0.1) }
     const one = async (i, a) => {
       const p = on.get(a.id), big = !!p && ship.has(p.kind); if (end && a === list.find(goes1)) boats.strains()
       say('act', a)
@@ -320,7 +328,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         const w = p.side === 'you' && WEIGHT[p.is], s = big ? (B.open ? 0.8 + 0.45 * a.n : 1.1 + 0.6 * a.n) : w ? (w[0] + w[1] * a.n) * (a.sent ? 1 : 0.5) : 0.24 + 0.08 * a.n, [x, z] = flat(a.to), dir = Math.atan2(z - p.at0.z, x - p.at0.x), on1 = Math.abs(wrap(dir - p.at0.turn)) < 0.1
         if (big) { for (const q of beside(list, i, p.side)) { gone.add(q); carry(q.id, q.to, s * 0.08, s) } }
         if (on1 || (B.open && !big)) go(p, 'move', { to: [x, z] }, s); else { if (big) sound('deep', p); carry(a.id, a.to, 0, s) }
-        along(s); does(s); await wait(big ? s * 0.94 : small(a, list) ? 0.07 : a.sent ? s : s * 0.75)
+        along(s); does(s); there = Math.max(there, clock + s * (a.sent ? 1 : 0.75)); await wait(big ? (B.open && ['new', 'fuel', 'drift'].includes(list.slice(i + 1).find((q) => !gone.has(q))?.do) ? s - 0.25 /* the bays open while it comes to rest */ : s * 0.94) : small(a, list) ? (a.does.length ? 0.1 : 0.05) : there - clock)
       } else if (a.do === 'turn' && p) {
         const s = big ? (B.open ? 2.8 : 3) + (Math.abs(a.by) > 1 ? 1.5 : 0) : 0.3, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
         if (big) for (const d of a.does) { const q = d.why === 'crushed' && on.get(d.id); if (q) d.f = reached(p, turn, q) + LAG / s }
@@ -346,7 +354,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         const end = flat(a.at ?? a.cells.at(-1) ?? [0, 0]), hits = a.does.filter((d) => d.t === 'hit' && d.cell), more = list[list.indexOf(a) + 1]?.do === 'shot'
         if (big) boats.send([p.at0.x, p.at0.z], end); else if (a.cells.length || a.at) go(p, p.boat ? 'fire' : FIRE[p.kind] ?? 'fire', { at: end, on: hits.length ? hits.map(goesIn) : [end], deep: !hits.some((d) => d.to === 'me'), last: a.cells.slice(-2).map(flat) }, p.boat ? -1 : null)
         const winds = p.boat && p.side === 'them' && !calm ? boats.DRAWS : 0; does(winds + boats.FLY); await wait(more ? boats.NEXT : winds + boats.FLY + 0.3)
-      } else if (a.do === 'strike' && p) { const hit = a.does.find((d) => d.t === 'hit'), q = on.get(hit?.to); go(p, 'strike', { at: q && ship.has(q.kind) ? ship.mouth(q, flat(a.at), hit.bay) : flat(a.at) }, -1); does(0.4); await wait(0.75) }
+      } else if (a.do === 'strike' && p) { const hit = a.does.find((d) => d.t === 'hit'), q = on.get(hit?.to); go(p, 'strike', { at: q && ship.has(q.kind) ? ship.mouth(q, flat(a.at), hit.bay) : flat(a.at) }, -1); does(0.4); await wait(B.open ? next(i) : 0.75) }
       else if (a.do === 'work' && p) { // one after the other, so that each number is seen to add to the last
         if (p.over) return; const q = on.get(a.to), met = q && ship.has(q.kind) && a.does.find((d) => d.cell), end = met ? goesIn(met) : q ? [q.at0.x, q.at0.z] : flat(a.at), dx = end[0] - p.at0.x, dz = end[1] - p.at0.z, more = list[i + 1]?.do === 'work', { x, z } = p.at0, beat = Math.min(0.32, 1.2 / list.filter((o) => o.do === 'work').length), k = a.how === 'hit' ? 0.12 : a.how === 'shove' ? 0.45 : 0.25
         if (a.same) goes = one(i, a.same)
@@ -356,7 +364,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         else if (['hit', 'clear', 'guard'].includes(a.how) && p.boat) go(p, 'fire', { at: end, on: [end], deep: !met, near: true, again: !!a.second }, -1)
         else if (a.how === 'board' && p.boat) { go(p, 'board', { at: end }, -1); if (a.shuts != null) void wait(0.7).then(() => { if (live()) ship.bays(q, [{ bay: a.shuts, shut: 'taken' }]) }) } // the bay is lost, and its lid closes while they still hold on to it
         else loose.add({ p, a: [x, z], b: [x, z], t0: clock, t1: clock + 0.55, ease: (u) => Math.min(1, u), arc: (u) => { const e = Math.sin(Math.PI * u); return [x + dx * k * e, z + dz * k * e] } })
-        does(takes ? boats.PASS : 0.32); await wait(takes ? (more ? 0.4 : 0.62) : more ? beat : a.how === 'hit' ? 0.4 : 0.3)
+        does(takes ? boats.PASS : 0.32); await wait(B.open ? next(i) : takes ? (more ? 0.4 : 0.62) : more ? beat : a.how === 'hit' ? 0.4 : 0.3)
       }
       else if (a.do === 'home' && p) { const { x, z, turn } = on.get(p.side === 'them' && on.has('him') ? 'him' : 'me').at0, c = Math.cos(turn), n = Math.sin(turn), u = (p.at0.x - x) * c + (p.at0.z - z) * n, o = (p.at0.z - z) * c - (p.at0.x - x) * n, v = Math.sign(o) * S * 0.7; go(p, 'move', { to: [x + u * c - v * n, z + u * n + v * c] }, 0.4); if (p.side === 'you') sound('home', p, 0.3); void wait(0.36).then(() => { if (on.get(a.id) === p && live()) { drop(p); on.delete(a.id) } }); await wait(list[i + 1]?.do === 'home' ? 0.12 : 0.36) }
       else if (a.do === 'fuel' && p) { say('gone', { id: a.id, why: 'fuel' }); on.delete(a.id); if (p.boat) boats.dries(p, flat(a.at)); else drop(p); await wait(list[i + 1]?.do === 'fuel' ? 0.12 : 0.5) } // it goes on lying down while the bays open
@@ -369,10 +377,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         await wait(IN); if (!live()) return; voice.ram(p.kind === 'her')
         const at = ahead(p, 3.6)
         for (const [r, n] of two ? [[p, a.dmg], [q, a.dmg]] : [[q, a.dmg], [p, a.cost]]) if (n) { const met = ship.struck(r, at, { harm: true, part: n / (r.whole || 1), holds: r === on.get(a.holds), by: 'ram' }); if (met) hurt.take(r, met, { n: n * 2 }) }
-        say('ram', { ...a, at: cellAt(at) }); for (const w of a.with) carry(w.id, w.to, 0, 0.5, (u) => 1 - (1 - Math.max(0, Math.min(1, u))) ** 3); does(0.3); await wait(0.6)
+        say('ram', { ...a, at: cellAt(at) }); for (const w of a.with) carry(w.id, w.to, 0, 0.5, (u) => 1 - (1 - Math.max(0, Math.min(1, u))) ** 3); does(0.3); await wait(list[i + 1]?.do === 'drift' ? 0.3 : 0.6)
       }
       else if (a.do === 'drift') { ridges.slide(a.way[0] * S, a.way[1] * S, 0.8); for (const w of a.with) carry(w.id, w.to, 0, 0.8); does(0.8); await wait(0.6) }
-      else if (a.do === 'push') { for (const w of a.with) carry(w.id, w.to, 0, 0.35); does(0.35); await wait(0.5) }
+      else if (a.do === 'push') { for (const w of a.with) carry(w.id, w.to, 0, 0.35); does(0.35); await wait(B.open ? 0.35 : 0.5) }
       else if (a.do === 'held') await wait(0.25)
       else if (a.do === 'new') { if (a.bay >= 0) ship.leaves(on.get(a.of), a.bay, a.piece.kind); const q = put(a.piece), h = rest(a.piece); if (q.boat) boats.counts(q, a.piece); const [cx, cz] = [h.x - Math.cos(h.turn) * S, h.z - Math.sin(h.turn) * S]; pose(q, h); const ahead = a.bay === 'bow', of = (ahead || a.bay >= 0) && on.get(a.of), side = of && ship.has(of.kind) ? (ahead ? ship.fires(of) : ship.mouth(of, [cx, cz], a.bay, 0)) : null; go(q, 'launch', { from: side ?? [cx, cz], to: [h.x, h.z], ...(side && { out: (ahead ? 0 : a.bay > 2 ? 1 : -1) * Math.PI / 2 - of.rotation.y }) }); await wait(list[i + 1]?.do === 'new' ? 0.12 : q.claw ? 0.75 : 0.4) }
       else if (a.do === 'dies' && big) { await dies(a.id); if (live()) say('gone', { t: 'gone', id: a.id, why: 'destroyed' }) }
@@ -381,12 +389,15 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       await goes
     }
     for (const [i, a] of list.entries()) {
-      if (!live()) return; if (gone.has(a)) continue; if (a.do !== 'new') { await one(i, a); continue }
-      const ways = new Map() // whoever comes out of a bay now, on both sides: they leave nearly together, each by its own way, and nobody waits for the one before
-      for (let k = i; list[k]?.do === 'new' || (list[k]?.do === 'move' && ways.has(list[k].id)); k++) { const id = list[k].piece?.id ?? list[k].id; ways.set(id, [...(ways.get(id) ?? []), k]); gone.add(list[k]) }
-      await Promise.all([...ways.values()].map((way, n) => wait(n * 0.1).then(async () => { for (const k of way) if (live()) await one(k, list[k]) })))
+      if (!live()) return; if (gone.has(a)) continue
+      const side = B.open && ways(list, i, great); if (side) { for (let k = i; k < i + side.n; k++) gone.add(list[k]); let at = 0; const all = Promise.all(side.all.map((way) => { const from = at; at += ['new', 'fuel', 'gone'].includes(way[0].do) || way.some((q) => q.does.length) ? 0.1 : 0.05; return wait(from).then(() => live() && through(way)) })); if (side.apart) { late.push(all); await wait(at) } else await all; continue }
+      if (a.do !== 'new') { await one(i, a); continue }
+      const all = new Map() // whoever comes out of a bay now, on both sides: they leave nearly together, each by its own way, and nobody waits for the one before
+      for (let k = i; list[k]?.do === 'new' || (list[k]?.do === 'move' && all.has(list[k].id)); k++) { const id = list[k].piece?.id ?? list[k].id; all.set(id, [...(all.get(id) ?? []), k]); gone.add(list[k]) }
+      await Promise.all([...all.values()].map((way, n) => wait(n * 0.1).then(async () => { for (const k of way) if (live()) await one(k, list[k]) })))
     }
-    await wait(B.open ? 0.12 : 0.3)
+    await Promise.all(late)
+    }
   }
 
   /** The last small one of his broke: one sees it go, and what of it comes across to her has knocked on her plates, before anything lies over it. (The Mac's list, 2026-12-23: "until 1500 ms".) */

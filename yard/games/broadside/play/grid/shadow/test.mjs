@@ -5,11 +5,12 @@ import { RULES, W, breaks, canRing, cell, ring } from './core.mjs'
 import { SIDE, swap, them } from './duel.mjs'
 import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
+import { dull } from './captain.mjs'
 import { board } from './lessons.mjs'
 import { CARDS, PARTS } from './cards.mjs'
 import { WORDS } from './words.mjs'
 import { G } from '../players/game.mjs'
-import { acts } from '../board/acts.js'
+import { acts, rows, ways } from '../board/acts.js'
 import { bodies } from '../board/future.js'
 
 const dice = (seed) => () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff }
@@ -159,6 +160,22 @@ test('whoever is held stays where it is, and nobody who goes along with her is c
   const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'] })), at = (k) => cell(s, k, 5), ship = (kind, k, held) => { const [x, y] = at(k); return { id: s.next++, kind, card: kind, x, y, face: s.face, hull: 2, of: 2, go: 2, fuel: null, load: 0, guard: 0, sent: 0, on: null, keep: [k, 5], bay: null, prey: null, boarded: 0, age: 1, struck: 0, held } }
   Object.assign(s, { waits: 0, hand: [], rubble: [], ships: [ship('tug', 0, 0), ship('corvette', 2, 2)] }); Object.assign(s.him, { hand: [], ships: [], fire: 0 }); [s.him.x, s.him.y] = cell(s, 0, -10)
   const held = at(2), t = rules.step(s, 'end').state, [tug, corvette] = t.ships; assert.deepEqual([corvette.x, corvette.y], held); assert.notDeepEqual([tug.x, tug.y], held)
+})
+
+test('a turn of a match in the order in which it is seen: nothing is left out or seen twice, and what befell one and the same is seen as it happened', () => { // the lead, 23 December: "the order on the screen may differ from the order in the rules only where the result is the same"
+  let other = 0, together = 0; const great = (id) => ['me', 'him'].includes(id), about = (a) => [a.id, a.piece?.id, a.on, ...a.with.map((w) => w.id), ...a.does.map((d) => d.to ?? d.id), ...(a.same ? about(a.same) : [])].filter((id) => id != null)
+  for (const [n, id] of MATCHES.entries()) for (let i = 0, s = rules.start(n + 1, id, 'hard', { deck: ['fighters', 'bombers', 'drones', 'frigate', 'tug', 'torpedo', 'gun', 'corvette', 'fighters', 'mine'] }); i < 10 && !rules.over(s); i++) {
+    if (rules.see(s).waits) s = rules.step(s, `his:${dull(rules.veiled(rules.turned(s))).filter((k) => k !== 'end').join(';')}`).state; for (const k of dull(rules.veiled(s))) { if (k === 'end') break; s = rules.step(s, k).state }
+    const v = rules.see(s), { state, events } = rules.step(s, 'end'); s = state
+    const list = acts(events, bodies(v)), seen = rows(list, great), nth = new Map(list.map((a, i) => [a, i])), small = [...new Set(list.flatMap(about))].filter((id) => !great(id)); if (seen.some((a, i) => a !== list[i])) other++
+    assert.deepEqual(seen.map((a) => nth.get(a)).sort((a, b) => a - b), list.map((_, i) => i))
+    for (const id of small) { const his = seen.filter((a) => about(a).includes(id)).map((a) => nth.get(a)); assert.deepEqual(his, his.toSorted((a, b) => a - b), `turn ${v.turn}: ${id}`) }
+    for (const id of ['me', 'him']) { const hits = (order) => order.flatMap((a) => a.does.filter((d) => d.t === 'hit' && d.to === id)); assert.deepEqual(hits(seen), hits(list), `turn ${v.turn}: the hits on ${id}`) }
+    for (let i = 0; i < seen.length;) { const side = ways(seen, i, great); if (!side) { i++; continue } together++
+      assert.deepEqual(side.all.flat().map((a) => nth.get(a)).sort((a, b) => a - b), seen.slice(i, i + side.n).map((a) => nth.get(a)).sort((a, b) => a - b))
+      for (const id of small) assert.ok(side.all.filter((way) => way.some((a) => about(a).includes(id))).length < 2, `turn ${v.turn}: ${id} goes two ways at once`); i += side.n }
+  }
+  assert.ok(other > 20 && together > 40, `${other} turns in another order, ${together} times side by side`)
 })
 
 test('a match that ends with one of the two at the rim of the window can still be looked at', () => { // 23 December: The Salvo made off at four spaces a turn as it ended, and the page stopped
