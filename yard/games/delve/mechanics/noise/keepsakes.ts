@@ -26,7 +26,7 @@ const levels = (n: number): string => (n === 1 ? "a level" : `${noiseNumber(n)} 
 
 /** Each noise keepsake's name, rarity and words. The words say what the noise does with the number it reads. */
 const WORDS: Readonly<Record<NoiseKeepsake, { readonly name: string; readonly rarity: "common" | "uncommon"; readonly says: string }>> = {
-  feltboots: { name: "Felt Boots", rarity: "common", says: "The first time the dark hears you in each fight, nothing wakes." },
+  feltboots: { name: "Felt Boots", rarity: "common", says: "In each fight, the dark must hear you one more time before anything wakes." },
   ropebell: { name: "Rope and Bell", rarity: "uncommon", says: `Each foe your noise woke pays ${T.ropeOre} ore of this place's metal when you win the fight.` },
   // A4 r2 integrator (2026-12-19, LN443, LN448): it said "your cards", and every ring stays in its fight (`hear`'s
   // `rung`), a keepsake's (Double Hook's, Pick Strap's loose ore) as well as a card's.

@@ -93,6 +93,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "scrap-of-glims-light": [
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).cast("dim", { at: H1 }), { floor: [`${S1} 2/2`], kin: [`${H1} 2/2`] }],
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).end().cast("dim", { at: H1 }), { kin: [] }],
+    [{ hand: ["dim", "dim"] }, (w) => w.cast("dim", { at: "hunter" }).cast("dim", { at: "hunter" }), { floor: ["fry 1/1"] }],
   ],
   "glims-rod": [[{ floor: ["big"], kin: ["kin-isopod-1"] }, (w) => w.end().end([["big", "s"]]), { dealt: 5 }]],
 };

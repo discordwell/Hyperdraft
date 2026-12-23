@@ -221,6 +221,15 @@ describe("a run read into a row", () => {
     expect(seen.size).toBeGreaterThan(0);
   });
 
+  it("names a card with a plus for each tier it was raised", () => {
+    // 2026-12-23: a row put one plus on a better card however far it was raised, so Delve!'s decks at tiers 2 to 4 all read alike.
+    const start = newRun(stubMap, { seed: seed(1), difficulty: "hard" });
+    const [once, twice] = Object.values(start.run.deck);
+    const deck = { ...start.run.deck, [once!.uid]: { ...once!, tier: 1 }, [twice!.uid]: { ...twice!, tier: 2 } };
+    const row = played(stubMap, { ...start, run: { ...start.run, deck } }, greedy(stubMap));
+    expect(row.fights[0]!.held!.deck.slice(0, 2)).toEqual([`${once!.card}+`, `${twice!.card}++`]);
+  });
+
   it("says how a turn was ended where it was not the plain way, with the foes' health before and after", () => {
     const start = newRun(stubMap, { seed: seed(1), difficulty: "hard" });
     const bot = greedy(stubMap);
@@ -518,6 +527,20 @@ describe("a list of cards to take or to leave", () => {
       expect(cards[0]!.took).not.toBeNull();
       expect(cards.slice(1).filter((c) => c.took !== null && omit.includes(`--omit ${c.took}`))).toEqual([]);
     }
+  });
+
+  it("takes one of them where its cards are drawn at random too, and still draws the rest", async () => {
+    // 2026-12-22: the roll that takes a card or none came out alike on every seed there, so no drawn run took one.
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    const played = async (draft: string) => {
+      const p = await playerOf({ game: "delve", pack, player: "--skill greedy", laid: { draft } });
+      return Promise.all([2000003, 2000010, 2000011].map(async (seed) => (await p.play({ seed, difficulty: "hard", salt: 0 })).cards));
+    };
+    const drawn = await played("random:0.5");
+    expect(drawn.map((cards) => cards[0]!.took)).not.toContain(null);
+    const rest = drawn.flatMap((cards) => cards.slice(1).map((c) => c.took !== null));
+    expect([rest.includes(true), rest.includes(false)]).toEqual([true, true]);
+    expect((await played("none")).flat().filter((c) => c.from !== "shop" && c.took !== null)).toEqual([]);
   });
 
   it("is played when some of its names are of a newer build", async () => {

@@ -8,7 +8,7 @@
 import type { EncSim, EnemyId, EnemyState, RunState } from "../../../../../packages/core/src/index.ts";
 import { arrivalOrigin, addEnemy, defeatEnemies } from "../../../../../packages/core/src/index.ts";
 import { fallRunOf } from "../../state.ts";
-import type { Cause, FallState, Follower, Off, Who } from "../../types.ts";
+import type { Cause, FallState, Follower, Off, Was, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
@@ -16,7 +16,7 @@ import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, 
 import { foeCause, foeGrows, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
-import { HOLDER, floorNow, ownHears } from "../own.ts";
+import { HOLDER, floorNow, ownHears, ownKeeps } from "../own.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -209,8 +209,10 @@ export function sink(es: EncSim, s: FallState, f: Follower, cause: Cause): void 
     grow(es, s, f, grows, causeOf(ward));
     return;
   }
-  dies(es, s, f, cause, "spent");
+  if (byHunter(es, cause) && ownKeeps(es, s)) swallowsSunk(es, s, f, cause);
+  else dies(es, s, f, cause, "spent");
 }
+const byHunter = (es: EncSim, cause: Cause): boolean => cause.by === "foe" && cause.id === (theHunter(es) as number | null);
 
 /** The guest that sinks in its host's place. */
 const wardOf = (es: EncSim, s: FallState, f: Follower): Follower | undefined => f.guests.find((g) => ownStatic(es, s, g, "ward") > 0);
@@ -239,7 +241,7 @@ function dies(es: EncSim, s: FallState, f: Follower, cause: Cause, to: "spent" |
     comeBack(es, s, f, cause);
   }
   swimOn(es, s, f, guests, cause);
-  if (to === "spent" && cause.by === "foe" && cause.id === (theHunter(es) as number | null)) ownHears(es, s, "sank", f);
+  if (to === "spent" && byHunter(es, cause)) ownHears(es, s, "sank", f);
 }
 
 /**
@@ -252,10 +254,10 @@ export function takenWhole(es: EncSim, s: FallState, f: Follower, by: Who, n: nu
   const was = lastOf(es, s, f);
   tell(es, s, FALL_EV.swallowed, n, { who, foe: by, cause, was });
   happen(es, s, { what: "leaves", who, n: f.growth, cause, was }, { body: f });
-  ownHears(es, s, "swallowed", n);
+  ownHears(es, s, "swallowed", n, f);
 }
 
-// ---- in Auntie Glim's mouth, and out of it ----------------------------------------------------------------------------------
+// ---- held by the hunter, and out of it again: in Auntie Glim's mouth, in the Lancetfish --------------------------------------
 
 /** The one of hers she had before the fight, by the uid of its card: it stays in there until she is beaten. */
 const FIRST_HELD = "own.first";
@@ -271,33 +273,52 @@ export function heldAtFirst(es: EncSim, s: FallState, key: string, by: Who): voi
   moveCard(es, s, uid, "floor");
   tell(es, s, FALL_EV.mouth, 1, { who: { c: uid }, foe: by, cause: ruleCause("own") });
 }
-/** It has struck her, and is in her mouth as it is, with whoever is aboard: it has left the floor, and has not sunk. */
+/** It is held as it is, with whoever is aboard: it has left the floor, and has not sunk. */
+function held(es: EncSim, s: FallState, f: Follower, cause: Cause): { readonly who: Who; readonly cause: Cause; readonly was: Was } {
+  f.guests = [...takeOff(es, s, f, false)];
+  (s.mouth ??= []).push(f);
+  return { who: { f: f.id }, cause, was: lastOf(es, s, f) };
+}
+/** It has struck her, and is in her mouth. */
 export function goesIn(es: EncSim, s: FallState, who: Follower, by: Who): void {
   if (!stands(s, who) || es.enc.outcome !== null) return;
   const f = topOf(s, who);
-  const cause = ruleCause("own");
-  f.guests = [...takeOff(es, s, f, false)];
-  (s.mouth ??= []).push(f);
-  const own = { who: { f: f.id }, cause, was: lastOf(es, s, f) };
-  tell(es, s, FALL_EV.mouth, s.mouth.length, { ...own, foe: by });
+  const own = held(es, s, f, ruleCause("own"));
+  tell(es, s, FALL_EV.mouth, s.mouth!.length, { ...own, foe: by });
   oneThing(es, s, () => happen(es, s, { what: "leaves", n: f.growth, ...own }, { body: f }));
+}
+/** The hunter would have sunk it, and has swallowed it: it leaves no food. */
+function swallowsSunk(es: EncSim, s: FallState, f: Follower, cause: Cause): void {
+  const own = held(es, s, f, cause);
+  tell(es, s, FALL_EV.swallowed, own.was.toughness, { ...own, foe: { e: cause.id! } });
+  happen(es, s, { what: "leaves", n: f.growth, ...own }, { body: f });
 }
 /** Those that come out as her light does: all but the one she had before the fight. */
 export const willSwimOut = (s: FallState): readonly Follower[] => (s.mouth ?? []).filter((f) => f.card === null || f.card !== s.flags[FIRST_HELD]);
 /** Her light is out: all who struck her join again, in the order they went in, unhurt and with all they had grown. */
 export function swimOut(es: EncSim, s: FallState, by: Who): void {
   const out = willSwimOut(s);
-  s.mouth = (s.mouth ?? []).filter((f) => !out.includes(f));
-  const cause = ruleCause("own");
-  tell(es, s, FALL_EV.lightOut, out.length, { who: by, cause });
-  for (const f of out)
-    oneThing(es, s, () => {
-      const n: Follower = { ...newBody(s.nextId, f.key, f.tier, f.card, f.power, f.toughness), young: f.young, quick: f.quick, until: f.until, guests: f.guests, growth: f.growth };
-      s.nextId += 1;
-      if (f.card !== null) countJoin(es, s, f.card);
-      sameBearer(s, f, n);
-      stand(es, s, n, cause);
-    });
+  tell(es, s, FALL_EV.lightOut, out.length, { who: by, cause: ruleCause("own") });
+  for (const f of out) letGo(es, s, f);
+}
+/** The hunter `by` lets go of the biggest it holds, of two the same the first it swallowed. */
+export function frees(es: EncSim, s: FallState, by: Who): void {
+  const size = (f: Follower): number => sizeOf(es, s, f);
+  const f = (s.mouth ?? []).reduce<Follower | null>((a, b) => (a === null || size(b) > size(a) ? b : a), null);
+  if (f === null) return;
+  tell(es, s, FALL_EV.frees, s.mouth!.length - 1, { who: { f: f.id }, foe: by, cause: ruleCause("own"), was: lastOf(es, s, f) });
+  letGo(es, s, f);
+}
+/** It is held no more: it joins again, unhurt and with all it had grown, its guests still aboard. */
+function letGo(es: EncSim, s: FallState, f: Follower): void {
+  without(s.mouth!, f);
+  oneThing(es, s, () => {
+    const n: Follower = { ...newBody(s.nextId, f.key, f.tier, f.card, f.power, f.toughness), young: f.young, quick: f.quick, until: f.until, guests: f.guests, growth: f.growth };
+    s.nextId += 1;
+    if (f.card !== null) countJoin(es, s, f.card);
+    sameBearer(s, f, n);
+    stand(es, s, n, ruleCause("own"));
+  });
 }
 
 /**

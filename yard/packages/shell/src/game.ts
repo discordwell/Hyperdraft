@@ -222,7 +222,7 @@ export type ShellState = {
   readonly undoDepth: number;
   readonly settings: Settings;
   /** The save slot as the title page reads it. */
-  readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null } | { readonly kind: "stale"; readonly why: string; readonly said: string };
+  readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null; /** It is won: going on with it opens its ending again (app/going-on.ts). */ readonly won?: true } | { readonly kind: "stale"; readonly why: string; readonly said: string };
   readonly saveError: string | null;
   /** The variant a new run starts under: the new-run page's choice. */
   readonly variant: string | null;
@@ -376,6 +376,11 @@ export type DealDress = {
     readonly wall: string;
     /** The way on with none: its name, and what it is. */
     readonly none: { readonly title: string; readonly line: string };
+    /**
+     * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
+     * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
+     */
+    readonly closed?: string;
   };
 };
 

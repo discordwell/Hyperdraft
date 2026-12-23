@@ -35,11 +35,11 @@ function offered(held: readonly (typeof A)[]): readonly string[] {
 
 describe("a choice between named relics", () => {
   it("is one action for each", () => {
-    expect(offered([])).toEqual([`take ${A}`, `take ${B}`]);
+    expect(offered([])).toEqual([`take ${A}`, `take ${B}`, "leaveRelic"]);
   });
 
   it("leaves out one he holds", () => {
-    expect(offered([A])).toEqual([`take ${B}`]);
+    expect(offered([A])).toEqual([`take ${B}`, "leaveRelic"]);
   });
 
   it("is no page at all once he holds both", () => {

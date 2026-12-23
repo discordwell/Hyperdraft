@@ -25,11 +25,11 @@ import { boardOf } from "../board/board.ts";
 import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
-import { along, letter, lifeBox, lifeLeft, measureOf } from "../board/measure.ts";
+import { along, letter, lifeBox, lifeLeft, measureOf, stagesAt } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
-import { markAt, markSize, platesAt, stagesAt, stingCorners } from "../board/stings.ts";
-import { attackers, fishScale, fishSize, ghostsAt, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
+import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
+import { atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -476,10 +476,15 @@ describe("where everyone stands", () => {
           if (left < 0 || left + box_.w > u.W * u.k) faults.push(`${form} ${w}x${h}: the life of the ${what} stands past the page's edge`);
           add(what, { x: (left + box_.w / 2) / u.k, y: p.y }, box_.w, box_.h);
         }
-        if (b.hunter !== null) rects.push({ what: "the hunter's stages", ...stagesAt(u) });
+        if (b.hunter !== null) rects.push({ what: "the hunter's stages", ...stagesAt(u, hangs(b.hunter)) });
+        // The rule of the hunter's own under his life: his kin's numbers stood beneath it (the Hooded Seal, 2026-12-22).
+        // Where his kin stand there on a phone it is up at the top of the water.
+        const rule = ruleAt(b, u);
+        if (rule !== null) rects.push({ what: "the hunter's rule", ...rule });
+        else if (b.hunter?.own != null && b.kin.length > 0) expect(folds(b, u) || atTheTop(b.hunter)).toBe(true);
         // Each of the hunter's strikes: the second's number stood on its life (Pelagic's screen, 2026-12-22). With its marks a
         // strike's number is wider still, for which a small phone has no room beside a sixth kin that waits.
-        for (const [ref, l] of rest.ways) if (typeof ref === "string") add(`the hunter's strike ${ref}`, along(l.way, hunterTag(marked, u)), px * (form === "phone" ? 2.4 : 1.16 * (2 + l.lane.flags.length)), px * 1.6);
+        for (const [ref, l] of rest.ways) if (typeof ref === "string") add(`the hunter's strike ${ref}`, along(l.way, hunterTag(marked, u, l.lane)), px * (form === "phone" ? 2.4 : 1.16 * (2 + l.lane.flags.length)), px * 1.6);
         read += rects.length;
         for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
           const a = rects[i]!;

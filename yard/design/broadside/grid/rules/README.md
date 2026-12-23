@@ -76,7 +76,7 @@ dice and the draw pile hold. The next turn is always sure. In the one after, foe
    It also fires once before its first cell (`i` is 0).
 4. Then the toy makes the plans for the next turn. Only here are there dice: `roll` throws while a turn plays.
 
-Events: `order`, `go`, `turn`, `held`, `shove`, `crash`, `gun`, `side`, `hit`, `gone` (destroyed, crushed, or your word), `new`. Those with the
+Events: `order`, `go`, `turn`, `held`, `shove`, `crash`, `gun`, `side`, `hit`, `gone` (destroyed, crushed, or your word; `lights`: what comes back to her with it), `new`. Those with the
 same `beat` happen at once. `redraw(pieces, events)` gives the pieces after any part of them, and the test holds it against the state.
 
 ## A full side

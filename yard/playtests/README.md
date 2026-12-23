@@ -69,7 +69,7 @@ A player sees the game only through `pnpm play:session`:
 
 `playtests/readings/<game>.md` says what the test players found in the build a game hosts, in at most ten plain lines:
 what the last change did (told run by run on the same seeds), new foes and what a fight takes by act beside the build
-before, how often each player wins and where its runs end, whether choosing cards well pays and a card nobody chose
+before, the dearest fights and the hard ones that are hardly a fight, how often each player wins and where its runs end, whether choosing cards well pays and a card nobody chose
 costs anything, how often each kind of deck wins when it is forced (three must), and a card to always take or leave. The
 kinds are those the game states in `Game.deckKinds`; where it states none they are guessed from how its cards are marked
 or filed, and the page ends by asking for them.
@@ -79,7 +79,8 @@ again. A reading advises; nothing waits for it.
 A line a reading had no time to ask anew stays, with the build it was read on. Where a build plays as the one before did,
 its page stays word for word, lines a person wrote too, under one that says so. So it does where a build was read
 for too few runs to say anything of it, which a full machine can do: then the first line names that build, and what broke
-in those few runs.
+in those few runs. To take back what a page says, begin a line on it with `PUT RIGHT`: the next build's page, which is set
+beside that one, says it again. A page a person pushes for a build while it is being read is left as it is.
 
 Nobody asks for one. `packages/sim/bin/readings-watch.ts` sees a release move on `main`, plays the build for about 35
 minutes, and pushes the page to the trunk. A build that differs only in what is seen or heard is not played: the page gets

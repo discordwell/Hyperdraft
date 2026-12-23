@@ -37,6 +37,7 @@ import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
+import { lowKin } from "./board/stand.ts";
 import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand } from "./cards.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
@@ -480,7 +481,7 @@ export function Fight(props: Props) {
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       {spentCards.length > 0 && <SpentRow cards={spentCards} row={spentIn} />}
       {l.math !== null && <MathToggle rect={l.math} />}
-      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={phone ? { x: l.stage.x + l.stage.w * 0.61, y: l.bandTop, w: 0, h: 0 } : { ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
+      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={phone || (board.kin.length > 0 && lowKin(board)) ? { x: l.stage.x + l.stage.w * 0.61, y: l.bandTop, w: 0, h: 0 } : { ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
       {spending && (
         <ActionButton actionKey={legalKey(KEY.spendBack)} control={CONTROL.spendBack} style={{ position: "absolute", left: ask.x + ask.w + 8, top: ask.y + 14 - tap / 2, minHeight: tap, minWidth: tap }}>
           BACK

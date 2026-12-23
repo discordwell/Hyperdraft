@@ -63,16 +63,24 @@ function drawnBy(game: Game, planned: boolean, records: boolean, before: (storag
 /** Has a run saved, left at its start. */
 const save = (open: () => Store<GameShape>): void => void open().send({ kind: "newRun", difficulty: "regular", variant: null });
 
+/** The run saved is won. A title is told that and no more of it, so its state may be any. */
+function win(storage: KeyValueStore, game: Game): void {
+  const slot = storageKey(game.ns, KEY.save);
+  storage.setItem(slot, JSON.stringify({ ...(JSON.parse(storage.getItem(slot)!) as object), won: true }));
+}
+
 /** The game's title in a browser that keeps this. */
 export function titleOf(game: Game, kept: Kept, planned = false): (box: DesignBox) => string {
   return drawnBy(game, planned, false, (storage, open) => {
-    if (kept.save) save(open);
+    if (kept.save !== false) save(open);
+    if (kept.save === "won") win(storage, game);
     if (kept.runs > 0 || kept.streak) writePast(storage, game.ns, pastOf(kept.runs, kept.streak ? "regular" : null));
     storage.removeItem(storageKey(game.ns, KEY.device));
     if (kept.device !== null) storage.setItem(storageKey(game.ns, KEY.device), JSON.stringify(game.slice.device!.titles![kept.device]!.as));
     const store = open();
-    const saved = store.getSnapshot().shell.save.kind;
-    if (saved !== (kept.save ? "ok" : "none")) throw new Error(`${game.id}'s title says its save is ${saved}`);
+    const { save: slot } = store.getSnapshot().shell;
+    const saved = slot.kind === "none" ? false : slot.kind === "ok" ? (slot.won ? "won" : true) : null;
+    if (saved !== kept.save) throw new Error(`${game.id}'s title says its save is ${slot.kind}${slot.kind === "ok" && slot.won ? ", won" : ""}`);
     return store;
   });
 }

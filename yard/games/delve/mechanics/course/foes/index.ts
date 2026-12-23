@@ -2,7 +2,7 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
-import type { EffectCtx, EncSim, EnemyState, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
+import type { ActionId, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
@@ -87,6 +87,9 @@ export const saysOf = (enemy: string, hard: boolean, n?: number): string | null 
 /** Whether a kind of foe's snap goes past any wall (foe.ts `snapsPast`). */
 export const snapsPast = (enemy: string): boolean => FOES[keyOf(enemy)]?.snapsPast === true;
 
+/** The move a kind of foe's rule puts in the place of its order's, by name, and when (foe.ts `puts`); null for one that makes its order's alone. */
+export const putsOf = (enemy: string): Foe["puts"] | null => FOES[keyOf(enemy)]?.puts ?? null;
+
 /** What a foe has of hers now, or does while the dark has drawn in, in a line; null with nothing. */
 export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
   const me = c.foes?.[uid];
@@ -114,11 +117,11 @@ function moveOf(es: EncSim, e: EnemyState | null): string | null {
   return actionDef(patternOf(es, e), e.intent.action).name;
 }
 
-/** A foe's move by its name, as the content writes it. */
-function moveNamed(es: EncSim, e: EnemyState, name: string) {
-  const move = patternOf(es, e).actions.find((m) => m.name === name);
-  if (move === undefined) throw new Error(`${e.enemy} has no move ${name}`);
-  return move;
+/** A kind of foe's move by its name, as the content writes it. */
+export function moveIdOf(game: Game, enemy: EnemyId, name: string): ActionId {
+  const move = enemyDef(game.content, enemy).pattern.actions.find((m) => m.name === name);
+  if (move === undefined) throw new Error(`${enemy} has no move ${name}`);
+  return move.id;
 }
 
 /** The move the pattern last chose (core intents.ts `nextAction`), which the shown one may stand in place of; a pattern that rolls has it as its last pick. */
@@ -229,11 +232,11 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
     show: (name) => {
-      if (e !== null) showMove(es, e.uid, moveNamed(es, e, name).id);
+      if (e !== null) showMove(es, e.uid, moveIdOf(es.game, e.enemy, name));
     },
     make: (name, unmet) => {
       if (e === null || e.intent === null || enemyByUid(es, e.uid) === null) return;
-      const { effect } = actionDef(patternOf(es, e), name === undefined ? e.intent.action : moveNamed(es, e, name).id, es.run.difficulty);
+      const { effect } = actionDef(patternOf(es, e), name === undefined ? e.intent.action : moveIdOf(es.game, e.enemy, name), es.run.difficulty);
       if (unmet !== undefined) c.unmet = unmet;
       runEffect(es, effect, by, null);
       delete c.unmet;
@@ -314,8 +317,8 @@ export const FOE_RULES: FoeRules = {
   move: (es, s, foe, picked) => {
     const a = asked(es, stateOf(s), foe);
     if (a?.foe.shows === undefined) return picked;
-    const actions = enemyDef(es.game.content, enemyByUid(es, foe)!.enemy).pattern.actions;
-    return moveNamed(es, enemyByUid(es, foe)!, a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name)).id;
+    const { enemy } = enemyByUid(es, foe)!;
+    return moveIdOf(es.game, enemy, a.foe.shows(a.x, actionDef(enemyDef(es.game.content, enemy).pattern, picked).name));
   },
   attack: (es, s, foe, as) => {
     const a = asked(es, stateOf(s), foe);

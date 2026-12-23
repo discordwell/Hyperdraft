@@ -24,11 +24,11 @@ describe("Scene sentences", () => {
     expect(describeScene(noir, third).sentences.map(plainSentence)[1]).toBe("On other turns it does nothing.");
   });
 
-  it("say what a wave does the first time it comes in (ruling 27: the car barn as the motorman's friend boards)", () => {
-    const facts = caseFacts(noir).find((c) => c.def.id === "dips_on_the_trolley_act1")!;
-    // Wave 1: wave 0 is the conductor the calendar brings from day 9 (rule 185).
-    // The Rewrite by its step's name (Words.rewriteBy, 4d item 3), where the chassis says "Rewrite step 2 to 5 of key or book".
-    expect(facts.waves[1]).toContain('The first time it comes in, "Before the next stop" turns into "Off at the car barn" (5 of key or book).');
+  it("say what a wave does the first time it comes in (ruling 27: the car barn as the dry agents board)", () => {
+    const facts = caseFacts(noir).find((c) => c.def.id === "rye_on_the_trolley_act2")!;
+    // Wave 1: wave 0 is the man the calendar brings from day 9 (rule 185).
+    // The Rewrite by its step's name (Words.rewriteBy, 4d item 3), where the chassis says "Rewrite step 2 to 6 of key or book".
+    expect(facts.waves[1]).toContain('The first time it comes in, "Before the next stop" turns into "Off at the car barn" (6 of key or book).');
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {
@@ -64,8 +64,6 @@ describe("wave sentences (rules 176-182)", () => {
       "Turn 2, or sooner if the room is cleared (rule 180): 1 Ragpicker comes in.",
       "Turn 4 or 5, by a coin tossed as turn 3's intents show (rule 178), or sooner if the room is cleared (rule 180): 1 Ragpicker and 1 Mugger come in. It is the last wave: clear the room after it and the case is passed (rule 181).",
     ]);
-    // Rule 185 (tune-attrition, 2026-12-05): Haller's men from days 5 and 9, by their day.
-    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats and 2 Goons come in, none once 4 of its kind stand (rule 55) (the Goon from day 5 (rule 185); the Goon from day 9 (rule 185)).");
     // Rule 176: Talk terms calls the next wave, and Big Sal, one of a kind, is named alone.
     expect(waves("big_sals_back_office")).toEqual([
       "Turn 2, or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
@@ -87,7 +85,8 @@ describe("wave sentences (rules 176-182)", () => {
 describe("a fight's foes in a line", () => {
   const { cases, enemies } = noir.content;
   const line = (c: CaseDef): string => foesSaid(c.name, foesOf(noir, c), { health: "HP", named: (f) => f.name });
-  const base = cases["wine_cellar" as CaseId]!;
+  // One day's health, whatever the content's own cellar has by the day (`grows`): the test below reads a case that grows.
+  const { grows: _, ...base } = cases["wine_cellar" as CaseId]!;
   const slot = (enemy: string, more: Partial<CaseDef["enemies"][number]> = {}): CaseDef["enemies"][number] => ({ enemy: enemyId(enemy), cast: null, ownStep: null, ...more });
   const plain: CaseDef = { ...base, name: "A Room", enemies: [], waves: [], scene: { ...base.scene, pattern: null } };
   const hp = (id: string, difficulty: "regular" | "hard", c: CaseDef = plain): number => enemyMaxHp(noir, { difficulty, day: 1 }, enemies[enemyId(id)]!, c);
@@ -144,10 +143,10 @@ describe("on-fill sentences", () => {
   it("are printed word for word on the text screen of each case's first turn", () => {
     const deck = noir.content.starterDeck.map((card) => ({ card, upgraded: false }));
     const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
-    // Batches B3 and B4 (2026-12-04): the truck's cab door lets the water in harder, the coal chute blocked stops the
-    // rats (both Scene swaps, rule 139), and Stanley walks when he is talked out.
+    // Batches B3 and B4 (2026-12-04): the coal chute blocked stops the rats (a Scene swap,
+    // rule 139), and Stanley walks when he is talked out.
     expect(withOnFill.filter((c) => c.def.act === 1).map((c) => c.def.id)).toEqual(expect.arrayContaining([
-      "a_truck_off_pier_nine_act1", "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
+      "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
       "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs", "the_school_on_cable_street",
     ]));
     for (const c of withOnFill) {
@@ -191,6 +190,16 @@ describe("flag facts", () => {
   // joe_named waited for Act 3's reader until it landed (2026-12-06); the Man in the Rain reads it now.
   it("say what a later act's case does with an Act 1 flag", () => {
     expect(facts.get("joe_named")!.changes).toContainEqual({ says: "in The Man in the Rain, the step “Say his name” starts with 3 progress", act: 3 });
+  });
+
+  // Regression (2026-12-22): Delve!'s flags page said "Stand in the Dark" and "Stand in the Dark", a move kept under its old id too.
+  it("name a foe's move that reads the flag once, whatever ids it stands under", () => {
+    const goon = noir.content.enemies[enemyId("goon")]!;
+    const reads = (id: string, name: string) => ({ id: actionId(id), name, effect: [{ op: "if" as const, cond: { cond: "flag" as const, flag: "joe_named" as never, set: true }, then: [], else: goon.pattern.actions[0]!.effect }] });
+    const enemies = { ...noir.content.enemies, [goon.id]: { ...goon, pattern: { ...goon.pattern, actions: [...goon.pattern.actions, reads("one", "Look Away"), reads("old", "Look Away"), reads("two", "Stand Aside")] } } };
+    const told = flagFacts({ ...noir, content: { ...noir.content, enemies } } as Game).find((f) => f.id === "joe_named")!.changes.map((l) => l.says).filter((s) => s.includes("Look Away"));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain("in “Look Away” and “Stand Aside”, as its page says");
   });
 });
 

@@ -59,7 +59,7 @@ body { background: none; }
 [data-title-words="desk"] [aria-label="Difficulty"] { margin-top: 86px; }
 [data-title-words="phone"] [data-region="new-run"] p { text-align: left !important; }
 [data-title-words] button:where(:not([data-selected])) { background: color-mix(in srgb, var(--ink) 86%, transparent); }
-[data-title-words] :is([data-control="continue"], [data-control="new-run"]:not([data-control="continue"] ~ *), [data-control="start"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
+[data-title-words] :is([data-control="continue"]:not([data-control="new-run"] ~ *), [data-control="new-run"]:not([data-control="continue"] ~ *), [data-control="start"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;
 
 /** What his pointer or his keys are on: the page it is on, the control, and its middle in the window. */

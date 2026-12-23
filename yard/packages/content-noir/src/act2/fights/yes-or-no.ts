@@ -28,7 +28,7 @@ export const yesOrNo: Fight = {
   kase: {
     id: YES_OR_NO, name: "Yes or No, Mr. Sloane", act: 2, tier: "elite", street: false,
     mech: saysOnHard(rule(EACH), rule(EACH_ON_HARD)),
-    place: { plate: "bg/case/night_court", mirror: false, ways: [] },
+    place: { plate: "bg/case/yes_or_no", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ROOKE }, says: "Yes or no, Mr. Sloane. The jury is easily tired." },
     people: [],
     enemies: [slot(ROOKE)],

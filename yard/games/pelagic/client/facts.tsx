@@ -45,12 +45,12 @@ const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", becko
  * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
  * Wait is a follower's wait (LN2088).
  */
-const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, air: { glyph: "air", counted: false }, tail: { glyph: "tail", counted: true }, swallow: { glyph: "swallow", counted: false } };
+const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, air: { glyph: "air", counted: false }, tail: { glyph: "tail", counted: false }, swallow: { glyph: "swallow", counted: false } };
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):
  * a strike's number and how many times, and each of its marks (Through,
- * Beckon, Gape); an Eat and a Grow with their number, a Wait; a Call with how many come; a status by its id;
+ * Beckon, Gape); an Eat and a Grow with their number, a Wait, a Tail; a Call with how many come; a status by its id;
  * anything else the hidden mark. Read off the observation's parts, never off the fight's chips.
  */
 export function heldChips(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number }[] {

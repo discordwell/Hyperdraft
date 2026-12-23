@@ -17,7 +17,7 @@ import type { StageCue, StageProps, StageScene, StageTable } from "../game.ts";
 import type { ShellParts } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
 import { later, useLater, useLostPart } from "../app/later.ts";
-import { unavailable } from "../cinema/available.ts";
+import { stageGaveUp, unavailable } from "../cinema/available.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
 import { StageMarks } from "./marks.tsx";
 import { levelOf } from "./level.ts";
@@ -73,6 +73,7 @@ class TheatreFallback extends Component<{ readonly fallback: ReactNode; readonly
   }
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
     console.warn("The game's stage threw; drawing the 2D stage", error, info.componentStack);
+    stageGaveUp();
   }
   override render(): ReactNode {
     return this.state.failed ? this.props.fallback : this.props.children;

@@ -1,4 +1,4 @@
-import { at, coat, define, fine, food, glow, gradient, line, oval, p, path, ring, round, sequence, shape, stroke, trail, use, water, type At } from '../unknowns/kit.ts'
+import { at, coat, define, fine, food, glow, gradient, line, oval, p, path, round, sequence, shape, stroke, trail, use, water, type At } from '../unknowns/kit.ts'
 import { coral, mound, pipes } from '../story/growth.ts'
 import type { Den, Place } from './rest.ts'
 import { covered, practice, sleeper, turned } from './places.ts'

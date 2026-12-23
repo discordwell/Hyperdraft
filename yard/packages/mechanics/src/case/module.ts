@@ -4,7 +4,7 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, callersHub, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -147,6 +147,10 @@ function caseLines(view: CaseView, words: Words): string[] {
   ];
 }
 
+/** What a room is worth to a test player, in health, as its rule says it; and what of that he still has once the case is won. */
+const roomWorth: NonNullable<Mechanic["value"]> = (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0;
+const wonWorth: typeof roomWorth = (es, s, runWorth) => (ruleOf(es)?.carries === true ? roomWorth(es, s, runWorth) : 0);
+
 export const caseModule: Mechanic = {
   id: "case",
   role: "defining",
@@ -187,6 +191,8 @@ export const caseModule: Mechanic = {
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
+  beforeBlock: (es, s, hit) => ruleOf(es)?.beforeBlock?.(es, s, hit) ?? { pass: hit.amount, block: true },
+  afterHit: (es, s, hit) => ruleOf(es)?.afterHit?.(es, s, hit),
   afterFoeHit: (es, s, hit) => {
     ruleOf(es)?.afterFoeHit?.(es, s, hit);
     const who = es.enc.enemies.find((e) => e.uid === hit.foe);
@@ -194,9 +200,10 @@ export const caseModule: Mechanic = {
   },
   symbolsOf: (es, s, card, shows) => ruleOf(es)?.symbolsOf?.(es, s, card, shows) ?? shows,
   counter: (es, s, of, ctx) => ruleOf(es)?.counter?.(es, s, of, ctx) ?? 0,
-  value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
-  // What it is worth is this fight's, and a win carries none of it out.
-  wonValue: () => 0,
+  // The two agree at a win. While a win was charged for the weight of a boat it had just left, a test player stood one card
+  // short of the end for as long as the deck lasted.
+  value: (es, s, runWorth) => (es.enc.outcome === "victory" ? wonWorth(es, s, runWorth) : roomWorth(es, s, runWorth)),
+  wonValue: wonWorth,
   hooks: {
     turnStart: (es, s) => {
       // The contract asks a module about its foes only in a fight that keeps something for it, so a fight that will ask does from its first turn.
@@ -231,7 +238,7 @@ export const caseModule: Mechanic = {
   },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],
-  hub: callersHub,
+  hub: officeHub,
   acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
   endTurn: {
     none: () => "",

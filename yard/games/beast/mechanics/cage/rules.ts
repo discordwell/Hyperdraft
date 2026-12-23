@@ -20,15 +20,15 @@
 // a switch or once a turn or a fight. Make Some Noise!, Louder!, Megaphone and Scaffolding count their copies (B2 to B5);
 // Spooked stacks (B7); Party Popper draws on every big card (B8); Everybody Back In's echo of 33 is exactly a third
 // (B12); The Bullhorn lifts every big card and an aimed card after one (B14); The Old Padlock keeps half of every door's
-// surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
-// past the first, and Mixed Bag pays once more for each class past the first (index.ts).
+// surplus, The Stick of Chalk grows with the heads past the first, and Mixed Bag pays once more for each class past the
+// first (index.ts).
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -143,6 +143,21 @@ export function headsOf(s: CageState, th: ThingView, ctx: RuleCtx): number {
 /** The heads in the cage: each thing in it by `headsOf`. */
 export function headsIn(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return caged(s, port).reduce((n, th) => n + headsOf(s, th, ctx), 0);
+}
+
+/** The heads in the cage as a card counts them: the families' `headsRead` point folded in (Clicker). */
+const headsRead = (s: CageState, port: CagePort, ctx: RuleCtx): number => {
+  const n = headsIn(s, port, ctx);
+  return acts("headsRead") ? at.headsRead({ s, ctx }, n) : n;
+};
+
+/** A card counts the heads in the cage: with none to count it says so (T5 r8), and what Clicker adds is named. */
+export function countHeads(s: CageState, port: CagePort, ctx: RuleCtx): number {
+  const n = headsRead(s, port, ctx);
+  const more = n - headsIn(s, port, ctx);
+  if (n === 0) idle(port, "emptyCage");
+  if (more > 0) port.emit("trophies:clicker", more);
+  return n;
 }
 
 /** His Hype as a card reads it: the families' `hypeRead` point folded in (A3 r1: Second Camera). */
@@ -643,9 +658,8 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
 export { burstFright };
 
 /**
- * The cage bursts (2.6): everything out at `burstFright` with no panic, Cornered once more. The Padded Cage (A3 r1, the
- * fixer's F10: no first) lets every burst out at three quarters of the nerve and keeps the Cornered, so a burst again
- * still costs more each time (B5.29-fights-end, LN152, LN154).
+ * The cage bursts (2.6): everything out at `burstFright` with no panic, Cornered once more, so a burst again costs more
+ * each time (B5.29-fights-end, LN152, LN154).
  *
  * A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): the bars are not gone with the burst. Those it lets out are
  * breaking out (`breaking`): on the things' turn after it, each of their hits breaks bars first, a bar for each point,
@@ -659,7 +673,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   s.breaking = out.map((th) => th.uid);
   s.escaped = (s.escaped ?? 0) + out.length;
   for (const th of out) {
-    const fright = burstFright(th.nerve, ctx.t, ctx.r.padded, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
+    const fright = burstFright(th.nerve, ctx.t, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);
     delete s.panic[key(th.uid)];
     const times = (s.cornered[key(th.uid)] ?? 0) + 1;
@@ -678,7 +692,7 @@ export function burstNow(s: CageState, port: CagePort, ctx: RuleCtx): void {
   if (s.inCage.length > 0) burst(s, port, ctx);
 }
 
-/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Gaffer Tape, Steel Bars' weld), and never more than stand. Returns the bars it took. */
+/** A thing cuts n bars, by its move or by its own rule: the families' `cut` first (Steel Bars' weld), and never more than stand. Returns the bars it took. */
 function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
   const cuts = acts("cut") ? at.cut({ s, ctx }, Math.max(0, n)) : Math.max(0, n);
   const took = Math.min(s.bars, Math.max(0, cuts));
@@ -689,16 +703,13 @@ function cutBars(s: CageState, ctx: RuleCtx, n: number): number {
 /**
  * A hit of `amount` on him by the thing `by` (A4 r3, the integrator; LN704, LN717, LN719): where it broke out of the cage
  * at this turn's end (`breaking`), the hit breaks bars first, one for each point and never more than stand, said where
- * they break; it returns what of the hit is left to reach him. So does every hit of a thing whose rule says it
- * (cage/foes `breaks`), told as that rule's sign. Any other hit passes whole.
+ * they break; it returns what of the hit is left to reach him. Any other hit passes whole.
  */
 export function breakBars(s: CageState, port: CagePort, by: number, amount: number): number {
-  const out = (s.breaking ?? []).includes(by);
-  if ((!out && !foeBreaks(s, by)) || amount <= 0 || s.bars <= 0) return amount;
+  if (!(s.breaking ?? []).includes(by) || amount <= 0 || s.bars <= 0) return amount;
   const broke = Math.min(s.bars, amount);
   s.bars -= broke;
-  if (out) port.emit("breaks", broke, by);
-  else port.sign({ foe: by, kind: "cutsBars", on: { bars: broke }, n: broke });
+  port.emit("breaks", broke, by);
   return amount - broke;
 }
 
@@ -849,7 +860,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     cagePush: () => cagePush(s, port, ctx),
     short: () => short(s, port, ctx),
     headsOf: (th) => headsOf(s, th, ctx),
-    heads: () => headsIn(s, port, ctx),
+    heads: () => headsRead(s, port, ctx),
     addBars: (n) => addBars(s, port, ctx, n),
     cutBars: (n) => cutBars(s, ctx, n),
     addHype: (n, ev, foe) => addHype(s, port, ctx, n, ev, foe),
@@ -1097,8 +1108,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     }
     case "drawByHeads":
-      if (s.inCage.length === 0) idle(port, "emptyCage");
-      draw(s, port, ctx, n * headsIn(s, port, ctx));
+      draw(s, port, ctx, n * countHeads(s, port, ctx));
       return;
     case "barsByClasses":
       if (s.inCage.length === 0) idle(port, "emptyCage");
