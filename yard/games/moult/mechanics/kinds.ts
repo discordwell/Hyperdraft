@@ -83,8 +83,6 @@ export type Does =
   | "spill"
   /** Twice what the foe is about to hit for. */
   | "drop"
-  /** Whatever is Cracked, Numb or Leaking on her goes on to every foe, n times. */
-  | "shedMarks"
   /** She moults and keeps her Shell: 10 health is shed, and counts as n Shell. */
   | "skin"
   /** The shell of the foe that has just fallen is her cast, n Shell for each health it started with. */

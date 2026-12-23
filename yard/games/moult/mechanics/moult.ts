@@ -5,7 +5,7 @@
 import type { ActionId, CardDef, CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyDef, EnemyUid, Game, Json, Mechanic, Op, Subject, UnitRef } from "../../../packages/core/src/index.ts";
 import {
   actionDef, activeTriggers, addBlock, applyStatus, canPlayCard, changeEnergy, changeStacks, cloneState, createLog, dealHit, defOf, drive, emitMech, encSim, endTurn, enemyByUid, enemyDef, evalAmount, evalCondition, evalCount, faceOf, fireHook, hesitate, isFavor, loseBlock, loseHp,
-  needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, targetsOf, toExhausted, toHandOrDiscard, touchable, useUpAsPlayed,
+  needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, targetsOf, toHandOrDiscard, touchable, 
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
@@ -251,11 +251,13 @@ function climbs(es: EncSim, ev: Does, n = 1): void {
   ownOp!.apply(es, es.enc.mech![id]!, ev, n, SELF);
 }
 
+/** Already Split is in her hand. */
+const splitsInHand = (es: EncSim): boolean => inHandSides(es).some((side) => side.splits !== undefined);
 /** As often as she likes: a turn has to end. */
 const MANY = 30;
 /** The turn's own moults she has left, and what one costs now. */
-export const ownMoults = (es: EncSim, s: Fight): number => (holdsRule(es, "often") || inHandSides(es).some((side) => side.splits !== undefined) ? MANY : 1 + sum(es, "moults")) - s.own;
-export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
+export const ownMoults = (es: EncSim, s: Fight): number => (holdsRule(es, "often") || splitsInHand(es) ? MANY : 1 + sum(es, "moults")) - s.own;
+export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || splitsInHand(es) ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
 
 /** Why nothing can make her moult now, or null. */
 function whyStuck(es: EncSim, s: Fight, counts = es.enc.player.block): string | null {
@@ -486,14 +488,6 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     }
   },
   drop(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.doubled.push(foe); },
-  shedMarks(es, _s, n) {
-    for (const mark of ["exposed", "shaken", "bleeding"] as const) {
-      const has = es.enc.player.statuses[mark];
-      if (has <= 0) continue;
-      changeStacks(es, PLAYER, mark, -has);
-      for (const uid of everyFoe(es)) applyStatus(es, foeUnit(uid), mark, has * n, SELF);
-    }
-  },
   skin(es, s, n, ctx) {
     if (whyStuck(es, s, n) !== null) return;
     loseHp(es, PLAYER, 10, ctx.source);
@@ -691,11 +685,7 @@ function nextOfSlab(es: EncSim, s: Fight): void {
     if (uid === undefined) { s.slab = null; return; }
     if (!es.enc.piles.hand.some((h) => h.uid === uid)) continue;
     const face = faceOf(es.game, es.run, uid);
-    if (face === null || !canPlayCard(es, uid)) {
-      toExhausted(es, uid);
-      later(es, s, "gone");
-      continue;
-    }
+    if (face === null || !canPlayCard(es, uid)) continue;
     s.slabbed = uid;
     playCard(es, uid, needsTarget(face) ? (targetsOf(es, uid, face)[0] ?? null) : null);
     return;
@@ -944,7 +934,6 @@ const mechanic: Mechanic<Fight & Json> = {
     cardPlayed(es, s, card) {
       Object.assign(s, { dropped: 0, stuffed: 0, swings: 1 });
       const type = defOf(es.game, es.run, card).type;
-      if (s.slabbed === card && type !== "habit") useUpAsPlayed(es, card);
       if (type !== "attack") return isFavor(es.run, card) ? undefined : later(es, s, "skill");
       s.held = [];
       if (s.tight > 0) loseHp(es, PLAYER, s.tight, { src: "card", card, attack: false });
