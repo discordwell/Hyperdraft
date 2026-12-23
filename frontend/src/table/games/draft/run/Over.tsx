@@ -9,6 +9,7 @@ import { Pip } from '../../../magic';
 import { draft, nameAt, runOf, type Settled } from './api';
 import { Cloth, Disc, Num, PeopleDefs, Person, isPerson } from '../car';
 import { Stacks } from './piles';
+import { useCovered } from './feel';
 import { Cards, useGlide, usePhone } from './touch';
 import { Window, countOf } from './Window';
 
@@ -28,13 +29,15 @@ export function Over({ run }: { run: Settled }) {
     draft.begin(run.level, run.guest !== null).then((next) => go(runOf(next.id)), () => setBusy(false));
   };
   // How it went is stamped on, one number and then the other; and only then it is won or lost.
+  const covered = useCovered();
   useEffect(() => {
+    if (covered) return;
     say('stamp', { after: STAMPS[0] / 1000, pan: -0.4 });
     say('stamp', { after: STAMPS[1] / 1000, pan: -0.25, gain: 1 });
     say(won > lost ? 'win' : 'loss', { after: 1.1 });
     // Once, as the page is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [covered]);
   const root = useRef<HTMLDivElement>(null);
   useGlide(root, `${open} ${phone}`, () => ({ how: 'down' }), run.cards);
   const list = open === 0 ? run.deck.spells : run.decks!.find((d) => d.seat === open)!.cards.filter((n) => run.cards[n]?.cost);
