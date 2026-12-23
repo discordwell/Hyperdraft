@@ -139,6 +139,23 @@ export type Coming = { readonly turn: number; readonly kin: readonly { readonly 
 /** A lane, one for each strike the hunt shows (`ref`): a strike coming across the water at Maren, or a dark one of which only that it comes is known. */
 export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin is tired now, and strikes all the same. */ readonly tapped: boolean };
 
+/** A blow the key in the hand has one of hers strike at once: who strikes, whom it hits (the kin that blocks it, or the hunter), for how much, and what it takes back. */
+export type Swift = { readonly who: number; readonly foe: FigureId; readonly n: number; readonly back: number };
+
+/** Those blows as the engine's own run of the key tells them, each striker's on one foe together. */
+function swiftOf(told: readonly Told[]): readonly Swift[] {
+  const out = new Map<string, Swift>();
+  for (const t of told) {
+    const lands = t.ev === FALL_EV.strike || t.ev === FALL_EV.blow;
+    // One with no power hits nobody, and is hit by who blocks it all the same: so a ghost sank and nobody saw of what.
+    if ((!lands && t.ev !== FALL_EV.block && t.ev !== FALL_EV.hurt) || t.who === undefined || !("f" in t.who) || t.foe === undefined || !("e" in t.foe)) continue;
+    const [who, foe] = [t.who.f, FIG.foe(t.foe.e as number)];
+    const was = out.get(`${who}>${foe}`) ?? { who, foe, n: 0, back: 0 };
+    out.set(`${who}>${foe}`, { ...was, n: was.n + (lands ? t.n : 0), back: was.back + (t.ev === FALL_EV.hurt ? t.n : 0) });
+  }
+  return [...out.values()];
+}
+
 export type Board = {
   /** The fight and turn it is of: a new one lets everyone settle. */
   readonly key: string;
@@ -168,6 +185,7 @@ export type Board = {
   readonly deeds: readonly boolean[] | null;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
+  readonly swift: readonly Swift[];
   /** Cards the key in the hand would draw or look at, which nobody can know yet. */
   readonly draws: number;
   readonly comes: readonly Coming[];
@@ -445,6 +463,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,
+    swift: swiftOf(key?.told ?? []),
     draws: key?.unknown.draws ?? 0,
     // Once the hunt has turned none comes but those that brings, and the plan that turns it says so.
     comes: [...(brought.length === 0 ? [] : [{ turn: enc.turn, kin: brought }]), ...(hunter?.own?.turns === true ? (out?.arrivals ?? []) : fall.arrivals).map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) }))],
