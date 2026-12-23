@@ -22,8 +22,8 @@ export const PEOPLE = {
     habit: "Counts to three under her breath, and then discharges.",
     aboard: "Don't shake hands. No, really. Don't shake hands.",
     leaves: "She said goodbye from across the room. We appreciated that.",
-    look: "Grey plates down both arms, under the skin, like cells in a battery. They are.",
-    pic: "Tam Ferrier, who kept the harbour breakers charged, a friendly, freckled, wind-burned woman of twenty-six with a gap between her front teeth. The one change: her arms. From the shoulder to the wrist a row of flat, smooth, slate-grey plates lies close under translucent skin, one behind the other like the pages of a book, as electric rays have them; her short fair hair stands a little away from her head, all of it. A dockyard overall with the sleeves cut off, thick insulating gloves tucked in her belt, both bare hands held carefully away from everything.",
+    look: "Both arms are batteries, from the shoulder down. Her hair has stood up ever since.",
+    pic: "Tam Ferrier, who kept the harbour breakers charged, a friendly, freckled, wind-burned woman of twenty-six with a gap between her front teeth. The one change: both her arms, from the shoulder to the fingertips, are electric organ, as a torpedo ray's is: half as broad again as ordinary arms and a little flattened, deep slate blue, smooth and wet-looking, with hundreds of pale six-sided cells standing close together under the clear skin like a honeycomb behind glass, and one clean edge at the shoulder where the freckled skin begins. Her fair hair stands straight out from her head on every side, every hair of it, as wide as her shoulders. No light and no sparks. The garment has no sleeves at all, in a dull orange-brown; both arms are held well away from her body, the hands open.",
   },
   pim: {
     name: "Pim de Graaf", was: "a hull walker, who threw rocks at the siege", from: "hard",
@@ -79,15 +79,15 @@ export const PEOPLE = {
     aboard: "That's Colin. He only needs the sun on him. He's no trouble.",
     leaves: "He's found a window that gets the sun until four.",
     look: "Green, by choice. He has not had to cook since.",
-    pic: "Colin, a cook who got tired of cooking, a large, idle, blissful man of fifty with a double chin and a few fair curls. The one change: he is green: his skin is a leaf's, a deep, fresh, living green, a little paler along the fine branching veins, translucent at the ears and between the fingers where the sun comes through, so that he never needs to eat again. An open striped dressing gown, bathing shorts, slippers. Eyes shut, face and belly turned to the sun, he lifts one hand to say good day.",
+    pic: "Colin, a cook who got tired of cooking, a long, lean, idle, blissful man of fifty with copper-red curls. The one change: he is green: his skin is a leaf's, a deep ivy green, a little paler along the fine branching veins, translucent at the ears and between the fingers where the sun comes through, so that he never needs to eat again. An open striped dressing gown, bathing shorts, slippers. Eyes shut, face and belly turned to the sun, he lifts one hand to say good day.",
   },
   esperanza: {
     name: "Esperanza Quiroga", was: "delivers people, four hundred so far", from: "hard",
     habit: "Whatever's growing comes on faster with her about. Sometimes it's twins.",
     aboard: "You're further along than you think.",
     leaves: "She washed her hands, and as many of ours as she could reach.",
-    look: "Eyes that see warmth. She can tell you where it hurts, and what is coming.",
-    pic: "Esperanza Quiroga, a midwife who has delivered four hundred people, one of them twice; fifty, broad, strong and unhurried, brown skin, black hair with one white streak in a heavy knot. The one change: her eyes, made to see warmth: large, without any white, deep dark amber with a slow golden ring, calm as a seal's, under heavy lids. Sleeves rolled up over strong forearms, a clean, washed-out blue tunic that wraps and ties at the side, a towel over the shoulder. She looks not at our face but a little below it, at how we are doing, and is satisfied.",
+    look: "A second pair of arms under the first, smaller, for the small ones.",
+    pic: "Esperanza Quiroga, a midwife who has delivered four hundred people; fifty, broad, strong and unhurried, brown skin, black hair with one white streak in a heavy knot. The one change: four arms. Below her strong, ordinary arms a second pair grows from her ribs, bare, slender and half as long, perfectly made, with small, fine, clean hands, made for the smallest work. The two large arms hang open at her sides, a little out from the body; the two small ones are held in front of her, bare to the shoulder, the small hands lightly cupped as if to take something that is just arriving. All four arms are seen whole and are of the same skin. The garment, a clean washed-out blue, is cut for four arms. She looks at us, and is satisfied with how we are doing.",
   },
 
   // The great ones.
@@ -174,8 +174,8 @@ export const PEOPLE = {
     habit: "Goes round last thing, and stays with whichever wound's the worst.",
     aboard: "Which one's bleeding? Which one's bleeding most?",
     leaves: "She did her round before she went.",
-    look: "Half of her sleeps while the other half does the round.",
-    pic: "Agnieszka Dudek, a night nurse on a burns ward, thirty-nine, pale, narrow-faced, kind and brisk, light brown hair under a plain cap. The one change: only half of her sleeps at a time. One half of her face is fast asleep, the eye closed, the cheek soft, that corner of the mouth fallen, the hand on that side hanging loose; the other half is wide awake, clear grey eye, eyebrow up, looking straight at us, and the hand on that side is already rolling a bandage. Quite natural and very peaceful. A plain, exact, pale grey nurse's uniform of a later century, a watch pinned to it upside down.",
+    look: "Eyes made for a ward at night. She has never woken anybody with a lamp.",
+    pic: "Agnieszka Dudek, a night nurse on a burns ward, thirty-nine, pale, narrow-faced, kind and brisk, light brown hair cut very short all over. The one change: her eyes, made for the dark: enormous, twice as high and twice as wide as anybody's, round, set in a skull that has made room for them, all pupil, black and wet and deep, with a hair-thin ring of silver round each and one point of sun in it. A small nose and a small, ordinary, friendly mouth under them; the head held a little to one side, like somebody who has heard a sleeper turn over. Quiet and tender, not a doll, not a cartoon, not an animal and not one of the grey visitors of the films: a real woman with real skin and tired lines. She rolls a white bandage without looking at it. Pale grey clothes.",
   },
   abernathys: {
     name: "The Abernathys", was: "a family of six, once", from: "anywhere",
@@ -198,8 +198,8 @@ export const PEOPLE = {
     habit: "Ties two together, so one hand can hold both.",
     aboard: "Hold this end.",
     leaves: "She tied off what she was doing. We don't dare undo it.",
-    look: "Two thumbs on each hand, one on either side. She has never dropped a stitch.",
-    pic: "Ngaire Tautari, who mended cargo nets for forty years, a small, weathered, square, cheerful woman of sixty-eight with short white hair and reading glasses pushed up on her forehead. The one change: her hands, each with two thumbs, one on either side of four long, brown, knotted fingers, as evenly and naturally made as if everybody's were. They are busy with a net of orange cord, and one of the thumbs holds out the loose end to us. A thick, much-mended blue pullover, a netting needle behind her ear.",
+    look: "Arms down to the knee, and hands to go with them. She has never dropped a stitch.",
+    pic: "Ngaire Tautari, who mended cargo nets for forty years, a small, weathered, square, cheerful woman of sixty-eight, brown skin, short white hair. The one change: her arms and hands, made for nets: the forearms are half as long again as anybody's, lean and sinewy, so that her hands hang below her knees, and each hand is long and broad and has seven fingers, five long brown knotted fingers with a thumb on either side of them, as evenly and naturally made as if everybody's were. One arm hangs down its whole length at her side, the open hand spread flat towards us so that all seven fingers can be counted; the other is raised beside her and holds out to us the loose end of an orange cord, a small piece of orange net over that wrist. Sleeves end at the elbow. Thick, much-mended dark blue clothes.",
   },
   lucian: {
     name: "Lucian Abbey", was: "painted names on hulls", from: "anywhere",
@@ -256,8 +256,8 @@ export const PEOPLE = {
     habit: "Gets one more cut out of anything.",
     aboard: "Show me what you've been throwing away.",
     leaves: "She left us a blade. She says it isn't the good one.",
-    look: "The nail of one forefinger is a boning knife. She keeps it for good.",
-    pic: "Wiebke Harms, a butcher like her mother, a tall, rosy, strong woman of forty-four with thick blonde plaits pinned round her head and a level look. The one change: the nail of her right forefinger, which is a boning knife: straight, slim, as long as the hand itself, of honey-coloured translucent horn, honed to an edge one can see, with a small leather sheath for it hanging from her belt. Otherwise two ordinary, scrubbed, red hands. A striped butcher's jacket and a long white apron, clean this morning.",
+    look: "The nail of one forefinger is a boning knife, as long as her forearm. She keeps it for good.",
+    pic: "Wiebke Harms, a butcher like her mother, a tall, rosy, strong woman of forty-four with thick blonde plaits pinned round her head and a level look. The one change: the nail of her right forefinger is a boning knife, and it is as long as her whole forearm: one straight, slim blade of clear, honey-coloured horn, two fingers wide where it leaves the finger, tapering to a point, honed to an edge one can see, the sun shining right through it so that it glows amber along its whole length. She holds that hand up in front of her breast and the blade lies slantwise across her dark clothes from one side of her body to the other, wholly visible, its flat towards us, as calmly as one shows a good tool. Every other nail is short and scrubbed. Dark ox-blood clothes, and over them a plain heavy white cloth wrapped once round the hips.",
   },
   norm: {
     name: "Little Norm", was: "a foreman, who pushes ships because he likes it", from: "anywhere",
