@@ -151,7 +151,7 @@ export default defineGame<Shape>({
       // She sails while the days go by.
       if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null, at.obs)];
       if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null, at.obs)];
-      const ms = board.ms(cue.event);
+      const was = at.before?.page, ms = board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },
   },

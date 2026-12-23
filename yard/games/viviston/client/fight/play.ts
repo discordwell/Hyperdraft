@@ -65,8 +65,11 @@ const goesOff = (events: readonly Ev[]): ReadonlySet<Ev> => new Set(events.flatM
 
 /** `takes`: milliseconds until what comes of it: what is thrown hits, a hull that is pressed gives. `struck`: it breaks in the grip or the hit itself. `last`: with it nobody is left. */
 type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; readonly struck?: true; /** What was struck did not hold. */ readonly shatters?: true; readonly last?: Leaves; /** A ship's blow: for so long before it lands it is wound up, and so long it stays there. */ readonly winds?: number; readonly rests?: number };
+/** So many ms longer than the others this ship is on its way to its first blow of a turn. The page, the board and what is said beside it are told the same. */
+export type Longer = (by: string) => number;
+const NOBODY: Longer = () => 0;
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
-export function beats(events: readonly Ev[], leaves: Leaves | null = null, brief = false): { readonly list: readonly Beat[]; readonly ms: number } {
+export function beats(events: readonly Ev[], leaves: Leaves | null = null, brief = false, longer: Longer = NOBODY): { readonly list: readonly Beat[]; readonly ms: number } {
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
   const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), off = goesOff(events), row = rows(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
   const takes = (e: Ev): number => { const far = flies.get(e), hands = row.get(e); if (hands !== undefined) return hands.takes - hands.soon; return far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : ofItself(e); };
@@ -102,12 +105,15 @@ export function beats(events: readonly Ev[], leaves: Leaves | null = null, brief
   for (const [i, b] of list.entries()) { const by = within.get(b.e), of = by === undefined ? undefined : list.find((q) => q.e === by); if (of !== undefined) list[i] = { ...b, at: of.at }; }
   // Today's turn is what it was before her hands came one by one: it is longer by a third of that at most, and where she wants it quick by nothing but them.
   const told = [...list, ...more].toSorted((a, b) => a.at - b.at), hers = [...row].reduce((n, [, r]) => n + (r.takes - r.soon - CLENCH) * k, 0);
-  const theirs = blows(events), whole = at - (last === undefined ? 0 : still) + TAIL, { of, late } = inTurn(told, (e) => HITS.has(e.t) || e.t === "blast", (e) => e.by != null && (theirs.has(e) || events.some((q, i) => q === e && (cuts(events, i) !== null || (e.t === "seize" && events[0]?.t !== "throw")))), (e) => e.t === "hurt" && e.by === "hands", brief ? 0 : (whole - hers) / 3 - hers, k * brisk);
-  return { list: [...list, ...more].map((b) => ({ ...b, ...of.get(b) })), ms: Math.round(whole + late) };
+  const theirs = blows(events), whole = at - (last === undefined ? 0 : still) + TAIL, { of, late } = inTurn(told, (e) => HITS.has(e.t) || e.t === "blast", (e) => e.by != null && (theirs.has(e) || events.some((q, i) => q === e && (cuts(events, i) !== null || (e.t === "seize" && events[0]?.t !== "throw")))), (e) => e.t === "hurt" && e.by === "hands", brief ? 0 : (whole - hers) / 3 - hers, k * brisk, brief ? NOBODY : longer);
+  const laid = [...list, ...more].map((b): Beat => ({ ...b, ...of.get(b) }));
+  // Whoever has longer sets out in silence, and that is said: until when, in ms (asked for so, 2026-12-23).
+  const looms = brief ? [] : [...new Set([...theirs].map((e) => e.by ?? ""))].filter((by) => longer(by) > 0).flatMap((by): Beat[] => { const b = laid.filter((q) => theirs.has(q.e) && q.e.by === by).toSorted((x, y) => x.at - y.at)[0], n = b?.winds ?? 0; return b === undefined ? [] : [{ at: b.at - n, e: { t: "looms", by, n }, takes: 0 }]; });
+  return { list: [...laid, ...looms], ms: Math.round(whole + late) };
 }
-export const lasts = (events: readonly Ev[], brief = false): number => beats(events, null, brief).ms;
+export const lasts = (events: readonly Ev[], brief = false, longer = NOBODY): number => beats(events, null, brief, longer).ms;
 /** Milliseconds until this event of them comes; past the last one, until all have. */
-export const comes = (events: readonly Ev[], i: number, brief = false): number => { const { list, ms } = beats(events, null, brief); return list[i]?.at ?? ms; };
+export const comes = (events: readonly Ev[], i: number, brief = false, longer = NOBODY): number => { const { list, ms } = beats(events, null, brief, longer); return list[i]?.at ?? ms; };
 
 /** As a turn ends her hands tire one after the other from left to right, whatever order that was told in: some slip, the others hold on with less. It takes no longer for that. */
 function evening(list: readonly Beat[], ms: number, s: Stage, v: Fight): Beat[] {
@@ -122,11 +128,11 @@ function evening(list: readonly Beat[], ms: number, s: Stage, v: Fight): Beat[] 
 /** After these there is no fight. */
 const LAST: ReadonlySet<string> = new Set(["won", "lost"]);
 /** What is only a moment to wait: a turn that is cut short has none of it. */
-const WAITS: ReadonlySet<string> = new Set(["lull", "heart", "grips", "gives"]);
+const WAITS: ReadonlySet<string> = new Set(["lull", "heart", "grips", "gives", "looms"]);
 export type Playing = { readonly ms: number; readonly last: boolean; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 /** `leaves`: with these events the last ship is gone, and whose it was. */
-export function play(events: readonly Ev[], leaves: Leaves | null, brief = false): Playing {
-  const { list: told, ms } = beats(events, leaves, brief); let list = told.toSorted((a, b) => a.at - b.at); const own = blows(events), nets: ReadonlySet<Ev> = new Set(events.filter((e) => events.some((q) => netted(q, e)))), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
+export function play(events: readonly Ev[], leaves: Leaves | null, brief = false, longer = NOBODY): Playing {
+  const { list: told, ms } = beats(events, leaves, brief, longer); let list = told.toSorted((a, b) => a.at - b.at); const own = blows(events), nets: ReadonlySet<Ev> = new Set(events.filter((e) => events.some((q) => netted(q, e)))), cut = new Map(events.map((e, i) => [e, cuts(events, i)] as const));
   let next = 0; const sent = new Set<Beat>();
   return {
     ms, last: events.some((e) => LAST.has(e.t)), begun: false,
