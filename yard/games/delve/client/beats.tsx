@@ -285,8 +285,13 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
 }
 /** What The King does before he strikes: he opens his fist, his blow comes up through the block his staff cracked, and he takes a card of hers and its block. */
 const KING_FIRST: ReadonlySet<string> = new Set(["hands", "gives", "heaves", "holds", "takes"]);
-/** The hits on Wren that come over the course: not the one up through a block of it, which its sign tells before it lands. */
-const overCourse = (evs: readonly DelveEvent[]): number => evs.filter(isHeroHit).length - evs.filter((e) => e.e === "mech" && signIn(e)?.kind === "heaves").length;
+/** The King's blow up through the course, told by the event before a hit: at her, or on the wall that holds it, where she feels nothing of it. */
+const cameUp = (prev: DelveEvent | undefined): "heaves" | "holds" | null => {
+  const kind = prev?.e === "mech" ? signIn(prev)?.kind : undefined;
+  return kind === "heaves" || kind === "holds" ? kind : null;
+};
+/** The hits on Wren that come over the course. */
+const overCourse = (evs: readonly DelveEvent[]): number => evs.filter((e, i) => isHeroHit(e) && cameUp(evs[i - 1]) === null).length;
 /** The King's blow on its way under the floor and up through the block. */
 const heaveBeat = ({ kind, foe, on }: FoeSign): readonly Beat[] => (kind === "heaves" || kind === "holds" ? [{ beat: "own", move: kind === "heaves" ? KING_HEAVES : KING_HELD, who: foeFigure(foe), ...("block" in on ? { n: on.block } : {}), ms: HOLD.heaves }] : []);
 /** The signs a foe's act opens with, after which it strikes; a thing thrown down and a stone left where the Great Digger comes up are among them. */
@@ -302,17 +307,17 @@ function opened(act: Block<DelveEvent>, sign: FoeSign, at: At): readonly Beat[] 
   const rises = heaveBeat(sign);
   if (!lastOpener(act, sign)) return all ? [] : rises.length > 0 ? rises : [{ beat: "hold", ms: HOLD.next }];
   // His next blow winds up as this one has landed (`goesOn`).
-  if (sign.kind === "heaves") return rises;
+  if (rises.length > 0) return rises;
   // What a Gnawer brings down is all it does, but where it bites as well.
   const blow = sign.kind === "gnaws" && !flat(act).some(isHeroHit) ? [] : strikesIn(act, sign.foe, at);
-  return blow.length === 0 ? [{ beat: "hold", ms: HOLD.moves }] : [...rises, ...blow];
+  return blow.length === 0 ? [{ beat: "hold", ms: HOLD.moves }] : blow;
 }
 /** Whether a sign is the last of those a foe's act opens with. */
 const lastOpener = (act: Block<DelveEvent>, sign: FoeSign): boolean => signsOf(act).findLast((s) => OPENS.has(s.kind)) === sign;
 /** The blow that comes over the course after the one up through it, where nothing else is told between the two. */
 function goesOn(cue: EventCue, at: At): readonly Beat[] {
   const prev = before(cue)[0], sign = prev === undefined || prev.e !== "mech" ? null : signIn(prev), act = cue.within.at(-1);
-  return sign?.kind === "heaves" && act !== undefined && opens(act, at) && lastOpener(act, sign) ? strikesIn(act, sign.foe, at) : [];
+  return sign !== null && cameUp(prev) !== null && act !== undefined && opens(act, at) && lastOpener(act, sign) ? strikesIn(act, sign.foe, at) : [];
 }
 
 /**
@@ -644,7 +649,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      if (!isFoeHit(e)) return [hitBeat(e), ...goesOn(cue, at)];
+      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e)]), ...goesOn(cue, at)];
       return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...beginsLast(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
