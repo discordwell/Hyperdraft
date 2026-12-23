@@ -1558,7 +1558,7 @@ export class Stage {
     const o = this.outlook, { grab, z } = this;
     this.pill = null;
     if (grab === null || o === null || this.busy) return;
-    const m = this.over(), no = m === null ? this.refused() : null, says = m !== null ? effect(m, v, { state: o.then, events: o.tried }, o.end, this.o.rules) : this.tossed() !== null ? "Takes it, to throw" : grab.only === "throw" && no === null ? "Now onto a ship" : (no?.text ?? null);
+    const m = this.over(), no = m === null ? this.refused() : null, says = m !== null ? effect(m, v, { state: o.then, events: o.tried }, o.end, this.o.rules, { brief: !this.finger }) || null : this.tossed() !== null ? "Takes it, to throw" : grab.only === "throw" && no === null ? "Now onto a ship" : (no?.text ?? null);
     // A hand that can throw there does not go over to the ship: whoever waits over it is told what does (2026-12-22).
     const waits = m?.verb === "throw" && this.sat > 0.8 && handOf(v, grab.by) !== undefined && foeOf(v, m.to) !== undefined && handOf(v, m.who) === undefined && this.o.rules.reach(v, foeOf(v, m.to) as Foe) === null;
     const text = waits ? `${says}${/[.]$/.test(says ?? "") ? "" : "."} To hold this ship, use another hand.` : says;
