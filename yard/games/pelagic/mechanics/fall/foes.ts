@@ -415,7 +415,7 @@ export const FALL_SOURCE: EffectSource = { src: "module", id: FALL };
 const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly string[]).includes(flag);
 
 /** Each word of a strike as the terms name it. */
-const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword", charge: "charge" };
+const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads", sword: "sword" };
 export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
 /** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */

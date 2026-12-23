@@ -384,7 +384,6 @@ export function lift(es: EncSim, s: FallState, who: Follower, cause: Cause, off?
     if (off !== undefined && off.n > 0) cheaper(es, s, f.card, off);
   }
   goes(es, s, f, cause);
-  if (byHunter(es, cause)) ownHears(es, s, "thrown");
   if (f.card !== null) happen(es, s, { what: "lifted", who: { f: f.id }, n: 1, cause }, { body: f });
   swimOn(es, s, f, guests, cause);
   return true;

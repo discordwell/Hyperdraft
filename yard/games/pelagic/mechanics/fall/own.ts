@@ -15,7 +15,7 @@ import { foeMark, foeRead, lastOf, leftOf, theHunter } from "./floor.ts";
 import { HUNTS, TURNED, foeGrows, huntLeaves, joinsHunt, onHealth, ruleCause, showMarks, shownAction, turnsHunt } from "./foes.ts";
 import { makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
-import { eatsSmallest, frees, goesIn, heldAtFirst, lift, rejoin, swimOut } from "./verbs/join.ts";
+import { eatsSmallest, frees, goesIn, heldAtFirst, rejoin, swimOut } from "./verbs/join.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
@@ -45,7 +45,7 @@ type Moments = {
   readonly sank: readonly [f: Follower];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
   readonly rose: readonly [kin: number, power: number];
-  /** A guard was thrown back to her hand. */
+  /** It threw one of hers. */
   readonly thrown: readonly [];
   /** The round is over. */
   readonly over: readonly [];
@@ -91,7 +91,7 @@ type Word<R> = {
   readonly bitten?: true;
   /** Whether it has room to swallow whole what it sinks next, and hold it. */
   readonly keeps?: (at: At<R>) => boolean;
-  /** Whether what it would sink goes back to her hand. */
+  /** Whether it throws what it hits, which then does not sink. */
   readonly throws?: (at: At<R>) => boolean;
 } & { readonly [M in keyof Moments]?: (at: At<R>, ...x: Moments[M]) => void };
 
@@ -265,9 +265,6 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       }
     },
   },
-  crowd: {
-    later: () => "Later.",
-  },
   mouth: {
     count: ({ es, s, e, own }) => (s.flags[TURNED] === undefined ? { n: Math.max(0, e.hp - onHealth(es, e, own.at)), of: e.maxHp - onHealth(es, e, own.at), what: "health to go" } : null),
     later: (own, at) => `At ${at(own.at)} health it goes out: all she holds swim out, and she frenzies.`,
@@ -336,15 +333,11 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
   if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return own.risen + pack;
   return pack > 0 ? 0 : 1;
 }
-/** She throws it: it leaves and joins again, or, of one that throws to the hand, goes back there. */
+/** She throws it: it leaves and joins again. */
 export function throwsOne(es: EncSim, s: FallState, f: Follower, cause: Cause): void {
-  const own = ownNow(es, s)!.at.own as Extract<OwnRule, { readonly word: "throws" }>;
-  if (own.hand === true) lift(es, s, f, cause);
-  else {
-    tell(es, s, FALL_EV.throws, (s.flags[THROWN] ?? 0) + 1, { who: { f: f.id }, cause });
-    ownHears(es, s, "thrown");
-    oneThing(es, s, () => void rejoin(es, s, f, { cause }));
-  }
+  tell(es, s, FALL_EV.throws, (s.flags[THROWN] ?? 0) + 1, { who: { f: f.id }, cause });
+  ownHears(es, s, "thrown");
+  oneThing(es, s, () => void rejoin(es, s, f, { cause }));
 }
 /** The flag that keeps how many of hers she has thrown. */
 export const THROWN = "own.thrown";
@@ -415,7 +408,7 @@ export function ownKeeps(es: EncSim, s: FallState): boolean {
   const r = ownNow(es, s);
   return r?.word.keeps?.(r.at) ?? false;
 }
-/** Whether what it would sink goes back to her hand. */
+/** Whether it throws what it hits, which then does not sink. */
 export function ownThrows(es: EncSim, s: FallState): boolean {
   const r = ownNow(es, s);
   return r?.word.throws?.(r.at) ?? false;
