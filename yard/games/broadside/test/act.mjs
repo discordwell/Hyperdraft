@@ -89,7 +89,7 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
   }
   /** The run's last page: the last match is looked back over, and then the page stands there again. */
   async function last() {
-    const ends = () => !document.querySelector('.tb-panel').hidden && !!document.querySelector('.tb-panel [data-road=new]'); await until(ends, null, 'the last page'); await page.waitForTimeout(300); const is = JSON.stringify(await saved()); await shot(`last page ${JSON.parse(is).end}`); const words = JSON.parse(is).end === 'won' ? 'All three gaps are open' : 'She is beaten.', text = await T(() => document.querySelector('.tb-panel').innerText); must(text.startsWith(words) && !/undefined|NaN|\[object/.test(text), `the last page says ${text}`)
+    const ends = () => !document.querySelector('.tb-panel').hidden && !!document.querySelector('.tb-panel [data-road=new]'); await until(ends, null, 'the last page'); await page.waitForTimeout(300); const is = JSON.stringify(await saved()); await shot(`last page ${JSON.parse(is).end}`); const words = JSON.parse(is).end === 'won' ? 'She is through.' : 'She is beaten.', text = await T(() => document.querySelector('.tb-panel').innerText); must(text.startsWith(words) && !/undefined|NaN|\[object/.test(text), `the last page says ${text}`)
     await looksBack('the last page', ends); done.last = true
   }
 
