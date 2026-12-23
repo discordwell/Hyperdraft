@@ -9,7 +9,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
+import type { DesignBox, FigureId, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
 import { lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Form } from "../layout/screens.ts";
@@ -198,6 +198,11 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
   const { Stage } = useParts();
   // A stage that goes says nothing more of who stands where.
   useEffect(() => () => store.setPresent(null), [store]);
+  // Under the introduction nobody stands there yet, whom the stage drew there or not: the fight begins as that closes.
+  const stand = useRef<readonly FigureId[]>([]);
+  useLayoutEffect(() => {
+    if (!props.under) store.setPresent(stand.current);
+  }, [store, props.under]);
   useLayoutEffect(() => {
     store.scene = props.scene;
     return () => void (store.scene = null);
@@ -224,7 +229,10 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         onApi={(api) => {
           store.stageApi = api;
         }}
-        onPresent={(ids) => store.setPresent(ids)}
+        onPresent={(ids) => {
+          stand.current = ids;
+          store.setPresent(props.under ? [] : ids);
+        }}
       />
     </div>
   );
@@ -290,6 +298,16 @@ function useFirstAlone(store: Store<GameShape>, intro: boolean): boolean {
     return () => clearTimeout(at);
   }, [store, intro]);
   return !intro || stands || store.clock.frozen();
+}
+
+/**
+ * Whether the page's fight has begun, `was` as it was drawn last: every fighter of it has come to its place once. The
+ * guide's words wait for that. Regression (played, 2026-12-23): they stood where the plates came in half a second later,
+ * and moved out of their way.
+ */
+export function begun(was: boolean, page: PageKind, scene: Pick<StageScene, "figures"> | null, present: ReadonlySet<FigureId> | null): boolean {
+  if (page !== "fight") return false;
+  return was || present === null || scene === null || scene.figures.every((f) => f.kind !== "fighter" || present.has(f.id));
 }
 
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
@@ -482,6 +500,7 @@ export function App() {
   }, [store]);
 
   const first = useFirstAlone(store, intro !== null);
+  const began = useRef(false);
 
   // A first load held upright, or too small, has no box yet: the ask alone.
   if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
@@ -495,6 +514,7 @@ export function App() {
   // Whose plates and intents are drawn: on a stage that moves, those its figures stand in their places for, none until
   // it says; with no stage, at motion off (every figure there from the first frame) and with no stage part, all.
   const present = scene === null || Stage === null || levelOf(s.settings.motion) === "off" ? null : (store.stagePresent() ?? NONE);
+  began.current = begun(began.current, kind, scene, present);
   // Under the run's introduction the page is inert: no control of it takes focus or a press (ask T7-intro-keys). So is it
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
@@ -544,7 +564,7 @@ export function App() {
       )}
       {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} covered={inert.page || waits} />
+      <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />
       {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
       {taughtBy === "lesson" && <LessonLayer page={kind} covered={inert.page || waits} />}
       {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
