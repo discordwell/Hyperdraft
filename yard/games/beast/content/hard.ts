@@ -8,9 +8,9 @@
 // 2026-12-23, later: with every trophy of some good in any deck, the strongest won 18 of 23 where it had won 10, and Act 3's
 // ordinary rooms cost it 6.6 where they had cost 12.3. So every ordinary room of the Yard has somebody at its door, the Hall
 // Moth and SCP-1048 among them, who slip a door there and nowhere else (mechanics/cage/foes): they act more, and hit
-// harder, and have no more nerve.
+// harder, and most have more nerve.
 
-import type { CaseDef, EnemyId, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
+import type { CaseDef, EnemyDef, EnemyId, NonEmpty, WaveDef, Way } from "../../../packages/core/src/index.ts";
 import { wayId } from "../../../packages/core/src/index.ts";
 import type { CaseData } from "../mechanics/types.ts";
 
@@ -35,6 +35,23 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
   const { room, hard, boss } = HARD_BLOW[act];
   const blow = p.oneHand !== undefined || AS_THEY_WERE.includes(p.key) ? 0 : p.kind === "hard" ? hard : p.kind === "boss" ? boss : room;
   return blow === 0 ? {} : { blow };
+}
+
+/**
+ * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
+ * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
+ * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. The Thing up the Flagpole is counted in
+ * cards (mechanics/cage/foes/pole.ts), and stays as it is.
+ */
+const HARD_NERVE = {
+  2: { specimen: 50, masked: 50, quiet: 50, white: 50, vents: 50, director: 25 },
+  3: { kennel_dog: 50, fence_walker: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, extra_dog: 50, runner: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25 },
+} as const;
+
+/** The nerve a thing of an act starts with on Hard, for its core record; nothing where it is Regular's. */
+export function hardNerveOf(act: 2 | 3, key: string, nerve: number): Pick<EnemyDef, "hardBaseHp"> {
+  const more = (HARD_NERVE[act] as Readonly<Record<string, number>>)[key];
+  return more === undefined ? {} : { hardBaseHp: Math.round((nerve * (100 + more)) / 100) };
 }
 
 /** The turn it comes in on. A room shut in sooner lets it in at once. */

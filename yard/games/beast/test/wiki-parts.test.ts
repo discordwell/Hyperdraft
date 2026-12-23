@@ -111,7 +111,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
     expect(meeting!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Office Security comes in\./)]);
     expect(nets!.filter((l) => l.startsWith("On Hard"))).toEqual([]);
     const said = runParts(game).find((p) => p.title === "Hard")!.lines;
-    expect(hardMore).toHaveLength(3);
+    expect(hardMore).toHaveLength(4);
     for (const l of hardMore) expect(said).toContain(l);
     const blows = (id: string) => caseParts(game, id).flatMap((p) => p.lines).filter((l) => l.startsWith("On Hard, each move"));
     expect(blows("beast_a2_desk")).toEqual([expect.stringContaining(`hits ${hardBlowOf(2, { key: "a2_desk", kind: "post" }).blow} harder from turn two on`)]);
