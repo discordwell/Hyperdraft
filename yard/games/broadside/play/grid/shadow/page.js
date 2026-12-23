@@ -25,7 +25,7 @@ let home = null; const homeward = (t) => (home?.state === t.state ? home : home 
 const names = (all) => [...new Set(all.map((q) => cards[q.card].name))].join(' and ')
 function note(t) {
   const all = homeward(t), now = all.filter((q) => q.bays.length), near = all.filter((q) => q.nearer.length), late = all.filter((q) => !q.bays.length && !q.nearer.length), at = now.length ? ['home', now] : near.length ? ['nearer', near] : late.length ? ['stay', late] : null
-  return at ? NOTES[at[0]].replace('{}', names(at[1])) : flown(t) ? NOTES.flown /* the lead's words, 2026-12-23, once in a run */ : lazy(t.seen).length && once(t, 'idle') ? NOTES.idle /* the lead's words, 2026-12-23, once in a run */ : (t.seen.me.armor?.bow.off || t.seen.him?.armor.bow.off) && once(t, 'plate') ? NOTES.plate : t.seen.foes.some((q) => q.again) && once(t, 'whole') ? NOTES.whole : t.root.classList.contains('phone') && !t.guided && t.seen.hand.length && (t.seen.turn > 1 || t.seen.crew?.[0] === 0) && once(t, 'spent') ? t.seen.piles.note : null /* on the desk it stands at the piles */
+  return at ? NOTES[at[0]].replace('{}', names(at[1])) : flown(t) ? NOTES.flown /* the lead's words, 2026-12-23, once in a run */ : lazy(t).length && once(t, 'idle') ? NOTES.idle /* the lead's words, 2026-12-23, once in a run */ : (t.seen.me.armor?.bow.off || t.seen.him?.armor.bow.off) && once(t, 'plate') ? NOTES.plate : t.seen.foes.some((q) => q.again) && once(t, 'whole') ? NOTES.whole : t.root.classList.contains('phone') && !t.guided && t.seen.hand.length && (t.seen.turn > 1 || t.seen.crew?.[0] === 0) && once(t, 'spent') ? t.seen.piles.note : null /* on the desk it stands at the piles */
 }
 /** The first torpedo of a run that will come through while a flight of hers could take it out. */
 const flown = (t) => {
@@ -215,7 +215,7 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
     const gun = c.empty ?? id, tag = t.tag(sc.flat(c.at), sc.UP + 6, lies?.load ? `<button data-key="load:${c.bay}">Load<small>${short(gun)}</small></button>` : `<i>${short(gun)}<em>empty</em></i>`, `chip empty${tone === THEIRS ? ' his' : ''}${lies?.load ? ' loads' : ''}`); tag.style.setProperty('--tone', cards[gun]?.tone ?? '#3f6fa8'); return
   }
   if (!id) return
-  const waits = c.waits && !c.next && c.holds === 'out' /* as many are out as may be: it lies in its bay until there is room, and goes by itself then (the lead, 2026-12-23: 'waits') */, stuck = c.out && !c.next, early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
+  const waits = c.waits && !c.next && c.holds === 'out' /* as many are out as may be: it lies in its bay until there is room, and goes by itself then (the lead, 2026-12-23: 'waits') */, stuck = c.out && !c.next && c.shut !== 'boarded', early = first?.has(c.bay) // it would leave, and somebody is in the way; early: it is shot out of its bay before its turn to fire comes
   const at = sc.flat(c.at), to = sc.flat([c.at[0] - o * me.facing[1] * 0.75, c.at[1] + o * me.facing[0] * 0.75]), dir = [at, to]
   if (holds !== 'gun' && !stuck) { sc.high.line(dir, 3, tone, 0.9, { y: sc.UP + 0.4 }); sc.high.tip(dir[1], Math.atan2(dir[1][1] - dir[0][1], dir[1][0] - dir[0][0]), 17, tone, 1, sc.UP + 0.5) }
   if (tone === HERS && !stuck && !early && t.over?.startsWith('card:') && Number(t.over.split(':')[2]) === c.bay) return // the card beside it has the name; when it is let go the thing goes in, and then its name
@@ -251,33 +251,35 @@ const mine = (d, uid) => d.ship === uid || d.card === uid
 /** What would be left of each with the ship or the card that is held or pointed at, in the bay under the pointer or in its best. */
 const remains = (t) => { const uid = t.held ?? t.near ?? t.focus, out = new Map(); if (uid) for (const q of comes(t)) { const d = q.by.find((d) => mine(d, uid) && (!t.over?.startsWith('card:') || d.keys[0] === t.over)); if (d) out.set(q.id, d.left) } return out }
 /** Hers that are out, do nothing as things stand and could get to somebody. (Letter 26, 2026-12-23: good players lost matches with ships lying there that could have stopped what came, and nothing on the board said so.) */
-const idle = (q) => q.idle ?? (q.mine !== false && !q.sent && q.bay === null && !q.work.length && !q.rests && !q.ends && q.foes.length + q.him.length > 0)
-const lazy = (v) => (v.ships ?? []).filter(idle)
+let takers = null
+/** `idle` of the rules asks whom of his it could work on, and a torpedo is nobody: a flight that could take one out lies idle too. One that could only lie in its way does not. */
+const saves = (t, q) => { if (q.mine === false || q.sent || q.bay !== null || q.work?.length || q.rests || t.busy || t.guided) return false; if (takers?.state !== t.state) takers = { state: t.state, ids: new Set(comes(t).flatMap((c) => c.by).filter((d) => d.ship && !d.card && !d.lost && rules.see(rules.step(t.state, d.keys[0]).state).ships.find((p) => p.id === d.ship)?.work.length).map((d) => d.ship)) }; return takers.ids.has(q.id) }
+const lazy = (t, v = t.seen) => (v.ships ?? []).filter((q) => q.idle || saves(t, q))
 /** What each blow takes of her hull at the END after this one, by whose it is: she taken to come through both. */
-const blows = (s) => { const out = new Map(); for (const e of coming(rules, rules.afloat(s), 2).turns[1]?.events ?? []) if (e.t === 'hit' && e.to === 'me' && e.dmg) { const by = cards[e.by] ? 'guns' : e.by; out.set(by, (out.get(by) ?? 0) + e.dmg) } return out }
+const blows = (s) => { const out = new Map(), { state } = rules.step(rules.afloat(s), 'end'); if (rules.over(state) !== null) return out; for (const e of rules.step(rules.see(state).waits ? rules.step(state, 'his:').state : state, 'end').events) if (e.t === 'hit' && e.to === 'me' && e.dmg) { const by = cards[e.by] ? 'guns' : e.by; out.set(by, (out.get(by) ?? 0) + e.dmg) } return out }
 /** For each of them the largest blow it could stop, this turn or next: { n: the hull that comes through while it lies there, by }. Read once for a state. */
 let lay = null
 function idles(t, v) {
-  const all = lazy(v); if (!all.length || t.busy) return new Map()
+  const all = lazy(t, v); if (!all.length || t.busy) return new Map()
   if (lay?.state !== t.state) lay = { state: t.state, all: new Map(), next: t.guided ? new Map() : blows(t.state) }
   for (const q of all) if (!lay.all.has(q.id)) {
-    const best = { n: 0, by: null }, could = (n, by) => { if (n > best.n) Object.assign(best, { n, by }) }, was = t.seen.ships.find((p) => p.id === q.id); lay.all.set(q.id, best); if (!was || !idle(was)) continue
+    const best = { n: 0, by: null, ends: new Map() /* what it stops that comes only next turn, by whose it is: how much is left of it */ }, could = (n, by) => { if (n > best.n) Object.assign(best, { n, by }) }, was = t.seen.ships.find((p) => p.id === q.id); lay.all.set(q.id, best); if (!was || was.sent) continue
     for (const c of comes(t)) { const d = c.by.find((d) => d.ship === q.id && !d.card && !d.lost); if (d) could(c.hurts ? c.hurts - d.left : lay.next.get(c.id) ?? 0, c.id) }
-    if (lay.next.size) for (const to of [...was.foes, ...was.him.map((n) => `him:${n}`)]) { const then = blows(rules.step(t.state, `send:${q.id}:${to}`).state); for (const [by, n] of lay.next) could(n - (then.get(by) ?? 0), by) }
+    if (lay.next.size) for (const to of [...was.foes, ...was.him.map((n) => `him:${n}`)]) { const then = blows(rules.step(t.state, `send:${q.id}:${to}`).state); for (const [by, n] of lay.next) { const left = then.get(by) ?? 0; could(n - left, by); if (left < n) best.ends.set(by, Math.min(left, best.ends.get(by) ?? n)) } }
   }
   return new Map(all.map((q) => [q.id, lay.all.get(q.id)]))
 }
 /** Which ship of hers that can still be sent is taken up or pointed at. */
-const asked = (t) => { const id = t.held ?? t.near ?? t.focus, q = id && t.seen.ships?.find((p) => p.id === id); return q && q.mine !== false && !q.sent && q.bay === null && q.foes.length + q.him.length > 0 ? q : null }
+const asked = (t) => { const id = t.held ?? t.near ?? t.focus, q = id && t.seen.ships?.find((p) => p.id === id); return q && q.mine !== false && !q.sent && q.bay === null && (q.foes.length + q.him.length > 0 || saves(t, q)) ? q : null }
 /** What it would do to each of his that it can get to, all at once: the number there, or in a word what it does, and "stops it" where that is what comes of it. */
-let ables = null; const HOWS = { hit: (w) => w.n, board: (w) => `boards ${w.n} of ${w.of}`, shove: (w) => (w.n ? `pushes ${w.n}` : null), pull: (w) => `pulls ${w.n}` }
+let ables = null; const HOWS = { hit: (w) => w.n, board: (w) => `boards ${w.n} of ${w.of}`, shove: (w) => (w.n ? `pushes ${w.n}` : 'no room to push'), pull: (w) => `pulls ${w.n}` }
 function could(t) {
   const q = asked(t); if (!q || t.busy) return
   if (ables?.state !== t.state || ables.id !== q.id) ables = { state: t.state, id: q.id, all: [...q.foes.map((id) => [id, id]), ...q.him.map((n) => [`him:${n}`, 'him'])].map(([to, id]) => { const key = `send:${q.id}:${to}`, work = rules.see(rules.step(t.state, key).state).ships.find((p) => p.id === q.id)?.work ?? []; return { key, id, part: to.slice(4), work } }) }
-  const { low, high, flat, UP } = t.scene, stops = new Map(comes(t).flatMap((c) => c.by.filter((d) => d.ship === q.id && !d.card && !d.lost).map((d) => [c.id, d.left])))
+  const { low, high, flat, UP } = t.scene, stops = new Map([...lay?.state === t.state && lay.all.get(q.id)?.ends || []].concat(comes(t).flatMap((c) => c.by.filter((d) => d.ship === q.id && !d.card && !d.lost).map((d) => [c.id, d.left]))))
   const at = (c) => (c.id !== 'him' ? bodies(t.seen).find((b) => b.id === c.id) : t.seen.him.bays[c.part] ?? { at: from(t.seen.him, c.part === 'bow' ? 3 : -3, 0), cells: [-1, 0, 1].map((o) => from(t.seen.him, c.part === 'bow' ? 3 : -3, o)) }), named = new Set()
   const tell = (g, up, text) => { if (g) t.tag(flat(g.at), up ? UP : 4, text, `able${/^\d+$/.test(text) ? '' : ' long'}`) }, stopped = (left) => (left === undefined ? '' : left ? `<i>leaves ${left}</i>` : '<i>stops it</i>')
-  for (const c of ables.all) { const g = at(c), up = c.id === 'him', sum = c.work.filter((w) => w.how === 'hit').reduce((n, w) => n + w.n, 0), says = sum || c.work.map((w) => HOWS[w.how]?.(w)).find(Boolean) || ''; if (!g) continue; if (!t.held) t.outline(up ? high : low, g.cells, HERS, 0.95, { w: 3, y: up ? UP + 0.5 : 1.4, wash: 0.2 }); if (t.over === c.key) { named.add(c.id); continue } const text = `${says}${up ? '' : stopped(stops.get(c.id))}`; if (text) { tell(g, up, text); if (!up) named.add(c.id) } }
+  for (const c of ables.all) { const g = at(c), up = c.id === 'him', sum = c.work.filter((w) => w.how === 'hit').reduce((n, w) => n + w.n, 0), says = sum || c.work.map((w) => HOWS[w.how]?.(w)).find(Boolean) || ''; if (!g) continue; if (!t.held) t.outline(up ? high : low, g.cells, HERS, 0.95, { w: 3, y: up ? UP + 0.5 : 1.4, wash: 0.2 }); if (t.over === c.key) { named.add(c.id); continue } const ends = up ? '' : stopped(stops.get(c.id)), text = `${says}${says && ends ? ', ' : ''}${ends}`; if (text) { tell(g, up, text); if (!up) named.add(c.id) } }
   for (const [id, left] of stops) if (id !== 'guns' && !named.has(id)) tell(at({ id }), false, stopped(left)) // what it stops by lying in its way
 }
 /** A card or a ship in hand, or under the pointer: what it can stop lights up, and the bays from which it does. That is what the card does, and no advice. (The lead, 2026-12-23: a run was lost to a torpedo with Fighters in hand.)
@@ -294,7 +296,7 @@ function stopping(t) {
       t.tag(flat([u - o * b * 1.15, v + o * a * 1.15]), UP, q.says, `stopsit${q.rank < 5 ? '' : ' hit'}`); i = j
     }
   } else if (t.focus || t.atEnd) {
-    if (t.atEnd) for (const q of lazy(t.seen)) t.outline(low, [q.cell], HERS, 1, { w: 6, y: 1.6, wash: 0.3 })
+    if (t.atEnd) for (const q of lazy(t)) t.outline(low, [q.cell], HERS, 1, { w: 6, y: 1.6, wash: 0.3 })
     const ways = comes(t).filter((q) => (q.id === 'guns' ? 'him' : q.id) === t.focus || t.atEnd && q.hurts > 0).flatMap((q) => q.by).filter((d) => !(d.lost && d.keys.length > 1)).sort((a, b) => a.lost - b.lost), lit = new Set() // what stops it before what is lost for it: a bay and a card are lit once
     for (const d of ways) { if (d.ship) { const p = t.seen.ships.find((q) => q.id === d.ship); if (p) t.outline(low, [p.cell], HERS, d.lost ? 0.7 : 1, { w: d.lost ? 2 : 5, y: 1.6, dash: d.lost ? 7 : 0 }) /* where it lies, and not over it */ } const c = d.card ?? (d.keys[0] === 'fire' && 'fire'); if (c && !cards.has(c)) cards.set(c, d.lost); if (d.bay !== undefined && !lit.has(d.bay)) { lit.add(d.bay); bright(bays[d.bay].cells, 4, d.lost) } }
   }
@@ -482,7 +484,7 @@ const thinks = (s) => new Promise((done) => {
   const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders this turn', e); done('his:') } }
   more()
 })
-const { host } = window, options = { host, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, idles: (f) => lazy(f.seen).length, taps, flank, told, near, takes, finds, undone, wants, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
+const { host } = window, options = { host, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, idles: (t, f) => lazy(t, f.seen).length, taps, flank, told, near, takes, finds, undone, wants, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 const untaught = () => (options.refresher && !seen() && !/fight|wall|look/.test(location.hash) ? options.refresher : null)

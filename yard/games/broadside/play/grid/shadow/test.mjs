@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { RULES, W, breaks, cell } from './core.mjs'
-import { SIDE, swap } from './duel.mjs'
+import { SIDE, swap, them } from './duel.mjs'
 import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { board } from './lessons.mjs'
@@ -125,6 +125,11 @@ test('whoever is held stays where it is, and nobody who goes along with her is c
   const s = rules.now(rules.start(1, 'match.fullside', 'hard', { deck: ['gun'] })), at = (k) => cell(s, k, 5), ship = (kind, k, held) => { const [x, y] = at(k); return { id: s.next++, kind, card: kind, x, y, face: s.face, hull: 2, of: 2, go: 2, fuel: null, load: 0, guard: 0, sent: 0, on: null, keep: [k, 5], bay: null, prey: null, boarded: 0, age: 1, struck: 0, held } }
   Object.assign(s, { waits: 0, hand: [], rubble: [], ships: [ship('tug', 0, 0), ship('corvette', 2, 2)] }); Object.assign(s.him, { hand: [], ships: [], fire: 0 }); [s.him.x, s.him.y] = cell(s, 0, -10)
   const held = at(2), t = rules.step(s, 'end').state, [tug, corvette] = t.ships; assert.deepEqual([corvette.x, corvette.y], held); assert.notDeepEqual([tug.x, tug.y], held)
+})
+
+test('a match that ends with one of the two at the rim of the window can still be looked at', () => { // 23 December: The Salvo made off at four spaces a turn as it ended, and the page stopped
+  const s = rules.now(rules.start(1, 'match.salvo', 'hard', { deck: ['gun'] })); Object.assign(s, { waits: 0, x: 8, y: 6, face: 3 }); Object.assign(s.him, { x: 40, y: 36, face: 0, speed: 4, helm: null })
+  for (const over of ['won', 'lost', 'away']) assert.deepEqual(rules.see({ ...s, over }).him.shadow, [], over)
 })
 
 test('a Decoy draws the guns of a captain, all that bear on its side, and none when it lies behind her', () => { // 23 December: in a match nobody aimed at it
@@ -280,6 +285,25 @@ test('after Hold Fire a gun reaches eight spaces and brings 1 more, for that one
   const now = press(s, 'his:'), shots = (t) => rules.step(t, 'end').events.filter((e) => e.t === 'hit' && e.to === 'him' && e.by === 'gun').map((e) => e.n); assert.deepEqual(shots(press(now, 'fire')), [], 'eight spaces off no gun reaches him')
   const held = press(now, 'card:x:me'); assert.ok(!rules.legal(held).some((k) => k.key === 'fire')); assert.match(rules.see(held).me.orders.map((o) => o.text).join(), /eight spaces and bring 1 more/)
   const next = press(held, 'end'); next.him.face = next.face; [next.him.x, next.him.y] = cell(next, 0, 9); next.him.helm = null; const then = press(next, 'his:', 'fire'); assert.deepEqual(shots(then), [CARDS.gun.brings + 1]); assert.equal(press(then, 'end').aimed, 0)
+})
+
+test('what lies in a bay that a Boarding Pod holds stays inside until it lets go, hers and his', () => { // the lead, 2026-12-23: a torpedo went out through the arms of the Pod
+  for (const his of [false, true]) for (const id of ['torpedo', 'corvette', 'mine']) {
+    let s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; s.waits = 1; if (his) swap(s)
+    s.bays[4] = { card: id, what: { torpedo: 'torpedo', corvette: 'out', mine: 'mine' }[id], hull: 1 }; them(s, () => shipIn(s, 'boat', cell(s.him, 0, 2))); const [p] = s.him.ships; p.on = 'him'; p.keep = [0, 2]; if (his) swap(s)
+    const lies = (q) => (his ? q.him : q).bays[4]?.card; s = press(s, 'his:'); const now = rules.see(s)[his ? 'him' : 'me'].bays[4]; if (!his) { assert.equal(now.next, undefined, id); assert.equal(now.shut, 'boarded') }
+    const held = press(s, 'end'); assert.equal(lies(held), id, `${id} went out`); const free = rules.now(held); (his ? free : free.him).ships = []; assert.equal(lies(press(free, 'his:', 'end')), undefined, `${id} stays in for good`)
+  }
+})
+
+test('a Close Gun goes off by itself at three spaces, not at four, stays loaded, and waits like every gun under Hold Fire', () => { // the lead, 2026-12-23: with a reach of one it was worth nothing
+  const at = (off, ...keys) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], hand: [{ uid: 'x', id: 'hold' }], waits: 1 }); s.him.face = s.face; [s.him.x, s.him.y] = cell(s, 0, off); s.him.speed = s.speed; s.him.hand = []; s.bays[4] = { card: 'close', what: 'gun', hull: 1 }; const r = rules.step(press(s, 'his:', ...keys), 'end'); return [r.events.filter((e) => e.t === 'hit' && e.to === 'him' && e.by === 'close').length, r.state.bays[4]?.card] }
+  assert.deepEqual(at(5), [1, 'close']); assert.deepEqual(at(6), [0, 'close']); assert.deepEqual(at(5, 'card:x:me'), [0, 'close'])
+})
+
+test('with a Magazine every torpedo of hers brings 2 more, and his only if he has one', () => { // the lead, 2026-12-23
+  const brings = (parts) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts })); Object.assign(s, { bays: Array(6).fill(null), hand: [{ uid: 'x', id: 'torpedo' }], waits: 1 }); return press(s, 'his:', 'card:x:4', 'end').torps.find((p) => p.mine).n }
+  assert.equal(brings(['magazine']), brings([]) + 2)
 })
 
 test('a Pusher sent to the other great ship moves it a space, and the page has told where to', () => {

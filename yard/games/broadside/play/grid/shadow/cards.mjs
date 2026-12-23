@@ -24,7 +24,7 @@ export const CARDS = {
   spread: { cost: 1, torp: 1, run: 3, hits: 2, side: 1 },
   gun: { cost: 1, gun: 1, brings: 3 },
   long: { cost: 2, gun: 1, brings: 4, through: 1 },
-  close: { cost: 1, gun: 1, brings: 3, itself: 1 }, // itself: no Fire is needed, and it stays loaded
+  close: { cost: 1, gun: 1, brings: 3, itself: 1, reach: 3 }, // itself: no Fire is needed, and it stays loaded. (reach: until 23 December it reached whoever lay right beside it, and did 1.3 hull a match less)
   // orders
   grapple: { cost: 1, order: 'foe', within: 3, turns: 2 },
   scramble: { cost: 0, order: 'me', flights: 2 },
@@ -77,7 +77,7 @@ export const PARTS = {
   bunkers: { go: 1 }, // go: every ship goes so much further. A hit on a loaded bay costs her hull as well as what lies in it
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7, less: 2 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. less: so much armor her bow is short of, in a match
-  magazine: { bays: [0, 3], hits: 1 }, // bays: a Torpedo lies in each when a fight begins, whatever the deck is. hits: on every torpedo of hers
+  magazine: { bays: [0, 3], hits: 2 }, // bays: a Torpedo lies in each when a fight begins, whatever the deck is. hits: on every torpedo of hers
   bowTugs: {}, // once a fight the wheel answers this turn, for all three orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn
