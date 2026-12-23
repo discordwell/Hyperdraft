@@ -225,15 +225,15 @@ Somebody waited two turns for one Freighter that could do nothing. Counted on Ha
 
 Three for each trade and three for the first stop, in `road.mjs`. The trade is the people in it: whoever meets One Great Side fights large ones and what hides behind them; The Boats, those no gun faces; Give It Back, those who shoot often. Each asks one thing and says it in one line.
 
-Districts of 12 that each costs on Hard, with the first deck and one of each of two cards of one plan (`node fullside/count/road.mjs 8`, THREE, 24 fights each, about 0.5 off either way; in brackets how many of 100 cost nothing; the first stop is as it was and was counted before):
+Districts of 12 that each costs on Hard, with the first deck and one of each of two cards of one plan (`node fullside/count/road.mjs 8`, THREE, 24 fights each, about 0.5 off either way; in brackets how many of 100 cost nothing; 23 December, with the three first blows):
 
 | First stop | | One Great Side | | The Boats | | Give It Back | |
 |---|---|---|---|---|---|---|---|
-| A Freighter | 0.8 | Two Freighters | 2.2 (17) | Two Torpedo Boats | 2.6 (13) | Two Fire Boats and a Powder Boat | 3.5 (0) |
-| Three Line Boats and a Chaser | 1.4 | One ahead, one astern | 2.3 (8) | Two Chasers | 1.6 (25) | Eight Line Boats | 2.0 (0) |
-| A Fire Boat on each side | 1.4 | A Laden Freighter | 2.9 (8) | All round you | 2.8 (8) | Two Chasers and a Freighter | 2.5 (13) |
+| A Freighter | 0.4 (83) | Two Freighters, *powder* | 2.2 (17) | Two Torpedo Boats, *powder* | 2.5 (13) | Two Fire Boats and a Powder Boat, *powder* | 3.4 (0) |
+| Three Line Boats and a Chaser | 1.3 (25) | One ahead, one astern, *water* | 3.3 (17) | Two Chasers, *water* | 2.1 (17) | Eight Line Boats | 1.9 (0) |
+| A Fire Boat on each side | 1.5 (38) | A Laden Freighter, *inspection* | 3.1 (25) | All round you, *inspection* | 3.1 (4) | Two Chasers and a Freighter, *water* | 3.3 (8) |
 
-- They take 3.5 to 5 turns, and none was lost.
+- They take 3 to 6 turns, and none was lost. In italics whose first blow it is: "The first blow", below.
 - PLAIN, who sees only this turn, paid 2 to 9 for the fights as they were before the Powder Boat and lost a third of them; CARELESS lost most. So each asks something.
 - What makes a fight dear is two of them who shoot at the same END. A Powder Boat and a Chaser that both fired at the second one cost 4.8; with the Chaser one turn later 1.6.
 
@@ -248,7 +248,18 @@ A person came through the whole Harbor on Hard with 12 of 12 districts after eve
 | the one that stood at the wall then (Two Torpedo Boats) | 0.5 | 0.8 | 0.5 | 0.7, 0.4, 0.5 | 0.1 to 0.3 |
 | The Harbormaster | 0.7 | 1.0 | 1.2 | 0.6, 0.9, 2.1 | 0.5 to 1.1 |
 
-So there is a **Powder Boat** (4) in eleven of the fourteen fights after the first stop. It lies off her bow or her quarter, where no gun reaches it, and fires at the end of the second turn at the two guns nearest to it; the first line of the fight says when and at which. Then it comes beside her and can be wrecked. On Hard two loaded guns let 2 through and two open ones 4, Fighters take the shot whole. So nobody loses anything on turn one, and on turn two the question is which blow to take. Of the fights that carry it, 10 of 100 cost nothing, before 25 to 33; to make room each lost one or two of those who came later. With the strong deck a plain fight costs 1.1 now, the Relief Shift 4.2 and the Harbormaster 2.1.
+So there is a **Powder Boat** (4) in eleven of the fourteen fights after the first stop. It lies off her bow or her quarter, where no gun reaches it, and fires at the end of the second turn at the two guns nearest to it; the first line of the fight says when and at which. Then it comes beside her and can be wrecked. On Hard two loaded guns let 2 through and two open ones 4, Fighters take the shot whole. (These numbers are from when it alone had that place.) So nobody loses anything on turn one, and on turn two the question is which blow to take. Of the fights that carry it, 10 of 100 cost nothing, before 25 to 33; to make room each lost one or two of those who came later. With the strong deck a plain fight costs 1.1 now, the Relief Shift 4.2 and the Harbormaster 2.1.
+
+**Three kinds share that place now** (the lead, 23 December: "the same boat every time becomes furniture. Let two or three kinds share that work, each asking its own question"). All three lie where no gun reaches them, are said in the first line of the fight, and come beside her afterwards. In the code they have `lobs: 1`.
+
+| Boat | Its first blow | What it asks |
+|---|---|---|
+| Powder Boat (4) | hits the two guns nearest to it | which two guns stand open then |
+| Inspection Boat (3) | takes one order from the next turn | what has to lie in a gun before that turn |
+| Water Boat (4) | shuts the two guns nearest to it with ice for two turns: no card goes in, and the one in it does not fire | with which side she fights those two turns |
+
+- The Powder Boat is in six of the fourteen fights, the Water Boat in three, the Inspection Boat in two; the others have none. Within a trade no two fights have the same, and the chart puts no two alike at stops that follow each other, as long as the trade has another (`opens`, in `../../run/road.mjs`: 6 of 5744 neighbours in 2000 charts were still alike).
+- An order less and two shut guns cost nothing by themselves. Put in the Powder Boat's place with nothing else changed, they made the Two Chasers and the Laden Freighter cost 0.0 and One ahead, one astern 0.4. It hurts when somebody fires in just those turns: a Fire Boat that lies before the shut guns, a Chaser a turn earlier. So each of these fights has one like that.
 
 ### The hard ones
 
@@ -256,12 +267,12 @@ Four, seen on the chart from the first stop, each with the part that stands on i
 
 | Fight | What it asks | On its deck | Costs | Great Side, Boats, Give It Back |
 |---|---|---|---|---|
-| The Salvage Company | a Freighter from each side, one of them held off by a Fire Boat, and a laden one after them | Long Gallery | 4.6 | 5.6, 2.8, 5.4 |
-| The Gate Crew | an 8 ahead and an 8 astern: one swing brings both beside her for a turn; a Powder Boat off her bow | Bellows | 5.6 | 5.3, 5.0, 6.6 |
+| The Salvage Company | a Freighter from each side, one of them held off by a Fire Boat, and a laden one after them | Long Gallery | 4.4 | 5.6, 2.8, 4.9 |
+| The Gate Crew | an 8 ahead and an 8 astern: one swing brings both beside her for a turn; a Powder Boat off her bow | Bellows | 6.0 | 5.8, 5.5, 6.8 |
 | The Pilot Service | two Chasers astern, two Torpedo Boats far out: none comes before a gun by itself | Boat Yard | 3.7 | 3.0, 3.6, 4.4 |
 | The Relief Shift | somebody new at the end of every turn, and ready to fire | Blast Doors | 3.7 | 4.9, 3.6, 2.5 |
 
-- THREE loses 4 to 8 of 100 of them with a deck like that, and none of the Pilot Service. The Gate Crew's Gun Barge fires one turn later since this count.
+- THREE loses 4 of 100 Salvage Companies and 8 of 100 Gate Crews with a deck like that, and none of the Pilot Service.
 - What makes one of them harder is who comes in the first two turns. The Relief Shift with a second Powder Boat, ready to fire when it came, cost 6.2, and 7.3 with the strong deck above; with a Line Boat in its place 3.7.
 - A plain Freighter astern in the place of the Gate Crew's laden one made it 2.3, and nobody had to choose any more.
 
