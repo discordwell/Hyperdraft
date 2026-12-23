@@ -22,7 +22,7 @@ import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim } from "./lookup.ts";
 import { answersTo, giveAnswer } from "./answer.ts";
-import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, targetsOf } from "./encounter.ts";
+import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
 import { applySetting, hubAtOf, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
@@ -66,7 +66,11 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       return;
     }
     case "answer":
-      inBlock(es, "play", "answer", () => giveAnswer(es, action.enemy, action.card));
+      inBlock(es, "play", "answer", () => {
+        giveAnswer(es, action.enemy, action.card);
+        // A room's rule may send him off for it: with nobody left the room is cleared (rule 180).
+        settle(es);
+      });
       return;
     case "mech":
       inBlock(es, "play", mechActName(es, action.id, action.payload), () => actInTurn(es, action.id, action.payload));

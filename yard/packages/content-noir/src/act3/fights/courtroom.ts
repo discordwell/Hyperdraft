@@ -44,11 +44,11 @@ type Witness = (typeof WITNESSES)[number]["id"];
 
 /** What each says when they are sworn, and the papers of theirs you may have kept, any one of which starts them. */
 const saw: Readonly<Record<Witness, { readonly papers: NonEmpty<FlagId>; readonly says: string }>> = {
-  nell: { papers: [SURVEY_READ, PAYROLL_FIGURE], says: "Walt signed for two dollars. They kept him three years." },
+  nell: { papers: [SURVEY_READ, PAYROLL_FIGURE], says: "My Walt signed for two dollars, and they sent him down." },
   doc: { papers: [PLATES_READ], says: "I've had nine of his on my table. They'd all signed." },
-  rosa: { papers: [LETTER_FOUND], says: "He told me it wasn't for print. So I kept it." },
-  sorkin: { papers: [SORKIN_TICKETS, PAY_BOOK], says: "I write everything down. He should have asked." },
-  ida: { papers: [SAL_PAGE, COYLE_PAGES, HILL_SIGNED], says: "That's my name. That isn't my hand." },
+  rosa: { papers: [LETTER_FOUND], says: "He pays the mayor's police. His bookkeeper drinks at my place." },
+  sorkin: { papers: [SORKIN_TICKETS, PAY_BOOK], says: "He bought the silver. I wrote it down." },
+  ida: { papers: [SAL_PAGE, COYLE_PAGES, HILL_SIGNED], says: "I put my X on his paper, and he took my girl for it." },
 };
 
 const swears = (id: Witness): StepKey => stepKey(`swear_${id}`);
@@ -66,7 +66,7 @@ export const courtroom: Fight = {
     id: CASE, name: "Pruitt Against the Ashworth Trust", act: 3, tier: "boss", street: false,
     mech: says(`Each lit window mends him ${A_WINDOW} a turn. Swear a witness, and one goes dark.`, `Each lit window mends him ${A_WINDOW}`),
     place: { plate: "bg/case/pruitt_against_the_ashworth_trust", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: ASHWORTH }, says: "The witness drinks, Your Honor." },
+    opening: null,
     people: [],
     enemies: [slot(ASHWORTH), later(LUND_WENT, LUND_MASKED), later(SAL_TAKEN, SAL_MASKED)],
     waves: [],
@@ -84,5 +84,5 @@ export const courtroom: Fight = {
   enemies: people,
   leads: [],
   spot: { district: "flats", spot: [0.26, 0.6] },
-  story: { speaker: "bust/dot", knows: [], cracked: ["He didn't object, mister. That's the first time he hasn't."], hands: {} },
+  story: { speaker: "bust/dot", knows: [], cracked: [], hands: {} },
 };

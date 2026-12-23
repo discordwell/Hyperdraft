@@ -19,7 +19,7 @@ export const longDrift: Fight = {
     id: DRIFT, name: "The Long Drift", act: 2, tier: "normal", street: false,
     mech: says(`Nobody until turn ${HERE}. Then five men at once.`, "They're coming", { rule: { id: "far_off" } }),
     place: { plate: "bg/case/the_long_drift", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: OLD_SANDHOG }, says: "Hear the boots? That's five. You've got till they're here." },
+    opening: null,
     people: [{ who: OLD_SANDHOG, at: 0.08 }],
     enemies: [],
     // Not all five at once: one props the roof and one hums as they come, and those two swing the turn after.
@@ -41,7 +41,7 @@ export const longDrift: Fight = {
   leads: [
     {
       def: { id: leadId("a2_41_the_long_drift"), act: 2, kind: "pool", title: "The Long Drift", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: DRIFT }, reads: [] },
-      says: "There's a drift off Number Nine that isn't on the map. The shift walks it once a night. You could be in and out.",
+      says: "There's a drift off Number Nine that isn't on the map. The shift walks it once a night.",
       by: "bust/sandhog",
       story: { channel: "door", circles: ["cut"] },
     },
@@ -49,7 +49,7 @@ export const longDrift: Fight = {
   spot: { district: "cut", spot: [0.61, 0.73] },
   story: {
     speaker: "bust/sandhog", knows: ["cut"],
-    cracked: ["A mile of props and no payroll for it. Somebody's digging for free."],
+    cracked: ["A mile of props down there, and no payroll for it. Somebody's digging for free."],
     hands: {},
   },
 };

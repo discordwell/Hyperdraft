@@ -2,8 +2,8 @@
 // a seed that replays it.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, Game } from "@yard/core";
-import { actDef, createLog, dealFor, followLead, newRun, observe, openingLeads, profileAfterRun, seed } from "@yard/core";
+import type { ActNo, CaseId, Game, LeadId } from "@yard/core";
+import { actDef, casesOfLead, createLog, dealFor, endDay, followLead, lastFreeDay, legalActions, newRun, nobodyCalls, observe, openingLeads, profileAfterRun, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 
 const act1 = noir.content.acts[0];
@@ -90,5 +90,37 @@ describe("the deal", () => {
       expect(state.run.leads).toHaveLength(1);
     }
     expect(seen).toEqual(new Set(all));
+  });
+
+  // Regression (a player's run, 2026-12-22): The Other Mr. Sloane, beaten on day 3 by a caller's "Go over there", stood on
+  // the desk again on day 10 as the act's elite, with no FOLLOW, in the place of a lead that could be followed.
+  it("deals no lead to a case already fought, whatever place it had, and another lead comes in its stead", () => {
+    const days = (act: ActNo, i: number, closed: readonly CaseId[]) => {
+      const state = structuredClone(newRun(noir, { seed: seed(i), difficulty: "hard" }));
+      const opens = noir.content.acts[act - 1]!.opensOn === undefined ? 1 : 0;
+      Object.assign(state.run, { act, day: opens, leads: [], offered: [], closed: [...closed] });
+      state.screen = { screen: "board" };
+      const sim = { game: noir, state, log: createLog(false) };
+      nobodyCalls(noir, state.run);
+      while (state.run.day < lastFreeDay(noir, state.run)) {
+        endDay(sim);
+        const may = new Set(legalActions(noir, state).flatMap((l) => (l.action.t === "follow" ? [l.action.lead] : [])));
+        const board = observe(noir, state).screen;
+        const must = board.view === "board" ? board.mustFollow : null;
+        for (const l of state.run.leads) expect(must !== null || may.has(l.lead), `act ${act}, seed ${i}, day ${state.run.day}: ${l.lead} cannot be followed`).toBe(true);
+      }
+      return new Set(state.run.offered);
+    };
+    for (const act of [1, 2, 3] as const)
+      for (let i = 0; i < 6; i++) {
+        const def = actDef(noir, { ...newRun(noir, { seed: seed(i), difficulty: "hard" }).run, act });
+        const fixed: readonly LeadId[] = [...def.elites, def.midpoint, ...(def.opensOn ?? [])];
+        const all = days(act, i, []);
+        for (const lead of fixed) {
+          const without = days(act, i, casesOfLead(noir, lead));
+          expect(without.has(lead), `act ${act}, seed ${i}: ${lead}`).toBe(false);
+          expect(without.size).toBeGreaterThanOrEqual(all.size - 1);
+        }
+      }
   });
 });

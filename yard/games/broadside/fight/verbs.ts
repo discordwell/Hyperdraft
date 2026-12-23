@@ -2,12 +2,12 @@
 // each is said and what it is worth. A verb of a loaded card writes into the card's Kit, which is all the road reads of
 // a card; a verb of the wheel or of a souvenir acts at once, with the fight's hands.
 
-import type { Hands } from "../rules/run-verbs.ts";
-import type { Rules, Use } from "../rules/types.ts";
-import type { Tongue, Verb } from "../rules/verbs.ts";
+import type { Rules, Use } from "../../../packages/run/src/types.ts";
+import type { Tongue, Verb } from "../../../packages/run/src/verbs.ts";
 import { norm, type Side } from "./geo.ts";
 import { K } from "./numbers.ts";
 import type { Fight } from "./state.ts";
+import type { Hands } from "../content/types.ts";
 
 /** What a honk can count: each adds so much to a hit. The rules know how many there are. */
 export type Count = "aims" | "loaded" | "aboard" | "speed" | "driven" | "bend" | "met" | "passes" | "bite" | "bites" | "duds" | "wrecks";

@@ -5,7 +5,7 @@ import { hit, sweep, block, draw, oil, grit, next, nextTurns, does, feeds, onTop
 
 const lines = own("lines");
 /** One blow, so that Flame counts once, and it takes the 1 energy your lantern wants. */
-const poured = just(own("spent"), 12);
+const poured = just(own("spent"), 16);
 /** One blow, and how great waits for the turn's end. */
 const comet: Op = { op: "delay", fixed: "turnEnd", effect: [sweep(just(plays, 7))] };
 

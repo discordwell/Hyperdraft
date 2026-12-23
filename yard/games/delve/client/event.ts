@@ -4,12 +4,14 @@
 
 import type { Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import type { Find, Hears } from "../content/digs.ts";
-import type { Amount, EventHost } from "../content/events.ts";
-import { betOf, walksOn } from "../content/events.ts";
+import type { Amount, Change as Gets, EventChoice, EventHost } from "../content/events.ts";
+import { betOf, givesOf, walksOn } from "../content/events.ts";
 import { actMetal, getWord } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
 import { awake, eitherWay, eyes, nextRoom, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
-import { choicePayload, digOf, eventHere, getsWords, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
+import type { EventHere } from "../mechanics/course/events.ts";
+import { choicePayload, digOf, eventHere, getsWords, gotAt, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
 import type { ActCount } from "../mechanics/noise/act.ts";
 import { actCount, hearInAct } from "../mechanics/noise/act.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
@@ -17,6 +19,20 @@ import { waitsView } from "../mechanics/noise/index.ts";
 import type { Drew } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { firstBlock, standsAt } from "./digwalk.ts";
+
+/** What a press would do to the deck: the cards it puts in, by their ids, and those it takes out, by their uids (found.tsx `changes`). */
+export type Change = { readonly adds?: readonly string[]; readonly drops?: readonly number[] };
+
+/**
+ * One thing an event gave, as the run holds it now: a keepsake by its id, a card by its uid, so much ore of a metal or
+ * gold, or raises the forge owes. Health is told by what the run got back of it (slice.tsx `healedOf`), since no more is
+ * healed than is missing.
+ */
+export type Gave =
+  | { readonly k: "keepsake"; readonly relic: string }
+  | { readonly k: "card"; readonly uid: number }
+  | { readonly k: "ore"; readonly n: number; readonly metal: number }
+  | { readonly k: "gold" | "raise" | "hp"; readonly n: number };
 
 /** One choice of an event as its page draws it: its words, what it costs and gives, why it cannot be taken now. */
 export type EventChoiceView = {
@@ -31,6 +47,8 @@ export type EventChoiceView = {
   readonly walk: boolean;
   /** A gamble: `gives` names its every way. */
   readonly bet: boolean;
+  /** The cards it puts in the deck and takes out of it, where it deals in cards (found.tsx). */
+  readonly deck?: Change;
 };
 
 /** A block of an event that is dug, as its page draws it. */
@@ -96,6 +114,8 @@ export type EventPage = {
   readonly chose: number | null;
   /** What was said as the choice taken fell; null while it waits on one. */
   readonly said: string | null;
+  /** What the choice taken gave; at a site, the keepsake, the card and the raises dug out of it so far. */
+  readonly gave: readonly Gave[];
   /** The site, at an event that is dug: it has no choices. */
   readonly dig?: DigView;
 };
@@ -164,6 +184,40 @@ function shortOf(run: RunState, short: ReturnType<typeof shortfall>): string | n
   }
 }
 
+/** The cards a choice of an event makes, and those of the deck it takes (`Change` card, lose). */
+function deckOf(run: RunState, c: EventChoice): { readonly deck?: Change } {
+  const adds = givesOf(c).flatMap((x) => (x.k === "card" ? [kindId(x.kind) as string] : []));
+  const drops = c.pays.flatMap((x) => {
+    const mine = x.k === "lose" ? Object.values(run.deck).find((d) => d.card === kindId(x.kind)) : undefined;
+    return mine === undefined ? [] : [mine.uid as unknown as number];
+  });
+  return adds.length + drops.length === 0 ? {} : { deck: { adds, drops } };
+}
+
+/** What an event gave (`gotAt`), or the swings at its site, as the run holds it: a keepsake and a card given are the last that came to it. */
+function gaveBy(game: Game, run: RunState, here: EventHere, site: Dig | null): readonly Gave[] {
+  const gets: readonly Gets[] = site === null ? gotAt(here) : site.dug.flatMap((at) => site.site.finds.get(at)?.gives ?? []).filter((x) => x.k === "keepsake" || x.k === "card" || x.k === "raise");
+  return gets.flatMap((x): Gave[] => {
+    switch (x.k) {
+      case "keepsake": {
+        const relic = site === null ? run.relics.at(-1) : here.met?.got;
+        return relic === undefined ? [] : [{ k: x.k, relic }];
+      }
+      case "card": {
+        const uids = Object.values(run.deck).flatMap((c) => (c.card === kindId(x.kind) ? [c.uid as unknown as number] : []));
+        return uids.length === 0 ? [] : [{ k: x.k, uid: Math.max(...uids) }];
+      }
+      case "ore":
+        return x.n > 0 ? [{ k: x.k, n: x.n, metal: actMetal(game, run) }] : [];
+      case "gold":
+      case "raise":
+        return x.n > 0 ? [{ k: x.k, n: x.n }] : [];
+      default:
+        return [];
+    }
+  });
+}
+
 /** The event the run stands at on the board, as its page reads it; null on any other screen, or where none stands. */
 export function eventPage(game: Game, inner: GameState): EventPage | null {
   if (inner.screen.screen !== "board") return null;
@@ -180,10 +234,11 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     opening: { by: d.opening.by, text: d.opening.text },
     choices: d.choices.map((c, i) => {
       const price = priceWords(game, run, c);
-      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null };
+      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(run, c) };
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),
+    gave: gaveBy(game, run, here, site),
     ...(site === null ? {} : { dig: digView(game, run, site, d.id, here.met?.got) }),
   };
 }

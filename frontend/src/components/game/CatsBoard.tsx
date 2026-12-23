@@ -8,7 +8,7 @@
  * come from it. A frame with no `cats` payload draws the empty state.
  */
 import { CatsBoardInner, CatsEmptyState } from '../../games/cats';
-import { catsView } from '../../hooks/useCatsGame';
+import { catsView } from '../../games/catsView';
 import type { GameState } from '../../types';
 
 export interface CatsBoardProps {

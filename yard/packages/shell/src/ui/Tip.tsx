@@ -47,7 +47,7 @@ import { Card, RulesText } from "./card/Card.tsx";
 import { PHONE } from "../theme/css.ts";
 
 /**
- * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
+ * A tooltip's words: a title, one line (broken where it holds a line break, for two things said apart), a small line of arithmetic, and the key that presses its part (a keycap after
  * the line, drawn only while the keyboard was the last input, shared/app/input.ts). `more`: a way on from the words (a
  * refusal's Why?), drawn as a control in a held popout (`[data-tip-more]`). `held`: the line once the words are held, where
  * a sentence of `line` says how to hold them ("Right-click it to see it raised", said over the raised faces). `beside`:
@@ -1580,7 +1580,7 @@ function Explanation(props: {
           </div>
         )}
         {!cardOwn && o.words.beside === undefined && (line !== "" || o.words.key !== undefined) && (
-          <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+          <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)", whiteSpace: "pre-line" }}>
             <Words text={line} not={termOf(anchor)} />
             {o.words.key !== undefined && (
               <span className="keycap" data-tip-key={o.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>

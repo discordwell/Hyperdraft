@@ -3,7 +3,11 @@
 /** The tie's hue by act, 0 to 1 round the wheel: Act 1 keeps the painted red. */
 export const TIE_HUE: Readonly<Record<number, number>> = { 2: 0.38, 3: 0.13 };
 
-/** The tie's red turned to `hue` in a painting's colour `c` (display values), for this filter and the 3D stage's paintings. */
+/**
+ * The tie's red turned to `hue` in a painting's colour `c` (display values), for this filter and the 3D stage's paintings.
+ * The tie's red only, measured on style B's finals: hue within 0.022 of red at saturation 0.68 and up; the oxblood shoes
+ * (0.52 to 0.67), a ruddy cheek (0.51 to 0.58) and the orange coat (hue 0.04 and up) stay as painted.
+ */
 export const TIE_GLSL = `
 vec3 rgb2hsv(vec3 c) {
   vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -20,8 +24,6 @@ vec3 hsv2rgb(vec3 c) {
 vec3 tieTurned(vec3 c, float hue) {
   vec3 h = rgb2hsv(c);
   float red = min(h.x, 1.0 - h.x);
-  // The tie's red only, measured on style B's finals: hue within 0.022 of red at saturation 0.68 and up; the oxblood
-  // shoes (0.52 to 0.67), a ruddy cheek (0.51 to 0.58) and the orange coat (hue 0.04 and up) stay as painted.
   float k = (1.0 - smoothstep(0.022, 0.034, red)) * smoothstep(0.64, 0.7, h.y) * smoothstep(0.15, 0.3, h.z);
   return mix(c, hsv2rgb(vec3(hue, h.y * 0.85, h.z * 0.9)), k);
 }

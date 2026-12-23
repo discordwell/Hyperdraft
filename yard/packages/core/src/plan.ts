@@ -22,7 +22,7 @@ import type { ActionDef, Mark, PatternDef } from "./content.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
-import type { EffectCtx, GameState } from "./state.ts";
+import type { EffectCtx, EnemyState, GameState } from "./state.ts";
 import type { Effect } from "./ops.ts";
 import type { AnswerView, IntentView, SecondView, TellView } from "./observe.ts";
 import { answerOf, answeringCards, answersTo } from "./engine/answer.ts";
@@ -41,7 +41,7 @@ import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, landingAndStopped, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
-import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
+import { onInAt, toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
 import { caseSteps, openBeatIndex, openSteps } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
@@ -172,9 +172,8 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
   const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
-  const answer = answerView(now, f);
   const second = secondView(now, f);
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(answer === null ? {} : { answer }), ...(second === null ? {} : { second }) };
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }) };
 }
 
 const butNames = (game: Game, but: readonly EnemyId[] | undefined): string | undefined => (but === undefined || but.length === 0 ? undefined : orList(but.map((e) => enemyDef(game.content, e).name)));
@@ -204,12 +203,10 @@ function secondView(now: EncSim, f: ActorForecast): SecondView | null {
   };
 }
 
-/** What stops the move this enemy shows now (engine/answer.ts), and whether you hold it. */
-function answerView(now: EncSim, f: ActorForecast): AnswerView | null {
-  const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
-  const e = now.enc.enemies.find((x) => x.uid === uid);
-  const a = e === undefined ? null : answerOf(now, e);
-  if (e === undefined || a === null) return null;
+/** What stops the move this enemy means to make (engine/answer.ts), and whether you hold it. */
+export function answerView(now: EncSim, e: EnemyState): AnswerView | null {
+  const a = answerOf(now, e);
+  if (a === null) return null;
   const open = answersTo(now, e).length > 0;
   return "gold" in a ? { symbol: null, gold: a.gold, afford: now.run.gold >= a.gold, cards: answeringCards(now, a), open } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null, cards: answeringCards(now, a), open };
 }
@@ -306,7 +303,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
 
 /** Rule 176 (ruling 27): wave `i`'s own effect the first time it comes in, as the case's, or null (none, or it has come). */
 function onInOf(es: EncSim, i: number): { readonly effect: Effect; readonly ctx: EffectCtx } | null {
-  const effect = caseHere(es).waves[i]?.onIn;
+  const effect = onInAt(es, i);
   if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return null;
   return { effect, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } };
 }

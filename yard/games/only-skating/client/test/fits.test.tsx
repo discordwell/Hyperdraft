@@ -2,13 +2,15 @@
 // line of six figures ran over its button's edges, and the line's own tooltip stood on the first foe's).
 
 import { describe, expect, it } from "vitest";
-import { landSizes } from "../line.tsx";
-import { PAGE_CARD, cardMost, pickSize } from "../pick.tsx";
+import { dealt, landSizes } from "../line.tsx";
+import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { shopCard } from "../views.tsx";
 
 /** A digit of the plain face the narrow one falls back to, in em. */
 const DIGIT = 0.556;
 const digits = (n: number): number => String(n).length * DIGIT;
+/** What it deals as it is written there, a phone's cut short ("1.18M"), in em. */
+const written = (n: number, phone: boolean): number => [...dealt(n, phone)].reduce((em, c) => em + (/[a-z]/i.test(c) ? 0.7 : DIGIT), 0);
 
 describe("a landing's button", () => {
   it("writes what it deals and what that leaves inside its own width, at any size of number", () => {
@@ -18,7 +20,7 @@ describe("a landing's button", () => {
           const to = Math.max(0, from - n);
           const s = landSizes(wide, n, from, to, null, phone);
           const at = `${n} on ${from}, ${wide} wide`;
-          expect(s.deals * digits(n) + (s.word ? (phone ? 12 : 16) * 2.6 : 0), at).toBeLessThanOrEqual(wide - 8);
+          expect(s.deals * written(n, phone) + (s.word ? (phone ? 12 : 16) * 2.6 : 0), at).toBeLessThanOrEqual(wide - 8);
           expect((s.before ? digits(from) + digits(to) + 1.5 : digits(to) + 1.5) * s.leaves + (phone ? 13 : 19), at).toBeLessThanOrEqual(wide - 6);
           expect([s.deals, s.leaves].every((x) => x >= 11), at).toBe(true);
         }

@@ -5,7 +5,7 @@ import * as T from 'three';
 import { box, cord, egg, loft, plate, rod } from '../materials.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
-import { below, halo, push, sheet, type Clock, type Group } from '../front-parts.ts';
+import { bank, below, halo, push, sheet, type Clock, type Group } from '../front-parts.ts';
 
 const set: SpotSet = {
   ground: 'none',
@@ -54,6 +54,8 @@ const set: SpotSet = {
     const crowd = Array.from({ length: 5 }, (_, i) => {
       const g = k.part(k.back(-2.4+i*.55)) as Group; for (let j = 0; j<8; j++) { const c = -1150+j*300+i*61+r()*90, h = (c>60 ? -196 : -262)-r()*150-i*12, s = 8+r()*6, lean = (r()-.5)*.5; if (c>-520 && c<60 && h>-300) continue; for (const q of [-1, 1]) { egg(g, i%2 ? 0x8f8c4c : 0x9a9a78, c+q*s*1.9, h+q*lean*s, 0, s, s*.74, 4); egg(g, 0x050505, c+q*s*1.9+1, h+q*lean*s, 4, s*.24, s*.6, 2); } } return g;
     });
+    // The far edge of the pit is lost in what comes up out of it.
+    bank(k.back(-6), 6400, 420, [0, 40, 0], clock, '.055,.075,.085', 1.6);
     const glow = halo(k.pin(.375, .7, .4), 760, [0, 0, 0], '.34,.4,.13', clock, .32), breath = sheet(k.pin(.37, .66, 1.2), 1300, 360, [0, 0, 0], clock, false, 'float n=puff(st*vec2(3.,1.4)-vec2(time*.05,time*.09)); c=vec3(.16,.2,.16)*(1.+n); a=.36*n*smoothstep(0.,.3,st.y)*(1.-smoothstep(.4,1.,st.y))*(1.-smoothstep(.6,1.,abs(q.x)));');
     // The two ends of the road, as far as they got: tarmac hanging by its iron.
     const edge = k.pin(1.0, .5, 1.2) as Group; plate(edge, P.shadow, [[-70, -20], [-30, 34], [40, 52], [260, 60], [260, -260], [60, -220], [0, -120]], -120, 160, 0); for (let i = 0; i<5; i++) cord(edge, P.hide, [[-40+i*14, -10-i*24, 40], [-96+i*12, -30-i*30, 44], [-110+i*18, -80-i*30, 40]], 4); for (const c of [60, 170]) box(edge, P.chalk, c, 50, 44, 60, 5, 4, 0, .08);
