@@ -30,7 +30,7 @@ import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealVi
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
-import { FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
+import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
 
@@ -314,6 +314,9 @@ export type Ahead = {
   readonly verdict: "wins" | "dies" | null;
 };
 
+/** The setting that moves a card home, or down with the rest (mechanics/fall/home.ts `homeMenu`). */
+export const moveKey = (uid: number, to: "home" | "down"): ActionKey => `setting:${FALL}:${to}:${uid}` as ActionKey;
+
 /** Between fights: the settings with their `now`, taken by key (core lists them outside `legal`; this client's `legal` adds them, so each has its control). */
 export type GangView = { readonly settings: readonly SettingView[] };
 
@@ -373,7 +376,7 @@ export type Local = {
    * this turn: UNDO says it where it stands while nothing is left to take back (undo.tsx; the owner, 2026-12-21).
    */
   readonly kept: Kept | null;
-  /** Who went home, who came back by themselves and who grew for the run, told under the bar until she travels on (deck.tsx). */
+  /** Who came back by themselves and who grew for the run, told under the bar until she travels on (deck.tsx). */
   readonly went: Went | null;
   /** Whether the newest step was a night's sleep at a Rest, whose den stands over the slope a moment (rest.tsx `Slept`). */
   readonly slept?: boolean;
@@ -381,8 +384,8 @@ export type Local = {
   readonly brought?: Brought | null;
 };
 
-/** The cards a step sent home, those it brought back into the deck, and those with a bigger body in the fights to come, by uid. */
-export type Went = { readonly out: readonly number[]; readonly back: readonly number[]; readonly grew: readonly number[] };
+/** The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. */
+export type Went = { readonly back: readonly number[]; readonly grew: readonly number[] };
 
 /**
  * What a step showed that keeps it from undo: a card drawn, cards seen (a look at the pile), the pile shuffled, a move

@@ -11,11 +11,12 @@ import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
-import { gutters } from "../skin/hurt.ts";
+import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
+import { REST } from "../skin/wren.ts";
 import { takeBeds } from "../skin/quiet.ts";
 import { FightStage } from "../skin/stage.ts";
 import { layoutOfModel, sceneOf } from "../table.tsx";
@@ -432,6 +433,8 @@ describe("A boss's fall", () => {
     // Regression (a film of each boss's last blow, 2026-12-23): he stood there whole again for 300 ms and more before he fell.
     expect(fell).toHaveLength(1);
     expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hit", who: boss }));
+    // Regression (the joined game played through, 2026-12-23): the hand lay there until the page turned.
+    expect(seen.flatMap((c) => handSinksAfter(c.beats) ?? []).filter((ms) => first.t + ms + 460 < over.t)).toHaveLength(1);
     expect(seen.find(falls)!.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "over" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
@@ -527,5 +530,18 @@ describe("Wren with little health left", () => {
     const at = Array.from({ length: 6000 }, (_, i) => gutters(i * 10));
     expect(new Set(at)).toEqual(new Set([0.5, 0, 1]));
     for (let i = 0; i + 100 <= at.length; i += 10) expect(at.slice(i, i + 100).some((x) => x < 1)).toBe(true);
+  });
+
+  // 2026-12-23, as asked: "Near death it is breath and lamp, no heart".
+  it("is heard as she is seen: a breath in as her chest begins to rise, one out before the next, and the flame as her lamp begins to flicker", () => {
+    const bowed = (t: number) => stooped(REST, 1, t).lean, steps = Array.from({ length: 240 }, (_, n) => n), when = (sound: string, moves = true) => steps.filter((n) => heardAt(n, moves).includes(sound as never));
+    const lowest = steps.filter((n) => bowed(n * BEAT) > bowed(n * BEAT - 50) && bowed(n * BEAT) > bowed(n * BEAT + 50));
+    expect(when("hero.breath.in")).toEqual(lowest);
+    expect(when("hero.breath.out")).toEqual(lowest.map((n) => n + 1));
+    const flickers = steps.filter((n) => Array.from({ length: 50 }, (_, i) => gutters(n * BEAT + i * 10)).some((x) => x !== 0.5));
+    expect(when("hero.lamp").length).toBeGreaterThan(20);
+    expect(new Set(when("hero.lamp").flatMap((n) => [n, n + 1]))).toEqual(new Set(flickers));
+    expect(when("hero.lamp", false)).toEqual([]);
+    expect(when("hero.breath.in", false)).toEqual(lowest);
   });
 });

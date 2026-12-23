@@ -57,6 +57,7 @@ function houndHead(kit: Kit, chest: Piece, height: number, seated: boolean, furO
   chest.ball(navy, 0, height - 18, 13.4, 3.5, 3.5, .92);
   chest.ball(silver, 0, height - 18, 14.1, 3.06, 3.06, .75);
   const head = kit.joint(chest, 0, height, 6);
+  kit.face(head);
   head.ball(fur, 0, .4, 0, 11.6, 11.5, 11.2);
   if (seated) {
     // Same rims and catchlights as the house eyes, but these eyes never blink.
@@ -259,6 +260,7 @@ const fenceWalker: Build = kit => {
   neck.scale.setScalar(1 / dome.scale.x);
   neck.cord(wet, 2.3, [0, 0, 0], [-6, 7, 4], [-8, 21, 4], [-13, 31, 6]);
   const face = joint(neck, -13, 31, 6);
+  kit.face(face);
   face.ball(jointTeal, 0, 0, 0, 11.7, 11.7, 3.9);
   face.ring(wet, 0, 0, 1.5, 10.85, 1.02);
   face.ball(porcelain, 0, 0, 2.2, 10.65, 10.65, 1.85);
@@ -431,6 +433,7 @@ const gateGuard: Build = kit => {
   body.ball(facingGreen, 0, 62, 0, 25, 7, 18);
   body.ring(binding, 0, 66, 0, 15.4, 3, PI / 2);
   const head = joint(body, 0, 78.5, 2);
+  kit.face(head);
   head.box(skin, 0, 0, 0, 29, 25, 26);
   head.ball(skin, 0, -2.4, 13.6, 4.55, 3.35, 4.8);
   head.cord(ink, 1, [-5.5, -9, 13], [-.3, -7.2, 13.5], [5, -8.4, 13]);
@@ -826,6 +829,7 @@ const flagpole: Build = kit => {
   const hung = joint(knot, -2, -5, 5);
   hung.scale.set(1 / 2.3, 1 / 1.6, 1 / 1.65);
   const head = joint(hung);
+  kit.face(head);
   head.cord(cling, 5.2, [6, 5, -4], [-10, 9, 8], [-22, 1, 13], [-24, -16, 14]);
   head.ball(cling, -24, -40, 14, 14.5, 25, 14);
   head.ball(polePale, -25, -37, 17, 12, 21, 12.4);

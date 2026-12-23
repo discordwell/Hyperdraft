@@ -30,9 +30,9 @@ import { bodyWord } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
 import { carriedBack } from "./carried.ts";
-import { LINE_W } from "./frame.ts";
+import { byHerCards } from "./frame.ts";
 import type { Model, PgObs, Shape, Went } from "./shape.tsx";
-import { ART, THING, pageObs, placeOf } from "./shape.tsx";
+import { ART, THING, moveKey, pageObs, placeOf } from "./shape.tsx";
 
 /** "Nip", "Nip and Scraps", "Nip, Scraps and Whisk". */
 const listed = (names: readonly string[], last = "and"): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${last} ${names.at(-1)}`);
@@ -55,6 +55,9 @@ export const DECK_WORDS = {
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
   back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
+  /** Asked as a card is taken (stays.tsx), and one kind of those who may, `n` of them going down. */
+  who: "Who stays home?",
+  kind: (name: string, n: number) => (n === 1 ? name : `${name} ×${n}`),
   putBack: "PUT BACK",
   putBackTip: (name: string) => ({ title: `Take ${name} down`, line: "It goes down with the rest." }),
 } as const;
@@ -65,9 +68,6 @@ type Row = "home" | "down";
 const OTHER: Readonly<Record<Row, Row>> = { home: "down", down: "home" };
 /** `data-drop` of each row. */
 export const DECK_DROP: Readonly<Record<Row, string>> = { home: "deck:home", down: "deck:down" };
-
-/** The setting that moves a card to a row (mechanics/fall/home.ts `homeMenu`). */
-export const moveKey = (uid: number, to: Row): ActionKey => `setting:${FALL}:${to}:${uid}` as ActionKey;
 
 /**
  * Who is hunted next, in the map's own words: the marks of the nearest fights the ways open now lead to. None where the
@@ -530,47 +530,47 @@ export function StaysHome(props: { readonly uid: number }) {
 const atHome = (o: PgObs): readonly number[] => (o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : []));
 
 /**
- * Who went home, who came back by themselves and who grew for the run in a step (`Local.went`), told until she travels on
- * or changes the deck by hand; a later step that moves none leaves the note as it was.
+ * Who came back by themselves and who grew for the run in a step (`Local.went`), told until she travels on or changes the
+ * deck by hand; a later step that moves none leaves the note as it was.
  */
 export function wentAfter(was: Went | null, c: Pick<Committed<Shape>, "action" | "before" | "after">): Went | null {
   const act = c.action.t === "pack" ? c.action.action.t : null;
   if (act === "setting" || c.after.screen.view === "encounter") return null;
-  const [before, after] = [atHome(c.before), atHome(c.after)];
-  const out = after.filter((uid) => !before.includes(uid));
-  const back = before.filter((uid) => !after.includes(uid) && c.after.deck?.cards.some((x) => x.uid === uid) === true);
+  const after = atHome(c.after);
+  const back = atHome(c.before).filter((uid) => !after.includes(uid) && c.after.deck?.cards.some((x) => x.uid === uid) === true);
   const had = new Map((c.before.deck?.cards ?? []).map((x) => [x.uid, x.grown]));
   const grew = (c.after.deck?.cards ?? []).filter((x) => x.grown > (had.get(x.uid) ?? 0)).map((x) => x.uid);
-  return out.length + back.length + grew.length > 0 ? { out, back, grew } : act === "travel" ? null : was;
+  return back.length + grew.length > 0 ? { back, grew } : act === "travel" ? null : was;
 }
 
-/** Where the note stands on a desk: by her cards at the foot of the line (line.tsx), over her plate where that is there too (plate.tsx). */
-const NOTE_AT = { left: LINE_W + 8, bottom: 56 } as const;
 /** How long a card taken is on its way to the deck, in ms (homing.tsx): the note comes after it. */
 const ON_ITS_WAY = 820;
+/** How large its words are on a desk: nothing one has to read is under 16 px at the owner's size. */
+const NOTE_WORDS = 17;
 
 /**
  * The word of it, in one line: on a desk by her cards at the foot of the line, on a phone at the page's foot, at the right,
  * and at a stop over LEAVE.
  */
 export function WentNote(props: { readonly m: Model; readonly box: DesignBox }) {
-  const went = props.m.local.went;
   const o = pageObs(props.m);
   useDeckCss();
-  if (went === null || o === null || o.deck === null || o.screen.view === "encounter") return null;
+  // While she is asked who stays home, whoever may stands here (stays.tsx).
+  if (o === null || o.deck === null || o.screen.view === "encounter" || o.deck.asks.length > 0) return null;
+  const went = { back: [], grew: [], ...props.m.local.went, out: o.deck.sent };
   const phone = props.box.form === "phone";
   const mine = (uids: readonly number[]): CardView[] => uids.flatMap((uid) => o.run.deck.find((c) => c.uid === uid) ?? []);
   const [out, back, grew] = [mine(went.out), mine(went.back), mine(went.grew)];
   if (out.length + back.length + grew.length === 0) return null;
-  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: o.screen.view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap } : { ...NOTE_AT, transformOrigin: "0 100%" };
+  const place: CSSProperties = phone ? { right: PHONE.edge, bottom: o.screen.view === "board" ? PHONE.gap : 2 * PHONE.gap + PHONE.tap } : { ...byHerCards(o.screen.view), transformOrigin: "0 100%" };
   const { speed, motion } = props.m.shell.settings;
   const after = (props.m.local.brought?.cards.length ?? 0) > 0 && levelOf(motion) !== "off" ? ON_ITS_WAY * speedFactor[speed] : 250;
   return (
     <div key={`${went.out.join(" ")}:${went.back.join(" ")}:${went.grew.join(" ")}`} role="status" data-region="went" className="ink" style={{ position: "absolute", zIndex: 6, display: "flex", flexDirection: phone ? "row" : "column", alignItems: phone ? "center" : "stretch", gap: 8, padding: phone ? "0 0 0 10px" : "6px 6px 6px 8px", border: "var(--stroke-hair) solid var(--line)", animation: `${phone ? "pg-home .45s ease-out" : "pg-hangs .3s cubic-bezier(.2,1.3,.4,1)"} ${after}ms backwards`, ...place }}>
-      {back.length > 0 && <span style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck.least)}</span>}
+      {back.length > 0 && <span style={{ fontSize: phone ? "var(--fs-sm)" : NOTE_WORDS, lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.back(back.map((c) => c.name), o.run.act, o.deck.least)}</span>}
       {grew.map((c) => {
         const body = faceOf(c, c.uid).head?.body;
-        return body == null ? null : <span key={c.uid} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.grew(c.name, bodyWord(body))}</span>;
+        return body == null ? null : <span key={c.uid} style={{ fontSize: phone ? "var(--fs-sm)" : NOTE_WORDS, lineHeight: 1.3, padding: phone ? "10px 10px 10px 0" : 0 }}>{DECK_WORDS.grew(c.name, bodyWord(body))}</span>;
       })}
       {out.map((c) => (
         <OneOut key={c.uid} c={c} phone={phone} after={after} />
@@ -592,9 +592,9 @@ function OneOut(props: { readonly c: CardView; readonly phone: boolean; readonly
             <Art artKey={ART.card(c.card)} w={pic.w} h={pic.h} fit="cover" />
           </span>
         </span>
-        <span style={{ fontSize: "var(--fs-sm)", lineHeight: 1.25 }}>{DECK_WORDS.stays([c.name])}</span>
+        <span style={{ fontSize: phone ? "var(--fs-sm)" : NOTE_WORDS, lineHeight: 1.25 }}>{DECK_WORDS.stays([c.name])}</span>
       </span>
-      <ActionButton actionKey={moveKey(c.uid, "down")} tip={tip} control="put-back" style={{ minHeight: phone ? PHONE.tap : 34, padding: "0 12px", fontSize: "var(--fs-sm)" }}>
+      <ActionButton actionKey={moveKey(c.uid, "down")} tip={tip} control="put-back" style={{ minHeight: phone ? PHONE.tap : 34, padding: "0 12px", fontSize: phone ? "var(--fs-sm)" : NOTE_WORDS }}>
         {DECK_WORDS.putBack}
       </ActionButton>
     </div>
