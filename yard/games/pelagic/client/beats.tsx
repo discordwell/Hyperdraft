@@ -104,6 +104,8 @@ const MS = {
   into: { on: 0, off: 0 },
   wakes: { on: 620, off: 200 },
   swallow: { on: 1150, off: 260 },
+  // One of hers takes a kin whole: it is in there as the gulp is heard.
+  gulps: { on: 480, off: 160 },
   crowds: { on: 640, off: 120 },
   smells: { on: 420, off: 120 },
   arms: { on: 420, off: 140 },
@@ -522,6 +524,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const who = FIG.foe(e.enemy as number);
         // The kin that stand as the hunter rises again go into him (types.ts `second`).
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.second))) return [own(lv, "into", who, { to: FIG.foe(hunterOf(at) ?? 0) })];
+        // One of hers has swallowed it by now.
+        if (kids.slice(0, i).some((x) => isEv(x, FALL_EV.swallows) && mechOf(x)!.about?.foe === e.enemy)) return [];
         // By its own rule the hunter itself swims away, and that wins the hunt.
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.away) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "away", who)];
         if (e.how === "fled" && kids.slice(i).some((x) => isEv(x, FALL_EV.air) && mechOf(x)!.about?.foe === e.enemy)) return [own(lv, "air", who)];
@@ -589,6 +593,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return who === null ? [] : [...(foe !== undefined && kids.slice(0, i).some((x) => !isBlock(x) && x.e === "defeated" && (x.enemy as number) === foe) ? [] : [own(lv, "die", who)]), own(lv, "shed", who, { n: e.n })];
       case FALL_EV.swallowed:
         return fish === null || foe === undefined ? [] : [own(lv, "swallow", fish, { to: FIG.foe(foe), n: e.n })];
+      case FALL_EV.swallows:
+        return fish === null || foe === undefined ? [] : [own(lv, "gulps", FIG.foe(foe), { to: fish })];
       case FALL_EV.mouth:
         return fish === null || foe === undefined ? [] : [own(lv, "mouth", fish, { to: FIG.foe(foe), n: e.n })];
       case FALL_EV.sword:

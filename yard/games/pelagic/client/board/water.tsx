@@ -60,6 +60,7 @@ import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
 import { buttonAt, byHunter, fishSize, folds, ghostsAt, guardSpot, hangAt, hangs, hunterTag, kinSize, landsAt, restOf, statusesOn } from "./stand.ts";
+import { WORKING, WorkingLook, useWorking } from "../working.tsx";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
@@ -316,7 +317,7 @@ export function Water(props: Props) {
   const water = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
   latest.current = props;
-  const math = useMath();
+  const { math, goes: mathGoes } = useWorking(useMath(), m.shell.settings);
   const pick = b.planning ? m.local.pick : null;
   const may = (fish: number, order: OrderChoice): boolean => (t?.choices[fish] ?? []).some((c) => c.key !== null && sameOrder(c.order, order));
 
@@ -591,7 +592,7 @@ export function Water(props: Props) {
           <Plate fig={x.fig} p={x.plate} then={brief && x.then !== null && x.then.toughness >= x.plate.toughness ? null : x.then} aside={stepAside(u, pin(`plate:${x.fig}`), x)} hers={false} size={size} doomed={x.dies !== null || x.eaten !== null} fields={{ power: VALUE.kinPower(x.uid), toughness: valueField.hp(x.fig) }}>
             {x.eaten !== null && !b.playing && <Goes size={size} />}
             {x.eats !== null && x.dies === null && <WillEat eats={x.eats} was={x.plate} size={size} short={phone} />}
-            {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)}>−{x.takes}</Tag></Note>}
+            {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)} attrs={WORKING}>−{x.takes}</Tag></Note>}
             <Held fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.8)} />
             <StungMark fig={x.fig} n={kinSting(x)} sinks={x.stings?.sinks === true} hers={false} size={small} at={corner(corners.get(x.fig), small)} />
           </Plate>
@@ -618,9 +619,9 @@ export function Water(props: Props) {
       {!b.playing && b.fish.map((f) => f.stands !== null && lands.has(f.id) && <Crossed key={f.id} f={f} at={lands.get(f.id)!} k={k} size={size} name={b.hunter?.name ?? "The hunter"} />)}
 
       {/* Who would come with what is in the hand: its numbers, where it would stand. */}
-      {b.ghosts.map((x) => {
+      {b.ghosts.map((x, i) => {
         const p = ghosts.get(x.id);
-        return p === undefined ? null : <GhostAnchor key={x.id} x={x} at={p} k={k} size={size} read={x.late && heldId === null && b.planning} />;
+        return p === undefined ? null : <GhostAnchor key={`${x.art}:${b.ghosts.slice(0, i).filter((o) => o.art === x.art).length}`} x={x} at={p} k={k} size={size} read={x.late && heldId === null && b.planning} />;
       })}
 
       {/* The kin still to come, each turn's under its number. */}
@@ -637,6 +638,7 @@ export function Water(props: Props) {
       {b.fish.some((f) => f.strike !== null) && <div data-strikes-way="" aria-hidden="true" style={{ ...at(scaled({ x: u.zone.r, y: u.zone.t + 60, w: u.hunter.x - u.zone.r, h: u.zone.b - u.zone.t - 80 }, k)), pointerEvents: "none" }} />}
 
       {/* The working: MATH on, or the one fish in the hand. */}
+      <WorkingLook goes={mathGoes} settings={m.shell.settings} />
       {!b.playing && b.fish.map((f) => (math || heldId === f.id || f.cut !== null) && <FishMath key={f.id} f={f} nth={math && ordered.length > 1 ? ordered.indexOf(f.id) + 1 : 0} at={pin} k={k} size={small} />)}
       <MarenLife m={m} board={b} u={u} />
       {b.hunter !== null && <HunterLife board={b} u={u} />}
@@ -855,7 +857,7 @@ function GhostAnchor(props: { readonly x: Ghost; readonly at: Pt; readonly k: nu
   return (
     <>
       {props.read && <span {...tip} style={{ position: "absolute", left: 0, top: 0, width: w * k, height: h * k, transform: placed(p, k), pointerEvents: "auto", zIndex: 1 }} />}
-      <span data-ghost={x.id} data-goes={x.goes ? "" : undefined} data-late={x.late ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: p.x, y: p.y + (h * 0.92) / 2 + (size / k) * 0.42 }, k), pointerEvents: "none", zIndex: 3, opacity: 0.86 }}>
+      <span data-ghost={x.id} data-goes={x.goes ? "" : undefined} data-late={x.late ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: p.x, y: p.y + (h * 0.92) / 2 + (size / k) * 0.42 }, k), pointerEvents: "none", zIndex: 3, opacity: 0.86, animation: `pg-pale 140ms ease-out ${Math.round((x.from?.ms ?? 0) * 0.6)}ms backwards` }}>
         <Plate fig={`ghost${x.id}`} p={x.plate} hers size={size} doomed={x.goes} fields={{ power: `ghost${x.id}:power`, toughness: `ghost${x.id}:toughness` }} />
       </span>
     </>
@@ -1002,7 +1004,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
       )}
       {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
         <span style={{ ...stop, pointerEvents: "none", transform: placed(end, k) }}>
-          <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>
+          <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)} attrs={WORKING}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>
         </span>
       )}
     </div>
@@ -1023,8 +1025,8 @@ function FishNote(props: { readonly f: Fish; readonly board: Board; readonly siz
   if (nth === null && takes === 0) return null;
   return (
     <Note side="right">
-      {nth !== null && <Tag size={size} tone="plain" attrs={{ "data-guard-nth": String(nth) }}>{nth}.</Tag>}
-      {takes > 0 && <Tag size={size} tone="loss" field={VALUE.takes(f.id)}>−{takes}</Tag>}
+      {nth !== null && <Tag size={size} tone="plain" attrs={{ ...WORKING, "data-guard-nth": String(nth) }}>{nth}.</Tag>}
+      {takes > 0 && <Tag size={size} tone="loss" field={VALUE.takes(f.id)} attrs={WORKING}>−{takes}</Tag>}
     </Note>
   );
 }
@@ -1037,7 +1039,7 @@ function FishMath(props: { readonly f: Fish; /** Which of her strikes it is, of 
   const parts = partsOf(f);
   return (
     <Pinned name={`run:${f.id}`} at={run} k={k} style={{ zIndex: 5 }}>
-      <Tag size={size} tone={f.strike.at === "h" ? "hunt" : "plain"}>
+      <Tag size={size} tone={f.strike.at === "h" ? "hunt" : "plain"} attrs={WORKING}>
         {props.nth > 0 && <span data-strike-nth={props.nth} style={{ opacity: 0.8 }}>{props.nth}.</span>}
         <Glyph name="strike" size={Math.round(size * 0.9)} />
         {f.cut !== null && <s data-cut={f.cut} style={{ opacity: 0.62, fontWeight: 650 }}>{f.cut}</s>}
@@ -1271,7 +1273,7 @@ function Squeeze(props: { readonly lane: Lane; readonly size: number; /** How la
       <Tag size={props.size} tone="strike"><span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag>
       {props.math !== null && (
         <span style={{ position: "absolute", right: "calc(100% + 3px)", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
-          <Tag size={props.math} tone={props.lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(props.lane.ref)}>{props.lane.reaches > 0 ? `−${props.lane.reaches}` : "0"}</Tag>
+          <Tag size={props.math} tone={props.lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(props.lane.ref)} attrs={WORKING}>{props.lane.reaches > 0 ? `−${props.lane.reaches}` : "0"}</Tag>
         </span>
       )}
     </span>

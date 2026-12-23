@@ -1269,6 +1269,26 @@ export class Scene {
         });
         return;
       }
+      case "gulps": {
+        // It is drawn through the water into her fish's jaws, which open for it, and is a lump in that belly.
+        if (at === undefined || this.past.dead.has(a.id)) return;
+        this.past.dead.add(a.id);
+        a.tween = null;
+        a.play = { dead: 0, tense: 0, doze: 0, hit: 0.4 };
+        at.play = { coil: 0.8 };
+        const jaws = { x: at.x + at.f * at.w * 0.4, y: at.y };
+        this.glide(a, { ...jaws, rot: 0.3 }, secs * 0.62, (t) => t ** 1.7);
+        this.after(this.calm ? 0 : secs * 0.42, () => (a.play = { dead: 0, tense: 0, s: 0.3 }));
+        this.after(this.calm ? 0 : secs * 0.62, () => {
+          a.gone = true;
+          a.fade = 0;
+          at.play = null;
+          at.swell = 0.3;
+          this.ring(at.x, at.y, at.w * 0.5);
+          this.fizz(jaws.x, jaws.y, 12);
+        });
+        return;
+      }
       case "rake": {
         // Its tail comes over, and whoever struck is under it: the lines go taut, and it cracks on all of them at once.
         a.play = { coil: 1 };
