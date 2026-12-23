@@ -5,6 +5,7 @@ import type { ActionDef, CaseDef, EnemyDef, EnemyState, EventBlock, Game, GameSt
 import { actionId, caseId, enemyId, indexById } from "../../../../packages/core/src/index.ts";
 import { cardDefOf } from "../../mechanics/fall/data.ts";
 import { showMarks } from "../../mechanics/fall/foes.ts";
+import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import type { FallCase, FallFoe, Foe, FoeEv, Follower, HitFlag, Keyword, Told, ToldOf } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
@@ -72,7 +73,7 @@ function kinOf(name: string, k: TestKin): EnemyDef {
   };
 }
 
-/** `base` with this hunt beside its own. */
+/** `base` with this hunt beside its own, and a draw of two cards a turn, so that what a row counts in her hand moves with no tuning of the game's. */
 export function withHunt(base: Game, h: TestHunt): Game {
   const foes = [hunterOf(h), ...Object.entries(h.kin ?? {}).map(([name, k]) => kinOf(name, k))];
   const arrivals = Object.fromEntries(Object.entries(h.comes ?? {}).map(([turn, who]) => [turn, who.map((name) => kinId(name) as string)]));
@@ -82,7 +83,9 @@ export function withHunt(base: Game, h: TestHunt): Game {
     place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [], enemies: [{ enemy: HUNTER, cast: null, ownStep: null }], waves: [],
     scene: { name: "Test", pattern: null }, beats: [], optional: null, rival: null, onClose: [], followUps: [],
   };
-  return { ...base, content: { ...base.content, enemies: { ...base.content.enemies, ...indexById(foes) }, cases: { ...base.content.cases, ...indexById([fight]) } } };
+  const draw = { ...fallTuning(base).draw, perTurn: 2 };
+  const tuning = { ...base.content.tuning, mech: { [FALL]: { ...fallTuning(base), draw } } };
+  return { ...base, content: { ...base.content, tuning, enemies: { ...base.content.enemies, ...indexById(foes) }, cases: { ...base.content.cases, ...indexById([fight]) } } };
 }
 
 /** A follower card of a test's own: its body, its keywords and its lines (mechanics/fall/lines.ts). */
