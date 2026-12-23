@@ -85,7 +85,7 @@ export function quick(M, s, keep = 0) {
   const h = M.him(s), [t, o] = M.rel(M.next(s, s.mass), h.x, h.y), before = t > 0 && t < 14 && Math.abs(o) < 3 /* he lies ahead: a torpedo leaves by the bow */, bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s.mass), M.next(h, s.mass))
   if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
   const load = () => { for (const b of bays) if (s.orders > keep) M.act(s, `load:${b}`) }
-  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { if (M.isOrder(c.id) || s.orders - M.CARDS[c.id].cost < keep) continue; if (!M.isShip(c.id)) load(); if (before && M.CARDS[c.id].torp && M.act(s, `card:${c.uid}:bow`)) continue; for (const b of bays.filter((b) => !s.guns[b]).concat(bays.filter((b) => s.guns[b]))) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
+  for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { const cost = M.costs(s, c); if (M.isOrder(c.id) || (cost && s.orders - cost < keep)) continue; if (!M.isShip(c.id)) load(); if (before && M.CARDS[c.id].torp && M.act(s, `card:${c.uid}:bow`)) continue; for (const b of bays.filter((b) => !s.guns[b]).concat(bays.filter((b) => s.guns[b]))) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
   load(); for (const [k] of M.twices(s)) if (s.orders - M.RULES.twice >= keep) M.act(s, k)
   return s
 }
