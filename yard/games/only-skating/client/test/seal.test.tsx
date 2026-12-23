@@ -1,0 +1,103 @@
+// A press says what it costs: on every fight's last landing, and on every end of the turn of the kept fights, the health
+// drawn on the button is the health the engine takes; and a landing that wins the fight is not charged for by the place.
+//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/seal.test.tsx
+//
+// Regression (2026-12-23, a fresh player on Hard): The Play, Again said ALL DOWN with nothing under it and took 7, since a
+// Bailiff who went with his debt, and not the landing itself, had left the room empty; at 7 health that ends the run.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
+import { bringBailiff } from "../../mechanics/debt/bailiff.ts";
+import type { Kind } from "../../mechanics/types.ts";
+import { debtIn, edit, endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
+import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
+import client from "../index.tsx";
+import { LandHarm } from "../line.tsx";
+import type { End, Shape } from "../shape.tsx";
+import { turnOf } from "../turn.tsx";
+
+const inFight = (s: GameState): boolean => s.screen.screen === "encounter";
+const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape>;
+/** What the button of this landing says it takes: a number, or null where some of it is hidden. */
+function drawn(e: End, hp: number): number | null {
+  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandHarm, { end: e, hp, phone: false, wide: 148 })));
+  const said = /data-land-takes="([^"]*)"/.exec(html)?.[1];
+  if (said === "none" || said === undefined) return 0;
+  if (!/^\d+$/.test(said)) return null;
+  // The number itself stands on it, and not in an attribute alone.
+  expect(html).toContain(Number(said) === 0 ? ">0<" : Number(said) >= hp && !e.wins ? "→ 0" : `−${said}`);
+  return Number(said);
+}
+const lands = (s: GameState): readonly End[] => (inFight(s) ? (turnOf(s)?.ends ?? []) : []).filter((e) => e.kind === "land");
+
+/** A Bailiff in for what she owes, whom no landing fells: he goes with the debt that it pays. */
+const bailiffIn = (s: GameState): GameState =>
+  edit(game, s, (es) => {
+    lineIn(game, es.state).grip = 2;
+    const d = debtIn(game, es.state);
+    for (const debt of d.owed) if (!d.standing.some((b) => b.debt === debt.id)) bringBailiff(es, d, debt);
+    for (const b of d.standing) for (const e of es.enc.enemies) if ((e.uid as number) === b.uid) e.hp = e.maxHp = 10 ** 9;
+  });
+
+/** The fight as its last room stands, everybody before it felled. */
+function lastRoom(s: GameState): GameState | null {
+  for (let i = 0; i < 12 && inFight(s); i++) {
+    if (read(game, s).enc.waves.every((w) => w.came > 0)) return s;
+    const e = lands(lineFor(s, 900_000))[0];
+    if (e === undefined) return null;
+    s = unhurt(endTurn(game, lineFor(s, 900_000), e.key.replace("endTurn:", "")).state);
+  }
+  return null;
+}
+
+/** Four of the kind she owes for, and two of each other: no more tricks than a new deck has cards. */
+const FOUR: readonly (readonly [number, Kind])[] = (["flip", "spin", "grind", "hands"] as const).flatMap((k) => Array.from({ length: k === "flip" ? 4 : 2 }, () => [9000, k] as const));
+const OWES = { debt: <R extends object>(r: R): R => ({ ...r, owed: [{ id: 1, god: "flip", blessing: "edge", act: 1, from: "stash" }] }) };
+
+describe("a landing's button", () => {
+  it.each(Object.keys(FIGHTS))("says what the last one of %s takes, and the place takes nothing for a fight that is won", (key) => {
+    for (const owes of [{}, OWES]) {
+      const at = lastRoom(unhurt(fightOf(game, fight(key), STARTER, { difficulty: "hard", act: FIGHTS[key]!.act, hp: 60, ...owes } as never)));
+      if (at === null) continue;
+      const s = bailiffIn(at);
+      for (const line of [lineFor(s, 5), lineFor(s, 900_000), tricksFor(s, FOUR)])
+        for (const e of lands(line)) {
+          const after = endTurn(game, line, e.key.replace("endTurn:", "")).state;
+          const lost = line.run.hp - after.run.hp;
+          const says = drawn(e, line.run.hp);
+          if (says !== null) expect([e.key, says]).toEqual([e.key, Math.max(0, lost)]);
+          if (e.wins) expect([e.key, lost, e.words]).toEqual([e.key, 0, expect.not.stringMatching(/you lose/)]);
+        }
+    }
+  });
+
+  it("says ALL DOWN and takes nothing in The Play, Again where the last to go is a Bailiff paid by it", () => {
+    const at = lastRoom(unhurt(fightOf(game, fight("a3-rewrite"), STARTER, { difficulty: "hard", act: 3, hp: 60, ...OWES } as never)))!;
+    const s = tricksFor(edit(game, bailiffIn(at), (es) => void (es.run.hp = 7)), FOUR);
+    expect(debtIn(game, s).standing).toHaveLength(1);
+    const e = lands(s).find((x) => x.wins)!;
+    expect(e.after?.takes).toBe(0);
+    expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(7);
+  });
+
+  it("says it on every landing of the kept fights", () => {
+    const kept = client.frames.scripted().filter((f) => f.save !== null && f.tags.includes("page:fight")).map((f) => f.save as GameState);
+    let n = 0;
+    for (const s of kept) for (const e of lands(s)) {
+      const says = drawn(e, s.run.hp);
+      if (says === null) continue;
+      n += 1;
+      const after = endTurn(game, s, e.key.replace("endTurn:", "")).state;
+      expect(says).toBe(e.after?.bail === undefined ? Math.min(s.run.hp, Math.max(0, s.run.hp - after.run.hp)) : e.after.takes);
+    }
+    expect(n).toBeGreaterThan(10);
+  });
+});

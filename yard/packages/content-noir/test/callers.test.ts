@@ -119,6 +119,19 @@ describe("callers at the office", () => {
     }
   });
 
+  // Regression (a player's report, 2026-12-23): "All your health back" was offered at 70 of 70.
+  it("nobody well is offered his health back, and everybody who calls still has an answer for him", () => {
+    for (const c of callers.list) {
+      const s = morning(c.id, { act: c.act as 1, day: c.on?.day ?? 3, gold: 0, ...sentFor(c) });
+      if (c.needs !== undefined && "card" in c.needs) s.run.deck[99 as never] = { uid: 99, card: c.needs.card, tier: 0, lifetime: "run", bonus: [] } as never;
+      if (c.needs !== undefined && "hurt" in c.needs) continue;
+      s.run.hp = s.run.maxHp;
+      const open = legalActions(noir, s).map((l) => l.key.split(":").at(-1));
+      expect(open.length, c.id).toBeGreaterThan(0);
+      for (const w of c.ways) if (w.gets.length > 0 && w.gets.every((g) => "heal" in g && g.heal === "all")) expect(open, `${c.id} ${w.id}`).not.toContain(w.id);
+    }
+  });
+
   it("the letter kept shut opens in Act 3, and never comes back once it is thrown out", () => {
     const kept = answered(morning("the_sealed_letter"), "keep");
     expect(Object.values(kept.run.deck).some((c) => c.card === SEALED_LETTER)).toBe(true);

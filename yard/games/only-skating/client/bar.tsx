@@ -8,8 +8,10 @@
 // The map is "Map", never the zine (VOICE.md: the zine is the story's word).
 
 import type { CSSProperties, MouseEvent } from "react";
+import { useLayoutEffect } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { ATTR } from "../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -22,9 +24,11 @@ import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId } from "../mechanics/types.ts";
+import { usePaceVars } from "./pace.ts";
 import { debtBoard } from "./skin/flat.ts";
 import { BehindItem } from "./grid.tsx";
 import { PartHeld } from "./pops.tsx";
+import { Takings } from "./takings.tsx";
 import { GODS_SAY_INK, DEBT_MEANS, godName, owedWords } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";
 import { CONTROL, FIG, KINDS, TERM, VALUE, godGlyph, isUnder, kindGlyph, mechOf, pageObs } from "./shape.tsx";
@@ -115,12 +119,22 @@ export const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0
 
 // ---- the bar ----------------------------------------------------------------------------------------------------------------
 
+/** Where the bar ends in the window, for the page that turns under it while it stands still (turns.ts); and the times at the player's speed. */
+export function useBarStands(): void {
+  usePaceVars();
+  useLayoutEffect(() => {
+    const foot = document.querySelector('[data-region="run-bar"]')?.getBoundingClientRect().bottom;
+    if (foot !== undefined && foot > 0) document.documentElement.style.setProperty("--bar-foot", `${foot}px`);
+  });
+}
+
 /**
  * The run bar at `rect`: the act, the spot, health, coin and parts at its left; the gods, the deck and the map at its
  * right; a rest just taken, what it healed, in its middle until the next step. `map` false leaves the map's button off
  * (the run page, which is the map).
  */
 export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
+  useBarStands();
   const m = props.model;
   const o = pageObs(m);
   // On a phone the parts are one count, their words in its tooltip: a finger's room for each would not fit the bar.
@@ -144,7 +158,7 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
           {/* Each titled by its term's name and its count, so a click opens the term's page (the shell's tip reads the
               term a title names, its count left off: LN496; T7 r5 p1, looker-rules 1: health and coin opened nothing). */}
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp}`, line: `${hp} of ${o.run.maxHp}. At 0 the run is over.` }} />
-          <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} />
+          <Takings model={m} purse={(waits) => <span style={{ display: "contents" }} {...(waits ? { [ATTR.valueWaits]: "" } : {})}><BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `Coin ${gold}`, line: "Fights pay it. A shop takes it." }} /></span>} />
           {o.run.relics.length > 0 && phone && <BarItem glyph="relic" n={o.run.relics.length} valueOf={undefined} label={`Parts ${o.run.relics.length}`} tip={{ title: `${o.run.relics.length} board ${o.run.relics.length === 1 ? "part" : "parts"}`, line: o.run.relics.map((p) => `${p.name}: ${p.text}`).join(" ") }} />}
           {o.run.relics.length > 0 && !phone && (
             <span data-region="parts" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
@@ -182,7 +196,7 @@ function Rested(props: { readonly heal: number }) {
 
 /** What a blessing does, in its words (debt/blessings.ts), and how its debt stands. */
 export function blessingState(g: Pick<GodsView, "owed">, id: BlessingId): string {
-  return `${blessingDef(id, debtTuning(game)).says} ${g.owed.some((d) => d.blessing === id) ? "You owe a debt for it, and his Bailiff is after you." : "Its debt is paid, and his Bailiff is on your side."}`;
+  return `${blessingDef(id, debtTuning(game)).says} ${g.owed.some((d) => d.blessing === id) ? "You owe a debt for it, and his Bailiff is after you." : "Its debt is paid."}`;
 }
 
 // ---- her board, cracked by what she owes ------------------------------------------------------------------------------------

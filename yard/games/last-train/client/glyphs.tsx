@@ -2,10 +2,12 @@
 // a 24-unit box in the current colour, with its name for a tooltip and label mode. Intents, statuses, the run bar, the
 // train's counts and the chart's stops draw from it (the early slice's art unit, 2026-12-14). Drawn as the railway's
 // own signs where the thing is the railway's (a water tower, an engine shed, a semaphore for the way on), and plain
-// where it is the fight's (a hit, Block). Each title is the game's own word, short enough to read in label mode.
+// where it is the fight's (a hit, Block). Each title is the game's own word, short enough to read in label mode; a foe's
+// signs take theirs from foe-signs.ts.
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { UNREAD_GLYPH } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { SIGN_SAYS } from "./foe-signs.ts";
 import type { GlyphName } from "./shape.tsx";
 
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
@@ -58,39 +60,39 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
   // A hit on a car: the blow coming down on a flatcar (T7 r2 first-timer 1: a hit that takes a car looked the same as one
   // on Daisy).
-  "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: "Hits a carriage" },
+  "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: SIGN_SAYS["car-hit"].title },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
   grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
   // Flagged: a signal flag on its stick, hung over the foe to hit (the shell names it by the status's id).
   exposed: { svg: `${line("M6 22V3")}${fill("M7.5 4h12.5l-3.5 4.5L20 13H7.5Z")}`, title: "Flagged" },
-  arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Arrives" },
+  arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: SIGN_SAYS.arrive.title },
   // Left behind: the train never stops, so a beaten foe falls away to the right.
   flee: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Left behind" },
   // Rattled (core's own key for it): a thing shaking on the spot.
   shaken: { svg: `${dot(12, 12, 3.8)}${line("M6 4L3.5 8 6 12l-2.5 4L6 20M18 4l2.5 4L18 12l2.5 4L18 20")}`, title: "Rattled" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
   // Boards: a boot up on a car's deck.
-  board: { svg: `${FLATCAR}${fill("M9 4h4v6h4.5a1.5 1.5 0 0 1 0 3H9Z")}`, title: "Boards" },
+  board: { svg: `${FLATCAR}${fill("M9 4h4v6h4.5a1.5 1.5 0 0 1 0 3H9Z")}`, title: SIGN_SAYS.board.title },
   // Hook: the Hangman's hook on a chain.
-  hook: { svg: line("M12 2v4M12 6a1.5 1.5 0 1 1 0 .01M12 9v6a4 4 0 0 1-8 0v-1.5M4 13.5l2.5 1.5"), title: "Hook" },
-  // Pull: a rope pulling a car off its line.
-  pull: { svg: `${FLATCAR}${line("M12 12V5l7-2M16 3.5l3-.5-.8 2.8")}`, title: "Pull" },
-  // Freezes a carriage: a snowflake.
-  freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: "Freezes a carriage" },
-  // Turns the train: two arrows, each after the other.
-  turn: { svg: line("M4 10a8.3 8.3 0 0 1 14.6-3.4M20 14a8.3 8.3 0 0 1-14.6 3.4M19.5 2.5v4.7h-4.7M4.5 21.5v-4.7h4.7", 2.4), title: "Turns the train" },
+  hook: { svg: line("M12 2v4M12 6a1.5 1.5 0 1 1 0 .01M12 9v6a4 4 0 0 1-8 0v-1.5M4 13.5l2.5 1.5"), title: SIGN_SAYS.hook.title },
+  // Destroys the hardest hitter: a rope pulling a car off its line.
+  pull: { svg: `${FLATCAR}${line("M12 12V5l7-2M16 3.5l3-.5-.8 2.8")}`, title: SIGN_SAYS.pull.title },
+  // Makes a carriage sit out: a snowflake.
+  freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: SIGN_SAYS.freeze.title },
+  // Turns the train round: two arrows, each after the other.
+  turn: { svg: line("M4 10a8.3 8.3 0 0 1 14.6-3.4M20 14a8.3 8.3 0 0 1-14.6 3.4M19.5 2.5v4.7h-4.7M4.5 21.5v-4.7h4.7", 2.4), title: SIGN_SAYS.turn.title },
   // Takes money: the punched ticket of the run bar, and down it goes.
-  rob: { svg: `${line("M2 4.5h14v8.5H2zM5.5 4.5V13", 2)}${dot(10.8, 8.7, 1.9)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: "Takes money" },
+  rob: { svg: `${line("M2 4.5h14v8.5H2zM5.5 4.5V13", 2)}${dot(10.8, 8.7, 1.9)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
   // Halves your Heat: Heat's flame, only its lower half burning.
-  halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: "Halves your Heat" },
-  // Tips a carriage: one leaning off the rail it stood on.
-  tip: { svg: `${line("M2 21.5h20", 2.2)}<g transform="rotate(30 6 18) translate(0 -2.5)">${FLATCAR}${line("M4 15V9.5h16V15", 1.8)}</g>`, title: "Tips a carriage" },
-  // Cuts a carriage off: two carriages, and the stroke between them.
-  cut: { svg: `${fill("M1 8.5h6.5v7H1ZM16.5 8.5H23v7h-6.5Z")}${line("M14.5 3l-5 18", 2.4)}`, title: "Cuts a carriage off" },
-  // Kicks a carriage off: Boards' boot, and the way the carriage goes.
-  kick: { svg: `${FLATCAR}${fill("M3.5 2h4v6H12a1.5 1.5 0 0 1 0 3H3.5Z")}${line("M15 6h6.5M18.5 3l3 3-3 3", 2)}`, title: "Kicks a carriage off" },
+  halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: SIGN_SAYS.halve.title },
+  // Destroys the carriage it stands on: one leaning off the rail it stood on.
+  tip: { svg: `${line("M2 21.5h20", 2.2)}<g transform="rotate(30 6 18) translate(0 -2.5)">${FLATCAR}${line("M4 15V9.5h16V15", 1.8)}</g>`, title: SIGN_SAYS.tip.title },
+  // Destroys the back carriage: two carriages, and the stroke between them.
+  cut: { svg: `${fill("M1 8.5h6.5v7H1ZM16.5 8.5H23v7h-6.5Z")}${line("M14.5 3l-5 18", 2.4)}`, title: SIGN_SAYS.cut.title },
+  // Destroys a carriage and steps to the next: the climber's boot, and the way the carriage goes.
+  kick: { svg: `${FLATCAR}${fill("M3.5 2h4v6H12a1.5 1.5 0 0 1 0 3H3.5Z")}${line("M15 6h6.5M18.5 3l3 3-3 3", 2)}`, title: SIGN_SAYS.kick.title },
   // Builds: the Company Town's crane setting down a new model.
-  build: { svg: `${line("M4 22V4h14M4 8l6-4M14 4v6")}${fill("M11 13h6v6h-6Z")}`, title: "Builds" },
+  build: { svg: `${line("M4 22V4h14M4 8l6-4M14 4v6")}${fill("M11 13h6v6h-6Z")}`, title: SIGN_SAYS.build.title },
   junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },
 
   // The turn as it is laid out (ahead.tsx): one that falls, a cow's skull; the foe the carriages hit first, a sight.
@@ -98,7 +100,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   aim: { svg: `${ring(12, 12, 7, 2)}${line("M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2)}${dot(12, 12, 1.6)}`, title: "Hit first" },
 
   // Alight: a tongue of fire off the deck of a carriage (Heat is the boiler's own flame).
-  light: { svg: `${line("M2 20.5h20", 2.6)}${fill("M12.5 1.5c.6 3.4 5.8 5.6 5.8 11 0 3.3-2.6 5.5-6.3 5.5s-6.3-2.2-6.3-5.4c0-2.6 1.4-4 2.3-5.8.8.9 1.3 1.8 1.5 2.9C11.300 7.600 12.900 5 12.500 1.500Z")}`, title: "Sets alight" },
+  light: { svg: `${line("M2 20.5h20", 2.6)}${fill("M12.5 1.5c.6 3.4 5.8 5.6 5.8 11 0 3.3-2.6 5.5-6.3 5.5s-6.3-2.2-6.3-5.4c0-2.6 1.4-4 2.3-5.8.8.9 1.3 1.8 1.5 2.9C11.300 7.600 12.900 5 12.500 1.500Z")}`, title: SIGN_SAYS.light.title },
   // In the way: a figure before the line, its arm out.
   "in-the-way": { svg: `${line("M4 4v16M20 8v8")}${fill("M9 5h6v14H9Z")}${line("M4 12h3")}`, title: "In the way" },
   // In the air: a wing.

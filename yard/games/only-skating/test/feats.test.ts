@@ -37,11 +37,10 @@ function fightWith(act: number, owed: readonly Debt[], standing: readonly number
     letGo: [],
     seen: [],
     nextId: owed.length + 1,
-    standing: standing.map((debt, n) => ({ uid: 100 + n, debt, god: owed.find((d) => d.id === debt)!.god })),
+    standing: standing.map((debt, n) => ({ uid: 100 + n, debt, god: owed.find((d) => d.id === debt)!.god, turn: 2 + n })),
     out: [],
     arrived: true,
     said: [],
-    landed: emptyBar(),
   };
   return {
     game: { content: { tuning: { mech: { debt: DEBT_TUNING } } } },

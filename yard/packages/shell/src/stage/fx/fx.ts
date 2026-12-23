@@ -35,10 +35,12 @@ export type Item =
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
-   * plate) draws it bigger. `own`: where a game that draws its own numbers has it (numbers.ts), `pace` ms of the clock
-   * to one at Normal; it stands its time out, `free` once its replay is over, while the page is still `page`.
+   * plate) draws it bigger. `room`: it stands on the figure itself (`ATTR.blowsOn`), its middle at `at`, in so much
+   * width: it is hit in, stands, and then rises and goes. `own`: where a game that draws its own numbers has it
+   * (numbers.ts), `pace` ms of the clock to one at Normal; it stands its time out, `free` once its replay is over, while
+   * the page is still `page`.
    */
-  | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly n: number; readonly at: Point; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly who: FigureId; readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
+  | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
   | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number };
 
 type CardBeat = Extract<Beat, { readonly beat: "card" }>;
@@ -134,6 +136,8 @@ export function poseAt(keys: readonly Key[], t: number): Rect {
 
 /** A pop or a stamp stays at least this long (ms of the replay's clock), whatever its cue's length. */
 export const POP_MS = 420;
+/** A blow's number on the figure it hit, ms at Normal: it is hit in over `lands`, stands from the blow for `stands`, and goes over `goes`. */
+export const ON_BODY = { lands: 90, stands: 350, goes: 140 } as const;
 /** A stamp slams on over its first 30%, holds, and drops to the plate over its last 25%. */
 export const STAMP_MS = 460;
 
@@ -185,7 +189,7 @@ export type EffectsOptions = {
   /** How long a card played flies to where it acts, ms at Normal (ui/hand/way.ts `HandMoves.plays`). Absent: none flies. */
   readonly plays?: () => number;
   /** A game's own numbers (`GameClient.numbers`), and the page drawn now, which one that outlives its replay stands on. */
-  readonly numbers?: Pick<NumberLook, "stands" | "place">;
+  readonly numbers?: Pick<NumberLook, "stands" | "place" | "then">;
   readonly page?: () => string | null;
 };
 
@@ -239,6 +243,11 @@ export class Effects {
   now(): number | null {
     const p = this.replay.progress();
     return p === null || p.replay !== this.replayId ? null : p.t;
+  }
+
+  /** What a ms at Normal lasts on that clock. */
+  factor(): number {
+    return this.replay.progress()?.factor ?? 1;
   }
 
   /**
@@ -465,7 +474,7 @@ export class Effects {
   private own(look: Pick<NumberLook, "stands" | "place">, said: NumberSaid, from: number, dur: number, still: boolean, pace: number): void {
     const r = look.place(said, this.active().flatMap((it) => (it.kind === "pop" && it.own !== undefined ? [it.own.r] : [])));
     if (r === null) return;
-    this.items.push({ kind: "pop", id: this.id("pop"), of: said.of, n: said.n, at: said.at, from, until: from + Math.max(dur, look.stands * pace), still, force: 0, own: { who: said.who, r, pace, page: this.page() } });
+    this.items.push({ kind: "pop", id: this.id("pop"), of: said.of, who: said.who, n: said.n, at: said.at, room: null, from, until: from + Math.max(dur, look.stands * pace), still, force: 0, own: { r, pace, page: this.page() } });
   }
 
   private lay(b: Beat, t0: number, dur: number): void {
@@ -488,17 +497,30 @@ export class Effects {
       case "heal": {
         // A figure with no plate (a train's carriage) has its number over the card drawn for it, in the zone of
         // its own name. Regression (last-train, 2026-12-21): a blow on one said nothing.
-        const plate = this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
+        const body = b.beat === "hit" ? this.locate(attrIs(ATTR.blowsOn, b.who)) : null;
+        const plate = body ?? this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
         const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
         const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
         // At off the mark stands for its cue, as long as its number takes to read: the next on the same plate takes
         // its place, never over it (ask T7-off-pace).
         const still = this.level() === "off";
-        const pace = this.replay.progress()?.factor ?? 1;
+        const pace = this.factor();
         const from = t0 + (still || b.beat !== "hit" ? 0 : (b.after ?? 0) * pace);
-        if (this.numbers !== undefined) return this.own(this.numbers, { who: b.who, of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y } }, from, dur, still, pace);
-        this.items.push({ kind: "pop", id: this.id("pop"), of: blocked ? "blocked" : b.beat, n, at: { x: plate.x + plate.w / 2, y: plate.y }, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
+        const id = this.id("pop"), of = blocked ? "blocked" : b.beat, who = b.who;
+        if (this.numbers !== undefined) {
+          const at = { x: plate.x + plate.w / 2, y: plate.y }, held = b.beat === "hit" ? (b.held ?? (blocked ? n : 0)) : 0;
+          if (held > 0) this.own(this.numbers, { who, of: "blocked", n: held, at }, from, dur, still, pace);
+          if (!blocked) this.own(this.numbers, { who, of: b.beat, n, at }, from + (held > 0 && !still ? (this.numbers.then ?? 0) * pace : 0), dur, still, pace);
+          return;
+        }
+        if (body !== null) {
+          // The next blow's number takes the place of the last one's on the same body.
+          this.items = this.items.map((it) => (it.kind === "pop" && it.room !== null && it.who === who && it.until > from ? { ...it, until: from } : it));
+          this.items.push({ kind: "pop", id, of, who, n, at: { x: body.x + body.w / 2, y: body.y + body.h / 2 }, room: body.w, from, until: from + (still ? dur : (ON_BODY.stands + ON_BODY.goes) * pace), still, force: b.beat === "hit" ? (b.force ?? 0) : 0 });
+          return;
+        }
+        this.items.push({ kind: "pop", id, of, who, n, at: { x: plate.x + plate.w / 2, y: plate.y }, room: null, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });
         return;
       }
       case "status": {

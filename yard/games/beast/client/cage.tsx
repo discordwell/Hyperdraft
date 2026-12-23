@@ -38,7 +38,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { BLOCK_TIP } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { Fill } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { BlockShield } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import { arrivedStyle, useAlong, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_OVER, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { andList } from "../../../packages/core/src/index.ts";
@@ -809,7 +809,7 @@ export function ThingLine(props: ThingLineProps) {
   const e = props.enemy;
   const pv = props.preview;
   const fig = thingFigure(x.uid);
-  const arrived = useStood(useArrived(fig), props.box);
+  const arrived = useStood(useAlong(fig), props.box);
   const block = useStore().game.words.block;
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.

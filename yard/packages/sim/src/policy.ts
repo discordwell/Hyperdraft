@@ -621,6 +621,8 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "block", 4 * perTurn);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
+    case "roomCarry":
+      return add(x, "spend", 0.3 * perTurn);
     case "energyCarry":
       return add(x, "energy", 0.3 * perTurn);
     case "spendFromWindow":

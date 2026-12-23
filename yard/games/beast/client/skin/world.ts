@@ -349,7 +349,7 @@ const shafts = `
     #include <colorspace_fragment>
   }`;
 
-export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, scenery?: Readonly<Record<string, string | number>>): void } {
+export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number, mood?: Readonly<Record<string, number>>, scenery?: Readonly<Record<string, string | number>>): void } {
   if (backdrop === CONTAINMENT) return containment(wallCanvas());
   const root = new THREE.Group();
   const palette = placeInks(backdrop);
@@ -426,7 +426,7 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
   let hung: { readonly says: string; readonly mesh: THREE.Mesh } | null = null;
   return {
     root,
-    animate(time, scenery) {
+    animate(time, _mood, scenery) {
       clock.value = time;
       const says = scenery?.["sign"];
       if (typeof says === "string" && hung?.says !== says) {
