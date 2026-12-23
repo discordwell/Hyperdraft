@@ -53,8 +53,8 @@ export function rowRoom(i: LayoutInput): { readonly share: number; readonly most
 
 /** How tall each place in the spiders' line is drawn, of the first: they stand one behind the other, back toward the star. */
 const RECEDES = [1, 0.74, 0.59, 0.49, 0.42] as const;
-/** A place in the line: where its plate's share of the floor begins and how wide it is, its figure's middle, how far up the floor its feet are, and how tall it is drawn. */
-export type Place = { readonly start: number; readonly share: number; readonly x: number; readonly lift: number; readonly height: number };
+/** A place in the line: the `nth` from the front, where its plate's share of the floor begins and how wide it is, its figure's middle, how far up the floor its feet are, and how tall it is drawn. */
+export type Place = { readonly nth: number; readonly start: number; readonly share: number; readonly x: number; readonly lift: number; readonly height: number };
 
 /**
  * The spiders of SCP-3125's room stand in a line and not in a row (2026-12-23): the first one loose whole and large by the
@@ -79,9 +79,12 @@ export function lineUp(i: LayoutInput, row: readonly number[], o: { readonly fro
     const share = k === 0 ? first : each;
     const start = o.from + (k === 0 ? 0 : first + (k - 1) * each);
     const by = RECEDES[Math.min(k, RECEDES.length - 1)]!;
-    return [uid, { start, share, x: start + Math.max(share, k === 0 ? wide * h : 0) / 2, lift: (1 - by) * eye, height: by * h }];
+    return [uid, { nth: k, start, share, x: start + Math.max(share, k === 0 ? wide * h : 0) / 2, lift: (1 - by) * eye, height: by * h }];
   }));
 }
+
+/** The things of a fight with the nearer of a line over those behind it, to the pointer and on the 2D stage too: back to front. */
+export const backToFront = <T extends { readonly nth?: number }>(things: T[]): T[] => things.sort((a, b) => (b.nth ?? 0) - (a.nth ?? 0));
 
 /** How many places the line has: five come, one a turn, and the star has closed behind the last. On a phone the star and four of them share the room the five have after. */
 const places = (i: LayoutInput): number => (placed(i, "back") !== undefined && i.box.form === "phone" ? 4 : 5);

@@ -30,10 +30,10 @@ import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Floor } from "../fallen.tsx";
 import { signsLaid } from "../one-hand.tsx";
 import type { Feet } from "../one-hand.tsx";
-import type { Placed, ThingStand } from "../shape.tsx";
+import type { Placed } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, cagedSpots, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -237,7 +237,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const intents = new Map<number, Rect>();
   const homes: Rect[] = [];
   const homeStands = new Map<number, Stand>();
-  const things: (Placed & { readonly uid: number; readonly stand: ThingStand })[] = [];
+  const things: FightLayout["things"][number][] = [];
   const intentIn = (line: Rect): Point => ({ x: line.x + line.w / 2, y: line.y + INTENT_H - 2 });
   for (const [uid, s] of spots) {
     const box = boxOf(s, size(uid).reach);
@@ -265,8 +265,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     homes.push(boxOf(s, size(uid).reach), ...(crowded ? [] : [intents.get(uid)!]));
     if (i.stands.get(uid) === "cage") return;
     stands.set(s.id, s);
-    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose" });
+    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", nth: line?.get(uid)?.nth ?? 0 });
   });
+  backToFront(things);
 
   // A cell of more than one thing stands together where its things' homes are (table.tsx's rule): across their homes
   // where they stand side by side, else at the first one's home, huddled and shrunk to fit.

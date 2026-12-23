@@ -819,7 +819,8 @@ export type Layout = {
   /** The open cage, and its plate ("bars 6 / push 7") on it: a count is drawn on the thing it acts on (the packet). */
   readonly cage: Rect;
   readonly plate: Rect;
-  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand })[];
+  /** `nth`: its place in the spiders' line of SCP-3125's room (shares.ts `lineUp`), 0 in front. */
+  readonly things: readonly (Placed & { readonly uid: number; readonly stand: ThingStand; readonly nth?: number })[];
   readonly fallen: readonly Placed[];
   /** The hand's band, the ends of the turn, the piles. */
   readonly hand: Rect;

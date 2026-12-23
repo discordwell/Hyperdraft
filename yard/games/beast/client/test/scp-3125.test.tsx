@@ -6,6 +6,7 @@ import { phoneFightLayout } from "../phone/fight.tsx";
 import { PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, TAP, meets } from "../phone/rect.tsx";
 import { thingFigure } from "../shape.tsx";
 import { figureOf } from "../skin/cast.ts";
+import { inLine, stanced } from "../skin/foe-acts.ts";
 import { cast } from "../skin/theatre.tsx";
 import { layoutFrom, sizeOf, type LayoutInput } from "../table.tsx";
 
@@ -90,6 +91,20 @@ describe("inside SCP-3125's room", () => {
       // The first of them alone stands where it stands with all the others behind it.
       expect(at(new Map(), roster.filter((u) => u <= 11))(11).feet, `${where}: alone`).toEqual(of(11).feet);
     }
+  });
+
+  it("draws each spider of the line clear behind the one before it, and all of them before the star", () => {
+    // The 3D stage draws by depth: in one plane the legs of a line of them go through one another.
+    const depth = (art: string, tall: number) => {
+      const { root, animate } = cast(art);
+      animate(0, 0, 0);
+      root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(root, true);
+      return { near: box.max.z * tall, far: box.min.z * tall };
+    };
+    const line = [1, 0.74, 0.59, 0.49, 0.42].map((tall, k) => depth(stanced("enemy/beast_a3_spider", ...inLine(k)), tall));
+    for (let k = 1; k < line.length; k++) expect(line[k]!.near, `place ${k}`).toBeLessThan(line[k - 1]!.far);
+    expect(depth("enemy/beast_a3_portal", 1.55).near, "the star").toBeLessThan(line.at(-1)!.far);
   });
 
   it("keeps the tear behind the row, the laptop clear at the front and every spider over its own plate", () => {
