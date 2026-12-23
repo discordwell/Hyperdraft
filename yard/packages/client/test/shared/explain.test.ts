@@ -283,12 +283,16 @@ describe("where an explanation stands", () => {
     const wide = { w: 1440, h: 900 };
     const cards = (n: number, step: number) => Array.from({ length: n }, (_, i) => ({ x: 400 + i * step, y: 680, w: 150, h: 212 }));
     const sized = (w: number) => ({ w: Math.min(w, 280), h: 180 });
-    const row = { cards: cards(4, 168), from: 160, to: 1400 };
+    const row = { cards: cards(4, 168), from: 160, to: 1400, foes: [] };
     const at = (i: number, r = row) => placeByRow({ ...r.cards[i]!, y: 640, h: 250 }, r, sized, wide);
     expect(at(0).x + 224).toBe(392);
     expect(at(3)).toEqual({ x: 1062, y: 680 });
-    const full = { cards: cards(8, 110), from: 160, to: 1400 };
+    const full = { cards: cards(8, 110), from: 160, to: 1400, foes: [] };
     expect(at(2, full).y).toBe(640 - 8 - 180);
+    // And clear of whom the card is played at: before the first of them.
+    const faced = { ...full, foes: [{ x: 1200, y: 100, w: 120, h: 400 }, { x: 900, y: 200, w: 120, h: 420 }] };
+    expect(at(2, faced)).toEqual(at(2, full));
+    expect(at(7, faced)).toEqual({ x: 900 - 8 - 280, y: 640 - 8 - 180 });
   });
 
   it("opened from a word, covers neither the word nor the one before it", () => {
