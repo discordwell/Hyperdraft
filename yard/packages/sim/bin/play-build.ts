@@ -13,7 +13,8 @@
 //                      of the game by (players/strongest.json) is laid on it, and rows name it: flags, on every build whose
 //                      sim takes them, unless the player names a --bot of its own; a route, on Hard, for just the player and
 //                      the build it was measured on; a draft by trials, on Hard, for just the player it was measured on. A
-//                      line says so. "strongest --bot p4" --route own has none
+//                      line says so. "strongest --bot p4" --route own has none.
+//                      own:NAME: a player the game wrote for itself (PILOTS of the build's games/<id>/players/run.ts)
 //   --habits NAME      lay these habits on the player (src/habits.ts)
 //   --cards FILE       tell the player what each card is worth (src/known-cards.ts); rows name FILE by a hash of what it holds
 //   --route NAME --route-numbers FILE   lay a route by the price of its fights on the player: priced, rests or priced-rests
@@ -26,6 +27,8 @@
 //                      each card offered, or none (src/trial-draft.ts). --draft own: strongest by its own choice, whatever
 //                      was measured
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
+//   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
+//                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
 //   --regular          Regular difficulty (default Hard)
 //   --starts DIR       in place of seeds: the seed, difficulty and profile of every run log in DIR
 //   --min-actions N    leave out a log of fewer actions
@@ -72,7 +75,7 @@ class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
 const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "minutes", "out"];
-const SWITCHES = ["tree", "regular", "check", "help"];
+const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
   const out: Record<string, string | true> = {};
@@ -286,7 +289,7 @@ async function play(a: Args): Promise<void> {
   const build = buildOf(a, game);
   const pack = packOf(build.yard, game);
   const starts = await startsOf(a, game, build, pack);
-  const ask = await askOf(a, { game, build, pack, player, starts });
+  const ask: Ask = { ...(await askOf(a, { game, build, pack, player, starts })), ...(a["acts"] === true ? { acts: true } : {}) };
   const name = nameOf(ask);
   if (ask.laid.routeNumbers !== undefined) checkNumbers(ask.laid.routeNumbers, game, build.commit, starts);
   const kit = kitHash();

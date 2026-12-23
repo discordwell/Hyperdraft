@@ -16,6 +16,7 @@ import type { PublicModel } from "../src/model.ts";
 import { mix, publicModel } from "../src/model.ts";
 import { applyOverrides } from "../src/overrides.ts";
 import { botOptions, makeBot } from "../src/task.ts";
+import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
 import { OpensLikeAPerson } from "./opening.ts";
@@ -39,6 +40,8 @@ export type Ask = {
   readonly pack: { readonly module: string; readonly export: string };
   readonly player: string;
   readonly laid: Laid;
+  /** Each row says what every turn had to do and what was done in it (acts.ts). It changes no choice. */
+  readonly acts?: true;
 };
 
 /** Where a run starts: a seed, and with `log` the state a run log began in. */
@@ -145,6 +148,13 @@ export async function playerOf(ask: Ask): Promise<Player> {
   if (base === undefined) throw new NoSuchPlayer(`${ask.pack.module} has no export ${ask.pack.export}`);
 
   const [name = "", ...more] = cli.splitFlags(ask.player);
+  if (name.startsWith("own:")) {
+    const { OwnPilotBot, ownPilot } = await import("./own-pilot.ts");
+    const pilot = await ownPilot(YARD, ask.game, name.slice(4));
+    if (typeof pilot === "string") throw new NoSuchPlayer(pilot);
+    if (more.length > 0 || Object.keys(ask.laid).length > 0) throw new NoSuchPlayer(`${name} is a player of the game's own: it takes no flags, and nothing is laid on it`);
+    return { plays: name, play: (start, cut) => playOne(ask.game, base, new OwnPilotBot(base, name.slice(4), pilot), start, name, parse(ask.game, []).overrides, ask.acts, cut) };
+  }
   const own = name === "strongest" || name === "habits" ? await strongestFlags(ask.game) : name === "expert" ? ["--skill", "expert"] : name === "blind" ? [] : cli.splitFlags(ask.player);
   const { draft, ...others } = ask.laid;
   const flags = [...own, ...(own.length > 0 && name.startsWith("--") ? [] : more), ...(draft === undefined || draft === TRIALS ? [] : ["--draft", draft])];
@@ -192,7 +202,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
     play: async (start, cut) => {
       const tuning = start.log?.tuning;
       const its = tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
-      return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, cut);
+      return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, ask.acts, cut);
     },
   };
 }
@@ -255,7 +265,7 @@ export function knows(game: string, flags: readonly string[]): boolean {
 const MOST_ACTIONS = 20_000;
 const MOST_TURNS = (harness as { readonly STALL_TURNS?: number }).STALL_TURNS ?? Infinity;
 
-async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], cut?: Cut): Promise<PlayedRow> {
+async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], acts: true | undefined, cut?: Cut): Promise<PlayedRow> {
   const { log } = start;
   const difficulty = start.difficulty as Difficulty;
   const extra = over.cards ?? [];
@@ -272,10 +282,12 @@ async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: st
   const until = cut === undefined ? Infinity : performance.now() + cut.ms;
   bot.reset();
   const record = new RunRecord(game, state);
+  const turns = acts === true ? new ActsRecord(game, state) : null;
   const round = new RoundTrip();
   for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
     if (state.screen.screen === "encounter" && state.screen.enc.turn > MOST_TURNS) break;
     const obs = core.observe(game, state);
+    (bot as { sees?(s: GameState): void }).sees?.(state);
     const said = bot.decide(obs, saltedModel(publicModel(game, state), start.salt)).key;
     const key = state.screen.screen === "encounter" ? said : round.way(state, said, () => core.legalActions(game, state).map((a) => a.key));
     const legal = core.legalAction(game, state, key);
@@ -283,6 +295,7 @@ async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: st
     const next = core.step(game, state, legal.action, { events: true });
     if (!next.ok) throw new Error(`the game refused ${key}, which it had listed (act ${state.run.act}, day ${state.run.day}, action ${i + 1})`);
     record.step(state, obs, legal.action, next.state, next.events);
+    turns?.step(state, obs, legal.action);
     state = next.state;
   }
   const spent = process.cpuUsage(from);
@@ -297,6 +310,7 @@ async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: st
     day,
     seconds: Math.round((spent.user + spent.system) / 1e4) / 100,
     ...rest,
+    ...(turns === null ? {} : { acts: turns.finish() }),
     plays,
     ...(sameStart === undefined ? {} : { sameStart }),
   };

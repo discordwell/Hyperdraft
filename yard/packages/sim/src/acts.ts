@@ -1,0 +1,592 @@
+// What somebody gets to do in a turn, written a turn at a time as a run is played (`play-build.ts --acts`): what the turn
+// could be spent on, what was done, what went on by itself, what was left, and which of the foes' moves came. And beside
+// each turn, by thing (a card, a relic, a button of the game's own), what it gave, saved, returned and denied.
+//
+// AN ACT is a card played, a card laid at the turn's end where a game lays them there, or a button of the game's own.
+//
+// It is read from the engine's own events, never from a list of ours. The log does not say where the effect of one thing
+// ends and that of the next begins, so each step is taken a second time on a copy of the game whose operations are
+// overheard: every operation is run with its source, and each event it makes is noted under it. The run itself is not
+// touched. What a module does with no operation and no source is counted for the turn and told of no thing.
+//
+// A kit file (kit.ts).
+
+import * as core from "@yard/core";
+import type { Action, EffectSource, EnemyState, EventBlock, Game, GameEvent, GameState, HabitFace, LegalAction, LogEntry, Observation } from "@yard/core";
+
+/** What a thing did to a turn. Absent: nought. Shares of a foe's fall need not be whole numbers. */
+export type Did = {
+  /** GIVES: energy, and cards drawn or made. */
+  energy?: number;
+  cards?: number;
+  /** SAVES: 1 where it did something this turn and was begun in an earlier one (a relic: before the fight). */
+  self?: number;
+  /** RETURNS: cards that came back to the hand from where the played ones lie. */
+  back?: number;
+  /** DENIES: moves of foes that are dead (its share of the damage), held, or whose blow found nobody. */
+  dead?: number;
+  held?: number;
+  other?: number;
+};
+
+export type TurnRow = {
+  readonly fight: { readonly act: number; readonly day: number; readonly case: string; readonly tier: string };
+  readonly turn: number;
+  /** Cards: drawn as the turn began, kept from the last, and come into the hand within the turn. */
+  fresh: number;
+  kept: number;
+  back: number;
+  /** Acts done; `own`: those of them that were a button of the game's own. */
+  done: number;
+  own?: number;
+  /** Things begun in an earlier turn that did something by themselves in this one. */
+  self: number;
+  /** Cards that could still be played together as the turn was ended. */
+  idle: number;
+  /** The same for energy, with what was paid and what was left over. */
+  energy: { fresh: number; kept: number; back: number; paid: number; left: number };
+  /** `now`: of the dead, those that fell this very turn. `changed`: foes made to do something else; they acted all the same. */
+  foes: { meant: number; did: number; denied: { dead: number; held: number; other: number }; now: number; changed?: number };
+  /** What was done, in order, and what was in the hand at the end: first what could still be played, then what could not. */
+  did: string[];
+  could?: string[];
+  could_not?: string[];
+  by?: Record<string, Did>;
+};
+
+/** A choice between fights: what was open and what was taken, in words that say the kind of thing and not its place. */
+export type Chose = { readonly act: number; readonly day: number; readonly hp: number; readonly maxHp: number; readonly at: string; readonly open: readonly string[]; readonly took: string };
+
+export type ActsPart = {
+  readonly turns: readonly TurnRow[];
+  readonly chose: readonly Chose[];
+  /** What this build could not tell, in words. Absent: nothing. */
+  readonly unsaid?: readonly string[];
+};
+
+type Heard = { readonly source: EffectSource };
+
+/** The game with its operations overheard, and under which source each event was made. */
+export function overheard(game: Game): { readonly game: Game; readonly by: WeakMap<object, Heard>; readonly whole: boolean } {
+  const by = new WeakMap<object, Heard>();
+  const stack: Heard[] = [];
+  const heard = new WeakSet<object>();
+  type Ctx = { readonly source?: EffectSource };
+  type Log = { emit(e: GameEvent): void };
+  type Op = { readonly execute: (op: unknown, ctx: Ctx, es: { readonly log: Log }) => void };
+  const ops = (game.rules as unknown as { readonly ops?: Readonly<Record<string, Op>> }).ops;
+  if (ops === undefined || !Object.values(ops).every((o) => typeof o?.execute === "function")) return { game, by, whole: false };
+  const listen = (log: Log): void => {
+    if (heard.has(log)) return;
+    heard.add(log);
+    const emit = log.emit;
+    log.emit = (e) => {
+      const top = stack.at(-1);
+      if (top !== undefined) by.set(e, top);
+      emit.call(log, e);
+    };
+  };
+  const wrapped = Object.fromEntries(
+    Object.entries(ops).map(([name, op]) => [
+      name,
+      {
+        ...op,
+        execute: (o: unknown, ctx: Ctx, es: { readonly log: Log }): void => {
+          if (ctx.source === undefined) return op.execute(o, ctx, es);
+          listen(es.log);
+          stack.push({ source: ctx.source });
+          try {
+            op.execute(o, ctx, es);
+          } finally {
+            stack.pop();
+          }
+        },
+      },
+    ]),
+  );
+  return { game: { ...game, rules: { ...game.rules, ops: wrapped as unknown as Game["rules"]["ops"] } }, by, whole: true };
+}
+
+type Where = "play" | "start" | "end" | "foe" | "other";
+type Foe = { readonly uid: number; readonly name: string; action: string; held: boolean; justIn: boolean };
+
+/** A thing by a name of its own, and for a card which of its copies. */
+type Thing = { readonly key: string; readonly uid: number | null };
+
+const isBlock = (x: LogEntry): x is EventBlock => "block" in x;
+const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => (isBlock(x) ? flat(x.children) : [x]));
+const add = (by: Record<string, Did>, key: string, what: keyof Did, n: number): void => {
+  if (n !== 0) (by[key] ??= {})[what] = round((by[key]![what] ?? 0) + n);
+};
+const round = (n: number): number => Math.round(n * 1000) / 1000;
+
+export class ActsRecord {
+  private readonly game: Game;
+  private readonly ears: ReturnType<typeof overheard>;
+  private readonly rows: TurnRow[] = [];
+  private readonly chose: Chose[] = [];
+  private readonly unsaid = new Set<string>();
+
+  private row: TurnRow | null = null;
+  private fight: TurnRow["fight"] | null = null;
+  private hand = new Set<number>();
+  private energy = 0;
+  /** The turn each card was played on last, and what the act under way is. */
+  private playedOn = new Map<number, number>();
+  private current: Thing | null = null;
+  /** The foes that stand, in the row's order; those meant to act this turn; and who has. */
+  private foes: Foe[] = [];
+  private meant = new Set<number>();
+  private acted = new Set<number>();
+  private denied = new Map<number, "dead" | "held" | "other">();
+  /** By whom each foe is held; the damage each thing did to it; and those that fell in an earlier turn. */
+  private heldBy = new Map<number, string>();
+  private hurtBy = new Map<number, Map<string, number>>();
+  private fallen = new Set<number>();
+  /** Who put what is on each foe there: what it loses over time is theirs. */
+  private laidOn = new Map<number, Map<string, number>>();
+  private selves = new Set<string>();
+  private saved = new Set<string>();
+  private open = new Map<string, number>();
+  private began = false;
+
+  constructor(game: Game, start: GameState) {
+    this.game = game;
+    this.ears = overheard(game);
+    if (!this.ears.whole) this.unsaid.add("which thing did what: this build's operations cannot be overheard");
+    if (start.screen.screen === "encounter") this.enter(start);
+  }
+
+  /** One step of the run: the state it was taken in, what was seen of it, and the act. */
+  step(before: GameState, obs: Observation, action: Action): void {
+    if (before.screen.screen === "encounter") this.act(before, obs, action);
+    else this.choice(obs, action);
+    const heard = core.step(this.ears.game, before, action, { events: true });
+    if (!heard.ok) {
+      this.unsaid.add("a step the overheard game refused");
+      return;
+    }
+    this.began = false;
+    this.walk(heard.events, "other", before);
+    this.look(heard.state);
+  }
+
+  finish(): ActsPart {
+    this.close(true);
+    return { turns: this.rows, chose: this.chose, ...(this.unsaid.size === 0 ? {} : { unsaid: [...this.unsaid] }) };
+  }
+
+  // ---- the player's own acts ----------------------------------------------------------------------------------------
+
+  private act(before: GameState, obs: Observation, action: Action): void {
+    const { row } = this;
+    if (row === null || before.screen.screen !== "encounter" || obs.screen.view !== "encounter") return;
+    const { run } = before;
+    const card = (uid: number): string => named(run.deck[uid as never]);
+    const did = (thing: Thing, says: string): void => {
+      row.done++;
+      row.did.push(says);
+      this.current = thing;
+      if (thing.uid !== null) this.playedOn.set(thing.uid, row.turn);
+    };
+    if (action.t === "play" || (action.t === "answer" && action.card !== null)) {
+      const uid = action.card as number;
+      did({ key: cardKey(run.deck[uid as never]?.card), uid }, card(uid));
+    } else if (action.t === "mech") {
+      row.own = (row.own ?? 0) + 1;
+      did({ key: buttonKey(action), uid: null }, buttonKey(action).slice(4));
+    } else if (action.t === "endTurn") {
+      const payloads = (core as { readonly payloadsOf?: typeof core.payloadsOf }).payloadsOf?.(this.game);
+      const laid = payloads?.cards(action.payload) ?? [];
+      for (const uid of laid) did({ key: cardKey(run.deck[uid]?.card), uid }, card(uid));
+      this.current = null;
+      const most = Math.max(laid.length, ...obs.legal.map((l) => (l.action.t === "endTurn" ? (payloads?.cards(l.action.payload).length ?? 0) : 0)));
+      const left = obs.screen.hand.filter((c) => !laid.includes(c.uid));
+      const plays = new Set(obs.legal.flatMap((l) => (l.action.t === "play" ? [l.action.card as number] : [])));
+      const open = left.filter((c) => plays.has(c.uid));
+      let purse = obs.screen.energy;
+      for (const cost of open.map((c) => c.cost ?? 0).sort((x, y) => x - y)) if (cost <= purse) (purse -= cost), row.idle++;
+      row.idle += most - laid.length;
+      row.energy.left = obs.screen.energy;
+      const says = (cs: typeof left): string[] => cs.map((c) => card(c.uid));
+      if (open.length > 0) row.could = says(open);
+      if (left.length > open.length) row.could_not = says(left.filter((c) => !plays.has(c.uid)));
+      this.sync(before.screen.enc.enemies);
+    }
+  }
+
+  // ---- the events ---------------------------------------------------------------------------------------------------
+
+  private walk(entries: readonly LogEntry[], where: Where, before: GameState): void {
+    for (const x of entries) {
+      if (!isBlock(x)) this.event(x, where, before);
+      else if (x.block === "enemyTurn") this.theirTurn(x, before);
+      else this.walk(x.children, x.block === "play" ? "play" : x.block === "turnStart" ? "start" : x.block === "endTurn" ? "end" : where, before);
+    }
+  }
+
+  /** Whose doing an event was; null for the foes', the room's and the rules' own. */
+  private of(e: GameEvent, where: Where, state: GameState): Thing | null {
+    const source = this.ears.by.get(e)?.source;
+    switch (source?.src) {
+      case "card":
+      case "habit":
+        return { key: cardKey(this.cardAt(source.card, state)), uid: source.card };
+      case "relic":
+        return { key: `relic:${source.relic}`, uid: null };
+      case "enemy":
+      case "scene":
+      case "rival":
+        return null;
+      default:
+        // A module's own act, or what no operation did: while something is being played, it is that thing's.
+        return where === "play" ? this.current : source?.src === "module" ? { key: `rule:${source.id}`, uid: null } : null;
+    }
+  }
+
+  private readonly ids = new Map<number, string>();
+  private cardAt(uid: number, state: GameState): string | undefined {
+    return this.ids.get(uid) ?? (state.run.deck[uid as never] as { readonly card: string } | undefined)?.card;
+  }
+
+  private earlier(t: Thing): boolean {
+    if (t.uid !== null) return this.playedOn.get(t.uid) !== this.row?.turn;
+    return !t.key.startsWith("act:");
+  }
+
+  private event(e: GameEvent, where: Where, state: GameState): void {
+    if (e.e === "cardGained") this.ids.set(e.card, e.def);
+    if (e.e === "encounterStarted") return this.enterEvents(e.case, state);
+    if (this.fight === null) return;
+    if (e.e === "turnStarted") return this.openRow(e.turn);
+    const { row } = this;
+    if (e.e === "cardRemoved") this.hand.delete(e.card);
+    if (e.e === "energy") {
+      const by = this.of(e, where, state);
+      this.energy = e.after;
+      if (row !== null && where !== "end") {
+        if (e.delta < 0) row.energy.paid -= e.delta;
+        else {
+          row.energy[where === "start" ? "fresh" : "back"] += e.delta;
+          if (by !== null) this.credit(by, "energy", e.delta);
+        }
+      }
+      return;
+    }
+    if (e.e === "cardMoved") {
+      if (e.from === "hand") this.hand.delete(e.card);
+      if (e.to !== "hand" || this.hand.has(e.card)) return;
+      this.hand.add(e.card);
+      if (row === null) return;
+      row[where === "start" ? "fresh" : "back"]++;
+      const by = this.of(e, where, state);
+      const played = e.from !== "unseen" && e.from !== "window" && e.from !== "revealed" && e.from !== "deck" && e.from !== "taken" && e.from !== "gone";
+      // A card nobody else is said to fetch comes back by its own words.
+      if (by !== null) this.credit(by, played ? "back" : "cards", 1);
+      else if (played) this.credit({ key: cardKey(this.cardAt(e.card, state)), uid: null }, "back", 1);
+      return;
+    }
+    if (e.e === "arrived") {
+      this.foes.splice(e.at ?? this.foes.length, 0, { uid: e.enemy, name: e.def, action: "", held: false, justIn: true });
+      if (e.was !== undefined) this.fallen.delete(e.was);
+      return;
+    }
+    if (e.e === "stoodUp") {
+      this.fallen.delete(e.enemy);
+      return;
+    }
+    if (e.e === "intent" && e.actor !== null) return this.intent(e, e.actor, where, state);
+    if (e.e === "defeated") return this.fell(e.enemy, e.how === "fled" && (e as { readonly taken?: true }).taken !== true && where === "foe");
+    if (e.e === "encounterEnded") return this.ended(e.result === "victory");
+    this.deed(e, where, state);
+  }
+
+  /** Anything else an event says was done: to whom the harm to a foe goes, and what went on by itself. */
+  private deed(e: GameEvent, where: Where, state: GameState): void {
+    const by = this.of(e, where, state);
+    if (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0) {
+      const foe = e.unit.uid;
+      const hurt = this.hurtBy.get(foe) ?? new Map<string, number>();
+      this.hurtBy.set(foe, hurt);
+      const share = (key: string, n: number): void => void hurt.set(key, (hurt.get(key) ?? 0) + n);
+      const over = by === null && e.cause === "bleeding" ? (this.laidOn.get(foe) ?? null) : null;
+      if (over !== null && over.size > 0) {
+        // What lies on a foe goes on by itself: a turn's worth, shared among those that laid it.
+        const all = [...over.values()].reduce((s, n) => s + n, 0);
+        for (const [key, n] of over) {
+          share(key, (-e.delta * n) / all);
+          if (!this.saved.has(`over time ${key}`)) {
+            this.saved.add(`over time ${key}`);
+            if (this.row !== null) add((this.row.by ??= {}), key, "self", n / all);
+          }
+        }
+        this.itself("over time");
+      } else share(by?.key ?? "nobody", -e.delta);
+    }
+    if (e.e === "status" && e.unit.unit === "enemy" && e.delta > 0 && by !== null && this.overTime.has(e.status)) {
+      const laid = this.laidOn.get(e.unit.uid) ?? new Map<string, number>();
+      this.laidOn.set(e.unit.uid, laid.set(by.key, (laid.get(by.key) ?? 0) + e.delta));
+    }
+    if (by === null || !this.earlier(by) || !didSomething(e)) return;
+    this.itself(by.key);
+    if (!this.saved.has(by.key)) {
+      this.saved.add(by.key);
+      if (this.row !== null) add((this.row.by ??= {}), by.key, "self", 1);
+    }
+  }
+
+  private overTimeOf: ReadonlySet<string> | null = null;
+  private get overTime(): ReadonlySet<string> {
+    if (this.overTimeOf === null) {
+      const table = (core as { readonly statusTableOf?: typeof core.statusTableOf }).statusTableOf?.(this.game);
+      this.overTimeOf = new Set(table === undefined ? ["bleeding"] : table.filter((d) => d.behaviour === "overTime").map((d) => d.id));
+    }
+    return this.overTimeOf;
+  }
+
+  private itself(key: string): void {
+    if (this.row === null || this.selves.has(key)) return;
+    this.selves.add(key);
+    this.row.self++;
+  }
+
+  private credit(t: Thing, what: keyof Did, n: number): void {
+    if (this.row === null) return;
+    add((this.row.by ??= {}), t.key, what, n);
+    if (this.earlier(t)) this.itself(t.key);
+  }
+
+  private intent(e: Extract<GameEvent, { readonly e: "intent" }>, uid: number, where: Where, state: GameState): void {
+    const foe = this.foes.find((f) => f.uid === uid);
+    if (foe === undefined) return;
+    const by = this.of(e, where, state);
+    if (e.hesitate && !foe.held) this.heldBy.set(uid, by?.key ?? "nobody");
+    if (!e.hesitate) this.heldBy.delete(uid);
+    const other = foe.action !== "" && e.action !== foe.action && !e.hesitate && where === "play";
+    if (other && this.row !== null) this.row.foes.changed = (this.row.foes.changed ?? 0) + 1;
+    foe.held = e.hesitate;
+    foe.action = e.action;
+  }
+
+  // ---- the foes -----------------------------------------------------------------------------------------------------
+
+  private fell(uid: number, ownFeet: boolean): void {
+    this.foes = this.foes.filter((f) => f.uid !== uid);
+    if (this.meant.has(uid) && !this.acted.has(uid) && !this.denied.has(uid)) this.denied.set(uid, "dead");
+    // One that walks off by its own move is nobody's doing.
+    if (!ownFeet) this.fallen.add(uid);
+  }
+
+  private theirTurn(block: EventBlock, before: GameState): void {
+    const waiting = this.foes.filter((f) => !f.justIn);
+    for (const x of block.children) {
+      if (!isBlock(x) || x.block !== "enemyAct") {
+        if (isBlock(x)) this.walk(x.children, "foe", before);
+        else this.event(x, "foe", before);
+        continue;
+      }
+      let foe = waiting.shift();
+      while (foe !== undefined && !this.foes.includes(foe)) foe = waiting.shift();
+      const { row } = this;
+      if (foe === undefined || row === null) {
+        this.walk(x.children, "foe", before);
+        continue;
+      }
+      const { uid, held, action } = foe;
+      const extra = !this.meant.has(uid);
+      if (extra) this.meant.add(uid);
+      const events = flat(x.children);
+      this.walk(x.children, "foe", before);
+      if (this.denied.has(uid)) continue;
+      if (held) this.denied.set(uid, "held");
+      else if (action === HESITATES) this.meant.delete(uid);
+      else if (this.cameToNothing(before, foe, events)) this.denied.set(uid, "other");
+      else this.acted.add(uid);
+    }
+  }
+
+  /** Whether a foe's move, which has something in it, did nothing: a blow of it found nobody, and there was no more to it. */
+  private cameToNothing(state: GameState, foe: Foe, events: readonly GameEvent[]): boolean {
+    const def = this.game.content.enemies[foe.name as never] as { readonly pattern: { readonly actions: readonly { readonly id: string; readonly effect: Parameters<typeof core.opsIn>[0]; readonly hardEffect?: Parameters<typeof core.opsIn>[0] }[] } } | undefined;
+    const move = def?.pattern.actions.find((a) => a.id === foe.action);
+    if (move === undefined) return false;
+    const effect = state.run.difficulty === "hard" && move.hardEffect !== undefined ? move.hardEffect : move.effect;
+    if (effect.length === 0) return false;
+    const swings = core.opsIn(effect).some((op) => op.op === "attack");
+    return !events.some((e) => {
+      if (e.e === "hit") return e.target.unit === "player" && e.amount > 0;
+      // What a module says of a blow is said of a miss as well; of any other move it is what the move did.
+      if (e.e === "mech") return !swings;
+      return e.e === "hp" ? (e.unit.unit === "player" ? e.delta < 0 && e.cause !== "bleeding" : e.delta > 0) : e.e === "block" ? e.unit.unit === "enemy" && e.delta > 0 : e.e === "status" ? e.delta > 0 : !QUIET.has(e.e);
+    });
+  }
+
+  // ---- a fight and its turns ----------------------------------------------------------------------------------------
+
+  private enter(at: GameState): void {
+    if (at.screen.screen !== "encounter") return;
+    this.enterEvents(at.screen.enc.caseId, at);
+    this.sync(at.screen.enc.enemies);
+    for (const h of at.screen.enc.piles.hand) this.hand.add(h.uid);
+    this.energy = at.screen.enc.player.energy;
+    this.openRow(at.screen.enc.turn);
+    this.row!.fresh = this.hand.size;
+    this.row!.energy.fresh = this.energy;
+    this.look(at);
+  }
+
+  private enterEvents(id: string, state: GameState): void {
+    this.close(true);
+    const def = this.game.content.cases[id as never] as { readonly tier?: string } | undefined;
+    this.fight = { act: state.run.act, day: state.run.day, case: id, tier: def?.tier ?? "normal" };
+    this.hand.clear();
+    this.energy = 0;
+    this.current = null;
+    this.foes = [];
+    for (const m of [this.playedOn, this.heldBy, this.hurtBy, this.laidOn]) m.clear();
+    this.fallen.clear();
+  }
+
+  private openRow(turn: number): void {
+    this.close(false);
+    this.row = {
+      fight: this.fight!, turn, fresh: 0, kept: this.hand.size, back: 0, done: 0, self: 0, idle: 0,
+      energy: { fresh: 0, kept: this.energy, back: 0, paid: 0, left: 0 },
+      foes: { meant: 0, did: 0, denied: { dead: 0, held: 0, other: 0 }, now: 0 },
+      did: [],
+    };
+    this.began = true;
+    this.current = null;
+    // Till the state says better: whoever stands as the turn begins.
+    this.meant = new Set(this.foes.map((f) => f.uid));
+    this.acted.clear();
+    this.denied.clear();
+    this.selves.clear();
+    this.saved.clear();
+  }
+
+  /** The state a step left: who stands and means to act, and as a turn begins, what is given every turn. */
+  private look(state: GameState): void {
+    if (this.fight === null || state.screen.screen !== "encounter") return;
+    const { enemies, piles, player } = state.screen.enc;
+    this.sync(enemies);
+    if (!this.began || this.row === null) return;
+    this.fight = { ...this.fight, act: state.run.act, day: state.run.day };
+    (this.row as { fight: TurnRow["fight"] }).fight = this.fight;
+    this.began = false;
+    this.energy = player.energy;
+    this.meant = new Set(enemies.filter((e) => !e.justIn && e.intent !== null && e.intent.action !== HESITATES).map((e) => e.uid as number));
+    for (const [key, statics] of [...state.run.relics.map((r) => [`relic:${r}`, this.game.content.relics[r]?.passives.statics] as const), ...piles.habits.map((uid) => [cardKey(state.run.deck[uid]?.card), (core.faceOf(this.game, state.run, uid) as Partial<HabitFace> | null)?.passives?.statics] as const)])
+      for (const s of statics ?? []) if ((s.mod === "energyPerTurn" || s.mod === "drawPerTurn") && s.when === undefined && s.delta > 0) this.credit({ key, uid: null }, s.mod === "energyPerTurn" ? "energy" : "cards", s.delta);
+  }
+
+  private sync(enemies: readonly EnemyState[]): void {
+    this.foes = enemies.map((e) => ({ uid: e.uid, name: e.enemy, action: e.intent?.action ?? "", held: e.intent?.hesitate === true, justIn: e.justIn === true }));
+  }
+
+  /** The fight is over: whoever still meant to act does not. */
+  private ended(won: boolean): void {
+    if (won) for (const uid of this.meant) if (!this.acted.has(uid) && !this.denied.has(uid)) this.denied.set(uid, this.foes.some((f) => f.uid === uid) ? "other" : "dead");
+    this.close(true);
+  }
+
+  private close(over: boolean): void {
+    const { row } = this;
+    this.row = null;
+    if (row !== null) {
+      const { foes } = row;
+      const shares = (uid: number): void => {
+        const hurt = [...(this.hurtBy.get(uid) ?? [])];
+        const all = hurt.reduce((s, [, n]) => s + n, 0);
+        for (const [key, n] of hurt) if (key !== "nobody") add((row.by ??= {}), key, "dead", n / all);
+      };
+      foes.did = this.acted.size;
+      for (const [uid, how] of this.denied) {
+        foes.denied[how]++;
+        if (how === "dead") {
+          foes.now++;
+          shares(uid);
+        }
+        const by = how === "held" ? this.heldBy.get(uid) : undefined;
+        if (by !== undefined && by !== "nobody") add((row.by ??= {}), by, "held", 1);
+      }
+      for (const uid of this.fallen)
+        if (!this.denied.has(uid) && !this.acted.has(uid)) {
+          foes.denied.dead++;
+          shares(uid);
+        }
+      foes.meant = foes.did + foes.denied.dead + foes.denied.held + foes.denied.other;
+      this.rows.push(row);
+    }
+    if (over) this.fight = null;
+  }
+
+  // ---- between fights -----------------------------------------------------------------------------------------------
+
+  private choice(obs: Observation, action: Action): void {
+    if (obs.legal.length < 2) return;
+    const says = (a: Action): string => choiceName(this.game, obs, a);
+    const { act, day, hp, maxHp } = obs.run;
+    const at = obs.screen.view === "reward" ? `reward ${obs.screen.choice.choice}` : obs.screen.view;
+    this.chose.push({ act, day, hp, maxHp, at, open: [...new Set(obs.legal.map((l: LegalAction) => says(l.action)))], took: says(action) });
+  }
+}
+
+/** The id of a move that is none: what a foe does that rests by its own order. */
+const HESITATES = "hesitate";
+
+/** Events that are not something done. */
+const QUIET: ReadonlySet<string> = new Set(["intent", "triggered", "energy", "handFull", "defeated", "encounterEnded", "keptOut", "moved", "marked", "shuffled", "stepWorked"]);
+
+function didSomething(e: GameEvent): boolean {
+  if (e.e === "block") return e.delta > 0;
+  if (e.e === "status") return e.delta > 0;
+  if (e.e === "mech") return e.n > 0;
+  return e.e === "hp" || e.e === "hit" || e.e === "cardGained" || e.e === "placed" || e.e === "gold" || e.e === "cardUpgraded" || e.e === "meter";
+}
+
+const cardKey = (id: string | undefined): string => `card:${id ?? "?"}`;
+
+/** A card as a row says it: its id, and a "+" for each tier above the first. */
+const named = (c: { readonly card: string; readonly tier?: number; readonly upgraded?: boolean } | undefined): string => (c === undefined ? "?" : `${c.card}${"+".repeat(c.tier ?? (c.upgraded === true ? 1 : 0))}`);
+
+/** A button of the game's own, by its module and what it asks for, without the numbers that say which copy or foe. */
+export function buttonKey(a: Extract<Action, { readonly t: "mech" }>): string {
+  const what = a.payload.replace(/\d+/g, "").replace(/[:>,;| ]+$/g, "").replace(/([:>,])\1+/g, "$1");
+  return `act:${a.id}${what === "" || what === a.id ? "" : ` ${what}`}`;
+}
+
+/** A choice between fights by the kind of thing it is. */
+function choiceName(game: Game, obs: Observation, a: Action): string {
+  const card = (uid: number): string => obs.run.deck.find((c) => c.uid === uid)?.card ?? "?";
+  switch (a.t) {
+    case "travel":
+      return `go to ${obs.run.map?.stops.find((s) => s.id === a.stop)?.kind ?? "?"}`;
+    case "follow":
+      return `follow ${a.lead}`;
+    case "offDuty":
+      return `day off: ${a.what}`;
+    case "takeCard":
+      return `take card:${a.card}`;
+    case "takeRelic":
+      return `take relic:${a.relic}`;
+    case "buyCard":
+      return `buy card:${a.card}`;
+    case "tradeCard":
+      return `trade for card:${a.card}`;
+    case "buyRelic":
+      return `buy relic:${a.relic}`;
+    case "removeCard":
+      return `remove card:${card(a.card)}`;
+    case "copyCard":
+      return `copy card:${card(a.card)}`;
+    case "upgrade":
+      return `better card:${card(a.card)}`;
+    case "mech": {
+      const shown = "hub" in obs.screen ? obs.screen.hub?.find((h) => h.key === core.actionKey(a))?.name : undefined;
+      return `${buttonKey(a)}${shown === undefined ? "" : ` (${shown})`}`;
+    }
+    default:
+      return a.t;
+  }
+}
