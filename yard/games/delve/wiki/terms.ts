@@ -92,10 +92,11 @@ type TermId = (typeof T)[keyof typeof T];
  * What a course op or a keepsake makes and reads. For a status: whom it is given to (`on`) and how (`ways`: put on from
  * nothing, passed from one foe to others, or only added to what a foe holds).
  */
+type Given = { readonly term: TermId; readonly on: Side; readonly ways: readonly Way[] };
 type Says = {
   readonly makes?: readonly TermId[];
   readonly reads?: readonly TermId[];
-  readonly status?: { readonly term: TermId; readonly on: Side; readonly ways: readonly Way[] };
+  readonly status?: Given | readonly Given[];
 };
 
 const NONE: Says = {};
@@ -280,7 +281,7 @@ function rolesOfSays(says: readonly Says[]): RoleOf[] {
   for (const s of says) {
     for (const term of s.makes ?? []) out.push({ term, role: "makes" });
     for (const term of s.reads ?? []) out.push({ term, role: "reads" });
-    if (s.status !== undefined) for (const way of s.status.ways) out.push({ term: s.status.term, role: "makes", on: s.status.on, way });
+    for (const g of s.status === undefined ? [] : [s.status].flat()) for (const way of g.ways) out.push({ term: g.term, role: "makes", on: g.on, way });
   }
   return out;
 }
@@ -306,10 +307,10 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   loudhammer: { makes: [T.guard], reads: [T.mark] },
   crackedbell: { status: { term: T.cracks, on: "foes", ways: ["puts"] }, reads: [T.mark] },
   glowglass: { status: { term: T.blinded, on: "foes", ways: ["puts"] } },
-  colours: { status: { term: T.undermined, on: "foes", ways: ["puts"] }, reads: [T.cracks, T.blinded] },
+  colours: { status: [{ term: T.cracks, on: "foes", ways: ["puts"] }, { term: T.undermined, on: "foes", ways: ["puts"] }], reads: [T.cracks, T.blinded] },
   saddle: NONE,
   plumb: { reads: [T.block] },
-  mossy: { makes: [T.ore], reads: [T.cairn, T.face] },
+  mossy: { makes: [T.ore], reads: [T.cairn, T.face, T.dig, T.noise] },
   tooth: { status: { term: T.rise, on: "you", ways: ["puts"] } },
   listening: { reads: [T.arrival, T.level] },
   toll: { makes: [T.gold], reads: [T.arrival, T.level] },
@@ -317,7 +318,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   mallet: { makes: [T.cairn, T.noise] },
   crook: { makes: [T.wall] },
   everlit: { makes: [T.light, T.noise] },
-  splitting: { makes: [T.noise], reads: [T.cracks] },
+  splitting: { makes: [T.noise], status: { term: T.cracks, on: "foes", ways: ["puts"] }, reads: [T.cracks] },
   echostone: { makes: [T.arrival], reads: [T.mark, T.tier] },
   stamp: { reads: [T.dig, T.tier] },
   dovetail: { makes: [T.cairn], reads: [T.wall] },
@@ -325,7 +326,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   masongloves: { reads: [T.cairn] },
   oldapron: { reads: [T.forge, T.metal] },
   heavypack: NONE,
-  masonplumb: { makes: [T.noise], reads: [T.wall] },
+  masonplumb: { makes: [T.noise], reads: [T.wall, T.tier] },
   bottomless: { reads: [T.seam, T.level] },
   bargain: { reads: [T.tier, T.level] },
   sunstone: { makes: [T.light], status: { term: T.rise, on: "foes", ways: ["puts"] } },
@@ -333,7 +334,7 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   bellows: { makes: [T.noise], reads: [T.edge] },
   doublehook: { makes: [T.noise], reads: [T.block] },
   heavyhammer: { reads: [T.edge, T.forge] },
-  frostwedge: { makes: [T.noise], status: { term: T.cracks, on: "foes", ways: ["adds"] }, reads: [T.cracks] },
+  frostwedge: { makes: [T.noise], status: { term: T.cracks, on: "foes", ways: ["puts", "adds"] }, reads: [T.cracks] },
   coin: { makes: [T.gold] },
   // Held out of the pack until their asks land (content/keepsakes/index.ts WAITING): no page shows them.
   stick: NONE,
@@ -948,9 +949,9 @@ export const terms: GameTerms = {
         "After each fight won, the forge raises cards one tier at a time while the ore lasts.",
         "Each raise lifts a card no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
         "Keld's Old Apron, carried, lets a raise go past that metal, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
-        "A night spent up with Keld at a Rest raises one card for no ore, as high as the metal of that act's seams.",
+        "A night at a Rest can raise one card for no ore, as high as the metal of that act's seams.",
         "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of that ore.",
-        "A card that has the same numbers at every tier says the forge can't raise it, and Keld never lists it.",
+        "A card that has the same numbers at every tier says the forge can't raise it, and a night at the forge can't either.",
       ],
       rules: ["course.forge", "course.forge-more"],
     }),

@@ -1,5 +1,5 @@
 // No card gives its picture away to its signs, and no sign is cut, wherever a face is drawn small: her pack at the
-// trader's, Keld's lists, the hand and the course (the coordinator, 2026-12-22, after a fresh player's page at Tansy's in
+// trader's, the bunk's lists, the hand and the course (the coordinator, 2026-12-22, after a fresh player's page at Tansy's in
 // Act 2: Landslide's picture was a grey line and its "all" was cut, and a laid Raise the Fold's was a sliver).
 //
 // The shell fits a face in the browser (Card.tsx `fitText`): the words step down to their least size, then the picture
@@ -98,7 +98,7 @@ const WINDOWS = [...SIZE_GRID, [1728, 934] as const].map(([w, h]) => {
 const lost = (faces: readonly { readonly k: string; readonly tier: number; readonly title: string; readonly rarity: Rarity; readonly text: string }[], size: Size, least: number, step: 0 | 1 = 0): string[] => faces.filter((f) => wholeAt(f, size, least, step) === null).map((f) => `${f.k} at tier ${f.tier}: ${f.text.replaceAll(/\{glyph:([^}]+)\}/g, "<$1>")}`);
 
 describe("no card gives its picture away to its signs", () => {
-  it("in her pack, in Keld's lists and wherever else a card is drawn small", () => {
+  it("in her pack, in the bunk's lists and wherever else a card is drawn small", () => {
     expect(PRINTED.length).toBeGreaterThan(400);
     expect(lost(PRINTED, SMALL_LAYOUT, 11)).toEqual([]);
   });
