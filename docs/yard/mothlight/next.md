@@ -47,7 +47,7 @@ The wick and the lantern want many cards and relics that touch them: some that r
 
 **A middling card has to cost something.** It does when it takes the place of a better one in the hand. A deck that draws itself whole every turn pays nothing for it, so drawing and energy are bought with something: a card burned, a turn's wait, the streak, health. A thin deck and a thick one are both ways to win, and each feels its size.
 
-Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start". Each is good by itself in most decks: what it does with one kind of card comes on top of that. A pair that breaks the game stays as strong as it is and is met far apart: the first act gives one rare card or relic to a run.
+Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start". Each is good by itself in most decks: what it does with one kind of card comes on top of that. A pair that breaks the game stays as strong as it is and is met far apart: the first act gives one rare card or relic to a run. It also offers no second half of a pair named in `HALVES` (`content/deck-kinds.ts`): before that, somebody who looked for one could hold both halves by the sixth card page in about one run of three.
 
 `yard/tools/pool/check_pool.py` reads the pool and says where it is flat.
 

@@ -135,6 +135,18 @@ describe("1. Lights", () => {
     expect(rares(["sunrise"], ["fireflyjar"], 2)).toEqual([true, true]);
   });
 
+  it("offers no second half of a pair that breaks the game in the first act, and every one after it", () => {
+    const all = rewardCards(game), bare = (act: ActNo, ...deck: string[]) => {
+      const names = mechOfferCards(game, { ...fight([...deck, ...FILL]).run, act }, all).map((c) => c.name);
+      return (...cards: string[]) => cards.filter((c) => names.includes(c));
+    };
+    const pair = ["Moth Dance", "Daybreak", "Flying Cinders", "Tinderbox"];
+    expect(bare(1)(...pair, "Ash Moths")).toEqual([...pair, "Ash Moths"]);
+    expect(bare(1, "ashmoths+")(...pair, "Ash Moths", "Open the Jar")).toEqual(["Ash Moths", "Open the Jar"]);
+    expect(bare(1, "dance")("Ash Moths", "Open the Jar", "Moth Swarm", "Tinderbox")).toEqual(["Tinderbox"]);
+    expect(bare(2, "ashmoths")(...pair)).toEqual(pair);
+  });
+
   // A relic that was only half of a pair did nothing in most decks (2026-12-23).
   it("gives each relic that waits for a kind of card something in every deck", () => {
     const with_ = (relic: string, ...keys: string[]) => play(fight([...FILL, ...FILL], { room: "1_pier", relics: [relic] }), ...keys);

@@ -11,7 +11,7 @@ import {
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { MARKS, WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
-import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
+import { DECK_KINDS, completes, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
 import { FEWER, MORE, PICKS, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
 import type { Road, Waiting } from "./road.ts";
@@ -478,13 +478,14 @@ const met = (es: EncSim, need: Need, card: CardUid): boolean => {
   return evalCondition(es, need.is, ctx);
 };
 
+const inFirstAct = (game: Game, run: RunState): boolean => run.act === game.content.acts[0].act;
 /**
  * Whether the first act has given this run the one rare card or relic it gives. Two that break the game together stay as
  * strong as they are and are met an act apart, so no run is settled in its first fights (the owner, 2026-12-23). The
  * lantern it set out with is none of them.
  */
 const hasItsRare = (game: Game, run: RunState): boolean =>
-  run.act === game.content.acts[0].act &&
+  inFirstAct(game, run) &&
   (Object.values(run.deck).some((c) => game.content.cards[c.card]!.rarity === "rare") || run.relics.some((id) => { const r = relicDef(game.content, id); return r.rarity === "rare" && r.acts?.length !== 0; }));
 
 const GROUND = [key("beam"), key("wake")];
@@ -562,7 +563,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     },
   },
   offersCard: (game, run, card) =>
-    !(game.content.cards[card]!.rarity === "rare" && hasItsRare(game, run)) && (heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true) && !(holdsOnce(game, card) && Object.values(run.deck).some((c) => c.card === card)),
+    !(inFirstAct(game, run) && ((game.content.cards[card]!.rarity === "rare" && hasItsRare(game, run)) || completes(Object.values(run.deck), card))) && (heldRule(game, run, "neverLit") === null || dataOf(game.content.cards[card]!)?.light !== true) && !(holdsOnce(game, card) && Object.values(run.deck).some((c) => c.card === card)),
   offersRelic: (game, run, relic) => !(relicDef(game.content, relic).rarity === "rare" && hasItsRare(game, run)) && (heldRule(game, run, "neverLit") === null || (relicDef(game.content, relic).mech as { readonly [WICK]?: { readonly light?: true } } | undefined)?.[WICK]?.light !== true),
   // The first card of a page leans to what the deck is becoming, so a kind's second and third piece come in time.
   offerWeight: (game, run, card, { place }) => {
