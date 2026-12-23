@@ -22,6 +22,8 @@ export type KingRule =
   /** What each turn puts in, and how many it fires at once. */
   | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
   | { readonly is: "barbers"; readonly heals: number }
+  /** The move in which it sews. */
+  | { readonly is: "sews"; readonly on: string }
   | { readonly is: "tastes" }
   /** The health it wants her under as the fight starts, and what each turn adds. */
   | { readonly is: "heads"; readonly under: number; readonly more: number }
@@ -208,6 +210,23 @@ export const KING: Table<KingRule> = {
     words: { name: "Trims you", says: (r) => `Each turn it takes a limb off you and you heal ${r.heals}. When you have none to spare, it uses the razor.` },
     live: true,
     put: (a) => (spare(a) ? null : "razor"),
+  },
+  // done: it has sewn her up, which it does once; in: she is still sewn. 2026-12-23: strong hands put on Shell on turn 1 and broke the room with one great moult on turn 2, before it had done anything.
+  sews: {
+    words: { name: "Sews you up", says: () => "The first time you end a turn with Shell on, it sews your back shut: your next moult costs you 1 health for each Might your Shell gives. Kill it and the thread comes loose." },
+    live: true,
+    put: (a, r) => (a.mine.done || soft(a.es) ? null : r.on),
+    over: (a) => a.mine.done && !a.mine.in,
+    // As much as the moult is worth to her: 12 for any moult were nothing to a hand that gets 20 Might out of one and twice what it gives to one that gets 6.
+    tears: (a, _r, gives) => (a.mine.in ? gives : 0),
+    moulted(a, _r, gave) {
+      if (!a.mine.in) return;
+      a.mine.in = false;
+      say(a, "seam", gave, "The seam tears.");
+      if (gave > 0) dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, gave, false, [PAST]);
+    },
+    marks: (a) => (a.mine.in ? [{ id: "sewn", name: "Sewn shut", says: "Your back is sewn shut now." }] : []),
+    worth: (a) => (a.mine.in ? -5 : 0),
   },
   // in: it has had its card this turn.
   tastes: {
@@ -426,11 +445,15 @@ const first = (a: At, of: string): EnemyState | null => others(a, of)[0] ?? null
 export const KING_DEEDS = {
   loads: { says: (n) => `${n} in the claw`, now: (a, n) => n * (a.mine.n + 1) },
   trims: {
-    says: (n) => `takes a limb off you, and you heal ${n}`,
+    says: (n) => `takes a limb off you (you heal ${n})`,
     does(a, now) {
       say(a, "trims", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }, { op: "heal", amount: now }], SELF, null);
     },
+  },
+  sews: {
+    says: () => "sews your back shut",
+    does(a) { Object.assign(a.mine, { in: true, done: true }); say(a, "sews", 1, "Sews your back shut."); },
   },
   mends: { says: (n) => `heals ${n}`, does(a, now) { healEnemy(a.es, a.e.uid, now); say(a, "mends", now, null); } },
   waves: {

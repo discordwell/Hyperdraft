@@ -30,7 +30,7 @@ import type { Word } from "./plates.ts";
 import { DESK, GAP, PHONE, PLATE_LEAST, linesAt, wordsIn } from "./plates.ts";
 import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
-import { underLeg, waitingOn, waitingOnFoe } from "./stage/waits.ts";
+import { sewnShut, underLeg, waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -330,7 +330,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", line: "heads", sewn: "sews" };
 
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: EnemyView): StatusChip[] {
@@ -442,7 +442,7 @@ type Presented = NonNullable<View["encounter"]>;
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, cost: EndCost | null = null): PlateModel {
   const least = Math.max(0, cost?.least ?? 0), loses = cost?.dies === "yes" ? hp : Math.max(0, Math.min(hp, cost?.most ?? 0));
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? `If you end the turn now you ${cost?.dies === "yes" ? "" : "may "}die.` : `If you end the turn now you have ${hp - loses}${least === loses ? "" : ` to ${hp - least}`}.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**

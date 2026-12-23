@@ -24,6 +24,9 @@ export function underLeg(under: number | string | null | undefined, who: "her" |
   return on === null ? [] : [chip("scratches", 1, "Under the leg", `As it stands, the King's leg comes down on ${on}.`, true)];
 }
 
+/** Her back is sewn shut (mechanics/beasts/king.ts `sews`). */
+export const sewnShut = (sewn: boolean | undefined, v: MoultView | null): StatusChip[] => (sewn !== true ? [] : [chip("sewn", v?.moult.torn ?? 0, "Sewn shut", `A moult now costs you ${v?.moult.torn ?? 0} health: 1 for each Might your Shell gives.`)]);
+
 export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn">): StatusChip[] {
   const out: StatusChip[] = [];
   if (v.due > 0) out.push(chip("wDue", v.due, "Waited long enough", `${v.due} damage lands as this turn ends, unless you moult.`));

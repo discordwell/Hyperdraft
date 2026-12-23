@@ -101,6 +101,8 @@ const RULES: GlyphSet = {
   loads: { svg: cut(`M9.4 4.6H22.6V13.4H9.4ZM5.8 3.2H8.2V14.8H5.8Z${round(2.8, 9, 2.1)}M14.6 14.8H17.8L22 22.8H18.8L16.2 17.8L13.6 22.8H10.4Z`), title: "Loads" },
   // Shears.
   barbers: { svg: line("M7.6 15.6L18 1.6M16.4 15.6L6 1.6", 2.8) + line("M6 15.8A3 3 0 1 1 5.99 15.8ZM18 15.8A3 3 0 1 1 17.99 15.8Z", 2.3), title: "Trims you" },
+  // A needle, and the thread out of it.
+  sews: { svg: cut("M18.6 1.2L22.8 5.4L1.6 22.4ZM18.4 3.9A1.5 1.5 0 1 0 18.41 3.9Z") + line("M20 5.4C23.4 9.6 14.6 11.6 17.6 15.6S20 22 11.6 21.4", 1.9), title: "Sews you up" },
   // A fork.
   tastes: { svg: cut("M6 1.4H8.4V8H10.8V1.4H13.2V8H15.6V1.4H18V9.6C18 12 16.2 13.2 13.8 13.6V22.6H10.2V13.6C7.8 13.2 6 12 6 9.6Z"), title: "Tastes everything first" },
   // An axe.
@@ -166,6 +168,8 @@ const STATES: GlyphSet = {
   fed: { svg: cut("M4 1.6H20V22.4H4ZM6.6 12.4L10.8 17L17.6 8.6L15.4 6.8L10.6 12.8L8.6 10.6Z"), title: "Has had its taste" },
   // A hand held up.
   late: { svg: cut("M6 12.6V5.4H8.4V11H9.4V3H11.8V11H12.8V3.6H15.2V11H16.2V6H18.6V15C18.6 19.4 15.8 22 12.2 22C9 22 7.2 20.4 5.8 17.6L2.4 12L4.6 10.4Z"), title: "Kept waiting" },
+  // A shell, and the thread down its back.
+  sewn: { svg: line("M12 2.2C17 2.6 20.6 6.4 20.6 12S17 21.4 12 21.8C7 21.4 3.4 17.6 3.4 12S7 2.6 12 2.2Z", 2.2) + line("M8.4 5.2L15.6 8.4L8.4 11.6L15.6 14.8L8.4 18", 2.2), title: "Sewn shut" },
   // Clasped round.
   fast: { svg: cut("M10 1.2H14V22.8H10Z") + line("M8.4 5.2H3.4V10.8H8.4M15.6 5.2H20.6V10.8H15.6M8.4 13.4H3.4V19H8.4M15.6 13.4H20.6V19H15.6", 2.4), title: "On you" },
   inYou: { svg: cut(`${round(12, 4, 3)}M4 8.4H20V22.6H4ZM12 10.4A2.6 2.6 0 1 0 12.01 10.4ZM11.2 16.6V21H12.8V16.6ZM8.8 15L6.4 19.4L8 20.2L10.2 16.2ZM15.2 15L17.6 19.4L16 20.2L13.8 16.2Z`), title: "In you" },

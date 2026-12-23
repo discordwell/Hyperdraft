@@ -10,7 +10,7 @@ import {
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { keptOf } from "./beasts.ts";
+import { keptOf, tornBy } from "./beasts.ts";
 import { TUNING, mightOf, moultCost, twiceOver } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
@@ -697,7 +697,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
       const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief };
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept }, ...mine } as unknown as Json;
+      const why = dries(es, s) ?? view.moult.why, torn = tornBy(es, gives);
+      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept }, ...mine } as unknown as Json;
     },
   };
 }
