@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { DesignBox, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -18,6 +19,7 @@ import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import type { Dress } from "./dress.tsx";
 import { WentNote } from "./deck.tsx";
+import { Deeds, deedsRoom } from "./deeds.tsx";
 import { DRESS } from "./dress.tsx";
 import { DRAWERS, GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { useCarriedBack } from "./carried.ts";
@@ -50,11 +52,6 @@ export const PHONE_MATH = 56;
  */
 export const PILES_ROOM = 4 * (PHONE.tap + 4) + 28 + PHONE_MATH + 4;
 
-/** One deed of the fight, as its bar says it (the fall's `deeds`). */
-type DeedSaid = { readonly says: string; readonly pays: number; readonly now: boolean };
-/** How wide the deeds' catch is in a phone's bar. */
-const DEEDS_ROOM = PHONE.tap;
-
 /** The floor's own mark beside them (fight.tsx `floorMarks`): the kit's pieces that wait. */
 const floorRoom = (o: Observation): number => {
   const fall = mechOf(o)?.fall;
@@ -63,7 +60,7 @@ const floorRoom = (o: Observation): number => {
 
 /** How many keepsakes a phone's bar draws as themselves beside the rest of it; the rest are in their drawer. The line on a desk has them all (line.tsx). */
 export function keepsakesFit(box: DesignBox, o: Observation | null = null): number {
-  const piles = o !== null && o.screen.view === "encounter" ? PILES_ROOM + floorRoom(o) + ((mechOf(o)?.fall.deeds.length ?? 0) > 0 ? DEEDS_ROOM + 4 : 0) : 0;
+  const piles = o !== null && o.screen.view === "encounter" ? PILES_ROOM + floorRoom(o) + deedsRoom(mechOf(o)?.fall.deeds.length ?? 0) : 0;
   const rest = BAR_REST.all + piles + (o !== null && kitLine(o) !== null ? BAR_REST.kit : 0);
   return Math.max(1, Math.floor((box.size.w - rest) / KEEPSAKE_ROOM));
 }
@@ -84,13 +81,6 @@ export const SAY = {
   // each title is its term's name: "Catch 60" is the catch's page, "Gang page" the gang's (T7 r2's lookers: neither had
   // a way to the wiki).
   catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `Catch ${n}`, line: "Fights pay it, and the cleaners take it." } }),
-  // The fight's deeds: what they pay as things stand, and each with whether it holds (the player of 2026-12-22: the catch
-  // came at the end with no cause given).
-  deeds: (deeds: readonly DeedSaid[]) => {
-    const now = deeds.reduce((n, d) => n + (d.now ? d.pays : 0), 0);
-    const each = deeds.map((d) => `${d.says} (${d.now ? "so now" : "not now"})`).join("; ");
-    return { now, label: `Deeds: ${now} catch more`, tip: { title: "Deeds", line: `Win with things as they stand and you get ${now} catch more. As you win, ${deeds.length === 1 ? "this pays" : "each of these pays"} ${deeds[0]?.pays ?? 0}: ${each}.` } };
-  },
   depth: (name: string, act: number, acts: number) => ({ label: name, tip: { title: name, line: `Depth ${act} of ${acts} on the way down.` } }),
   gang: { label: DRAWERS.gang, tip: { title: "Gang page", line: "Who goes down with you and who stays home; in a fight, who is still to come." } },
   map: { label: DRAWERS.map, tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
@@ -185,18 +175,6 @@ export function Catch(props: { readonly n: number }) {
   );
 }
 
-/** What the fight's deeds would pay as things stand, beside the catch it joins. */
-export function Deeds(props: { readonly deeds: readonly DeedSaid[] }) {
-  const say = SAY.deeds(props.deeds);
-  const tip = useTip(say.tip, { page: THING.term(TERM.deeds) });
-  const phone = useForm() === "phone";
-  return (
-    <span {...tip} role="img" aria-label={say.label} data-region="deeds" style={{ display: "inline-flex", alignItems: "center", color: say.now > 0 ? "var(--game-glow)" : undefined, opacity: say.now > 0 ? 1 : 0.7, ...(phone ? { minHeight: PHONE.tap, minWidth: DEEDS_ROOM, justifyContent: "center" } : {}) }}>
-      +{say.now}
-    </span>
-  );
-}
-
 /** The depth the run is at, by its name, or by its mark alone (`named` false: a phone's bar), its name in its tooltip. */
 export function DepthItem(props: { readonly act: number; readonly named?: boolean }) {
   const say = SAY.depth(depthName(props.act), props.act, game.content.acts.length);
@@ -241,7 +219,7 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
  * The run bar: health, the catch and the keepsakes at its left; the depth, the Gang page and the map at its right; the
  * shell's settings last. Dressed as `dress` says (dress.tsx), the game's own dress by default.
  */
-export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly dress?: Dress | null; readonly middle?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Whether each of the fight's deeds is done as this turn would leave it (board.ts `deeds`). */ readonly deedsThen?: readonly boolean[] | null; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
   useHoming();
   useCarriedBack();
   const o = pageObs(props.m);
@@ -253,7 +231,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
       <>
         <WentNote m={props.m} box={props.box} />
         <Stays m={props.m} box={props.box} />
-        <Line o={o} now={now} box={props.box} send={props.send} foot={props.foot} />
+        <Line o={o} now={now} box={props.box} send={props.send} foot={props.foot} deedsThen={props.deedsThen} />
         {o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? props.box} size={props.her?.size} />}
       </>
     );
@@ -274,7 +252,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
         <>
           <Health hp={hp} max={now.run.maxHp} />
           <Catch n={now.run.gold} />
-          {deeds.length > 0 && <Deeds deeds={deeds} />}
+          {deeds.length > 0 && <Deeds deeds={deeds} then={props.deedsThen ?? null} phone level={levelOf(props.m.shell.settings.motion)} />}
           <Keepsakes o={now} upTo={all ? now.run.relics.length : fit - 1} />
           {!all && now.run.relics.slice(fit - 1).reduce<ReactNode>((it, r) => <Held kept={r.relic} spent={false}>{it}</Held>, <BarItem glyph={MARK.keepsake} valueOf={undefined} label={SAY.keepsakes.label} control="keepsakes" onClick={() => props.send({ kind: "drawer", open: KEEPSAKE_DRAWER })} tip={SAY.keepsakes.tip} />)}
           {kit !== null && <Kit line={kit} />}

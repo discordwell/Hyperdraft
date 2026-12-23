@@ -153,6 +153,8 @@ export type Board = {
   /** A hidden strike of the hunt's may do more than anything here says. */
   readonly doubt: boolean;
   readonly verdict: "wins" | "dies" | null;
+  /** Whether each of the fight's deeds is done as this turn leaves it, with what is held let go; null while nothing is known of it. */
+  readonly deeds: readonly boolean[] | null;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
   /** Cards the key in the hand would draw or look at, which nobody can know yet. */
@@ -406,6 +408,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
+    deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,

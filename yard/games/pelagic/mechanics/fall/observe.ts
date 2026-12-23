@@ -8,7 +8,7 @@
 import type { CardUid, EncSim, EnemyState, EnemyUid, GameState, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { andList, encSim, enemyByUid, enemyDef, relicDef, relicId, relicText } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, Told, ToldOf, Who } from "../types.ts";
+import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, FightDeed, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, Told, ToldOf, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import type { Goes, Room } from "./ahead.ts";
@@ -28,7 +28,7 @@ import { TWIN, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked 
 import type { Count } from "./scales.ts";
 import { bearerId } from "./queue.ts";
 import { countsRead } from "./scales.ts";
-import { deedDone, fightDeeds } from "./run.ts";
+import { deedDone, deedHas, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { SAILS } from "./verbs/index.ts";
@@ -340,8 +340,8 @@ export type FallView = {
   readonly keepsakes: readonly KeepsakeView[];
   /** Kit pieces waiting for a place on a full floor, by name. */
   readonly kitWaiting: readonly string[];
-  /** The fight's deeds: each pays that much catch more if it stands so as she wins, and whether it does now. */
-  readonly deeds: readonly { readonly says: string; readonly pays: number; readonly now: boolean }[];
+  /** The fight's deeds: each pays that much catch more if it stands so as she wins, whether it does now, and `has`, what of it does (run.ts `deedHas`). */
+  readonly deeds: readonly { readonly deed: FightDeed; readonly says: string; readonly pays: number; readonly now: boolean; readonly has: readonly boolean[] }[];
   /** While she looks at the top of her deck: where the cards she does not take go. */
   readonly look: { readonly letGo: "bottom" | "spent" } | null;
 };
@@ -792,7 +792,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
       return { relic: id, name: def.name, text: relicText({ game, combat: null }, def), spent: keepsakeSpent(es, s, id) };
     }),
     kitWaiting: s.kitWaiting.map((k) => creatureName(game, k)),
-    deeds: fightDeeds(es).map((d) => ({ says: deedSaid(game, d), pays: t.deedPays, now: deedDone(s, d) })),
+    deeds: fightDeeds(es).map((d) => ({ deed: d, says: deedSaid(game, d), pays: t.deedPays, now: deedDone(s, d), has: deedHas(s, d) })),
     look: es.enc.pending?.choice.choice !== "scryPlace" || s.looks[0] === undefined ? null : { letGo: s.looks[0].spend ? "spent" : "bottom" },
   };
 }

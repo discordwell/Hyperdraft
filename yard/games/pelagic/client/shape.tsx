@@ -184,6 +184,8 @@ export type After = {
   readonly hp: number;
   /** The fall as the hunt's turn ends. */
   readonly fall: number;
+  /** Whether each of the fight's deeds is done by then. */
+  readonly deeds: readonly boolean[];
   /** Each strike at Maren in the hunt's turn, in the order they come. */
   readonly hunt: readonly HuntStrike[];
   /**

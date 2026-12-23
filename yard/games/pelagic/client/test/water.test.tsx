@@ -297,6 +297,22 @@ describe("a fish held where it may not act", () => {
     expect(live.said()?.text).toBe(REFUSED.new);
     live.leave();
   });
+
+  it("says it of each place it is led over, a new one's Rise in the hand too", async () => {
+    // Regression (a stranger, 2026-12-23): "I dragged a Moray that joined THIS turn down to my hand: she stays, no message." Over the seabed on her way it was refused already.
+    const { b: real, u } = at(modelOf(turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.isNew && !f.ready))!));
+    const why = "it is new: it can rise from your next turn";
+    const b: Board = { ...real, fish: real.fish.map((f) => (f.fresh ? { ...f, rise: { can: false, why, costs: 0, body: null } as unknown as NonNullable<typeof f.rise> } : f)) };
+    live.show(b, u, () => false, (_, place) => place);
+    live.scene!.settle();
+    live.take(b.fish.find((x) => x.fresh)!.id, null, { touch: false, stuck: false });
+    live.carry({ x: u.food.x - 80, y: u.food.y });
+    live.carry({ x: u.food.x - 80, y: u.H + 70 });
+    await new Promise((done) => setTimeout(done, 400));
+    expect(live.said()?.text).toBe("It is new: it can rise from your next turn");
+    live.drop(true);
+    live.leave();
+  });
 });
 
 describe("the page with a fish picked up", () => {

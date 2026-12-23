@@ -225,7 +225,7 @@ describe("a follower on a full floor", () => {
   };
   // Regression (a stranger, 2026-12-23): "the game chooses WHICH: my Wreckfish that would become a 6/6 this turn."
   it("takes the place of the one it is let go on, by a drop and by a press, and on the water nobody is named", () => {
-    const { s, uid } = holding(crowded(), "nip");
+    const { s, uid } = holding(crowded(), "rockfish");
     const hers = fallView(engine, s).followers.map((f) => f.id);
     for (const by of ["drag", "up"] as const) for (const id of hers) expect(put(s, uid, DROP.follower(id), by), `${id} by ${by}`).toMatchObject({ t: "play", key: `play:${uid}>in=f${id}`, shown: `play:${uid}>in=f${id}` });
     expect(put(s, uid, DROP.stage, "drag")).toMatchObject({ t: "play", key: `play:${uid}` });
@@ -233,7 +233,7 @@ describe("a follower on a full floor", () => {
     expect(r.ok && fallView(engine, r.state).followers.map((f) => f.id).includes(hers[1]!)).toBe(false);
   });
   it("takes nobody's where there is room, nor where the card names somebody or goes aboard one", () => {
-    const free = holding(start, "nip");
+    const free = holding(start, "rockfish");
     expect(viewIn(free.s, free.uid).places).toEqual([]);
     for (const id of ["cleaner_shrimp", "remora"]) {
       const { s, uid } = holding(crowded(), id);

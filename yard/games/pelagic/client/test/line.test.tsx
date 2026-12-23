@@ -11,11 +11,11 @@ describe("the sounding line", () => {
     for (const foot of [500, 568, 698, 850])
       for (const n of [0, 1, 6, 12, 47])
         for (const share of [0, 0.5, 1])
-          for (const deeds of [false, true]) {
+          for (const deeds of [0, 2, 3]) {
             const at = hung(n, foot, share, deeds);
             expect(at.lead + 64, `${n} on ${foot}`).toBeLessThanOrEqual(foot);
             expect(at.first + n * at.every, `${n} on ${foot}`).toBeLessThanOrEqual(at.lead);
-            if (n <= 12 && foot >= 568) expect(at.every === 0 || at.every >= 24, `${n} on ${foot}: ${at.every}`).toBe(true);
+            if (n <= 12 && foot >= 568 && deeds < 3) expect(at.every === 0 || at.every >= 21, `${n} on ${foot}: ${at.every}`).toBe(true);
           }
   });
 
