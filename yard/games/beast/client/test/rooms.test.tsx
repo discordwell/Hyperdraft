@@ -36,6 +36,7 @@ import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
 import { OPEN_TAKE_OUT, studyTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, offerWords, raisedTip, rewardHeading, rewardParts, studyAll, viewsOf } from "../views.tsx";
+import { lightsAt } from "../lights-up.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -375,6 +376,24 @@ describe("the ending (screens.json 'Death and victory')", () => {
     }
     expect(last).not.toContain(WON_WORDS);
     expect(draw(over("lost", [], []), 0)).not.toContain("ending-block");
+  });
+
+  // The coordinator, 2026-12-23: door after door lights up with whom he shut in, then the line on the wall.
+  it("lights his cells up one after another, then the line, and is done in under three seconds however many he shut", () => {
+    for (const of of [1, 2, 7, 12, 60]) {
+      const at = Array.from({ length: of + 1 }, (_, i) => lightsAt(i, of));
+      for (const [i, t] of at.entries()) expect(t, `${i} of ${of}`).toBeGreaterThan(at[i - 1] ?? 0);
+      expect(at.at(-1)! + 420, `${of}`).toBeLessThan(3000);
+    }
+  });
+
+  it("ends either run on its line, large in the room under the picture, once", () => {
+    for (const [o, n, line] of [[over("won", DAY_ONE, BLOCK), 2, WON_WORDS], [over("lost", [], BLOCK), 1, endingLines(false)[0]!.text]] as const) {
+      const page = draw(o, n);
+      expect(page.slice(page.indexOf("data-scene-lines=")), line).toContain(`>${line}<`);
+      expect(page.split(line).length - 1, line).toBe(1);
+      expect(Number(new RegExp(`data-caption[^>]*font-size:(\\d+)px`).exec(page)?.[1]), line).toBeGreaterThanOrEqual(56);
+    }
   });
 
   it("shows the hard rooms walked past as caught at the gate, by who waited there, and none where the last fight read none", () => {

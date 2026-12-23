@@ -51,6 +51,8 @@ import { WALK_PAST, behindCount, behindTip, leavingKinds, mapWithBehind, moreAhe
 import { gameAt, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
+import type { Lit } from "./lights-up.tsx";
+import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { Walked, useWalks, type Way } from "./plan-walk.tsx";
 import { PALETTE } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
@@ -1576,9 +1578,10 @@ export function cellTip(c: BlockCell, g: Game = game): { readonly title: string;
   return { title: names === "" ? `${c.heads} locked up` : names, line: `Locked up ${days}. ${how}: ${DAYS_ARE}.` };
 }
 
-/** One cell of his block: its door with the heads behind it, and under it the days as his chalk tally. */
-function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonly game: Game }) {
+/** One cell of his block: its door with the heads behind it, and under it the days as his chalk tally. `lit`: after the run, whether its lamp is on yet, and how far the others' have come (lights-up.tsx). */
+function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonly game: Game; readonly lit?: Lit | undefined }) {
   const c = props.cell;
+  const lit = props.lit === undefined || props.i < props.lit.n, moves = props.lit?.moves === true;
   const said = cellTip(c, props.game);
   const tip = useTip(said, { focusable: false });
   const drawn = (svg: string): string => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -1589,8 +1592,14 @@ function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonl
         <span data-value-of={VALUE.cellHeads(props.i)} style={{ position: "relative" }}>
           {c.heads}
         </span>
+        {props.lit !== undefined && (
+          <>
+            <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: PALETTE.ink, ...darkOver(lit, moves) }} />
+            <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(${LAMP.near}, ${LAMP.far})`, ...lightIn(lit, moves) }} />
+          </>
+        )}
       </span>
-      <span className="row" style={{ height: DAYS_H, gap: 2, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", color: INK.chalk, fontSize: "var(--fs-sm)" }}>
+      <span className="row" style={{ ...(props.lit === undefined ? {} : chalked(lit, moves)), height: DAYS_H, gap: 2, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", color: INK.chalk, fontSize: "var(--fs-sm)" }}>
         {c.days >= 1 && c.days <= TALLY_MOST ? <img alt="" aria-hidden="true" draggable={false} src={drawn(look.tally(c.days)({ w: 20, h: DAYS_H - 4 }))} style={{ width: 20, height: DAYS_H - 4 }} /> : <Glyph name="days" size={DAYS_H - 2} />}
         <span data-value-of={VALUE.cellDays(props.i)}>{c.days}</span>
       </span>
@@ -1607,13 +1616,14 @@ export const moreCells = (more: number): { readonly title: string; readonly line
  * shut, its heads behind its door and its days chalked under it. The only place a day is drawn: nothing on a fight's
  * screen is called a day. Cells past what the card holds are counted on its last chip.
  */
-export function BlockCard(props: { readonly block: readonly BlockCell[]; readonly w: number; readonly h: number; readonly game?: Game }) {
+export function BlockCard(props: { readonly block: readonly BlockCell[]; readonly w: number; readonly h: number; readonly game?: Game; /** After the run: how far its lamps have come. */ readonly lit?: Lit | undefined }) {
   const fit = blockFit(props.block.length, props.h);
   const more = props.block.length - fit.shown;
   const head = useTip(LOCKED_UP, { focusable: false });
   const moreTip = useTip(moreCells(more), { focusable: false });
   return (
     <div data-region="block" className="col" style={{ width: props.w, flex: "none", alignSelf: "flex-start", gap: CELL_GAP, padding: CELL_PAD, boxSizing: "border-box", background: INK.sheet, color: INK.pencil, border: `1px solid ${INK.faded}`, boxShadow: `2px 3px 0 ${INK.faded}` }}>
+      {props.lit !== undefined && <style>{LAMPS_CSS}</style>}
       {/* On one line, as the key's heading is. Regression (seen on the pages, 2026-12-22): a glyph beside it left the
           words 108 px, and "UP" stood on a second line over the first cell. */}
       <span {...head} className="display" style={{ display: "inline-flex", alignItems: "center", height: BLOCK_HEAD - CELL_GAP, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
@@ -1621,7 +1631,7 @@ export function BlockCard(props: { readonly block: readonly BlockCell[]; readonl
       </span>
       <div className="row" style={{ gap: CELL_GAP, flexWrap: "wrap", width: fit.perRow * (CELL + CELL_GAP) - CELL_GAP }}>
         {props.block.slice(0, fit.shown).map((c, i) => (
-          <CellChip key={i} cell={c} i={i} game={props.game ?? game} />
+          <CellChip key={i} cell={c} i={i} game={props.game ?? game} lit={props.lit} />
         ))}
         {more > 0 && (
           <span {...moreTip} role="img" aria-label={`${more} more cells`} className="display" style={{ width: CELL, height: CELL, display: "grid", placeItems: "center", border: `1.5px dashed ${INK.print}`, boxSizing: "border-box", color: INK.chalk, fontSize: "var(--fs-md)" }}>

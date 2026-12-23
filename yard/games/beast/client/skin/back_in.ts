@@ -80,6 +80,12 @@ export function cellBars(s: Seat): string {
   return out + inked(box(r.x, r.y + r.h - thick * 0.6, r.w, thick * 1.2), FRAME_SHADE, p * 0.7) + inked(box(r.x + r.w - t * 0.7, r.y + r.h * 0.46, t, t * 1.3), TAG, p * 0.8);
 }
 
+/** The light that falls into a cell from the lamp under its lintel, and out over its foot. */
+export function lampLight(s: Seat): string {
+  const r = room(s), foot = r.y + r.h + s.h * 0.05;
+  return `M${n(r.x + r.w * 0.36)} ${n(r.y)}H${n(r.x + r.w * 0.64)}L${n(r.x + r.w)} ${n(foot)}H${n(r.x)}Z`;
+}
+
 /** A cell nobody is in: its door shut, with no mark on it. */
 export function spareCell(s: Seat): string {
   const p = pen(s), x = s.x + s.w * 0.5, w = Math.min(s.w * 0.62, s.h * 0.5), y = s.y + s.h * 0.14, h = s.h * 0.81;
