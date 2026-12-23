@@ -33,9 +33,9 @@ function ball(g: CanvasRenderingContext2D, at: At, r: number, [light, body, shad
   g.beginPath(); g.arc(at.x, at.y, r, 0, TAU); g.strokeStyle = line; g.lineWidth = Math.max(0.8, r * 0.06); g.stroke();
 }
 
-export type Behind = { readonly w: number; readonly h: number; readonly act: number; readonly key: string; readonly place: Place };
+export type Behind = { readonly w: number; readonly h: number; readonly act: number; readonly key: string; readonly place: Place; readonly head: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null };
 /** Paints it over a canvas with `sharp` pixels of its own to each of the page's. */
-export function paintBehind(canvas: HTMLCanvasElement, sharp: number, { w, h, act, key, place }: Behind): void {
+export function paintBehind(canvas: HTMLCanvasElement, sharp: number, { w, h, act, key, place, head }: Behind): void {
   canvas.width = Math.round(w * sharp);
   canvas.height = Math.round(h * sharp);
   const g = canvas.getContext("2d");
@@ -53,7 +53,11 @@ export function paintBehind(canvas: HTMLCanvasElement, sharp: number, { w, h, ac
   }
   g.lineWidth = 1.1;
   g.strokeStyle = HAND.orbit;
+  g.save();
+  // An orbit breaks where the act's name stands, as a line on a map does.
+  if (head !== null) { g.beginPath(); g.rect(0, 0, w, h); g.rect(head.x, head.y, head.w, head.h); g.clip("evenodd"); }
   for (const orbit of orbits) { g.beginPath(); arc(g, view, orbit, false); arc(g, view, orbit, true); g.stroke(); }
+  g.restore();
   // The wider the ring lies under the chart, the nearer it is to empty space.
   const thin = Math.max(mist, 1 - Math.min(1, (w * 0.13) / ((outer - inner) * R)));
   const half = (before: boolean): void => {
@@ -100,6 +104,13 @@ export function paintBehind(canvas: HTMLCanvasElement, sharp: number, { w, h, ac
   }
   g.restore();
   g.beginPath(); g.arc(focus.x, focus.y, R, 0, TAU); g.strokeStyle = far(HAND.line); g.lineWidth = 1.4; g.stroke();
+  // Where the planet lies half off the page, only a splinter of it would show below its ring.
+  if (cone !== null) {
+    g.save();
+    g.beginPath(); arc(g, view, outer * R, true); arc(g, view, (inner + (outer - inner) * 0.5) * R, true, true); g.closePath(); g.clip();
+    g.beginPath(); g.arc(focus.x, focus.y, R + 1, 0, TAU); g.fillStyle = HAND.cone; g.fill();
+    g.restore();
+  }
   half(true);
   moons.forEach((m, i) => ball(g, toPage(view, { x: Math.cos(m.at) * m.orbit, y: Math.sin(m.at) * m.orbit }), m.r, HAND.moons[i % HAND.moons.length]!, HAND.line));
 }

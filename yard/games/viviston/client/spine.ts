@@ -56,6 +56,7 @@ const dark: Hand = {
 [data-flow="lit"] .v-body { fill: #fbe6d2; stroke: #a9686a; } [data-flow="lit"] .v-shade { fill: #dba79b; } [data-flow="lit"] .v-light { stroke: #ffffff; }
 [data-flow="later"] .v-body { fill: #1a0c19; stroke: #fbe6d2; }
 .v-ring { stroke: #1a0c19; } .v-day { stroke: #fff3e4; }
+.pl-sign { --disc: #ecd3c3; --red: #a82c33; --redShade: #75192a; --slate: #54496b; --slateShade: #352b48; --rim: #8b5760; }
 .pl-craft { filter: drop-shadow(0 0 .8px #f3cfc0) drop-shadow(0 0 .8px #f3cfc0) brightness(1.18); }
 .hf[data-page="chart"] .hf-bar { background: #0f060e; } .hf[data-page="chart"] .hf-undo.hf-undo { color: #f7e8d8; }`,
 };
@@ -71,5 +72,5 @@ export const SPINE_CSS = `${CHART_CSS}${HAND.css}
 .pl-told, .pl-tag { background: var(--cream); border: 1.5px solid var(--edge); border-radius: 5px; box-shadow: 5px 6px 0 var(--under); }
 .pl-tag { box-shadow: 3px 3px 0 var(--under); color: var(--ink); }
 .pl-city { background: var(--bone); border: 1.5px solid var(--edge); color: #2b1626; transform: none; box-shadow: 5px 6px 0 var(--under); }
-.pl-stop[data-open="false"] .pl-sign, .pl-stop[data-off="true"] .pl-sign { filter: none; } .pl-stop[data-open="false"] .pl-ships { opacity: 1; } .pl-stop[data-off="true"] :is(.pl-sign, .pl-ships) { opacity: .4; }
+.pl-sign { overflow: visible; } .pl-stop[data-open="false"] .pl-sign, .pl-stop[data-off="true"] .pl-sign { filter: none; } .pl-stop[data-open="false"] .pl-ships { opacity: 1; } .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign > g) { opacity: .4; } .pl-stop[data-off="true"] .pl-sign > circle { stroke-opacity: .4; fill: color-mix(in srgb, var(--disc) 40%, var(--space)); }
 `;

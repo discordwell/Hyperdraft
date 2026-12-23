@@ -78,10 +78,10 @@ function lies(ring: At, her: At, w: number): string {
 }
 
 /** What lies behind it all, painted again when the act or the window changes. */
-function Ground({ box, act, seed, place }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place }) {
+function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place; /** Where the act's name stands. */ readonly head: At | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
-  useLayoutEffect(() => { if (canvas.current !== null) paintBehind(canvas.current, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset) }); }, [key]);
+  useLayoutEffect(() => { if (canvas.current !== null) paintBehind(canvas.current, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 2) * box.scale, w: 350 * box.scale, h: 44 * box.scale } }); }, [key]);
   return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, under().sheet);
 }
 /** The two ends of a way as one name. */
@@ -184,7 +184,10 @@ export function ChartPage(props: Props) {
     const ways = grow(spots, between, ROOM[l.phone ? "phone" : "desk"]);
     // Where ships hang under a stop, no moon stands among them, and none behind Undo or in the bearing circle.
     const hang = l.phone ? 0.56 : 1;
-    const drawn = [...[16, 40, 64].map((x) => ({ x, y: box.size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: box.size.w * 0.07 + x * box.size.h, y: box.size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...[...spots.values()].flatMap((p) => [p, ...[-50, 0, 50].flatMap((x) => [46, 84].map((y) => ({ x: p.x + x * hang, y: p.y + y * hang })))])];
+    // Nor does one stick out from behind the card at the foot of the page.
+    const [x0, y0] = [190, box.size.h - 206];
+    const card = l.phone ? [] : [...Array.from({ length: Math.ceil((box.size.w - 24 - x0) / 20) }, (_, i) => ({ x: x0 + i * 20, y: y0 })), ...Array.from({ length: 10 }, (_, i) => ({ x: x0, y: y0 + i * 20 }))];
+    const drawn = [...card, ...[16, 40, 64].map((x) => ({ x, y: box.size.h - (l.phone ? 24 : 110) })), ...(l.phone ? [] : [-0.06, 0, 0.06]).flatMap((x) => [-0.06, 0, 0.06].map((y) => ({ x: box.size.w * 0.07 + x * box.size.h, y: box.size.h * (0.78 + y) }))), ...ways.flatMap((x) => x.fall.points), ...[...spots.values()].flatMap((p) => [p, ...[-50, 0, 50].flatMap((x) => [46, 84].map((y) => ({ x: p.x + x * hang, y: p.y + y * hang })))])];
     return { place: kept(place, drawn, l.phone ? 14 : 24), spots, ways, drawn };
   }, [seed, l.x, l.y, l.w, l.h]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
@@ -293,7 +296,7 @@ export function ChartPage(props: Props) {
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ ...here, w }}>
       <style>{SPINE_CSS}</style>
-      <Ground box={box} act={obs.act} seed={seed} place={place} />
+      <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
       <div className="pl" style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
