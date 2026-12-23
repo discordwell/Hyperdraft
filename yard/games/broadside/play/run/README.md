@@ -7,17 +7,19 @@ Three acts. Each is a map of stops and an end, and each kind of stop gives in it
 | Stop | How it gives | What |
 |---|---|---|
 | Start | chosen | one of three cards, one of each kind, refitted; or none |
-| Fight | chosen | one of three cards, all of the kind the map shows; or none. Steel |
-| Captain | one thing | he is known before he is met: his ship, his deck, his parts. Beaten, he leaves one thing or none: his part that stands beside him on the map, one card of three, uncommon or rare, or his yard crew, which mends her. Steel comes anyway. Whoever gets away, he or she, leaves steel and no choice (`away`) |
+| Fight | chosen | one of three cards, all of the kind the map shows, one of them never a plain one; or none. Steel |
+| Captain | a card, and one thing | he is known before he is met: his ship, his deck, his parts. Beaten, he leaves one card of three of his deck, uncommon, rare or refitted, or none; and besides that his part that stands beside him on the map, or his yard crew, which mends her, or neither. Steel comes anyway. Whoever gets away, he or she, leaves steel and no choice (`away`) |
 | Signal | a deal | two to four choices with their price and what they give, one of them for nothing |
 | Wreck | seen on the map | a card (rare, refitted) or a part for hull, and more for more hull, unseen |
 | Cover | spent | hours: mend, refit a card, clear a jam, break up a ship for hull |
-| Foundry | bought | for steel: parts, plates, a ship lost for good built again, a card struck off |
-| End of an act | one thing | the captain who holds it and never gets away. As with any captain, and the rarest of his deck come first; no crew, for she is whole again, and the next map lies open |
+| Foundry | bought | for steel: parts, a card of each kind, refitted, plates, a ship lost for good built again, a card struck off |
+| End of an act | a card, and one thing | the captain who holds it and never gets away. As with any captain, and the rarest of his deck come first; no crew, for she is whole again, and the next map lies open |
+
+What goes with two things she has taken comes a little more often, and nothing says so (`LEANS`, `ROAD.families`). `node run/builds.mjs` counts how much a run gives somebody who builds on one thing.
 
 Nobody waits twice on one way or abreast, and nobody comes again whom she has met (`apart` in `chart.mjs`).
 
-What the state holds besides: `here.one` `{ cards, part, crew }` is what a captain leaves and `want.one` the key that was pointed at: `card:0` to `card:2`, `part`, `crew` or `none`. `sits`: the part at each of her six bays or null, and `parts` the same without the gaps. `want.places`: the bay he has named for each part that comes, in the order of `see(s).seats.come`; the key is `place:0` to `place:5`, `asks` is `'place'` as long as one has none, and what sat there goes into `left`. `left`: every card and part that lay there for nothing and was not taken, in order. `log[].away`: that match has no winner. `VERSION` goes up when the state changes, and `migrate` opens the older one.
+What the state holds besides: `here.offer` is the cards one of which can be taken, after a short fight and after a captain. `here.one` `{ part, crew }` is what a captain leaves besides, and `want.one` the key that was pointed at: `part`, `crew` or `none`. `here.goods` are the cards of a foundry, as `stock` its parts, and both are bought with `buy:<id>`. `sits`: the part at each of her six bays or null, and `parts` the same without the gaps. `want.places`: the bay he has named for each part that comes, in the order of `see(s).seats.come`; the key is `place:0` to `place:5`, `asks` is `'place'` as long as one has none, and what sat there goes into `left`. `left`: every card and part that lay there for nothing and was not taken, in order. `log[].away`: that match has no winner. `VERSION` goes up when the state changes, and `migrate` opens the older one.
 
 `road(toy)` gives `start(seed, 'hard' | 'regular')`, `legal(s)`, `step(s, key) -> { state, events }`, `see(s)`, `over(s)`: null, 'won' or 'lost'. `migrate(s)`: a state of an older build, the same back where every id in it is still known and something can be done, else null. `replay(match)`: a fight again, key for key, from `log[].match`: what it began with and every key that was played. `stands(s, fight, done)` is for a page that plays the fight itself.
 
@@ -30,8 +32,9 @@ What the state holds besides: `here.one` `{ cards, part, crew }` is what a capta
 5. `lineups: [{ id, name, about, captain }]`: the fights and the matches. `captain: { hull, deck, parts, great, stays, ... }` for a match: `great` is his ship in `../grid/her/captains.js`, with `stays` he never gets away.
 6. `acts: [{ first, kinds, captains, end }]`, one for each act. `first: [id]`, only for act 1: who stands at the first stop, by kind. `kinds: [[id], [id], [id]]`: the short fights by what the foe carries. `captains: [id]`: who can wait at a captain's stop; where they are too few for a map, unmet ones of the act before come as well. `end: [id]`: one of these ends the act. An act that is missing is fought with the last one there is.
 7. `opens: { id: what }`, if it likes: what a fight begins with. The chart puts no two that begin alike at stops that follow each other, as long as there is another.
-8. `next: ['tailed']`: the harder starts of `NEXT` in the table that `start` can make. A choice of a signal that asks for another one is not there.
-9. `start(seed, fight, 'hard' | 'regular', { deck, parts, sits, lights, of, act, at, taken, next, left })`: `lights` of `of` is what is left of her hull, `act` 0 to 2 and `at` the stop, so that a fight can grow on the way; `taken` lies in the first hand. And a card `jammed`, which does nothing but lie in a hand.
-10. `see(state).lost`: the cards that are lost for good. When the fight is over they are out of her deck, and a yard can build them again.
+8. `families: [[id]]`, if it likes: cards and parts that go together.
+9. `next: ['tailed']`: the harder starts of `NEXT` in the table that `start` can make. A choice of a signal that asks for another one is not there.
+10. `start(seed, fight, 'hard' | 'regular', { deck, parts, sits, lights, of, act, at, taken, next, left })`: `lights` of `of` is what is left of her hull, `act` 0 to 2 and `at` the stop, so that a fight can grow on the way; `taken` lies in the first hand. And a card `jammed`, which does nothing but lie in a hand.
+11. `see(state).lost`: the cards that are lost for good. When the fight is over they are out of her deck, and a yard can build them again.
 
 `node --test run/test.mjs run/road.test.mjs` sails the charts and a hundred runs by random keys and says what is missing or named wrongly. `node grid/shadow/count.mjs sail` counts whole runs.
