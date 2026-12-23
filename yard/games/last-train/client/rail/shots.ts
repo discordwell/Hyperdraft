@@ -1,4 +1,5 @@
-// What a carriage or Daisy throws at a foe, on its way from her to him (blow.ts `Shot`): it leaves in the last of the
+// What a carriage or Daisy throws at a foe, on its way from her to him (blow.ts `Shot`), or a machine at the train
+// (drives.ts): it leaves in the last of the
 // wind-up and lands with the blow, so a foe is struck by something seen to come. What it leaves where it lands is a few
 // shapes and no more; the star is the shell's.
 
@@ -8,6 +9,9 @@ import { SHOT_MS } from "../blow.ts";
 import type { Marks, Pen, Point } from "./marks.ts";
 import { out, over, scrap, star } from "./marks.ts";
 
+/** All that flies on its own: what the train throws, and a ladle's slag. */
+export type Missile = Shot | "slag";
+
 /** How long the mouth it leaves shows a flash, and how long its streak takes to run in once it has landed. */
 const MOUTH_MS = 60;
 const RUNS_IN_MS = 45;
@@ -16,8 +20,15 @@ const LEAVES_MS = 260;
 /** The smallest it is drawn, as a share of its size at scale 1: behind a long train it is still a thing one sees go. */
 const LEAST = 0.8;
 
+/** Slag, as it leaves the ladle's lip and lands: a lump of it and its drops, white where it is hottest. */
+function slag(pen: Pen, r: number, line: number): void {
+  pen.poly([-3.4 * r, 0.05 * r, -1.6 * r, -0.62 * r, -0.3 * r, -0.95 * r, 0.8 * r, -0.55 * r, 1.1 * r, 0.15 * r, 0.5 * r, 0.85 * r, -0.7 * r, 0.8 * r, -1.8 * r, 0.45 * r], DRAW.lamp, line);
+  pen.poly([-1.2 * r, 0, -0.1 * r, -0.55 * r, 0.6 * r, -0.1 * r, 0.1 * r, 0.45 * r], DRAW.white);
+  pen.dot(-3.9 * r, 0.75 * r, 0.32 * r, DRAW.lamp, line).dot(-2.7 * r, -1.15 * r, 0.26 * r, DRAW.lamp, line);
+}
+
 /** The thing itself, heading along x, `n` its size: 0 a scratch's to 3 a crushing blow's. */
-function thing(pen: Pen, kind: Shot, n: Size, k: number): void {
+function thing(pen: Pen, kind: Missile, n: Size, k: number): void {
   const line = Math.max(1.5, 3 * k);
   if (kind === "iron") {
     const [l, h] = [17 + 7 * n, 6 + 2.4 * n];
@@ -26,7 +37,8 @@ function thing(pen: Pen, kind: Shot, n: Size, k: number): void {
   } else if (kind === "steam") {
     const r = 10 + 4.2 * n;
     pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
-  } else if (kind === "shot") {
+  } else if (kind === "slag") slag(pen, 9 + 3 * n, line);
+  else if (kind === "shot") {
     for (const [x, y] of [[0, 0], [-16, -11], [-13, 12], [-32, -2], [10, -8]] as const) pen.dot(x, y, 3.6 + n, DRAW.ironDeep, line / k);
   } else {
     const r = 9 + 3 * n;
@@ -36,10 +48,10 @@ function thing(pen: Pen, kind: Shot, n: Size, k: number): void {
 }
 
 /** The ink of the streak behind it, or none behind steam, which is its own. */
-const STREAK: Readonly<Record<Shot, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, steam: null };
+const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, steam: null };
 
 /** What is left where it lands: chips of what was struck, or a breath of steam, going on the way the blow went. */
-function leaves(marks: Marks, kind: Shot, n: Size, lands: number, at: () => Point, turn: number, k: number): void {
+function leaves(marks: Marks, kind: Missile, n: Size, lands: number, at: () => Point, turn: number, k: number): void {
   if (kind === "steam") {
     marks.add(lands, lands + LEAVES_MS, (pen, t) => {
       const u = over(t, lands, LEAVES_MS);
@@ -59,13 +71,13 @@ function leaves(marks: Marks, kind: Shot, n: Size, lands: number, at: () => Poin
     for (let i = 0; i < 1 + n; i++) {
       const a = turn + (i - n / 2) * 0.7;
       const d = (20 + (60 + 16 * n) * out(u)) * k;
-      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), i % 2 === 0 ? DRAW.steel : DRAW.lamp, 2.5 * k);
+      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), i % 2 === 1 ? DRAW.lamp : kind === "slag" ? DRAW.white : DRAW.steel, 2.5 * k);
     }
   });
 }
 
 /** Throws it from one place to another, both read as each frame is drawn, to land at `lands`; `k`: how large the train is drawn. */
-export function shoot(marks: Marks, o: { readonly kind: Shot; readonly size: Size; readonly from: () => Point; readonly to: () => Point; readonly lands: number; readonly k: number }): void {
+export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: Size; readonly from: () => Point; readonly to: () => Point; readonly lands: number; readonly k: number }): void {
   const { kind, size, lands } = o;
   const leavesAt = lands - SHOT_MS;
   const k = Math.max(LEAST, o.k);

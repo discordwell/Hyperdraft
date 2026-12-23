@@ -76,9 +76,10 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
   const id = url === null ? `${key}|stand-in` : `${key}|${pose}${mirrored ? "|mirrored" : ""}`;
   let p = cache.get(id);
   if (p === undefined) {
+    const foot = url === null ? null : (art.footAt?.(key, pose) ?? null);
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
     p = raster(src, undefined, mirrored)
-      .then((c): PoseArt => ({ ...measure(c), texture: withSmallerCopies(PixiTexture.from(c)), status: url === null ? "standin" : "picture" }))
+      .then((c): PoseArt => ({ ...measure(c), ...(foot === null ? {} : { feetX: (mirrored ? 1 - foot : foot) * c.width }), texture: withSmallerCopies(PixiTexture.from(c)), status: url === null ? "standin" : "picture" }))
       .catch(() => {
         caches.get(art)?.delete(id);
         return null;

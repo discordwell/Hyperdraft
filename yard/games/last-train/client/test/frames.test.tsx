@@ -89,8 +89,10 @@ describe("this client's scripted frames", () => {
   });
 
   // Regression (2026-12-22): the bible held his line for a new driver, the story's test read the bible, and no page said it.
-  it("says every line the owner worded on the title or in the introduction, each a line of its own", () => {
-    const said = [TITLE_LINE, ...introScreens(INTRO).flatMap((s) => s.lines.map((l) => introLine(l).text))];
+  it("says every line the owner worded on the title, in the introduction or in the cab after it, each a line of its own", () => {
+    // The cab a run opens in (test/gift.test.tsx draws its page).
+    const cab = (observe(game, saveOf("intro").inner).run.map?.scenes ?? []).flatMap((x) => x.panels.flatMap((p) => p.lines.map((l) => l.says)));
+    const said = [TITLE_LINE, ...introScreens(INTRO).flatMap((s) => s.lines.map((l) => introLine(l).text)), ...cab];
     expect(ownerWords.map((w) => w.text).filter((t) => !said.includes(t))).toEqual([]);
   });
 
