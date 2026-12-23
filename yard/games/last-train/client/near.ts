@@ -189,7 +189,7 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
   const px = sizes.find((p) => fittings.every((f) => plateNeeds(f, pw, p.words, m, column, p.name) <= foot - from)) ?? { words: 11, name: 16 };
   // Her card is taken out beside the two that are paid with it: held up from the page's foot, its balance over the edge.
   const sell = { x: x0 + 344 * s, ...button, w: 204 * s };
-  const purse = { x: sell.x + sell.w + 26 * s, y: foot + 6 * s, w: 190 * s, h: (190 * s) / CARD_ASPECT };
+  const purse = { x: sell.x + sell.w + 26 * s, y: foot + 5 * s, w: 176 * s, h: (176 * s) / CARD_ASPECT };
   return {
     ...near,
     deck,
