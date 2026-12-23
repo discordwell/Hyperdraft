@@ -102,7 +102,8 @@ describe("who steps in once a room is cleared", () => {
   it("a landing that clears the room ends no fight that has more to come, carries nothing on to them, and the screen named them from the first turn", () => {
     expect(inWaves.length).toBeGreaterThan(20);
     for (const key of inWaves) {
-      let s = start(key);
+      // Without the spot's own trick, which may keep some of them away (spots.test.ts).
+      let s = edit(game, start(key), (es) => void (lineIn(game, es.state).spot.trick = null));
       for (const w of game.content.cases[fight(key)]!.waves) {
         const wave = w.enemies.map((x) => game.content.enemies[x.enemy]!);
         expect(next(s).flatMap((x) => Array.from({ length: x.n }, () => x.name)).sort(), key).toEqual(wave.map((e) => e.name).sort());

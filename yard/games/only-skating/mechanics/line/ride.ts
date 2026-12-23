@@ -22,7 +22,7 @@ import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
-import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, hurtable, loseHealth, onlyAsked, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
@@ -83,6 +83,33 @@ export function payHeld(es: EncSim, s: LineState): void {
   dealHit(es, LINE_SOURCE, null, { unit: "player" }, n, false);
 }
 
+/** The ride she is setting off on, while what rides with her happens; null at any other time. Set and cleared inside one `setOff`. */
+let settingOff: { readonly did: ReturnType<typeof would> } | null = null;
+
+/** What rides with her happens first: Block it gives meets the closing-in hit. */
+function setOff(es: EncSim, s: LineState, did: ReturnType<typeof would>): void {
+  tearLoose(es, s);
+  if (es.enc.outcome !== null) return;
+  // A fight saved before rides were counted has no count.
+  s.rides = (s.rides ?? 0) + 1;
+  if (s.cards.length > 0) {
+    s.ridden = (s.ridden ?? 0) + 1;
+    rideGrows(es.game, s);
+  }
+  const before = settingOff;
+  settingOff = { did };
+  try {
+    if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
+    fire(es, s, "ride");
+    fire(es, s, "end");
+    // A trick done again as she rides leaves its other words waiting (cardop.ts `doAgain`). Left so, they would come after the
+    // next draw: its Block would meet no hit of this turn, and no forecast would have the health it costs (Ghost Ride).
+    drive(es);
+  } finally {
+    settingOff = before;
+  }
+}
+
 /**
  * A ride, from `turnEnd`: what is held landing when Hands no longer lead, the ride's god trick set (one at most, the lead
  * kind's: promise 16), the closing-in hit dealt (Block stops it) or held under Dead Hang (promise 14),
@@ -90,22 +117,11 @@ export function payHeld(es: EncSim, s: LineState): void {
  */
 export function rideOn(es: EncSim, s: LineState): void {
   s.rode = true;
-  const did = would(es, s, { t: "ride" });
-  tearLoose(es, s);
-  if (es.enc.outcome !== null) return;
-  // What rides with her happens first: Block it gives meets the closing-in hit.
-  // A fight saved before rides were counted has no count.
-  s.rides = (s.rides ?? 0) + 1;
-  if (s.cards.length > 0) {
-    s.ridden = (s.ridden ?? 0) + 1;
-    rideGrows(es.game, s);
-  }
-  if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
-  fire(es, s, "ride");
-  fire(es, s, "end");
-  // A trick done again as she rides leaves its other words waiting (cardop.ts `doAgain`). Left so, they would come after the
-  // next draw: its Block would meet no hit of this turn, and no forecast would have the health it costs (Ghost Ride).
-  drive(es);
+  // A trick done again as she sets off may ask what is coming (Come At Me): the copy it reads goes on with the ride she is on.
+  // Ridden once more there, a line that gets away by riding twice was away already, and nothing came.
+  const on = onlyAsked() ? settingOff : null;
+  const did = on === null ? would(es, s, { t: "ride" }) : on.did;
+  if (on === null) setOff(es, s, did);
   if (es.enc.outcome !== null) return;
   spotRides(es, s, did);
   if (es.enc.outcome !== null) return;
