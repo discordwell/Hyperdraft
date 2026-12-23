@@ -21,6 +21,7 @@ import { boxPart, racksOf } from "./her.ts";
 import { personSays, seamOf, signalWords } from "./say.ts";
 import type { Will } from "./point.ts";
 import { ABOARD, ARM, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
+import { Said } from "./steps/said.tsx";
 
 const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
 const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "ask" in page && page.ask === ask ? (page as AskOf<K>) : null; };
@@ -104,8 +105,8 @@ function Asker({ id, k, name, was, says, does, costs, will }: { /** Null: the li
       <b>{name}</b>
       <small>{was}</small>
       <q>{says}</q>
-      <span className="hf-does"><i>{ABOARD.does}</i><span>{does}</span></span>
-      <span className="hf-costs"><i>{ABOARD.costs}</i><span>{costs}</span></span>
+      <span className="hf-does"><i>{ABOARD.does}</i><span><Said text={does} /></span></span>
+      <span className="hf-costs"><i>{ABOARD.costs}</i><span><Said text={costs} /></span></span>
     </Choice>
   );
 }
