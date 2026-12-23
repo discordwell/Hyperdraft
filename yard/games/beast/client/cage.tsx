@@ -21,7 +21,7 @@
 // warning, nowhere large.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { foePage, thingPage } from "./wiki.tsx";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
@@ -35,6 +35,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { BLOCK_TIP } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { Fill } from "../../../packages/shell/src/ui/plate/Fill.tsx";
 import { BlockShield } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -691,7 +692,7 @@ function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright 
   return (
     <span style={{ flex: 1, display: "flex", alignItems: "center", minWidth: 30 }}>
       <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={fig} style={{ flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
-        <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * fill}%`, background: "var(--hp-fright)" }} />
+        <Fill share={fill} ink="var(--hp-fright)" />
         <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
         <EndGives n={gives} from={preview?.fright ?? fright} nerve={nerve} />
@@ -782,6 +783,19 @@ export function MoreSigns(props: { readonly figure: string; readonly name: strin
 }
 
 /**
+ * Whether a thing's line is drawn: once the thing has come in, and from then on while the line keeps its place. It went out
+ * as the thing ran into the cage and came in again half a second later where it had stood (2026-12-23).
+ */
+function useStood(arrived: boolean, box: Rect): boolean {
+  const at = `${box.x} ${box.y}`;
+  const stood = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (arrived) stood.current = at;
+  }, [arrived, at]);
+  return arrived || stood.current === at;
+}
+
+/**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): a pill with its Fright of its nerve and
  * the bar, then a row of chips: its push by its class mark, Cornered with the times it got out, its marks, its statuses
  * and the pick of the card held, after what that card would make of the thing (`breakPreview`). Its figure first: nothing of it
@@ -792,7 +806,7 @@ export function ThingLine(props: ThingLineProps) {
   const e = props.enemy;
   const pv = props.preview;
   const fig = thingFigure(x.uid);
-  const arrived = useArrived(fig);
+  const arrived = useStood(useArrived(fig), props.box);
   const block = useStore().game.words.block;
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.

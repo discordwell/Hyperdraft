@@ -14,7 +14,8 @@ import { RaisedFace } from "./raised.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { BeastFace } from "./table.tsx";
 import { faceOf, readAgainst } from "./table.tsx";
-import { ASPECT, MadeMark, PAGE_WORK, evenRow, madeTip, small, workOf } from "./views.tsx";
+import { SHORT } from "./trays.tsx";
+import { ASPECT, MadeMark, PAGE_WORK, evenRow, keptWhy, madeTip, small, workOf } from "./views.tsx";
 
 /**
  * The widest a card stands on Ruth's page, and the narrowest. At 184 the words of every better card in the pack stand at
@@ -63,14 +64,15 @@ export const nowTip = (now: BeastFace, better: BeastFace, w: number, h: number):
   beside: { key: `${now.uid}|${now.title}|${now.text}|${w}`, node: <Drawn face={now} w={w} h={h} tips /> },
 });
 
-/** A card on Ruth's page, the button that makes it so, what is new on it marked. One made better on this visit stands in its place, marked as done. */
+/** A card on Ruth's page, the button that makes it so, what is new on it marked. One made better on this visit stands in its place, marked as done; one his deck keeps has lost its colours and says why. */
 export function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly k: ActionKey | null; readonly made: boolean; readonly w: number; readonly h: number }) {
   const { uid, o, w, h } = props;
   const work = workOf(o);
   const now = work === "upgrade" && !props.made ? nowOf(o, uid) : null;
   const plain = faceOf(props.card, uid, o);
   const face = now === null ? plain : readAgainst(plain, now);
-  const tip = useTip(props.made ? madeTip(face) : now === null ? { title: PAGE_WORK[work].says(face.title), line: face.text } : nowTip(now, face, w, h));
+  const why = work === "remove" && !props.made ? keptWhy(props.card, props.k, true) : null;
+  const tip = useTip(props.made ? madeTip(face) : why !== null ? { title: face.title, line: `${face.text} ${why}` } : now === null ? { title: PAGE_WORK[work].says(face.title), line: face.text } : nowTip(now, face, w, h));
   if (props.made)
     return (
       <span {...tip} role="img" aria-label={madeTip(face).title} style={{ position: "relative", display: "flex", flex: "none" }}>
@@ -78,6 +80,12 @@ export function StudyCard(props: { readonly card: CardFaceView; readonly uid: nu
           <Drawn face={face} w={w} h={h} zone="study" />
         </span>
         <MadeMark />
+      </span>
+    );
+  if (why !== null)
+    return (
+      <span {...tip} data-kept="" role="img" aria-label={`${face.title}. ${why}`} style={{ display: "flex", flex: "none", ...SHORT }}>
+        <Drawn face={face} w={w} h={h} zone="study" />
       </span>
     );
   return (

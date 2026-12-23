@@ -35,7 +35,7 @@ export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "o
   const route = views.route(model, shell);
   const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  return { page: route.part === undefined ? page : `${page}:${route.part}`, over: drawer ?? (shell.intro ? "intro" : panel === null ? null : `over:${panel.name}`) };
+  return { page: route.part === undefined ? page : `${page}:${route.part}`, over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : shell.lesson !== null ? "lesson" : null) };
 }
 
 /** How long a turn takes at Normal, in ms: from one page to another, and where only what lies over a page comes or goes. */

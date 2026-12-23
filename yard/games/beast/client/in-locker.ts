@@ -5,14 +5,16 @@ import { TAP, lineH, wrap } from "./phone/rect.tsx";
 
 export type LockerForm = "desk" | "phone";
 export type Tagged = { readonly name: string; readonly text: string };
-/** The tag's type, the room round what is written on it, its height, and the side of the thing standing over it. */
-export type InLocker = { readonly name: number; readonly words: number; readonly pad: number; readonly tag: number; readonly thing: number };
+/** The tag's type, the room round what is written on it, its height, its first row's (the name; on a desk TAKE's as well), and the side of the thing standing over it. */
+export type InLocker = { readonly name: number; readonly words: number; readonly pad: number; readonly tag: number; readonly head: number; readonly thing: number };
 
 /** TAKE on the desk's tag, under its words; on a phone, a finger's size beside its name. */
-export const TAKE = { desk: { h: 34 }, phone: { w: 52, h: TAP } } as const;
+export const TAKE = { desk: { h: 34 }, phone: { w: 46, h: TAP } } as const;
 
 const PAD = { desk: 10, phone: 4 } as const;
-const NAMES = [15, 14, 13, 12] as const;
+/** The most a thing is drawn: something he can carry off, however wide its locker. */
+const THING_MOST = 300;
+const NAMES = [15, 14, 13, 12, 11] as const;
 const WORDS = [16, 15, 14, 13, 12] as const;
 
 export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm): InLocker {
@@ -20,15 +22,15 @@ export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm): InLocker 
   const across = w - 2 * pad;
   const beside = across - TAKE.phone.w - pad;
   const lines = (px: number): number => wrap(t.name, px, beside, "display").lines * lineH(px);
-  const name = form === "desk" ? 20 : (NAMES.find((px) => wrap(t.name, px, beside, "display").fits && lines(px) <= TAP) ?? 12);
-  const head = form === "desk" ? wrap(t.name, name, across, "display").lines * lineH(name) + TAKE.desk.h + pad : TAP;
+  const name = form === "desk" ? 20 : (NAMES.find((px) => wrap(t.name, px, beside, "display").fits && lines(px) <= TAP) ?? 11);
+  const head = form === "desk" ? wrap(t.name, name, across, "display").lines * lineH(name) + TAKE.desk.h + pad : Math.max(TAP, lines(name));
   const tall = (px: number): number => head + wrap(t.text, px, across).lines * lineH(px) + 3 * pad;
   const words = form === "desk" ? (WORDS.find((px) => tall(px) <= h * 0.55) ?? 12) : 12;
-  return { name, words, pad, tag: tall(words), thing: Math.max(0, Math.min(w - 12, h - tall(words) - 8)) };
+  return { name, words, pad, tag: tall(words), head, thing: Math.max(0, Math.min(w - 12, h - tall(words) - 8, THING_MOST)) };
 }
 
 /** TAKE on a phone, from the locker's own corner. */
 export function takeInLocker(t: Tagged, size: Size): Rect {
-  const { tag, pad } = inLocker(t, size, "phone");
-  return { x: size.w - pad - TAKE.phone.w, y: size.h - tag + pad, ...TAKE.phone };
+  const { tag, pad, head } = inLocker(t, size, "phone");
+  return { x: size.w - pad - TAKE.phone.w, y: size.h - tag + pad + (head - TAKE.phone.h) / 2, ...TAKE.phone };
 }
