@@ -39,7 +39,7 @@ export const CARDS = {
 const up = (id, more) => { CARDS[`${id}2`] = { ...CARDS[id], of: id, ...more } }
 up('fighters', { fuel: 5 })
 up('bombers', { loads: 2 })
-up('drones', { covers: 1 }) // a lost one takes the shot meant for the next ship
+up('drones', { covers: 3 }) // so far off they take a shot meant for another ship
 up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
 up('guard', { guards: 2 })
 up('corvette', { stops: 1 }) // what it stands beside cannot shoot past it
@@ -51,7 +51,7 @@ up('decoy', { hull: 3 })
 up('destroyer', { sends: 1 })
 up('layer', { lays: 3 })
 up('torpedo', { turns: 1 })
-up('slow', { hull: 2 }) // the first thing that would take it out does not
+up('slow', { hull: 2 }) // the first shot does not stop it
 up('mine', { holds: 2 })
 up('spread', { both: 1 }) // from every free bay of both sides
 up('gun', { alone: 2 })

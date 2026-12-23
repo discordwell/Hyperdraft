@@ -106,6 +106,8 @@ export function reach(s, f, n, by, at = midOf(f)) {
 export function gone(s, f, why, more) { s.foes = s.foes.filter((q) => q !== f); s.chains = s.chains.filter((c) => c.by !== f.id); left(s, f); say({ t: 'gone', id: fid(f), at: midOf(f), why, ...more }) }
 /** A torpedo or a mine, of either side. */
 export function sunk(s, p, why = 'destroyed') { s.torps = s.torps.filter((q) => q !== p); say({ t: 'gone', id: `s${p.id}`, at: [p.x, p.y], why }) }
+/** A shot that meets a torpedo: most are gone with the first. */
+export function struck(s, p) { p.hull = (p.hull ?? 1) - 1; if (p.hull <= 0) sunk(s, p); else say({ t: 'hit', by: null, to: `s${p.id}`, dmg: 1, stopped: 0, cell: [p.x, p.y] }) }
 /** A shot that flies along face `way` and lands on her cell [x, y]: what lies in that bay takes it whole; an empty bay, her bow and her stern cost hull. A bay that was hit is shut next turn. */
 export function hitHer(s, x, y, way, n, by, { ice = 0 } = {}) {
   const [dx, dy] = D[s.face], t = (x - s.x) * dx + (y - s.y) * dy, rel = (way - s.face + 4) % 4, across = rel % 2 === 1, b = across ? (rel === 1 ? 0 : 3) + bayAt(t) : -1
@@ -195,7 +197,8 @@ export function end(s, weigh = false) {
   s.orders = RULES.orders
   s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, handOf(s)); s.home.forEach((id, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id })); s.home = [] // who has come aboard lies in the hand on top of it
   follow(s); spot(s); settle(s)
-  if (s.loose?.every && !s.leave && (s.turn - 1) % s.loose.every === 0) loosen(s)
+  if (s.loose?.every && (s.turn - 1) % s.loose.every === 0) s.due = 1
+  if (s.due && !s.helm && !s.leave) { s.due = 0; loosen(s) } // while she is swinging only the dear one of its two prices could be paid: it waits a turn
   return s
 }
 /** A Grapple that draws: a space nearer to her, as long as there is room. */
@@ -277,12 +280,22 @@ function look(s, b, n, full) {
   }
   return true
 }
+const atRim = (q, n) => q.x <= 0 || q.y <= 0 || q.x >= W - n || q.y >= H - n
+/** Whoever the rim has put on top of somebody lies beside them, as near as there is room. (22 December: far astern two Freighters lay in the same place.) */
+function apart(s) {
+  const g = lying(s).lies.slice(), all = [...s.foes, ...s.ships.filter((p) => p.bay === null)]
+  for (const q of all) {
+    const z = FOES[q.kind]?.wide ?? 1; let far = 999, at = [q.x, q.y]; if (!free(g, q.x, q.y, z)) for (let x = 0; x <= W - z; x++) for (let y = 0; y <= H - z; y++) { const d = Math.abs(x - q.x) + Math.abs(y - q.y); if (d < far && free(g, x, y, z)) { far = d; at = [x, y] } }
+    [q.x, q.y] = at; for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) g[(q.y + b) * W + q.x + a] = 1
+  }
+}
 /** The window follows her. What is so far behind that it falls out of it is lost, a foe comes along at its rim, and so does a ship of hers. */
 function follow(s) {
   const dx = Math.abs(s.x - MIDDLE[0]) > ROOM[0] ? MIDDLE[0] - s.x : 0, dy = Math.abs(s.y - MIDDLE[1]) > ROOM[1] ? MIDDLE[1] - s.y : 0; if (!dx && !dy) return
   const put = (q, n = 1) => ({ ...q, x: Math.max(0, Math.min(W - n, q.x + dx)), y: Math.max(0, Math.min(H - n, q.y + dy)) }), in1 = (q) => IN(q.x + dx, q.y + dy)
   s.ox -= dx; s.oy -= dy; s.x += dx; s.y += dy; s.foes = s.foes.map((f) => put(f, wideOf(f))); s.late = s.late.map((q) => (q.from ? q : put(q, FOES[q.kind].wide)))
   s.torps = s.torps.filter(in1).map((p) => put(p)); s.ships = s.ships.map((p) => ({ ...put(p), left: null })); s.chains = s.chains.map((c) => ({ ...c, mid: [c.mid[0] + dx, c.mid[1] + dy], cells: c.cells.map(([x, y]) => [x + dx, y + dy]).filter(([x, y]) => IN(x, y)) }))
+  if (s.foes.some((f) => FOES[f.kind].go && atRim(f, wideOf(f))) || s.ships.some((p) => atRim(p, 1))) apart(s)
   const goes = (list) => list.map((n) => ({ x: n % W, y: Math.floor(n / W) })).filter(in1).map(({ x, y }) => (y + dy) * W + x + dx)
   s.wake = goes(s.wake); s.ridge = goes(s.ridge); if (s.ridge.length) for (const f of s.foes) for (const [x, y] of cellsOf(f)) s.ridge = s.ridge.filter((n) => n !== y * W + x) // whoever came along at the rim
 }
