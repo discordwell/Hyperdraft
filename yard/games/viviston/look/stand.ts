@@ -31,11 +31,11 @@ export const LONG = 960; const PAGE = { w: 1440, h: 800, /** her middle */ x: 71
 export const unitOf = ({ w, h }: { readonly w: number; readonly h: number }): number => Math.min(w / PAGE.w, h / PAGE.h);
 /** The row of what blocks in a window: its middle, and the room it takes from top to bottom. Ships and all that is written at them stay over it (asked for so, 2026-12-23). */
 export const rowIn = (size: { readonly w: number; readonly h: number }): { readonly y: number; readonly top: number; readonly bottom: number } => { const u = unitOf(size), y = (ARRANGED.row.y / PAGE.h) * size.h, half = (ARRANGED.row.high / 2) * u; return { y, top: y - half, bottom: y + half }; };
-/** Where along her back or under her, in lengths of hers from her stern, the feet of so many arms are: spread evenly over the part of her that is broad enough, for any number of them. No arm belongs to a rib (asked for so, 2026-12-23). */
-const FEET = { from: 0.155, to: 0.815 } as const;
-export const footAt = (i: number, many: number): number => FEET.from + ((FEET.to - FEET.from) * (i + 0.5)) / Math.max(1, many);
+/** Where along her back or under her, in lengths of hers from her stern, the feet of so many arms are: spread evenly over the part of her that is broad enough, and under her over that where her belly is level, for any number of them. No arm belongs to a rib (asked for so, 2026-12-23). */
+const FEET = { back: { from: 0.155, to: 0.815 }, under: { from: 0.215, to: 0.815 } } as const;
+export const footAt = (i: number, many: number, side: 'back' | 'under' = 'back'): number => { const { from, to } = FEET[side]; return from + ((to - from) * (i + 0.5)) / Math.max(1, many); };
 /** Where there are so many that they would stand in one another, all of them are smaller together: 1 as they are (asked for so, 2026-12-23). */
-export const smaller = (many: number): number => Math.max(0.72, Math.min(1, (((FEET.to - FEET.from) / Math.max(1, many)) * LONG) / 92));
+export const smaller = (many: number): number => Math.max(0.72, Math.min(1, (((FEET.under.to - FEET.under.from) / Math.max(1, many)) * LONG) / 84));
 /** Half of a palm of so many hands, in lengths of hers. */
 export const palmOf = (many: number): number => ((KNUCKLES / 2) * smaller(many)) / LONG;
 /** Where the palm of a hand is that has nothing to do, from where its arm leaves her, in pixels of that page: it hangs straight down, and the finger tips of one over her back are just over that. The one next to her brow lies along her back, for there it has room (asked for so, 2026-12-23). */
