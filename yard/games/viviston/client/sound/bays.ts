@@ -2,12 +2,12 @@
 // a part that is set into her strip, and a bay that opens for good because the third piece is in. All of it is heard through her, from within: nothing hisses and nothing clangs.
 // What comes many times in a fight is quiet and has four takes. Each begins with the movement, at 0.
 
-import type { People } from "../../look/pieces.ts";
 import { rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
 import { gust, hit, inside, moan, stretch, thud, wet } from "./flesh.ts";
 import type { Bench } from "./kit.ts";
 import { line } from "./kit.ts";
+import type { People } from "../peoples.ts";
 import { bolts, engine, flurry, grind, near, shutters, sings, skin, tock, tone } from "./them.ts";
 
 /** How long the two leaves of a hatch slide, s. */
@@ -159,4 +159,6 @@ export const HOLD = {
     },
   },
 } as const satisfies Record<string, Drawn>;
-export const bayOf = (whose: People): keyof typeof HOLD => `bay.${whose}`;
+/** Whose the machine is (`machineOf` in look/pieces.ts): one of theirs, or her own. */
+export type Make = People | "own";
+export const bayOf = (whose: Make): keyof typeof HOLD => `bay.${whose}`;

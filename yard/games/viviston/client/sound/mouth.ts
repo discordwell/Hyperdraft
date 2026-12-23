@@ -9,7 +9,7 @@ import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/i
 import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
-import type { People as Make } from "../../look/pieces.ts";
+import type { Make } from "./bays.ts";
 import { bayOf } from "./bays.ts";
 import type { Bite } from "./bites.ts";
 import { SOUND, hand, tell } from "./index.ts";
