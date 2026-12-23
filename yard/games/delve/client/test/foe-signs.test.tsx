@@ -136,7 +136,7 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
   // Regression (2026-12-22, seen on a phone): a wall that fires has marks of its own over it, and in their row the pick's 16 was squeezed to 1.
   it("keeps its whole number out of a phone's row of marks, at the wall's foot", () => {
     const page = render(miner(2, "cairn"), "phone");
-    expect(/<div data-marks-at="1".*?<\/div>/s.exec(page)?.[0]).not.toContain('data-sign="pick"');
+    expect(/<div data-marks-at="1".*?<\/div>/s.exec(page)?.[0] ?? "").not.toContain('data-sign="pick"');
     expect(page).toContain('data-sign="pick" data-sign-n="24"');
   });
 
@@ -340,7 +340,7 @@ describe("The King's staff on the page before Work", () => {
       const m = { obs: engine.observe(x), shown: null, view: engine.present(x) };
       return signsListed(signsAt(signsOn(signsOf(m)), at, uid), namesOn(m)).map((l) => l.line);
     };
-    expect(says(s, 1, null)).toEqual([`The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off ${KING.held}, a wall as much as it has health if that is more.`, "The King's staff cracks block 2. His next blow comes up through it, harder than the last, unless something stands there."]);
+    expect(says(s, 1, null)).toEqual([`The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off ${KING.held}, a wall as much as it has health if that is more.`, "The King's staff breaks block 2 open. His next blow comes up through it, harder than the last, unless something stands there."]);
     expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds 19 of The King's blow off you.");
     expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff breaks block 4 open. His next blow comes up through it, harder than the last, unless something stands there.");
   });

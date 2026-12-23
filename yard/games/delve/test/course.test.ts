@@ -1019,7 +1019,7 @@ describe("the turn's end as the course lists and names it", () => {
 
   it("the text game prints the course, the seam, the dark and how to Work", () => {
     const text = renderObservation(observe(fixture, fightOf("pack", ["pick", ...BRACES])));
-    expect(text).toContain("Course (the meadow, 4 blocks): 1 free | 2 free | 3 free | 4 free (the last block, where ore is dug)");
+    expect(text).toContain("Blocks (the meadow, 4): 1 free | 2 free | 3 free | 4 free (the last block, where ore is dug)");
     expect(text).toMatch(/Seam: 4 bluesilver ore left; 0 dug this fight; dig it with Pick on block 4\./);
     expect(text).toContain("The foes behind the front are in the dark.");
   });

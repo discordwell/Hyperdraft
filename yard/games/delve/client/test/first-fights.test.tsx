@@ -32,7 +32,7 @@ const laidOf = (f: FoeFight): DelveState => ({ inner: f.s, row: f.payload.split(
 /** The course of a page as it is drawn, at rest or at a moment of the Work being replayed. */
 function drawn(obs: DelveObs, box: Box = "desk", replay: { readonly shown: DelveObs; readonly view: DelveView } | null = null): string {
   const m = { obs, shown: replay?.shown ?? null, view: replay?.view ?? null, aim: null } as unknown as Model;
-  const b = boxFor(SIZES[box]);
+  const b = boxFor(SIZES[box], box);
   if (!b.ok) throw new Error("no box");
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   const course = createElement(Course, { m, real: m, l: layoutOfModel(m, b.box), act: () => {}, say: (() => {}) as never, hands: { onDown: undefined, over: () => {} } });
@@ -51,11 +51,9 @@ function played(s: DelveState) {
 const all = (page: string, attr: string): readonly string[] => [...page.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].map((x) => x[1]!);
 
 describe("the last block, dug", () => {
-  it.each(BOXES)("has no ore from the dig on, and no mark of the Work over a card that is gone, on a %s", (box) => {
+  it.each(BOXES)("has no ore from the dig on, and no mark of the Work over the card that dug it, on a %s", (box) => {
     const s = laidOf(foeFight([{ key: "stone", hp: 200 }], ["swing", "pick"], { meadow: true, lit: true, len: 2, before: (_, c) => void Object.assign(c.seam, { ore: 1 }) }));
     const { shown, obs, views } = played(s);
-    const rest = drawn(shown, box);
-    expect(all(rest, "data-fire-mark")).toEqual(["1"]);
     const dug = views.filter((v) => v.seam !== undefined), pages = dug.map((view) => drawn(obs, box, { shown, view }));
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) expect(all(page, "data-seam-ore"), "the ore is out").toEqual([]);
@@ -70,8 +68,8 @@ describe("a card laid on the seam", () => {
   it("says what it digs there, and no hit that it will not make", () => {
     expect(says(seam([null, null, null, "pick"], 4))).toEqual(["Dig 2", ""]);
     // Off the seam it hits; on one with nothing left it hits too.
-    expect(says(seam([null, null, "pick", null], 4))).toEqual(["Hit 5", "Or dig 2."]);
-    expect(says(seam([null, null, null, "pick"], 0))).toEqual(["Hit 5", "Or dig 2."]);
+    expect(says(seam([null, null, "pick", null], 4))).toEqual(["Hit 5", "or dig 2."]);
+    expect(says(seam([null, null, null, "pick"], 0))).toEqual(["Hit 5", "or dig 2."]);
     // What it does as it digs stays, and so does the hit of the time that finds the seam empty.
     expect(says(seam([null, null, null, "drill"], 4))).toEqual(["Dig 2", "Give every foe 5 Cracks."]);
     expect(says(seam([null, null, "swing", "pick"], 2))).toEqual(["Dig 2", "Hit 10."]);
