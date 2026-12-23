@@ -65,16 +65,16 @@ export function dealer(hand, { voice, her, below, over: glass }) {
   }
 }
 
-/** The lift that is looked at has come up higher, and the whole rule stands on its wall: another one before it, for the lifts themselves never move, so nothing jumps from under the pointer. It stands in the hatch, behind the edge of the deck.
- *  root: where it stands. least: how wide it is at least. Gives show(card or null). (Polish 5, 2026-12-23: "It lifts, and its long text lies over its own picture.") */
-export function lifter(root, least) {
+/** The lift that is looked at has come up higher and is larger, and the whole rule stands on its wall: another one in its place, for the places themselves never move, so nothing jumps from under the pointer. It stands in the hatch, behind the edge of the deck.
+ *  root: where it stands. Gives show(card or null, { x: its left edge on the page, w: how wide }). (Polish 5, 2026-12-23: "It lifts, and its long text lies over its own picture.") */
+export function lifter(root) {
   let on = null, box = null
   const gone = (e) => { const a = e.animate([{}, { opacity: 0 }], { duration: 90, easing: 'ease-in', fill: 'forwards' }); a.onfinish = () => e.remove() }
-  return { get card() { return on }, show(card) {
-    const uid = card?.dataset.uid ?? null, face = card?.outerHTML; if (uid === on && (!uid || box.face === face)) return; const same = uid === on, was = box; on = uid; box = null
+  return { get card() { return on }, show(card, { x, w } = {}) {
+    const uid = card?.dataset.uid ?? null, face = card && `${x} ${w} ${card.outerHTML}`; if (uid === on && (!uid || box.face === face)) return; const same = uid === on, was = box; on = uid; box = null
     if (was) { if (same || uid) was.remove(); else gone(was) } if (!uid) return
-    const slot = card.parentElement.getBoundingClientRect(), r = card.getBoundingClientRect(), w = Math.max(slot.width, least); box = document.createElement('div'); box.className = 'tb-lift'; box.face = face; box.innerHTML = face; const c = box.firstElementChild; c.classList.remove('away', 'up'); c.removeAttribute('data-uid')
-    box.style.cssText = `width:${w}px;left:${Math.max(6, Math.min(innerWidth - w - 6, slot.x + (slot.width - w) / 2))}px;bottom:${innerHeight - slot.bottom}px`; root.append(box)
+    const slot = card.parentElement.getBoundingClientRect(), r = card.getBoundingClientRect(); box = document.createElement('div'); box.className = 'tb-lift'; box.face = face; box.innerHTML = card.outerHTML; const c = box.firstElementChild; c.classList.remove('away', 'up'); c.removeAttribute('data-uid')
+    box.style.cssText = `width:${w}px;left:${Math.max(4, Math.min(innerWidth - w - 4, x))}px;bottom:${innerHeight - slot.bottom}px`; root.append(box)
     if (!same) box.animate([{ translate: `0 ${Math.max(0, r.top - box.getBoundingClientRect().top)}px` }, { translate: '0 0' }], { duration: 120, easing: 'cubic-bezier(.2,.9,.3,1)' })
   } }
 }

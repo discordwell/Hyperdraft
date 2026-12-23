@@ -7,7 +7,7 @@ export const CARDS = {
   bombers: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, hits: 4, loads: 1, fuel: 4 },
   drones: { cost: 1, ship: 1, fly: 1, go: 5, hull: 1, hits: 1, flights: 2, stays: 1 }, // stays: there is no way back aboard
   lead: { cost: 1, ship: 1, fly: 1, go: 6, hull: 1, hits: 1, leads: 1, fuel: 3 },
-  guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, fuel: 4 },
+  guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, fuel: 3 }, // fuel: 4 until 23 December 2026; right in every deck, 1.1 hull a match (the lead: "a choice that is always right is none")
   // escorts
   corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
@@ -15,7 +15,7 @@ export const CARDS = {
   frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
   decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 }, // in no pool and in no captain's deck since 23 December (two tries, neither worth more than a blank card); a run saved before that may hold one
-  destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 2, sends: 2 }, // sends: a torpedo straight ahead every so many turns
+  destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 1, sends: 2 }, // sends: a torpedo straight ahead every so many turns. hits: 2 until 23 December 2026 (the lead: "the Frigate fights beside him, the Destroyer sends torpedoes: today it does both")
   layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 },
   // ordnance
   torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },

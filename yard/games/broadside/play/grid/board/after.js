@@ -1,6 +1,7 @@
 // after.js: the page after a run is her hull. She lies alone in space, large, as the run has left her, scarred or broken, with every wound it gave her at its place (../her/scars.js): those that were mended have a plate welded over them, the others are open, and from the hardest a thin line leads to a word: who did it, and at which stop. The one that killed her burns; whoever came through has nothing on her that burns. (The lead, 2026-12-23: "He reads his losses there.")
 // It is a guest on the stage of the board, as the first page is (title.js); what is read is written by the run's page (road.js) into `.holes`, and laid out here, for only here it is known where a hole lies in the window.
 import * as T from 'three'
+import { compiled } from '../pieces/space.js'
 
 /** How wide the eye is; from where it looks at her: how high over her, how far round to her bow, in degrees; how much of the width of the window she has, and where the middle of her lies in it. It is nearly the place from which she is seen in a fight: there she is known, and both her sides are seen. (From beside her, tried on 2026-12-23, half of her wounds lay on the side one does not see, and her wall in the shadow was most of the picture.) */
 const EYE = { fov: 24, high: 56, round: 7, wide: 0.74, at: [0.5, 0.54] }
@@ -10,7 +11,7 @@ const LONG = 400, RAD = Math.PI / 180
 export function after({ R, cam, space, ship, flies = () => false, her, him }, { wounds, missing, lost, tells = () => {}, leaves = () => {} }) {
   const lay = him && { x: him.at0.x, z: him.at0.z, turn: him.at0.turn }, at = her.at0; ship.pose(her, { turn: 0, ...(lost && !her.end ? { sunk: true } : {}) }); const holes = ship.scars(her, wounds, { missing, burns: lost })
   const sky = space.scene.children.find((o) => o.name === 'sky'), rim = sky?.children[2], stays = new Set([her, ...(ship.stays?.() ?? [])]), away = space.scene.children.filter((o) => o.visible && !o.isLight && !stays.has(o) && o !== sky && o.type !== 'Object3D'), was = { fov: cam.fov, near: cam.near, far: cam.far }; let size = '', told = '', made = false
-  Promise.race([R.compileAsync(space.scene, cam), new Promise((go) => setTimeout(go, 3000))]).then(() => (made = true))
+  Promise.race([compiled(R, space.scene, cam), new Promise((go) => setTimeout(go, 3000))]).then(() => (made = true))
   const put = (is) => { for (const o of away) o.visible = is; if (rim) rim.visible = is }; put(false)
   const look = new T.Vector3(), off = new T.Vector3()
   function stand() {

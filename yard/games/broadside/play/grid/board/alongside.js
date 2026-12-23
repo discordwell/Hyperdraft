@@ -9,8 +9,8 @@ import { BACK, close, FAR, HIGH, OUT, SKY, slowly, UP } from './flight.js'
 import { BOATS, boatOf, clamp, lerp, parted, rnd, smooth } from '../pieces/hulls.js'
 import { INK, vec } from '../pieces/palette.js'
 import * as boats from '../pieces/boats.js'
-import { frame, wall } from '../pieces/places.js'
-import { metal, PICTURES, things } from '../pieces/things.js'
+import { wall } from '../pieces/places.js'
+import { metal, PLAIN, things } from '../pieces/things.js'
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const HE = -204, WIDE = 46 // where he lies; how wide a thing is
@@ -34,7 +34,7 @@ export function pale(list) {
   all.leave = () => { all.removeFromParent(); for (const q of [geo, edge, hides, clear, lines]) q.dispose() }; return all
 }
 
-/** ship: ../her/ship.js. him: { kind, met }: a great ship, burnt out, and where it was struck and which way it has drifted since, { x, z, way }, or null; hulks: the names of the small ones that lie there instead. foundry: neither is there, but a foundry with its walls and frames. hangs: [{ pic, to }], pic null where the claw is empty, to: where it is set down on her: the number of a bay, 'tube' or 'bridge'. prizes: the names of the ships of theirs that were taken: they hang at the left end of the beam in claws of their own, in her colors, and where there is no room for that they lie behind her, where they have come home to. heard(what, where, how much): what there is to hear (../sound/voice.js), where from -1, left on the picture, to 1. */
+/** ship: ../her/ship.js. him: { kind, met }: a great ship, burnt out, and where it was struck and which way it has drifted since, { x, z, way }, or null; hulks: the names of the small ones that lie there instead. foundry: neither is there, but the walls of a foundry, and nothing of them stands behind a picture (the lead, 2026-12-23). hangs: [{ pic, to, deep }], pic null where the claw is empty, deep: nobody knows of it yet, to: where it is set down on her: the number of a bay, 'tube' or 'bridge'. prizes: the names of the ships of theirs that were taken: they hang at the left end of the beam in claws of their own, in her colors, and where there is no room for that they lie behind her, where they have come home to. heard(what, where, how much): what there is to hear (../sound/voice.js), where from -1, left on the picture, to 1. */
 export function alongside({ ship, scene }, { him = null, hulks = [], foundry = false, hangs, prizes = [], heard = () => {}, calm = false }) {
   const all = new T.Group(), gone = [], hers = [], put = (f, o = all) => { const geo = bake(f, 6, 1.2), m = metal(geo); gone.push(geo); o.add(m); return m }, eye = close(), dies = []
   scene.add(all); let ghost = null, shown = '', beams = null, fits = '', spans = '', run = 1, little = 1 /* how large all of it hangs */, since = 9, groan = 5, HI = 106, at = { x: 0, z: 0, turn: 0 }, from = null, near = 0, was = -1, off = 0, over = null, W = 1, unit = 4
@@ -42,14 +42,14 @@ export function alongside({ ship, scene }, { him = null, hulks = [], foundry = f
   const wreck = him && ship.make(him.kind, { side: 'them' }); const shelf = new T.Group(); if (wreck) { wreck.met = him.met; shelf.add(wreck); scene.add(shelf) }
   const deep = wreck?.build.last ? 210 : 0 // what is loose on a captain at an act's end has left him, and some of it comes her way (../her/last.js): so he lies further off along the sight, and all of it is beyond what hangs
   const small = hulks.filter((name) => BOATS[name] && !BOATS[name].swarm && !BOATS[name].big).slice(0, 5).map((name, i) => { const it = boatOf(name, 'them'), g = new T.Group(), k = 82 / it.long; for (const [j, { g: q, at: m }] of parted(name, it).entries()) { const r = (n) => rnd(i * 7 + j, n) - 0.5, far = j < 2 ? (j ? -1 : 1) * it.long * 0.12 : 0; q.position.set(m.x * 1.1 + far + r(1) * 4, m.y + r(2) * 5, m.z * 1.2 + r(3) * 6); q.rotation.set(r(4) * 0.7, r(5) * 0.7, r(6) * 0.5); q.dress?.({ uDark: 0.25 }); g.add(q); dies.push(...q.skins) } g.scale.setScalar(k); all.add(g); return { g, x: 0, turn: rnd(i, 9) * 1.4 - 0.7 + (i % 2 ? PI : 0) } })
-  const works = foundry ? new T.Group() : null; if (works) { for (const z of [-70, 70]) put(wall(z), works); for (const x of [-168, -56, 56, 168]) put(frame, works).position.x = x; works.scale.setScalar(1.9); all.add(works) }
+  const works = foundry ? new T.Group() : null; if (works) { for (const z of [-70, 70]) put(wall(z), works); works.scale.setScalar(1.9); all.add(works) }
   // ---- between him and what hangs: so much less light, and none less on her
   const dark = new T.Mesh(new T.PlaneGeometry(4000, 3000), new T.MeshBasicMaterial({ color: new T.Color(INK.space), transparent: true, opacity: 0.5, depthWrite: false, fog: false, toneMapped: false })); dark.renderOrder = 4; dark.rotation.x = -UP; dark.position.set(0, HIGH, OUT).addScaledVector(BACK, 30); all.add(dark); gone.push(dark.geometry, dark.material)
   // ---- what hangs, each as wide as the next, its middle where the claw has it
   const probe = new T.Group(); probe.rotation.x = UP
-  const row = [...hangs, ...prizes.map((prize) => ({ prize, to: 0 }))].map(({ pic, prize, to }) => {
-    const g = new T.Group(), hook = put(claw), car = put(trolley), line = put((q) => hue(q, INK.herDark).box(0, 0, 0, 1, 1, 1, { bev: 0 })), it = { g, hook, car, line, to, half: 9, x: 0, from: 0, at: 0, q: 0, on: false, near: 0, has: !!(pic || prize), prize, own: 1, room: true, out: 1, deep: false }; all.add(g)
-    const picture = pic === 'steel' ? STEEL : PICTURES[pic]; if (prize || picture) {
+  const row = [...hangs, ...prizes.map((prize) => ({ prize, to: 0 }))].map(({ pic, prize, to, deep = false }) => {
+    const g = new T.Group(), hook = put(claw), car = put(trolley), line = put((q) => hue(q, INK.herDark).box(0, 0, 0, 1, 1, 1, { bev: 0 })), it = { g, hook, car, line, to, half: 9, x: 0, from: 0, at: 0, q: 0, on: false, near: 0, has: !!(pic || prize), prize, own: 1, room: true, out: deep ? 0 : 1, deep }; all.add(g)
+    const picture = pic === 'steel' ? STEEL : PLAIN[pic]; if (prize || picture) {
       const [round, up, f] = prize ? [-26, 46] : picture, tilt = new T.Group(), inner = new T.Group(); probe.add(tilt); tilt.add(inner); inner.rotation.y = -round * PI / 180; tilt.rotation.x = up * PI / 180 - UP; if (prize) { const p = it.p = boats.hers(boats.make(prize, { side: 'them' })); p.hull.fly?.(0, 0.3, 1); inner.add(p); hers.push(p) } else { const a = things(inner, null); f(a); gone.push(...a.gone) } probe.updateMatrixWorld(true)
       const box = new T.Box3().setFromObject(tilt, true), size = box.getSize(V()), mid = box.getCenter(V()).applyAxisAngle(V(1, 0, 0), -UP), k = Math.min(WIDE / size.x, WIDE * 0.86 / size.y); tilt.position.sub(mid).multiplyScalar(k); tilt.scale.setScalar(k); it.half = size.y * k / 2; g.add(tilt)
     }
@@ -72,7 +72,7 @@ export function alongside({ ship, scene }, { him = null, hulks = [], foundry = f
     dark.material.opacity = 0.3 * near * (1 - gone)
     // he comes alongside from where he lay in the fight, and goes to where the map has him
     if (wreck) { const p = { x: 14, z: HE, turn: PI + 0.05 }, a = from && near < 1 ? { x: lerp(from.x, p.x, near), z: lerp(from.z, p.z, near), turn: from.turn + wrap(p.turn - from.turn) * near } : p, b = over ? { x: lerp(a.x, over.x, gone), z: lerp(a.z, over.z, gone), turn: a.turn + wrap(over.turn - a.turn) * gone } : a, c = Math.cos(at.turn), n = Math.sin(at.turn); ship.pose(wreck, { x: at.x + b.x * c - b.z * n, z: at.z + b.x * n + b.z * c, turn: at.turn + b.turn, sunk: true, hurt: 1, ...(him.met.way && { way: him.met.way }) }); shelf.position.set(BACK.z * -n, BACK.y, BACK.z * c).multiplyScalar(deep * near * (1 - gone)); wreck.visible = off < 0.75 }
-    if (works) { works.position.set(0, -20, HE - 70 - 260 * gone); works.visible = off < 0.75 }
+    if (works) { works.position.set(0, -28, HE - 70 - 260 * gone); works.visible = off < 0.75 }
     for (const [i, h] of small.entries()) { h.g.position.set(h.x, 6 + 5 * Math.sin((calm ? 0 : clock) * 0.35 + i), HE + 26 - 200 * gone); h.g.rotation.set(0.2 * Math.sin(i * 2), h.turn + (calm ? 0 : clock * 0.03 * (i % 2 ? 1 : -1)), 0.12) }
   }
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
