@@ -128,6 +128,12 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const teach = game.lesson && !page.watch && !page.guest && lessonAt(game.id) === undefined && !introSeen(game.id)
     ? () => open('lesson', () => dealLesson(game.id, game.lesson!, page.level)) : undefined;
 
+  /** The strip stays within reach under a game's own ending; the record of the match is read with the ending put aside. */
+  const show = (p: Panel) => {
+    if (p === 'log') setEnded((was) => (was === 'no' ? was : 'aside'));
+    setPanel(p);
+  };
+
   const rematch = () => open('again', async () => ({ to: await server.again(page.id) }));
 
   const { Board } = game;
@@ -174,7 +180,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       strip={(
         <>
           <Strip
-            table={table} game={game} tell={tell} panel={panel} setPanel={setPanel}
+            table={table} game={game} tell={tell} panel={panel} setPanel={show}
             onEnd={ended === 'aside' ? () => {
               table.revisit(null);
               setPanel(null);

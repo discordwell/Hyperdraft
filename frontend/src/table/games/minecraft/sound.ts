@@ -7,7 +7,7 @@ import type { Cue, Palette, Voice } from '../../audio';
 import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import type { Beat } from '../../types';
-import { MOBS, known, type McBoard, type McCard } from './board';
+import { MOBS, blasts, known, type McBoard, type McCard } from './board';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
 
@@ -68,7 +68,7 @@ function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[
   const pan = panOf(before, id);
   const blast = beat.blast || beat.tnt ? BLAST : [];
   switch (beat.kind) {
-    case 'strike': case 'swing': return [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
+    case 'strike': case 'swing': return blasts(before.cards[beat.source ?? '']) ? [{ voice: 'snuff', gain: 2, pan: panOf(before, beat.source ?? undefined) }] : [{ voice: 'swing', after: 0.05, pan: panOf(before, beat.source ?? undefined), gain: more(n) / 2 }];
     case 'hurt': { // the board says it in the picture of the contact
       if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }]; // you struck, and are struck back
       const falls = beat.falls ? [{ voice: 'fall', after: 0.4, pan }] : [];
@@ -84,7 +84,7 @@ function ofBeat(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): Cue[
       if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter' }, { voice: 'slam', gain: -3 }]; // nobody wakes in it any more
       return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
-    case 'dark': return [...blast, { voice: 'snuff' }];
+    case 'dark': return blast.length ? blast : [{ voice: 'snuff' }];
     case 'light': return [{ voice: 'kindle' }];
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
