@@ -39,7 +39,7 @@ export const SHELL = {
     t.trunks(-19);
   }),
   /** A blow that breaks all she wore. Played lower the more it was (cues.ts). */
-  "shell.breaks": fx(620, -2, 3, (t) => {
+  "shell.breaks": fx(620, 0, 3, (t) => {
     t.crack(0, { f: t.vary(760, 0.06), bits: 16, spread: 0.2, peak: 1, give: 0.9 });
     t.crack(0.021, { f: 1150, bits: 7, spread: 0.12, peak: 0.5, give: 0.3 });
     t.thump(0, 82, 0.17, 0.5);

@@ -116,7 +116,10 @@ const FOES: Readonly<Record<string, Foe>> = {
   loy_king: { ...LOY, size: 0.62, voice: "loy.hauls", hit: "levers.legs", hits: { arm: "loy.arm" }, moves: { lifts: "loy.hauls" } },
   loy_her: { ...LOY, size: 0.95, voice: "loy.gets_in", hit: "blow.cut", hits: { crusher: "blow.crusher" } },
   loy_cast: { ...LOY, on: "on.held", size: 1, voice: "loy.gets_in", hit: "pole", hits: {} },
-  loy_open: { ...LOY, falls: "down.man", on: "on.flesh", size: 1.1, voice: "loy.runs", hit: "blow.body", hits: {} },
+  loy_open: {
+    ...LOY, falls: "down.man", on: "on.flesh", size: 1.1, voice: "loy.runs", hit: "blow.body",
+    hits: { tumbles: ["shell.part", "shell.down"], tumbles_king: ["king.shell_part", "king.shell_down"], takes_cast: "pole" }, moves: { tumbles: "shell.leans", tumbles_king: "king.shell_leans", runs: "loy.runs" },
+  },
   loy: { ...LOY, says: { ...LOY.says, left: "loy.leaves" }, on: "on.flesh", size: 1, voice: "loy.sits", hit: "loy.hit", hits: {}, moves: { sits: "loy.sits" }, bare: true },
 };
 

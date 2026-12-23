@@ -351,10 +351,55 @@ export const COURT = {
     for (let i = 0; i < 8; i++) t.strike(0.3 + 0.12 * i, stone, 0.5 * (1 - i / 9), 0.002);
     t.trunks(-9);
   }),
+  // The shell she broke stands there with nobody in it until she ends her turn, and then comes down on her (2026-12-23, the lead).
+  // It is heard to lean from the moment it begins to until the last of it is down, so a longer lean on the stage needs no
+  // other sound; what lands is loudest in its first moment, which is the blow's own. A boss's is as tall as a door; the King's is
+  // as tall as a house, comes down in three, and goes on settling when the other would be still.
+  "shell.leans": fx(760, -6, 1, (t) => {
+    t.creak(0, 0.6, { slips: [22, 74], body: hollow(150, 0.07), peak: 0.8, rise: 0.25, fall: 0.3, loose: 0.22 });
+    t.creak(0.06, 0.4, { slips: [58, 120], body: plate(360, 0.02), peak: 0.3, rise: 0.4, fall: 0.4, loose: 0.3 });
+  }),
+  "shell.part": fx(420, 1, 2, (t) => {
+    t.thump(0, 58, 0.24, 1);
+    t.strike(0, hollow(96, 0.15), 1, 0.0026);
+    t.strike(0.003, plate(235, 0.07), 0.8, 0.0012);
+    t.strike(0.005, plate(560, 0.06), 0.6, 0.0008);
+    t.strike(0.09, plate(310, 0.05), 0.3, 0.0012);
+  }),
+  "shell.down": fx(860, 3, 1, (t) => {
+    t.thump(0, 47, 0.36, 1.4);
+    t.strike(0, hollow(76, 0.24), 1.2, 0.003);
+    t.strike(0.003, plate(196, 0.09), 0.8, 0.0014);
+    t.strike(0.006, plate(500, 0.08), 0.7, 0.0008);
+    t.crack(0.006, { f: 420, bits: 8, spread: 0.14, peak: 0.6, give: 0.8 });
+    for (let i = 0; i < 5; i++) t.strike(0.14 + 0.07 * i + t.between(0, 0.02), plate(t.between(230, 430), 0.05), 0.4 * (1 - i / 7), 0.0012);
+    t.trunks(-15);
+  }),
+  "king.shell_leans": fx(1600, -4, 1, (t) => {
+    t.creak(0, 1.2, { slips: [9, 34], body: hollow(56, 0.3), peak: 0.9, rise: 0.12, fall: 0.35, loose: 0.24 });
+    t.creak(0.02, 0.9, { slips: [30, 74], body: hollow(168, 0.08), peak: 0.45, rise: 0.2, fall: 0.4, loose: 0.3 });
+  }),
+  "king.shell_part": fx(700, 2, 2, (t) => {
+    t.thump(0, 43, 0.5, 1.4);
+    t.strike(0, hollow(66, 0.3), 1.2, 0.004);
+    t.strike(0.004, stone, 0.8, 0.003);
+    t.strike(0.006, plate(134, 0.12), 0.8, 0.0018);
+    t.crack(0.012, { f: 330, bits: 7, spread: 0.16, peak: 0.5, give: 0.9 });
+    t.trunks(-13);
+  }),
+  "king.shell_down": fx(2300, 6, 1, (t) => {
+    t.thump(0, 32, 0.9, 1.9);
+    t.strike(0, hollow(46, 0.5), 1.4, 0.005);
+    t.strike(0.004, ground(52), 0.9, 0.006);
+    t.strike(0.008, plate(104, 0.18), 0.8, 0.002);
+    t.crack(0.012, { f: 260, bits: 16, spread: 0.42, peak: 0.8, give: 1 });
+    for (let i = 0; i < 11; i++) t.strike(0.24 + 1.25 * (i / 11) ** 1.25 + t.between(0, 0.03), plate(t.between(120, 330), 0.11), 0.5 * (1 - i / 14), 0.0016);
+    t.trunks(-10);
+  }),
   /** Bare feet, on stone, bent low. */
   "loy.runs": fx(900, -8, 2, (t) => { for (let i = 0; i < 8; i++) { const at = 0.098 * i; t.strike(at, [{ f: 190, t: 0.03, a: 1 }, { f: 460, t: 0.016, a: 0.6 }], 0.8 - 0.05 * i, 0.006); t.band(at, 0.035, { f: [1500, 900], q: 0.7, peak: 0.25, shape: (u) => 1 - u }); } }),
   /** He gets into it the way he has got into all of them. */
-  "loy.gets_in": fx(1000, -4, 2, (t) => {
+  "loy.gets_in": fx(1000, -2, 2, (t) => {
     t.band(0, 0.2, { f: [700, 420], q: 0.7, peak: 0.4, rough: 0.6 });
     for (const [at, f] of [[0.16, 210], [0.33, 260], [0.47, 320], [0.58, 390]] as const) t.strike(at, plate(f, 0.06), 0.9, 0.0014);
     t.strike(0.74, horn(520, 0.035), 0.9, 0.0006);
