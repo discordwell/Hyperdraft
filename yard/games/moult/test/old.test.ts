@@ -91,6 +91,14 @@ it("takes the newest off first when she sheds a part", () => {
   expect(might(go(alone, "play")) - might(alone)).toBe(2);
 });
 
+it("does not count new Shell as old in place of what came off as her turn began", () => {
+  // Somebody's Door: 14 on, and 7 off as the next turn starts.
+  const next = go(wearing(begin("takedoor"), 10), "play", "endTurn");
+  expect([view(next).shell, view(next).old]).toEqual([17, 17]);
+  const more = go(next, "play");
+  expect([view(more).shell, view(more).old, ...pays(more)]).toEqual([30, 17, 9, 9]);
+});
+
 it("reads a fight saved before it as one with nothing old", () => {
   const next = go(wearing(begin("cut"), 20), "endTurn");
   delete (encOf(next).mech!["moult"] as { old?: number }).old;

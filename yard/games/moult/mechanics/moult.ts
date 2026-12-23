@@ -1059,6 +1059,8 @@ const mechanic: Mechanic<Fight & Json> = {
       if (put.status === "grit" && put.unit.unit === "player") s.gained += Math.max(0, put.n);
     },
     blockGained(es, s, n, by) {
+      // What came off her earlier this turn does not come back old.
+      s.old = Math.min(s.old ?? 0, es.enc.player.block - n);
       later(es, s, "shell", n);
       if (by?.src === "card") later(es, s, "given", n);
     },
