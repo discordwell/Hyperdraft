@@ -10,6 +10,8 @@ export interface PileProps {
   of: string;
   label: string;
   className?: string;
+  /** What it means while it is empty; with a card on top, that card is told. */
+  says?: string;
   /** What the pile looks like. Default: the top card's face, or a card back. */
   children?: ReactNode;
 }
@@ -19,7 +21,7 @@ const LOW = 5; // cards left, from where on a deck says so
 /** How crooked each card of an open pile lies, for a game whose cards are laid down by hand (`--lean`). */
 const LEANS = [-0.7, 0.9, -0.2, 0.5, -1, 0.3, 0.8, -0.5, 0.1];
 
-export function Pile({ of, label, className = '', children }: PileProps) {
+export function Pile({ of, label, says, className = '', children }: PileProps) {
   const play = usePlay();
   const { board, game, bind, look } = play;
   const [open, setOpen] = useState(false);
@@ -33,7 +35,7 @@ export function Pile({ of, label, className = '', children }: PileProps) {
     <>
       <button
         type="button" ref={bind(`zone:${of}`)} className={`t-pile ${className}`} aria-label={`${label}: ${count}`}
-        data-look={top?.id} data-say={!top && UNSEEN.test(of) ? game.emptyDeck : undefined} data-empty={count === 0 ? '' : undefined} data-open={open ? '' : undefined} data-low={low ? (game.calmDeck ? 'calm' : 'warn') : undefined} aria-disabled={!cards.length || undefined}
+        data-look={top?.id} data-say={top ? undefined : UNSEEN.test(of) ? game.emptyDeck : says} data-empty={count === 0 ? '' : undefined} data-open={open ? '' : undefined} data-low={low ? (game.calmDeck ? 'calm' : 'warn') : undefined} aria-disabled={!cards.length || undefined}
         onClick={(e) => (top ? setOpen(true) : look('', true, e.currentTarget))} // one that nobody may look through is a sign: how many it holds, and what it means when there are none
       >
         {children ?? (top ? <Face id={top.id} card={board.cards[top.id]} size="tiny" /> : <CardBack />)}
