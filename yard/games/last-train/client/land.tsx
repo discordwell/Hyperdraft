@@ -5,6 +5,7 @@
 
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { aspectOf } from "./art.tsx";
+import { lostRail } from "./ends.ts";
 import { trainLayout } from "./layout.tsx";
 import { phoneTrainLayout } from "./phone/fight.tsx";
 import type { DrawnTrain } from "./road.tsx";
@@ -55,6 +56,6 @@ export function fellAt(m: Won, box: DesignBox, up: number): { readonly x: number
   return foe === null ? { x: box.size.w / 2, y: rail - up } : { x: foe.feet.x, y: foe.feet.y - up - foe.height / 2 };
 }
 
-/** What dims the place a run was lost at under what is said there: more where her train still stands on it. */
-export const lostDim = (m: Pick<Model, "land">): number => (m.land === undefined ? 0.55 : 0.68);
+/** The room under the rail on the page a lost run ends on, for the run's ticket and who stands before it (ends.ts). */
+export const lostUnder = (box: DesignBox): number => box.size.h - lostRail(box.size, box.form ?? "desk");
 

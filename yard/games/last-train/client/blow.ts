@@ -69,3 +69,10 @@ export const LAYS_MS = 110;
 
 /** How long after its cue a carriage that couples has come down onto its flatcar, in ms at Normal, the clank with it. */
 export const DROPS_MS = 190;
+
+/**
+ * A foe comes aboard: he strikes, goes back along the train over what lies between, and is down on his carriage `after` his
+ * blow; or, with no blow, `leaps` there from the ground. What comes next (his Strength) is seen once he stands there: after a
+ * blow it waits `waits`, and the shell's own time for a striker's way home on top (timing.ts `RETURN_MS`). In ms.
+ */
+export const BOARDS = { after: 480, waits: 350, leaps: 210 } as const;

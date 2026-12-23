@@ -11,7 +11,7 @@ import { RunPage, layerOf } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { giftOver } from "./gift.tsx";
 import { Offer, wayKeys } from "./offer.tsx";
-import { DeckDrawer, Ending, Rest, over, route } from "./pages.tsx";
+import { DeckDrawer, Rest, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
 import { lineHold } from "./said.ts";
 import type { Model, Shape } from "./shape.tsx";
@@ -22,7 +22,8 @@ import { Shop } from "./shop.tsx";
 import { StartPage, startPage } from "./start.tsx";
 import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
-import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneTitle } from "./phone/views.tsx";
+import { Ending } from "./ended.tsx";
+import { PhoneRest } from "./phone/views.tsx";
 
 /**
  * A page drawn by its form (the YARD kit, last-train-phone, 2026-12-19): the desk's view as it was, and on a phone's box
@@ -64,8 +65,9 @@ function fightWaits(m: Model, at: Waiting): boolean {
   return !at.hurried && Math.min(...stood.map((ms) => ms!)) < line;
 }
 
-/** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights. */
+/** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights, and never while the opening's paintings may still be on their way. */
 function figuresAhead(m: Model): readonly string[] {
+  if (m.shell.intro) return [];
   const run = pageObs(m)?.inner.run;
   if (run === undefined) return [];
   const foes = Object.values(game.content.enemies).filter((e) => e.acts.includes(run.act)).map((e) => ART.foe(e.id as string));
@@ -74,9 +76,8 @@ function figuresAhead(m: Model): readonly string[] {
 }
 
 export const views: Views<Shape> = {
-  title: byForm(Title, PhoneTitle),
-  // The new-run page on the title's poster (early slice, verifier r1 finding 6).
-  newRun: byForm(NewRunPage, PhoneNewRun),
+  title: Title,
+  newRun: NewRunPage,
   run: onStart(RunPage),
   layer: layerOf,
   fight: Fight,
@@ -84,7 +85,7 @@ export const views: Views<Shape> = {
   rest: byForm(Rest, PhoneRest),
   // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`); and the station both a drink and the shed are chosen at.
   services: { fence: Shop, study: Shed, station: Station },
-  ending: onStart(byForm(Ending, PhoneEnding)),
+  ending: onStart(Ending),
   drawers: { deck: DeckDrawer },
   route,
   over: (m) => giftOver(m) ?? over(m),

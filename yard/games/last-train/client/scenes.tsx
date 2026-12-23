@@ -29,6 +29,8 @@ import { Front, Moving, PAINTED_LOW, moves, painted, shownOf } from "./staged.ts
 type Mouth = { readonly at: readonly [x: number, y: number]; readonly side: "above" | "below"; readonly grows: "left" | "right"; readonly unseen?: true };
 /** Who speaks in each painting, by the bible's cast. */
 export const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth>>>> = {
+  // The cab with nobody in it: whoever speaks there stands where Buck's cards are held out (gift.tsx).
+  "panel/home_cab": { stoker: { at: [0.18, 0.55], side: "below", grows: "right", unseen: true }, ox: { at: [0.82, 0.55], side: "below", grows: "left", unseen: true } },
   "panel/a1_mid": { villain: { at: [0.69, 0.2], side: "below", grows: "right" }, player: { at: [0.458, 0.275], side: "above", grows: "right" } },
   "panel/a1_late": { stoker: { at: [0.345, 0.42], side: "below", grows: "left", unseen: true }, ox: { at: [0.583, 0.35], side: "below", grows: "left" }, player: { at: [0.375, 0.42], side: "below", grows: "left" } },
   "panel/a1_close": { villain: { at: [0.6, 0.2], side: "below", grows: "left" } },

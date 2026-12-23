@@ -42,9 +42,33 @@ export type Grid = { readonly w: readonly number[]; readonly h: readonly number[
 export type Row = readonly number[];
 
 /**
+ * A row as the page has it written: its numbers, or, for one that follows the window as its form's others do (nearly
+ * all), its shares of a one, of the grid's widths and of its heights, and then of the rows before it that `of` names. Regression
+ * (measured at 60 KB a second, 2026-12-23): written in full, one title's numbers alone kept it from the screen a quarter
+ * of a second.
+ */
+export type Told = Row | { readonly of: readonly number[]; readonly by: readonly number[] };
+
+/** What a told row is made of, at every size of the grid: one, its width and its height in thousands, and the rows it names in hundreds, so that its shares are all as long as they are fine. */
+export const partsOf = (of: readonly number[], rows: readonly Row[], { w, h }: Grid): readonly Row[] => [
+  h.flatMap(() => w.map(() => 1)),
+  h.flatMap(() => w.map((x) => x / 1000)),
+  h.flatMap((y) => w.map(() => y / 1000)),
+  ...of.map((n) => rows[n]!.map((x) => x / 100)),
+];
+export const madeOf = (parts: readonly Row[], by: readonly number[]): Row => parts[0]!.map((_, i) => parts.reduce((sum, part, k) => sum + part[i]! * by[k]!, 0));
+
+/** A form's rows, each as its numbers. */
+export function rowsOf(told: readonly Told[], grid: Grid): readonly Row[] {
+  const rows: Row[] = [];
+  for (const t of told) rows.push("by" in t ? madeOf(partsOf(t.of, rows, grid), t.by) : t);
+  return rows;
+}
+
+/**
  * A title at every size of its form's grid. `texts`: its markup, one for each way it is laid out, with a mark in place
  * of each number that follows the size (`numberMark`) and of each drawing (`drawingMark`). `text`: by size, which of
- * them. `rows`: by text, its numbers in order, each a row of the table every page shares (`EarlyTitles.rows`).
+ * them. `rows`: by text, its numbers in order, each a row of the table its form's pages share (`EarlyTitles.rows`).
  */
 export type EarlyPage = { readonly texts: readonly string[]; readonly text: readonly number[]; readonly rows: readonly (readonly number[])[] };
 
@@ -70,7 +94,7 @@ export type EarlyTitles = {
   /** A page's place in `pages`: a title's by `<form> <keptName>`, a new-run page's by `<form> <askedName>`. */
   readonly at: Readonly<Record<string, number>>;
   readonly pages: readonly EarlyPage[];
-  readonly rows: readonly Row[];
+  readonly rows: Partial<Readonly<Record<Form, readonly Told[]>>>;
   /**
    * What stands in for its pictures: a drawing as SVG, or the picture's own small copy as an address (art/coming.ts
    * `stillOf`); and by form, by drawing mark, one for each width of the grid, or one for all.
@@ -148,7 +172,7 @@ export function earlyMarkup(t: EarlyTitles, of: Kept | Asked, box: DesignBox): s
     return t.drawings[by[Math.min(w, by.length - 1)]!]!;
   };
   const style = `position:absolute;left:${box.offset.x}px;top:${box.offset.y}px;width:${box.size.w}px;height:${box.size.h}px;transform:scale(${box.scale});transform-origin:0 0;overflow:clip`;
-  return `<div data-form="${form}"${t.fills ? ' data-fills="true"' : ""} style="${style}">${markupAt(page, t.rows, grid, drawing, box.size)}</div>`;
+  return `<div data-form="${form}"${t.fills ? ' data-fills="true"' : ""} style="${style}">${markupAt(page, rowsOf(t.rows[form]!, grid), grid, drawing, box.size)}</div>`;
 }
 
 /** The save as the store opens it (app/store.ts). */
@@ -202,7 +226,7 @@ export const leftStills = (): Readonly<Record<string, string>> => (globalThis as
 
 const NEW_RUN = '[data-control="new-run"]';
 const BACK = '[data-control="back"]';
-const START = '[data-control="start"]';
+export const START = '[data-control="start"]';
 const REGULAR = '[data-setting="difficulty-regular"]';
 const HARD = '[data-setting="difficulty-hard"]';
 

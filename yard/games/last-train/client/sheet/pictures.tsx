@@ -245,6 +245,17 @@ function Shapes(props: { readonly of: Picture; readonly ink?: (hex: string) => s
   });
 }
 
+/** A stop by its picture alone, about (0,0), `u` px of the drawing for one of its own (76 wide). */
+export function StopSign(props: { readonly kind: string; readonly foes: Trouble | null; readonly u: number }) {
+  const of = pictureOf(props.kind, props.foes);
+  return (
+    <g transform={`scale(${n2(props.u)})`}>
+      <Shapes of={of} edge={{ ink: INK.bone, w: 5 }} />
+      <Shapes of={of} />
+    </g>
+  );
+}
+
 /** A stop standing at (0,0) on its track, as it stands on the way: ahead, open (the lamp behind it), taken or shut. */
 export const StopPicture = memo(function StopPicture(props: { readonly kind: string; readonly foes: Trouble | null; readonly state: "ahead" | "open" | "taken" | "shut"; readonly u: number; readonly land: LandInks; readonly ground: string }) {
   const { state, u, land, ground } = props;

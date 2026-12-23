@@ -11,6 +11,7 @@ import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
 import { DROPS_MS } from "../blow.ts";
 import type { Missile } from "./shots.ts";
+import { type Stride, strideAt, swayAt } from "./strides.ts";
 import type { Travel } from "./travel.ts";
 
 const DEG = Math.PI / 180;
@@ -236,8 +237,8 @@ export class Ride {
     return -f.high * FALLS.high * Math.abs(Math.sin(b * Math.PI)) * (b < 1 ? 1 : b < 2 ? 0.35 : 0);
   }
 
-  /** A foe keeping up, by its gait; null for one the shell moves as it is. */
-  foe(who: FigureId, art: string, height: number, salt: number): Carry | null {
+  /** A foe keeping up, by its gait, or by `drawn`, the painted drawings it runs in; null for one the shell moves as it is. */
+  foe(who: FigureId, art: string, height: number, salt: number, drawn: Stride | null = null): Carry | null {
     const gait = gaitOf(art);
     if (gait === null) return null;
     const { clock, stride, way, rush } = this.travel;
@@ -245,6 +246,8 @@ export class Ride {
     const drift = Math.sin(clock / 1900 + salt * 5) * 7 + Math.sin(clock / 830 + salt * 9) * 3 + rush * 14;
     const beat = (ms: number): number => stride / ms + salt;
     const still = { breathes: false, value: 1 } as const;
+    // What rises and bends is in the drawings.
+    if (drawn !== null) return { dx: drift + swayAt(strideAt(stride, salt), (drawn.wide * height) / drawn.tall), dy: 0, turn: 0, ...still };
     switch (gait) {
       case "paws": {
         // Two drawings make the gallop: gathered under itself (its rest) and stretched out (its leap at a car), a bound to

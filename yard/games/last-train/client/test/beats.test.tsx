@@ -9,10 +9,11 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RngKey } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, contentHash, createLog, encounterKey, initialRun, rngKeys, seed, startEncounter } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, Beat, Block, Cue } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Beat, Block, Cue, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
+import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
@@ -21,6 +22,7 @@ import { TRAIN } from "../../mechanics/types.ts";
 import { audio } from "../audio.ts";
 import { heardIn } from "../heard.ts";
 import { cues } from "../beats.tsx";
+import { BOARDS } from "../blow.ts";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, ZONE, layKey, liftKey } from "../shape.tsx";
@@ -47,13 +49,13 @@ function fightStart(g: Game, key: FightKey): LtState {
 type Stepped = { readonly state: LtState; readonly laid: readonly Laid<Shape>[] };
 
 /** One step by key, its replay laid out at light motion, at Normal, as the page plays it. */
-function stepLaid(s: LtState, key: string): Stepped {
+function stepLaid(s: LtState, key: string, level: MotionLevel = "light"): Stepped {
   const before = engine.observe(s);
   const r = engine.step(s, key as ActionKey);
   if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
   const after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after);
-  const laid = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal").cues;
+  const laid = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level, reach: () => 0 } }, "normal").cues;
   return { state: r.state, laid };
 }
 
@@ -268,8 +270,9 @@ describe("the cue table on the foes' turn", () => {
     const { laid } = steps(opened, [layKey({ card: BR[0], flatcar: 1 }), layKey({ card: HB[0], flatcar: 2 }), "endTurn:"]);
     const { i, b } = first(laid, (x) => x.beat === "attack" && x.who.startsWith("e"));
     const blows = beats(laid).filter((x) => x.b.beat === "hit" && (x.b.who === FIG.hero || x.b.who.startsWith("car:")));
-    expect(blows.map((x) => (x.b as Extract<Beat, { beat: "hit" }>).who)).toEqual([FIG.hero, FIG.car(2)]);
-    expect(b).toMatchObject({ at: [FIG.hero, FIG.car(2)], hits: 2 });
+    // A carriage takes 10 of a shell, and what is over goes on to Daisy.
+    expect(blows.map((x) => (x.b as Extract<Beat, { beat: "hit" }>).who)).toEqual([FIG.hero, FIG.car(2), FIG.hero]);
+    expect(b).toMatchObject({ at: [FIG.hero, FIG.car(2)], hits: 3 });
     expect(laid[i]!.at + laid[i]!.dur).toBe(laid[blows[0]!.i]!.at);
   });
 });
@@ -291,5 +294,44 @@ describe("a foe's coming on", () => {
   it("is from the end of the line it stands at: ahead from the left, beside or aboard from behind", () => {
     const from = (def: string) => (cues.beats({ t: "event", event: { e: "arrived", enemy: 1, def, hp: 10 } } as unknown as Cue<LtEvent>, {} as never) as readonly Beat[]).map((b) => (b.beat === "arrive" ? b.from : b.beat));
     expect(["yard_bull", "rail_gang", "tie_burner", "heeler", "rustler", "devil"].map((d) => [d, ...from(d)])).toEqual([["yard_bull", "left"], ["rail_gang", "left"], ["tie_burner", "left"], ["heeler", "right"], ["rustler", "right"], ["devil", "right"]]);
+  });
+});
+
+// Regression (a player's look, 2026-12-23): the Rustler set out for his carriage 150 ms before his blow landed, so it never
+// reached the engine, and his Strength was on him while he was still in the air.
+describe("a foe who comes aboard", () => {
+  const BOARDS_AT = Object.entries(ROOMS).filter(([, room]) => room.some((kind) => /"board"|"?board:/.test(JSON.stringify(game.content.enemies[kind as keyof typeof game.content.enemies]))));
+
+  // Regression (seen on a film, 2026-12-23): with Motion off he stood aboard as his blow landed, and his boots were heard
+  // 130 ms after his Strength, at the end of a way there that was not to be seen.
+  it.each(["light", "off"] as const)("lands his blow as he goes, and is told no more of until he stands there (motion %s)", (level) => {
+    const there = level === "off" ? { after: 0, leaps: 0 } : BOARDS;
+    const seen = { blows: 0, strong: 0 };
+    for (const [key] of BOARDS_AT) {
+      // Three cards laid on the train, and turns ended.
+      let { state: s } = steps(fightStart(game, key as FightKey), [HB[0], BR[0], BR[1]].map((card, i) => layKey({ card, flatcar: i + 1 }) as string));
+      for (let turn = 0; turn < 4 && engine.observe(s).inner.screen.view === "encounter"; turn++) {
+        const { state, laid } = stepLaid(s, engine.observe(s).inner.legal.map((l) => l.key as string).find((k) => k.startsWith("endTurn:"))!, level);
+        s = state;
+        const acts = laid.flatMap((c) => (c.cue.t === "event" ? [{ at: c.at, boots: c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "wood.0" ? [c.at + (b.after ?? 0)] : [])), e: c.cue.event as { readonly e: string; readonly ev?: string; readonly about?: { readonly foe?: number }; readonly unit?: { readonly uid?: number } }, within: c.cue.within.at(-1) }] : []));
+        for (const [n, { at, boots, e, within }] of acts.entries()) {
+          if (e.ev !== "board") continue;
+          const rest = acts.slice(n + 1).filter((x) => x.within === within);
+          const blows = rest.filter((x) => ["hit", "soak", "through"].includes(x.e.e));
+          const strong = rest.find((x) => x.e.e === "status" && x.e.unit?.uid === e.about?.foe);
+          if (blows.length > 0) {
+            seen.blows++;
+            expect(blows[0]!.at, `${key}: his blow`).toBe(at);
+          }
+          const lands = blows.length === 0 ? at + there.leaps : blows.at(-1)!.at + there.after;
+          expect(blows.length === 0 ? boots : blows.at(-1)!.boots, `${key}: his boots`).toEqual([lands]);
+          if (strong === undefined) continue;
+          seen.strong++;
+          expect(strong.at, `${key}: his Strength`).toBeGreaterThanOrEqual(lands);
+        }
+      }
+    }
+    expect(seen.blows).toBeGreaterThan(3);
+    expect(seen.strong).toBeGreaterThan(3);
   });
 });

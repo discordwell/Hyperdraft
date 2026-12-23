@@ -20,7 +20,7 @@
 
 import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
@@ -71,7 +71,12 @@ export type LtState = {
   readonly start?: { readonly id: StartId; readonly opened: boolean };
   /** What the last step did on the road, for its pictures: kept, as the seam is, until the next step. Absent: nothing they show. */
   readonly did?: RoadDid;
+  /** The stops she took in each act behind her, for the ticket a lost run ends on (ended.tsx). Absent: she is in her first, or the run was saved before they were kept. */
+  readonly went?: readonly (readonly StopSeen[])[];
 };
+
+/** A stop she took, by what the chart draws of it (core `MapStopView`): its kind, and the marks of the case that stood there. */
+export type StopSeen = { readonly kind: string; readonly marks?: readonly string[] };
 
 /** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. */
 export type Coupled = { readonly kind: string | null; readonly billed: boolean };
@@ -193,6 +198,8 @@ export type LtObs = {
   readonly aboard?: readonly Aboard[];
   /** The cards of hers with one of the Devil's bills of sale on, by uid, in a fight too. Absent: none. */
   readonly billed?: readonly number[];
+  /** The stops she took in each act behind her (`LtState.went`). */
+  readonly went?: readonly (readonly StopSeen[])[];
 };
 
 /** A start of the game's on the page (content/starts.ts): waiting at its fight, in it, or past it, won or lost. */
@@ -284,6 +291,8 @@ export type Local = {
   readonly lesson?: Lesson;
   /** The step of it that stands on the page now (absent: none). */
   readonly step?: Step;
+  /** How hard the new-run page stands picked, which the stage shows (absent on every other page). */
+  readonly asks?: Difficulty;
 };
 
 /** Which end of the turn is played out: where the lever was pulled to. */
@@ -367,7 +376,9 @@ export type Msg =
   /** The page left has stood still long enough, and goes off the chart. */
   | { readonly t: "goes" }
   /** The lesson ended for good, or asked for again from its first step. */
-  | { readonly t: "lesson"; readonly to: "skip" | "again" };
+  | { readonly t: "lesson"; readonly to: "skip" | "again" }
+  /** The new-run page stands on a difficulty, or is gone. */
+  | { readonly t: "asks"; readonly how: Difficulty | null };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -395,6 +406,7 @@ export type Model = {
   readonly details?: true;
   /** The lesson of this run: absent on a page that is no run of the player's, and once a run was finished on this device unless he asked for it again. */
   readonly lesson?: Omit<Lesson, "missed"> & { readonly step: Step | null; /** What the turn just ended was ended without: AGAIN brings it back. Absent: nothing, or it cannot come back. */ readonly missed?: Miss };
+  readonly asks?: Difficulty;
   readonly shell: ShellState;
 };
 
@@ -425,6 +437,9 @@ export const FIG = {
   hero: "hero",
   engine: "engine",
   caboose: "caboose",
+  menu: "menu",
+  /** The Devil after her train, on the new-run page. */
+  devil: "devil",
   car: (flatcar: number): FigureId => `car:${flatcar}`,
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
@@ -443,6 +458,8 @@ export const ART = {
   empty: "car_empty",
   /** A bare flatcar as the desk's train draws it: short and low, room for a card (layout.tsx `BARE`). */
   flat: "car_flat",
+  /** The car behind the engine on the title, which the menu is lettered on (front.ts). */
+  menu: "car_menu",
   car: (kind: string): string => `car_${kind}`,
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
 } as const;
