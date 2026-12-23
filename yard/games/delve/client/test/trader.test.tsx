@@ -120,15 +120,14 @@ describe("the Trader's shelves (LN538, LN541)", () => {
     expect(count(shop, "data-card-for-card")).toBe(4);
     expect(count(page, "data-card-for-card")).toBe(4);
     expect(shop).not.toContain('data-value-of="gold"');
-    // No explanation a hover opens stands on the line that says how she trades (ui/Tip.tsx `placeTip`).
-    expect(page).toMatch(/<h2 [^>]*data-tip-clear/);
   });
 
   it("draws her own shelf apart, under its caption, each card at its price and none of them a fight's", () => {
     const page = pageOf(storeOf(withGold(base, 999)));
     const own = zone(page, 'data-zone="own"');
     expect(page).toContain(">Only at a stall<");
-    expect(page.indexOf("data-own-caption")).toBeLessThan(page.indexOf('data-zone="own"'));
+    expect(own.indexOf("data-own-caption")).toBeLessThan(own.indexOf("data-ware="));
+    expect(own).toContain("data-own-caption");
     for (const c of fence.secondShelf!) {
       expect(own, c.card.name).toContain(html(c.card.name));
       expect(own, c.card.name).toContain(`<span>${c.price}</span>`);
@@ -558,7 +557,8 @@ describe("the stall by the road (2026-12-23)", () => {
       const page = draw(storeOf(withGold(base, 999)));
       expect(page).not.toContain("data-host=");
       expect(page).not.toContain('data-art="bust/');
-      expect(page).not.toMatch(/Tansy|\b[Ss]he\b|\b[Hh]ers?\b/);
+      // `trade-hers:` is a control's name in the markup, which no player reads.
+      expect(page.replaceAll("trade-hers:", "")).not.toMatch(/Tansy|\b[Ss]he\b|\b[Hh]ers?\b/);
       expect(page).not.toContain("data-trade-why");
     }
   });

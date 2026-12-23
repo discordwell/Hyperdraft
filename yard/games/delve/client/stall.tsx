@@ -639,7 +639,7 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   const k = CARD.h / CARD.w;
   const w = box.w - 2 * PAD;
   const h = box.h - BAR;
-  const stall = Math.floor(0.6 * w);
+  const stall = Math.floor(0.594 * w);
   const across = Math.max(n.first, 4);
   const byWidth = (stall - 2 * POST - BESIDE - (across - 1) * WARE_GAP) / (across + WIDER);
   const fixed = PAD / 2 + CLOTH + 2 * BOARD + CAPTION + 4 + UNDER + 10 + LEAVE + PAD;
