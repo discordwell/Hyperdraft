@@ -165,9 +165,9 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
     }),
   ],
   built: [
-    // Three models built, none standing, a train of 48 a run and a Brace behind it for the shells: the next model, and the run that meets it.
+    // Three models built, none standing, a train of 35 a run and a Brace behind it for the shells: the next model stands at 46, and one that counts for none, at 34, does not outlive the run.
     () => {
-      const s = scene("a2_town", ["coal_shovel", "steam_hammer", "steam_hammer", "steam_hammer", "brace"], (es, t) => (couple(es, t, [X(0), X(1), X(2), X(3), X(4)]), (t.heat = 4)));
+      const s = scene("a2_town", ["rivet_gun", "steam_hammer", "steam_hammer", "brace"], (es, t) => (couple(es, t, [X(0), X(1), X(2), X(3)]), (t.heat = 4)));
       return { s: edit(s, (es, t) => setCount(es, t, "built", 3, foeAt(s, 0))), key: "endTurn:", shows: "keeps at foes" };
     },
     () => {

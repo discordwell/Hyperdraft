@@ -15,7 +15,7 @@ describe("no fight can be sat out", () => {
   it.each(FIGHT_KEYS)("%s: a train of Block carriages that never attacks is beaten by turn 30, and not before turn 12, or turn 4 in Act 3", (key) => {
     const turns = waitOut(key, { seed: 1, turns: 40, difficulty: "hard" });
     expect(turns.at(-1)!.hp).toBe(0);
-    expect(turns.length).toBeGreaterThan(key.startsWith("a3") ? 4 : 12);
+    expect(turns.length).toBeGreaterThanOrEqual(key.startsWith("a3") ? 4 : 13);
     expect(turns.length).toBeLessThanOrEqual(30);
   });
 

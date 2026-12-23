@@ -204,16 +204,16 @@ const ASKS: readonly Asks[] = [
   },
   {
     fight: "a3_devil", asks: "He takes your best carriage, then climbs on and kicks them off one by one: is there a train left for him to walk?", deck: GUNS, tier: 1,
-    answers: WHOLE,
-    not: { lays: ["coal_shovel@1", "steam_hammer@2"], plays: HITS },
+    answers: { ...WHOLE, lever: pulls((t) => t % 2 === 0) },
+    not: { lays: ["coal_shovel@1", "steam_hammer@2"], plays: HITS, lever: pulls((t) => t % 2 === 0) },
   },
 ];
 
 describe("what each fight of Act 3 asks", () => {
   it("asks something in every fight", () => expect(ASKS.map((a) => a.fight).sort()).toEqual([...ACT3].sort()));
 
-  // On six flatcars and 900 health, so that a plain line of play sees the fight out.
-  const costs = (key: FightKey, deck: readonly CardKey[], line: Line, tier: 0 | 1 = 0): number => Array.from({ length: 24 }, (_, i) => 900 - plays(key, deck, line, i + 1, 6, 900, tier).left).reduce((a, b) => a + b, 0) / 24;
+  // On six flatcars and 3000 health, so that a plain line of play sees the fight out.
+  const costs = (key: FightKey, deck: readonly CardKey[], line: Line, tier: 0 | 1 = 0): number => Array.from({ length: 24 }, (_, i) => 3000 - plays(key, deck, line, i + 1, 6, 3000, tier).left).reduce((a, b) => a + b, 0) / 24;
 
   it.each(ASKS)("$fight: $asks", ({ fight: key, deck, answers, not, notDeck, tier }) => {
     const [is, other] = [costs(key, deck, answers, tier), costs(key, notDeck ?? deck, not, tier)];
@@ -222,7 +222,8 @@ describe("what each fight of Act 3 asks", () => {
 
   // A train burnt early is missed later.
   it("the Devil is not beaten by burning the train at the start: Wide open on each of turns 3 to 5 costs more than it brings", () => {
-    const wide: Line = { ...WHOLE, lever: (t) => (t >= 3 && t <= 5 ? "wide" : "end") };
-    expect(costs("a3_devil", GUNS, WHOLE, 1)).toBeLessThan(costs("a3_devil", GUNS, wide, 1));
+    const even = pulls((t) => t % 2 === 0);
+    const wide: Line = { ...WHOLE, lever: (t, n) => (t >= 3 && t <= 5 ? "wide" : even(t, n)) };
+    expect(costs("a3_devil", GUNS, { ...WHOLE, lever: even }, 1)).toBeLessThan(costs("a3_devil", GUNS, wide, 1));
   });
 });

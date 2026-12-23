@@ -239,9 +239,9 @@ describe("each fight of Act 2 asks its own question, and a plan that answers it 
     beats("a2_table", [deck, stand(["steam_hammer", 2], ["double_shift", 3], ["steam_hammer", 4])], [deck, stand(["steam_hammer", 2], ["steam_hammer", 3], ["double_shift", 4])]);
   });
 
-  it("The Company Town: clear its models, or go for the Town? With hits for one foe at a time, clear them, for it pays for the next", () => {
+  it("The Company Town: what stands at the back of your train? It shells that carriage every turn: a Brace, not a Hammer", () => {
     const deck: CardKey[] = [...many("headbutt", 5), ...many("brace", 5), "scalding_jet", "coal_shovel", "coal_shovel", "steam_hammer", "steam_hammer"];
-    const aimed = (who: FoeKey): Plan => () => ({ play: ["scalding_jet", ...HIT.map((c) => [c, who] as const), ...GUARD], lay: ["coal_shovel", "steam_hammer", "coal_shovel", "steam_hammer"], keep: 1 });
-    beats("a2_town", [deck, aimed("town_model")], [deck, aimed("company_town")], 1);
+    const stand = (...lay: (readonly [CardKey, number])[]): Plan => () => ({ play: ["scalding_jet", ...HIT, ...GUARD], lay, lever: "highball", keep: 2 });
+    beats("a2_town", [deck, stand(["brace", 5], ["steam_hammer", 2], ["coal_shovel", 1], ["steam_hammer", 4], ["coal_shovel", 3])], [deck, stand(["steam_hammer", 5], ["coal_shovel", 4], ["steam_hammer", 3], ["coal_shovel", 2], ["brace", 1])], 1);
   });
 });
