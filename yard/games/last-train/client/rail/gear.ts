@@ -4,15 +4,15 @@ import { again } from "../../../../packages/shell/src/art/again.ts";
 import { drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { Handcars } from "./handcar.ts";
 import { horse } from "./horse.ts";
-import { runner } from "./runner.ts";
-import { strideOf, strides } from "./strides.ts";
+import { type Stride, strideOf, strides } from "./strides.ts";
 import { BOUND, rigOf } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
 import { CUTS, FLAT_WHEELS } from "./gear-cuts.ts";
-import RUNNERS from "./runner-cuts.json" with { type: "json" };
 import STANDS from "./stands.json" with { type: "json" };
 import type { Gear, Going, Standing } from "./parts.ts";
 import { FULL_ENGINE, saltOf } from "./parts.ts";
+import { MENU_CAR } from "../front.ts";
+import { ART } from "../shape.tsx";
 
 const files = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/gear/*.webp", { eager: true, query: "?url", import: "default" });
 const fileOf = (name: string): string | undefined => Object.entries(files).find(([path]) => path.endsWith(`/${name}.webp`))?.[1];
@@ -125,7 +125,7 @@ const WHEELS = STANDS.wheels as unknown as Readonly<Record<string, ByPose<Wheel>
 /** The middle and the span of the boots of each who stands on a handcar, in his painting's px. */
 const BOOTS = STANDS.boots as unknown as Readonly<Record<string, ByPose<number>>>;
 /** What a figure turns: its wheels' places, or null for one that has none. */
-const wheelsOf = (id: string): ByPose<Wheel> | null => (id === "car_flat" ? { idle: FLAT_WHEELS } : WHEELS[id]) ?? null;
+const wheelsOf = (id: string): ByPose<Wheel> | null => (id === ART.flat ? { idle: FLAT_WHEELS } : id === ART.menu ? { idle: MENU_CAR.wheels } : WHEELS[id]) ?? null;
 
 function rolling(paint: Paint, group: Container, id: string, width: number, wheels: ByPose<Wheel>): Run {
   const most = Math.max(0, ...Object.values(wheels).map((w) => w.length));
@@ -240,9 +240,9 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   if (art === "engine") return locomotive(paint, group);
   const id = paintedId(art);
   if (!id) return null;
-  const bounds = id === "car_flat" ? null : figureSheet(id, "idle")?.box;
-  if (bounds === undefined) return null;
-  const width = bounds === null ? 1144 : bounds[2] - bounds[0];
+  const bounds = figureSheet(id, "idle")?.box;
+  const width = id === ART.flat ? 1144 : id === ART.menu ? MENU_CAR.w : bounds === undefined ? null : bounds[2] - bounds[0];
+  if (width === null) return null;
   const rig = rigOf(id);
   if (rig === "engine") return locomotive(paint, group, width);
   if (rig === "town") return town(paint, width);
@@ -270,14 +270,12 @@ function rider(id: string, sheet: Texture, group: Container): Run {
   };
 }
 
-/** A figure that runs on its own legs, whole, its drawing left out, while it does nothing but run. */
-function runs(id: string, sheet: Texture, group: Container, salt: number): Run {
-  const drawn = strideOf(id);
-  if (drawn === undefined && rigOf(id) === "horse") return rider(id, sheet, group);
-  const stand = drawn === undefined ? runner(sheet, group, salt) : strides(drawn, sheet, group, salt);
+/** One that runs in painted drawings of its stride, whole, its own drawing left out, while it does nothing but run. */
+function runs(stride: Stride, sheet: Texture, group: Container, salt: number): Run {
+  const stand = strides(stride, sheet, group, salt);
   return (g, _at, pose) => {
     group.visible = pose === "idle";
-    if (group.visible) stand(g.stride, g.rush);
+    if (group.visible) stand(g.stride);
     return group.visible;
   };
 }
@@ -316,20 +314,22 @@ export function makeGear(): Gear {
   let ready = false;
   let cars: Handcars | null = null;
   let horses: Texture | null = null;
-  /** The sheets of those that run on their own legs: each is asked for when the first of its kind comes. */
+  /** The drawings of those that run in a stride's: a figure's are asked for when the first of its kind comes. */
   const running = new Map<string, { sheet: Texture | null; drop: () => void }>();
-  const runningSheet = (id: string): Texture | null => {
+  const runningOf = (id: string): { readonly stride: Stride; readonly sheet: Texture } | null => {
+    const stride = strideOf(id);
+    if (stride === undefined) return null;
     let one = running.get(id);
     if (one === undefined) {
       const asked: { sheet: Texture | null; drop: () => void } = { sheet: null, drop: () => {} };
       running.set(id, (one = asked));
-      asked.drop = sheetOf(strideOf(id) === undefined ? `run-${id}` : `stride-${id}`, (source) => {
-        // Drawn far smaller than painted: this keeps a thin outline whole (as the stage does with the paintings).
+      asked.drop = sheetOf(`stride-${id}`, (source) => {
+        // Drawn smaller than painted: this keeps a thin outline whole (as the stage does with the paintings).
         source.style.mipmapFilter = "nearest";
         asked.sheet = new Texture({ source });
       });
     }
-    return one.sheet;
+    return one.sheet === null ? null : { stride, sheet: one.sheet };
   };
   const drop = [
     sheetOf("running", (source) => {
@@ -345,16 +345,21 @@ export function makeGear(): Gear {
       horses = new Texture({ source });
     }),
   ];
-  const rigs = new WeakMap<Container, { art: string; legs: boolean; run: Run | null }>();
+  const rigs = new WeakMap<Container, { art: string; drawn: boolean; run: Run | null }>();
   return {
+    horses: () => horses,
+    strideOf: (art) => {
+      const id = paintedId(art);
+      return id === null ? null : (runningOf(id)?.stride ?? null);
+    },
     back,
     draw: (g) => cars?.draw(g),
     dress(who, art, layer, g, turned = false, man) {
       const id = paintedId(art.art);
-      const own = id !== null && (id in RUNNERS || strideOf(id) !== undefined);
-      const rides = id !== null && !own && rigOf(id) === "horse";
-      const legs = own ? runningSheet(id) : null;
-      layer.visible = g.moving && (legs !== null || (rides ? horses !== null : ready));
+      const rides = id !== null && rigOf(id) === "horse";
+      const drawn = id === null ? null : runningOf(id);
+      // Standing, it is as it is painted.
+      layer.visible = g.moving && g.pace > 0 && (drawn !== null || (rides ? horses !== null : ready));
       if (!layer.visible) return false;
       const at = g.standing.find((s) => s.id === who);
       if (at === undefined) return false;
@@ -369,7 +374,7 @@ export function makeGear(): Gear {
       layer.scale.x = Math.abs(layer.scale.x) * (turned ? -1 : 1);
       layer.x = turned ? art.w : 0;
       let rig = rigs.get(layer);
-      if (!rig || rig.art !== art.art || rig.legs !== (legs !== null)) {
+      if (!rig || rig.art !== art.art || rig.drawn !== (drawn !== null)) {
         for (const child of layer.removeChildren()) child.destroy({ children: true });
         const group = layer.addChild(new Container());
         const paint: Paint = (part, x, y, scale = 1) => {
@@ -381,8 +386,8 @@ export function makeGear(): Gear {
         };
         rig = {
           art: art.art,
-          legs: legs !== null,
-          run: id !== null && legs !== null ? runs(id, legs, group, saltOf(who)) : rides ? rider(id, horses!, group) : assemble(paint, group, art.art),
+          drawn: drawn !== null,
+          run: drawn !== null ? runs(drawn.stride, drawn.sheet, group, saltOf(who)) : rides ? rider(id, horses!, group) : assemble(paint, group, art.art),
         };
         rigs.set(layer, rig);
       }

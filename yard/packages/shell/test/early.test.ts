@@ -4,10 +4,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
+import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
+import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, rounded, rowsOf, standEarly, startScript } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import type { GameClient, GameShape } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
@@ -94,6 +94,20 @@ describe("the title before the script", () => {
     // Laid out another way at one of the four sizes round it: the nearest size's, whole.
     expect(at(190, 58)).toBe('<b style="left:30px"/>');
     expect(at(110, 58)).toBe('<i style="left:0px;top:4px"/>');
+  });
+});
+
+describe("a title's numbers, as the page has them written", () => {
+  const grid = { w: [712, 750, 844, 932], h: [300, 340, 390, 430] };
+  const each = (of: (w: number, h: number) => number) => grid.h.flatMap((h) => grid.w.map((w) => rounded(of(w, h))));
+
+  it("are shares of the window and of one another where they follow it, and themselves where nothing says them", () => {
+    const d = (w: number, h: number) => Math.min(w / 844, h / 390);
+    const rows = [each((w, h) => 460 * d(w, h)), each((w) => w - 204), each((w, h) => h - 88 - 32.5 * d(w, h)), each((w, h) => w / 2 - 0.3 * h + 7 * d(w, h)), each((w, h) => (w * h) % 97), each((w, h) => 0.052 * d(w, h))];
+    const told = toldOf(rows, grid);
+    expect(told.map((t) => ("by" in t ? t.of : null))).toEqual([null, [], [0], [0], null, [0]]);
+    const read = rowsOf(told, grid);
+    for (const [n, row] of rows.entries()) for (const [i, x] of row.entries()) expect(Math.abs(read[n]![i]! - x), `row ${n} at size ${i}`).toBeLessThanOrEqual(Math.min(0.05, 0.002 * Math.max(...row.map(Math.abs))));
   });
 });
 

@@ -39,17 +39,18 @@ describe("the land under a train that goes to a new page's place", () => {
   it("is as far on its way as the engine is, however few frames are drawn, and stays there", () => {
     const [low, high] = [{ y: 560, height: 180 }, { y: 100, height: 60 }];
     const trip = new Trip();
-    trip.aim({ rail: 560, scale: 1 }, null, low, true);
-    expect(trip.value(low)).toEqual({ rail: 560, scale: 1 });
-    trip.aim({ rail: 100, scale: 0.4 }, low, high, false);
+    trip.aim({ rail: 560, scale: 1, land: 1 }, null, low, true);
+    expect(trip.value(low)).toEqual({ rail: 560, scale: 1, land: 1 });
+    trip.aim({ rail: 100, scale: 0.4, land: 0.8 }, low, high, false);
     for (const u of [0, 0.31, 0.9]) {
       const at = trip.value({ y: 560 - 460 * u, height: 180 - 120 * u });
       expect(at.rail).toBeCloseTo(560 - 460 * u, 6);
       expect(at.scale).toBeCloseTo(1 - 0.6 * u, 6);
+      expect(at.land).toBeCloseTo(1 - 0.2 * u, 6);
     }
-    expect(trip.value(high)).toEqual({ rail: 100, scale: 0.4 });
+    expect(trip.value(high)).toEqual({ rail: 100, scale: 0.4, land: 0.8 });
     // A knock that moves her once she is there moves no land.
-    expect(trip.value({ y: 104, height: 60 })).toEqual({ rail: 100, scale: 0.4 });
+    expect(trip.value({ y: 104, height: 60 })).toEqual({ rail: 100, scale: 0.4, land: 0.8 });
   });
 });
 
@@ -163,10 +164,10 @@ describe("how a foe keeps up", () => {
     for (let t = 0; t < 1_200_000; t += 100) travel.step(100);
     travel.whistle();
     let changes = 0;
-    let was = ride.foe("e1", "enemy/hound", 100, 0)?.pose;
+    let was = ride.foe("e1", "enemy/coyote", 100, 0)?.pose;
     for (let t = 0; t < 1000; t += 16) {
       travel.step(16);
-      const now = ride.foe("e1", "enemy/hound", 100, 0)?.pose;
+      const now = ride.foe("e1", "enemy/coyote", 100, 0)?.pose;
       if (now !== was) changes++;
       was = now;
     }
