@@ -26,19 +26,20 @@ export type Room = {
 /** Where a thing hangs from a hand, the middle of its upper edge. */
 export type Web = Spot & { readonly turn: number };
 /** A hand that does something: the one whose arm grows out of her nearest to `near`. `lies` is how it would lie folded. */
-export type Doing = { readonly near: number; readonly does: (lies: Reach, rest: Rest) => Reach };
+export type Doing = { readonly near: number; /** Null: it is behind her, in the picture the page draws there. */ readonly does: (lies: Reach, rest: Rest) => Reach | null };
 /** What an answer is, done with her hand on the thing itself. `ms`: how long it takes her alone; `rests`: how long it is seen done before the answer is given. */
 export type Deed = { readonly to: Spot; readonly ms?: number; readonly rests?: number } & (
   /** One of her containers, or `n` of them one under the other, is set down: the middle of its lower edge at `to`, turned so far and so wide there. */
-  | { readonly takes: 'box'; readonly turn: number; readonly wide: number; readonly n?: number }
+  | { readonly takes: 'box'; readonly turn: number; readonly wide: number; readonly n?: number; /** What lights up there is the page's, not an empty outline. */ readonly bare?: true }
   /** A thing is taken at `from`, where it is half as thick as `r`, or hung up from above, and pulled to `to`. `by`: a hand that is at work already does it itself, and what it does is told where it is told. `heavy`: how closely it goes after the pointer, ms. `faces`: which way a hand that closes round it reaches for it, straight up if not said. `line`: it goes only along the line to `to`, so far back and so far on. */
   | { readonly takes: 'thing'; readonly from: Spot; readonly r: number; readonly hangs?: true; readonly by?: number; readonly heavy?: number; readonly faces?: number; readonly line?: readonly [least: number, most: number] }
   /** An empty hand goes there, and does this there. */
-  | { readonly takes: 'hand'; readonly on?: Reach['on']; /** A hand that is at work already goes itself. */ readonly by?: number });
+  | { readonly takes: 'hand'; readonly on?: Reach['on']; /** A hand that is at work already goes itself. */ readonly by?: number; /** The page draws it, large. */ readonly drawn?: true });
 /** How far the deed is that is under way: whose it is, where the thing is now, how far that is from where it was, 0 to 1, and for how long it has been done, ms; 0: it is not. */
 export type Moved = { readonly id: string; readonly at: Spot; readonly go: number; readonly done: number };
 export type Moment = {
   readonly hands: readonly Doing[];
+  /** Draws what is behind her: whoever stands in her hand, and that hand. */ readonly behind?: (g: G, art: Art, near: (id: string) => number) => void;
   /** By the answer they are. An answer without one is only pressed. */ readonly deeds: Readonly<Record<string, Deed>>;
   /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number) => void;
 };

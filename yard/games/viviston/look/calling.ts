@@ -37,6 +37,8 @@ export type How = {
 export class Calling {
   private readonly canvas = Object.assign(document.createElement('canvas'), { className: 'lk-call-seen' });
   private readonly g = this.canvas.getContext('2d') as CanvasRenderingContext2D;
+  /** Behind her. */ private readonly back = Object.assign(document.createElement('canvas'), { className: 'lk-call-seen' });
+  private readonly behind = this.back.getContext('2d') as CanvasRenderingContext2D;
   private readonly arms: Arms;
   private readonly art = new Map<string, HTMLImageElement>();
   private readonly near = new Map<string, number>();
@@ -47,7 +49,7 @@ export class Calling {
   private moment: Moment | null = null;
   private readonly host: HTMLElement; private readonly call: Call; private readonly how: How;
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, box: string, how: How) {
-    this.host = host; this.call = call; this.how = how; host.append(this.canvas); this.arms = make(host);
+    this.host = host; this.call = call; this.how = how; host.append(this.canvas); under().hold.append(this.back); this.arms = make(host);
     for (const name of new Set([...call.pictures(box), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => this.art.set(name, im));
     if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } });
     this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
@@ -56,15 +58,16 @@ export class Calling {
     const on = ([x, y]: readonly [number, number]): Spot => ({ x: x * k + offset.x, y: y * k + offset.y });
     this.many = Math.min(7, Math.max(1, arms)); this.long = stand.w * k; this.mid = stand.x * k + offset.x; this.works = [];
     this.room = { mid: on(mid), side: on(side), unit: unit * k, foot: size.h * k + offset.y, box: about };
-    this.dots = Math.min(2, devicePixelRatio); this.canvas.width = Math.round(innerWidth * this.dots); this.canvas.height = Math.round(innerHeight * this.dots); this.arms.size(innerWidth, innerHeight, devicePixelRatio);
+    this.dots = Math.min(2, devicePixelRatio); for (const c of [this.canvas, this.back]) { c.width = Math.round(innerWidth * this.dots); c.height = Math.round(innerHeight * this.dots); } this.arms.size(innerWidth, innerHeight, devicePixelRatio);
   }
   dispose(): void {
     cancelAnimationFrame(this.frame); if (this.call.wound !== undefined) bear({ wounds: { [this.call.wound[0]]: 0 } });
     // What is seen of it goes with its page, as one picture.
-    if (this.from >= 0 && !this.how.calm && this.how.pace() > 0) {
+    const goes = this.from >= 0 && !this.how.calm && this.how.pace() > 0, fades = (c: HTMLCanvasElement): void => { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.leaves * this.how.pace(), fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove()); };
+    if (goes) {
       const all = Object.assign(document.createElement('canvas'), { width: this.canvas.width, height: this.canvas.height }), g = all.getContext('2d') as CanvasRenderingContext2D; for (const c of this.host.querySelectorAll('canvas')) if (c.width > 0) g.drawImage(c, 0, 0, all.width, all.height);
-      all.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; under().front.append(all); all.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.leaves * this.how.pace(), fill: 'forwards' }).finished.then(() => all.remove(), () => all.remove());
-    }
+      all.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; under().front.append(all); fades(all); fades(this.back);
+    } else this.back.remove();
     this.arms.dispose(); this.canvas.remove();
   }
 
@@ -139,16 +142,18 @@ export class Calling {
       if (was?.does !== does) this.turns.set(i, { does, since: was === undefined ? -Infinity : now, from: this.palms.get(i) ?? lies.palm });
       // From one thing to the next a hand goes over in a bow, and has nothing on the way.
       const { since, from } = this.turns.get(i)!, over = ease((now - since) / (MS.folds * k)), comes = (r: Reach): Reach => (over >= 1 ? r : { ...r, palm: bowed(from, r.palm, over, 0.03 * this.long), on: null, lit: over < 0.5 ? 1 : r.lit });
-      if (work !== undefined) { reaches.push(comes(work.does(lies, rest))); continue; }
+      if (work !== undefined) { const done = work.does(lies, rest); if (done !== null) reaches.push(comes(done)); continue; }
+      if (has && this.drawn(carried)) continue;
       if (has) { reaches.push(this.holds(carried, lies, now, k)); continue; }
       if (over < 1) { reaches.push(comes(lies)); continue; }
       const q = stirs?.arm === i ? (this.near.get(this.pointed!) ?? 0) : 0; reaches.push(q < 0.02 || stirs === null ? lies : { ...lies, palm: lerp(lies.palm, { x: lies.palm.x + 0.24 * (stirs.to.x - lies.palm.x), y: lies.palm.y + 0.24 * (stirs.to.y - lies.palm.y) - 0.02 * this.long }, q), lit: q > 0.1 ? 1 : 0 });
     }
     this.arms.draw(reaches, t / 1000, how.calm);
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
-    const near = (id: string): number => this.near.get(id) ?? 0;
+    const near = (id: string): number => this.near.get(id) ?? 0, { behind } = this;
+    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; moment.behind(behind, (name) => this.art.get(name)!, near); }
     moment.draw(g, (name) => this.art.get(name)!, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near);
-    for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
+    for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
     if (carried !== null && carried.box !== null) this.hangs(carried, now, k);
   }
   /** Where a container is asked for: the empty outline of one. */
@@ -159,6 +164,8 @@ export class Calling {
   /** Which arm stirs when an answer is pointed at, and towards what. */
   private stirs(id: string): { readonly arm: number; readonly to: Spot } | null { const deed = this.deed(id); if (deed === null || (deed.takes !== 'box' && deed.by !== undefined)) return null; const to = deed.takes === 'thing' ? deed.from : deed.to; return { arm: deed.takes === 'hand' ? this.reaching(to) : this.free([to.x]), to }; }
 
+  /** Whether the hand that has it is the page's. */
+  private drawn(c: Carried): boolean { const deed = c.id === null ? null : this.deed(c.id); return deed?.takes === 'hand' && deed.drawn === true; }
   /** One picture of what is carried: where it is. */
   private carries(c: Carried, now: number, dt: number, k: number): Moved | null {
     const deed = c.id === null ? null : this.deed(c.id), home = this.home(c.box, c.id) ?? (c.takes === 'hand' ? (this.rest(c.arm)?.palm ?? c.at) : c.at), came = c.reach === 0 ? 1 : clamp((now - c.since) / (c.reach * k));
