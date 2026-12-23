@@ -28,15 +28,15 @@ describe("Act 3's foes", () => {
     outrider: { at: "alongside", hard: ["94", "hit 6, +2", "car:blue 12, +2"], regular: ["80", "hit 5, +2", "car:blue 10, +2"] },
     outrider_white: { at: "alongside", hard: ["94", "car:white 12, +2", "hit 6, +2"], regular: ["80", "car:white 10, +2", "hit 5, +2"] },
     outrider_yellow: { at: "alongside", hard: ["94", "hit 6, +2", "car:yellow 12, +2"], regular: ["80", "hit 5, +2", "car:yellow 10, +2"] },
-    tie_burner: { at: "ahead", hard: ["300", "light:front, drag 1, hit 16, +3", "hit 25, +3", "light:front, hit 19, +3"], regular: ["255", "light:front, drag 1, hit 14, +3", "hit 21, +3", "light:front, hit 16, +3"] },
-    coyote: { at: "aboard", hard: ["140", "board:rear, hit 7, +1", "again", "car:mine 11, +2", "board:hardest, hit 11, +2"], regular: ["119", "board:rear, hit 6, +1", "again", "car:mine 9, +2", "board:hardest, hit 9, +2"] },
-    hound: { at: "alongside", hard: ["116", "pack 3, +2", "pack 2", "hit 12, +3"], regular: ["99", "pack 3, +2", "pack 2", "hit 10, +3"] },
-    night_rider: { at: "ahead", hard: ["142", "hit 13, +3", "hit 17, +3", "block 8"], regular: ["121", "hit 11, +3", "hit 14, +3", "block 8"] },
+    tie_burner: { at: "ahead", hard: ["300", "light:front, drag 1, hit 12, +2", "hit 38, +2", "hit 16, +2"], regular: ["255", "light:front, drag 1, hit 10, +2", "hit 32, +2", "hit 14, +2"] },
+    coyote: { at: "aboard", hard: ["140", "board:rear, hit 7, +1", "again", "board:hardest, hit 12, +2", "car:mine 9, +1"], regular: ["119", "board:rear, hit 6, +1", "again", "board:hardest, hit 10, +2", "car:mine 8, +1"] },
+    hound: { at: "alongside", hard: ["116", "pack 2", "pack 6, +2", "pack 2, +3"], regular: ["99", "pack 2", "pack 6, +2", "pack 2, +3"] },
+    night_rider: { at: "ahead", hard: ["142", "hit 10, +2", "block 8", "hit 25, +3"], regular: ["121", "hit 9, +2", "block 8", "hit 21, +3"] },
     night_herd: { at: "ahead", hard: ["50", "drag 1", "block 6", "block 3"], regular: ["43", "drag 1", "block 6", "block 3"] },
-    vulture: { at: "alongside", hard: ["118", "hit 6, +2", "hit 5x2", "hit 9, +3"], regular: ["100", "hit 5, +2", "hit 4x2", "hit 8, +3"] },
-    mail_engine: { at: "alongside", hard: ["168", "hit 16, +1", "hit 18, +1"], regular: ["143", "hit 14, +1", "hit 15, +1"] },
+    vulture: { at: "alongside", hard: ["118", "block 6", "again", "hit 9, +1", "hit 8x2", "hook", "hit 28, +2"], regular: ["100", "block 6", "again", "hit 8, +1", "hit 7x2", "hook", "hit 24, +2"] },
+    mail_engine: { at: "alongside", hard: ["168", "hit 10, +1", "hit 30, +1"], regular: ["143", "hit 9, +1", "hit 26, +1"] },
     gun_car: { at: "alongside", hard: ["108", "hit 4x3", "hit 6x2, block 6"], regular: ["92", "hit 3x3", "hit 5x2, block 6"] },
-    mail_van: { at: "alongside", hard: ["100", "every foe +2, with no press, block 6", "car:third 14"], regular: ["85", "every foe +2, with no press, block 6", "car:third 12"] },
+    mail_van: { at: "alongside", hard: ["100", "freeze:third", "every foe +2, with no press, block 6"], regular: ["85", "freeze:third", "every foe +2, with no press, block 6"] },
     drover: { at: "alongside", hard: ["620", "hit 28, +3", "drag 1, hit 21, +3", "car:middle 34, +3"], regular: ["527", "hit 24, +3", "drag 1, hit 18, +3", "car:middle 29, +3"] },
     trestle_foreman: { at: "ahead", hard: ["260", "hit 19, +3", "drag 1, hit 14, +3", "hit 25, +3"], regular: ["221", "hit 16, +3", "drag 1, hit 12, +3", "hit 21, +3"] },
     sawyer: { at: "ahead", hard: ["102", "cut", "hit 10, +1"], regular: ["87", "cut", "hit 9, +1"] },
@@ -46,14 +46,14 @@ describe("Act 3's foes", () => {
     devil_aboard: { at: "aboard", hard: ["670", "hit 34, +4", "again", "block 20", "kick 32, hit 19x2, +4", "drag 1", "kick 32, hit 33, +4"], regular: ["503", "hit 24, +4", "again", "block 20", "kick 22, hit 13x2, +4", "drag 1", "kick 22, hit 23, +4"] },
   });
 
-  it("starts foes of a kind a move apart, but the Coyotes and the Sawyers move together", () => {
+  it("starts foes of a kind a move apart, but the Coyotes, the Hounds, the Night Riders and the Sawyers move together", () => {
     expect((["a3_outriders", "a3_coyotes", "a3_hounds", "a3_herd", "a3_birds", "a3_mail", "a3_saws", "a3_veil"] as const).map(opens)).toEqual([
       ["Ride Down", "Whitewash", "Ride Down"],
       ["Leap Aboard", "Leap Aboard"],
-      ["Give Tongue", "Run with the Pack", "Go for the Hocks"],
-      ["Warming Pan", "Lights Out", "Stand in the Road"],
-      ["Starter", "Knife and Fork", "Main Course"],
-      ["First Class", "Express Post", "Postage Paid"],
+      ["Give Tongue", "Give Tongue", "Give Tongue"],
+      ["Warming Pan", "Warming Pan", "Stand in the Road"],
+      ["Circle", "Starter", "Knife and Fork"],
+      ["First Class", "Express Post", "Dead Letter"],
       ["Charge the Sawhorse", "Timber", "Timber"],
       ["In Full Mourning", "Chain One", "Slip Stitch"],
     ]);
@@ -93,15 +93,20 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_outriders", 0, 2, same("14")],
       ["a3_outriders", 1, 1, { whole: "12 on 1", short: "12 on 2", burning: "12 on 2", none: "12" }],
       ["a3_outriders", 2, 2, same("14")],
-      ["a3_ties", 0, 1, { whole: "lights 1, 1 Drag, 16", short: "lights 2, 1 Drag, 16", burning: "lights 2, 1 Drag, 16", none: "1 Drag, 16" }],
-      ["a3_ties", 0, 3, { whole: "lights 1, 25", short: "lights 2, 25", burning: "lights 2, 25", none: "25" }],
+      ["a3_ties", 0, 1, { whole: "lights 1, 1 Drag, 12", short: "lights 2, 1 Drag, 12", burning: "lights 2, 1 Drag, 12", none: "1 Drag, 12" }],
+      ["a3_ties", 0, 2, same("40")],
       ["a3_coyotes", 0, 1, { whole: "climbs onto 5, 7", short: "climbs onto 2, 7", burning: "climbs onto 4, 7", none: "7" }],
-      ["a3_coyotes", 0, 2, { whole: "12 on 5", short: "12 on 2", burning: "12 on 4", none: "12" }],
-      ["a3_coyotes", 0, 3, { whole: "climbs onto 1, 14", short: "climbs onto 2, 14", burning: "climbs onto 2, 14", none: "14" }],
-      ["a3_hounds", 0, 1, same("9")],
+      ["a3_coyotes", 0, 2, { whole: "climbs onto 1, 13", short: "climbs onto 2, 13", burning: "climbs onto 2, 13", none: "13" }],
+      ["a3_coyotes", 0, 3, { whole: "12 on 1", short: "12 on 2", burning: "12 on 2", none: "12" }],
+      ["a3_hounds", 0, 1, same("6")],
+      ["a3_hounds", 0, 2, same("18")],
+      ["a3_herd", 0, 2, same("")],
+      ["a3_herd", 0, 3, same("27")],
       ["a3_herd", 2, 1, same("1 Drag")],
+      ["a3_birds", 2, 2, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
+      ["a3_mail", 0, 2, same("31")],
       ["a3_mail", 1, 3, same("6, 6, 6")],
-      ["a3_mail", 2, 2, { whole: "16 on 3", short: "16 on 2", burning: "16 on 4", none: "16" }],
+      ["a3_mail", 2, 1, { whole: "freezes 3", short: "freezes 2", burning: "freezes 4", none: "" }],
       ["a3_saws", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_veil", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_devil", 0, 1, same("42; 1 Drag")],
@@ -138,6 +143,8 @@ const GUNS: readonly CardKey[] = [...BUTTS, ...many(4, "steam_hammer"), ...many(
 /** The Hammers' place taken by what hits every foe. */
 const JETS: readonly CardKey[] = [...BUTTS, ...many(4, "scalding_jet"), ...many(3, "coal_shovel")];
 const HITS = ["headbutt", "brace"] as const;
+/** The good ones, and small ones behind them for whoever takes the back carriage. */
+const TAIL = ["headbutt@6", "brace@5"] as const;
 const least = (foes: readonly Standing[]): Standing => foes.reduce((a, b) => (b.hp < a.hp ? b : a));
 const most = (foes: readonly Standing[]): Standing => foes.reduce((a, b) => (b.hp > a.hp ? b : a));
 const first = (kind: string) => (foes: readonly Standing[]): Standing => foes.find((f) => f.kind === kind) ?? least(foes);
@@ -153,7 +160,7 @@ type Asks = { readonly fight: FightKey; readonly asks: string; readonly deck: re
 /** Two cheap ones laid first, at the back, for whoever climbs on there. */
 const SEATS: Line = { lays: ["headbutt@6", "brace@5", "steam_hammer@2", "coal_shovel@1", "steam_hammer@4", "coal_shovel@3"], aTurn: 2, plays: HITS };
 /** Six carriages, the good ones in the middle. */
-const WHOLE: Line = { ...PAIRS, lays: [...PAIRS.lays, "headbutt@6", "brace@5"] };
+const WHOLE: Line = { ...PAIRS, lays: [...PAIRS.lays, ...TAIL] };
 const ASKS: readonly Asks[] = [
   {
     fight: "a3_outriders", asks: "Each shoots the first carriage of its paint, or Daisy where there is none: which paint is your train short of?", deck: GUNS,
@@ -164,6 +171,11 @@ const ASKS: readonly Asks[] = [
     fight: "a3_ties", asks: "He sets the front carriage alight: what do you stand there to do its work twice?", deck: GUNS,
     answers: { lays: ["steam_hammer@1", "coal_shovel@2", "headbutt@3", "brace@3", "steam_hammer@5", "coal_shovel@4"], plays: HITS },
     not: { lays: ["steam_hammer@3", "coal_shovel@2", "headbutt@1", "brace@1", "steam_hammer@5", "coal_shovel@4"], plays: HITS },
+  },
+  {
+    fight: "a3_ties", asks: "What he lit is gone and Drag has the back when he throws the brand: have you kept a Highball for it?", deck: GUNS,
+    answers: { ...PAIRS, lever: pulls((t) => t % 3 === 2) },
+    not: { ...PAIRS, lever: pulls((t) => t % 3 === 0) },
   },
   {
     fight: "a3_coyotes", asks: "Fell one and the other goes mad: can you wear them both down, and drop them together?", deck: GUNS,
@@ -181,14 +193,29 @@ const ASKS: readonly Asks[] = [
     not: { ...PAIRS, lays: ["coal_shovel@1", "scalding_jet@2", "coal_shovel@3", "scalding_jet@4"], at: first("night_rider"), lever: pulls((t) => t % 3 === 0) },
   },
   {
+    fight: "a3_herd", asks: "They sing, and then they hit together: is the Highball kept for that turn?", deck: GUNS,
+    answers: { ...PAIRS, at: first("night_rider"), lever: pulls((t) => t % 3 === 0) },
+    not: { ...PAIRS, at: first("night_rider"), lever: pulls((t) => t % 3 === 1) },
+  },
+  {
     fight: "a3_birds", asks: "A card you play deals them half: do you lay your guns, and let the train shoot?", deck: GUNS,
     answers: { ...PAIRS, lays: [...PAIRS.lays, "headbutt@5"] },
     not: { lays: [], plays: ["steam_hammer", ...HITS] },
   },
   {
+    fight: "a3_birds", asks: "Each in turn carries off your back carriage, and holds it till it falls: what rides last?", deck: GUNS,
+    answers: { ...PAIRS, lays: [...PAIRS.lays, ...TAIL] },
+    not: { ...PAIRS, lays: ["headbutt@1", "brace@2", "coal_shovel@3", "steam_hammer@4", "coal_shovel@5", "steam_hammer@6"] },
+  },
+  {
     fight: "a3_mail", asks: "The post makes all three stronger, and the one that hits three times the most of all: which goes first?", deck: GUNS,
     answers: { ...PAIRS, at: first("gun_car") },
     not: { ...PAIRS, at: first("mail_engine") },
+  },
+  {
+    fight: "a3_mail", asks: "The van holds your third carriage, and the next turn the engine delivers: what stands third?", deck: GUNS,
+    answers: { lays: ["coal_shovel@1", "steam_hammer@2", "brace@3", "coal_shovel@4", "steam_hammer@5"], plays: HITS },
+    not: { lays: ["coal_shovel@1", "brace@2", "steam_hammer@3", "coal_shovel@4", "steam_hammer@5"], plays: HITS },
   },
   {
     fight: "a3_drovers", asks: "Drag every third turn, and in the smoke you have to count to see it coming: when do you Highball?", deck: GUNS,
@@ -213,7 +240,7 @@ const ASKS: readonly Asks[] = [
 ];
 
 describe("what each fight of Act 3 asks", () => {
-  it("asks something in every fight", () => expect(ASKS.map((a) => a.fight).sort()).toEqual([...ACT3].sort()));
+  it("asks something in every fight", () => expect([...new Set(ASKS.map((a) => a.fight))].sort()).toEqual([...ACT3].sort()));
 
   // On six flatcars and 3000 health, so that a plain line of play sees the fight out.
   const costs = (key: FightKey, deck: readonly CardKey[], line: Line, tier: 0 | 1 = 0): number => Array.from({ length: 24 }, (_, i) => 3000 - plays(key, deck, line, i + 1, 6, 3000, tier).left).reduce((a, b) => a + b, 0) / 24;

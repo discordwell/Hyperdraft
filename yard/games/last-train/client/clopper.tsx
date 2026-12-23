@@ -9,12 +9,22 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { VALUE } from "./shape.tsx";
 import type { Cut } from "./station-cuts.ts";
 import { CLOPPER, CLOPPER_SIGN } from "./station-cuts.ts";
+import { byHand } from "./by-hand.ts";
+
+/** What each drawing is once its lines are bent: worked out the first time it is asked for. */
+const BENT = new Map<Cut, string>();
+function drawn(cut: Cut): string {
+  if (cut.hand === undefined) return cut.of;
+  const had = BENT.get(cut) ?? byHand(cut.of, cut.hand);
+  BENT.set(cut, had);
+  return had;
+}
 
 /** A drawing (station-cuts.ts) filling its box. */
 export function Drawn(props: { readonly cut: Cut; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> }) {
   // What a drawing refers to by name (its light, the frame it is cut by) is its own: it may stand on a page twice.
   const id = useId().replace(/[^\w-]/g, "");
-  const html = useMemo(() => ({ __html: props.cut.of.replace(/\bcut-(?=[a-z]+["')])/g, `cut${id}-`) }), [props.cut, id]);
+  const html = useMemo(() => ({ __html: drawn(props.cut).replace(/\bcut-(?=[a-z]+["')])/g, `cut${id}-`) }), [props.cut, id]);
   return <svg viewBox={props.cut.box} aria-hidden="true" {...props.attrs} strokeLinejoin="round" strokeLinecap="round" style={{ display: "block", width: "100%", height: "100%", overflow: "visible", ...props.style }} dangerouslySetInnerHTML={html} />;
 }
 
@@ -37,7 +47,7 @@ export function Clopper(props: { readonly w: number; readonly balance?: number; 
 }
 
 /** The small card before her money in a bar: how wide it is, for a phone's bar reckons its room by it (phone/fight.tsx). */
-export const PURSE_SIGN = { w: 29, h: 18 } as const;
+export const PURSE_SIGN = { w: 32, h: 20 } as const;
 
 /** What her money is for, on a page between fights. */
 export const SPENT_LINE = "Spent at the shop.";

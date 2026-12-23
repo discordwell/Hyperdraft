@@ -64,7 +64,7 @@ export const PAGES: readonly Page[] = [
   },
   {
     // 2026-12-23, the owner's wording on the sign and the doors: keep it.
-    shows: "The Devil's desk under a big sign: LOSERTOWN. On the doors: return to middle school, fired on the first day, 40 and single. Daisy stands before him.",
+    shows: "The Devil's desk under a big sign: LOSERTOWN. On the doors: return to middle school, fired on the first day, 40 and single. Daisy stands before him, 904 on her ear tag.",
     breaks: ["And so you were sent"],
     // Under the walk before the upper doors, by his chin: clear of the signs, of the two who watch the parking and of who
     // waits; of the sign that is out it leaves the most.
@@ -74,8 +74,10 @@ export const PAGES: readonly Page[] = [
   {
     shows: "Daisy in the cab of a steam engine under way, and the Devil riding beside it with a hand to his hat.",
     breaks: [],
-    desk: { keeps: [0.5, 0.5], told: { x: 470 / 1728, y: 36, px: 60 }, said: [{ mouth: [0.795, 0.266], side: "left", toward: "left", along: 62, w: 306, lines: ["That's my engine, ma'am.", "Step down, and we'll say"] }] },
-    phone: { keeps: [0.5, 0.22], told: { x: 262 / 844, y: 14, px: 28 }, said: [{ mouth: [0.821, 0.258], side: "left", toward: "left", along: 42, w: 126, lines: ["That's my engine,", "ma'am. Step down,", "and we'll say no"] }] },
+    // Clear of his hat's brim and his shoulder, between the moon and the coal: a page less wide than the painting keeps the
+    // room for it at his right, and on a phone, whose type does not shrink with the page, its lines are short.
+    desk: { keeps: [0.85, 0.5], told: { x: 470 / 1728, y: 36, px: 60 }, said: [{ mouth: [0.821, 0.258], side: "left", toward: "left", along: 84, w: 243, lines: ["That's my engine,", "ma'am. Step down,", "and we'll say no"] }] },
+    phone: { keeps: [0.85, 0.22], told: { x: 262 / 844, y: 14, px: 28 }, said: [{ mouth: [0.821, 0.258], side: "left", toward: "left", along: 49, w: 108, lines: ["That's my", "engine, ma'am.", "Step down, and", "we'll say no"] }] },
   },
 ];
 /** The type's size in a plate as the pages were drawn, and the least it is on the desk; and the corner drawn out to the mouth (kit.tsx `data-say`). */

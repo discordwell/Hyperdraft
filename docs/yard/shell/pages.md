@@ -56,6 +56,9 @@ Their words are in sentence case. Mark each control `data-setting="<row>-<option
 `data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
 the size of the words will, is then on a page of the game's own with nothing written.
 
+The credits go the same way (`views.credits`; the lines are `words.credits`, and `<CreditPage>` of `src/ui/Credits.tsx` is the
+link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page of the game's own").
+
 ## A run begins on the newest build
 
 A tab left open keeps the build it was opened on, so every run begun in it was played on that one. Now START, and an ending's
