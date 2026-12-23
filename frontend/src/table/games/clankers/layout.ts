@@ -387,8 +387,9 @@ export function meets(hall: Hall, board: Clankers, places: ReadonlyMap<string, S
     const near = x - way * its * more * 0.42, least = grown * more > 1.1 ? near : way > 0 ? Math.max(near, from.x + (hall.phone ? 9 : 26)) : Math.min(near, from.x - (hall.phone ? 9 : 26));
     out.set(source, shoots ? { x: from.x, y: from.y, grown } : { x: least, y: to.y, grown });
   } else if (shoots) {
-    const x = hall.mid - way * (wide / 2 + (hall.phone ? 14 : 50)), low = hall.bench - (hall.phone ? 24 : 44);
-    out.set(source, grown > 1.12 ? { x: way > 0 ? Math.max(x, from.x) : Math.min(x, from.x), y: from.y + (low - from.y) * 0.8, grown } : { x: from.x, y: from.y, grown });
+    // Out of the crowd it comes forward from its own place, up to the line at the most: two guns one after the other do not stand before each other.
+    const line = hall.mid - way * (wide / 2 + (hall.phone ? 14 : 50)), ahead = from.x + way * (hall.phone ? 34 : 120), low = hall.bench - (hall.phone ? 24 : 44), x = way > 0 ? Math.max(from.x, Math.min(line, ahead)) : Math.min(from.x, Math.max(line, ahead));
+    out.set(source, grown > 1.12 ? { x: Math.max(wide / 2, Math.min(hall.w - wide / 2, x)), y: from.y + (low - from.y) * 0.8, grown } : { x: from.x, y: from.y, grown });
   } else {
     const core = cores[target === board.you.core ? 'you' : 'foe'];
     out.set(source, { x: core.x - way * ((hall.phone ? 20 : 46) + wide * 0.32), y: core.y + high * 0.12, grown });
