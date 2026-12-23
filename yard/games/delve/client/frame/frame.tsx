@@ -184,7 +184,7 @@ function Hanging(props: { readonly all: readonly Hangs[]; readonly phone: boolea
   return <span data-keepsakes={all.filter((x) => !x.kit).length} className="delve-hangs" style={{ ...ON_BELT, gap: all.length > 14 ? 0 : 5, flex: "0 1 auto", minWidth: 0 }}>{all.map((x) => <LoopTold key={x.id} x={x} w={38} h={h} />)}</span>;
 }
 /** The one the words are of stands out of the row, whole. */
-const TOLD_OF: CSSProperties = { flexShrink: 0, zIndex: 1, transform: "translateY(-3px) scale(1.25)", filter: `drop-shadow(0 0 5px ${INK.lamp})` };
+const TOLD_OF: CSSProperties = { flex: "0 0 28px", zIndex: 1, transform: "translateY(-3px) scale(1.25)", filter: `drop-shadow(0 0 5px ${INK.lamp})` };
 /** On a phone the row is one press as wide as a finger, which says the one the finger is on; from there all of them are a press away. */
 function HangingPressed({ all, h }: { readonly all: readonly Hangs[]; readonly h: number }) {
   const [on, setOn] = useState(0), row = useRef<HTMLSpanElement>(null), x = all[Math.min(on, all.length - 1)]!;
