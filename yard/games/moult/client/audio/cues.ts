@@ -437,6 +437,11 @@ function theirs(turn: Block<GameEvent>, at: At, gain: number): Ask[] {
   return overHim(at) || !turn.children.some((c) => "children" in c && c.block === "enemyAct") ? [] : [{ sound: act === 2 ? "their.house" : act === 3 ? "their.king" : "their.wood", gain }];
 }
 
+/** An upgrade held on the page: the old words scraped off in 250 ms, the new written in 450, gold laid on the frame in 150, and the card goes to the deck. */
+const REWRITTEN: readonly Ask[] = [{ sound: "knife" }, { sound: "pen", after: 250 }, { sound: "gilt", after: 700 }, { sound: "card.gain", after: 860 }];
+/** The boss comes in (beat own "strides", 900 ms): two steps, each down at the end of its half, and all else draws back from them. Then his name (own "named", 1.2 s). */
+const STRIDES: readonly Ask[] = [{ sound: "boss.step", after: 360, dip: 14 }, { sound: "boss.step", after: 810, rate: 0.94, dip: 14 }];
+
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
   if (cue.t === "event") {
@@ -447,6 +452,9 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     const ends = own("dies"), told = ofEvent(e, cue.within, at);
     // Her shell is dry as her turn begins, or it was sprayed and the vinegar has had its wax.
     const dries: readonly Ask[] = own("hardens") ? [{ sound: "shell.dries", rate: semitones(held(3 - (fightOf(at.obs)?.block ?? 0) / 8, -3, 3)) }] : own("dulls") ? [{ sound: "sours", rate: 0.85, gain: 3 }] : [];
+    if (e.e === "cardUpgraded" && seen.some((b) => b.beat === "hold")) return REWRITTEN;
+    if (own("strides")) return STRIDES;
+    if (own("named")) return [{ sound: "boss.named", dip: 8 }];
     const asks: readonly Ask[] = [...dries, ...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;

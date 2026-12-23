@@ -8,6 +8,7 @@ import type { SoundName } from "./audio/table.ts";
 import { SOUNDS } from "./audio/table.ts";
 import { touch } from "./audio/touch.ts";
 import type { Shape } from "./engine.tsx";
+import { takesOut } from "./pages/more.ts";
 
 export { heard } from "./audio/cues.ts";
 
@@ -34,6 +35,8 @@ export const audio: GameAudio<Shape> = {
   // A fight begun has its own. A new run opens on the first picture of the story, which has its own (`over`). Between two acts
   // pictures lie over the map: it is not seen to grow, nor heard to, till the last of them is gone (`over`).
   page: (from, to, obs) => (to === "fight" || to === "ending" || (from === "newRun" && to === "run") ? null : (to === "run" && (obs?.run.map?.scenes ?? []).length === 0 ? grows(obs) : null) ?? { sound: "page" }),
+  // A leaf turns to the deck a card is taken out of at the shop, and back.
+  model: (was, is) => (takesOut(was) !== takesOut(is) ? { sound: "page" } : null),
   // From one picture of the story to the next is a leaf turned, and after the last of them the act's map comes up.
   over: (from, to, obs) => {
     const picture = /^intro:([0-3])$/.exec(to ?? "")?.[1];

@@ -134,7 +134,7 @@ export type CountOf =
   /** 1 where the foe aimed at is Cracked; the Numb on her. */
   | "aimCracked" | "numb"
   /** The Cracked on the foe aimed at; hits of hers on it this turn, 3 for each; the same and 2 for each this fight. 1 for every 8 it is about to hit for. */
-  | "aimCracks" | "metNow" | "metEver" | "aimEights"
+  | "aimCracks" | "metNow" | "metEver" | "aimEights" | "aimFell"
   /** 1 for every 3 Shell in the cast. Cards played this turn before this one; 1 where this is the first. What this card adds to its 3 and her Might by having been played this turn: twice as much each time. */
   | "castThirds" | "before" | "opens" | "rapped"
   /** Cards stuffed in by the card being played. The room left in a shell that has an end. 1 for every 5 Shell she wears, or for every 3. Her health. Foes on the board. */

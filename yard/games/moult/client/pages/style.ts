@@ -277,6 +277,12 @@ button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
 .m-price.m-no { font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(20 * var(--u))); }
 .m-price[data-short], .m-price[data-short] b[data-half] { color: ${INK.umber}; font-weight: 500; }
 .m-price[data-short] svg { opacity: .4; }
+.m-price { position: relative; }
+/* What is missing stands in the price's own place, so nothing beside it moves. */
+.m-price[data-asked] > :not(em) { visibility: hidden; }
+.m-price > em { position: absolute; inset: 0; display: grid; place-content: center; white-space: nowrap; font-style: normal; font-weight: 600; font-size: .8em; color: ${INK.iron}; animation: m-shakes .3s linear; }
+.m-remove .m-price { min-width: 4.8em; } .m-remove .m-price > em { place-content: center start; }
+@keyframes m-shakes { 15%, 75% { transform: translateX(calc(-7 * var(--u))); } 40% { transform: translateX(calc(8 * var(--u))); } 90% { transform: translateX(calc(3 * var(--u))); } }
 .m-price.m-sold { font-size: max(14px, calc(22 * var(--u))); color: ${INK.umber}; }
 `;
 
@@ -419,7 +425,8 @@ const DECK = `
 .m-out { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: ${INK.chalk}; color: ${INK.iron}; }
 .m-out .m-top { justify-content: flex-start; align-items: center; min-height: calc(98 * var(--u)); }
 .m-out .m-top p { font-size: max(14px, calc(24 * var(--u))); }
-.m-out .m-foot { margin-left: auto; }
+/* What goes is at the left, and the ways on stay at the right, however long its name is. */
+.m-out .m-take { order: 1; margin-left: auto; } .m-out.m-offer .m-top .m-foot { order: 2; margin-left: 0; }
 .m-out .m-take.m-take { display: inline-flex; align-items: center; gap: calc(16 * var(--u)); }
 .m-take.m-take:disabled { opacity: .45; }
 .m-take.m-take > span { text-transform: none; }

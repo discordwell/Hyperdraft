@@ -62,6 +62,8 @@ export const pictureOf = (key: string): string | undefined => PLATES[key];
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** How wide the frame of whoever stands alone is for its height. */
 export const STAGE = 1.5;
+/** And of a whole ground, which is as wide as a painted picture of the story. */
+export const WIDE = 2.97;
 /** A frame round a picture `shape` times as wide as it is high, as large as `room` holds and in the middle of it. */
 export const hugged = (room: Rect, shape: number, edge: number): Rect => {
   const h = Math.min(room.h, (room.w - 2 * edge) / shape + 2 * edge), w = (h - 2 * edge) * shape + 2 * edge;
@@ -80,15 +82,14 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
   const { picture, figures = [], k, field, ground = null } = props;
   const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.some((f) => f.drawn) ? figures.flatMap((f) => (f.drawn ? [f] : f.pen === undefined ? [] : [{ ...f, url: f.pen }])) : [], drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
   const there = drawn ? drawings : figures, floor = ground === null ? undefined : GROUNDS[ground];
-  const inside: Room = { w: props.at.w - 2 * (24 * k - 1), h: props.at.h - 2 * (24 * k - 1) };
   if (url === undefined && props.placed === undefined && there.length === 0) return null;
-  const at = props.whole === true && (drawn || url !== undefined) ? hugged(props.at, (picture === undefined ? undefined : SHAPES[picture]) ?? STAGE, 24 * k - 1) : props.at;
+  const at = props.whole === true && (drawn || url !== undefined || props.placed !== undefined) ? hugged(props.at, props.placed !== undefined ? WIDE : (picture === undefined ? undefined : SHAPES[picture]) ?? STAGE, 24 * k - 1) : props.at, inside: Room = { w: at.w - 2 * (24 * k - 1), h: at.h - 2 * (24 * k - 1) };
   return (
     <div className="b-miniature m-beside" data-drawn={drawn ? "" : undefined} aria-hidden="true" style={{ left: at.x, top: at.y, width: at.w, height: at.h, ["--in" as string]: `${24 * k - 1}px` }}>
       {!drawn && <Field of={field} small={k < 0.6} />}
       {url !== undefined && !drawn && props.acted !== undefined ? props.acted(url, at.w - 2 * (24 * k - 1)) : url !== undefined ? <img className="m-picture" data-of={picture} src={url} alt="" draggable={false} /> : drawn ? null : props.placed !== undefined ? props.placed(inside) : floor === undefined ? <div className="b-floor" data-field={field} /> : <img className="b-ground" src={floor} alt="" draggable={false} />}
       {url === undefined && props.placed === undefined && <div className="m-there">{(props.stand ?? ((of, room) => <Figures of={of} room={room} />))(there, { w: at.w - 60 * k - props.clear, h: at.h - 34 * k - props.clear })}</div>}
-      {props.over?.({ w: at.w - 2 * (24 * k - 1), h: at.h - 2 * (24 * k - 1) })}
+      {props.over?.(inside)}
       <Border k={k} of={field} />
     </div>
   );

@@ -27,7 +27,7 @@ import type { Layout, Placed } from "../table.tsx";
 import { INK } from "../skin.tsx";
 import { BLOW, blowSaid } from "../../mechanics/words.ts";
 import { reachOf, tallOf } from "./outline.ts";
-import { fromAbove, risesOf } from "./reach.ts";
+import { backBy, fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
 import { AGAIN, AT_A_FOE } from "./Rack.tsx";
 import { CAST_AT } from "./told.ts";
@@ -36,6 +36,8 @@ type Foe = { readonly uid: number; readonly enemy: string };
 
 /** What is left at the page's edge, and between two things a thumb presses. */
 const EDGE = 6;
+/** What of the leaf is left beside the picture's frame. */
+const RIM = 8;
 const TAP = PHONE.tap;
 /** A foe's plate, one row of health and one of marks, and the room its intent takes over its head. */
 const PLATE_H = 50;
@@ -132,6 +134,9 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     });
     x += slot + gap;
   });
+  // Nothing of them goes past the frame's outer edge.
+  const back = p.upright ? 0 : backBy(sized.map((e) => ({ enemy: e.enemy, x: placed.get(e.uid)!.feet.x, height: placed.get(e.uid)!.height })), W - RIM);
+  if (back > 0) for (const [uid, q] of placed) placed.set(uid, { ...q, feet: { ...q.feet, x: q.feet.x - back }, plate: { ...q.plate, x: q.plate.x - back }, intent: { ...q.intent, x: q.intent.x - back } });
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (!outside(e)) placed.set(e.uid, lordAt(`e${e.uid}`, e.enemy, placed.get(suit.uid)!, onKnees(foes), true));
   // The shell she sheds stands whole behind her, in the picture; its number is over its collar.
