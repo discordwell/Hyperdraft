@@ -76,9 +76,10 @@ export type ReadAt = { readonly enc: EncounterState; readonly uid: EnemyUid; rea
  * A game's own reading of each sentence that says when a foe's rule puts a move in (core `Mechanic.foePuts`), by the
  * sentence itself: whether it says that move comes now. It is written from the words, and calls nothing of the rule's, so
  * the check (simulate.ts "put") holds the one against the other. A sentence that is changed has no reading until somebody
- * reads it again, and the check says so.
+ * reads it again, and the check says so. `"made"`: it holds, and the foe has made that move already, in the player's own
+ * turn (Delve!'s King's Miner, whose pick strikes in her Work), so its own turn does nothing more.
  */
-export type Readings = Readonly<Record<string, (at: ReadAt) => boolean>>;
+export type Readings = Readonly<Record<string, (at: ReadAt) => boolean | "made">>;
 
 export type WikiOwn = {
   /** The manual, from the model: the game's own title, opening and sections. */
