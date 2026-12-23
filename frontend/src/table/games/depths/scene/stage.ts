@@ -121,6 +121,9 @@ interface Body {
   goal: (XY & { depth: number }) | null;
   /** Its tube has been open for so many seconds: it is about to fire. */
   opens: number | null;
+  /** A card has just gone into it, 1 to 0: its light is seen through the hull, or in the bow. */
+  took: number;
+  byBow: boolean;
 }
 
 /** What comes of a shot when it gets there. */
@@ -131,13 +134,28 @@ export interface Blow {
 }
 /** Something is heard, now or `after` seconds; `pan` -1 at the left edge, 1 at the right. */
 /** What the water lets be heard by itself, on the picture where it happens (`sound.ts` has them all). */
-export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo';
+export type Heard = 'tube' | 'launch' | 'rush' | 'seeks' | 'runs' | 'closes' | 'barrels' | 'pressure' | 'graze' | 'hit' | 'slam' | 'hurt' | 'blocked' | 'mend' | 'sinks' | 'wreck' | 'ping' | 'echo' | 'takes' | 'play';
 /** So much has just been taken from a boat (below 0), or mended on it, by the blow that lands in this picture. */
 export type Tells = (id: string, by: number) => void;
 export type Say = (voice: Heard, how: { gain?: number; pan?: number; after?: number }) => void;
 
 /** What a card does to its targets when it is not a torpedo from a tube. */
 export type How = 'charges' | 'heavy' | 'dive' | 'volley' | 'pressure';
+
+/** Where a card goes to do its work: into a boat, or into something that stands beside the water. */
+export type Into = 'hull' | 'bow' | 'sun' | 'rack' | 'orders';
+/** A card on its way there. `card`: what is seen of it, `w` wide and drawn `grown` as large, from `at` on; null where nothing is to move. */
+export interface Errand {
+  who: Who;
+  to: string;
+  into: Into;
+  ms: number;
+  card: { el: HTMLElement; at: XY; w: number; grown: number } | null;
+  /** Where that is, if it is no boat, and how wide the card is when it gets there. */
+  spot: (() => { at: XY; w: number } | null) | null;
+  /** It is there. */
+  there?: () => void;
+}
 
 interface Torpedo {
   from: string;
@@ -214,6 +232,10 @@ export class Stage {
   private trails: Trail[] = [];
   /** Where the card is that a side plays: the boats it brings go in from there. */
   private raised: { who: Who; at: XY } | null = null;
+  /** The card that is on its way, when it left, and where it came from in the sea. */
+  private errand: (Errand & { from: XY; began: number }) | null = null;
+  /** The boat that has taken it: what comes of it comes out of her. */
+  private bears: string | null = null;
   private specks: Speck[] = [];
   private shoal = new Shoal();
   private afloat = false;
@@ -278,6 +300,52 @@ export class Stage {
   /** A card is held up here, by whom; null: it is down. */
   raise(card: { who: Who; at: XY } | null): void {
     this.raised = card;
+  }
+
+  /** A card leaves the hand, or where it was read, and goes small through the water into the boat it is for. Only then does anything come of it. */
+  carry(errand: Errand): void {
+    this.lands();
+    const { card } = errand;
+    this.errand = { ...errand, from: card ? this.inSea(card.at) : { x: 0, y: 0 }, began: performance.now() };
+    this.rests = false;
+    if (this.still || !card) this.lands();
+    else this.carries(0);
+  }
+
+  /** The card is there, at the latest when the next thing begins. */
+  lands(): void {
+    const o = this.errand;
+    if (!o) return;
+    this.errand = null;
+    o.card?.el.remove();
+    const b = this.bodies.get(o.to), inside = o.into === 'hull' || o.into === 'bow';
+    if (b && inside) {
+      this.bears = b.id;
+      const at = (o.into === 'bow' && this.bow(b.id)) || this.centre(b);
+      if (!this.still) {
+        Object.assign(b, { took: 1, byBow: o.into === 'bow' });
+        b.vy += (70 - 40 * this.weight(b.card)) * (this.view!.m.phone ? 0.6 : 1); // she feels it
+        this.splash(at.x, at.y, 0.14);
+      }
+      this.say('takes', { pan: this.pan(at.x), gain: o.who === 'you' ? 0 : -5 });
+    } else if (o.who === 'you') this.say('play', {});
+    o.there?.();
+    this.rests = false;
+  }
+
+  private carries(dt: number): void {
+    const o = this.errand, m = this.view?.m;
+    if (!o?.card || !m) return;
+    const t = clamp((performance.now() - o.began) / Math.max(120, o.ms - 25), 0, 1), { el, w, grown } = o.card;
+    const spot = o.spot?.(), z = m.phone ? 0.7 : 1, end = spot?.w ?? 34 * z;
+    const to = spot ? this.inSea(spot.at) : (o.into === 'bow' ? this.bow(o.to) : this.where(o.to)) ?? o.from;
+    const far = Math.hypot(to.x - o.from.x, to.y - o.from.y);
+    const over = { x: mix(o.from.x, to.x, 0.4), y: Math.min(o.from.y, to.y) - (o.into === 'orders' ? 0 : clamp(far * 0.16, 16, 90) * z) }; // up and over, and down into her; the orders lie at the upper edge
+    const u = t * (0.4 + 0.6 * t), p = curve(o.from, to, over, u);
+    if (dt && p.y > m.water && Math.random() < dt * 130) this.specks.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 30, vy: -30 - Math.random() * 40, s: (1.5 + Math.random() * 3) * z, l: 0.5 + Math.random() * 0.4, m: 0.9, c: '#dff0e6' });
+    const k = mix(grown, end / w, smooth(0, 0.72, u)) * (spot ? 1 : 1 - 0.55 * smooth(0.86, 1, u)), at = this.onScreen(p);
+    el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -50%) rotate(${(Math.sin(u * Math.PI) * clamp((to.x - o.from.x) / 40, -9, 9)).toFixed(2)}deg) scale(${k.toFixed(4)})`;
+    if (t === 1) this.lands();
   }
 
   /** These come to be seen before long: painted one by one ahead of time, and not in the picture each is first drawn in. */
@@ -345,6 +413,7 @@ export class Stage {
     }
     if (begins && this.last) this.dawns();
     this.lights(view);
+    if (!view.telling) this.bears = null;
     this.hold(view);
     const t = this.torpedoes.find((o) => o.glides !== null);
     if (view.shot && !t && !this.torpedoes.length) this.fire(view.shot.from, view.shot.to);
@@ -380,9 +449,8 @@ export class Stage {
       const known = this.glows.get(key);
       this.glows.set(key, { ...w, on: true, a: known?.a ?? (this.last ? 0 : 1) });
       if (known || !this.last || !key.startsWith('flare')) continue;
-      const a = { x: m.W * 0.56, y: 30 };
-      const b = { x: m.W * 0.5, y: w.depth ? m.band[w.depth] : m.water + 20 };
-      this.torpedoes.push(flying({ from: '', to: '', a, b, c: { x: m.W * 0.47, y: m.water * 0.4 }, dur: 0.6, as: 'star' }));
+      const b = { x: m.W * 0.5, y: w.depth ? m.band[w.depth] : m.water + 20 }, by = this.bears === null ? null : this.above(this.bears); // out of the boat that was given it, up into the air, and down
+      this.torpedoes.push(flying({ from: '', to: '', a: by ?? { x: m.W * 0.56, y: 30 }, b, c: by ? { x: mix(by.x, b.x, 0.6), y: -m.water * 1.3 } : { x: m.W * 0.47, y: m.water * 0.4 }, dur: by ? 0.8 : 0.6, as: 'star' }));
     }
   }
 
@@ -404,11 +472,12 @@ export class Stage {
       const side = berth.who === 'you' ? -1 : 1;
       b = {
         id, who: berth.who, hull, card: berth.card, long: berth.long, x: at.x + (first ? 0 : side * 70), y: at.y, vx: 0, vy: 0, turn: 0,
-        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, signals: null, near: 0, vents: 0, falls: false, goal: null, opens: null,
+        tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, signals: null, near: 0, vents: 0, falls: false, goal: null, opens: null, took: 0, byBow: false,
         sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
-      const { raised } = this;
-      if (raised?.who === b.who && !first && !this.still) Object.assign(b, { ...raised.at, born: 0.5, falls: true });
+      const by = this.bears === null ? undefined : this.bodies.get(this.bears);
+      const from = this.raised?.who === b.who ? this.raised.at : by?.who === b.who ? this.centre(by) : null;
+      if (from && !first && !this.still) Object.assign(b, { ...from, born: 0.5, falls: true });
       this.bodies.set(id, b);
     }
     if (b.ghost) this.launched(b, at.y);
@@ -569,7 +638,7 @@ export class Stage {
     if (!first) return;
     const out = sources.flatMap((id) => (this.bodies.has(id) ? [{ id, ...this.centre(this.bodies.get(id)!) }] : []));
     const flag = this.bow(who === 'you' ? 'f0' : 'f1') && [...this.bodies.values()].find((b) => b.who === who && b.card.flagship);
-    const base = out[0] ?? (flag ? { id: flag.id, ...this.centre(flag) } : { id: '', x: who === 'you' ? 0 : m.W, y: first.y });
+    const base = out[0] ?? (flag ? { id: flag.id, ...(how === 'heavy' ? this.bow(flag.id)! : this.centre(flag)) } : { id: '', x: who === 'you' ? 0 : m.W, y: first.y });
     const course = (a: XY, b: XY, bend: number): XY => ({ x: mix(a.x, b.x, 0.5), y: mix(a.y, b.y, 0.5) + bend });
     if (how === 'charges') {
       for (const spot of spots) {
@@ -728,6 +797,8 @@ export class Stage {
   }
 
   settle(): void {
+    this.errand?.card?.el.remove();
+    this.errand = this.bears = null;
     this.torpedoes = [];
     this.trails = [];
     this.rings = [];
@@ -785,10 +856,19 @@ export class Stage {
     return this.tip ?? this.torpedoes.find((o) => o.glides !== null)?.p ?? null;
   }
 
+  /** Where a point of the sea is seen, however near the eye is; and the point of the sea that is seen there. */
+  private onScreen(p: XY): XY {
+    const { x, y, z } = this.eye;
+    return { x: p.x + (p.x - x) * z + this.shift.x, y: p.y + (p.y - y) * z + this.shift.y };
+  }
+  private inSea(at: XY): XY {
+    const { x, y, z } = this.eye;
+    return { x: (at.x - this.shift.x + x * z) / (1 + z), y: (at.y - this.shift.y + y * z) / (1 + z) };
+  }
+
   private ride(el: HTMLElement, p: Rides | null): void {
     if (!p) return;
-    const { x, y, z } = this.eye;
-    const at = { x: p.x + (p.x - x) * z + this.shift.x, y: p.y + (p.y - y) * z + this.shift.y };
+    const { z } = this.eye, at = this.onScreen(p);
     if (p.hangs && this.view) {
       const { right, top } = this.view.m.purse;
       const aside = right - at.x - p.hangs.left * (1 + z);
@@ -877,6 +957,7 @@ export class Stage {
       this.shakes(dt);
     }
     this.looks(dt, view);
+    this.carries(dt);
     this.rests = this.isStill(view);
     this.paintBack(dt);
     this.paint(this.held > 0 ? 0 : dt, view);
@@ -971,6 +1052,7 @@ export class Stage {
       if (pose) b.long = mix(b.long, pose.berth.long, 1 - Math.exp(-dt * 6));
       b.born = Math.min(1, b.born + dt * 2.6);
       b.shake = Math.max(0, b.shake - dt * 1.8);
+      b.took = Math.max(0, b.took - dt * 1.9);
       b.tube = Math.min(pose?.tube ?? 0, b.tube + dt * 1.9);
       const ring = this.rings.find((r) => r.id === b.id);
       const yet = !!ring && ring.t < ring.dur; // the sound is still on its way: it stays as it was
@@ -1234,9 +1316,9 @@ export class Stage {
 
   /** Nothing goes anywhere: only the swell, the light and what drifts in the water. */
   private isStill({ held, focus, poses, mine }: View): boolean {
-    return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length
+    return !held && !this.eye.z && [...this.glows.values()].every((w) => w.a === 1) && !this.tip && !this.now && !this.flash && !this.surge && !this.jolt && !this.blasts.busy && this.noon === (mine ? 1 : 0) && !this.torpedoes.length && !this.trails.length && !this.rings.length && !this.specks.length && !this.errand
       && Math.abs(this.dim - (focus ? 0.4 : 0)) < 0.01
-      && [...this.bodies.values()].every((b) => b.sinking === null && b.born === 1 && !b.shake && Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.veil === (poses.get(b.id)?.berth.seen === 'hull' ? 0 : 1)
+      && [...this.bodies.values()].every((b) => b.sinking === null && b.born === 1 && !b.shake && !b.took && Math.abs(b.vx) + Math.abs(b.vy) < 4 && b.veil === (poses.get(b.id)?.berth.seen === 'hull' ? 0 : 1)
         && b.tube === (poses.get(b.id)?.tube ?? 0) && b.hush === (poses.get(b.id)?.hidden ? 1 : 0) && b.lamp === (poses.get(b.id)?.ready ? 1 : 0) && b.near === (this.over === b.id ? 1 : 0) && !b.vents && b.signals === null && b.opens === null);
   }
 
@@ -1505,6 +1587,17 @@ export class Stage {
         g.globalCompositeOperation = 'screen';
         g.globalAlpha = Math.min(1, glow) * alpha;
         g.drawImage(dress.lit, x, y, b.long, high);
+      }
+      if (b.took > 0) { // what has gone into it is seen through its plates, and goes out
+        const far = b.byBow ? b.long * 0.47 : 0, R = b.long * (b.byBow ? 0.2 : 0.3) * (1.25 - 0.25 * b.took);
+        const G = g.createRadialGradient(far, mid, 0, far, mid, R);
+        G.addColorStop(0, `rgba(255,238,184,${0.95 * b.took})`);
+        G.addColorStop(0.35, `rgba(255,214,130,${0.55 * b.took})`);
+        G.addColorStop(1, 'rgba(255,206,120,0)');
+        g.globalCompositeOperation = 'screen';
+        g.globalAlpha = alpha;
+        g.fillStyle = G;
+        g.fillRect(far - R, mid - R, 2 * R, 2 * R);
       }
     }
     g.restore();
