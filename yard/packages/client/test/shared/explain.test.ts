@@ -1,6 +1,6 @@
 // The explanations' grammar in this client (shared/ui/Tip.tsx `Tips`; the kit's GRAMMAR.md): a right click holds one and
 // it stays as the pointer moves; words inside open their own beside it, one sibling at a time and never past three; a
-// click inside opens the wiki; a press outside closes the whole chain and presses nothing, and Escape does; a word on a
+// click inside opens the wiki; a press outside closes the whole chain and presses nothing (off an office paper it goes on), and Escape does; a word on a
 // card leaves the right click and the hold to the card; and where each explanation stands.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -157,6 +157,21 @@ describe("a held explanation", () => {
     tips.hold(held(tips, "Big Sal"), "mouse");
     expect(press(doc, () => null, "mouse", 2).defaultPrevented).toBe(false);
     expect(tips.chain()).toHaveLength(0);
+  });
+
+  // A stranger's play: with Ida's paper held open on the desk, the first press on the case file only put the paper away.
+  it("closes a paper of the office on a press outside, which goes on to what it lands on; on the paper itself it only closes", () => {
+    for (const by of ["mouse", "touch"]) {
+      const { tips, doc } = page();
+      const lies = el({ "data-tip": "Ida's paper" });
+      const paper: Held = { id: tips.id(), words: { title: "Ida's paper", line: "", through: true }, el: lies, from: lies };
+      tips.hold(paper, by === "mouse" ? "mouse" : "touch");
+      expect(press(doc, () => null, by).defaultPrevented, by).toBe(false);
+      expect(tips.chain()).toHaveLength(0);
+      tips.hold(paper, by === "mouse" ? "mouse" : "touch");
+      expect(press(doc, (sel) => (sel === "[data-tip]" ? lies : null), by).defaultPrevented, by).toBe(true);
+      expect(tips.chain()).toHaveLength(0);
+    }
   });
 
   it("closes on Escape, which goes no further", () => {

@@ -71,9 +71,14 @@ describe("words set on pictures", () => {
     expect(said("office/prop/sal_card")).toBe("BIG SAL · LOANS · TAR STREET | SEE SAL");
   });
 
-  it("sets no words on the intro's desk: Ida's paper is folded in her handkerchief (the words table, 2026-12-09)", () => {
+  it("writes on Ida's paper what she asks him to read, without the witness, whose name he leaves out", () => {
     expect(noirStory.intro.map((p) => p.panel)).toContain("panel/intro/desk");
-    expect(SET_WORDS["panel/intro/desk"]).toBeUndefined();
+    const paper = SET_WORDS["panel/intro/desk"]!;
+    expect(text(paper)).toEqual(["OCT. 1921", "One girl, on account", "X  Ida Pruitt, her mark"]);
+    expect(new Set(runs(paper).map((r) => r.ink))).toEqual(new Set(["carbon"]));
+    expect(wordsOf(paper)).not.toMatch(/sloane|witness/i);
+    // Read on a phone held sideways (844 wide), where the painting's 1672 px stand at half their size.
+    for (const b of paper.blocks) expect((b.hand * 844) / paper.size[0]).toBeGreaterThan(18);
   });
 
   it("sets the 1921 note's foot on the stove, large: the date, Ida's X in the pen's ink with her mark written for her, and the witness line signed", () => {

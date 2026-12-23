@@ -179,8 +179,18 @@ function turned(cx: number, cy: number, w: number, h: number, deg: number): Quad
 
 /** Every painting with words set on it, by its art key (or its art key and the one place it carries them: `wordsKey`). */
 export const SET_WORDS: Readonly<Record<string, PictureWords>> = {
-  // The intro's panel 2 sets no words: Ida's paper lies folded in thirds in her handkerchief (the words table,
-  // 2026-12-09; first-run.new.md screen 6). Its foot is set once, large, on panel 4.
+  // Panel 2: what she asks him to read, in the carbon's ink, a line to each third of the paper between its folds. They are
+  // the words of panel 4's foot, all but the witness's: "I read her all of it but my name." Measured on the painting: the
+  // paper's top edge runs from (800, 476) to (1065, 463), its folds from (653, 579) to (1072, 558) and from (642, 702) to
+  // (1089, 680), and the handkerchief lies over its left side above the first fold and along its foot.
+  "panel/intro/desk": {
+    size: PAINTING,
+    blocks: [
+      { ...quadBox([[775, 490], [1058, 476], [1064, 552], [762, 567]]), lines: [[{ text: "OCT. 1921", ink: "carbon" }]], hand: 44, print: 44, align: "middle" },
+      { ...quadBox([[660, 588], [1071, 567], [1078, 673], [653, 693]]), lines: [[{ text: "One girl, on account", ink: "carbon" }]], hand: 44, print: 44, align: "middle" },
+      { ...quadBox([[651, 710], [1083, 688], [1061, 771], [651, 775]], 2), lines: [[{ text: "X", ink: "carbon", size: 58 }, { text: "  Ida Pruitt, her mark", ink: "carbon" }]], hand: 38, print: 38, align: "middle" },
+    ],
+  },
 
   // Panel 4 (story v3 7.1; first-run.new.md screen 8), the 1921 note's foot as it was signed on the stove, large enough
   // to read at a glance: the date, Ida's X in the pen's ink with «Ida Pruitt, her mark» written for her, and the
