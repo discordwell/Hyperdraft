@@ -26,12 +26,14 @@ import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
+import { neverActs, strikesFirst } from "./ahead.tsx";
 import { CREDITS } from "./credits.ts";
 import { seamOf } from "./engine.tsx";
 import { foeSign, signNumber } from "./foe-signs.ts";
 import { INTRO } from "./intro.ts";
 import type { BerthSet, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
+import { movedOff } from "./struck.tsx";
 import type { TurnAhead } from "./shape.tsx";
 import { FIG, VALUE, ZONE, inPictures, keptDeck } from "./shape.tsx";
 import { townWork } from "./table.tsx";
@@ -134,16 +136,19 @@ export const facts: FactsTable<Shape> = {
   },
   reach: [ZONE.hand],
   // Daisy and each foe as the observation holds them: statuses, and each intent's parts as the chips the fight draws,
-  // or unread in the smoke.
+  // or unread in the smoke; none over a foe that falls before it can act.
   figures: (o) => {
     const sc = o.inner.screen;
     if (sc.view !== "encounter") return [];
+    const end = o.fight?.end ?? null;
+    const standing = new Map((o.fight?.train.flatcars ?? []).flatMap((f) => { const c = f.laid ?? f.card; return c === null ? [] : [[c.uid, f.flatcar] as const]; }));
+    const signs = (uid: number, parts: readonly PartView[]) => strikesFirst(movedOff(heldChips(parts, end, uid), end, uid, standing), end, uid);
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => ({
         figure: FIG.foe(x.uid as number),
         statuses: held(x.statuses),
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: heldChips(x.intent.parts, o.fight?.end ?? null, x.uid as number) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null || neverActs(end, x.uid as number) ? null : { unread: false, chips: signs(x.uid as number, x.intent.parts) },
       })),
     ];
   },

@@ -57,7 +57,7 @@ import { aimAhead, layAhead, liftAhead, playAhead, movesAfter, turnAhead } from 
 import { holding } from "../mechanics/train/holds.ts";
 import { layPayload, layProblem, liftPayload, liftProblem } from "../mechanics/train/lays.ts";
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
-import { carsAimed, ctxOf, trainIn } from "../mechanics/train/port.ts";
+import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedOf } from "../mechanics/train/bolted.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
@@ -206,7 +206,6 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
-    aimed: carsAimed(es, ts),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), ctx.foe(String(e.enemy))])),
     ...(decoy === null ? {} : { decoy }),
     ...(third === null || third === 3 ? {} : { third }),

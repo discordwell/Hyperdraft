@@ -167,9 +167,8 @@ export const nightLine: Skin = {
     // ---- the train and the fight (packet sections 3 and 5) ----
     /** The hand's band: the cab's iron under the window, where its gauge and whistle stand (the page's ground, above). */
     band: INK.slateDeep,
-    /** The next car to fire is ringed, and a car a foe's intent names is bracketed, in lamp-lemon. */
+    /** The next car to fire is ringed in lamp-lemon. */
     ring: INK.lemon,
-    bracket: INK.lemon,
     /** The boiler's pressure gauge (energy): its bone face, its plum needle and figures, its slate rim. */
     gauge: INK.bone,
     needle: INK.plum,

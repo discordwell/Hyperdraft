@@ -151,11 +151,6 @@ export type FightObs = {
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
   readonly aim: number | null;
-  /**
-   * The carriages the foes will go for as the turn is laid out, the cards laid among them: bracketed on the stage, so the
-   * marks move to the carriage a card is laid on the moment it is laid.
-   */
-  readonly aimed: readonly number[];
   /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
   readonly decoy?: number;
   /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */

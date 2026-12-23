@@ -89,7 +89,7 @@ export const FALLS = "falls";
 export function foeAfter(a: TurnAhead | null, uid: number, hp: number): PlateModel["after"] {
   const f = a?.foes[String(uid)];
   if (f === undefined) return undefined;
-  if (f.falls !== null) return { hp: 0, glyph: FALLS };
+  if (f.falls !== null) return { hp: 0 };
   if (!f.sure) return { hp: f.n, mark: "≤" };
   return f.n === hp ? undefined : { hp: f.n };
 }
@@ -125,6 +125,14 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
 
 /** Whether a foe never acts this turn: it falls first. */
 export const neverActs = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "before";
+
+/**
+ * The move of a foe the train fells only after it has struck: the skull last in the row of its signs, so the order is read
+ * from left to right. One felled before it can act has the skull on its body and no move (fight.tsx `FallsMark`).
+ * Regression (a player's run, 2026-12-23): both had the skull on the body, and she took 3 from a foe she held for dead.
+ */
+export const strikesFirst = <C extends Omit<IntentChip, "tip">>(chips: readonly C[], a: TurnAhead | null, uid: number): readonly (C | IntentChip)[] =>
+  a?.foes[String(uid)]?.falls === "after" ? [...chips, { glyph: FALLS, n: null, times: 1, tip: "Then your train fells it." }] : chips;
 
 /** A count's number then, where it changes: the Heat, the Drag. "?" where the turn does not say. */
 export function countAfter(now: number, then: { readonly n: number; readonly sure: boolean } | null): string | null {

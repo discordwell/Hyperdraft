@@ -486,7 +486,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
 /**
  * A foe's plate with the carriage it means told by its number, where its words alone would mislead. While a decoy is on the
  * train, every carriage they name is the decoy, but the one it stands on. Regression (found as the page was joined,
- * 2026-12-22): a foe said "to your back carriage" while the bracket stood on the decoy two carriages ahead, which is the
+ * 2026-12-22): a foe said "to your back carriage" while the mark stood on the decoy two carriages ahead, which is the
  * one it hit. And the third carriage is the third with a card, whatever its number. Regression (a player's run on Hard,
  * 2026-12-23): "climbs aboard your third carriage" stood on carriage 6.
  */

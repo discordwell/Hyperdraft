@@ -16,7 +16,7 @@ import { TRAIN } from "../mechanics/types.ts";
 /** What each sign of a foe's move is called, and what it means in a line. No two share a name: the wiki finds a sign's page by it. */
 export const SIGN_SAYS = {
   hit: { title: "Hit", line: "It hits you for the number beside it. Your Block takes the hit first." },
-  "car-hit": { title: "Hits a carriage", line: "It hits the carriage it is going for, for the number beside it. If any of the hit gets past your Block, the carriage is destroyed." },
+  "car-hit": { title: "Hits a carriage", line: "It hits the carriage with the number on it. If any of the hit gets past your Block, the carriage is destroyed." },
   guard: { title: "Block", line: "It gains the number beside it in Block." },
   drag: { title: "Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs aboard one of your carriages, which then sits out." },

@@ -114,7 +114,6 @@ function look(s: LtState): LtObs {
       makes: { passes: 1, alight: 2, turns: 1 }, unreached: {},
       fewerCinders: 0,
       aim: aimOf(ctx),
-      aimed: [],
       foes: Object.fromEntries(enc.enemies.map((e) => [String(e.enemy), foeDataOf(game, e.enemy, o.run.difficulty)])),
     },
   };

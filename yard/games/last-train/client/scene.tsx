@@ -62,14 +62,6 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: Reado
   ];
 }
 
-/**
- * The cars the foes will go for (`FightObs.aimed`; ask T7-early-named), each by its figure,
- * which the shell brackets where it stands (game.ts `StageScene.marked`). A flatcar the layout does not stand is left out.
- */
-export function markedOf(l: Pick<TrainLayout, "cars">, named: readonly number[]): readonly FigureId[] {
-  return named.flatMap((n) => (l.cars.some((c) => c.flatcar === n) ? [FIG.car(n)] : []));
-}
-
 /** How bright a car that sits out is drawn. */
 const SITS = 0.48;
 
@@ -106,12 +98,11 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const o = pageObs(m);
   if (input === null || o === null || o.fight === null || m.view?.inner.encounter == null) return null;
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
-  const marked = markedOf(l, o.fight.aimed);
   const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), ...bills], acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
+  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), ...bills], acting: null, bandTop: l.bandTop, scenery };
 }
 
 /** What the scenery reads of a fight's Block, its hooks and what is laid (`Running`), each left out where there is none. */
@@ -256,7 +247,7 @@ export function landScene(m: Model, box: DesignBox, under: number, stands = true
   const stood = fought === null ? null : sceneOf(fought, box, aspectOf);
   const { aboard, bills } = onBoard(trainWon(o, m.won), l);
   const running: Running = { page: "run", act: actOf(o), rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: 0, fight: 0 };
-  const { marked: _aimed, ...land }: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
+  const land: StageScene = stood ?? { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: [...aboard, ...figuresOf(l, []), ...bills], acting: null, bandTop: null, scenery: running };
   const raised = (land.raised ?? 0) + (box.form === "phone" ? 0 : up);
   const fell = fallenOn(m, box);
   return {

@@ -70,16 +70,18 @@ export type CarWork = {
 
 /**
  * One hit a foe lands: how much of it came to nothing (softened, or by what lets no hit deal anything), what Block took of
- * it, what each carriage took, destroyed for it or not, and what reached Daisy.
+ * it, what each carriage took, destroyed for it or not, and what reached Daisy. `struck`: the card of the carriage it was
+ * aimed at, whether or not Block stopped it there; null for one that came at Daisy, a carriage's too where none stood there.
  */
-export type FoeHit = { readonly amount: number; readonly none: number; readonly blocked: number; readonly cars: Landing["took"]; readonly reached: number };
+export type FoeHit = { readonly struck: number | null; readonly amount: number; readonly none: number; readonly blocked: number; readonly cars: Landing["took"]; readonly reached: number };
 
 /**
  * One foe's act: its hits, the Drag it lays, the car it climbs onto, takes off or sets alight, or makes sit out the next
  * pass; the money and the Heat it takes; whether it turns the train round. A foe that moves again in the turn has an act
  * for each move, and `move` is the one it shows only then, as it stands as it makes it; null for the move its plate shows.
+ * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -370,10 +372,13 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "cut":
       case "kick":
         if (act !== null) act.takes = flatcar;
+        if (act !== null && e.ev !== "hook") act.loses.push(card!);
         break;
       case "loose":
-      case "uncouple":
       case "saved":
+        act?.loses.push(card!);
+        break;
+      case "uncouple":
         break;
       case "drag":
         if (act !== null) act.drag += e.n;
@@ -445,7 +450,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         daisy.byCars += (e.taken ?? 0) - none;
         landing = reached > 0;
         // The train has met the hit by now, and what each carriage took of it stands in the turn until it is heard.
-        act?.hits.push({ amount: e.amount, none, blocked: e.absorbed, cars: [...(s.turn.landing?.took ?? [])], reached });
+        act?.hits.push({ struck: s.turn.landing?.struck?.card ?? null, amount: e.amount, none, blocked: e.absorbed, cars: [...(s.turn.landing?.took ?? [])], reached });
         left = null;
         break;
       }
@@ -517,7 +522,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
       acted = uid ?? null;
-      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
+      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
       again = false;
     }
   };

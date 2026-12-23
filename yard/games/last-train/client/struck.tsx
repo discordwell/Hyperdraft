@@ -1,0 +1,93 @@
+// What the foes do to the carriages this turn, said at each carriage: the blow's own sign and number stand on the one it
+// lands on, and the card of one that will be destroyed is torn. It is read off the turn as it will go (forecast.ts), the
+// cards laid among it, so a card laid at the back shows at once whether it takes the blow.
+//
+// Regression (a player's run, 2026-12-23): four thin yellow corners stood round the carriage a foe went for, and only the
+// foe said for how much. A card laid at the back as a buffer took nothing from one who goes for the hardest hitter, and
+// that was seen when the carriage in the middle was gone.
+
+import type { IntentView } from "../../../packages/core/src/index.ts";
+import type { IntentChip, Rect } from "../../../packages/shell/src/game.ts";
+import { IntentChipView } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import type { FoeHit, TurnAhead } from "../mechanics/train/forecast.ts";
+import { isTakes } from "./shape.tsx";
+
+/** One thing one foe does to one carriage this turn, as its sign: a blow with its number, a boarding or a taking with none. */
+export type Struck = { readonly foe: number; readonly flatcar: number; readonly chip: IntentChip };
+
+/** A foe's blows as they come to the carriages: each at the one it is aimed at in full, and one that goes `through` at those behind with what is left of it. */
+function blowsOf(hits: readonly FoeHit[], standing: ReadonlyMap<number, number>): readonly { readonly flatcar: number; readonly n: number; readonly times: number }[] {
+  const at = new Map<string, { flatcar: number; n: number; times: number }>();
+  const lands = (card: number, n: number): void => {
+    const flatcar = standing.get(card);
+    if (flatcar === undefined || n <= 0) return;
+    const was = at.get(`${flatcar}:${n}`);
+    if (was === undefined) at.set(`${flatcar}:${n}`, { flatcar, n, times: 1 });
+    else was.times++;
+  };
+  for (const h of hits) {
+    if (h.struck === null) continue;
+    lands(h.struck, h.amount - h.none);
+    let left = h.amount - h.none - h.blocked;
+    for (const c of h.cars) {
+      if (c.card !== h.struck) lands(c.card, left);
+      left -= c.n;
+    }
+  }
+  return [...at.values()];
+}
+
+/**
+ * Every sign that stands at a carriage, in the order the foes act. `standing`: the flatcar each card of the train stands on,
+ * laid or coupled. `chips`: what a foe's move is drawn with, by the foe, and by the move where it is its second of the turn.
+ */
+export function struckOf(a: TurnAhead | null, standing: ReadonlyMap<number, number>, chips: (foe: number, again: IntentView | null) => readonly IntentChip[]): readonly Struck[] {
+  if (a === null) return [];
+  const there = new Set(standing.values());
+  return a.acts.flatMap(({ foe, move, hits, boards, takes }) => {
+    const its = chips(foe, move);
+    const tip = its.find((c) => c.glyph === "car-hit")?.tip ?? "";
+    const does = (flatcar: number | null, is: (glyph: string) => boolean): readonly Struck[] => {
+      const chip = its.find((c) => is(c.glyph));
+      return flatcar === null || !there.has(flatcar) || chip === undefined ? [] : [{ foe, flatcar, chip }];
+    };
+    return [
+      ...does(boards, (g) => g === "board"),
+      ...blowsOf(hits, standing).map(({ flatcar, n, times }): Struck => ({ foe, flatcar, chip: { glyph: "hit", n, times, tip } })),
+      ...does(takes, isTakes),
+    ];
+  });
+}
+
+/**
+ * A foe's own signs once its blows stand at the carriages they land on: the sign alone, for whom it goes. A blow that finds
+ * no carriage lands on Daisy, and keeps its number over the foe.
+ */
+export function movedOff<C extends Pick<IntentChip, "glyph" | "n" | "times">>(chips: readonly C[], a: TurnAhead | null, foe: number, standing: ReadonlyMap<number, number>): readonly C[] {
+  // Those of its first move, which is the one its plate shows.
+  let lands = a?.acts.find((x) => x.foe === foe)?.hits.filter((h) => h.struck !== null && standing.has(h.struck)).length ?? 0;
+  return chips.map((c) => {
+    if (c.glyph !== "car-hit" || lands < c.times) return c;
+    lands -= c.times;
+    return { ...c, n: null, times: 1 };
+  });
+}
+
+/** A carriage's signs on its deck, side by side where several foes go for it. */
+export function StruckSigns(props: { readonly signs: readonly Struck[]; readonly car: Rect; readonly u: number }) {
+  const { signs, car, u } = props;
+  if (signs.length === 0) return null;
+  return (
+    <span data-struck={signs[0]!.flatcar} data-tip-clear="" style={{ position: "absolute", left: car.x + car.w / 2, top: car.y + car.h, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", display: "flex", gap: 4 * u }}>
+      {signs.map((s, i) => <IntentChipView key={i} chip={s.chip} u={u} />)}
+    </span>
+  );
+}
+
+/** A torn card's two halves: the left keeps the jagged edge the right one has lost. */
+const EDGE_AT = [[54, 0], [44, 14], [57, 30], [43, 47], [58, 63], [45, 80], [53, 100]] as const;
+const edge = (dx: number): string => EDGE_AT.map(([x, y]) => `${x + dx}% ${y}%`).join(", ");
+export const TORN = {
+  left: { clipPath: `polygon(-20% -20%, 54% -20%, ${edge(0)}, 53% 120%, -20% 120%)`, transform: "translate(-3%, 1%) rotate(-5deg)", transformOrigin: "20% 100%" },
+  right: { clipPath: `polygon(120% -20%, 54% -20%, ${edge(0)}, 53% 120%, 120% 120%)`, transform: "translate(5%, 2%) rotate(7deg)", transformOrigin: "80% 100%" },
+} as const;

@@ -452,7 +452,7 @@ describe("the skin", () => {
 
   it("gives each act its own night and the chart its inks", () => {
     expect(new Set(Object.values(NIGHT).map((n) => n.sky)).size).toBe(3);
-    for (const k of ["chart-paper", "chart-ink", "soot", "lamp", "shut", "night", "night-1", "night-2", "night-3", "moon", "band", "ring", "bracket", "gauge", "needle", "whistle", "heat", "drag", "cinder", "devil"]) expect(nightLine.game[k], k).toMatch(/^#[0-9A-F]{6}$/);
+    for (const k of ["chart-paper", "chart-ink", "soot", "lamp", "shut", "night", "night-1", "night-2", "night-3", "moon", "band", "ring", "gauge", "needle", "whistle", "heat", "drag", "cinder", "devil"]) expect(nightLine.game[k], k).toMatch(/^#[0-9A-F]{6}$/);
   });
 
   // The colour lint (packages/shell/test/theme.test.ts), on this client's folder: every colour lives in the skin.

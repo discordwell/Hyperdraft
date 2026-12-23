@@ -43,6 +43,12 @@ function burnsOf(before: GameState, events: readonly LogEntry[]) {
   return { gone, hp, clear: cinders.length === held };
 }
 
+/** The words the train tells the loss of a carriage by, its card thrown away. */
+const LOST: ReadonlySet<string> = new Set(["loose", "saved", "pull", "tip", "cut", "kick"]);
+/** The cards of the carriages the foes destroyed in their acts, in order. */
+const lostIn = (xs: readonly LogEntry[]): number[] =>
+  xs.flatMap((x) => (!("block" in x) ? [] : x.block !== "enemyAct" ? lostIn(x.children) : flat(x.children).flatMap((e) => (e.e === "mech" && e.by === TRAIN && LOST.has(e.ev) ? [e.about!.card as number] : []))));
+
 /** What the engine did with the same end: the health of each foe that stood, Daisy's as the fight left it, and the counts. */
 export function done(game: Game, before: GameState, payload: string) {
   const r = step(game, before, { t: "endTurn", payload });
@@ -80,7 +86,7 @@ export function done(game: Game, before: GameState, payload: string) {
   const after = encOf(r.state);
   const ended = all[end];
   const result = ended !== undefined && ended !== "act" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -104,6 +110,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   if (a.daisy.sure) expect(`${where}: won ${d.won}`).toBe(`${where}: won ${a.won || (d.won && !sure)}`);
   if (d.heat !== null && !d.won) {
     if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
+    if (sure) expect(`${where}: loses ${d.lost}`).toBe(`${where}: loses ${a.acts.flatMap((x) => x.loses)}`);
     if (sure) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
     if (sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders}`);
   }

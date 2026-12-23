@@ -831,7 +831,7 @@ export const PROOFS: Proofs = {
   },
   "intent-arrow": {
     says: "fact",
-    shows: `Over the Committee Man the page draws an arrow on a carriage with ${MAN_FRONT}, and it takes ${MAN_FRONT} of the Block that keeps the front carriage on. With less Block it is destroyed. The second Heeler's arrow is on no carriage, and lands on you past one.`,
+    shows: `With no carriage the page draws an arrow on a carriage with ${MAN_FRONT} over the Committee Man. With a Brace coupled a Heeler has that arrow alone, and ${NIP} stands on the Brace. The Committee Man's hit takes ${MAN_FRONT} of the Block that keeps the front carriage on. With less Block it is destroyed. The second Heeler's arrow is on no carriage, and lands on you past one.`,
     plays: [COW_BETTER, COW].map((up): Play => ({
       setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", up === COW_BETTER), ...spare(8)]),
       script: [play("Cow"), now(block(up)), end("{Head}@1"), after(hp(HP - MAN_YOU + Math.max(0, up - MAN_FRONT)), block(0)), now(car(1, up >= MAN_FRONT ? "headbutt" : null))],
@@ -845,7 +845,8 @@ export const PROOFS: Proofs = {
       // The Brace laid gives its Block first, and the first Heeler goes for its carriage next.
       const bitten = take(heelers, "endTurn:1@1").state;
       expect(bitten.run.hp).toBe(HP - (SNAP - BRACE_CAR));
-      expect(aims((await signsOf(bitten)).next(1))).toEqual([{ glyph: "car-hit", n: NIP }]);
+      const nips = await signsOf(bitten);
+      expect([aims(nips.next(1)), nips.struck(1)]).toEqual([[{ glyph: "car-hit", n: null }], [{ glyph: "hit", n: NIP }]]);
     },
   },
   "intent-none": {

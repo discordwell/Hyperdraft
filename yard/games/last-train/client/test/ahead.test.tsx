@@ -56,8 +56,8 @@ function press(s: LtState, key: string): LtState {
 }
 const keysOf = (s: LtState): string[] => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string);
 
-/** The numbers the page says each figure is left with, by figure. */
-const saidOf = (els: ReturnType<typeof elements>): Record<string, string> => Object.fromEntries(els.filter((e) => e.attrs["data-after-of"] !== undefined).map((e) => [e.attrs["data-after-of"]!, e.attrs["data-after-glyph"] ?? e.attrs["data-after"]!]));
+/** The numbers the page says each figure is left with, by figure; "falls" for a foe left with none, and for Daisy by her skull. */
+const saidOf = (els: ReturnType<typeof elements>): Record<string, string> => Object.fromEntries(els.filter((e) => e.attrs["data-after-of"] !== undefined).map((e) => [e.attrs["data-after-of"]!, e.attrs["data-after-glyph"] ?? (e.attrs["data-after"] === "0" && /^e\d+$/.test(e.attrs["data-after-of"]!) ? "falls" : e.attrs["data-after"]!)]));
 
 // 2026-12-23, as asked: what a beaten foe meant to do goes as the blow lands, his plate stays to be read.
 it("leaves a beaten foe his plate, and nothing of what he meant to do", () => {
@@ -114,15 +114,17 @@ describe("the turn the page shows", () => {
       }
     });
 
-  it("follows the lever's notch rested on, says the Cinders it throws beside its price, and a card held over a carriage as if it were laid", () => {
+  it("follows the lever's notch rested on, lays the Cinders it throws beside its price, and a card held over a carriage as if it were laid", () => {
     let s = start("a2_gang", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     s = press(s, keysOf(s).find((x) => /^lay:\d+@1$/.test(x))!);
     s = press(s, keysOf(s).find((x) => x === "endTurn:")!);
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const f = m.obs!.fight!;
-    const priced = page(store).filter((e) => e.attrs["data-cinders"] !== undefined)[0];
-    expect(priced?.attrs["data-cinders"]).toBe(String(f.highball!.cinders));
+    // The coal lies on the notch lump by lump. Regression (a player's run, 2026-12-23): the digit 4 was read as one.
+    const lumps = page(store).filter((e) => e.attrs["class"] === "lump").length;
+    expect(lumps).toBe(f.pulls.highball.cinders + f.pulls.wide.cinders);
+    expect(f.pulls.highball.cinders).toBe(f.highball!.cinders);
     expect(shownAhead(m, null, null)).toBe(f.end);
     const turn = (at: LtState): number => { const v = client.engine.observe(at).inner.screen; return v.view === "encounter" ? v.turn : 0; };
     for (const notch of ["end", "highball", "wide"] as const) expect(shownAhead(m, { on: "lever", notch, turn: turn(s) }, null), notch).toBe(f[notch]);
