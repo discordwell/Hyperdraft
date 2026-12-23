@@ -6,6 +6,7 @@ import type { EncounterView, GameState } from "@yard/core";
 import { SCHEMA, cardUid, caseDef, caseId, coming, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, endTurnPlan, initialRun, leadId, legalActions, observe, progressSteps, publicSample, seed, spendPayload, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { flat } from "./verify-4a/enemy-sim.ts";
+import { JOE_NAMED } from "../src/act1/flags.ts";
 import { act, edit, enc, end, play, setHand, start } from "./verify/helpers.ts";
 
 const DUCKS = Array<string>(12).fill("duck");
@@ -871,6 +872,16 @@ describe("the old cases, each with a line of its own (fights.md 6)", () => {
     // The screen says so of the last of them too: his sack closes the case by its steps.
     const last = edit(fill(at("a_clean_pair_of_hands", GUMSHOES), "the_coat_lining"), (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); progressSteps(enc(c).progress).find((x) => x.key === "who_he_was")!.placed = 4; });
     expect(see(last).ifCleared?.then).toBe("cracked");
+  });
+
+  it("No Name on the Tag: with every picker down and no name to him, it pays a little gold and no card, and nobody knows him", () => {
+    const pays = (x: GameState) => { const { gold, card } = see(x).paying!.now; return { gold, card }; };
+    const s = edit(at("a_clean_pair_of_hands", ["jab", ...GUMSHOES]), (c) => { const e = enc(c) as { enemies: { hp: number }[] }; e.enemies = e.enemies.slice(0, 1); e.enemies[0]!.hp = 1; for (const w of enc(c).waves) w.came = 1; });
+    expect(see(s).ifCleared?.then).toBe("passed");
+    expect(pays(s).card).toBe(false);
+    const over = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    expect(over.run.lastEncounter).toMatchObject({ way: "passed" });
+    expect(over.run.flags).not.toContain(JOE_NAMED);
   });
 
   it("Night Court: nobody lays a hand on the Nightbird until June has told her story", () => {
