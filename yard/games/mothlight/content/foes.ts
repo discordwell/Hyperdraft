@@ -103,7 +103,8 @@ const harbour = {
   // All wave in your first turn, so there is light to hold back for the next, when it stands there on four legs.
   horse: foe(1, "horse", "The White Horse", "elite", 94, [{ is: "tide" }], ["Trample", hit(14)], ["Toss its mane", on("shaken", 1), hit(4)], ["Gallop", hit(4, 3)], ["Draw back", block(8), hit(4)]),
   // Break the eggs and she is the worse for each; leave them and there are three of them.
-  blackback: foe(1, "nest", "Old Blackback", "elite", 60, [{ is: "mourns", n: 2 }], ["Mob", hit(4, 2)], ["Shriek", on("exposed", 1), hit(4)], ["Swoop", hit(10)]),
+  // The best decks lost 6 health to her where the other hard rooms took 18 (twenty runs, 2026-12-23): she strikes harder from the first turn on, since a few more health alone ends the weaker decks.
+  blackback: foe(1, "nest", "Old Blackback", "elite", 66, [{ is: "mourns", n: 2 }], ["Mob", hit(5, 2)], ["Shriek", on("exposed", 1), hit(6)], ["Swoop", hit(13)]),
   king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
