@@ -136,16 +136,10 @@ export function ShakingPhone(props: { readonly ring: number; readonly act: numbe
   const painting = <Art assetKey={noirCity.office.picture} act={props.act} fit="fill" />;
   return (
     <span key={props.ring} className="alive-phone" data-shaking-phone="true" aria-hidden="true" style={{ left: pct(x), top: pct(y), width: pct(w), height: pct(h) }}>
-      <svg width="0" height="0" style={{ position: "absolute" }}>
-        {/* The bright wall and desk grow over the black telephone's edges by what it moves. */}
-        <filter id="alive-phone-back" x="0" y="0" width="1" height="1">
-          <feMorphology operator="dilate" radius="7" />
-          <feGaussianBlur stdDeviation="1.2" />
-        </filter>
-      </svg>
-      <span style={{ ...whole, clipPath: PHONE_BACK }}>
-        <span style={{ position: "absolute", left: pct(x), top: pct(y), width: pct(w), height: pct(h), overflow: "hidden", filter: "url(#alive-phone-back)" }}>
-          <span style={whole}>{painting}</span>
+      {/* Behind its edges, the wall and the desk from beside it, as far down as its foot, which hardly moves. */}
+      <span style={{ ...piece, clipPath: "inset(0 0 30% 0)" }}>
+        <span style={{ ...whole, clipPath: PHONE_BACK }}>
+          <span style={{ ...piece, left: "8.4%", right: "-8.4%" }}>{painting}</span>
         </span>
       </span>
       <span className="alive-phone-swing" style={piece}>
