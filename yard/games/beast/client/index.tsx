@@ -230,8 +230,6 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
   turn,
-  // A card taken back by UNDO glides home from the cards out this turn, and is heard (asked 2026-12-23).
-  handMoves: { undone: 170 },
 };
 
 /**
