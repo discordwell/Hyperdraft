@@ -126,7 +126,7 @@ const SKY = /* glsl */ `
     // The disc: its face, the shadow across it, and what burns round the edge once it is covered.
     float disc = 1. - smoothstep(.985, 1.012, r);
     vec2 on = (d - moon.xy) / moon.z;
-    vec3 lit = moonTint() * texture2D(face, on * .5 + .5).r * (1.02 - .14 * r * r) * mix(1., .55, blood);
+    vec3 lit = moonTint() * texture2D(face, on * .5 + .5).r * (.76 - .12 * r * r) * mix(1., .55, blood);
     vec2 shade = on - vec2(.8, .6) * 2.12 * (1. - cover);
     float covered = 1. - smoothstep(.97, 1.03, length(shade));
     vec3 shadow = mix(vec3(.014, .008, .020), vec3(.0), gone * .95);

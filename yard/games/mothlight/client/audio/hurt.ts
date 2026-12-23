@@ -32,11 +32,15 @@ function open(settings: Settings): AudioPlayer<Shape> {
   return made;
 }
 
+/** Whether they do as the page stands: the fight's music and its sea are heard dull for as long, as with the head under water, and the lantern's flame beats close by (index.ts `muffled`, wings.ts). */
+export const failsNow = (): boolean => failing;
+
 /** They fail from now on, or do not. A run that never comes to it never has the second player. */
 export function fails(on: boolean, settings: Settings | null): void {
   if (settings !== null) player?.setSettings(settings);
-  if (on === failing || typeof AudioContext === "undefined") return;
+  if (on === failing) return;
   failing = on;
+  if (typeof AudioContext === "undefined") return;
   if (begins !== null) clearTimeout(begins);
   begins = null;
   if (!on) return player?.setBeds([]);
