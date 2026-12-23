@@ -162,6 +162,20 @@ describe.each([
     expect(marks(await page(weak, phone, ollie))).toEqual(["true"]);
   });
 
+  // Regression (2026-12-23, four fresh players): the first card of a line said nothing over any foe, and the Block it gives
+  // moved nothing on her own plate.
+  it("shows what the landing of a first card would be at each foe's feet, and the Block it gives on her plate", async () => {
+    const { state } = kept.find((f) => f.id === "fight-first-run")!;
+    const now = numbersOf(engine.observe(state))!;
+    const comes = (key: string) => Object.keys(played(state, key)?.ends ?? {}).filter((k) => k.startsWith("endTurn:land") && now.ends[k] === undefined);
+    const first = plays(state).find((p) => comes(p.key).length > 0 && played(state, p.key)!.block !== now.block)!;
+    expect(first, "a first card that gives Block").toBeDefined();
+    const looked = await page(state, phone, first.card);
+    expect(looked.match(/data-would-land=/g)).toHaveLength(comes(first.key).length);
+    expect(looked).toContain(`data-would="${String(played(state, first.key)!.block)}"`);
+    expect(await page(state, phone, null)).not.toContain("data-would-land");
+  });
+
   it("comes in over 90 ms, and at once with motion off", async () => {
     const { state } = kept.find((f) => f.id === "fight-first-run")!;
     const card = plays(state)[0]!.card;

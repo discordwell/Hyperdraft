@@ -17,7 +17,7 @@
 
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
-import { HOME_MS } from "../timing.ts";
+import { CROSSES, HOME_MS } from "../timing.ts";
 import type { NumberLook, NumberOf, NumberSaid } from "./numbers.ts";
 
 /** A pose of a flying card at one moment of the replay. */
@@ -29,9 +29,9 @@ export type Item =
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
    * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
-   * no pile takes it. `free`: its replay was cut short by the next one, and its times are the page's clock's.
+   * no pile takes it. `turns`: it sets out face down and is turned up on its way. `free`: its replay was cut short by the next one, and its times are the page's clock's.
    */
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly free?: true }
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: true; readonly free?: true }
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
@@ -41,7 +41,10 @@ export type Item =
    * the page is still `page`.
    */
   | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
-  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly from: number; readonly until: number };
+  /** A status's mark. `comes`: where it crosses over from, there `lands` after `from`. */
+  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly comes: Point | null; readonly lands: number; readonly from: number; readonly until: number }
+  /** One piece of what crosses over from one figure to another, and is gone there. */
+  | { readonly kind: "piece"; readonly id: string; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
 
 type CardBeat = Extract<Beat, { readonly beat: "card" }>;
 
@@ -263,7 +266,7 @@ export class Effects {
 
   /** The time an item's own times are told by, now; null once its replay is over. */
   timeOf(it: Item): number | null {
-    return it.kind !== "stamp" && it.free === true ? this.clock.now() : this.now();
+    return "free" in it && it.free === true ? this.clock.now() : this.now();
   }
 
   /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
@@ -318,7 +321,7 @@ export class Effects {
 
   /** Those of the items no replay's end takes away. */
   private freed(): Item[] {
-    return this.items.filter((it) => it.kind !== "stamp" && it.free === true);
+    return this.items.filter((it) => "free" in it && it.free === true);
   }
 
   /**
@@ -449,10 +452,13 @@ export class Effects {
     const place = cardIn(b.uid, b.to);
     const own = this.locate(place);
     const zone = this.locate(zoneOf(b.to));
-    const to = own ?? (zone === null ? null : landIn(from, zone));
+    // A place of another shape (a line's chip) takes it in; one of its own has it whole.
+    const alike = own !== null && Math.abs((own.w * drawn.h) / Math.max(1, own.h * drawn.w) - 1) < 0.1;
+    const into = own ?? zone;
+    const to = alike ? own : into === null ? null : landIn(from, into);
     if (to === null) return true;
     const stands = at > t0 ? [{ t: t0, r: from }] : [];
-    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: own === null ? null : place, wait: null, until: at + dur });
+    this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: [...stands, { t: at, r: from }, { t: at + dur, r: to }], clone: this.capture(here), size: drawn, goes: at, lands: alike ? place : null, wait: null, until: at + dur });
     return true;
   }
 
@@ -477,6 +483,12 @@ export class Effects {
     this.items.push({ kind: "pop", id: this.id("pop"), of: said.of, who: said.who, n: said.n, at: said.at, room: null, from, until: from + Math.max(dur, look.stands * pace), still, force: 0, own: { r, pace, page: this.page() } });
   }
 
+  /** The middle of a figure, where a blow's number stands on it, else its plate's top; null for one not on the page. */
+  private bodyOf(who: FigureId): Point | null {
+    const r = this.locate(attrIs(ATTR.blowsOn, who)) ?? this.locate(attrIs(ATTR.numbersOf, who)) ?? this.locate(attrIs(ATTR.plateOf, who));
+    return r === null ? null : { x: r.x + r.w / 2, y: r.y };
+  }
+
   private lay(b: Beat, t0: number, dur: number): void {
     switch (b.beat) {
       case "card": {
@@ -489,7 +501,7 @@ export class Effects {
         // Drawn nowhere where it starts (a card drawn from a pile): from the pile's zone to its place, once that is drawn.
         const pile = this.locate(zoneOf(b.from));
         if (pile === null) return;
-        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur });
+        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur, ...(b.turns === true ? { turns: true } : {}) });
         return;
       }
       case "hit":
@@ -530,7 +542,18 @@ export class Effects {
         const born = this.locate(attrIs(ATTR.numbersOf, b.who));
         const plate = born !== null && born.x + born.w > 0 ? born : this.locate(attrIs(ATTR.plateOf, b.who));
         if (plate === null) return;
-        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, from: t0, until: t0 + Math.max(dur, STAMP_MS) });
+        const factor = this.factor(), by = b.by === undefined ? null : this.bodyOf(b.by);
+        if (b.pieces !== undefined) {
+          const to = this.bodyOf(b.who);
+          if (by === null || to === null) return;
+          for (let i = 0; i < b.pieces; i++) {
+            const from = t0 + CROSSES.apart * i * factor;
+            this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
+          }
+          return;
+        }
+        const lands = by === null ? 0 : CROSSES.stamp * factor;
+        this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: plate, comes: by, lands, from: t0, until: t0 + lands + (by === null ? Math.max(dur, STAMP_MS) : STAMP_MS * factor) });
         return;
       }
       default:

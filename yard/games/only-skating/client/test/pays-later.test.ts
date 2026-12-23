@@ -19,7 +19,7 @@ it("says what the Pressed Men pay at the Pay Wagon on the page the fight pays, a
   const s = lineFor(open, him.hp);
   const out = endTurn(game, s, `land:${him.uid as number}`);
   const said = laterOf({ before: screen(s), after: screen(out.state), shown: out.events as never }, {});
-  expect(said).toBe("2 men fewer at the Pay Wagon");
+  expect(said).toBe("2 plates off the Pay Wagon");
   expect(laterOf({ before: screen(out.state), after: screen(out.state), shown: [] }, { later: said }), "the next page it pays").toBe(said);
   expect(laterOf({ before: screen(out.state), after: screen(s), shown: [] }, { later: said }), "the fight after").toBeNull();
 });

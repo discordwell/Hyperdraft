@@ -23,14 +23,14 @@ import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
-import { lies } from "../skin/chalk.ts";
 import { BELOW_IDS } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
 import { HOURS } from "../skin/hours.ts";
+import { PAGES, faultOf, ringOn, signAt, stageOf } from "../skin/render/ring.ts";
 import { fetchSet, setHere } from "../skin/sets.ts";
 import { kit } from "../skin/spot.ts";
 import type { SpotId } from "../spots.ts";
-import { SPOTS, SPOT_IDS, signOf, spotOf, spotOfFight } from "../spots.ts";
+import { SPOTS, SPOT_IDS, spotOf, spotOfFight } from "../spots.ts";
 import { trickFor, plays } from "../skin/plays.ts";
 import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
 import { trickOf } from "../skin/tricks.ts";
@@ -1234,22 +1234,21 @@ describe("the look in the played game (T7 r5)", () => {
     expect(heavy, "places heavier than their act's own").toEqual([]);
   });
 
-  // The mark is chalked on the thing its trick is done to (skin/chalk.ts), so there must be a thing there, at the desk's
-  // stage and at the phone's, which has the set elsewhere.
-  it("chalks each spot's mark on something that stands there", () => {
-    const air: string[] = [];
-    for (const id of SPOT_IDS) {
-      if (setHere(id) === null) continue;
-      const worldAt = worldFor(PLATE[id]);
-      for (const wide of [2.5, 3.9]) {
-        const at = signOf(id, wide);
-        if (at === null) continue;
-        const on = lies(worldAt(wide).getObjectByName("spot")!, at, wide, 16);
-        if (on < 0.4) air.push(`${id} at ${wide}: ${on}`);
+  // The mark is chalked on the thing its trick is done to (skin/chalk.ts). Regression (2026-12-23): it was held only to have
+  // two fifths of itself on any surface, and in a third of the fights it lay broken over folds, half behind a foe, over a
+  // word or on the bare wall beside the thing.
+  it("lays each trick's mark whole on its thing, nobody before it, no letter and nothing of the page over it", async () => {
+    // Their marks lie on steps, spokes, folds and water: each comes off the list as its thing is given a face to chalk on.
+    const later = "new-boots first-boots first-bell first-shrine pilgrims knees hung rite example curfew shares statue bridge walker orders under-robe under-hush under-last".split(" ").map((x) => `a1-${x}`);
+    const wrong: string[] = [];
+    for (const fight of SPOT_IDS.flatMap((id) => spotOf(id).fights).filter((f) => !later.includes(f))) {
+      for (const [w, h] of PAGES) {
+        const stage = await stageOf(fight, w, h), at = signAt(stage), fault = at === null ? null : faultOf(ringOn(stage, at));
+        if (fault !== null) wrong.push(`${fight} at ${w} by ${h}: ${fault}`);
       }
     }
-    expect(air, "marks that hang in the air").toEqual([]);
-  }, 60_000);
+    expect(wrong, "marks that cannot be seen whole").toEqual([]);
+  }, 240_000);
 
   // Regression: `player~spin` was no key the cast knew, so a blessed Scuff drew as the plain stand-in, and a Bailiff's
   // god never reached his blade.

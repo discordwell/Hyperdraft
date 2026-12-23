@@ -15,6 +15,7 @@ import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import { readTold, writeTold } from "../session/told.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
@@ -117,6 +118,7 @@ export type StoreDeps<G extends GameShape> = {
 export type Ended = { readonly won: boolean | null; readonly where: string | null; readonly by: Beater | null; readonly end: RunEnd | null };
 
 const NOT_SAID: RunSaid = { where: null, by: null };
+const NOTHING_TOLD: ReadonlySet<string> = new Set();
 
 /** What this device keeps across runs (Slice.device), as stored under `yard.<ns>.device`, or null. */
 function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknown; text: string | null } {
@@ -268,6 +270,7 @@ export class Store<G extends GameShape> {
     this.last = readLast(deps.storage, deps.game.ns);
     this.pastNow = firstPast(deps.storage, deps.game.ns);
     this.device = readDevice(deps.storage, deps.game.ns);
+    this.pictures = readTold(deps.storage, deps.game.ns);
     this.local = this.withDevice(deps.game.slice.init());
     this.replayer = deps.replayer({
       clock: deps.clock,
@@ -456,6 +459,28 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /** The story's pictures this browser has gone through, by the game's names for them (session/told.ts). */
+  private pictures: ReadonlySet<string>;
+
+  /** The run has gone through these pictures of its story: they do not stand in the way again. */
+  private tell(what: readonly string[]): void {
+    if (this.session?.mode !== "run" || what.every((x) => this.pictures.has(x))) return;
+    this.pictures = new Set([...this.pictures, ...what]);
+    writeTold(this.deps.storage, this.game.ns, this.pictures);
+  }
+
+  /** Whether pictures of the story went by here, which asking for the guide or the lesson again brings back (`tellAgain`). */
+  get tells(): boolean {
+    return this.pictures.size > 0;
+  }
+
+  /** Asked for the guide or the lesson again: the pictures of the story's way come again too. */
+  tellAgain(): void {
+    this.pictures = NOTHING_TOLD;
+    writeTold(this.deps.storage, this.game.ns, this.pictures);
+    this.emit();
+  }
+
   /** What this device keeps across runs, as stored (Slice.device), and its text as last written. */
   private device: { raw: unknown; text: string | null } = { raw: null, text: null };
 
@@ -534,6 +559,7 @@ export class Store<G extends GameShape> {
       introAt: this.introOpen ? this.introAt : 0,
       boards: this.board?.now ?? null,
       coached: this.coached === null ? null : { at: this.coached.at, wrong: this.coached.wrong },
+      told: s?.mode === "run" ? this.pictures : NOTHING_TOLD,
     };
   }
 
@@ -637,6 +663,10 @@ export class Store<G extends GameShape> {
         return null;
       case "look":
         this.look(input.what);
+        return null;
+      case "told":
+        this.tell(input.what);
+        this.emit();
         return null;
       case "newRun":
         // The ending's control stands where the presses that skipped the last replay fell: it waits out the still moment

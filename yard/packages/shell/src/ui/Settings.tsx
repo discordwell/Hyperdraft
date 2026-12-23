@@ -14,13 +14,12 @@ import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
 import { RULES_TIP } from "./RunBar.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { guideAgain } from "../wiki/taught.ts";
-import { LESSON_TIP as PLAYED, playLesson } from "../lesson/play.ts";
+import { askLesson, lessonTip } from "../lesson/play.ts";
 
 /** What asking for the guide again says when pointed at. */
 const GUIDE_AGAIN_TIP = { title: "Show the guide again", line: "The next fight shows the first steps again." } as const;
 /** The row that plays the game's first lesson again, for each kind (game.ts `lessonOf`): its tooltip, whose title it bears. */
 const LESSON_TIP = {
-  lesson: PLAYED,
   boards: { title: "The first steps", line: "Small fights. A saved run waits." },
   coached: { title: "Play the lesson", line: "Your run waits where it is." },
 } as const;
@@ -98,7 +97,8 @@ export function Settings() {
   const skins = store.game.skin.skins;
   const skinNow = store.game.skin.pick(null, s.skin).id;
   const first = lessonOf(store.game);
-  const opens = { lesson: () => playLesson(store), boards: () => store.send({ kind: "boards", open: true }), coached: () => store.openCoached() };
+  const lessons = { ...LESSON_TIP, lesson: lessonTip(store) };
+  const opens = { lesson: () => askLesson(store), boards: () => store.send({ kind: "boards", open: true }), coached: () => store.openCoached() };
   return (
     <Drawer title="SETTINGS" kind="settings" rules={false}>
       <div className="col" style={{ gap: 18, marginTop: 8 }}>
@@ -112,12 +112,12 @@ export function Settings() {
               </TipButton>
             )}
             {first !== null && snap.shell.coached === null && (
-              <TipButton words={LESSON_TIP[first]} data-control="lesson" onClick={opens[first]} style={{ alignSelf: "flex-start" }}>
-                {LESSON_TIP[first].title.toUpperCase()}
+              <TipButton words={lessons[first]} data-control="lesson" onClick={opens[first]} style={{ alignSelf: "flex-start" }}>
+                {lessons[first].title.toUpperCase()}
               </TipButton>
             )}
             {(store.game.tutorial ?? []).length > 0 && first !== "boards" && first !== "coached" && (
-              <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
+              <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.tellAgain(), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
                 SHOW THE GUIDE AGAIN
               </TipButton>
             )}
