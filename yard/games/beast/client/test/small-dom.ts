@@ -74,6 +74,9 @@ class El extends Leaf {
   removeAttribute(name: string): void {
     this.attributes.delete(name);
   }
+  hasAttribute(name: string): boolean {
+    return this.attributes.has(name);
+  }
   addEventListener(): void {}
   removeEventListener(): void {}
   /** Every element under this one that carries the attribute. */

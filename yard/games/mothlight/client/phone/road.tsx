@@ -176,7 +176,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
             <button type="button" className="quiet" {...whyNot(shortOf(stock.removalPrice, gold))} data-control="burn" disabled={short} onClick={() => { setAsked(0); setBurning(true); }}><span className="ph-deed">Remove a card: {buttons(stock.removalPrice)}</span></button>
           )}
           {light !== null && !selling && <button type="button" className="quiet" data-control="sell" onClick={() => setAsked(light.lights)}>{SELL.name}</button>}
-          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure}, +{buttons(light.gold)}</span></ActionButton>}
+          {light !== null && selling && <ActionButton actionKey={light.key} control="sell" className="go"><span className="ph-deed">{light.sure}, <i data-pays={light.gold} style={{ fontStyle: "normal" }}>+{buttons(light.gold)}</i></span></ActionButton>}
           {buying !== undefined && relic(picked) !== null && <ActionButton actionKey={relic(picked)} className="go" attrs={{ "data-at-once": "" }}><span className="ph-deed">Buy it: {buttons(buying.price)}</span></ActionButton>}
           {leave !== null && <OnButton k={leave} moveOn="leave">Sail on</OnButton>}
         </>

@@ -31,8 +31,7 @@ function fought(id: string, hard: boolean, seen: Map<string, Map<string, Mark>>)
     if (screen.view !== "encounter") return;
     for (const e of screen.enemies) for (const t of (e.traits ?? []) as readonly Mark[]) {
       const id = e.enemy as string;
-      // Every beast drags on: a rule of the book says so.
-      if (t.id === "drags" || enemies[id as never]!.traits?.some((x) => x.id === t.id) === true) continue;
+      if (enemies[id as never]!.traits?.some((x) => x.id === t.id) === true) continue;
       const of = seen.get(id) ?? new Map<string, Mark>();
       seen.set(id, of);
       if (!of.has(t.id) || of.get(t.id)!.n === 0) of.set(t.id, t);
