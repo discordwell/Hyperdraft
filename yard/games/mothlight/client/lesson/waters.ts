@@ -70,7 +70,8 @@ const steps = (): readonly Step<Water>[] => [
     given: (now) => now.won || now.hand === 0,
     then: [],
     good: (now) => now.won && now.lit,
-    answer: `Your lantern stays lit: ${flameOf(1)} Flame next fight.`,
+    // Two strangers looked for this light in their run's first fight (2026-12-23).
+    answer: "In a run, your lantern then stays lit.",
   },
 ];
 

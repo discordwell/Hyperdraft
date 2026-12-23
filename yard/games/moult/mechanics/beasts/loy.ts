@@ -91,8 +91,8 @@ function dresses(a: At): void {
     s.under = 0;
     s.cast = 0;
   }
-  if (cast > 0) becomes(a.es, e, into, cast);
-  else becomes(a.es, e, into, e.hp, maxOf(a, into));
+  if (cast > 0) becomes(a.es, e, into, cast, null);
+  else becomes(a.es, e, into, e.hp, null, maxOf(a, into));
   e.cursor.taken = 0;
   say(a.anew(e), "pullsOn", loy.at, cast > 0 ? "Loy gets into the shell you left." : "Loy is in the next one.");
 }
@@ -112,7 +112,7 @@ function nextTurn(a: At): readonly FoeTrait[] {
     return is(blow("The shell comes down on you", each, times), each * times);
   }
   const cast = castFor(a) > 0;
-  if (falls === "tumbles_king") return is(cast ? blow("Boathook", a.opens(OPEN, "takes_cast").n, 1) : "Loy runs. No blow.");
+  if (falls === "tumbles_king") return cast ? is(blow("Boathook", a.opens(OPEN, "takes_cast").n, 1)) : [{ id: "next", name: "Runs next turn", says: "No blow." }];
   const into = (a.e.enemy as string) !== OPEN ? (a.e.enemy as string) : cast ? CAST : loy.shells[loy.at]!, { name, n, times } = a.opens(into);
   return is(blow(name, n, times));
 }
@@ -222,7 +222,7 @@ export const LOY_DEEDS = {
     does(a, now) {
       loseBlock(a.es, unit(a.e), a.e.block);
       say(a, "sheds", now, "Loy climbs out, the way you do.");
-      might(a.es, a.e, now);
+      might(a.es, a.e, now, "copies");
     },
   },
   runs: { says: () => "pulls on the next shell" },

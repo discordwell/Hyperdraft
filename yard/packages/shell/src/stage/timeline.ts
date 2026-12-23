@@ -8,7 +8,7 @@
 // the hit before it) starts with the cue before it and takes no time, so a hit's number shows on the blow's frame. An
 // attack's cue lasts until its first hit lands, so the stage lands the blow on that frame whatever came between.
 
-import type { Beat, BeatKind, Block, BlowAhead, CardPlayed, Clock, Cue, CueTable, Delivered, Engine, EventOf, FallAhead, FallHow, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
+import type { Beat, BeatKind, Block, BlowAhead, CardPlayed, Clock, Cue, CueTable, Delivered, Engine, EventOf, FallAhead, FallHow, GameShape, Log, MotionLevel, MotionSetting, ObsOf, Pressed, Replay, ReplayProgress, Replayer, ReplayerDeps, Settled, Speed, ViewOf } from "../game.ts";
 import { isBlock } from "../game.ts";
 import { Strikes } from "./beats.ts";
 import { levelOf } from "./level.ts";
@@ -335,6 +335,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   const clock: Clock = deps.clock;
   const listeners = new Set<(d: Delivered<EventOf<G>>) => void>();
   const settleListeners = new Set<(s: Settled) => void>();
+  const pressListeners = new Set<(p: Pressed) => void>();
   const errors: string[] = [];
   let presented: { readonly v: ViewOf<G> } | null = null;
   let cues: readonly Laid<G>[] = [];
@@ -346,6 +347,8 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   let rate = 1;
   let pace: Pace = STEADY;
   let skips = 0;
+  /** How far a press has taken this replay's clock: what was still to come before that is passed over. */
+  let passed = 0;
   let running = false;
   let current: Replay<G> | null = null;
   let id = 0;
@@ -382,7 +385,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       next++;
       pace = paceOf(c) ?? pace;
       presented = { v: c.view };
-      const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }), ...(c.plays === undefined ? {} : { plays: c.plays }), ...(c.falls === undefined ? {} : { falls: c.falls }), ...(c.fell === undefined ? {} : { fell: c.fell }) };
+      const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }), ...(c.plays === undefined ? {} : { plays: c.plays }), ...(c.falls === undefined ? {} : { falls: c.falls }), ...(c.fell === undefined ? {} : { fell: c.fell }), ...(snap || c.at >= passed ? {} : { passed: true }) };
       for (const fn of listeners) fn(d);
       if (stop && next < cues.length && waits()) {
         t = c.at;
@@ -416,12 +419,24 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     return null;
   }
 
+  /** How many ms of the replay go by in one of the page's now. */
+  const quick = (): number => (rate === 1 ? pace.rate : Math.max(rate, pace.rate));
+
+  /** A press takes the replay's clock to `to`: whether that was still to come. */
+  function passTo(to: number): boolean {
+    if (t >= to) return false;
+    const over = (to - t) / quick();
+    t = passed = to;
+    for (const fn of pressListeners) fn({ replay: id, over, by: 1 });
+    return true;
+  }
+
   /** The replay's clock moves on by `ms` of the page's, each stretch at its own pace: a frame drawn late runs no slow stretch at the quick one's. */
   function run(ms: number): void {
     for (let left = ms; ; ) {
       deliverUntil(t, false);
       if (waiting) return;
-      const fast = rate === 1 ? pace.rate : Math.max(rate, pace.rate);
+      const fast = quick();
       const turn = paceTurns();
       if (turn === null || t + left * fast < turn) {
         t += left * fast;
@@ -480,6 +495,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       rate = 1;
       pace = STEADY;
       skips = 0;
+      passed = 0;
       running = true;
       lastNow = clock.now();
       waiting = false;
@@ -499,23 +515,13 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       if (!running) return;
       const c = cues.slice(0, next).findLast((x) => x.dur > 0);
       const held = c?.beats.flatMap((b) => (b.beat === "hold" && b.press !== undefined ? [b.press] : []))[0];
-      if (c !== undefined && held !== undefined) {
-        const to = c.at + c.dur - (held === "over" ? 0 : PRESS_LEAD_MS * factor);
-        if (t < to) {
-          t = to;
-          return;
-        }
-      }
-      if (pace.press === "ends") {
-        const to = paceTurns(true) ?? total;
-        if (t < to) {
-          t = to;
-          return;
-        }
-      }
+      if (c !== undefined && held !== undefined && passTo(c.at + c.dur - (held === "over" ? 0 : PRESS_LEAD_MS * factor))) return;
+      if (pace.press === "ends" && passTo(paceTurns(true) ?? total)) return;
       skips++;
-      if (skips === 1) rate = SKIP_RATE;
-      else finish("waits");
+      if (skips > 1) return finish("waits");
+      const was = quick();
+      rate = SKIP_RATE;
+      for (const fn of pressListeners) fn({ replay: id, over: 0, by: quick() / was });
     },
     finish,
     view,
@@ -533,6 +539,10 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     onSettle(fn) {
       settleListeners.add(fn);
       return () => settleListeners.delete(fn);
+    },
+    onPress(fn) {
+      pressListeners.add(fn);
+      return () => pressListeners.delete(fn);
     },
     coming: () => (running ? cues.slice(next) : []),
     progress: (): ReplayProgress | null => (running && !waiting ? { replay: id, t, factor, total, ...(rate === 1 ? {} : { rate }) } : null),

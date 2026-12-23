@@ -235,7 +235,7 @@ export type FoeParts = Readonly<Record<"regular" | "hard", { readonly parts: rea
  * - `hush` (Quiet Please): her `n`th trick of each turn scores nothing;
  * - `unimpressed` (the Inspector): a landing under `n` does nothing to it;
  * - `keeps` (Lost Property): it takes the last card left in her hand as her turn ends, `n` at most, until it falls;
- * - `signs` (Old No): each turn a sign against the kind she played most in her last; each trick of that kind hits her for `n`;
+ * - `bans` (Old No's signs): each trick of its `kind` hits her for `n`;
  * - `fat` (Suet the Cook): a landing on him burns her for 1 for each `n` health it takes, so one huge line is paid for in Block;
  * - `seen` (Lord Alabaster): a landing no bigger than the biggest she has put on him counts for one part in `n`, so her lines
  *   have to climb;
@@ -245,10 +245,10 @@ export type FoeParts = Readonly<Record<"regular" | "hard", { readonly parts: rea
  *
  * `hard`: its number on Hard, where that is another.
  */
-export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "signs" | "fat" | "seen" | "long" | "interest";
-export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "signs", "fat", "seen", "long", "interest"];
-/** `n` is the habit's number; `hard`, Hard's where it is another; `hits`, what each trick too many costs her (`long`). */
-export type FoeHabit = { readonly does: HabitKey; readonly n: number; readonly hard?: number; readonly hits?: number };
+export type HabitKey = "worms" | "upLate" | "hush" | "unimpressed" | "keeps" | "bans" | "fat" | "seen" | "long" | "interest";
+export const HABIT_KEYS: readonly HabitKey[] = ["worms", "upLate", "hush", "unimpressed", "keeps", "bans", "fat", "seen", "long", "interest"];
+/** `n` is the habit's number; `hard`, Hard's where it is another; `hits`, what each trick too many costs her (`long`); `kind`, the kind of trick it is against (`bans`). */
+export type FoeHabit = { readonly does: HabitKey; readonly n: number; readonly hard?: number; readonly hits?: number; readonly kind?: Kind };
 /** A Bailiff's debt data, `mech.debt` on his definition: the god whose coin he collects in (2.8). */
 export type FoeDebt = { readonly god: Kind };
 
@@ -445,8 +445,6 @@ export type LineState = {
   heckled: boolean;
   /** For her next turn: the foe who has each card her draw is short of, by uid (`cardop.ts` `lineDraw`). */
   lifted: number[];
-  /** The kind of trick Old No's sign forbids this turn, or null (`habits.ts`). */
-  sign: Kind | null;
   /** Tricks a Wright holds out of her discard pile, and cards Lost Property ate out of her hand, by the holder's uid. */
   seized: { readonly by: number; readonly uid: number; /** The turn the Receiver took it on: hers again as her next one ends. */ readonly since?: number }[];
   /** Each foe she landed on this turn. */
@@ -793,13 +791,13 @@ export type ThingPrice = Omit<LandPrice, "foe" | "brings"> & { readonly name: st
 
 /**
  * The Management's hold on her now: the spins its worms take off each landing; which trick of a turn scores nothing and
- * whether that is the next one; the kind its sign forbids and what each costs; and the card it eats if she ends her turn
- * now, by uid.
+ * whether that is the next one; the kinds its signs forbid and what a trick of each costs her; and the card it eats if she
+ * ends her turn now, by uid.
  */
 export type ManagementView = {
   readonly worms: number;
   readonly hush: { readonly nth: number; readonly next: boolean } | null;
-  readonly sign: { readonly kind: Kind; readonly hits: number } | null;
+  readonly bans: readonly { readonly uid: number; readonly kind: Kind; readonly hits: number }[];
   /** How many more tricks she may play this turn before each one hits her, and for how much; null with nobody counting. */
   readonly long: { readonly left: number; readonly hits: number } | null;
   readonly eats: number | null;
@@ -808,7 +806,7 @@ export type ManagementView = {
   /** The foes in hot fat, each by uid with the health of a landing that spits back 1. */
   readonly fat: readonly { readonly uid: number; readonly per: number }[];
   /** The foes that will get back up when they fall, each by uid with the health it gets up with. */
-  readonly getsUp: readonly { readonly uid: number; readonly with: number; /** The Receiver's: how many times more, and nothing keeps it down. */ readonly times?: number }[];
+  readonly getsUp: readonly { readonly uid: number; readonly with: number; /** The Receiver's: how many times more, and nothing keeps it down. */ readonly times?: number; /** What has him get up as often as he falls. */ readonly says?: string }[];
 };
 
 /**

@@ -256,7 +256,7 @@ describe("Wait For It: Hype and Block for each card left in his hand as the turn
     const s = cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it");
     const text = renderObservation(observe(fixture, s));
     expect(text).toContain("Your next hand: 7 cards, those that come back among them.");
-    expect(text).toContain("at turn's end, each card in hand gives 2 Hype, 3 Block and joins your next five");
+    expect(text).toContain("at turn's end, each card in hand gives 2 Hype, 3 Block and stays a turn");
   });
 });
 

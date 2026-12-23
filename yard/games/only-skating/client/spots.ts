@@ -105,7 +105,7 @@ export const SPOTS = {
   // A wall of drowned books and one green lamp.
   reading: { in: "undercity", fights: ["a1-under-hush"], rides: "the trolley of wet books", hour: "reading-lamp", ...LEVELS["undercity"], sign: { x: .372, y: .617, size: .75 }, near: { x: .37, y: .6, size: .36 }, moves: ["lamp"] },
   // Every NO SKATING sign there ever was, in one heap.
-  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: { x: 0.4, y: 0.35 }, moves: [] },
+  no: { in: "undercity", fights: ["a1-under-last"], rides: "the edge of the biggest sign", hour: "drain-red", ...LEVELS["undercity"], sign: null, moves: [] },
 
   // ---- Act 2, No Man's Land.
 
@@ -142,7 +142,7 @@ export const SPOTS = {
   // A dead tree hung with skateboards, all with teeth marks.
   wood: { in: "no-mans-land", fights: ["a2-hunt"], rides: "the trunk felled next to it", hour: "ash-snow", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: 0.4035, y: 0.426 }, near: { x: .4028, y: .426, size: .66 }, moves: [] },
   // The pot that covers four lanes.
-  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .54, size: .9 }, near: { x: .386, y: .52, size: .55 }, moves: ["pot", "heat"] },
+  camp: { in: "no-mans-land", fights: ["a2-boss"], rides: "the old highway's middle rail", hour: "cook-fires", hero: { x: 0.165, y: 0.6 }, floor: 0.736, perches: [{ x: 0.85, y: 0.66 }], sign: { x: .412, y: .54, size: .9 }, near: { x: .386, y: .555, size: .55 }, moves: ["pot", "heat"] },
 
   // ---- Act 3, the Deep End.
 
