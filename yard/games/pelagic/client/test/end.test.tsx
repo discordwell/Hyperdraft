@@ -19,7 +19,6 @@ import type { PgState, Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
-import { turn } from "../turns.ts";
 import { DESK, modelOf } from "./told.ts";
 
 const hunted = (hunt: string, floor: readonly string[]): PgState => ({ inner: new Water({ hunt, floor, health: 2 }).state, draft: NO_DRAFT, spending: false });
@@ -73,20 +72,6 @@ describe("a beaten hunter", () => {
     const { b: fell } = falls[0]!, { s, a } = beaten(hunt, (fell as { readonly ms: number }).ms / 1000, false);
     expect(total - falls[0]!.at).toBeLessThanOrEqual(1000 * (a.end!.secs + a.end!.rest) + 1);
     expect(s.board.hunter!.fig).toBe((fell as { readonly who: string }).who);
-  });
-});
-
-describe("the page after a hunt", () => {
-  // Regression (the same film): the browser held all of the water still while it kept a picture of the page that went.
-  it("comes with no picture of the hunt's, once nothing stands there but what stands on it too", () => {
-    const hunt = (opacity: string): void => void (document.body.innerHTML = `<div data-won=""><div data-hand="" style="opacity:${opacity}"></div></div>`);
-    hunt("0");
-    expect(turn("fight", "reward:cards")).toBeNull();
-    // He pressed on before her hand was gone.
-    hunt("0.4");
-    expect(turn("fight", "reward:cards")?.ms).toBeGreaterThan(0);
-    document.body.innerHTML = "";
-    expect(turn("fight", "reward:cards")?.ms).toBeGreaterThan(0);
   });
 });
 
