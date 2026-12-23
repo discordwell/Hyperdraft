@@ -16,7 +16,6 @@ import { TERM } from "../content/term-ids.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { EAT_GONE, eatShown } from "../mechanics/fall/words.ts";
 import { figureOf } from "../skin/roster.ts";
-import { barHeight } from "./bar.tsx";
 import { LINE_W } from "./frame.ts";
 import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
@@ -32,7 +31,7 @@ export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 /** The parts' sizes by form, in design px. `end` is END TURN's shell (L61). */
 const SIZES = {
   desk: { band: 200, left: 72, right: 352, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 132, h: 46 }, math: { w: 84, h: 34 } },
-  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
+  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 52, h: 44 } },
 } as const;
 
 /**
@@ -63,26 +62,27 @@ export function sizesOf(box: DesignBox) {
 
 /**
  * The fight's layout for a box. `opts.window` is the part of the box the page stands in (a dressed frame's window); absent,
- * the whole box under the bar, `opts.top` high (the run bar's height, bar.tsx `barHeight`; a phone's by default).
+ * the whole box.
  */
-export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonly top?: number } = {}): FightLayout {
+export function layoutOf(box: DesignBox, opts: { readonly window?: Rect } = {}): FightLayout {
   const form = formOf(box);
   const z = sizesOf(box);
   const { w: W, h: H } = box.size;
-  const top = opts.top ?? (form === "phone" ? PHONE.bar : 0);
-  const win: Rect = opts.window ?? { x: 0, y: top, w: W, h: H - top };
+  const win: Rect = opts.window ?? { x: 0, y: 0, w: W, h: H };
   const bandTop = win.y + win.h - z.band;
   const stage: Rect = { x: win.x, y: win.y, w: win.w, h: bandTop - win.y };
-  // On a phone it stands in the bar: on the water it lay over the heads of the first of her fish and the guests on it.
-  const math: Rect | null = form === "phone" ? null : { x: stage.x + LINE_W + 6, y: stage.y + 10, ...z.math };
   const right = win.x + win.w;
   if (form === "phone") {
     const y = bandTop + 5;
     const endTurn: Rect = { x: right - 6 - z.end.w, y, ...z.end };
     const undo: Rect = { x: endTurn.x - 6 - z.undo.w, y, ...z.undo };
     const handX = win.x + z.left + 6;
+    // Between where hers strike and the hunter: by the line it lay over the heads of the first of her fish and the guests on it.
+    const { zone, k } = measureOf(stage, true);
+    const math: Rect = { x: stage.x + Math.round(zone.r * k) + 4, y: stage.y, ...z.math };
     return { stage, bandTop, math, verdict: null, endTurn, undo, piles: null, sources: { x: win.x + 4, y, w: z.left - 4, h: 50 }, hand: { x: handX, y: bandTop + 2, w: undo.x - 8 - handX, h: z.card.h } };
   }
+  const math: Rect = { x: stage.x + LINE_W + 6, y: stage.y + 10, ...z.math };
   const x0 = right - z.right;
   const pad = 12;
   const endTurn: Rect = { x: right - pad - z.end.w, y: bandTop + z.band - pad - z.end.h, ...z.end };
@@ -97,7 +97,7 @@ export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonl
 /** The layout of a fight page, or null off one. */
 export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, window?: Rect): FightLayout | null {
   const o = pageObs(m);
-  return o === null || mechOf(o) === null ? null : layoutOf(box, { ...(window === undefined ? {} : { window }), top: barHeight(box, o) });
+  return o === null || mechOf(o) === null ? null : layoutOf(box, window === undefined ? {} : { window });
 }
 
 /** The narrowest a card is drawn whole: past it its rules are read in the look; and the narrowest it is drawn, a finger's width. */

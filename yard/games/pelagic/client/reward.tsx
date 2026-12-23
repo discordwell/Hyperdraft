@@ -18,11 +18,11 @@ import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
 import { figureOf } from "../skin/roster.ts";
-import { RunBar, barHeight } from "./bar.tsx";
+import { RunBar } from "./bar.tsx";
 import { lainIn, lying } from "./board/left.ts";
 import type { Measure } from "./board/measure.ts";
 import { letter, lifeBox, measureOf } from "./board/measure.ts";
-import { LINE_W } from "./frame.ts";
+import { LINE_W, PHONE_LINE_W } from "./frame.ts";
 import { Ground, Heaps } from "./ground.tsx";
 import { comesOut } from "./homing.tsx";
 import type { Out } from "./lying.tsx";
@@ -136,14 +136,14 @@ export function Won(props: ViewProps<Shape>) {
   // Where the foot has no control, the line stands in the same place.
   const alone = on === null && others.length === 0;
   const phone = box.form === "phone";
-  const l = stopLayout(box, o, true);
+  const l = stopLayout(box, true);
   const n = cards?.options.length ?? offers.length;
   const part = cards !== null ? "cards" : "keepsake";
   const there = useThere(part);
   const aim = useMemo(() => new Aim(), []);
 
   const hunt = o.won ?? `a${o.run.act}`, known = FIGHTS.some((f) => f.key === hunt);
-  const { stage, bandTop } = layoutOf(box, { top: barHeight(box, o) });
+  const { stage, bandTop } = layoutOf(box);
   const u = measureOf(stage, phone);
   const backdrop = waterAfter(o, hunt);
   const row = cards === null ? null : rowAt(box, l, bandTop, n, u, footTaken(m, box));
@@ -247,8 +247,9 @@ export function rowAt(box: DesignBox, l: StopLayout, bandTop: number, n: number,
   const { w, h } = box.size, phone = box.form === "phone";
   const size = facesFor(box, l, n, { under: phone ? 0 : 0.18 * h }), gap = l.gap;
   const wide = n * (size.w + gap) - gap;
-  if (wide > w - 2 * (l.pad + l.side)) return null;
-  const middle = (w - wide) / 2;
+  const from = phone ? PHONE_LINE_W : 0;
+  if (wide > w - from - 2 * (l.pad + l.side)) return null;
+  const middle = from + (w - from - wide) / 2;
   if (phone) return { x: middle, y: bandTop + STANDS.phone - size.h, size, gap };
   // Whoever comes first stands clear of her plate.
   const least = LINE_W + 8 + plateOf(u).w + 8 - Math.max(0, (size.w - ANIMAL.desk.w) / 2);
@@ -259,7 +260,7 @@ export function rowAt(box: DesignBox, l: StopLayout, bandTop: number, n: number,
 
 /** How far right she stands at the most, in the water's units: her plate, or on a phone she herself, ends before the first who comes. */
 function herAt(row: Row, u: Measure, phone: boolean, stage: Rect): number {
-  if (phone) return (row.x / 2 - stage.x) / u.k;
+  if (phone) return ((PHONE_LINE_W + row.x) / 2 - stage.x) / u.k;
   const life = plateOf(u).w, first = row.x + (row.size.w - ANIMAL.desk.w) / 2 - 8;
   return (Math.max(LINE_W + 8 + life / 2, first - life / 2) - stage.x) / u.k - (u.marenBar.x - u.maren.x);
 }

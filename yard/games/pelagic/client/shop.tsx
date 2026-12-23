@@ -201,7 +201,7 @@ function Stock(props: Page) {
   // The removals are drawn only once the clean-out is pressed (LN2089): they are not this page's, nor the foot's.
   const drawn = new Set<string>([...buys, ...keeps, leave, ...props.removes.map((r) => r.key), ...practices(o).map((c) => c.key)].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, leave !== null || others.length > 0);
+  const l = stopLayout(props.box, leave !== null || others.length > 0);
   // Every card offered whole, as large as leaves the keepsakes and the clean-out in sight under them (`REST`; the slice's
   // fixer, 2026-12-20: at 96 by 134 names and words were cut on a phone and on the clean-out); the body scrolls where a
   // row runs past it.
@@ -309,7 +309,7 @@ function CleanOut(props: Page) {
   const m = props.model;
   const o = pageObs(m)!;
   const f = props.f;
-  const l = stopLayout(props.box, o, true);
+  const l = stopLayout(props.box, true);
   const byUid = new Map(props.removes.map((r) => [r.uid, r.key] as const));
   const cards = o.run.deck.flatMap((c) => {
     const key = byUid.get(c.uid);

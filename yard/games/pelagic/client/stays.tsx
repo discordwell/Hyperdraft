@@ -19,7 +19,7 @@ import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
-import { LINE_W, byHerCards } from "./frame.ts";
+import { LINE_W, PHONE_LINE_W, byHerCards } from "./frame.ts";
 import { useCardTip } from "./meant.ts";
 import type { Model, PgObs } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
@@ -150,10 +150,10 @@ export function placeOfRow(box: DesignBox, view: string, n: number): Place {
   const map = view === "board";
   if (box.form === "phone") {
     const high = lay.high + (map ? 0 : PHONE.tap - 1);
-    const x = map ? PHONE.edge + 8 : 176;
+    const x = map ? PHONE_LINE_W + PHONE.edge : 176;
     const every = Math.min(lay.every, Math.floor((w - PHONE.edge - x - lay.ask) / Math.max(4, n)));
     const y = h - high + (map ? 7 : 4);
-    return { bank: map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: w * 0.68, y: 24 } };
+    return { bank: map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, open: map, ask: { x, y }, row: { x: x + lay.ask, y }, every, cards: { x: PHONE_LINE_W / 2, y: h - 24 } };
   }
   const x = byHerCards(view).left + (map ? 14 : 34);
   // Left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.

@@ -160,11 +160,11 @@ export function YardPage(props: YardPage) {
   const [at, slid] = useState(0);
   const page = { m, box, send, region, ...(behind === undefined ? {} : { behind }), ...(met === undefined ? {} : { met }) };
   if (box.form !== "phone") {
-    const l = stopLayout(box, o, foot !== null);
+    const l = stopLayout(box, foot !== null);
     const room = { w: l.body.w - 2 * (l.pad + l.side), h: l.body.h - 2 * l.pad - l.head - l.gap - under };
     return <StopPage {...page} head={title} foot={foot}>{all.length > 0 && <Stones all={all} zone={zone} act={act} room={room} settings={m.shell.settings} />}</StopPage>;
   }
-  const l = stopLayout(box, o, true);
+  const l = stopLayout(box, true);
   // Her gang is at the foot here, also where the page it is of has none (an Unknown's).
   const stands = met === undefined ? {} : { met: { ...met, words: l.body } };
   return (

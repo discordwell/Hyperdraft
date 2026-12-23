@@ -55,7 +55,7 @@ export function PractiseButton(props: ViewProps<Shape>) {
   const price = o.deck?.practice ?? 0;
   const can = cards.length > 0;
   const tip = useTip(PRACTISE_WORDS.tip(price, can), { page: THING.term(TERM.practised) });
-  const l = stopLayout(props.box, o, true);
+  const l = stopLayout(props.box, true);
   if (!can && o.run.gold >= price) return null;
   return (
     <div data-region="removal" className="col" {...(can ? {} : { "data-short": "", ...whyNot(shortOf(price, o.run.gold)) })} style={{ alignItems: "center", gap: 2 }}>
@@ -72,7 +72,7 @@ export function PractiseButton(props: ViewProps<Shape>) {
 export function Practise(props: ViewProps<Shape>) {
   const o = pageObs(props.model)!;
   const cards = practices(o);
-  const l = stopLayout(props.box, o, true);
+  const l = stopLayout(props.box, true);
   const tip = useTip(PRACTISE_WORDS.backTip);
   const foot = (
     <UiButton control={CONTROL.back} tip={tip} label={PRACTISE_WORDS.backTip.title} onClick={() => props.send({ kind: "local", msg: { t: "removal", open: false } })} style={{ minHeight: l.tap, minWidth: 2 * l.tap }}>

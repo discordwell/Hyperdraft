@@ -16,7 +16,7 @@ ${PAGE} { background: ${p.paper}; color: ${p.ink}; border: 4px solid ${p.ink} !i
 [data-form="desk"] ${PAGE} { top: 14px !important; right: 14px !important; bottom: 14px !important; width: min(540px, calc(100% - 28px)) !important; }
 [data-form="desk"] ${PAGE}[aria-label="Plan a run"] { width: min(1240px, calc(100% - 28px)) !important; padding-right: 20px !important; }
 [data-form="phone"] ${PAGE} { padding: 8px 4px 0 14px !important; gap: 6px !important; border-radius: 16px; border-width: 3px !important; }
-${PAGE} > .row, ${PAGE} > form { padding-right: 14px; }
+${PAGE} > .row, [data-form="desk"] ${PAGE} [data-wiki-ask] { padding-right: 14px; }
 [data-form="phone"] ${PAGE} > .row { padding-right: 6px; }
 ${PAGE} :is(h2, h3) { font-family: var(--font-display); color: ${p.ink}; }
 [data-form="desk"] ${PAGE} h2 { font-size: 34px !important; line-height: 1.1; }

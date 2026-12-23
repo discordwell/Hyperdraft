@@ -700,9 +700,8 @@ export type FightLayout = {
   readonly undo: Rect;
   readonly endTurn: Rect;
   readonly verdict: Rect | null;
-  /** The toggle of the numbers' working, in the water's corner. */
-  /** Null on a phone, whose bar holds it (fight.tsx). */
-  readonly math: Rect | null;
+  /** The toggle of the numbers' working: in the water's corner, on a phone between where hers strike and the hunter. */
+  readonly math: Rect;
 };
 
 // ---- what each file exports (the table every unit codes against) -----------------------------------------------------

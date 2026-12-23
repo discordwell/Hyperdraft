@@ -28,7 +28,7 @@ import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { endTurnShell } from "../skin/ui.ts";
-import { GangItem, PHONE_MATH, RunBar } from "./bar.tsx";
+import { GangItem, RunBar } from "./bar.tsx";
 import { actKey, riseKey } from "./board/act.ts";
 import { armSlot } from "./board/ink/painter.ts";
 import type { Board } from "./board/board.ts";
@@ -126,21 +126,39 @@ export function PileMark(props: { readonly kind: PileKind; readonly size: number
  */
 const PILE_SAID: Record<PileKind, string> = { unseen: "still to draw", spent: "in the spent pile", out: "on the floor" };
 
+const saidOf = (kind: PileKind, n: number): string => `${n} ${n === 1 ? "card" : "cards"} ${PILE_SAID[kind]}`;
+
 /** A pile of cards, drawn as its own mark and its count; with `onOpen`, a press opens its cards (piles.tsx). */
 function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly n: number | null; readonly title: string; readonly line: string; readonly size: number; readonly thing?: string; readonly onOpen?: () => void }) {
   const { kind, n, size, onOpen } = props;
-  const said = n === null ? props.title : `${n} ${n === 1 ? "card" : "cards"} ${PILE_SAID[kind]}`;
+  const said = n === null ? props.title : saidOf(kind, n);
   const tip = useTip({ title: props.title, line: props.line }, props.thing === undefined ? {} : { page: props.thing });
-  const phone = useForm() === "phone";
   const mark = <PileMark kind={kind} size={Math.round(size * 1.3)} />;
-  // On a desk each is a stone in the ground; a phone's stand in the run's bar.
-  const stone = phone ? null : <Stone nth={PILES.indexOf(kind)} />;
+  // Each is a stone in the ground.
+  const stone = <Stone nth={PILES.indexOf(kind)} />;
   if (onOpen === undefined) return <Count n={n} title={props.title} line={props.line} zone={props.zone} size={size} said={said} style={{ position: "relative", isolation: "isolate" }} {...(props.thing === undefined ? {} : { thing: props.thing })}>{stone}{mark}</Count>;
   return (
-    <button type="button" {...tip} onClick={onOpen} data-zone={props.zone} data-control={`pile-${kind}`} aria-label={said} className="display" style={{ position: "relative", isolation: "isolate", display: "inline-flex", alignItems: "center", gap: 4, fontSize: size, lineHeight: 1, padding: 0, border: "none", background: "transparent", minWidth: phone ? PHONE.tap : 0, minHeight: phone ? PHONE.tap : 0, justifyContent: phone ? "center" : "flex-start" }}>
+    <button type="button" {...tip} onClick={onOpen} data-zone={props.zone} data-control={`pile-${kind}`} aria-label={said} className="display" style={{ position: "relative", isolation: "isolate", display: "inline-flex", alignItems: "center", gap: 4, fontSize: size, lineHeight: 1, padding: 0, border: "none", background: "transparent", minWidth: 0, minHeight: 0, justifyContent: "flex-start" }}>
       {stone}
       {mark}
       {n !== null && <span>{n}</span>}
+    </button>
+  );
+}
+
+/** Her piles on a phone, at the foot of the line (phone-line.tsx): what is still to draw over what is spent, one thing to a finger, which opens both. */
+function PhonePiles(props: { readonly draw: number | null; readonly spent: number | null; readonly laid: number; readonly onOpen: () => void }) {
+  const counts = [["unseen", props.draw, ZONE.draw], ["spent", props.spent, ZONE.discard]] as const;
+  const said = [...counts, ["out", props.laid === 0 ? null : props.laid, null] as const].flatMap(([kind, n]) => (n === null ? [] : [saidOf(kind, n)])).join(", ");
+  const tip = useTip({ title: "Your piles", line: "The cards you have not drawn yet, face down, and under them those you have played or spent this fight." }, { page: THING.term(TERM.spent) });
+  return (
+    <button type="button" {...tip} onClick={props.onOpen} data-control="piles" data-zone={ZONE.exhausted} aria-label={said} className="display" style={{ position: "absolute", inset: 1, minWidth: 0, minHeight: 0, padding: 0, display: "grid", alignContent: "center", rowGap: 3, background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--line)", borderRadius: 9, fontSize: 16, fontWeight: 800, lineHeight: 1 }}>
+      {counts.map(([kind, n, zone]) => (
+        <span key={kind} data-zone={zone} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3, fontVariantNumeric: "tabular-nums" }}>
+          <PileMark kind={kind} size={18} />
+          <span>{n}</span>
+        </span>
+      ))}
     </button>
   );
 }
@@ -150,14 +168,19 @@ function Pile(props: { readonly kind: PileKind; readonly zone: string; readonly 
 /** END TURN's whorled shell roundel (skin/ui.ts `endTurnShell`, L61). */
 const SHELL_SVG = endTurnShell();
 
+/** A mark written on a phone's water with nothing under it. */
+const OUTLINED: CSSProperties = { color: "var(--paper)", WebkitTextStroke: "4px var(--ink)", paintOrder: "stroke fill" };
+
 /** MATH: the working of every number, on the water, on or off (the owner, 2026-12-21: "if we have a detailed combat overlay, there should be a toggle for it"). */
-function MathToggle(props: { /** Null: in a phone's bar, among its marks. */ readonly rect: Rect | null }) {
+function MathToggle(props: { readonly rect: Rect; /** On a phone what a finger finds is higher than what is drawn. */ readonly phone: boolean }) {
   const on = useMath();
   const tip = useTip({ title: "Math", line: "Shows the working on the water: what each strike lands and what it is made of, what each creature takes, and the order guards are met in." });
-  const { rect } = props;
+  const { rect, phone } = props;
+  const chip: CSSProperties = { ...CHIP, borderRadius: 10, fontWeight: 750, letterSpacing: 0.4, ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) };
+  const button: CSSProperties = { ...at(rect), minWidth: 0, minHeight: 0, padding: 0, zIndex: 13, cursor: "pointer" };
   return (
-    <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={{ ...(rect === null ? { width: PHONE_MATH, height: PHONE.tap, flex: "none" } : at(rect)), ...CHIP, minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, fontSize: rect === null ? 13 : 16, fontWeight: 750, letterSpacing: 0.4, zIndex: 13, cursor: "pointer", ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) }}>
-      MATH
+    <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={phone ? { ...button, border: "none", background: "none", display: "flex", alignItems: "flex-start" } : { ...button, ...chip, fontSize: 16 }}>
+      {phone ? <span style={{ ...chip, width: "100%", marginTop: 3, padding: "4px 0", textAlign: "center", fontSize: 13, lineHeight: 1.2 }}>MATH</span> : "MATH"}
     </button>
   );
 }
@@ -436,27 +459,25 @@ function Hunt(props: Props) {
     return h === null ? null : faceInHand(h, uid, viewOf(uid));
   };
   const exhausted = enc.exhausted.length;
-  // The kit's pieces that wait for a place. Under MATH on a desk; in the run bar on a phone, where under MATH they lay on
-  // the closed eye of the waiting place (Pelagic's screen, 2026-12-22).
-  const cornerSize = phone ? 13 : 17;
-  const corner: CSSProperties = { position: "absolute", left: l.math?.x, top: l.math === null ? undefined : l.math.y + l.math.h + 6, ...CHIP, padding: "3px 7px", zIndex: 4 };
-  const floorMarks = (size: number, style: CSSProperties): ReactNode =>
-    fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={size} style={style}>+</Count>;
-  // The piles and the hand's limit, each with its own mark: in the band's left column on a desk; in the run bar's middle
-  // on a phone, each a tap's size (LN4011).
-  const pileSize = phone ? 16 : 20;
+  // The kit's pieces that wait for a place: under MATH.
+  const corner: CSSProperties = { position: "absolute", left: l.math.x, top: l.math.y + l.math.h + (phone ? -8 : 6), zIndex: 4, ...(phone ? OUTLINED : { ...CHIP, padding: "3px 7px" }) };
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
-  const piles = (
-    <div data-region="piles" className={phone ? "row" : "col"} style={{ ...(l.piles === null ? {} : at(l.piles)), gap: phone ? 4 : 10, alignItems: phone ? "center" : "flex-start", flexWrap: "nowrap" }}>
-      {!phone && <GangItem send={send} />}
-      <Pile kind="unseen" zone={ZONE.draw} n={hands.draw === null ? null : hands.draw - away.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
-      <Pile kind="spent" zone={ZONE.discard} n={hands.discard === null ? null : hands.discard - away.spent} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
+  const [draw, spent] = [hands.draw === null ? null : hands.draw - away.draw, hands.discard === null ? null : hands.discard - away.spent];
+  const pileSize = 20;
+  const limit = (style: CSSProperties): ReactNode => (
+    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={style}>
+      <span aria-hidden="true">≤</span>
+    </Count>
+  );
+  // The piles and the hand's limit, each with its own mark, in the band's left column. On a phone the piles are on the line,
+  // and the limit is said where it is near, over the hand's end.
+  const piles = l.piles !== null && (
+    <div data-region="piles" className="col" style={{ ...at(l.piles), gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+      <GangItem send={send} />
+      <Pile kind="unseen" zone={ZONE.draw} n={draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
+      <Pile kind="spent" zone={ZONE.discard} n={spent} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
-      <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...CHIP, padding: "2px 6px" }}>
-        <span aria-hidden="true">≤</span>
-      </Count>
-      {phone && floorMarks(pileSize, {})}
-      {phone && <MathToggle rect={null} />}
+      {limit({ ...CHIP, padding: "2px 6px" })}
     </div>
   );
 
@@ -464,19 +485,19 @@ function Hunt(props: Props) {
     <div data-region="fight" data-looms={looming ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
       <style>{LOST + WON}</style>
       {looming !== null && <style>{LOOMS}</style>}
-      <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { middle: piles } : {})} />
+      <RunBar m={m} box={box} send={send} foot={l.bandTop} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(uid, colour) => inked(m.local.arms.map((x) => (x.card === uid ? { card: uid, colour } : x)))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
-        {!phone && floorMarks(cornerSize, corner)}
+        {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
       </div>
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
-      {l.math !== null && <MathToggle rect={l.math} />}
+      <MathToggle rect={l.math} phone={phone} />
       <Stones m={m} fall={fall} stage={l.stage} board={board} u={u} holes={sources.tokens.slice(purse.sources.length)} pool={l.sources} asked={pending !== null} onDone={(key) => send({ kind: "act", key })} />
       <AskLook settings={m.shell.settings} />
       <RingsCome settings={m.shell.settings} />
@@ -508,7 +529,8 @@ function Hunt(props: Props) {
       </div>
 
       {/* ---- the piles, the limit and the hand */}
-      {!phone && piles}
+      {piles}
+      {phone && hands.hand.length >= fall.handLimit - 1 && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
       {card !== null && <WhileHeld card={card} />}
       <Hollows backdrop={backdrop} cards={lain} pace={paceOf(m.shell.settings)} />
       {/* No card of words lies over the other cards either, where there is any other place for it. */}

@@ -61,7 +61,7 @@ export function Things(props: { readonly offers: readonly KeepsakeOffer[]; reado
 /** A place's page, with what lies in it: `art`, the place by its art key; `leave`, the key that takes none; `others`, the keys that have no place here. */
 export function Lying(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly art: string; readonly title: ReactNode; readonly offers: readonly KeepsakeOffer[]; readonly leave: ActionKey | null; readonly others: readonly ActionKey[] }) {
   const { box, offers } = props;
-  const l = stopLayout(box, pageObs(props.m), true);
+  const l = stopLayout(box, true);
   const window = { w: l.body.w, h: box.size.h - l.body.y };
   const phone = box.form === "phone";
   return (

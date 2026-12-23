@@ -217,7 +217,9 @@ describe("the fight page", () => {
         const v = values(html);
         expect(v.get(VALUE.fall), at).toBe(String(fall.fall));
         expect(v.get(VALUE.manaNow), at).toBe(String(fall.manaNow));
-        expect(v.get(VALUE.handLimit), at).toBe(String(fall.handLimit));
+        // On a phone the limit is said where it is near.
+        const near = box.form === "desk" || (obs.screen.view === "encounter" && obs.screen.hand.length >= fall.handLimit - 1);
+        expect(v.get(VALUE.handLimit), at).toBe(near ? String(fall.handLimit) : undefined);
         for (const c of ["glow", "drift", "heat"] as const) expect(v.get(VALUE.mana(c)), at).toBe(fall.mana[c] > 0 ? String(fall.mana[c]) : undefined);
         for (const f of fall.followers) {
           expect(v.get(VALUE.power(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.power));
@@ -288,7 +290,7 @@ describe("the fight page", () => {
           expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${name} at ${box.form}: ${page}`).toBe(true);
         }
         // Outside the spend step, each of the fight's own things has its page.
-        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
+        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", ...(box.form === "phone" ? [] : ["t:hand-limit"]), "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
       }
     expect(named).toBeGreaterThan(0);
   });

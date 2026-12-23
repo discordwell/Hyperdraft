@@ -3,7 +3,8 @@
 // with her catch, the largest number of the line, for it is what one looks for (the lead, 2026-12-23: 24 px or so, and the
 // metres 18 or more), the snail and the seahorse that open the settings and the rules, her keepsakes in the order she found
 // them, each on a knot of its own, and at its end a lead that hangs as deep as she is, the metres under it; pressed, it opens
-// the map. At its foot stand her cards, but in a hunt, where her piles are (fight.tsx). A phone has the shell's strip (bar.tsx).
+// the map. At its foot stand her cards, but in a hunt, where her piles are (fight.tsx). A phone has the same line, shorter
+// (phone-line.tsx).
 //
 // Everything that was pressed or read on the strip is here under the same labels and marks. What moves is each picture
 // inside its place, by the compositor alone, and never the place: it is pressed where it stands.
@@ -47,7 +48,7 @@ export function hung(n: number, foot: number, share: number, deeds: boolean): { 
   return { first, every: n === 0 ? 0 : Math.min(EVERY.most, (lead - first - 6) / n), lead: Math.round(lead) };
 }
 
-const CSS = `
+export const LINE_CSS = `
 [data-line] button { min-height: 0; min-width: 0; padding: 0; border: none; background: none; color: var(--paper); display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
 [data-line] [data-hangs] { transition: scale 150ms cubic-bezier(.3,1.5,.5,1); transform-origin: 50% 0; }
 [data-line] :is(button, [data-tied]):is(:hover, :focus-visible) [data-hangs] { scale: 1.16; }
@@ -66,9 +67,9 @@ const CSS = `
 .line-number { font-family: var(--font-display); line-height: 1; white-space: nowrap; color: var(--paper); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 `;
 
-const picture = (html: string) => ({ __html: html });
+export const picture = (html: string) => ({ __html: html });
 /** A picture that sways a little about its top; `i` puts it out of step with the others, `far` in degrees. */
-function Sways(props: { readonly html?: string; readonly i: number; readonly far?: number; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+export function Sways(props: { readonly html?: string; readonly i: number; readonly far?: number; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const style: CSSProperties = { display: "block", ["--from" as string]: `${-1130 * props.i}ms`, ["--far" as string]: `${props.far ?? 4}deg`, ...props.style };
   return (
     <span data-hangs="" aria-hidden={props.html === undefined ? undefined : true} style={{ display: "block" }}>
@@ -77,12 +78,12 @@ function Sways(props: { readonly html?: string; readonly i: number; readonly far
   );
 }
 
-/** Something on the line that is pressed: its picture in a bubble of air (`bubble`: how wide, how far down, and how far beside the line), and the label and mark it had on the strip. */
-function Pressed(props: { readonly bubble: readonly [wide: number, top: number, aside?: number]; readonly control: string; readonly label: string; readonly tip: TipWords; readonly at: CSSProperties; readonly onClick: () => void; readonly children: ReactNode }) {
+/** Something on the line that is pressed: its picture in a bubble of air (`bubble`: how wide, how far down, and how far beside the line; `w`: the line's room), and the label and mark it had on the strip. */
+export function Pressed(props: { readonly w?: number; readonly bubble: readonly [wide: number, top: number, aside?: number]; readonly control: string; readonly label: string; readonly tip: TipWords; readonly at: CSSProperties; readonly onClick: () => void; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
     <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ position: "absolute", pointerEvents: "auto", ...props.at }}>
-      <span data-hangs="" aria-hidden="true" style={{ position: "absolute", left: (LINE_W - props.bubble[0]) / 2 + (props.bubble[2] ?? 0), top: props.bubble[1] }} dangerouslySetInnerHTML={picture(bubbleArt(props.bubble[0]))} />
+      <span data-hangs="" aria-hidden="true" style={{ position: "absolute", left: ((props.w ?? LINE_W) - props.bubble[0]) / 2 + (props.bubble[2] ?? 0), top: props.bubble[1] }} dangerouslySetInnerHTML={picture(bubbleArt(props.bubble[0]))} />
       {props.children}
     </button>
   );
@@ -105,16 +106,16 @@ function Net(props: { readonly n: number }) {
   );
 }
 
-/** A keepsake on its knot, saying its name and what it does. */
-function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; readonly i: number; readonly spent: boolean }) {
-  const { held, i, spent } = props;
+/** A keepsake on its knot, saying its name and what it does; `room`: what a finger has round it. */
+export function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; readonly i: number; readonly spent: boolean; readonly room?: { readonly w: number; readonly h: number } }) {
+  const { held, i, spent, room = { w: AT.picture, h: AT.picture } } = props;
   const tip = useTip({ title: held.name, line: held.text }, { page: THING.relic(held.relic) });
   const art = ART.relic(held.relic);
   return (
     // What it does in a hunt comes out of here, and it jumps (board/live.ts).
     <span data-kept={held.relic} data-zone={keptZone(held.relic)} {...(spent ? { "data-spent": "" } : {})} style={{ display: "block", ...(spent ? { opacity: 0.4, filter: "grayscale(1)" } : {}) }}>
       <Sways i={i + 2} far={5}>
-        <span {...tip} role="img" aria-label={held.name} data-held={art} style={{ display: "block", width: AT.picture, height: AT.picture, borderRadius: "50%" }}>
+        <span {...tip} role="img" aria-label={held.name} data-held={art} style={{ display: "grid", placeItems: "center", width: room.w, height: room.h, borderRadius: "50%" }}>
           <Art artKey={art} w={AT.picture} h={AT.picture} fit="contain" />
         </span>
       </Sways>
@@ -123,7 +124,7 @@ function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; 
 }
 
 /** The mark of a run that plays no usual tuning of the game, or a deal. */
-function Variant(props: { readonly name: string | null }) {
+export function Variant(props: { readonly name: string | null }) {
   const store = useStore();
   const deal = store.deal();
   const v = props.name === null ? undefined : store.game.engine.variants.find((x) => x.name === props.name);
@@ -137,7 +138,7 @@ function Variant(props: { readonly name: string | null }) {
 let hangs: { readonly share: number; readonly lead: number } | null = null;
 
 /** Lets the lead down from where it hung to `lead`, and the line with it, by the compositor alone. */
-function useLetDown(lead: number, share: number, still: boolean) {
+export function useLetDown(lead: number, share: number, still: boolean) {
   const [end, line] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   useLayoutEffect(() => {
     const was = hangs;
@@ -188,7 +189,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   const lead = <Sways html={leadArt} i={0} far={2} style={{ width: 34, marginInline: "auto" }} />;
   return (
     <div ref={whole} data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)" }}>
-      <style>{CSS}</style>
+      <style>{LINE_CSS}</style>
       {/* What is said of one thing on it stands beside the line and not over the others. */}
       <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: at.lead + AT.lead }} />
       {/* The water is darker where it hangs, so that it reads before anything a page has there. */}
@@ -235,7 +236,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
 }
 
 /** How deep she is, on a run with no map to open. */
-function Depth(props: { readonly name: string; readonly children: ReactNode }) {
+export function Depth(props: { readonly name: string; readonly children: ReactNode }) {
   const tip = useTip({ title: props.name, line: "" });
   return <span {...tip} role="img" aria-label={props.name} style={{ position: "absolute", inset: 0, pointerEvents: "auto" }}>{props.children}</span>;
 }

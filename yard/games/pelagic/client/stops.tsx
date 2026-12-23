@@ -32,11 +32,11 @@ import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
 import { Won } from "./later.tsx";
-import { RunBar, barHeight, lostNow } from "./bar.tsx";
+import { RunBar, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { DRESS } from "./dress.tsx";
 import { fallPayload, stepOf } from "./hub.ts";
-import { LINE_W } from "./frame.ts";
+import { LINE_W, PHONE_LINE_W } from "./frame.ts";
 import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { useCardTip } from "./meant.ts";
@@ -98,7 +98,7 @@ export const SMALL: Size = { w: 96, h: 134 };
 
 /** A stop page's parts in the design box. */
 export type StopLayout = {
-  /** The body: under the bar (or the dress's window), over the foot. It scrolls. */
+  /** The body: over the foot, and on a phone right of the sounding line (or the dress's window). It scrolls. */
   readonly body: Rect;
   /** The foot, with the controls that move the run on; null on a page with none. */
   readonly foot: Rect | null;
@@ -126,19 +126,19 @@ export const isWide = (box: DesignBox): boolean => box.form !== "phone" && box.s
 const sized = (h: number): Size => ({ w: Math.round((h * CARD.w) / CARD.h), h: Math.round(h) });
 
 /**
- * A stop page's parts in this box: the bar's height (bar.tsx), the foot where the page has controls that move on, and
+ * A stop page's parts in this box: the foot where the page has controls that move on, and
  * the cards sized so a row of them stands whole in the body under its title (on a phone held on its side, 340 high at
  * the least, they are smaller than the desk's).
  */
-export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean): StopLayout {
+export function stopLayout(box: DesignBox, foot: boolean): StopLayout {
   const phone = box.form === "phone";
   const pad = phone ? PHONE.edge : 24;
   const gap = phone ? PHONE.gap : 16;
   const tap = phone ? PHONE.tap : 40;
   const head = phone ? 28 : 36;
   const footH = foot ? tap + 2 * (phone ? PHONE.gap : 12) : 0;
-  const bar = barHeight(box, o);
-  const top = DRESS?.frame.window(box) ?? { x: 0, y: bar, w: box.size.w, h: box.size.h - bar };
+  const from = phone ? PHONE_LINE_W : 0;
+  const top = DRESS?.frame.window(box) ?? { x: from, y: 0, w: box.size.w - from, h: box.size.h };
   const body = { x: top.x, y: top.y, w: top.w, h: Math.max(0, top.h - footH) };
   const room = body.h - 2 * pad - head - gap;
   const card = sized(Math.max(0, Math.min(CARD.h, room)));
@@ -172,12 +172,11 @@ export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, wid
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
  */
-function Water(props: { readonly m: Model; readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: Behind | undefined }) {
+function Water(props: { readonly m: Model; readonly o: Observation | null; readonly box: DesignBox; readonly behind: Behind | undefined }) {
   if (props.o === null) return null;
-  const w = props.box.size.w;
-  const h = props.box.size.h - props.top;
+  const { w, h } = props.box.size;
   return (
-    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
+    <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
       <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} lost={lostNow(props.m)} />
     </div>
   );
@@ -221,13 +220,13 @@ const MORE_BY_SAND = "[data-scroll-more] { justify-content: flex-start !importan
 export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The place she stands in, where it is not the act's own water. */ readonly behind?: Behind; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
-  const l = stopLayout(props.box, o, props.foot !== null);
+  const l = stopLayout(props.box, props.foot !== null);
   const met = props.met;
   // On a phone what the page holds can be scrolled out from behind the sand at its foot (stays.tsx).
   const sand = props.box.form === "phone" ? Math.max(0, footTaken(props.m, props.box) - (props.box.size.h - l.body.y - l.body.h)) : 0;
   return (
     <>
-      <Water m={props.m} o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
+      <Water m={props.m} o={o} box={props.box} behind={props.behind} />
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
           <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} lost={lostNow(props.m)} />
@@ -534,7 +533,7 @@ export function Unknown(props: Props) {
   const now = unknownNow(o);
   const drawn = new Set<string>([...(now?.ways ?? []).map((w) => w.key as string), ...(now?.cards ?? []).map((c) => c.key as string)]);
   const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, others.length > 0);
+  const l = stopLayout(props.box, others.length > 0);
   const phone = props.box.form === "phone";
   const foot = others.length === 0 ? null : <Foot box={props.box} others={others} />;
   const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={THING.term(TERM.unknown)} box={props.box} />;
