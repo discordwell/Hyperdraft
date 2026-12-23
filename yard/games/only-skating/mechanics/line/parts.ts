@@ -115,7 +115,7 @@ const SWELLBOW: readonly Clause[] = [{ on: "wipeOut", do: [{ act: "block", n: LI
 const PIT: readonly Clause[] = [{ on: "hit", do: [{ act: "strike", n: 4 }] }];
 
 /** Whatever goes off the bar leaves something: a symbol lost, and the whole of it as she lands. */
-const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 8 }] }, { on: "land", do: [{ act: "points", n: 3, per: "onBar" }] }];
+const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 8 }] }, { on: "land", do: [{ act: "points", n: 2, per: "onBar" }] }];
 
 /** The lap starts the mix. */
 const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: KINDS.map((kind) => ({ act: "put", n: 2, kind })) }];
@@ -471,7 +471,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     says: (_p, t) => fxSays(SAWDUST, t),
     did: (n) => `+${n} to the line`,
     // A symbol goes on most rides, and more where cards sell the bar; a landing's bar holds three or so.
-    worth: (w) => ((w.rides + 0.5) * 8 + (w.landings - 1) * 9) * w.times * w.foe,
+    worth: (w) => ((w.rides + 0.5) * 8 + (w.landings - 1) * 6) * w.times * w.foe,
     makes: ["line"],
     reads: ["bar", "decay", "land"],
     fx: SAWDUST,
