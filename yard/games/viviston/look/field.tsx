@@ -17,7 +17,8 @@ import { joins, placeOf } from '../client/pages.tsx';
 import type { Props } from '../client/parts.tsx';
 import { Choice, Exchange, Go, Page, barOf } from '../client/parts.tsx';
 import { usePoint } from '../client/point.ts';
-import { GRAVES } from '../client/words.ts';
+import { Named } from '../client/picked.tsx';
+import { GRAVES, PICKS } from '../client/words.ts';
 import { url } from './art.ts';
 import { fitted, standing } from './calls/call.ts';
 import { Field, type Lying, type Piece } from './field.ts';
@@ -62,14 +63,14 @@ export function FieldPage(props: Props) {
       <header className="lk-field-head"><h1>{GRAVES.title}</h1>{says.length > 0 ? says.map((x) => <em key={x} className="hf-bad">{x}</em>) : obs.racks.free > 0 && page.things.some((t) => t.card !== null) && <Exchange obs={obs} room={{ open: true, why: null, overboard: false }} />}</header>
       <article className="lk-field" style={{ left: scene.x, top: scene.y - rest, width: laid.size.w, height: laid.size.h, scale: `${k}`, '--k': k } as CSSProperties}>
         {page.things.map((t, i) => {
-          const face = t.card === null ? null : faceOf(t.card);
+          const face = t.card === null ? null : faceOf(t.card), name = face === null ? nameOf(t.salvage!) : face.name;
           return (
             <div key={i} className="lk-find" data-i={i} data-lifted={t.lifted} style={{ left: mid(i) - each / 2, width: each, height: room.words }}
               onPointerEnter={(e) => { if (e.pointerType !== 'touch') setOver(`${i}`); }} onPointerLeave={() => setOver(null)}>
               <Choice k={t.key} className="lk-answer" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined, will: {} } : { maybe: { is: 'card' as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send, peek: phone })}>
                 <i className="lk-zone" style={{ left: (each - wide) / 2, bottom: room.words - room.mid - room.high / 2, width: wide, height: room.high }} />
                 <Hands n={t.hands} size={phone ? 14 : 24} />
-                <b>{face === null ? nameOf(t.salvage!) : face.name}</b>
+                <b><Named {...PICKS[t.lifted ? 'back' : 'take'](name)}>{name}</Named></b>
                 {face === null ? <span className="lk-gives">{t.words}</span> : <span className="lk-brings"><Grip face={face} size={phone ? 17 : 32} /><span><Does face={face} /></span></span>}
               </Choice>
               {!t.lifted && !t.open && <i className="lk-zone" data-solid="" style={{ left: (each - wide) / 2 + 8, top: room.mid - room.high / 2, width: wide, height: room.high }} />}

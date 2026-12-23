@@ -15,9 +15,11 @@ import { pace } from '../client/move/pace.ts';
 import type { PageOf, Props } from '../client/parts.tsx';
 import { Choice, Go, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
+import { usePoint } from '../client/point.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
-import { PORT, WHY } from '../client/words.ts';
+import { Named } from '../client/picked.tsx';
+import { PICKS, PORT, WHY } from '../client/words.ts';
 import { url } from './art.ts';
 
 import { WRIST, shapeOf } from './dock-lay.ts';
@@ -41,7 +43,7 @@ type Deal = Port['deals'][number];
 /** One hand of the station: whose it is, what it holds, and what is said of that. */
 type Offer = Told & {
   readonly key: string; readonly control: string; readonly who: string; readonly can: Deal | Port['home']; readonly done: string;
-  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; /** Its words as they are written. */ readonly words: ReactNode;
+  /** Drawn so high, in the hand of somebody. */ readonly thing: (of: { readonly high: number; readonly skin: Skin; readonly place: Place }) => ReactNode; /** It comes out of no collar: somebody stands there. */ readonly stands?: true; readonly grip?: ReactNode; /** Its words as they are written. */ readonly words: ReactNode; /** What a press does, on its name; without it the name says it. */ readonly does?: { readonly does: string; readonly deed: string };
   readonly over: Partial<Parameters<typeof Choice>[0]>;
 };
 
@@ -50,20 +52,20 @@ function offered(d: Deal, obs: Observation, send: Props['send'], phone: boolean)
   switch (goods.kind) {
     case 'part': {
       const face = faceOf(goods.card);
-      return { ...own, name: face.name, way: face.way, says: [face.text], words: <Does face={face} />, shape: shapeOf(goods.card.id) ?? BARE.plain, thing: (of) => <PartHeld card={goods.card} less={of.place.less} {...of} />, grip: <Grip face={face} size={phone ? 17 : 38} />, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
+      return { ...own, name: face.name, does: PICKS.take(face.name), way: face.way, says: [face.text], words: <Does face={face} />, shape: shapeOf(goods.card.id) ?? BARE.plain, thing: (of) => <PartHeld card={goods.card} less={of.place.less} {...of} />, grip: <Grip face={face} size={phone ? 17 : 38} />, over: { maybe: { is: 'card', card: goods.card }, will: obs.racks.free + d.price <= 0 ? paid : { ...paid, rack: 'take' }, card: goods.card, send } };
     }
     case 'person': {
       const { gives, asks } = linesOf(goods.id);
-      return { ...own, name: nameOf(goods.id), says: asks === null ? [gives] : [gives, asks], words: <><Said text={gives} />{asks !== null && <span className="lk-asks"><Said text={asks} /></span>}</>, stands: true, person: goods.id, thing: ({ high, place: { own } }) => own !== null && <Comes id={goods.id} high={high} stands={own.stands} x={own.x - WRIST * own.wide} />, over: { maybe: { is: 'person', id: goods.id }, will: paid } };
+      return { ...own, name: nameOf(goods.id), does: PICKS.hire(nameOf(goods.id)), says: asks === null ? [gives] : [gives, asks], words: <><Said text={gives} />{asks !== null && <span className="lk-asks"><Said text={asks} /></span>}</>, stands: true, person: goods.id, thing: ({ high, place: { own } }) => own !== null && <Comes id={goods.id} high={high} stands={own.stands} x={own.x - WRIST * own.wide} />, over: { maybe: { is: 'person', id: goods.id }, will: paid } };
     }
-    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), says: [says], words: says, shape: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
+    case 'blood': { const says = d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n); return { ...own, name: PORT.blood(d.gets), does: PICKS.take(PORT.blood(d.gets).replace('+', '')), says: [says], words: says, shape: BARE.blood, thing: (of) => <Drop {...of} high={of.high * of.place.less} />, over: { will: { ...paid, blood: obs.blood + d.gets } } }; }
     case 'surgery': return { ...own, name: PORT.surgery, says: [PORT.surgeryIs], words: PORT.surgeryIs, shape: BARE.surgery, thing: (of) => <Grows {...of} high={of.high * of.place.less} />, over: { will: paid } };
   }
 }
 /** A part of hers that may stay here for good. */
 function home({ home: h }: Port, obs: Observation, tip: ReturnType<typeof useTip>): Offer {
   const price = h.why === 'done' ? 0 : h.price;
-  return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, shape: BARE.home, thing: (of) => <Asks {...of} high={of.high * of.place.less} />, over: { tip, ...(price > 0 ? { will: { containers: obs.containers - price } } : {}) } };
+  return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, shape: BARE.home, thing: (of) => <Asks {...of} high={of.high * of.place.less} />, over: { tip, will: price > 0 ? { containers: obs.containers - price } : {} } };
 }
 
 /** What it costs: the very containers it takes, the last of hers, `top` the first of them. What she has not got is only an outline, and one that is on its way there or home a shadow (asked for so, 2026-12-23). */
@@ -78,7 +80,7 @@ function Hangs({ o, obs, high, skin, place, paid, away }: { readonly o: Offer; r
       {/* What was paid stays on the station beside the empty collar (asked for so, 2026-12-23). */}
       {up && (n > 0 || !gone) && <span className="lk-cost" data-n={gone ? 0 : n} data-paid={gone}>{n > 0 ? <Price n={n} top={top} has={gone ? n : obs.containers} racks={obs.racks.all} away={away} /> : <small>{PORT.home.wants(0)}</small>}</span>}
       {gone ? <small className="lk-why" data-why="done">{o.done}</small> : up && <>
-        <span className="lk-name"><b>{o.name}</b>{o.way != null && <i>{o.way}</i>}</span>
+        <span className="lk-name"><b><Named {...o.does}>{o.name}</Named></b>{o.way != null && <i>{o.way}</i>}</span>
         {/* That there are too few containers is seen: those she has not got are outlines. */}
         <span className="lk-says">{o.words}{why !== null && why !== 'containers' && <small className="lk-why" data-why={why}>{WHY[why]}</small>}</span>
       </>}
@@ -183,7 +185,8 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
   // She has her place on this page, and her arms are there, only when it is drawn: whoever comes back to a dock with something paid waits for that.
   useEffect(() => { if (due.current.length === 0) return; const frame = requestAnimationFrame(() => { for (const sends of due.current.splice(0)) sends(); }); return () => cancelAnimationFrame(frame); }, [obs, page]);
   useWork(crew, page === null || isPhone(box) || (before?.paid.size ?? 0) > 0 ? null : obs, stands, hides);
-  const lifted = usePull(crew, obs, page);
+  const lifted = usePull(crew, obs, page), { el } = usePoint();
+  useEffect(() => { const at = el?.querySelector('.lk-offer:not(:disabled) > .lk-hand')?.getBoundingClientRect(); crew.current?.leansTo(at === undefined ? null : middleOf(at)); }, [el]);
   // The page is drawn larger or smaller than the window: her arms are reckoned in the window's pixels.
   const layer = <div ref={host} className="lk-crew" style={{ width: innerWidth, height: innerHeight, transform: `scale(${1 / box.scale}) translate(${-box.offset.x}px, ${-box.offset.y}px)` }} />;
   return { layer, owed, lifted, away, empty };

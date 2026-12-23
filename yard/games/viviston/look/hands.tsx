@@ -56,7 +56,7 @@ export type InHand = {
   readonly quiet?: true;
 };
 /** How much quieter than the one that is pointed at (`NEAR`) the others are: 1 is as quiet as while one is pulled. */
-const QUIET = 0.5, STILL = 0.95;
+const QUIET = 0.83, STILL = 0.95;
 
 /** Where what leaves her hands goes: null: away over her back. `s`: it is put down there, and is so large then. */
 type Off = { readonly to: (Spot & { readonly s?: number }) | null };
