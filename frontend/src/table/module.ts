@@ -50,7 +50,7 @@ export interface About {
 /** CSS variables of the frame (`table.css` lists them with their defaults), and whatever else the game's own CSS reads. */
 export type Theme = Partial<Record<
   | '--t-ground' | '--t-ink' | '--t-ink-2' | '--t-panel' | '--t-panel-ink' | '--t-line' | '--t-accent' | '--t-accent-ink'
-  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
+  | '--t-good' | '--t-bad' | '--t-can' | '--t-aim' | '--t-turn' | '--t-turn-foe' | '--t-font' | '--t-display' | '--t-radius' | '--t-card-w',
   string
 >> & Record<`--${string}`, string>;
 
@@ -135,6 +135,9 @@ export interface GameModule<B extends Board = Board> {
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
+  /** Whose turn it is, for the light along the table's edge (kit/Turns.tsx). Default: the board's `active`; a board that does
+   * not say it is lit for whoever has to act. */
+  whose?: (board: B) => Who | null;
   /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
   yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
