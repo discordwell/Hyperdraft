@@ -508,7 +508,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // The element was fading out under the bed before (a bed wanted again within the crossfade): it plays on.
       if (m.pause !== null) clearTimeout(m.pause);
       m.pause = null;
-      if (el.paused) el.currentTime = 0;
+      if (el.paused && bed.goesOn !== true) el.currentTime = 0;
       m.source.disconnect();
       m.source.connect(gain);
       now.stop = (at) => {

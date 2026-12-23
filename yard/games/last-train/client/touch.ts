@@ -23,11 +23,12 @@ import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
 import type { HandSound } from "../audio/hand.ts";
-import type { TrainSound } from "../audio/patches.ts";
+import type { TrainSound } from "../audio/sounds.ts";
 import { kindOf } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import type { Model } from "./shape.tsx";
 import { FALLS_HOME_MS, ZONE } from "./shape.tsx";
+import { presentedHand } from "./table.tsx";
 
 type Ask = SoundAsk & { readonly sound: HandSound | TrainSound | SharedSound };
 const ask = (sound: Ask["sound"], more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
@@ -170,8 +171,11 @@ function atOnce(from: Model, to: Model): Ask | null {
   if (to.shell.settings.speed !== "instant" || to.shell.revision <= from.shell.revision) return null;
   if (kindOf(from) === "chart") return kindOf(to) === "chart" ? null : ask("lever.notch");
   if (from.obs?.fight == null) return null;
-  const more = (to.obs?.lays.length ?? 0) - from.obs.lays.length;
-  return more > 0 ? ask("train.lay") : more < 0 && to.obs?.fight != null ? ask("hand.back") : ask("card.play");
+  // The last card played wins the fight. One that goes on may have set its sight on another foe, which is heard for itself (audio.ts).
+  if (to.obs?.fight == null) return ask("card.play");
+  const [more, held] = [to.obs.lays.length - from.obs.lays.length, new Set(presentedHand(to)?.hand.map((c) => c.uid))];
+  if (more !== 0) return more > 0 ? ask("train.lay") : ask("hand.back");
+  return presentedHand(from)?.hand.some((c) => !held.has(c.uid)) === true ? ask("card.play") : null;
 }
 
 /** The shell says `over` of a thing the keys' focus comes to as well, from within the browser's own event for it. */

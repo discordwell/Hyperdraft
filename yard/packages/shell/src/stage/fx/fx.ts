@@ -501,6 +501,8 @@ export class Effects {
         const plate = body ?? this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
         const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
+        // A blow that takes nothing away (a carriage hooked off a train) has no number to show.
+        if (b.beat === "hit" && b.amount === 0 && !b.blocked) return;
         const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
         // At off the mark stands for its cue, as long as its number takes to read: the next on the same plate takes
         // its place, never over it (ask T7-off-pace).
