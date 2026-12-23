@@ -55,7 +55,7 @@ function tanks(s: Synth, dur: number, from: number, to: number, attack: number):
   knock(s, 0, 900, 0.5);
 }
 
-const voices = {
+const voices = { // drawn in this order: what is heard first comes first
   // the hand: a chart, and brass that clicks
   press: v(100, -14, (s) => {
     struck(s, { at: 0, f: s.vary(1180, 0.03), ring: 0.035, peak: 0.5, modes: MODES.bar, dull: 1.4 });
@@ -103,6 +103,29 @@ const voices = {
       slap(s, i * 0.115 + 0.055, s.vary(170, 0.08), 0.5);
     }
   }, 1),
+
+  // the match begins, and goes from one side to the other
+  begin: v(2700, -4, (s) => s.hall(0.8, 1200, -11, () => { // tanks open, and the water closes over her
+    knock(s, 0, 1300, 0.7);
+    s.burst({ at: 0, dur: 1.5, type: 'bandpass', freq: 2000, to: 300, q: 0.7, attack: 0.06, peak: 1 });
+    thud(s, 0.02, 96, 0.36, 0.8);
+    struck(s, { at: 0.024, f: 147, ring: 1, peak: 0.5, dull: 1.3 });
+    groan(s, 0.7, 0.9, 98, 73, 0.2);
+    rising(s, 0.3, 1.5, 18, 340, 0.24);
+  }), 1),
+  end: v(330, -9, (s) => { // the telegraph's handle, round to stop
+    for (let i = 0; i < 3; i++) knock(s, i * 0.045, 1900 - 220 * i, 0.5 + 0.2 * i, 0.009);
+    struck(s, { at: 0.135, f: 262, ring: 0.12, peak: 0.9, dull: 1.3 });
+    thud(s, 0.135, 150, 0.08, 0.5);
+  }, 2),
+  turn: v(1500, -9, (s) => s.hall(0.6, 2200, -14, () => { // two strokes of the ship's bell
+    bell(s, 0, note('A4'), 0.9, 0.85, 3);
+    bell(s, 0.24, note('A4'), 1.15, 1, 3);
+  }), 1),
+  theirs: v(1000, -14, (s) => s.hall(0.8, 600, -8, () => { // the same bell, a long way down
+    bell(s, 0, note('D4'), 0.75, 1, 9);
+    s.burst({ at: 0, dur: 0.6, type: 'lowpass', freq: 420, to: 220, attack: 0.12, peak: 0.35 });
+  }), 1),
 
   // boats move
   slips: v(780, -8, (s) => {
@@ -243,20 +266,7 @@ const voices = {
     struck(s, { at: 0, f: 294, ring: 0.3, peak: 0.42, dull: 1.6 }); // and there is steel
   }), 1),
 
-  // the match
-  end: v(330, -9, (s) => { // the telegraph's handle, round to stop
-    for (let i = 0; i < 3; i++) knock(s, i * 0.045, 1900 - 220 * i, 0.5 + 0.2 * i, 0.009);
-    struck(s, { at: 0.135, f: 262, ring: 0.12, peak: 0.9, dull: 1.3 });
-    thud(s, 0.135, 150, 0.08, 0.5);
-  }, 2),
-  turn: v(1500, -9, (s) => s.hall(0.6, 2200, -14, () => { // two strokes of the ship's bell
-    bell(s, 0, note('A4'), 0.9, 0.85, 3);
-    bell(s, 0.24, note('A4'), 1.15, 1, 3);
-  }), 1),
-  theirs: v(1000, -14, (s) => s.hall(0.8, 600, -8, () => { // the same bell, a long way down
-    bell(s, 0, note('D4'), 0.75, 1, 9);
-    s.burst({ at: 0, dur: 0.6, type: 'lowpass', freq: 420, to: 220, attack: 0.12, peak: 0.35 });
-  }), 1),
+  // the light, and how it ends
   sinking: v(1900, -11, (s) => s.hall(0.9, 900, -9, () => { // the light goes down one depth
     s.burst({ at: 0, dur: 1.3, type: 'bandpass', freq: 1500, to: 230, q: 1.2, attack: 0.22, peak: 0.8 });
     for (const [name, at] of [['A3', 0], ['E3', 0.3]] as const) s.brushed(note(name), at, 1, 0.3);
@@ -265,14 +275,6 @@ const voices = {
   lifting: v(1700, -11, (s) => s.hall(0.9, 1800, -10, () => {
     s.burst({ at: 0, dur: 1.2, type: 'bandpass', freq: 260, to: 1700, q: 1.2, attack: 0.4, peak: 0.8 });
     for (const [name, at] of [['E3', 0], ['A3', 0.3]] as const) s.brushed(note(name), at, 0.9, 0.3);
-  }), 1),
-  begin: v(2700, -4, (s) => s.hall(1.2, 1200, -12, () => { // tanks open, and the water closes over her
-    knock(s, 0, 1300, 0.7);
-    s.burst({ at: 0, dur: 1.5, type: 'bandpass', freq: 2000, to: 300, q: 0.7, attack: 0.06, peak: 1 });
-    thud(s, 0.02, 96, 0.36, 0.8);
-    struck(s, { at: 0.024, f: 147, ring: 1, peak: 0.5, dull: 1.3 });
-    groan(s, 0.7, 0.9, 98, 73, 0.2);
-    rising(s, 0.3, 1.5, 26, 340, 0.22);
   }), 1),
   win: v(3600, -4, (s) => s.hall(1.3, 2600, -12, () => { // up through the surface, and every bell on board
     s.burst({ at: 0, dur: 0.7, type: 'bandpass', freq: 380, to: 1900, q: 0.7, attack: 0.4, peak: 0.6 });
