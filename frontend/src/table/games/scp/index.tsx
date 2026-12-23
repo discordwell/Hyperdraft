@@ -66,9 +66,10 @@ export default defineGame<Scp>({
   banner: () => 'Your turn',
   pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
-  modeName: (m, board) => { // the last card left to take is a card too, not a line of words
-    const id = m.kind === 'pick' ? m.targets[0] : undefined;
-    return id && board.cards[id] ? <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span> : undefined;
+  modeName: (m, board) => { // the last card left to take is a card too, not a line of words; and so is a monster fetched back into a cell, beside the order laid there as a lie
+    const id = m.kind === 'pick' || (m.kind === 'play' && m.placement !== null) ? m.targets[0] : undefined;
+    if (id && board.cards[id]) return <span data-look={id}><Face id={id} card={board.cards[id]} size="hand" /></span>;
+    return m.kind === 'lay' ? <span className="scp-as-lie"><Back side="guards" /><b>A lie</b></span> : undefined;
   },
   heavy: (card) => (card?.kind === 'door' ? Math.min(1, 0.45 + (card.strength ?? 0) / 14) : card?.kind === 'crew' ? 0.45 : 0.2), // iron, somebody in the water, a card
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',

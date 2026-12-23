@@ -9,6 +9,11 @@
 .t-table:has(.scp-scene:not([data-gone])) .t-strip { color: #ece6d4; }
 .t-table:has(.scp-scene:not([data-gone])) :is(.t-strip-turn, .t-strip-decks) { color: #b9b3a2; }
 .t-choice-one .scp-card { width: calc(var(--t-card-w) * 1.12); }
+.t-choice[data-at] .scp-card { width: calc(var(--t-card-w) * .84); } /* three in a row, under the cell */
+.t-table:has(.scp[data-phone]) .t-choice[data-at] .scp-card { width: calc(var(--t-card-w) * .96); }
+.t-choice-one:has(.scp-as-lie) { padding: 5px; background: none; box-shadow: none; }
+.scp-as-lie { position: relative; display: block; }
+.scp-as-lie b { position: absolute; right: 13%; bottom: 10%; left: 13%; padding: .25em 0; border-radius: 3px; background: #f2edda; color: #2f6d63; font: 700 calc(var(--t-card-w) * .13)/1.1 var(--t-display); text-align: center; }
 .t-announce-face .scp-card, .t-goes-on .scp-card { width: 100%; }
 .scp i { font-style: normal; }
 .scp-light { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
@@ -71,6 +76,13 @@
 .scp-laid-name { position: absolute; z-index: 2; right: 0; bottom: 0; left: 16%; padding: calc(22 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u)); background: linear-gradient(transparent, rgb(12 8 10 / .85) 62%); color: #fff8ea; font-size: calc(17 * var(--u)); line-height: 1.05; text-align: center; text-wrap: balance; }
 .scp-cell[data-guards] .scp-laid-name { left: 36%; }
 .scp-laid-known { position: absolute; z-index: 2; top: calc(16 * var(--u)); right: calc(8 * var(--u)); padding: calc(4 * var(--u)); border-radius: 50%; background: rgb(12 30 33 / .8); color: var(--chalk); font-size: calc(24 * var(--u)); }
+.scp-laid-known[data-now] { --to: calc(-76 * var(--u)) calc(84 * var(--u)); animation: scp-spied 1s cubic-bezier(.3, 0, .2, 1); } /* wide open in the middle of the picture, and to where it stays */
+.scp[data-phone] .scp-laid-known[data-now] { --to: calc(-24 * var(--u)) calc(6 * var(--u)); }
+@keyframes scp-spied {
+  from { translate: var(--to); scale: 2.6 .1; opacity: 0; }
+  14%, 60% { translate: var(--to); scale: 2.6; opacity: 1; }
+  36% { translate: var(--to); scale: 2.8; }
+}
 .scp-info { display: flex; flex-direction: column; align-items: flex-start; gap: calc(9 * var(--u)); pointer-events: none; }
 .scp-heat i { font-size: .62em; opacity: .85; align-self: flex-end; margin: 0 0 .1em -.2em; }
 .scp-heat:has(i) { font-size: calc(48 * var(--u)); }

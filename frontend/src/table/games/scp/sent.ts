@@ -2,7 +2,7 @@
  *  and the thieves' up out of the water. Which way it goes and when it is there hang on what both sides know: a hidden card goes as any other does. */
 import { played } from '../../beats';
 import type { Beat, Step } from '../../types';
-import { known, placesOf, type Scp } from './types';
+import { known, placeNumber, placesOf, type Scp } from './types';
 import { beat as told } from './words';
 
 export type Sent = { what: 'card' | 'heat'; place: number } | { what: 'door'; place: number; i: number } | { what: 'draw' | 'coin'; n: number };
@@ -17,19 +17,27 @@ export const outOf = ({ by, kind, board }: Pick<Step<Scp>, 'by' | 'kind' | 'boar
 
 /** How long it is on its way, in what a step or a beat has: the same for all of it. */
 export const wayMs = (has: number): number => Math.min(380, has * 0.72);
-/** What they bring out of a cell sets out when the great curtain has gone, so far along in the time until it is there (`clears`). */
-export const CLEARS = 0.6;
-export const lands = (of: Beat | Step<Scp>, has: number): number | null => ('board' in of ? (outOf(of as Step<Scp>) ? wayMs(has) : null) : of.clears ? has * 0.86 : of.sent ? wayMs(has) : null);
+export const lands = (of: Beat | Step<Scp>, has: number): number | null => ('board' in of ? (outOf(of as Step<Scp>) ? wayMs(has) : null) : of.sent ? wayMs(has) : null);
 
+/** So much longer lasts the beat of a great curtain with something after it: it has gone before that is seen. */
+const GOES = 0.5;
+const BRINGS = /^(heat|money|draw)$/;
+/** The cells once a curtain was opened: what hung there and is gone, is gone with it. */
+export const emptied = (place: string, was: Scp, is: Scp): Scp['cells'] => {
+  const own = placeNumber(place) - 1;
+  return was.cells.map((cell, i) => (i === own && cell.card !== is.cells[i].card ? is.cells[i] : cell));
+};
+/** What was won is kept from then on: its picture has flown there. */
+const kept = (is: Scp): Record<string, unknown> => Object.fromEntries((['you', 'foe'] as const).flatMap((who) => (['score', 'won'] as const).map((what) => [`${who}.${what}`, is[who][what]])));
 /** What a card of theirs brings them goes the same way: such a beat is marked. Once a curtain has been opened the break-in is over: whoever it was
- *  comes down again, and what the thieves have from it is seen in the house. */
+ *  comes down again, and what either side has from it is seen in the house. */
 export const beat = (raw: Record<string, unknown>, board: Scp, step: Step<Scp>): Beat | null => {
-  const own = told(raw, board, step), all = step.beats as unknown as { what: string }[], before = all.slice(0, all.indexOf(raw as never)), open = before.map((b) => b.what).lastIndexOf('open');
-  if (!own || !/^(heat|money|draw)$/.test(own.kind)) return own;
-  const home = open >= 0 && step.board.run === null, from = step.by === 'foe' && homeOf(board) === 'water' && (home || board.run === null) ? 'water' : outOf(step);
+  const own = told(raw, board, step), all = step.beats as unknown as { what: string; place?: string }[], at = all.indexOf(raw as never);
+  if (own?.kind === 'reveal' && step.board.run === null && all.slice(at + 1).some((b) => BRINGS.test(b.what))) return { ...own, lasts: own.lasts! + GOES, holds: own.lasts! / (own.lasts! + GOES) };
+  if (!own || !BRINGS.test(own.kind)) return own;
+  const open = step.board.run === null ? all.slice(0, at).filter((b) => /^(open|lock)$/.test(b.what)).pop() : undefined, home = open !== undefined, from = step.by === 'foe' && homeOf(board) === 'water' && (home || board.run === null) ? 'water' : outOf(step);
   const sent = own.kind === 'heat' ? from === 'office' : from !== null && own.by === 'foe' && (own.kind === 'draw' || Number(raw.n) > 0);
-  const clears = sent && home && !before.slice(open + 1).some((b) => /^(heat|money|draw)$/.test(b.what)); // the first thing after it
-  return { ...own, ...(home && { set: { ...own.set, run: null } }), ...(sent && { sent }), ...(clears && { clears, lasts: 2.2 }) };
+  return { ...own, ...(home && { set: { ...kept(step.board), cells: emptied(String(open.place), board, step.board), ...own.set, run: null } }), ...(sent && { sent }) };
 };
 
 const FREE = /^(lay|door|heat|gain|draw)$/;

@@ -7,7 +7,7 @@ import { curtainOf } from './curtain';
 import { Back } from './Face';
 import { POWER } from './lamps';
 import { box, slotOf, unit, type Rect, type Site } from './plan';
-import { CLEARS, along, outOf, sentOf, until, type From, type Point, type Sent } from './sent';
+import { along, outOf, sentOf, until, type From, type Point, type Sent } from './sent';
 import { HOUSE, shake } from './tempo';
 import type { Scp } from './types';
 import { useRounds } from './useRounds';
@@ -19,8 +19,6 @@ export interface Flight {
   sent: Sent[];
   /** How long until it is there; 0 for whoever wants no movement. */
   ms: number;
-  /** So long of it nothing is seen yet: the great curtain is still going (`CLEARS`). */
-  waits: number;
   at: number;
   before: Scp;
   /** The card was held up over the others already (`Office`). */
@@ -42,7 +40,7 @@ export function useSent(board: Scp): { seen: Scp; flight: Flight | null } {
     const follows = !lookingBack && !!last && !!own && !!step && (step === last || step.n === last.n + 1);
     const from: From = board.foe.side === 'guards' ? 'office' : 'water', sent = follows && (beat ? !!beat.sent : outOf(own) !== null) ? sentOf(before, board) : [];
     const ms = still() ? 0 : lands ?? 0;
-    flight.current = sent.length ? { key: ++keys.current, from, sent, ms, waits: beat?.clears ? ms * CLEARS : 0, at: performance.now(), before, raised: up.current } : null;
+    flight.current = sent.length ? { key: ++keys.current, from, sent, ms, at: performance.now(), before, raised: up.current } : null;
     was.current = { board, step };
   }
   up.current = !!coming && standsMs > RAISES_MS;
