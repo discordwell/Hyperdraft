@@ -201,9 +201,9 @@ const words: Partial<Words> = {
   // Clearing the room is the one way a fight is won (2.8): no second way to name apart from it.
   fightPassed: "Fight won",
   ruleNumbers: false,
-  // A thing's row says "nerve left 0/14" (T5 r2, S6 and L6: as "nerve 0/14" the row counted the other way from the
-  // Fright on it).
-  health: "nerve left",
+  // A thing's row says "Fright left to break 0/14" (T5 r2, S6 and L6: as "nerve 0/14" the row counted the other way from the
+  // Fright on it). As asked, 2026-12-23: what fills on a thing is its Fright, and no other word is said for it.
+  health: "Fright left to break",
   heroHealth: "health",
   caged: "is shut in",
   beat: "cage",
@@ -240,8 +240,8 @@ const words: Partial<Words> = {
   // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
   // says a count.
   statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
-  // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
-  healthLost: "nerve",
+  // LN229 (ask T7-health-forms): what a thing loses to a scare, where its row's label is "Fright left to break".
+  healthLost: "Fright to break",
   // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
   foeRecovers: "gets back",
   // Promise 14 (T5 r5, LN255): the shop never takes the last of each kept card, and its page says why.

@@ -191,10 +191,10 @@ function bonusTakenOf(state: GameState, o: Observation): BeastObs["bonusTaken"] 
   return back === undefined ? undefined : { name: stepOf(played(state), state.run.lastEncounter!.case)?.name ?? "Bonus", gave: -back.n };
 }
 
-/** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight. */
+/** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight, nor where somebody waits at the side door (content/hard.ts): it stands where they would lie. */
 function fallenOf(state: GameState): readonly Fallen[] {
   const s = state.screen;
-  if (s.screen !== "encounter") return [];
+  if (s.screen !== "encounter" || (state.run.difficulty === "hard" && played(state).content.cases[s.enc.caseId]!.hardWaves !== undefined)) return [];
   return fallenIn(state.run.seed as number, state.run.act, planRow(state), s.enc.caseId as string);
 }
 

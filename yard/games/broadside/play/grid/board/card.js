@@ -9,5 +9,3 @@ export const cardFace = (id, w, { cls = '', attrs = '', line = esc(brief(w)), co
   `<div class="card${w.was ? ' refitted' : ''}${cls}${!line && w.text.length > 66 ? ' long' : ''}"${attrs} data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${cost}</header>${line ? `<p class="brief">${line}</p><p class="all">${esc(w.text)}</p>` : `<p>${esc(w.text)}</p>`}${why ? `<strong>${esc(why)}</strong>` : ''}<footer>${foot}</footer></div>`
 /** Each once, in the order they come, with how many of it there are: [[id, n]]. */
 export const counted = (ids) => { const n = new Map(); for (const id of ids) n.set(id, (n.get(id) ?? 0) + 1); return [...n] }
-/** Many cards on one page, as they lie in the hand and with the whole rule on each: [{ html: a face, n }]. For every page that shows a deck (table.css `.spreads`). back: the attributes of the button that leads back. */
-export const spread = (title, back, of, more = '') => `<header><h2>${title}</h2><button ${back} class="go">Back</button></header>${more}<div class="spread">${of.map(({ html, n = 1 }) => `<div>${html}${n > 1 ? `<b class="times">\u00d7${n}</b>` : ''}</div>`).join('')}</div>`

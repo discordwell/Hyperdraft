@@ -48,14 +48,14 @@ export function Reward(props: Props) {
     return (
       <Page {...props} region="reward" ground={ground} fell={fell}>
         <Takes
-          box={box} deck={o.run.deck as unknown as readonly Owned[]} relics={o.run.relics.map((r) => r.relic)} took={took?.card ?? null} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} brief={false} />}
+          box={box} deck={o.run.deck as unknown as readonly Owned[]} relics={o.run.relics.map((r) => r.relic)} took={took?.card ?? null} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} />}
           cards={cards.map((of) => ({ of, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === of.card) }))}
         />
       </Page>
     );
   }
   if (o !== null && relics.length > 0) {
-    const offers = { box, act: o.run.act, took: taken?.relic ?? null, none: taken === null && ways, paid: <PaidOut paid={moreOf(o).paid} brief={oyster} />, things: relics.map((r) => ({ id: r.relic, name: r.name, says: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) };
+    const offers = { box, act: o.run.act, took: taken?.relic ?? null, none: taken === null && ways, paid: <PaidOut paid={moreOf(o).paid} />, things: relics.map((r) => ({ id: r.relic, name: r.name, says: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) };
     return (
       <Page {...props} region="reward">
         {oyster ? <InOyster {...offers} over={still ? undefined : taken !== null ? (room) => <Falls room={room} /> : opens ? (room) => <Opens room={room} /> : undefined} /> : <Prize {...offers} ground={ground ?? null} fell={fell} his={taken === null || !isHis(taken.relic)} />}
@@ -66,7 +66,7 @@ export function Reward(props: Props) {
   return (
     <Page {...props} region="reward" ground={chest ? undefined : ground} fell={fell} className="m-offer">
       <div className="m-top">
-        <PaidOut paid={moreOf(o).paid} brief={false} />
+        <PaidOut paid={moreOf(o).paid} />
       </div>
       <div className="m-foot">
         {ways}
@@ -78,8 +78,11 @@ export function Reward(props: Props) {
 /** Whether a relic is one that a great foe has on him, and nobody else. */
 const isHis = (relic: string): boolean => game.content.relics?.[relic as never]?.place !== undefined;
 
-/** `brief`: a jar stands there as its picture alone, and says itself where it is pointed at. */
-function PaidOut(props: { readonly paid: Paid | null; readonly brief: boolean }) {
+/**
+ * What she has been paid. A jar stands there as its picture alone, and says itself where it is pointed at: the owner, 2026-12-23,
+ * "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki".
+ */
+function PaidOut(props: { readonly paid: Paid | null }) {
   if (props.paid === null) return null;
   const { gold, jars } = props.paid;
   return (
@@ -87,19 +90,19 @@ function PaidOut(props: { readonly paid: Paid | null; readonly brief: boolean })
       {gold > 0 && <span><Glyph name="gold" size={30} />+{gold}</span>}
       {jars.map((j, i) => {
         const jar = game.content.favors?.[j as never];
-        return jar === undefined ? null : <JarFound key={i} id={j} name={jar.name} brief={props.brief} />;
+        return jar === undefined ? null : <JarFound key={i} id={j} name={jar.name} />;
       })}
     </p>
   );
 }
 
-function JarFound(props: { readonly id: string; readonly name: string; readonly brief: boolean }) {
+function JarFound(props: { readonly id: string; readonly name: string }) {
   const does = cardFace(`jar_${props.id}`)?.text ?? "";
   const tip = useTipOn({ title: props.name, line: `${does} Used once, on your turn. Costs nothing.`.trim() }, does);
   return (
     <span {...tip}>
       <i className="m-jar"><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>
-      {props.brief ? <Said>And a jar: {props.name}</Said> : <span className="m-jar-says"><b>And a jar: {props.name}</b><small>{does}</small></span>}
+      <Said>And a jar: {props.name}</Said>
     </span>
   );
 }

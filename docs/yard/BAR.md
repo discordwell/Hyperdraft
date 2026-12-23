@@ -55,9 +55,9 @@ them in view, and what two have in common is taken from one of them. For whoever
 **0** Cut-outs in an empty middle.
 
 **words** Words and icons (5)  
-**3** No word under 18 px at 1920 wide; strong contrast. A card reads in one order. One icon means one thing everywhere, even in grey.  
-**1** Readable when leaning in.  
-**0** Small grey words, or cut off.
+**3** An icon and its number, and no sentence beside it, however short. One icon means one thing everywhere, even in grey, and its number is what then happens. A card reads in one order. No word under 18 px at 1920 wide; strong contrast.  
+**1** A sentence beside a number; or readable when leaning in.  
+**0** Small grey words, or cut off. An icon that says something else to one who knows it.
 
 **deal** (4)  
 **3** Cards come one by one from where they are kept, about 100 ms apart, each with a soft sound.  
@@ -75,7 +75,7 @@ them in view, and what two have in common is taken from one of them. For whoever
 **0** Only brighter, nothing, or flicker.
 
 **explanation** (4)  
-**3** After about 200 ms, beside the thing, never cut off. A marked word opens its own. Holding a finger down does the same.  
+**3** After about 200 ms, beside the thing, never cut off: one or two plain sentences, clear at the first reading. A marked word opens its own, and the wiki has the rest. Holding a finger down does the same.  
 **1** Slow, or over the thing.  
 **0** None, or the browser's.
 

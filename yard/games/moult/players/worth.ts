@@ -186,6 +186,7 @@ const BEYOND: Readonly<Record<string, (k: Known) => number>> = {
   // The King: what is loaded is fired in the end; a louse not hit is stronger each turn; what has fastened stays.
   loads: ({ r }) => r["n"]!,
   barbers: ({ of }) => 0.4 * of("razor"),
+  sews: () => 4,
   drinks: ({ r }) => 1.2 * r["might"]!,
   begs: ({ r, mine }) => (mine?.in === true ? r["n"]! + r["more"]! * ((mine.made["sucks"] ?? 0) + 1.5) : 0),
   roots: ({ r, mine }) => (mine?.in === true ? r["n"]! + r["more"]! * ((mine.made["feeds"] ?? 0) + 1.5) : 0),

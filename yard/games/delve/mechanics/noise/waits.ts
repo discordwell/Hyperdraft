@@ -3,7 +3,8 @@
 //
 //   who    the first that a winning Work woke, or she woke digging on, as heavy as it woke him
 //   most   one: each after makes him heavier instead (2.10: heavier, not a crowd): by a level for one a fight's noise
-//          woke; by health alone for one she dug on for (`Wait.more`), so all of its price is the number the page shows
+//          woke; for one she dug on for by health (`Wait.more`), and by a hit for each `moreAHit` of it (2026-12-23), both of
+//          which the page says before she digs
 //   when   with the boss, the start of `waitTurn`, or as soon as the boss has lost half his health, in the middle of her Work
 //          too (`comesForward`; 2026-12-23), whichever is first, shown from the fight's first frame; one hit that takes the
 //          boss from over half to nothing ends the fight, and he never comes. In the next

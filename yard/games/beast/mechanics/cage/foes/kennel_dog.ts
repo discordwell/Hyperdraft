@@ -21,15 +21,15 @@ function last({ s, me, uid }: FoeSelf, row: readonly ThingView[]): boolean {
 const day = waitsADay(last);
 
 export const kennelDog: Foe = {
-  says: (hard) => `Your noise lands ${bark(hard)} harder on everything. The last of a pack waits until tomorrow to run in.`,
+  says: (hard) => `Your noise lands ${bark(hard)} harder on everything. The last of a pack waits until your next turn to run in.`,
   more: [
     // 2026-12-22, the players' boards: a loud deck shut the pack in on turn one, and Loose Dogs cost nothing in 47 of 100 and
     // The Kennels in 37. On the same boards they cost 12 health each on Hard now, where they cost 10 and 6.
     // 2026-12-22, later: The Kennels cost those players 18, much of it at the last door, for the noise that ran one dog in was
     // panic on the one that waits. With none on it (tomorrow.ts) a cheap search loses 10 there for 14 (31 of their boards),
     // and 9 since one of its second pair growls first (content/act3 `then`). At Loose Dogs it loses 5 for 6.
-    "The last dog out waits once its nerve goes, when another has run in and nothing more is to come. A dog that came alone waits for nothing.",
-    "It runs in as your next turn's first card is done, whatever the card is. Until then it makes its moves, and no Fright panics it.",
+    "The last dog out waits once it breaks, when another has run in and nothing more is to come. A dog that came alone waits for nothing.",
+    "It runs in as your next turn's first card is done, whatever the card is. Until then it makes its moves, and no Fright adds to its push.",
     "Each Kennel Dog not yet shut in adds its own, in the cage as well as loose.",
     // 2026-12-22, the foes' critic: added to the card's Loud, it made every small noise a big one, and a loud deck won on turn 1.
     "Your card's own Loud number stays as it is, so whatever counts loud cards or a big noise doesn't count the barking.",

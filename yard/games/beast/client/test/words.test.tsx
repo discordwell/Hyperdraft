@@ -20,9 +20,10 @@ import { cageTuning } from "../../mechanics/cage/tuning.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
 import { ON_HARD, hardLine } from "../hard.ts";
 import { CLASS_NAME } from "../cage.tsx";
+import { glyphs } from "../glyphs.tsx";
 import client, { words } from "../index.tsx";
 import { INTRO } from "../intro.ts";
-import { keepWords } from "../wiki.tsx";
+import { keepWords, tutorial } from "../wiki.tsx";
 import { CREDITS, SHARED } from "../credits.ts";
 import { ART } from "../shape.tsx";
 
@@ -224,5 +225,14 @@ describe("the credits", () => {
       expect([s.path, lines.some((l) => l.text.includes(s.text) && l.html.includes(`href="${page}"`))]).toEqual([s.path, true]);
     }
     expect(all.some((l) => /not endorsed/.test(l.line))).toBe(true);
+  });
+});
+
+// Regression (a first-time player, 2026-12-23): Fright, nerve and panic for one strip, and a box and an arrow for one push.
+describe("one word and one sign for a thing", () => {
+  it("no keyword, trophy, name of a sign or step of the guide says nerve or panic, or calls its Fright a bar", () => {
+    // A step's sentence is read as it is written: the guide had "Fill a thing's bar" and no list of the page's words held it.
+    const said = [...tutorial.map((s) => ({ where: `guide ${s.id}`, text: String(s.says) })), ...OWN_WORDS, ...CARD_TEXTS, ...TROPHY_TEXTS, ...Object.entries(glyphs).map(([k, g]) => ({ where: `sign ${k}`, text: g.title })), ...Object.keys(words.keywords).map((k) => ({ where: "keyword", text: k }))];
+    expect(said.filter((x) => /\b(?:nerve|panic)|\b(?:its|his|their|whose|thing's) bar\b/i.test(x.text))).toEqual([]);
   });
 });
