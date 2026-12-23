@@ -56,9 +56,10 @@ export function burnOf(es: EncSim, t: AshTuning = ashTuning(es.game)): number {
 
 /**
  * The share of the Cinders in the pan, the discard pile and deep in the draw pile that are ever drawn: most fights end
- * first, or a card uses them up. Measured, never fitted to a win rate (test/ash.test.ts says how).
+ * first, or a card uses them up. Counted, never fitted to a win rate: of the 168 a greedy player dropped in six runs on
+ * Hard, 43 were drawn.
  */
-export const DRAWN_SHARE = 0.5;
+export const DRAWN_SHARE = 0.25;
 
 /**
  * What the ash's state is worth where a search stops, in the leaf's unit, one point of Daisy's health. A Cinder the next

@@ -449,16 +449,16 @@ function takesTheDrag(g: Game): boolean {
 }
 
 /**
- * A train held by Drag 2 (synthesis 9's turn 3, the Drag reached), with nowhere to lay a car behind: Coal Shovel, Steam
- * Hammer and Salvage Crew coupled on its three flatcars, Heat 2, the Rail Gang at 60 showing its Sledgehammer, and a
- * hand of three Headbutts and two Braces.
+ * A train held by Drag 2, with nowhere to lay a car behind: Salvage Crew, Steam Hammer and Coal Shovel coupled on its three
+ * flatcars, Heat 1, the Rail Gang at 60 showing its Sledgehammer, and a hand of three Headbutts and two Braces. The Shovel
+ * is behind the Hammer, so what its Heat is worth comes with the next pass, and only the train's value sees that far.
  */
 function heldByDrag(g: Game): GameState {
   const s = turn1(g);
   return edit(g, s, (es, t) => {
     const p = es.enc.piles;
     const all = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
-    const coupled = [SHOVEL, HAMMER, 13] as CardUid[];
+    const coupled = [13, HAMMER, SHOVEL] as CardUid[];
     const hand = [1, 2, 3, 6, 7] as CardUid[];
     p.hand = hand.map((uid) => ({ uid, paired: false }));
     p.exhausted = [...coupled];
@@ -466,8 +466,8 @@ function heldByDrag(g: Game): GameState {
     p.window = [];
     p.discard = [];
     t.flatcars = 3;
-    t.cars = { "1": SHOVEL, "2": HAMMER, "3": 13 };
-    t.heat = 2;
+    t.cars = { "1": 13, "2": HAMMER, "3": SHOVEL };
+    t.heat = 1;
     t.drag = 2;
     const gang = es.enc.enemies[0]!;
     gang.hp = 60;

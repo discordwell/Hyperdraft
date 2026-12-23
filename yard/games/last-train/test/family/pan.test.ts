@@ -5,10 +5,11 @@
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../../packages/core/src/index.ts";
 import { legalAction, legalActions, mechActName } from "../../../../packages/core/src/index.ts";
-import { CINDER } from "../../content/keys.ts";
+import { CARD_KEYS, CINDER } from "../../content/keys.ts";
+import { KINDS } from "../../mechanics/train/cards.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { playsAsSaid } from "../helpers/ahead.ts";
-import type { Fight } from "../helpers/card-fights.ts";
+import type { After, Fight, Ride } from "../helpers/card-fights.ts";
 import { end, playCard, ride } from "../helpers/card-fights.ts";
 import { edit, read, trainIn } from "../helpers/train-fixture.ts";
 
@@ -16,6 +17,15 @@ const enc = (f: Fight) => read(f.s, f.game).enc;
 /** The Cinders in a pile, by their cards. */
 const inPile = (f: Fight, pile: "discard" | "exhausted" | "unseen"): number => enc(f).piles[pile].filter((uid) => f.s.run.deck[uid]?.card === CINDER).length;
 const flings = (game: Game, s: GameState): string[] => legalActions(game, s).flatMap((l) => (l.key.startsWith("mech:train:cinder:") ? [l.key] : []));
+
+/** Every Cinder of the hand, then of the pan, at the first foe. */
+function throwAll(f: Fight): Fight {
+  for (let s = f.s; ; ) {
+    const key = legalActions(f.game, s).map((l) => l.key).find((k) => k.startsWith("mech:train:cinder:") || (k.startsWith("play:") && (s.run.deck[Number(k.split(":")[1]) as never] as { readonly card: string }).card === CINDER));
+    if (key === undefined) return { ...f, s };
+    s = playsAsSaid(f.game, s, key);
+  }
+}
 
 describe("the hand's Cinders first, then the pan's", () => {
   it("burning one: the hand's, and with none there the pan's; with neither the card does what it does without", () => {
@@ -90,5 +100,49 @@ describe("a Cinder of the pan thrown at a foe", () => {
     expect([flings(without.game, without.s), legalAction(without.game, without.s, `mech:train:cinder:${enc(without).enemies[0]!.uid}`)]).toEqual([[], null]);
     const f = ride({ hand: [], cars: ["slingshot"], pan: 2 });
     expect(legalAction(f.game, f.s, "mech:train:cinder:99")).toBeNull();
+  });
+});
+
+// Every card of the pack that burns, counts, discards or plays Cinders does the same with three in the pan as with three in
+// the hand. A new card is in the table by what it does.
+describe("three in the pan are worth three in the hand", () => {
+  const reaches = (acts: readonly unknown[]): boolean => /"do":"burn"|"per":"cinders"|"what":"cinder"/.test(JSON.stringify(acts));
+  const shoots = (acts: readonly unknown[]): boolean => /"what":"playCinders"/.test(JSON.stringify(acts));
+  const sides = CARD_KEYS.flatMap((k) => ([k, `${k}+`] as const).map((name, tier) => ({ name, aimed: KINDS[k].aimed[tier]!, played: KINDS[k].played[tier]!, coupled: KINDS[k].coupled[tier]! })));
+  const three = ["cinder", "cinder", "cinder"] as const;
+  /** What it did and what is left of the three, wherever they were. */
+  const did = (f: After) => ({ each: f.each, block: f.block, energy: f.energy, heat: f.heat, cinders: f.cinders + f.pan, others: f.cards - f.cinders });
+
+  it.each(sides.filter((c) => reaches(c.played)).map((c) => c.name))("%s, played", (name) => {
+    const played = (o: Ride) => did(playCard(ride({ ...o, foes: 2, energy: 3 }), 0, sides.find((c) => c.name === name)!.aimed ? 1 : undefined));
+    const [hand, pan, none] = [played({ hand: [name, ...three] }), played({ hand: [name], pan: 3 }), played({ hand: [name] })];
+    expect(pan).toEqual(hand);
+    expect(pan, "it does more than with none").not.toEqual({ ...none, cinders: pan.cinders });
+  });
+
+  it.each(sides.filter((c) => reaches(c.coupled)).map((c) => c.name))("%s, coupled, in the pass that starts the next turn", (name) => {
+    const [hand, pan] = [end(ride({ cars: [name], draw: three, foes: 2 })), end(ride({ cars: [name], pan: 3, foes: 2 }))];
+    // The three drawn took the places of three cards.
+    expect({ ...did(pan), others: did(pan).others - 3 }).toEqual(did(hand));
+    expect(did(pan).cinders).toBeLessThan(3);
+  });
+
+  it.each(sides.flatMap((c) => [...(shoots(c.played) ? [{ name: c.name, side: "played" }] : []), ...(shoots(c.coupled) ? [{ name: c.name, side: "coupled" }] : [])]))("$name, $side: each of the three is thrown for the same", ({ name, side }) => {
+    const all = (o: Ride): Fight => {
+      let f = ride({ ...o, ...(side === "coupled" ? { cars: [name] } : { hand: [name, ...(o.hand ?? [])] }), foes: 2, energy: 3 }) as Fight;
+      if (side === "played") f = playCard(f, 0);
+      return throwAll(f);
+    };
+    const [hand, pan] = [all({ hand: three }), all({ pan: 3 })];
+    expect(enc(hand).enemies.map((e) => e.hp)).toEqual(enc(pan).enemies.map((e) => e.hp));
+    expect([hand, pan].map((f) => [enc(f).player.energy, inPile(f, "exhausted")])).toEqual([[enc(hand).player.energy, inPile(hand, "exhausted")], [enc(hand).player.energy, inPile(hand, "exhausted")]]);
+    expect(inPile(pan, "exhausted")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("Asbestos Gloves throw the pan's as they play the hand's", () => {
+    const foe = (f: Fight): number => enc(f).enemies[0]!.hp;
+    const [hand, pan] = [throwAll(ride({ fittings: ["asbestos_gloves"], hand: three })), throwAll(ride({ fittings: ["asbestos_gloves"], pan: 3 }))];
+    expect(foe(pan)).toBe(foe(hand));
+    expect(foe(pan)).toBeLessThan(900);
   });
 });
