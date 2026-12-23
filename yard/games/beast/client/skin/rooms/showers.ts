@@ -71,7 +71,7 @@ function wall(pen: Pen): void {
   b.rect(-1920, 16, 3840, 28, b.shade(16, 44, "#dfe8f6", "#ffffff", "#8d9bb8", "#46536f"));
   for (let k = -3; k <= 5; k++) shower(b, pen, ON + k * EVERY, k === 0);
   for (const [x, y, a, side, strong] of [[-150, 664, -0.5, 1, 0.82], [-276, 604, -0.6, -1, 0.78], [-196, 512, -0.4, 1, 0.72], [-328, 462, -0.5, -1, 0.66], [-262, 366, -0.55, 1, 0.6], [-384, 318, -0.75, -1, 0.56]] as const) print(pen, x, y, a, side, strong);
-  dusk(pen, "17 22 48", { x: ON + 40, y: 250, w: 470, h: 360 }, { top: 0.36, low: 0.5, side: 0.26, most: 0.86 });
+  dusk(pen, "17 22 48", { x: ON + 40, y: 250, w: 470, h: 360 }, { top: 0.44, low: 0.44, side: 0.26, most: 0.88 });
   b.glow(ON, 150, 360, 260, `${light}22`);
   b.rect(-1920, 600, 3840, 120, b.shade(600, FLOOR, `${deep}00`, `${deep}70`));
   b.rect(-1920, FLOOR - 10, 3840, 10, `${steel}50`);
@@ -101,10 +101,10 @@ export const showers: Room = {
   floor: `vec3 ground(vec2 pos, float near, float grit){
     vec2 at = pos * 3.2, cell = abs(fract(at) - .5), f = fwidth(at);
     float joint = smoothstep(.5,.5-max(.07,1.2*max(f.x,f.y)),max(cell.x,cell.y));
-    vec3 color = mix(grout, tile, joint * (1. - .6*smoothstep(.3,1.,max(f.x,f.y)))) * (.1 + .14*near);
+    vec3 color = mix(grout, tile, joint * (1. - .6*smoothstep(.3,1.,max(f.x,f.y)))) * (.075 + .1*near);
     vec2 hole = vec2(pos.x + ${-ON / 100}., (pos.y + 4.7) * 1.9);
     float far = length(hole), ring = sin(far*9. - clock*5.) * exp(-far*.7);
-    color += shine(pos + vec2(.05,.12)*ring, vec2(.003,.02)) * (.3 + .3*near);
+    color += shine(pos + vec2(.05,.12)*ring, vec2(.003,.02)) * (.24 + .22*near);
     color += lamp * (.2*exp(-far*far*.35) + .07*max(0.,ring));
     float grate = step(.28, abs(fract(far*5.) - .5));
     color = mix(color, grout*.12*(1.+2.*grate), 1. - smoothstep(.42,.46,far));

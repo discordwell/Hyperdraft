@@ -74,6 +74,8 @@ function wall(pen: Pen): void {
   b.within(new Path2D(arch(last)), () => { b.rect(AT - 90, 340, 180, 260, b.shade(360, 569, "#6d6a28", "#e8d67a", "#8a8238")); });
   b.glow(END.x, END.y, 90, 100, `${light}d0`);
   disc(pen, END.x, END.y, 11, "#fffbe0");
+  // Whatever it is has hold of the last arch's corner, from behind it.
+  for (const [y, long, drop] of [[424, 44, -5], [441, 56, 2], [459, 52, 8], [476, 37, 14]] as const) root(pen, [[AT - 86, y + 4], [AT - 66, y - 7], [AT - 74 + long * 0.7, y - 3 + drop * 0.4], [AT - 72 + long, y + drop + 5]], 6.4, "#14160c", "#1d2012", "#3a3d20");
   // The passage's floor, wet, with the lamp in it.
   b.shape(b.shade(569, FLOOR, "#c9bd6860", "#3d452a00"), [AT - 40, 569], [AT + 40, 569], [AT + 150, FLOOR], [AT - 150, FLOOR]);
   dusk(pen, "10 15 12", { x: AT, y: 420, w: 380, h: 300 }, { top: 0.42, low: 0.42, side: 0.24, most: 0.88 });
