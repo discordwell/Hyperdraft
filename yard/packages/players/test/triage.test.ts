@@ -10,7 +10,8 @@ import type { GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { FILES, applyBatch, createStore, newSession, offLimitPaths, record, triage } from "../src/index.ts";
-import { freshDir, quietPlay } from "./helpers.ts";
+import { quietPlay } from "./helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 /** A run folder holding a quiet play then "end turn"; returns the state between them. */
 function playedRun(root: string, name: string, player: object | null): GameState {
@@ -28,7 +29,7 @@ const decision = { line: 1, decision: "which card first", why: "the intent" };
 const report = (observations: object[]) => ({ result: { outcome: "unfinished", summary: "Stopped early." }, observations, hardest: [decision, decision, decision], picks: [] });
 
 describe("triage", () => {
-  const root = freshDir("yard-triage-");
+  const root = testDir("yard-triage-");
   const codex = { runner: "codex", model: "gpt-6.2-sol", brief: "newcomer" };
   const betweenA = playedRun(root, "a", codex);
   writeFileSync(join(root, "a", FILES.report), JSON.stringify(report([{ kind: "wording", line: 2, expected: "the turn to end", happened: "it ended" }])));

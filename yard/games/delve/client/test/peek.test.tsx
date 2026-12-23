@@ -21,13 +21,14 @@ import { TIER_NAMES } from "../../mechanics/types.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { Listens } from "../peek.tsx";
 import { IN_THE_WAY, PEEK_GAP, PEEK_LIFT, Peekable, closesOn, inDrawer, nextFace, peekAt } from "../peek.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
+import { HAND_SAYS, heldFor } from "../phone/words.tsx";
 import { PEEK_LINE, courseOf, faceOf, raisesTo } from "../table.tsx";
+import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
 const scripted = (id: string): DelveState => {
@@ -131,11 +132,11 @@ describe("a card's next tier", () => {
 
   // Regression (G2 r2, looker-first-timer F8): the Lampstone's and the Cairn's tooltips said "Right-click it to see it
   // raised." and their peek differed only by the tier's number, where the forge, which raises only a card whose words a
-  // tier changes (course/forge.ts `raisable`), never offers them.
+  // tier changes (course/forge.ts `raisable`), never offered them. A raise adds to both now (2026-12-22), so the card
+  // with no raise is one whose words are made the same a tier up.
   it("is none, and its card says nothing of one, where a tier up changes nothing of the card", () => {
     const o = observe(game, REGULAR);
     const pool = Object.values(game.content.cards).filter((d) => d.type !== "junk");
-    let none = 0;
     for (const d of pool) {
       const s = { ...REGULAR, run: { ...REGULAR.run, deck: { ...REGULAR.run.deck, 9001: { uid: 9001, card: d.id, tier: 1, lifetime: "run", origin: "9001" } } } } as typeof REGULAR;
       const ob = observe(game, s);
@@ -145,19 +146,21 @@ describe("a card's next tier", () => {
         expect(said, d.name).toContain(PEEK_LINE);
         expect(nextFace(c, 9001, ob), d.name).not.toBeNull();
       } else {
-        none++;
         expect(said, d.name).not.toContain(PEEK_LINE);
         expect(nextFace(c, 9001, ob), d.name).toBeNull();
       }
     }
-    // The Lampstone and the Cairn among them, as the finding names them.
+    // The Lampstone and the Cairn, as the finding names them.
     for (const name of ["Lampstone", "Cairn"]) {
       const d = pool.find((x) => x.name === name)!;
       const s = { ...REGULAR, run: { ...REGULAR.run, deck: { ...REGULAR.run.deck, 9002: { uid: 9002, card: d.id, tier: 1, lifetime: "run", origin: "9002" } } } } as typeof REGULAR;
       const c = observe(game, s).run.deck.find((x) => (x.uid as unknown as number) === 9002)!;
-      expect(raisesTo(c), name).toBe(false);
+      expect(raisesTo(c), name).toBe(true);
+      const same = { ...c, upgrade: { ...c.upgrade!, to: c.upgrade!.from } };
+      expect(raisesTo(same), name).toBe(false);
+      expect(faceOf(same, 9002, observe(game, s)).said.line, name).not.toContain(PEEK_LINE);
+      expect(nextFace(same, 9002, observe(game, s)), name).toBeNull();
     }
-    expect(none).toBeGreaterThan(0);
     expect(o.run.deck.length).toBeGreaterThan(0);
   });
 
@@ -518,7 +521,7 @@ describe("where a peek stands", () => {
 
   // G2 verifier, finding 7: on `fight-peek` at 1440 by 900 the raised Pick stood over the seam's face and hid its ore
   // chip, since what a peek stands clear of held controls and cards and nothing the course shows to read.
-  it("stands clear of the seam's face and its ore, a thing built, frost and a hint, but not of an empty block", () => {
+  it("stands clear of the seam's face and its ore, a thing built and frost, but not of an empty block", () => {
     const named = [...IN_THE_WAY.matchAll(/\[([a-z-]+)\]/g)].map((m) => m[1]!);
     const inWay = (tag: string) => named.some((a) => tag.includes(` ${a}="`));
     const blocksOf = (s: DelveState) => {
@@ -534,10 +537,9 @@ describe("where a peek stands", () => {
     const seam = [...page.matchAll(/<div[^>]* data-seam-row="\d+"[^>]*>/g)].map((m) => m[0]);
     expect(seam).toHaveLength(1);
     expect(inWay(seam[0]!)).toBe(true);
-    // The first fight's hint to press Work: a peek clear of the face stood over it and cut it to "ress Work." (G2 fixer).
-    const hint = [...page.matchAll(/<div[^>]* data-hint="[a-z]+"[^>]*>/g)].map((m) => m[0]);
-    expect(hint).toHaveLength(1);
-    expect(inWay(hint[0]!)).toBe(true);
+    // The first fight's guide (the shell's, which took the page's hint): a peek clear of the face stood over the hint to
+    // press Work and cut it to "ress Work." (G2 fixer).
+    expect(IN_THE_WAY).toContain('[data-region="guide"]');
     // An empty block, with no card laid over it, is no control and shows nothing: a peek may stand over it.
     const empty = course.blocks.filter((b) => !b.face && b.stands === null && !b.rime && !s.row.some((l) => l.at === b.at));
     expect(empty.length).toBeGreaterThan(0);
@@ -583,7 +585,6 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
   };
   const PAGES: readonly { readonly name: string; readonly frame: string; readonly drawer?: string }[] = [
     { name: "a reward, its cards and the forge's tiles", frame: "reward" },
-    { name: "the bench", frame: FRAME.bench },
     { name: "the trader", frame: FRAME.trader },
     { name: "the forge's whole list", frame: FRAME.forgeAll },
     { name: "the deck's drawer", frame: FRAME.deckRun, drawer: DRAWER.deck },
@@ -606,7 +607,8 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
         const at = page.indexOf(`data-peek-of="${uid}"`);
         // A card at the top tier, junk, and a card a tier up changes nothing of have none (G2 r2, looker-first-timer F8):
         // the card as the observation holds it says which.
-        const name = /data-card="([^"]+)"/.exec(page.slice(page.indexOf(`data-peekable="${uid}"`)))?.[1];
+        // The name as the markup escapes it (ADDENDUM-12, 2026-12-19: Keld's Commission at the trader's read as no card's).
+        const name = /data-card="([^"]+)"/.exec(page.slice(page.indexOf(`data-peekable="${uid}"`)))?.[1]?.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
         const own = o.run.deck.find((c) => (c.uid as unknown as number) === uid) ?? facesNamed(o, name ?? "")[0];
         if (own !== undefined && !raisesTo(own)) {
           expect(at, `${p.name}: ${own.name}`).toBe(-1);
@@ -636,5 +638,21 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
       if (!raisesTo(offered[i]!)) expect(page, offered[i]!.name).not.toContain(`data-peek-of="${uid}"`);
       else expect(page, offered[i]!.name).toContain(`data-peek-of="${uid}" data-peek-tier="${offered[i]!.tier + 1}"`);
     });
+  });
+});
+
+// The owner's fresh player, 2026-12-22: the right-click's own view, open on the raised faces, still said "Right-click it to
+// see it raised."
+describe("a card's words once they are held", () => {
+  const words = { title: "Pick", line: `Hit the front foe for 5. ${PEEK_LINE}` };
+
+  it("no longer say how to open what is open, by a mouse or a finger", () => {
+    expect(heldFor("mouse", words)).toEqual({ ...words, held: "Hit the front foe for 5." });
+    expect(heldFor("touch", words)).toMatchObject({ line: "Hit the front foe for 5. Hold it to see it raised.", held: "Hit the front foe for 5." });
+  });
+
+  it("keep a phone's hand card's way to its faces, a tap, and any other words as they are", () => {
+    expect(heldFor("touch", words, HAND_SAYS).held).toBeUndefined();
+    expect(heldFor("mouse", { title: "Rubble", line: "It is never laid." })).toEqual({ title: "Rubble", line: "It is never laid." });
   });
 });

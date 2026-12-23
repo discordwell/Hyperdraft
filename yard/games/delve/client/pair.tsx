@@ -1,0 +1,98 @@
+// The first morning's offers (2026-12-22, the maintainer: an offer should make a player think "Okay I might be able to
+// try and draft this kind of deck", docs/yard/BRIEF.md 5.95): a road's big card and the card that feeds it, on one slab,
+// taken with one press (core `RewardOffer.partner`). The big card stands in front; the other stands beside it, a step
+// back, and under them one line says what the two do together. Each card is its own control for the same take, so each
+// keeps its words, its raised face and its page by the pointer, the keys and a finger; either one lights the slab, and a
+// press anywhere on the slab takes the pair.
+//
+// The desk's box is `deskPair`, the phone's phone/pages.tsx's; both hold to the longest words the pool's cards say.
+
+import type { CSSProperties, FocusEvent, PointerEvent } from "react";
+import { useState } from "react";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { ActionKey, Rect, Size } from "../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { Words } from "../../../packages/shell/src/ui/Words.tsx";
+import { RUN } from "./skin.tsx";
+import { CARD_BUTTON, OfferedCard } from "./views.tsx";
+
+/** A card offered with its partner, as the reward's page draws it (views.tsx `rewardParts`). */
+export type Paired = { readonly face: CardFaceView; readonly uid: number; readonly key: ActionKey | null; readonly partner: { readonly face: CardFaceView; readonly uid: number }; readonly says: string };
+
+/** Where a pair's parts stand on its slab, from the slab's corner. */
+export type PairBox = { readonly size: Size; readonly front: Rect; readonly behind: Rect; readonly says: Rect; readonly px: number };
+
+/** A card's height for its width (views.tsx `CARD`). */
+const ASPECT = 212 / 152;
+/** The slab's room round its cards, and how far the partner tucks under the big card: its frame, and none of its words. */
+const PAD = 10;
+const TUCK = 3;
+/** The line under the cards: two lines at its size. */
+const SAYS_PX = 16;
+const SAYS_H = 2 * 21;
+
+/** The desk's pair in a box `w` wide: three stand side by side from the desk's narrowest, 1024, to its widest, 1440. */
+export function deskPair(w: number): PairBox {
+  const wide = Math.max(0, Math.min(1, (w - 1024) / (1440 - 1024)));
+  const card = (least: number, most: number): Size => {
+    const cw = Math.round(least + (most - least) * wide);
+    return { w: cw, h: Math.round(cw * ASPECT) };
+  };
+  const front = card(160, 208);
+  const behind = card(138, 172);
+  const size = { w: 2 * PAD + front.w + behind.w - TUCK, h: 2 * PAD + front.h + 8 + SAYS_H };
+  return {
+    size,
+    front: { x: PAD, y: PAD, ...front },
+    behind: { x: PAD + front.w - TUCK, y: PAD + front.h - behind.h, ...behind },
+    says: { x: PAD, y: PAD + front.h + 8, w: size.w - 2 * PAD, h: SAYS_H },
+    px: SAYS_PX,
+  };
+}
+
+/**
+ * The slab under a pair's cards is a button for the same take, with the plus and the line in it (2026-12-22, a first
+ * player: only the two cards took the click). The keys go to the cards, so it is no tab stop.
+ */
+const SLAB: CSSProperties = { position: "absolute", inset: 0, width: "100%", fontFamily: "var(--font-body)", letterSpacing: "normal", color: "inherit" };
+
+/** One pair on its slab. */
+export function OfferedPair(props: { readonly pair: Paired; readonly o: Observation; readonly box: PairBox }) {
+  const { pair, o, box } = props;
+  const [lit, setLit] = useState(false);
+  // A finger's touch lights nothing: its press takes the pair, and a light would stay after it.
+  const onPointer = (on: boolean) => (e: PointerEvent) => {
+    if (e.pointerType === "mouse") setLit(on);
+  };
+  const onFocus = (e: FocusEvent) => setLit((e.target as Element).matches(":focus-visible"));
+  return (
+    <div
+      data-pair={pair.uid}
+      role="group"
+      aria-label={`${pair.face.name} and ${pair.partner.face.name}. ${pair.says}`}
+      onPointerEnter={onPointer(true)}
+      onPointerLeave={onPointer(false)}
+      onFocus={onFocus}
+      onBlur={() => setLit(false)}
+      style={{ position: "relative", flex: "none", width: box.size.w, height: box.size.h, background: RUN.shut[lit ? 1 : 2], boxShadow: lit ? "inset 0 0 0 3px var(--focus)" : "inset 0 0 0 2px var(--ink)", color: "var(--paper)" }}
+    >
+      <ActionButton actionKey={pair.key} attrs={{ tabIndex: "-1" }} style={{ ...CARD_BUTTON, ...SLAB }}>
+        <span aria-hidden="true" className="display" style={{ position: "absolute", left: box.front.x + box.front.w, right: 0, top: box.front.y, height: box.behind.y - box.front.y, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, lineHeight: 1 }}>
+          +
+        </span>
+        <span data-pair-says="" data-words="rules" style={{ ...at(box.says), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: box.px, lineHeight: 1.25 }}>
+          <span style={{ textWrap: "balance" }}>
+            <Words text={pair.says} />
+          </span>
+        </span>
+      </ActionButton>
+      <div style={at(box.front, { zIndex: 1 })}>
+        <OfferedCard face={pair.face} uid={pair.uid} k={pair.key} o={o} size={box.front} />
+      </div>
+      <div style={at(box.behind)}>
+        <OfferedCard face={pair.partner.face} uid={pair.partner.uid} k={pair.key} o={o} size={box.behind} />
+      </div>
+    </div>
+  );
+}

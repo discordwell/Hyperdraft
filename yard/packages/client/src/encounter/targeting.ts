@@ -5,7 +5,7 @@
 import type { DrinkingView, IfClearedView, Statuses } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
-import type { PlayOption } from "./model.ts";
+import type { EncounterModel, PlayOption } from "./model.ts";
 
 export type PlayControl =
   | { readonly kind: "none" }
@@ -74,6 +74,13 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
   return out;
 }
 
+/** The enemies a play sends off (rule 58, Talk Him Down): their plates say so where a blow's cut would stand. */
+export function sentOff(session: Session | null, options: readonly PlayOption[]): Set<number> {
+  const out = new Set<number>();
+  for (const o of session === null ? [] : options) for (const { e } of eventsOf(session!.previewPlay(o.key)?.events ?? [])) if (e.e === "defeated" && e.how === "fled") out.add(e.enemy);
+  return out;
+}
+
 /**
  * What a play leaves for the turn: energy, Drunk and the spend limit. Read
  * from the sampled step's events before its first reveal, so a Drink that
@@ -114,4 +121,21 @@ export function aimOf(aiming: number | null, aimAt: number | null, options: read
   const order = enemies.map((e) => e.uid).filter((u) => keys.has(u));
   const focus = aimAt !== null && keys.has(aimAt) ? aimAt : (order[0] ?? null);
   return { keys, order, focus };
+}
+
+/**
+ * The play of the raised card on the enemy `uid`, where it has one: a press on the enemy's plate, figure or chips plays it,
+ * so a card plays by a press on the card, then one on the enemy (LN503, for the phone; the owner, 2026-12-12, BRIEF 5.99,
+ * for every game: a second act on the target plays it). Regression (2026-12-22): on the desk the arrow ran from the raised
+ * card to the enemy, and a click on that enemy opened its panel. While aimed, the plates carry their own keys (`aimOf`).
+ */
+export function raisedPlayOn(m: EncounterModel, snap: { readonly selected: number | null; readonly aiming: number | null }, uid: number): string | null {
+  return raisedPlay(m, snap)?.find((o) => o.target === uid)?.key ?? null;
+}
+
+/** The raised card's plays, while it waits for its second press; null with none raised, or one spent or being aimed. */
+export function raisedPlay(m: EncounterModel, snap: { readonly selected: number | null; readonly aiming: number | null }): readonly PlayOption[] | null {
+  if (snap.aiming !== null || snap.selected === null) return null;
+  const mine = m.hand.find((h) => h.uid === snap.selected)?.staged === false || (m.enc.rack ?? []).some((f) => f.card.uid === snap.selected);
+  return mine ? m.playsOf(snap.selected) : null;
 }

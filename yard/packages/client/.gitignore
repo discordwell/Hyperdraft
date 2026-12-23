@@ -13,3 +13,4 @@ play-build/
 gfx/out/
 # Run logs the dev server took (vite.config.ts, BRIEF 5.13).
 .runlog/
+.wiki/

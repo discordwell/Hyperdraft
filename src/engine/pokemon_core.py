@@ -469,6 +469,17 @@ class Game:
             m.damage += amount
             self.beat(why, on=m.id, n=amount, left=self.left(m))
 
+    def spent(self, me: int, also: Optional[str] = None) -> bool:
+        """Whether another damage counter of ``me``'s on their Bench can change nothing any more: nobody there still stands, or
+        what has fallen takes the last Prize card. ``also``: as if that one had a counter more."""
+        foe, prizes, stands = self.seats[1 - me], 0, False
+        for m in foe.mons():
+            if self.left(m) <= (10 if m.id == also else 0):
+                prizes += self.face(m).prizes
+            elif m is not foe.active:
+                stands = True
+        return not stands or prizes >= len(self.seats[me].prizes)
+
     def heal(self, m: Mon, amount: int) -> None:
         n = min(amount, m.damage)
         if n > 0:
@@ -686,6 +697,8 @@ def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple,
                prompt: str, then: Callable, data: tuple, stop: str, where: str, more: tuple) -> None:
     """``picks``, one answer further: ``pick`` is "" at the start and None once the seat has stopped."""
     floor = 0
+    if pick == "" and not pool and where in ("deck", "discard") and "look" not in dict(more):  # what was looked at is told by itself
+        g.beat("nothing", seat=seat, where=where, name=dict(more).get("source", ""))
     if pick:
         got += (pick,)
         at = pool.index(pick)

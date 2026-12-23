@@ -17,6 +17,14 @@
 //   to the engine's runs. A maker whose moment its probe never reaches (a wall a foe hits on its own turn) is named in
 //   `reading.unseen` with why, and the check says it for a person to read in place of failing.
 
+// - `asks` (by page id, `t:block`, `u:<rule id>`) are the words a player brings for a page before they know the game's own
+//   ("shield"): the ask finds the page by them, and nothing shows them.
+// - `questions` (by page id) are the questions a player asks that a page's lines leave to be worked out, how one mechanic
+//   meets another most of all, each with its answer in one line. They stand on the page. The same question typed into the
+//   ask, or one of its `also` wordings, has that line at once and no model; a question in other words has the nearest three
+//   offered under its answer. Hold each to the engine by a test of the game's that plays it, found by the question's id, so
+//   a question that nobody has played cannot be added (games/last-train/test/wiki-questions.test.ts).
+
 import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";

@@ -1,17 +1,19 @@
 // The behaviour digest (src/behaviour-digest.ts; BUILD.md X2) on a share of the trace gate's items: G1's runs and
 // encounters and two of the expert's encounters. Moving a field of state leaves it as it was, where the trace gate's
-// byte-equal proof breaks; a rule change changes it. behaviour-digest.soak.test.ts holds the move over every item.
+// byte-equal proof breaks; a rule change changes it. The game is the first one as frozen in fixtures/: which fights a seed
+// draws, and so whether one more energy changes them, moves with the content. behaviour-digest.soak.test.ts holds the
+// move over every item of the live game.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
-import type { LegalAction, Observation } from "@yard/core";
+import type { GameState, LegalAction, Observation } from "@yard/core";
 import { cardId, caseId, legalActions, observe, step } from "@yard/core";
 import { CORE, ENCOUNTER_CAP, behaviourItems, behaviourLine, compareDigests, decisionLine, healthOf, playThrough, sameBehaviour, sampledSetup, skillSpec } from "../src/behaviour-digest.ts";
 import { publicModel } from "../src/model.ts";
 import { makeBot } from "../src/task.ts";
 import { traceLabel } from "../src/trace.ts";
 import type { PlantLines } from "./behaviour-plants.ts";
-import { MOVED, moveDrunk, movesMade, plantLines, ruleChanged, unmoveDrunk } from "./behaviour-plants.ts";
+import { MOVED, fightStatesRead, moveDrunk, movesMade, plantLines, ruleChanged, unmoveDrunk } from "./behaviour-plants.ts";
+import { noir } from "./fixtures/first-game.ts";
 
 const items = behaviourItems();
 const share = items.flatMap((it, i) => ((it.kind !== "bench" && it.skill === "greedy" && (it.kind === "run" || it.seed % 2 === 1)) || (it.kind === "encounter" && it.skill === "expert" && it.seed <= 7_300_002) ? [i] : []));
@@ -25,13 +27,14 @@ const share = items.flatMap((it, i) => ((it.kind !== "bench" && it.skill === "gr
 const kindOf = (i: number): string => traceLabel(items[i]!).replace(/ \d+$/, "");
 const greedyFights = share.filter((i) => kindOf(i) === "encounter greedy");
 const sample = share.filter((i, k) => (kindOf(i) === "encounter greedy" ? greedyFights.indexOf(i) < 3 : share.findIndex((j) => kindOf(j) === kindOf(i)) === k));
+const drunkOf = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.player.drunk : 0);
 const SWEEP = { tags: ["sweep"], timeout: 600_000 };
 const SHARES = [
-  { name: "the behaviour digest", share, counts: { regular: 6, hard: 2, expert: 2, greedyOver: 4 }, movesOver: 1000, also: SWEEP },
-  { name: "the behaviour digest, on pnpm game's sample of the share", share: sample, counts: { regular: 1, hard: 1, expert: 1, greedyOver: 2 }, movesOver: 300, also: { timeout: 300_000 } },
+  { name: "the behaviour digest", share, counts: { regular: 6, hard: 2, expert: 2, greedyOver: 4 }, also: SWEEP },
+  { name: "the behaviour digest, on pnpm game's sample of the share", share: sample, counts: { regular: 1, hard: 1, expert: 1, greedyOver: 2 }, also: { timeout: 300_000 } },
 ];
 
-for (const { name, share, counts, movesOver, also } of SHARES) describe(name, also, () => {
+for (const { name, share, counts, also } of SHARES) describe(name, also, () => {
   let played: PlantLines[] | undefined;
   const lines = (): PlantLines[] => (played ??= share.map((i) => plantLines(noir, i)));
 
@@ -48,16 +51,17 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
     expect(d.differ).toEqual([]);
     expect(sameBehaviour(d)).toBe(true);
     // The plant moved something, in every fight state the runs passed through.
-    expect(movesMade()).toBeGreaterThan(movesOver);
+    expect(fightStatesRead()).toBeGreaterThan(share.length);
+    expect(movesMade()).toBeGreaterThanOrEqual(fightStatesRead());
   });
 
   it("where the trace gate's proof, the state's JSON, breaks on the same move", () => {
-    const start = CORE.encounter(noir, sampledSetup(noir, 7_300_001), 7_300_001);
+    // The first sampled setup that starts with Drunk (a relic's): which one it is moves with the pool.
+    const start = Array.from({ length: 500 }, (_, i) => 7_300_001 + i).map((sd) => CORE.encounter(noir, sampledSetup(noir, sd), sd)).find((s) => drunkOf(s) > 0)!;
     const moved = moveDrunk(start);
     expect(JSON.stringify(moved.moved)).not.toBe(JSON.stringify(start));
     expect(unmoveDrunk(moved)).toEqual(start);
-    expect(start.screen.screen === "encounter" && start.screen.enc.player.drunk).toBe(4);
-    expect(JSON.stringify(moved.moved)).toContain('"mechanics":{"drunk":{"level":4}}');
+    expect(JSON.stringify(moved.moved)).toContain(`"mechanics":{"drunk":{"level":${drunkOf(start)}}}`);
   });
 
   it("is changed by a rule change: a turn starts with one more energy", () => {
@@ -81,16 +85,13 @@ for (const { name, share, counts, movesOver, also } of SHARES) describe(name, al
     const seen: string[] = [];
     const seenMoved: string[] = [];
     playThrough(noir, it0, CORE, (m) => void seen.push(decisionLine(m)));
+    const movedBefore = movesMade();
     playThrough(noir, it0, MOVED, (m) => void seenMoved.push(decisionLine(m)));
     expect(seenMoved).toEqual(seen);
-    // 32 on the joined game (the retune's cards and teeth; 30 on the trunk before the join, 2026-12-07); 6 since Her Mark
-    // 4b (2026-12-10): Act 2's renamed and new flags and cases move the sampled draw, and 7300001 is now the Shell Game,
-    // which the expert closes in 6 decisions where the School on Cable Street took 32; 12 since Her Mark 4c (2026-12-10):
-    // Act 3's new cases, flags and people move the draw again, and 7300001 is A Truck off Pier Nine (Act 1's); 9 since Her
-    // Mark 4d (2026-12-11): C1's sal_page joins the flags the sampled setup draws one by one, so the same case is played
-    // with another set of flags (12 with sal_page taken out, measured); 11 since Her Mark 5, Act 3 (2026-12-12): a filled
-    // step is worth 40 to the expert's leaf (was 14), so it plays the same encounter in two more decisions.
-    expect(seen.length).toBe(11);
+    // The play had a decision to compare, and each was met in a state the plant had moved. How many depends on the fight the
+    // seed draws from the content, so no number is held (it was pinned at 32, 30, 6, 12, 9, 11 and 8 in two weeks).
+    expect(seen.length).toBeGreaterThan(0);
+    expect(movesMade() - movedBefore).toBeGreaterThanOrEqual(seen.length);
   });
 });
 

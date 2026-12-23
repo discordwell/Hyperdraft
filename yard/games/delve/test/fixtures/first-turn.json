@@ -1,0 +1,38 @@
+{
+"1": [
+  {"deck": "brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 hatchet@1 lamp@1 mattock@1 pick@1 pick@1 pick@1 temper@1 wall@1", "relics": ""},
+  {"deck": "brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 hatchet@1 lamp@1 mallet@1 mattock@2 pick@1 pick@1 pick@1 raisecourse@1 tailings@1 temper@1 wall@1", "relics": ""},
+  {"deck": "behindwall@1 brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 fold@1 hone@1 lamp@1 mattock@2 pick@1 pick@1 pick@2 raisecourse@1 throughstone@1 wall@1", "relics": ""},
+  {"deck": "adze@1 brace@1 brace@1 brace@1 chisel@1 crust@1 delve_rubble@0 edgeonedge@1 hammer@1 hammer@1 lamp@1 mattock@2 pick@1 pick@1 pick@1 temper@1 wall@1", "relics": "hardhat"},
+  {"deck": "behindwall@1 behindwall@1 brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 hatchet@1 lamp@1 mattock@2 penin@1 pick@1 pick@1 pick@1 spalling@1 split@1 temper@1 wall@1", "relics": "crook"},
+  {"deck": "brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 ineyes@1 lamp@1 lightroom@1 mallet@1 mattock@2 pick@1 pick@1 pick@2 wall@1", "relics": ""},
+  {"deck": "behindstones@1 brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 glowworm@1 ineyes@1 lamp@1 lightroom@1 mattock@2 pick@1 pick@2 pick@2 raisecourse@1 rampart@1 wall@1", "relics": "pocketmirror"},
+  {"deck": "brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 drill@1 glowworm@1 grain@1 lamp@1 lightroom@1 mattock@2 niche@1 pick@2 pick@2 pick@2 wall@1 wall@1", "relics": "crook"},
+  {"deck": "brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 fold@1 lamp@1 mattock@1 pick@1 pick@1 pick@1 turf@1 wall@1", "relics": ""},
+  {"deck": "behindwall@1 brace@1 brace@1 brace@1 chisel@1 dazzle@1 delve_rubble@0 drill@1 hurdle@1 lightroom@1 mattock@2 pick@1 pick@1 pick@2 wall@1", "relics": ""}
+],
+"2": [
+  {"deck": "anvil@1 anvil@1 brace@1 brace@1 brace@1 cairn@2 chisel@1 delve_rubble@0 drawedge@1 hatchet@1 hone@1 lamp@1 mattock@2 pick@2 pick@2 pick@2 temper@1 temper@1 wall@1", "relics": "mallet wedgebag"},
+  {"deck": "brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 freezethaw@1 hatchet@1 hush@3 lamp@1 mallet@1 mark@1 mattock@2 pick@2 pick@2 pick@2 raisecourse@1 tailings@1 temper@1 temper@1 wall@1", "relics": "splitting bottomless"},
+  {"deck": "behindwall@1 brace@1 brace@1 brace@1 chisel@2 delve_rubble@0 faultline@1 fold@1 fold@1 hatchet@3 hone@1 hurdle@2 hurdle@3 lamp@1 mallet@3 mattock@3 pick@2 pick@2 pick@2 raisecourse@1 throughstone@1 wall@2 wedge@2", "relics": "cloth oldapron"},
+  {"deck": "adze@3 behindstones@3 brace@1 brace@1 brace@2 chisel@3 delve_rubble@0 fold@1 fold@2 grain@2 lamp@1 mallet@1 mallet@3 mark@1 mattock@3 pick@3 pick@3 pick@3 prop@2 raisecourse@2 topple@1 turf@1 wall@2", "relics": "crook sunstone cloth"},
+  {"deck": "brace@1 brace@2 brace@2 cavein@1 chisel@3 dazzle@2 delve_rubble@0 drill@1 drill@1 glowworm@1 glowworm@2 grain@1 lamp@1 lightroom@1 mallet@3 mattock@3 muffle@2 niche@1 pick@3 pick@3 pick@3 rampart@3 wall@2 wall@2", "relics": "crook coldchisel annex wedgebag"},
+  {"deck": "adze@1 ambush@3 brace@1 brace@1 brace@1 chisel@1 crust@1 delve_rubble@0 edgeonedge@1 hammer@1 hammer@1 hammer@1 heirloom@1 lamp@1 mattock@2 pick@2 pick@2 pick@2 temper@1 wall@1 walling@2", "relics": "hardhat heavyhammer"},
+  {"deck": "ambush@2 behindstones@1 brace@1 brace@1 brace@2 chisel@2 delve_rubble@0 delve_rubble@0 delve_rubble@0 glowworm@1 ineyes@1 lamp@1 lightroom@1 mattock@2 mirror@1 pick@2 pick@2 pick@2 raisecourse@1 rampart@1 rampart@1 shalewall@3 turf@2 wall@2", "relics": "pocketmirror heavypack colours"},
+  {"deck": "anvil@2 behindwall@1 brace@1 brace@1 brace@2 cairn@3 cast@1 cavein@1 chisel@2 dazzle@2 delve_rubble@0 drill@1 hurdle@1 lightroom@1 mattock@3 pick@2 pick@2 pick@3 rampart@3 tailings@1 wall@2", "relics": "everlit heavyhammer"},
+  {"deck": "brace@1 brace@1 brace@1 chisel@2 delve_rubble@0 ineyes@1 lamp@1 lightroom@1 mallet@1 mark@1 mattock@2 peg@1 pick@2 pick@2 pick@2 wall@1 wall@1", "relics": ""},
+  {"deck": "behindwall@1 behindwall@1 brace@1 brace@1 brace@1 cairnhammer@2 chisel@1 delve_rubble@0 hatchet@1 lamp@1 mattock@3 niche@3 penin@1 pick@2 pick@2 pick@2 shim@2 spalling@1 split@1 temper@1 temper@1 temper@1 turf@2 wall@1 walling@2", "relics": "crook masongloves"}
+],
+"3": [
+  {"deck": "anvil@1 anvil@1 brace@1 brace@1 brace@1 cairn@2 chisel@1 crowbar@3 crust@2 delve_rubble@0 drawedge@1 flaws@3 hatchet@1 heirloom@3 hone@1 lamp@1 mattock@3 peg@3 pick@3 pick@3 pick@3 scoring@2 temper@1 temper@1 wall@1", "relics": "mallet wedgebag masonplumb splitting"},
+  {"deck": "adze@1 ambush@3 behindwall@4 brace@1 brace@1 brace@1 chisel@1 crust@1 delve_rubble@0 delve_rubble@0 edgeonedge@1 edgeonedge@3 faultline@3 hammer@1 hammer@1 hammer@1 heirloom@1 lamp@1 longshift@3 mallet@4 pick@3 pick@3 pick@3 spalling@3 temper@1 wall@1 walling@2", "relics": "hardhat heavyhammer stamp"},
+  {"deck": "adze@3 ambush@2 behindstones@1 brace@1 brace@1 brace@2 cairn@3 cavein@3 chisel@2 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 glowworm@1 hurdle@4 ineyes@1 lamp@1 lightroom@1 mattock@4 mirror@1 moonstone@2 pick@2 pick@2 pick@4 raisecourse@1 rampart@1 rampart@1 shalewall@3 turf@2 wall@2", "relics": "pocketmirror heavypack colours saltpouch sunstone"},
+  {"deck": "brace@1 brace@2 brace@3 cavein@1 chisel@3 dazzle@3 delve_rubble@0 drill@1 drill@1 glowworm@1 glowworm@2 grain@1 lamp@1 lightroom@1 longshift@2 mallet@3 mattock@4 muffle@2 niche@1 noon@4 peg@3 pick@4 pick@4 pick@4 prospector@3 rampart@3 shim@4 swing@4 wall@3 wall@3 walling@4", "relics": "crook coldchisel annex wedgebag vest tooth masonplumb"},
+  {"deck": "anvil@2 behindwall@1 brace@1 brace@1 brace@2 cairn@3 cast@1 cavein@1 cavein@3 chisel@3 dazzle@2 delve_rubble@0 drill@1 drill@3 drill@3 heirloom@2 hurdle@1 lightroom@1 mattock@4 moonstone@3 pick@3 pick@4 pick@4 rampart@3 shake@4 tailings@1 wall@2 walling@4", "relics": "everlit heavyhammer coldchisel"},
+  {"deck": "ambush@3 barrow@3 brace@1 brace@2 brace@2 cavein@1 chisel@3 dazzle@2 dazzle@3 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 doubleshift@3 glowworm@3 hail@1 hatchet@1 lamp@1 lightroom@1 mattock@4 niche@2 peg@3 pick@3 pick@3 pick@3 prop@3 shake@1 shim@4 split@1 tailings@4 wall@2 wall@2 wedge@1", "relics": "colours heavypack wedgebag"},
+  {"deck": "barrow@3 brace@1 brace@2 chisel@3 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 drill@1 freezethaw@1 freezethaw@2 gatepost@1 glowworm@1 glowworm@1 hail@3 lamp@1 lightroom@1 lightroom@1 lightroom@2 mattock@4 mirror@4 muffle@3 muffle@3 pick@3 pick@3 pick@3 prospector@2 wall@3 walling@4 waymark@1", "relics": "glowglass toll heavypack crook stamp"},
+  {"deck": "ambush@3 behindwall@1 brace@1 brace@1 brace@1 cairn@3 cairn@3 cairn@3 chisel@2 crust@2 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 delve_rubble@0 flaws@2 glowworm@1 glowworm@1 glowworm@3 guide@1 hail@3 lamp@1 lightroom@1 lightroom@2 lightroom@3 mattock@4 mirror@4 pick@3 pick@3 pick@3 spalling@1 wall@1", "relics": "box heavypack mallet plumb sunstone crock"},
+  {"deck": "anvil@3 brace@1 brace@1 brace@1 chisel@1 delve_rubble@0 freezethaw@1 freezethaw@2 hatchet@1 hone@2 hush@3 lamp@1 mallet@1 mark@1 mattock@3 pick@3 pick@3 pick@3 raisecourse@1 shim@2 tailings@1 temper@1 temper@1 wall@1", "relics": "splitting bottomless crock"},
+  {"deck": "auger@2 barrow@4 brace@1 brace@1 brace@2 cavein@1 chisel@3 delve_rubble@0 follow@2 guide@2 hatchet@1 hatchet@1 lamp@1 mattock@4 moonstone@2 penin@4 pick@3 pick@3 pick@3 rampart@1 rampart@4 temper@1 temper@1 turf@2 wall@3 walling@1 walling@4", "relics": "box bellows wedgebag colours"}
+]
+}

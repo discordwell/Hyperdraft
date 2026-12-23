@@ -20,16 +20,24 @@ const grabber = enemy(GRABBER, "Grab", [{ op: "attack", amount: 2, times: 1 }, {
 const COUNTER = enemyId("forecast_counter");
 /** Hits 4 once for each Dummy on the board, as the Ragman's Foreclose counts Debtors. */
 const counter = enemy(COUNTER, "Count", [{ op: "attack", amount: 4, times: { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DUMMY } } }]);
+const GLARER = enemyId("forecast_glarer");
+/** Puts 2 Exposed on you, gains 2 Grit, then hits you for 3, all in one move. */
+const glarer = enemy(GLARER, "Glare", [
+  { op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } },
+  { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } },
+  { op: "attack", amount: 3, times: 1 },
+]);
 const big = [{ key: "big", goals: [symbolsGoal(40, "boot", "lens", "lips", "key", "book")] }] as never;
 const DUCKS = Array<string>(10).fill("duck");
 
 function game(): Game {
   return gameWith({
-    enemies: [grabber, counter],
+    enemies: [grabber, counter, glarer],
     cases: [
       caseOf("f_biter", { enemies: [BITER], steps: big }),
       caseOf("f_grab_then_bite", { enemies: [GRABBER, BITER], steps: big }),
       caseOf("f_bite_then_grab", { enemies: [BITER, GRABBER], steps: big }),
+      caseOf("f_glarer", { enemies: [GLARER], steps: big }),
       caseOf("f_empty", { steps: big }),
       caseOf("f_bleed_then_count", { enemies: [DUMMY, COUNTER], steps: big }),
     ],
@@ -76,6 +84,15 @@ describe("rule 47: a shown intent is the hit as it will land", () => {
     expect(intents(s)).toEqual(["Grab: 2 damage and 2 Exposed on you", "Bite 4"]);
     expect(screen(s).incoming.total).toBe(6);
     expect(endTurn(s).hits).toEqual([2, 4]);
+  });
+
+  // Mothlight's Choir Gull showed 6 and hit for 9 (2026-12-21): the Exposed its own move puts on first was not counted.
+  it("counts what its own move applies before the hit: Exposed on you and its own Grit, in the chip and in the words", () => {
+    const s = start(g, { case: "f_glarer", deck: DUCKS });
+    const { hits } = endTurn(s);
+    expect(hits).toEqual([7]);
+    expect(screen(s).enemies[0]!.intent!.parts).toContainEqual(expect.objectContaining({ part: "hit", hits: 1, perHit: 7 }));
+    expect(intents(s)).toEqual(["Glare: 2 Exposed on you, gains 2 Grit and 7 damage"]);
   });
 
   it("does not count what an intent after it applies", () => {

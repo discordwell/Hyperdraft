@@ -4,7 +4,7 @@
 // choice says each card picked leaves the hand; drawn without that claim, every pick is named.
 
 import { describe, expect, it } from "vitest";
-import { renderFrame, unclaimedOn } from "../../../../harness/checks/page/sweep.tsx";
+import { renderFrame, unclaimedOn } from "../../../../packages/shell/node/sweep.tsx";
 import client from "../index.tsx";
 
 const choiceFrame = () => {

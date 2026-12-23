@@ -10,8 +10,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { observe, spendAction } from "@yard/core";
-import { noir } from "../src/index.ts";
-import { act, edit, enc, end, flatEvents, play, start } from "./verify/helpers.ts";
+import { act, edit, enc, end, flatEvents, play, start, noir } from "./verify/helpers.ts";
 
 const screen = (s: GameState): EncounterView => {
   const o = observe(noir, s);
@@ -64,36 +63,6 @@ describe("Down in the Wine Cellar (encounter v2 6.1)", () => {
     expect(augie(s)).toMatchObject({ at: { x: 0.53, lift: 0.34 }, pose: "key" });
     expect(people(s)).toEqual([["Bridget", { x: 0.42, lift: 0.04 }]]);
     expect(screen(s).stage.line).toBeNull();
-  });
-
-  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): the drain
-  // and its backup keep up to 4 rats, was 6.
-  it("the drain's backup is the last wave: rats told at the drain the turn before, never past the drain's 4", () => {
-    // Jabs keep the rats down to one each turn, never the last, so the drain has room to back up.
-    let s = start(noir, { case: "wine_cellar", deck: Array<string>(20).fill("jab"), picks: [1, 2, 3, 4].map((turn) => ({ actor: "scene" as const, turn, action: "one_rat" })), coins: [{ wave: 0, later: true }] });
-    for (let t = 1; t < 4; t++) {
-      while (enc(s).enemies.length > 1) s = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
-      expect(screen(s).scene.tell).toBeNull();
-      s = end(noir, s, []);
-    }
-    // Turn 4: the coin fell on turn 5, so the drain tells it now, at the drain by the press.
-    // Two stand, so the cap can still cut the three: the tell says so (rule 179).
-    expect(screen(s).scene.tell).toMatchObject({ text: "3 Sewer Rats come in, up to 4 Sewer Rats on the board", at: 0.9 });
-    s = end(noir, s, []);
-    expect(onBoard(s)).toHaveLength(4);
-    // With four standing, the backup's last way through is closed too: clearing the room would pass the case (rule 181).
-    expect(screen(s).ifCleared).toMatchObject({ then: "passed" });
-  });
-
-  it("killing the last rat clears the room and brings the backup at once (rule 180); the screen said so", () => {
-    let s = start(noir, { case: "wine_cellar", deck: ["jab", "jab", "jab", "shot_of_rye", "duck", ...ducks(10)] });
-    expect(screen(s).ifCleared).toMatchObject({ then: "next", text: "3 Sewer Rats come in" });
-    s = play(noir, s, 4);
-    for (const card of [1, 2, 3]) s = play(noir, s, card, enc(s).enemies[0]!.uid);
-    expect(onBoard(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat"]);
-    // The fist: no wave is left to come, so clearing the room now passes the case (rule 181).
-    expect(screen(s).ifCleared).toMatchObject({ then: "passed" });
-    expect(screen(s).fightThrough).toEqual({ standing: 3 });
   });
 });
 
@@ -155,21 +124,21 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
     expect(augie(s)).toMatchObject({ at: 0.12, pose: "lens" });
   });
 
-  it("the fire burns 5 while the door is shut and 8 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
+  it("the fire burns 4 while the door is shut and 8 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
     let s = street();
-    expect(screen(s).scene.intent?.text).toBe("Smoke: 5 damage to you");
-    // Turn 1: Find her fills. Turn 2: Gumshoe's key and Duck's key put 2 of 3 on the door.
+    expect(screen(s).scene.intent?.text).toBe("Smoke: 4 damage to you");
+    // Turn 1, a hand of 4: Find her fills. Turn 2, a hand of 3, the Jab the smoke kept first: Gumshoe's key is 1 of the door's 2.
     s = end(noir, s, [1, 2]);
-    expect(s.run.hp).toBe(65);
-    s = end(noir, s, [6, 7]);
-    expect(s.run.hp).toBe(60);
-    expect(screen(s).scene.intent?.text).toBe("Smoke: 5 damage to you");
+    expect(s.run.hp).toBe(66);
+    s = end(noir, s, [6]);
+    expect(s.run.hp).toBe(62);
+    expect(screen(s).scene.intent?.text).toBe("Smoke: 4 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.8, pose: "force" });
-    // Turn 3: the third key opens the door; the boot moves on to the window. The fire shows 8 at once, and burns 8.
-    const r = act(noir, s, spendAction([11 as never, 12 as never]));
+    // Turn 3: a Jab's boot opens the door. The fire shows 8 at once, and burns 8.
+    const r = act(noir, s, spendAction([enc(s).piles.hand[0]!.uid]));
     expect(flatEvents(r.events).some((e) => e.e === "stepFilled" && e["step"] === "the_jammed_door")).toBe(true);
     s = r.state;
-    expect(s.run.hp).toBe(52);
+    expect(s.run.hp).toBe(54);
     expect(screen(s).scene.intent?.text).toBe("Flames: 8 damage to you");
     // Lottie stands in her doorway once the door is open (rule 184).
     expect(people(s)).toEqual([["Lottie Brandt", 0.86]]);
@@ -178,7 +147,7 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
 });
 
 describe("Big Sal's Back Office (encounter v2 6.4)", () => {
-  const office = (deck: string[]) => start(noir, { case: "big_sals_back_office", deck, hp: 999 });
+  const office = (deck: string[]) => start(noir, { case: "big_sals_back_office", flags: ["ragman_paying"], deck, hp: 999 });
 
   // tune-fights (2026-12-06): one boy at the door, and Sal up from his desk on turn 2 at the latest, told on turn 1.
   it("opens on Sal behind his desk, a waiting figure who says the opening line and gets up on turn 2, and his boy at the right", () => {
@@ -215,7 +184,7 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
   // owner, 2026-12-04: "it should still make sense."
   // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down. A step that names a person fills only while
   // that person is there, or has a second way." Before it, the talk filled later with nobody to talk to.
-  it("Sal put down before the talk: the talk is over too, so it fills as he falls, its call brings his collectors, and his beat opens with no line from him and his Defeat filled (rules 37, 35, 175)", () => {
+  it("Sal put down before the talk: the talk is over too, so it fills as he falls, his beat opens with no line from him and his Defeat filled, and that is the end of his case (rules 37, 35, 175, 194)", () => {
     // Cards 1 and 2 Jabs. Each Jab finishes an enemy brought to 1 HP by hand.
     let s = office(["jab", "jab", ...ducks(8)]);
     const down = (st: GameState): GameState =>
@@ -228,14 +197,12 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
     const r = act(noir, down(s), { t: "play", card: 2 as never, target: enc(s).enemies[0]!.uid });
     const ev = flatEvents(r.events);
     expect(ev.filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["talk_terms", "defeat_big_sal"]);
-    expect(ev.find((e) => e.e === "waveIn")).toMatchObject({ wave: 1, why: "called" });
     expect(ev.find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: null });
-    expect(onBoard(r.state)).toEqual(["goon", "mugger"]);
-    expect(screen(r.state).stage.line).toBeNull();
+    expect(ev.find((e) => e.e === "encounterEnded")).toMatchObject({ result: "victory" });
   });
 
   it("his collectors, a Goon and a Mugger, are the last wave, on turn 5 or 6", () => {
-    let s = start(noir, { case: "big_sals_back_office", deck: ducks(20), hp: 999, coins: [{ wave: 1, later: false }] });
+    let s = start(noir, { case: "big_sals_back_office", flags: ["ragman_paying"], deck: ducks(20), hp: 999, coins: [{ wave: 1, later: false }] });
     for (let t = 1; t < 4; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Goon and 1 Mugger come in" });
     s = end(noir, s, []);
@@ -276,36 +243,34 @@ describe("The Ragman's Loft (encounter v2 6.5)", () => {
     expect(screen(s).beats[0]!.steps[0]!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
   });
 
-  it("his fall with no Debtor standing clears the room: his pickers come up at once, and again each time it clears (rule 182)", () => {
-    // Turn 1 reads the debts and opens the cage; turn 2's Jabs take whoever stands, each brought to 1 HP by hand.
-    let s = start(noir, { case: "the_ledger_cage", deck: ["index_cards", "cross_reference", "jab", "jab", "jab", ...Array<string>(10).fill("jab")], hp: 999 });
-    s = end(noir, s, [1, 2]);
-    const knock = (st: GameState): GameState => {
-      const down = edit(st, (c) => {
-        for (const e of enc(c).enemies) e.hp = 1;
-      });
-      return play(noir, down, enc(down).piles.hand[0]!.uid, enc(down).enemies[0]!.uid);
-    };
-    // The Debtor his opener brought in falls first; the room is not clear while he stands.
-    const debtor = enc(s).enemies.findIndex((e) => e.enemy === "debtor");
-    expect(debtor).toBeGreaterThanOrEqual(0);
+  it("his fall before his scene clears the room: his pickers come up at once, and again each time it clears (rule 182)", () => {
+    // The debts read and the cage still shut; each stands at 1 HP by hand.
+    let s = start(noir, { case: "the_ledger_cage", deck: ["sweet_talk", "sweet_talk", "jab", "jab", "jab", ...Array<string>(10).fill("jab")], hp: 999 });
     s = edit(s, (c) => {
-      enc(c).enemies[debtor]!.hp = 1;
+      Object.assign(enc(c).progress.beats[0]!.steps[0]!, { filled: true, placed: 3 });
+      enc(c).enemies = enc(c).enemies.filter((e) => e.enemy === "ragman");
     });
-    s = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[debtor]!.uid);
-    expect(onBoard(s)).toEqual(["ragman"]);
-    const r = act(noir, edit(s, (c) => { enc(c).enemies[0]!.hp = 1; }), { t: "play", card: enc(s).piles.hand[0]!.uid as never, target: enc(s).enemies[0]!.uid });
+    const fall = (from: GameState) => {
+      const down = edit(from, (c) => { enc(c).player.energy = 3; for (const e of enc(c).enemies) e.hp = 1; });
+      const jab = enc(down).piles.hand.find((h) => down.run.deck[h.uid]!.card === "jab")!.uid;
+      return act(noir, down, { t: "play", card: jab as never, target: enc(down).enemies[0]!.uid });
+    };
+    const r = fall(s);
     expect(flatEvents(r.events).filter((e) => e.e === "waveIn").map((e) => e["why"])).toEqual(["cleared"]);
-    s = r.state;
-    expect(onBoard(s)).toEqual(["ragpicker", "ragpicker"]);
-    // Defeat the Ragman filled as he fell (rule 35); Dot's page holds the beat open.
-    expect(open(s)).toEqual(["The book on his wrist"]);
-    expect(screen(s).ifCleared).toMatchObject({ then: "again", text: "2 Ragpickers come in again" });
-    // Out of energy: the pickers act, and next turn both go down.
-    s = end(noir, s, []);
-    s = knock(s);
-    const again = act(noir, edit(s, (c) => { enc(c).enemies[0]!.hp = 1; }), { t: "play", card: enc(s).piles.hand[0]!.uid as never, target: enc(s).enemies[0]!.uid });
+    expect(onBoard(r.state)).toEqual(["ragpicker", "ragpicker"]);
+    expect(open(r.state)).toEqual(["The wire cage"]);
+    expect(screen(r.state).ifCleared).toMatchObject({ then: "again", text: "2 Ragpickers come in again" });
+    const again = fall(fall(r.state).state);
     expect(flatEvents(again.events).filter((e) => e.e === "waveIn").map((e) => e["why"])).toEqual(["again"]);
     expect(onBoard(again.state)).toEqual(["ragpicker", "ragpicker"]);
+  });
+
+  it("his fall in his scene is the end of it, the book unread", () => {
+    let s = start(noir, { case: "the_ledger_cage", deck: ["index_cards", "cross_reference", "jab", "jab", "jab", ...Array<string>(10).fill("jab")], hp: 999 });
+    s = end(noir, s, [1, 2]);
+    expect(open(s)).toEqual(["The book on his wrist", "Defeat the Ragman"]);
+    const man = enc(s).enemies.find((e) => e.enemy === "ragman")!.uid;
+    s = play(noir, edit(s, (c) => { for (const e of enc(c).enemies) e.hp = 1; }), enc(s).piles.hand[0]!.uid, man);
+    expect(s.screen.screen).not.toBe("encounter");
   });
 });

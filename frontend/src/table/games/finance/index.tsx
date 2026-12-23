@@ -58,6 +58,7 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
+  ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 1900 : 2700), // the banner falls, the strings are let go (`Ending`)
   modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),
-  dies: (from, to) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null || /discard/.test(to)),
+  dies: (from, to, card) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null ? !!card.token : /discard/.test(to)), // a discard lies open: what is in none is back in a hand
 });
