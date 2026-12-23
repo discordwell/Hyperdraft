@@ -327,7 +327,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const shot = new Set(f?.turns[0] ? f.turns[0].shots.flatMap((s) => s.hits).filter((h) => h.to === 'me' && h.bay >= 0).flatMap((h) => V.me.bays?.[h.bay]?.cells ?? []).map(String) : [])
     for (const t of places) { const on = !!t.key && peek?.key === t.key; if (!t.place || on) lit(t, on); if (t.own) for (const c of t.cells) if (shot.has(String(c))) high.hatch(sc.poly(c, 0.94), HARM, 1, sc.UP + 0.9); /* it can go there, and it will be shot there */ if (t.who) { const e = tag(mid(t.cells), 4, `<span>${esc(kinds[t.who.kind]?.name ?? '')}</span>`, 'aim', true); if (e.dataset.rim) aims.set(t.key, e); else e.remove() } }
     if (no?.why) { if (!no.here) outline(no.cell ? low : high, [no.cell ?? no.at], HARM, 1, { w: 4, y: no.cell ? 1 : sc.UP + 0.8, wash: 0.25 }); if (!drag) tag(sc.flat(no.at), no.here ? 0 : sc.UP + 20, `<span>${esc(no.why)}</span>`, `whynot${no.here ? ' here' : ''}`) }
-    low.done(); high.done(); grounded(); for (const e of tags.children) if (e.rim) place(e) // a toy's marks may have written on a button and made it higher
+    low.done(); high.done(); if (left.offsetHeight !== reckoned) fit(); grounded(); for (const e of tags.children) if (e.rim) place(e) // a toy's marks may have written on a button and made it higher: what stands under it makes room
     options.rests?.(api)
   }
 
@@ -467,6 +467,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** No card is cut: its words are as small as they must be. Again when the letters have come, and when the hand has another width: the shell shows this page only after it was drawn. */
   /** The hand as it fits: the words as large as they can be, and the lifts from side to side where they need it. Her orders are never under a lift: on a phone with that many of both they lie side by side below the bar, until the turn is over. (The lead, 2026-12-23: with six cards a finger on Fire took up the Slow Torpedo.) */
+  let reckoned = 0 // how high her orders were when that was last reckoned
   let lane = null // the turn in which they do
   let lifts = { high: 0 } // how high the lifts stand, all of them, until the turn is over: none goes down because the longest one was laid
   function fit() {
@@ -482,7 +483,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     root.style.setProperty('--tall', `${tall + (phone ? 6 : 4)}px`)
     // the line that tells something stands under her orders, where nothing can be pressed; is there no room, below the bar (the lead, 2026-12-23: over the hand it lay on a space she could move to)
     const from = hand.offsetLeft + (hand.firstElementChild?.offsetLeft ?? 0) - beside, high = (pays?.offsetHeight ?? 0) + lip, over = pays?.classList.contains('over'), up = tall + (phone ? 10 : 17), low = over ? up + pays.offsetHeight + 2 : hand.classList.contains('broad') ? up : pays && from < first.offsetLeft + first.offsetWidth ? high : phone ? 34 : 68; if (pays) pays.style.cssText = over ? `left:${phone ? 8 : 20}px;bottom:${up + 2}px` : `left:${Math.round(from)}px`
-     first.style.bottom = `${low + (phone ? 6 : 14)}px`; first.classList.remove('high'); first.classList.toggle('high', !lane && !!first.textContent && innerHeight - low - first.offsetHeight - (phone ? 10 : 24) < Math.max(ends(), left.getBoundingClientRect().bottom))
+     first.style.bottom = `${low + (phone ? 6 : 14)}px`; first.classList.remove('high'); first.classList.toggle('high', !lane && !!first.textContent && innerHeight - low - first.offsetHeight - (phone ? 10 : 24) < Math.max(ends(), left.getBoundingClientRect().bottom)); reckoned = left.offsetHeight
   }
   { const seen = new ResizeObserver(fit); seen.observe(hand); seen.observe(left) }
   /** Why a grey card cannot be played, for the card as a whole. (A fresh player, 2026-12-23: Corvette and Guard Flight were grey and nobody said why.) */
@@ -663,7 +664,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (b.dataset.do) does[b.dataset.do]()
     else if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); choice[k] = v; if (k === 'lineup') choice.deck = fights.find((l) => l.id === v).deck ?? choice.deck; menu() }
     else if (b.dataset.pick) pick(...b.dataset.pick.split(':'))
-    else if (b.dataset.key) { panel.hidden = true; press(b.dataset.key) }
+    else if (b.dataset.key && !b.matches('.early')) { panel.hidden = true; press(b.dataset.key) }
   })
   // The rows: pointing shows that future, a press with a card in the hand puts it to the wheel, and a tap looks.
   left.addEventListener('click', (e) => {
@@ -695,7 +696,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { focus = null; look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
     if (V.ships?.length && !busy && e.pointerType !== 'touch') root.style.cursor = e.target === canvas && sendable(ship(whoAt(e.clientX, e.clientY))) ? 'grab' : ''
     if (V.me.sides && !busy && e.pointerType !== 'touch') { const on = e.target === canvas ? sideAt(e.clientX, e.clientY) : null; if (on) focus = null; warm(on); root.style.cursor = on && legal.some((k) => k.to?.side === on && !k.card) ? 'pointer' : ''; if (on) return }
-    if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { if (focus && !busy && e.target !== canvas) point(null); return }
+    if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { const told = e.pointerType !== 'touch' && !busy && !drag && e.target.closest('[data-key="fire"]:disabled') /* ordered: pointed at, it shows what it showed before */; if (told) point('fire'); else if (focus && !busy && e.target !== canvas) point(null); return }
     points(e.clientX, e.clientY)
   })
   const partAt = (q) => { const [x, z] = sc.flat(V.me.at), f = sc.face(V.me.face), [a, c] = sc.seat(q.bay); return [x + (Math.cos(f) * a - Math.sin(f) * c) * sc.S, z + (Math.sin(f) * a + Math.cos(f) * c) * sc.S] }
@@ -778,7 +779,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const n = Number(k); if (n >= 1 && n <= row.length) { const uid = row[n - 1].uid; if (!V.hand.some((c) => c.uid === uid)) return hit.balks(null); lifted = lifted === uid ? null : uid; peek = null; byKey = true; dress(); draw(); picked(hand.querySelector(`.card[data-uid="${uid}"]`)); return }
     if (lifted && ['ARROWLEFT', 'ARROWRIGHT', 'TAB'].includes(k)) { e.preventDefault(); const all = spots().filter((t) => t.key), i = all.findIndex((t) => t.key === peek?.key); if (all.length) look(all[(i + (k === 'ARROWLEFT' ? all.length - 1 : 1) + (i < 0 && k === 'ARROWLEFT' ? 1 : 0)) % all.length].key); return }
     if (k === 'ENTER') { e.preventDefault(); if (lifted) { if (peek) press(peek.key); return } hit.gives(right.querySelector('.tb-end')); return does.end() }
-    const o = standing.find((q) => keyOf(q) === k); if (!o) return; if (legal.some((q) => q.key === o.key)) press(o.key); else return hit.balks(left.querySelector(`[data-key="${o.key}"]`)); hit.gives(left.querySelector(`[data-key="${o.key}"]`))
+    const o = standing.find((q) => keyOf(q) === k); if (!o) return; if (legal.some((q) => q.key === o.key) && !left.querySelector(`[data-key="${o.key}"]`)?.matches('.early')) press(o.key); else return hit.balks(left.querySelector(`[data-key="${o.key}"]`)); hit.gives(left.querySelector(`[data-key="${o.key}"]`))
   })
 
   const formed = (id) => options.form?.(id) ?? 'mount'
