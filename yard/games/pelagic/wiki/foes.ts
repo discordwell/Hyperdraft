@@ -30,7 +30,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a1-first-stragglers": "A squid from the back of Carmine's pack, left there to see that nobody follows them down.",
   "a1-first-threads": "A jelly whose threads hang across the way down like a curtain, too long to see the end of.",
   "a1-first-fangs": "A long silver fish with a tall sail on its back and a mouth full of fangs. What it swallows stays whole in there: some fish of the deep were first found inside a lancetfish.",
-  "a1-barracudinas": "Thin silver fish that hang upright in the water and all go for a thing at once. Whisk counted six of them.",
+  "a1-barracudinas": "Thin silver fish that hang upright in the water and all go for a thing at once.",
   "a1-tiger": "A broad striped shark that swallows whatever it finds, and a tyre with the rest.",
   "a1-gannets": "White birds that sit on the water far above, and drop through it one after another with their wings folded.",
   "a1-mackerel": "Long, black and silver. It comes up under what it hunts out of the deep, and goes back down.",
@@ -38,7 +38,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a1-humpback": "It swims in a ring under what it hunts, blowing bubbles nothing will cross, and comes up through the middle with its mouth open.",
   "a1-long": "A chain of lights in the water that goes on and on. It is a siphonophore, hundreds of small bodies that live as one.",
   "a1-shark": "It comes down out of the light above, long and blue, and goes back up there when it has had enough.",
-  "a1-biggest": "The biggest squid of Carmine's pack. Carmine said it could have Maren if it wanted her.",
+  "a1-biggest": "The biggest squid of Carmine's pack.",
   "boss-1": "A swordfish who hunts squid at the edge of the light every night. Carmine told him that Maren's friends are slower, and softer. A swordfish that hits something hard enough can leave its sword in it.",
   "a2-first-lamp": "A small light bobbing in the dark, and a fish's open jaws under it.",
   "a2-first-teeth": "A thin fish whose teeth do not fit in its mouth.",
@@ -49,7 +49,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a2-blackfish": "A short-finned pilot whale. It runs down squid at the bottom of its breath, faster than anything else down there, and not for long.",
   "a2-fangtooth": "A small fish. For its size nothing in the sea has bigger teeth.",
   "a2-red": "It hunts by a red light that hardly anything down here can see. If you can see it, it has already seen you.",
-  "a2-giant": "A giant squid with an eye bigger than Bosun. She leaves you alone if you keep your lights low, and nobody did.",
+  "a2-giant": "A giant squid. Her eye is as big as a dinner plate, the biggest of any animal's, and picks out a glow a long way off.",
   "a2-swallower": "A thin black fish with a stomach that hangs under it like a sack. It can hold a fish ten times its own weight.",
   "a2-phronima": "A small clear shrimp with claws and enormous eyes. It hollows out other animals and sails about in what is left.",
   "boss-2": "An anglerfish as big as the mouth of the canyon she sits in. Carmine promised her every fish that follows Maren.",
@@ -60,7 +60,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a3-lizardfish": "Two eyes and a row of teeth in the mud. The rest of it is under there too, and it does not move until something comes close.",
   "a3-wavers": "A pale crab with no eyes and arms like mops. It is not waving at anybody: it grows its food in the hair on them.",
   "a3-carrier": "A crab on tall thin legs, holding a live sponge over itself with the last pair. It goes nowhere without it.",
-  "a3-unfed": "It has not eaten since before the crab was hatched, and it is not fussy.",
+  "a3-unfed": "A giant isopod, thin from hunger. One that people kept ate nothing for five years.",
   "a3-spider": "A sea spider as wide as Bosun is long.",
   "a3-brisinga": "A starfish with eleven thin arms held up in the current. Every arm shuts on whatever touches it.",
   "a3-goosebeak": "A whale with a beak and old white scars. No other animal that breathes air goes this deep, and even this one has to go back up.",
@@ -75,10 +75,10 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-hagfish": "It smells the dead from far off, and ties itself in a knot to pull off a bite.",
   "kin-isopod": "It walks the sea bed on fourteen legs and rolls up in its shell when it is touched.",
   "kin-cookie": "A shark as long as a sausage. Its bite is as round as a biscuit.",
-  "kin-pack": "One of Carmine's own, pale with cold. It does not leave until he says, and he never does.",
+  "kin-pack": "One of Carmine's own, pale with cold. It does not leave until he says.",
   "kin-barrel": "An empty body as clear as glass, with a Pram Bug's young inside. She pushes it about like a pram.",
   "kin-waver": "A small crab that waves its arms to feed what grows on them. With every wave they are bigger.",
-  "kin-sponge": "It is alive, and does nothing. The crab holds it in front of whatever comes.",
+  "kin-sponge": "A live sponge. The crab holds it in front of whatever comes.",
   "kin-gannet": "One bird of the flock. It drops in beak first, and is up and gone again in one breath.",
 };
 
@@ -173,8 +173,13 @@ function turnedLines(key: FightKey): string[] {
 /** Who comes to a hunt, and when. */
 function arrivalLines(key: FightKey): string[] {
   const { every } = given(FIGHT_SPECS, key);
-  if (every !== undefined) return [`One ${KIN_SPECS[every].name} comes on turn 2, and one more on every turn after it, while fewer than ${numberWord(FALL_TUNING.floor)} are there.`];
   const comes = kinOf(key);
+  if (every !== undefined) {
+    const { name } = KIN_SPECS[every];
+    const first = comes.filter((x) => x.turn === 1).length;
+    const there = first === 0 ? "" : `${cap(numberWord(first))} ${name}s are there from the start. `;
+    return [`${there}One ${there === "" ? name : "more"} comes on turn 2, and one more on every turn after it, while fewer than ${numberWord(FALL_TUNING.floor)} are there.`];
+  }
   if (comes.length === 0) return ["It comes alone, and no kin joins it."];
   return [...new Set(comes.map((x) => x.kin))].map((kin) => {
     const { name } = KIN_SPECS[kin];
@@ -206,7 +211,6 @@ function mealLines(key: FightKey): string[] {
   // One that eats every turn from its first meal on is told so once.
   const always = meals.length > 1 && meals.length === h.turns.length - meals[0]!.turn + 1 && [...h.turns.slice(meals[0]!.turn - 1), ...h.frenzy].every((t) => eaten(t) === meals[0]!.n);
   const own = always ? [`If there is food in the fall as a turn starts, from turn ${meals[0]!.turn} on, it eats up to ${meals[0]!.n}, and from the next turn its strikes are 1 stronger for each.`] : meals.map(({ turn, n }) => `If there is food in the fall as turn ${turn} starts, it eats up to ${n}, and from turn ${turn + 1} its strikes are 1 stronger for each.`);
-  if (h.own?.word === "hungry") return [`If ${h.own.at} food lies in the fall as its turn begins, from turn 2 on, it eats that and leaves out its heavy strike. With less there it eats nothing.`];
   if (h.own?.word === "smallest") return ["He eats creatures, by his own rule, and no food. Neither do his kin eat any."];
   if (own.length > 0) return [...own, ...(kin.length === 0 ? [] : [`Its kin eat too, ${and(kin)}.`])];
   if (kin.length > 0) return [`It never eats itself, but its kin do, ${and(kin)}.`];
@@ -217,7 +221,9 @@ function mealLines(key: FightKey): string[] {
 function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
-  if (own.word === "hungry") return [`The food is counted as its turn begins, when your followers have eaten. It eats ${own.at} and no more, and from the next turn each of its strikes is ${own.at} stronger.`];
+  if (own.word === "feeds") return [`It gets back no more than it has lost. What sinks by your own doing gives it nothing.`];
+  if (own.word === "wards") return ["Every hit is smaller: a strike, a guard's bite, a Vent, a trick. A hit of no more than they take off does nothing."];
+  if (own.word === "curls") return ["Only a strike that costs it health curls it up. A Vent, a trick or Sting does not, but while it is curled up they do nothing to it either."];
   if (own.word === "carries") return ["If it loses its Sponge it picks up another. You have one whole turn with nothing in the way, and the new one is there as the turn after that starts."];
   if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
   if (tails) return ["One that its tail stuns stays tapped through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];

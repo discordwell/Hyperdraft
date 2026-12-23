@@ -61,7 +61,7 @@ You hold one energy back. Landing on 1 pays in Flame, cards and damage, and some
 | **Spark Shower** `spark` | 1 | uncommon | Deal 11 damage, and again for each time the wick caught this turn. | Deal 11 damage to every foe, and again for each time the wick caught this turn. | Payoff: hits for catches |  | 2 |
 | **Pour the Oil** `pour` | 0 | uncommon | Spend all but 1 energy. For each, gain 3 Flame and 5 Block. Burns. | Spend all but 1 energy. For each, gain 3 Flame and 5 Block, and draw a card. Burns. | A whole turn turned into Flame |  | 3 |
 | **Burn Both Ends** `ends` | 0 | uncommon | Draw 2 cards. While your lantern is lit, put out a light and gain 1 energy. Burns. | Draw 3 cards. While your lantern is lit, put out a light and gain 1 energy. Burns. | A light for energy and cards | the Wings | 1, 14 |
-| **Night Watch** `vigil` (Power) | 1 | rare | Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 2 cards. | Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 2 cards, 1 more for each time it has paid. | One energy kept makes the next turn big | the Tide | small+ |
+| **Night Watch** `vigil` (Power) | 1 | rare | Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 2 cards. | Gain 6 Block. End your turn with 1 energy: next turn, gain 2 energy and draw 2 cards. | One energy kept makes the next turn big | the Tide | small+ |
 | **Smoulder** `smoulder` (Power) | 0 | rare | 0 energy counts as 1, but not as you win. Each time you come to 0, put a Shadow on top of your draw pile. | 0 energy counts as 1, but not as you win. | Changes the one number everything reads |  | 2 |
 | **Everburning Lamp** `everlamp` (Power) | 2 | rare | Gain 3 Flame. The first time the wick catches each turn, burn the top card of your draw pile and gain 1 energy. | Gain 3 Flame. Whenever the wick catches, burn the top card of your draw pile and gain 1 energy. | Burns the draw pile for energy | the Ash | 2, 5 |
 | **White Flame** `furnace` | 1 | rare | Put out every light in your lantern. Gain 5 Flame, 2 more for each light put out. Burns. | Put out every light in your lantern. Gain 5 Flame, 3 more for each light put out. Burns. | Payoff: the whole streak for one fight |  | 1, 14 |
@@ -88,7 +88,7 @@ You stand behind Block and strike with it. Block is gone when your next turn sta
 | **Breakers** `breakers` | 1 | uncommon | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. Next turn, gain it back. | Payoff: gives up the wall |  | 8+, 14 |
 | **Spray** `spray` (Power) | 1 | uncommon | Gain 5 Block. Whenever a card gives you Block, deal 4 damage to every foe. | Gain 5 Block. Whenever you gain Block, deal 4 damage to every foe. | Rewards many small Blocks | the Wings | 12 |
 | **Twin Stars** `twins` | 0 | uncommon | Your next card this turn happens twice. Burns. | Your next 2 cards this turn happen twice. Burns. | Doubles the best card you hold | the Tide | 10 |
-| **Sea Wall** `wall` (Power) | 2 | rare | Gain 6 Block. When your turn starts, the Block you have left hits every foe. | Gain 6 Block. When your turn starts, the Block you have left hits every foe twice. | All your Block strikes, every turn |  |  |
+| **Sea Wall** `wall` (Power) | 1 | rare | Gain 8 Block. When your turn starts, the Block you have left hits every foe. | Gain 8 Block. When your turn starts, the Block you have left hits every foe twice. | All your Block strikes, every turn |  |  |
 | **Mirror Bay** `mirror` | 2 | rare | Stays. Deal 7 damage plus your Block twice. | Stays. Deal 7 damage plus your Block twice. Costs 1 less for each turn it stayed. | Payoff: Block and Flame in the same blow | the Wick | 6+, 7+ |
 
 ## The Ash
@@ -102,18 +102,18 @@ A burned card is out of the fight, and it raises every card that counts what has
 | Card | Cost | Rarity | Text | Upgraded | Job | Also | Rules |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Kindling** `kindling` | 0 | common | Burn a card. Draw 3 cards. Burns. | Burn up to 3 cards. Draw 3 cards. Burns. | Two cards burned for no energy | the Wings | 5 |
-| **Moult** `moult` | 1 | common | Burn a card to gain 3 Block, 2 more for each card burned this fight. | Burn up to 3 cards to gain 3 Block, 2 more for each card burned this fight. | Block that grows with the pile | the Wall | 5 |
-| **Live Ember** `ember` | 1 | common | Deal 11 damage, 6 more for each card burned this fight. | You may burn a card. Deal 11 damage, 6 more for each card burned this fight. | Payoff: one great blow |  |  |
+| **Moult** `moult` | 1 | common | Burn a card to gain 5 Block, 1 more for each card burned this fight. | Burn up to 3 cards to gain 5 Block, 1 more for each card burned this fight. | Block that grows with the pile | the Wall | 5 |
+| **Live Ember** `ember` | 1 | common | Deal 11 damage, 4 more for each card burned this fight. | You may burn a card. Deal 11 damage, 4 more for each card burned this fight. | Payoff: one great blow |  |  |
 | **Paper Boat** `boat` | 1 | common | Gain 10 Block. When this burns, draw 2 cards. | Gain 10 Block. When this burns, draw 2 cards and gain 6 Block. | Fuel that pays in cards | the Wall | 5 |
 | **Driftwood** `driftwood` | 1 | common | Deal 14 damage. When this burns, gain 1 energy and deal 10 damage to every foe. | Deal 14 damage. When this burns, gain 2 energy and deal 14 damage to every foe. | Fuel that pays in energy |  | 5 |
 | **Feed the Wick** `feed` | 0 | common | Burn a card. Gain 4 Flame, or 6 with 1 energy left. | Burn up to 2 cards. For each, gain 4 Flame, or 6 with 1 energy left. | Burns a card each time it comes | the Wick | 5 |
 | **Sootfall** `sootfall` | 1 | common | Burn the top 2 cards of your draw pile. Deal 15 damage to every foe. | Burn the top 2 cards of your draw pile. Deal 15 damage to every foe, 3 more for each card burned this fight. | Burns two at once, unseen |  | 5 |
 | **Tinderbox** `tinder` (Power) | 1 | uncommon | Whenever a card other than a Firefly burns, draw a card. Burn a card now. | Whenever a card other than a Firefly burns, draw a card. Burn up to 3 cards now. | Every burn draws a card back | the Wings | 5 |
 | **Salt Kiln** `kiln` | 1 | uncommon | Gain 6 Block. Burn up to 2 cards. Gain 1 Flame for each card burned this fight. Burns. | Gain 6 Block. Burn any number of cards. Gain 1 Flame for each card burned this fight. Burns. | The pile as Flame | the Wick |  |
-| **Flying Cinders** `cinders` | 2 | uncommon | Burn a card. Deal 7 damage, and again for each card burned this turn. | Burn a card. Deal 7 damage to every foe, and again for each card burned this turn. | Payoff: many small hits | the Wick |  |
+| **Flying Cinders** `cinders` | 2 | uncommon | Burn a card. Deal 9 damage, and again for each card burned this turn. | Burn a card. Deal 9 damage to every foe, and again for each card burned this turn. | Payoff: many small hits | the Wick |  |
 | **Letters Home** `letters` | 0 | uncommon | Stays. When this burns, gain 3 Flame and draw a card. Burns. | Stays. When this burns, gain 3 Flame and 1 energy, and draw a card. Burns. | Pays for a card that asks you to burn one | the Wick | 5, small |
-| **Ash Moths** `ashmoths` | 0 | uncommon | Burn up to 2 cards. For each, put 2 Fireflies in your hand. | Burn up to 2 cards. For each, put 3 Fireflies in your hand. | Dead cards into free plays | the Wings | 4, 5 |
-| **Daybreak** `sunrise` | 2 | rare | Burn up to 2 cards. Deal 12 damage to every foe, 7 more for each card burned this fight. | Burn up to 2 cards. Deal 12 damage to every foe, 7 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
+| **Ash Moths** `ashmoths` | 1 | uncommon | Burn up to 2 cards. For each, put 2 Fireflies in your hand. | Burn up to 2 cards. For each, put 3 Fireflies in your hand. | Dead cards into free plays | the Wings | 4, 5 |
+| **Daybreak** `sunrise` | 2 | rare | Burn up to 2 cards. Deal 12 damage to every foe, 5 more for each card burned this fight. | Burn up to 2 cards. Deal 12 damage to every foe, 5 more for each card burned this fight. Costs 1 less for every 3 burned. | Payoff: everyone at once |  | 6+ |
 | **Burn the Boats** `boats` (Power) | 2 | rare | Each turn, spend all your energy. Your cards cost nothing, and all but Powers burn. Whenever a card burns, deal 6 damage to every foe. | Each turn, spend all your energy. Your cards cost nothing, and all but Powers burn. Whenever a card burns, deal 8 damage to every foe. | The fight must end before the deck does | the Wings | 5, 6 |
 | **Beach Fire** `bonfire` | 0 | rare | Burn your hand. Draw as many cards and one more. Burns. | Burn your hand. Draw as many cards and one more. Gain 1 energy. Burns. | A second hand |  | 5 |
 
@@ -129,11 +129,11 @@ Bleeding does its damage as the foe's turn comes, so you mark early and wait. Ca
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Salt Spray** `salt` | 1 | common | Apply 11 Bleeding. With 1 energy left, apply 5 more. | Apply 11 Bleeding to every foe. With 1 energy left, apply 5 more. | The most Bleeding for one energy | the Wick |  |
 | **Fishhook** `barb` | 0 | common | Apply 5 Bleeding. The foe bleeds at once. Burns. | Apply 5 Bleeding to every foe. They bleed at once. Burns. | A free mark that hurts at once | the Wings | 13 |
-| **Rust Water** `rust` | 1 | common | Deal 11 damage, 3 more for each Bleeding on the foe. | Deal 11 damage, 3 more for each Bleeding on the foe. Then it bleeds at once. | Payoff: one blow by its Bleeding |  | 13+ |
+| **Rust Water** `rust` | 1 | common | Deal 11 damage, 2 more for each Bleeding on the foe. | Deal 11 damage, 2 more for each Bleeding on the foe. Then it bleeds at once. | Payoff: one blow by its Bleeding |  | 13+ |
 | **Ink Cloud** `squid` | 1 | common | Apply 1 Shaken and 5 Bleeding, 1 more Bleeding for each card in your hand. | Apply 1 Shaken and 5 Bleeding to every foe, 1 more Bleeding for each card in your hand. | Best with a full hand |  | 11 |
 | **Red Buoy** `buoy` | 1 | common | Apply 2 Exposed and 5 Bleeding. Draw a card for each kind of mark on the foe. | Apply 2 Exposed and 5 Bleeding. Draw a card and gain 1 Flame for each kind of mark on the foe. | Cards for different marks |  |  |
 | **Drift Net** `drift` | 1 | common | Gain 9 Block. Move every mark on you to a foe. | Gain 9 Block. Move every mark on you to every foe. | Gives their marks back | the Wall | 13 |
-| **Prism** `prism` | 1 | uncommon | Apply 2 Exposed and 8 Bleeding. Every other foe gains all the marks this one has. | Apply 2 Exposed and 11 Bleeding. Every other foe gains all the marks this one has. | One foe's marks to all |  | 13 |
+| **Prism** `prism` | 1 | uncommon | Apply 2 Exposed and 6 Bleeding. Every other foe gains all the marks this one has. | Apply 2 Exposed and 9 Bleeding. Every other foe gains all the marks this one has. | One foe's marks to all |  | 13 |
 | **Urchin Spines** `spines` | 1 | uncommon | Apply 5 Bleeding. Deal damage equal to its Bleeding, once for each kind of mark on it. | Apply 7 Bleeding. Deal damage equal to its Bleeding, and again for each kind of mark on it. | Payoff: Bleeding times marks | the Wick |  |
 | **Razor Shells** `shells` | 1 | uncommon | Apply 3 Bleeding. Gain Block equal to the foe's Bleeding. | Apply 3 Bleeding. Gain Block equal to the Bleeding on every foe. | Bleeding as Block | the Wall | 11+ |
 | **Feeding Frenzy** `shoal` (Power) | 1 | uncommon | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal 12 damage to it. | Apply 4 Bleeding to every foe. For each kind of mark a card puts on a foe, deal it 8 damage plus its Bleeding. | Every mark is a hit |  | 13 |
@@ -163,11 +163,11 @@ You give up part of this turn for a larger next one. What you have set stands in
 | **Open the Sluice** `sluice` | 0 | uncommon | Spend all your energy. Deal 12 damage to every foe for each energy spent. | Spend all your energy. Deal 12 damage to every foe for each energy spent. Next turn, deal it again. | Payoff: a turn of saved energy | the Wick | 3, 8+ |
 | **Moonrise** `tonight` | 1 | uncommon | Gain 6 Block. Next turn, gain 7 Flame. Burns. | Gain 6 Block. Each of your next 2 turns, gain 7 Flame. Burns. | Flame for a turn's wait | the Wick | 8+ |
 | **Comet Tail** `comet` | 1 | uncommon | Gain 9 Block. Next turn, deal 7 damage to every foe for each card you play this turn. Burns. | Stays. Gain 9 Block. Next turn, deal 7 damage to every foe for each card you play this turn. Burns. | This turn's plays strike next turn, once a fight | the Wings | 8 |
-| **Groundswell** `groundswell` | 3 | uncommon | Stays. Costs 1 less for each turn it stayed. Deal 36 damage to every foe. | Stays. Costs 1 less for each turn it stayed. Deal 22 damage to every foe twice. | Free if you can wait |  | 6, 7 |
+| **Groundswell** `groundswell` | 3 | uncommon | Stays. Costs 1 less for each turn it stayed. Deal 30 damage to every foe. | Stays. Costs 1 less for each turn it stayed. Deal 18 damage to every foe twice. | Free if you can wait |  | 6, 7 |
 | **Hush** `hush` | 2 | uncommon | A foe loses its next move. Costs 1 less for each thing set for next turn. Burns. | A foe loses its next move. Draw 2 cards. Costs 1 less for each thing set for next turn. Burns. | Stops one foe for a turn, cheap once you wait for something |  | 6, 8 |
-| **Dead Calm** `still` | 3 | rare | Gain 9 Block. No foe moves this turn. Your hand and your Block stay for your next turn. Burns. | Stays. Gain 9 Block. No foe moves this turn. Your hand and your Block stay for your next turn. Burns. | A turn in which nothing is lost | the Wall | 9 |
+| **Dead Calm** `still` | 3 | rare | Gain 9 Block. No foe moves this turn, and each gains 3 Flame. Your hand and your Block stay for your next turn. Burns. | Stays. Gain 9 Block. No foe moves this turn, and each gains 3 Flame. Your hand and your Block stay for your next turn. Burns. | A turn in which nothing is lost | the Wall | 9 |
 | **Spring Tide** `spring` | 0 | rare | Draw 2 cards. Everything set for next turn happens now, and again next turn. Burns. | Stays. Draw 2 cards. Everything set for next turn happens now, and again next turn. Burns. | Two cards, and what is set happens now and again |  | 8 |
-| **High Water** `highwater` (Power) | 2 | rare | Gain 9 Block. Next turn, draw a card. Everything set for next turn happens twice. | Gain 9 Block. Next turn, draw a card. Everything set for next turn happens 3 times. | Waiting pays double |  | 8 |
+| **High Water** `highwater` (Power) | 1 | rare | Gain 6 Block. Next turn, draw a card. Everything set for next turn happens twice. | Gain 6 Block. Next turn, draw a card. Everything set for next turn happens 3 times. | Waiting pays double |  | 8 |
 
 ## The Wings
 
@@ -202,7 +202,7 @@ A run offers three of the six. Twin Flint asks for nothing. Each of the others a
 | **Twin Flint** `flint` | On turn 1, gain 1 energy and draw 2 cards. | A strong first turn | all six |  |
 | **Storm Lantern** `storm` | When you end your turn with 1 energy, gain 5 Block. | The energy you keep protects you | the Wick, the Tide |  |
 | **Hot Coals** `coal` | Once a card has burned in a fight, gain 1 more energy each turn. | Burn early | the Ash |  |
-| **Dark Lantern** `dark` | Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit, and the dark costs you nothing. | A deck whose blows do not need Flame | the Brine, the Wall | 1 |
+| **Dark Lantern** `dark` | Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit, but in a fight the dark costs you nothing. | A deck whose blows do not need Flame | the Brine, the Wall | 1 |
 | **Oil Jar** `jar` | Energy you do not spend stays for your next turn. | Save for one great turn | the Tide |  |
 | **Paper Lantern** `paper` | The fourth card you play each turn gives 1 energy. | Cheap cards, many of them | the Wings | 12 |
 
@@ -221,9 +221,9 @@ About a third of the relics give something in every fight and ask for nothing. T
 | **Spyglass** `spyglass` | common | On turn 1, apply 2 Exposed to every foe. | Nothing | all six |  |
 | **Ash Pan** `ashpan` | common | When you draw Soot or a Shadow, it burns and you draw a card. | Bad cards become fuel | the Ash | 5 |
 | **Charred Rope** `rope` | common | Whenever a card burns, gain 2 Block. | Block for burning | the Ash, the Wall | 5 |
-| **Gaff Hook** `gaff` | common | When a foe falls, twice its marks go to another foe. | The first to fall takes the next one with it | the Brine | 13 |
+| **Gaff Hook** `gaff` | common | On turn 1, apply 2 Bleeding to every foe. When a foe falls, twice its marks go to another foe. | The first to fall takes the next one with it | the Brine | 13 |
 | **Lantern Hook** `hook` | common | When your turn ends, the leftmost card in your hand stays. | Keep one card for the right turn | the Tide, the Wick |  |
-| **Weather Vane** `vane` | common | The first card you play each turn that costs nothing draws a card. | Makes one free card a turn worth having | the Wings, the Ash | 12 |
+| **Weather Vane** `vane` | common | On turn 1, put a Firefly in your hand. The first card you play each turn that costs nothing draws a card. | Makes one free card a turn worth having | the Wings, the Ash | 12 |
 | **Porch Lamp** `porch` | uncommon | While your lantern is lit, your first card each turn costs 1 less. | First play the dear one | the Wick, the Wall | 1, 6 |
 | **Blue Flame** `flame` | uncommon | On turn 1, gain 2 Flame. | Nothing | all six |  |
 | **Rip Tide** `tide` | uncommon | On turn 1, deal 9 damage to every foe. | Nothing | all six |  |
@@ -233,30 +233,35 @@ About a third of the relics give something in every fight and ask for nothing. T
 | **Whalebone** `whale` | uncommon | When your Block stops a whole attack, gain 2 Flame. | Block to the last point | the Wall, the Wick | 9 |
 | **Warm Nest** `warmnest` | uncommon | Whenever you play a Cocoon, put a Firefly in your hand. | Keep the Cocoons | the Wings, the Wall | 4 |
 | **Glass Float** `float` | uncommon | After a turn of 3 cards or fewer, gain 1 more energy. | Dear cards, or a turn let go | the Tide, the Wall | small |
-| **Tide Table** `table` | uncommon | When your turn ends, gain 5 Block for each thing set for next turn. | Safe while you wait | the Tide | 8 |
+| **Tide Table** `table` | uncommon | When your turn ends, gain 2 Block, and 5 more for each thing set for next turn. | Safe while you wait | the Tide | 8 |
 | **Wind Chime** `chime` | uncommon | When your turn ends, deal 2 damage to every foe for each card you played. | Every play counts, Block too | the Wings |  |
 | **Salt Lamp** `lamp` | uncommon | Whenever you gain Flame, every foe gets 3 Bleeding. | Flame cards mark as well | the Brine, the Wick |  |
-| **Double Wick** `doublewick` | rare | 2 energy counts as 1, but not as you win. | Two chances to land | the Wick | 2 |
+| **Double Wick** `doublewick` | rare | 2 energy counts as 1, but not as you win. Whenever the wick catches, gain 3 Block. | Two chances to land | the Wick | 2 |
 | **Reading Lamp** `reading` | rare | Cards you take while your lantern is lit come upgraded. | The streak shapes the deck | the Wick | 1 |
-| **Sounding Line** `line` | rare | For each kind of mark a card puts on a foe, gain 2 Flame. | Many small marks | the Brine, the Wick | 13 |
-| **Moon Dial** `dial` | rare | Each turn, the first thing you set for next turn happens now as well. | Set something every turn | the Tide | 8 |
+| **Sounding Line** `line` | rare | On turn 1, apply 1 Shaken to every foe. For each kind of mark a card puts on a foe, gain 2 Flame. | Many small marks | the Brine, the Wick | 13 |
+| **Moon Dial** `dial` | rare | On turns 1 and 2, gain 1 energy. Each turn, the first thing you set for next turn happens now as well. | Set something every turn | the Tide | 8 |
 | **Firefly Jar** `fireflyjar` | rare | Each turn starts with a Firefly in your hand. | One free play every turn | the Wings, the Ash | 4 |
 | **Plimsoll Line** `plimsoll` | rare | With fewer than 18 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards. | Go thin or go thick | the Ash, the Tide | 11 |
 
 
 ## Relics from bosses
 
-Three of the seven give energy, so an offer of three nearly always holds one: with no fourth energy a run on Hard was nearly lost (7 of 12 won with the North Star as Act 3 began, 1 of 12 without, 2026-12-22). Each takes something else for it.
+Four of the twelve give energy, so three offers in four hold one: with no fourth energy a run on Hard was nearly lost (7 of 12 won with the North Star as Act 3 began, 1 of 12 without, 2026-12-22). Each takes something else for it.
 
 | Name | Text | What it asks for | Plans | Rules |
 | --- | --- | --- | --- | --- |
 | **North Star** `star` | 1 more energy each turn. Your lantern holds only 1 light. | Energy, for a lantern that never grows | the Wall, the Brine, the Tide | 1 |
 | **Star Chart** `chart` | Draw 2 more cards each turn. Every fight you win puts a Soot in your deck. | More cards, and more bad ones | the Ash, the Wings | small |
 | **Tide Clock** `clock` | 2 more energy each turn. Draw 1 fewer card each turn. | Dear cards, few of them | the Tide, the Wall |  |
-| **Black Candle** `candle` | The first card each turn that brings you to 1 energy happens twice. Draw 1 fewer card each turn. | Every turn has one right last card | the Wick | 2, 10, 14 |
+| **Black Candle** `candle` | The first card each turn that brings you to 1 energy happens twice. A Power does not. Draw 1 fewer card each turn. | Every turn has one right last card | the Wick | 2, 10, 14 |
 | **Coral Crown** `crown` | 1 more energy each turn. On turn 1, every foe gains 2 Flame. | Block, or short fights | all six |  |
 | **Drowned Bell** `bell` | On turn 1, apply 3 Bleeding to every foe. Marks on foes never fade. | Every mark stays | the Brine | 13 |
 | **Storm Glass** `coat` | Your hand stays when your turn ends. | Build the turn you want | the Tide, the Wick |  |
+| **Ballast Stone** `ballast` | 1 more energy each turn. Cards that cost nothing cost 1. | Energy, for a deck with few free cards | the Wall, the Tide, against Fireflies |  |
+| **Ember Grate** `grate` | Cards left in your hand when your turn ends burn. For each, gain 1 Flame. | What you hold back burns for you | the Ash, the Wick |  |
+| **Burning Glass** `glass` | Whenever a card gives you Block, gain 1 more for each Flame you have. When your turn starts, lose half your Flame. | Makes Flame a shield that does not last | the Guard, the Wick |  |
+| **Wrecker's Lamp** `wreck` | Foes come with a fifth of their health gone. Fights pay no gold. | Trades every shop to come for shorter fights | any deck that has what it needs |  |
+| **Anchor Chain** `chain` | Your Block stays from turn to turn. You cannot rest. | Lets Block grow, and makes every wound count | the Guard |  |
 
 ## The rules
 
@@ -437,7 +442,6 @@ Used by Burn Both Ends, White Flame, Breakers, Updraft and Black Candle.
 
 ### Small things
 
-- The upgraded Night Watch remembers how often it has paid in this fight.
 - The upgraded Kingfisher comes back to your hand.
 - Letters Home burns as it is played, so it pays the same played or burned by another card.
 - With Ground Lens, First Light needs no foe chosen.

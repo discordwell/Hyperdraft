@@ -33,7 +33,7 @@ import { type Form, FORMS, smallestFor } from "../../packages/shell/src/layout/s
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { loadAudio } from "../../tools/audio/report.ts";
 import { bedsLacking, makeBeds } from "../../tools/audio/site-beds.ts";
-import { loadGame } from "./check.ts";
+import { loadGame } from "../run/load-game.ts";
 import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export const about = "one game's build for the site's shelf: its client, wiki and cover, and entry.json";

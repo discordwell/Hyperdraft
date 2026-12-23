@@ -4,6 +4,11 @@ The starter's counts are stand-ins: they are here so that it plays on its first 
 that keeps them is one more copy of a game he has played. Answer most rows from this world, and change the pack to match
 (`content/index.ts`: `economy`, `MAP`; `content/events.ts`). A row you keep says why it is right here too.
 
+**His message, whole,** and under it what he said later, each with its day. Whoever designs, writes or orders a picture for this game gets this,
+with `key.png` beside it, and no retelling of it:
+
+> (paste them here)
+
 **Its one tension, in a sentence a player would say:**
 
 (Pelagic's is "you are going to take damage, so choose where". Every card, foe and stop pushes on it, or belongs to another game.)
