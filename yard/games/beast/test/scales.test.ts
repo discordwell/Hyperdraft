@@ -156,14 +156,14 @@ describe("scales: what each cage card grows with (LN14)", () => {
     }
   });
 
-  it("the phrases an adder could say by accident are said by none: Slam the Door's condition at its plain face and A Hundred Days' hardest pusher", () => {
+  it("the phrases an adder could say by accident are said by none: Slam the Door's condition at its plain face and A Hundred Days' what pushes hardest", () => {
     const g = wordsGame();
     for (const k of ["slam", "hundred_days", "last_one", "bump"] as const) {
       // Slam the Door's better face grows with the heads it shuts in (2026-12-22).
       const words = wordsAt(g, g.content.cards[kindId(k)]!).slice(0, k === "slam" ? 1 : 2);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);
     }
-    expect(wordsAt(g, g.content.cards[kindId("hundred_days")]!)[0]).toMatch(/hardest pusher/);
+    expect(wordsAt(g, g.content.cards[kindId("hundred_days")]!)[0]).toMatch(/what pushes hardest/);
     expect(wordsAt(g, g.content.cards[kindId("slam")]!)[0]).toMatch(/if the bars hold/i);
   });
 

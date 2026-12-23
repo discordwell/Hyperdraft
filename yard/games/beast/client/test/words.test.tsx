@@ -26,6 +26,7 @@ import { INTRO } from "../intro.ts";
 import { keepWords, tutorial } from "../wiki.tsx";
 import { CREDITS, SHARED } from "../credits.ts";
 import { ART } from "../shape.tsx";
+import { T, terms } from "../../wiki/terms.ts";
 
 const REPO = fileURLToPath(new URL("../../../../../", import.meta.url));
 const DOCS = join(REPO, "docs/yard/beast");
@@ -140,7 +141,7 @@ describe("the client's words", () => {
 
   it("tells the cage's own numbers: the door's price, the big noise and what a cell pays", () => {
     const t = cageTuning(game);
-    expect(words.keywords["hold the door"]).toContain(`pay ${t.doorPrice} health for each`);
+    expect(terms.terms.find((x) => x.id === T.hold)!.short).toContain(`pay ${t.doorPrice} health for each`);
     expect(words.keywords["big noise"]).toContain(`Loud of ${t.bigLoud} or more`);
     for (const heads of [1, 2, 3]) expect(words.keywords["cell"]).toMatch(new RegExp(`\\b${cellPay({ heads, classes: [] }, false)} for (?:a cell of )?(?:one|two|three)\\b`));
     // Regression (the first-timer, T7 r3, 2026-12-12): Hype's tip said only that it does nothing by itself, never how it

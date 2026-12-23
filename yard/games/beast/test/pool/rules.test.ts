@@ -98,13 +98,13 @@ describe("P-rules: the probe's words as the pool changes them", () => {
 
 describe("P-rules: the probe's words and trophies, the rest of what the pool changes", () => {
   // B6: each Starstruck stacks, and it lasts until the thing is caged, as its words say.
-  it("B6: two Selfies leave two Starstruck on a thing, and the note says until it is caged", () => {
+  it("B6: two Selfies leave two Starstruck on a thing, and the note says until a door shuts on it", () => {
     const r = fakeRoom([BIG]);
     const SELFIE = { aimed: true, ops: [["scare", 4], ["star", 0]], loud: 0 } as const;
     playFace(r, SELFIE, 1);
     playFace(r, SELFIE, 1);
     expect(r.thing(1).stars).toBe(2);
-    expect(game.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/until it is caged/);
+    expect(game.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/until a door shuts on it/);
   });
 
   // B4 and B3: Megaphone and Louder! count their copies this turn; Make Some Noise! and Scaffolding for the fight (F4).
@@ -155,10 +155,10 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     const r = fakeRoom([BIG]);
     for (const k of ["deluxe_cage", "speaker_stack", "live_stream", "measure", "eleven"] as const) playKind(r, k);
     const v = cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set());
-    expect(v.fight.join(" | ")).toMatch(/cards that put up bars put up/);
-    expect(v.fight.join(" | ")).toMatch(/for each loose On Camera/);
+    expect(v.fight.join(" | ")).toMatch(/cards put up half again as many bars/);
+    expect(v.fight.join(" | ")).toMatch(/each loose thing On Camera/);
     expect(v.fight.length).toBe(3);
-    expect(v.turn.join(" | ")).toMatch(/doors take only the bars they need/);
+    expect(v.turn.join(" | ")).toMatch(/bars a door does not need stay up/);
     expect(v.turn.length).toBe(2);
     for (const line of [...v.fight, ...v.turn]) expect(line).not.toMatch(/^(?:for the rest of the fight|this turn),/);
   });

@@ -344,9 +344,9 @@ function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said)
       return bothLeft(last.text, text(ev, k, q, "it", said));
     case "block growBlock":
       return `${last.text}, then ${k === 50 ? "half as much" : `${k}% as much`} as you have`;
-    // The Block has just been named.
-    case "growBlock keepBlock":
-      return `${last.text}. What is left stays for next turn`;
+    // One sentence, so it opens as no card does whose Block goes (page.look-alike).
+    case "block keepBlock":
+      return `${last.text}, and what is left of your ${said.block} stays for next turn`;
     default:
       return null;
   }

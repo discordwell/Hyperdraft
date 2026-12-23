@@ -195,7 +195,7 @@ describe("P-dread: each word played", () => {
     applyCardEv(r.s, r.port, "scare", 40, 3, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 3, r.ctx);
     expect([r.s.inCage, r.s.bars]).toEqual([[1, 2, 3], after]);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("Put up bars for the push it drives in.");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("Put up as many bars as what runs in pushes.");
   });
 
   // A3 r2 (judge-buildable 3.2; content.fire-census): priced as Fright that lands once, it read under Steel Bars and no player took it.

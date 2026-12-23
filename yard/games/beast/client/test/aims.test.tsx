@@ -57,7 +57,7 @@ const popsOn = (laid: ReturnType<typeof cast>["laid"], uid: number) =>
   laid.flatMap((c) => c.beats.filter((b): b is Extract<Beat, { readonly beat: "hit" }> => b.beat === "hit" && b.who === thingFigure(uid)).map((b) => ({ n: b.amount, at: c.at })));
 
 /** Each thing's numbers after a play; its next move's sign is engine.test.tsx's to hold. */
-const numbersOf = (things: PlayPreview["things"]) => Object.fromEntries(Object.entries(things).map(([k, { move: _move, ...x }]) => [k, x]));
+const numbersOf = (things: PlayPreview["things"]) => Object.fromEntries(Object.entries(things).map(([k, { move: _move, titles: _titles, ...x }]) => [k, x]));
 
 describe("three hits are seen as three", () => {
   it("each lands in its own beat with its Jittery in it, then the card's Loud, inside a second and a half", () => {

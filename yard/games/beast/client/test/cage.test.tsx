@@ -601,18 +601,21 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     c.spooked.push(him, him);
     famOf(c, "marks").jittery[`${him}`] = 3;
     famOf(c, "show").cam[`${him}`] = 1;
-    famOf(c, "crowd").guests[`${him}`] = 4;
+    famOf(c, "crowd").guests[`${him}`] = 1;
     const t = turn(s);
     const drawn = (uid: number, preview: Parameters<typeof lineChips>[4] = null) => {
       const thing = t.cage.things.find((x) => x.uid === uid)!;
       const enemy = enemies(s).find((e) => (e.uid as number) === uid) ?? null;
       const desk = walk(render(createElement(ThingLine, { thing, enemy, box: BOX, preview, pick: null })));
       const at = (a: Attrs) => `${a["data-mark"]} ${desk.texts.filter((x) => x.path.includes(a)).map((x) => x.text).join("")}`;
-      return { desk: desk.elements.filter((a) => a["data-mark"] !== undefined).map(at), phone: lineChips(thing, enemy, client.words.block, null, preview).filter((x) => x.key.startsWith("mark-")).map((x) => `${x.attrs["data-mark"]} ${x.n}`) };
+      return { desk: desk.elements.filter((a) => a["data-mark"] !== undefined).map(at), pages: Object.fromEntries(desk.elements.flatMap((a) => (a["data-mark"] === undefined ? [] : [[a["data-mark"], a["data-thing"]]]))), phone: lineChips(thing, enemy, client.words.block, null, preview).filter((x) => x.key.startsWith("mark-")).map((x) => `${x.attrs["data-mark"]} ${x.n}`) };
     };
-    const all = ["creeped 2", "guest 4", "jittery 3", "onCamera 1", "spooked 2"];
-    expect(drawn(him).desk.toSorted()).toEqual(all);
-    expect(drawn(him).phone.toSorted()).toEqual(all);
+    const all = ["creeped 2", "jittery 3", "onCamera 1", "spooked 2"];
+    // What counts as 2 is on it or not, so its sign has no number.
+    expect(drawn(him).desk.toSorted()).toEqual([...all, "guest "].toSorted());
+    expect(drawn(him).phone.toSorted()).toEqual([...all, "guest null"].toSorted());
+    // A title says what the sign does ("Takes 3 more Fright ..."), and a click opens the sign's page, not the first word's.
+    expect(drawn(him).pages).toEqual({ creeped: "t:chills", guest: "t:counts-as-2", jittery: "t:more-fright", onCamera: "t:on-camera", spooked: "t:spooked" });
     expect(drawn(bare).desk).toEqual(["creeped 2"]);
     // Under the Bed held over the bare moth: the first card's gift lands with it, and four more stay for the turns to come.
     const key = observe(game, s).legal.find((l) => l.action.t === "play" && l.action.target === bare && c !== null && s.run.deck[l.action.card]!.card === kindId("under_bed"))!.key as string;

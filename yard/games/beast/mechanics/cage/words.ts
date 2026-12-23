@@ -46,7 +46,7 @@ import { boutsNow, doorBars } from "./ops/build.ts";
 import { halvedNow, stoppedNow } from "./ops/clean.ts";
 import { guestTitle } from "./ops/crowd.ts";
 import { creepedNow } from "./ops/dread.ts";
-import { jitteryTitle } from "./ops/marks.ts";
+import { jitterAdds, jitteryTitle } from "./ops/marks.ts";
 import { onCameraNow } from "./ops/show.ts";
 import { keptPays } from "./ops/turn.ts";
 import type { AmountNow } from "./now.ts";
@@ -359,9 +359,10 @@ const everyOf = (k: number, num: string, e: Every): string => (k === 1 ? `each $
 /** Its first letter a capital. */
 const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
-/** The words said in the sentence of the count before them, after the number it makes now. */
+/** The words said after the count before them and the number it makes now. */
 const TAILS: Readonly<Record<string, { readonly by: string; readonly says: string }>> = {
   quietTwice: { by: "barsByPlays", says: ", quiet cards twice" },
+  keepBlock: { by: "growBlock", says: ". What is left stays for next turn" },
 };
 
 /** The words that take off what the reader before them counted, said in its sentence. */
@@ -586,7 +587,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     }
     // Reaction Shot's better face, the same.
     if (op.ev === "hypeByPanic" && last !== undefined && last.ev === "hype") {
-      last.text = `${last.text}, plus ${shareOf(k, "the extra push in the cage")}. Calm the cage`;
+      last.text = `${last.text}, plus ${shareOf(k, "the extra push in the cage")}`;
+      last.tail = ". Calm the cage";
       last.ev = op.ev;
       [last.floor, last.op] = [last.op, i];
       continue;
@@ -1649,12 +1651,12 @@ export function familyMarks(es: EncSim, s: CageState): ReadonlyMap<number, reado
   const statuses = new Set((es.game.statuses ?? []).map((d) => d.id as string));
   const r = trophiesOf(es);
   const first = cagePort(es, null).firstCard();
-  const now: Readonly<Record<FamilyMark["id"], (n: number, uid: number) => Pick<FamilyMark, "title" | "tip" | "lands">>> = {
+  const now: Readonly<Record<FamilyMark["id"], (n: number, uid: number) => Pick<FamilyMark, "title" | "tip" | "lands"> & { readonly n?: number }>> = {
     creeped: (n, uid) => {
       const { tip, lands } = creepedNow(s, r, uid, first);
       return { title: `Chills ${n}`, tip, ...(lands > 0 ? { lands } : {}) };
     },
-    jittery: (n) => ({ title: jitteryTitle(n, r.seekers_lamp === true), tip: "This lasts until a door shuts on it." }),
+    jittery: (n) => ({ n: jitterAdds(n, r.seekers_lamp === true), title: jitteryTitle(n, r.seekers_lamp === true), tip: "This lasts until a door shuts on it." }),
     onCamera: (n) => ({ title: `On Camera ${n}`, tip: onCameraNow(n) }),
     guest: (n) => ({ title: guestTitle(n, r), tip: "Its cell, your dares and your cards all count it that way." }),
   };

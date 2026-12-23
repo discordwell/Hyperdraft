@@ -70,8 +70,9 @@ export const softenedBy = (s: CageState): number => s.fam?.marks?.softened ?? 0;
 /** Jittery's name where one stands: the cards write it out, so what it does is its name (2026-12-23). */
 const AIMED_MORE = "more Fright when aimed at";
 
-/** The title of Jittery's chip: what it does to this thing, under The Seeker's Lamp too. */
-export const jitteryTitle = (n: number, lamp = false): string => `Takes ${n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1)} more Fright from each card aimed at it`;
+/** What a thing `n` Jittery takes more from each card aimed at it, under The Seeker's Lamp or not: its sign's number, and its title. */
+export const jitterAdds = (n: number, lamp: boolean): number => n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
+export const jitteryTitle = (n: number, lamp = false): string => `Takes ${jitterAdds(n, lamp)} more Fright from each card aimed at it`;
 
 // ---- the words' acts --------------------------------------------------------------------------------------------------
 
@@ -168,7 +169,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const num = q(() => "");
   const a = who === "a thing";
   // The Seeker's Lamp sets it for the whole run, so the face says it (words.ts `Said`).
-  const aimedMore = said.held.has("seekers_lamp") ? String(k * TROPHY_NUMBERS.seekers_lamp.times) : num;
+  const aimedMore = said.held.has("seekers_lamp") ? String(jitterAdds(k, true)) : num;
   switch (ev) {
     case "jitter":
       return `${who} takes ${aimedMore} more Fright when aimed at`;

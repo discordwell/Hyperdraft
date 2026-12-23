@@ -335,7 +335,7 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
 
   it("each is worded from its numbers and the pack's cards, and is worth something to a run", () => {
     expect((["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const).map((k) => poolRelicText(game, k))).toEqual([
-      "The first thing to run in each turn pushes half as hard in the cage, as does each that counts as 2.",
+      "The first thing to run in each turn pushes half as hard, as does each that counts as 2.",
       "Each turn, what runs in after the first counts as 2 in the cage.",
       "The first of each kind you shut in pays 2 prize money. What counts as 2 counts as 3.",
       "Things push a quarter less in the cage. Price: holding the door costs twice as much.",

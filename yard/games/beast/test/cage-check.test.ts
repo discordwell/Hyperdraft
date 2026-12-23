@@ -210,7 +210,7 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
   });
 
   it("a table without the cage's statuses, caught by cage.check", () => {
-    expect(found({ ...fixture, statuses: STATUSES.filter((d) => d.name !== "harder hits") }, "status", "states no harder hits")).toBeDefined();
+    expect(found({ ...fixture, statuses: STATUSES.filter((d) => d.name !== "harder hits") }, "status", "states no Cornered")).toBeDefined();
   });
 
   it("a case whose hiders are not in its room, or whose boss calls a thing the game lacks, caught by cage.check", () => {

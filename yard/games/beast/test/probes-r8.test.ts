@@ -84,7 +84,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
   // almost every turn (LN139, LN297).
   it("finding 1: Party Popper reads a big card, and the starter's Surprise! only as a fight's first", () => {
     // A3 r1 (B8, TT-0.3): every card of Loud 3 or more draws, worded from its data; since 2026-12-23 a fight's first loud card too.
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("popper")]!)).toBe("Each fight's first card with Loud draws a card, and so does every card of Loud 3 or more.");
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("popper")]!)).toBe("Each fight's first Loud card draws a card. So does every card of Loud 3 or more.");
     const surprise = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["surprise", "surprise"]), "surprise");
     expect(surprise.lines.filter((l) => l.startsWith("Party Popper"))).toEqual(["Party Popper: you draw a card."]);
     expect(playKind(surprise.state, "surprise").lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);

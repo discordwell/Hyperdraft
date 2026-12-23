@@ -129,7 +129,7 @@ describe("Take Cover: 7 Block, better half of all he has again, and what is left
     const before = blockOf(s);
     expect(before).toBeGreaterThan(0);
     const got = 7 + Math.floor((before + 7) / 2);
-    expect(faceOf(s, "take_cover")).toContain(`Gain 7 Block, then half your Block again (${got} now). Block stays for next turn.`);
+    expect(faceOf(s, "take_cover")).toContain(`Gain 7 Block, then half as much as you have (${got} now). What is left stays for next turn.`);
     expect(blockOf(cast(s, "take_cover")) - before).toBe(got);
   });
 
@@ -256,7 +256,7 @@ describe("Wait For It: Hype and Block for each card left in his hand as the turn
     const s = cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it");
     const text = renderObservation(observe(fixture, s));
     expect(text).toContain("Your next hand: 7 cards, those that come back among them.");
-    expect(text).toContain("at turn's end, each card in hand gives 2 Hype, 3 Block and stays a turn");
+    expect(text).toContain("keep your hand for next turn: each card kept gives 2 Hype and 3 Block");
   });
 });
 

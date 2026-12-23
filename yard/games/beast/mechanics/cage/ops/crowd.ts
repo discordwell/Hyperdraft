@@ -535,7 +535,7 @@ function meanPush(game: Game): number {
 
 const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   velvet_rope: {
-    text: () => `The first thing to run in each turn pushes ${asHard(T.velvetRope)} in the cage, as does each that counts as 2.`,
+    text: () => `The first thing to run in each turn pushes ${asHard(T.velvetRope)}, as does each that counts as 2.`,
     // The bars the first in at each door and a guest no longer need, for the guests a fight takes.
     worth: (game) => BAR * meanPush(game) * (1 - T.velvetRope / 100) * (FIGHT.doors + GUESTS),
   },
