@@ -303,7 +303,8 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   // The ring stands on the thing, so it waits for the thing to be drawn.
   const id = spotOfFight(trick.key);
   const drawn = id !== null && setDrawn(id);
-  const p = props.phone === true ? { x: to.x, y: Math.max(to.y, UNDER_THE_LINE) } : to;
+  const hers = props.l.hero.plate;
+  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, UNDER_THE_LINE), to.x < hers.x + hers.w + MARK / 2 ? hers.y - MARK / 2 : Infinity) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} {...(props.phone === true ? { phone: true } : {})} />;
   if (!own || !drawn) return null;
@@ -311,7 +312,7 @@ export function SpotThing(props: { readonly line: LineView; readonly turn: LineT
   return (
     <>
       <ChalkedNumbers trick={trick} stage={props.l.stage} lit={lit} phone={props.phone === true} />
-      <ChalkMark at={p} lit={lit} size={props.phone === true ? 34 : 72} />
+      <ChalkMark at={p} lit={lit} size={props.phone === true ? MARK : 72} />
     </>
   );
 }
@@ -320,6 +321,8 @@ const THING = { w: 156, h: 54 } as const;
 const THING_TOUCH = { w: 104, h: 44 } as const;
 /** On a phone the line's counts run over the top of the stage to y 96: the button and the name of what it does stay under them. */
 const UNDER_THE_LINE = 136;
+/** The chalk ring's size on a phone. It stands clear over her plate, which covers the foot of the stage there. */
+const MARK = 34;
 
 /** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
 function ThingMark(props: { readonly end: End; readonly name: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean }) {
