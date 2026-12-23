@@ -36,7 +36,7 @@ export const SOUNDS = [
   // The cage's bars
   "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "price.counts", "cell.sits", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -285,9 +285,10 @@ export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.conte
 
 /**
  * What comes in the last fight by a move of its own, by its id: into SCP-3125's room (client/skin/room-acts.ts; their going
- * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, and the door of the room, which opens.
+ * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, the door of the room, which opens, and the way
+ * through it, which he goes before what is in there is seen.
  */
-const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_gate_two: "gate.unlocks", beast_a3_door: "room.opens" };
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_gate_two: "gate.unlocks", beast_a3_door: "room.opens", beast_a3_scp_3125: "room.takes" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {

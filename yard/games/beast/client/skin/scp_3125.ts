@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Build, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, white } from './kit.ts';
 import { lidNow, type Lid } from './lid.ts';
-import { ROOM_OPENS } from '../room-door.ts';
+import { LIGHT_FALLS, ROOM_OPENS } from '../room-door.ts';
+import type { Stance } from './foe-acts.ts';
 
 const { sin, cos, PI } = Math;
 const fifth = 2 * PI / 5;
@@ -62,8 +63,22 @@ function digit(p: Piece, r: number, tip: boolean) {
 // “3125 is a vast spider-like extradimensional being, one you put part of it in a cage that's not the whole thing”
 // and “scp 3125 has a '5' theme going so we should try to continue that!” (2026-12-21). Five knuckled fingers
 // walk round a five-sided wound, then clutch at the Beast together.
-const part: Build = ({ body, joint, move, turn }) => {
+/** How far open a figure is at `t`, 0 to 1: shut while it stands `shut`, then open over `ms`; open from the start where it never did. */
+const opens = (stands: Parameters<Build>[0]['stands'], shut: Stance, ms: number) => {
+  let since: number | null = null, wasShut = false;
+  return (t: number): number => {
+    if (stands(shut, t) === 1) { wasShut = true; since = null; return 0; }
+    if (!wasShut || t === 0) return 1;
+    since ??= t;
+    const k = Math.min(1, (t - since) * 1000 / ms);
+    return k * k * (3 - 2 * k);
+  };
+};
+
+const part: Build = ({ body, joint, move, turn, stands }) => {
   turn(.11);
+  // It unfolds out of itself as the light of its room falls (../room-light.tsx), and only there.
+  const unfolds = opens(stands, 'folded', LIGHT_FALLS);
   const skin = porcelain();
   const echo = joint(body, 0, 0, -11);
   for (let i = 0; i < 5; i++) {
@@ -112,7 +127,7 @@ const part: Build = ({ body, joint, move, turn }) => {
       finger.visible = hit < .32;
       const beat = time * 2.4 - fifth * i, lift = Math.max(0, cos(beat)) ** 8;
       // The reach move sweeps from the spot. Close by contact even on the tallest rig's short lunge.
-      const grasp = Math.min(1, attack / .57);
+      const grasp = Math.max(Math.min(1, attack / .57), 1 - unfolds(time));
       const curl = grasp ** 2.25, step = lift * (1 - grasp), reach = sin(grasp * PI);
       const open = 1 - curl;
       finger.rotation.z = -fifth * i + .15 * sin(i * 4) + .06 * sin(beat) + .24 * curl;
@@ -131,7 +146,9 @@ const part: Build = ({ body, joint, move, turn }) => {
     gaze.scale.x = 1 + .17 * sin(4*t) + .6 * a;
     echo.rotation.z = .15 * sin(t) - .1;
     ghost.opacity = .16 + .035 * sin(2*t) + .09*a;
-    body.scale.x = 1.08;
+    const out = unfolds(t), size = .16 + .84 * out;
+    body.scale.set(1.08 * size, size, size);
+    body.rotation.z += 1.9 * (1 - out);
     body.rotation.y -= a * .16;
     body.rotation.z += .05 * sin(t * 1.4) + .25 * a;
     mouth.rotation.z = .12 * sin(t);
@@ -692,15 +709,7 @@ const door: Build = ({ body, joint, move, turn, stands }) => {
     beam.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     body.add(new THREE.Mesh(beam, radiance));
   }
-  /** How far open it is, 0 to 1: it opens over `ROOM_OPENS` from the moment it is no longer `closed`. */
-  let since: number | null = null, wasShut = false;
-  const openAt = (t: number): number => {
-    if (stands('closed', t) === 1) { wasShut = true; since = null; return 0; }
-    if (!wasShut || t === 0) return 1;
-    since ??= t;
-    const k = Math.min(1, (t - since) * 1000 / ROOM_OPENS);
-    return k * k * (3 - 2 * k);
-  };
+  const openAt = opens(stands, 'closed', ROOM_OPENS);
   const leaf = joint(body, 25, -1.7, 8);
   for (let i = 0; i < 5; i++) {
     const mote = joint(body, 0, 0, 10);

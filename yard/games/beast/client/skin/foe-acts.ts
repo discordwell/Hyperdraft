@@ -293,6 +293,8 @@ export const STANCES = {
   let_in: ofItsBody,
   // The door of SCP-3125's room while it is shut (scp_3125.ts), from the fight's start on; it opens as this goes.
   closed: ofItsBody,
+  // SCP-3125 while the light of its room is full (scp_3125.ts): it unfolds as this goes.
+  folded: ofItsBody,
 
   // ---- each place behind the first in the spiders' line (2026-12-23; shares.ts `lineUp`): how far back it is drawn (`farBack`).
   behind_1: ofItsBody, behind_2: ofItsBody, behind_3: ofItsBody, behind_4: ofItsBody,
@@ -305,7 +307,7 @@ export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an arm in a wall, a door let open or a place in a line, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "in_wall" || so === "let_in" || so === "closed" || /^(key|lit|mem|behind)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || /^(key|lit|mem|behind)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);

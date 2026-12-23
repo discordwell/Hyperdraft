@@ -483,6 +483,16 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
       s.chain(tone, s.swell(0.3 + 0.09 * i, 0.35, 0.45, 0.5, 0.17));
     }
   }, 1),
+  // He goes into its light: four of his steps, further off each time, and the five tones of the room swell till they are all
+  // there is.
+  "room.takes": fx(1300, -1, (s) => {
+    for (const [i, at] of [0.02, 0.2, 0.37, 0.53].entries()) thump(s, at, 78 - 4 * i, 0.12, 0.8 - 0.16 * i);
+    for (let i = 0; i < 5; i++) {
+      const tone = s.osc("triangle", 311 * 2 ** (i * 0.4) * (1 + 0.004 * i), 0.1, 1.15, 622 * 2 ** (i * 0.4));
+      s.chain(tone, s.swell(0.1, 0.75, 0.1, 0.3, 0.3));
+    }
+    swish(s, 0.25, 0.8, 600, 5200, 0.5);
+  }, 1),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {
     thump(s, 0, 62, 0.16);

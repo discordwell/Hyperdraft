@@ -359,7 +359,8 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told">): rea
   // The gate's two great moments are said as they are seen, and not once the step has played to its end.
   // What he says in his open cell is said there (script-stage.tsx `GateSays`).
   if (m.told?.gate === "open" || m.told?.gate === "changes") return [];
-  if (m.told?.gate !== undefined) return GATE_BEATS[m.told.gate === "in" ? "part" : "two"]?.[0] ?? [];
+  if (m.told?.gate === "free") return GATE_BEATS.two?.[0] ?? [];
+  if (m.told?.gate === "in" || m.told?.gate === "there") return GATE_BEATS.part?.[0] ?? [];
   const gate = gateCaptions(o);
   if (gate !== null) return gate;
   return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
