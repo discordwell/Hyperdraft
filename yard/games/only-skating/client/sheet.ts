@@ -99,5 +99,4 @@ ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
-export const SHEET = [letters, STICKERS, buttons, title, newRun, picture, story, TURNS].join("
-");
+export const SHEET = [letters, STICKERS, buttons, title, newRun, picture, story, TURNS].join("\n");
