@@ -299,7 +299,7 @@ export function drawn(s) {
   }
 }
 export function torpedoes(s) {
-  const all = s.torps.filter((q) => q.kind === 'torpedo'); for (let i = 0; i <= Math.max(s.rerun, s.him?.rerun ?? 0); i++) for (const p of all) if (s.torps.includes(p) && !s.over && (!i || i <= (p.mine ? s.rerun : s.him?.rerun ?? 0)) && !(p.turns && level(s, p))) { const face = p.mine || !s.him ? heading(s, p) : them(s, () => heading(s, p)); if (face !== p.face) { p.face = face; p.sought = 1; say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face }) } run(s, p) }
+  const all = s.torps.filter((q) => q.kind === 'torpedo'); for (let i = 0; i <= Math.max(s.rerun, s.him?.rerun ?? 0); i++) for (const p of all) if (s.torps.includes(p) && !s.over && (!i || i <= (p.mine ? s.rerun : s.him?.rerun ?? 0)) && !(p.turns && level(s, p))) { const face = p.mine || !s.him ? heading(s, p) : them(s, () => heading(s, p)); if (face !== p.face) { const by = face === (p.face + 1) % 4 ? 1 : -1; p.face = face; p.sought = 1; say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face, by }) } run(s, p) }
 }
 /** One that can turn, with nobody straight ahead, turns once to the nearest foe that lies level with it and has nothing before it. That takes the rest of its turn: whoever lies there sees it come. */
 function level(s, p) {
