@@ -110,7 +110,7 @@ export type Fight = {
   /** Foes shut in a cast, the Shell it has left, and whether she may hit them. */
   shut: { readonly foe: EnemyUid; hp: number; readonly of: number; readonly open: boolean }[];
   /** Cards still to be played by Clear the Slab, and how many times each. */
-  slab: { readonly cards: CardUid[]; readonly times: number } | null; slabbed: CardUid | null;
+  slab: { readonly cards: CardUid[]; readonly times: number; readonly lies: readonly CardUid[] } | null; slabbed: CardUid | null;
   queue: Event[]; reacting: boolean; now: Event | null;
 };
 
@@ -635,7 +635,12 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   turned(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.turned.push({ foe, might: false }); },
   turnedMight(es, s, _n, ctx) { const foe = aimOf(es, ctx); if (foe !== null) s.turned.push({ foe, might: true }); },
   tomorrow: (_es, s, n, ctx) => void Object.assign(s, { waiting: Math.max(s.waiting, n), putOff: cardOf(ctx) }),
-  slab(es, s, n) { s.slab = { cards: [...(s.slab?.cards ?? []), ...es.enc.piles.hand.map((h) => h.uid)], times: Math.max(n, s.slab?.times ?? 1) }; },
+  // It is not done until all it plays is: till then it lies where it is put down and is not shuffled in, or two of them would set each other off without end.
+  slab(es, s, n, ctx) {
+    const card = cardOf(ctx), lies = [...(s.slab?.lies ?? []), ...(card === null ? [] : [card])];
+    s.slab = { cards: [...(s.slab?.cards ?? []), ...es.enc.piles.hand.map((h) => h.uid)], times: Math.max(n, s.slab?.times ?? 1), lies };
+    es.enc.turnState.out = [...(es.enc.turnState.out ?? []), ...lies];
+  },
   over(es) {
     for (const uid of everyFoe(es)) {
       const e = enemyByUid(es, uid);
@@ -845,7 +850,12 @@ export function asHeld<T>(es: EncSim, pull: () => T): T {
 function nextOfSlab(es: EncSim, s: Fight): void {
   while (s.slab !== null) {
     const uid = s.slab.cards.shift();
-    if (uid === undefined) { s.slab = null; return; }
+    if (uid === undefined) {
+      const { lies } = s.slab;
+      es.enc.turnState.out = (es.enc.turnState.out ?? []).filter((c) => !lies.includes(c));
+      s.slab = null;
+      return;
+    }
     if (!es.enc.piles.hand.some((h) => h.uid === uid)) continue;
     const face = faceOf(es.game, es.run, uid);
     if (face === null || !canPlayCard(es, uid)) continue;
