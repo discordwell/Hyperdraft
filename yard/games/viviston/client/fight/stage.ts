@@ -2275,7 +2275,7 @@ export class Stage {
       for (const [n, by, word] of lines) if (by !== 0) { write(t, `${by < 0 ? "−" : "+"}${Math.abs(by)} ${word}`, left, row(n), small, by < 0 ? OURS : C.good, "left"); keep(row(n), small); }
     }
     if (more > 0 || high > 0) {
-      const grave = 2 * more >= after, px = grave && !this.phone && !this.trial ? small * GRAVE : small, at = row(burn + 2), word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
+      const grave = 2 * more >= after, px = grave && !this.phone ? small * GRAVE : small, at = row(burn + 2), word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
       drop(t, left - 0.75 * px, at, 0.34 * px); this.then(t, word, (low + high) / 2, (least + more) / 2, false, left, at, px, grave ? C.hurt : C.bone, "left"); keep(at, px);
     }
   }
