@@ -94,6 +94,23 @@ describe("Doorhead", () => {
     expect([shows(after), foes(after, "doorhead")[0]!.hp]).toEqual(["butts", quarter]);
   });
 
+  it("and the Master Gunner behind it say a turn before what they strike for next turn, and strike for that", () => {
+    // The 39 of the one and the 60 of the other came on turn 2, and turn 1 told of neither (2026-12-23).
+    const said = (state: GameState) => seen(state).enemies.map((e) => e.traits!.find((t) => (t.id as string) === "next")?.n ?? 0);
+    const strikes = (state: GameState) => seen(state).enemies.map((e) => e.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.perHit * p.hits : 0), 0));
+    const first = facing("a3_embrasure", ["cut"], 60);
+    expect([said(first), strikes(first)]).toEqual([[39, 60], [0, 0]]);
+    for (let state = first, turn = 1; turn < 7; turn++) {
+      Object.assign(state.run, { hp: 900, maxHp: 900 });
+      foes(state, "master_gunner")[0]!.statuses.shaken = turn === 4 ? 2 : 0;
+      const before = said(state);
+      state = ended(state);
+      expect(strikes(state)).toEqual(before);
+    }
+    const open = start(14);
+    expect([said(open)[0], said(play(open, "cut", foes(open, "doorhead")[0]!.uid))[0]]).toEqual([0, 39]);
+  });
+
   it("takes a smaller hit and stays open, however many there are", () => {
     const state = start(13), [door] = foes(state, "doorhead"), one = play(state, "cut", door!.uid), more = play(one, "four", door!.uid);
     expect([shows(one), door!.hp - foes(one, "doorhead")[0]!.hp]).toEqual(["butts", 19]);

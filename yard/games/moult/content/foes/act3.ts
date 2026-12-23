@@ -41,7 +41,7 @@ export const beasts3: EnemyDef[] = [
   beast("doorhead", "Doorhead", {
     acts, hp: 165,
     moves: [move("shut", "Stands shut", null, does("stands")), move("butts", "Butts", "club", strikes(39))],
-    rules: [{ is: "doors", on: "shut", shell: 25, least: 20 }],
+    rules: [{ is: "doors", on: "shut", then: "butts", shell: 25, least: 20 }],
   }),
   beast("master_gunner", "Master Gunner", {
     acts, hp: 225,
@@ -228,9 +228,10 @@ export const beasts3: EnemyDef[] = [
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
+/** Coursers open on a blow, as Passage and Kennels do (act2.ts `fights2`). Vinegar, Corridor and Petitions opened so kill too many. */
 export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
-  fight(3, "a3_coursers", "Two Coursers", "normal", "courser", "courser"),
+  fight(3, "a3_coursers", "Two Coursers", "normal", "courser@runs", "courser@runs_on"),
   fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"),
   fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead", "vinegaroon@claws"),
   fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead", "master_gunner"),

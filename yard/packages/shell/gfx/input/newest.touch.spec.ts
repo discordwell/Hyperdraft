@@ -42,13 +42,22 @@ async function opened(page: Page): Promise<Site> {
     await site.held;
     await r.continue();
   });
+  let asks = 0;
   await page.route("**/build.json", async (r) => {
+    asks++;
     if (site.down === true) return r.abort();
     await r.fulfill({ json: site.live === "older" ? { commit: OLDER, page: script.replace("assets/", "older/") } : { commit: NEWER, page: script } });
   });
   await page.goto("index.html");
   await expect(page.locator(NEW_RUN)).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(OLDER));
+  // It asks again as it is shown. On a slow machine the test's newer build was up by then, and the title went for it under the first press.
+  const quiet = async (): Promise<boolean> => {
+    const was = asks;
+    await page.waitForTimeout(1500);
+    return was === asks;
+  };
+  await expect.poll(quiet, { timeout: 20_000 }).toBe(true);
   await page.evaluate(() => Object.assign(globalThis, { was: true }));
   return site;
 }
@@ -113,7 +122,7 @@ test("the title left open is the newer build's as he comes back to it, but not w
   expect(await same(page)).toBe(true);
   site.live = "newer";
   await back(page);
-  await expect.poll(() => same(page)).toBe(false);
+  await expect.poll(() => same(page), { timeout: 15_000 }).toBe(false);
   await expect(page).toHaveTitle(new RegExp(NEWER));
   await expect(page.locator(NEW_RUN)).toBeVisible();
 

@@ -44,14 +44,15 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
   // Two walls to its left and, from the third Work, one to its right, so a wall is the first the foes strike till then; a
   // footing, a hit, a digger on the face, and Cracks to add to.
   const setup: Setup = { place: "hall", foes: [{ hit: 3, holds: { cracks: 1 } }, { night: true, hit: 2 }, {}], seam: { metal: 0, ore: 5000 } };
-  const play = (card: Card, game: Game, lift: number): { readonly told: Fight["told"][]; readonly at: number[] } => {
+  const play = (card: Card, game: Game, lift: number, wide: number): { readonly told: Fight["told"][]; readonly at: number[] } => {
     const f = fight(["shalewall", card, "turf", "wedgecairn", "pick", "sledge", "wall"], { ...setup, game });
     f.change((c) => {
-      c.len = 8;
+      c.len = 7 + wide;
       if (lift > 0) c.kept = { [String(f.uid(1))]: lift };
     });
     const told: Fight["told"][] = [];
-    for (const row of ["0@0 2@1 1@2 3@3 5@4 4@7", "5@4 4@7", "6@5 4@7", "4@7"]) {
+    // A card of two blocks moves what lies to its right one along.
+    for (const row of [`0@0 2@1 1@2 3@${2 + wide} 5@${3 + wide} 4@${6 + wide}`, `5@${3 + wide} 4@${6 + wide}`, `6@${4 + wide} 4@${6 + wide}`, `4@${6 + wide}`]) {
       f.work(row);
       // Less the narration of each fire, which says that the row lifted it.
       told.push(f.told.map((e) => (e.e === "mech" && e.ev === "fired" ? { ...e, told: "" } : e)));
@@ -66,8 +67,8 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
       // The plain pack's counts are one at every metal, so more of its cards say that no forge raises them.
       const said = (text: string | null) => text;
       expect(said(cardText(PACK, def, own + 1, [], own))).toBe(said(cardText(plain, plain.content.cards[def.id]!, own + 1)));
-      const lifted = play([key, own], PACK, 1);
-      const forged = play([key, own + 1], plain, 0);
+      const lifted = play([key, own], PACK, 1, KINDS[key].width);
+      const forged = play([key, own + 1], plain, 0, KINDS[key].width);
       expect(lifted.at.every((t) => t === own + 1), "it fires a tier higher").toBe(true);
       expect(lifted.told).toEqual(forged.told);
     }

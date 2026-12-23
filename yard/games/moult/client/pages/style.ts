@@ -3,6 +3,7 @@
 
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
+import { BOARD_CSS } from "./board.ts";
 import { ACTED_CSS } from "./acted.tsx";
 import { BREATH_CSS } from "./figures.tsx";
 import { WHERE_CSS } from "./where.tsx";
@@ -13,6 +14,7 @@ import { ENTRY_CSS } from "./entry.tsx";
 import { STALL_CSS } from "./stallcss.ts";
 import { HERS_CSS } from "./hers.tsx";
 import { PHONE_CSS } from "./phone.ts";
+import { PRIZE_CSS } from "./prize.tsx";
 import { TAKES_CSS } from "./takes.tsx";
 import { GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
@@ -378,20 +380,6 @@ const DECK = `
 [data-region="drawer-deck"], [data-region="drawer-relics"], [data-region="drawer-map"], [data-region="drawer-draw"], [data-region="drawer-discard"] { border-left: none !important; background: ${INK.chalk}; color: ${INK.iron}; padding: 14px 40px 0 !important; }
 [data-region^="drawer-"] h2 { font-size: 34px; text-transform: lowercase; }
 [data-region^="drawer-"] h2::first-letter { text-transform: uppercase; }
-/* The settings: what each is at the left, its choices beside it, so that all of them are in sight at once. */
-[data-region="drawer-settings"] { width: min(640px, 72%) !important; padding: 18px 28px 0 !important; }
-[data-region="drawer-settings"][data-sheet] { width: min(560px, 78%) !important; padding: 8px 16px 0 !important; }
-[data-region="drawer-settings"] .col:has(> fieldset) { gap: 0 !important; }
-[data-region="drawer-settings"] fieldset { display: grid !important; grid-template-columns: 150px 1fr; align-items: center; gap: 3px 16px !important; padding: 11px 0 !important; border-top: 1.5px solid ${INK.line} !important; }
-[data-region="drawer-settings"][data-sheet] fieldset { grid-template-columns: 104px 1fr; padding: 7px 0 !important; }
-[data-region="drawer-settings"] legend { float: left; grid-area: 1 / 1; font-size: 20px !important; font-weight: 600; }
-[data-region="drawer-settings"][data-sheet] legend { font-size: 17px !important; }
-[data-region="drawer-settings"] fieldset > .small { grid-area: 2 / 2; font-size: 16px; line-height: 1.25; }
-[data-region="drawer-settings"][data-sheet] fieldset > .small { font-size: 14px; }
-[data-region="drawer-settings"] fieldset > .row, [data-region="drawer-settings"] fieldset > button { grid-column: 2; grid-row: 1; justify-self: start; }
-[data-region="drawer-settings"] fieldset button {  padding: 5px 12px 7px; min-height: 40px; }
-[data-region="drawer-settings"][data-sheet] fieldset button { min-height: 44px; padding: 5px 10px 7px; }
-@media (max-height: 820px) { [data-region="drawer-settings"]:not([data-sheet]) fieldset { padding: 8px 0 !important; } }
 .m-spread { position: relative; margin: 0 auto; }
 .m-spread-list { display: grid; width: 100%; height: 100%; box-sizing: border-box; justify-content: safe center; align-content: safe center; overflow: hidden; }
 .m-spread-list[data-more] { overflow-y: auto; align-content: start; scrollbar-width: none; scroll-snap-type: y proximity; scroll-padding-top: 14px; user-select: none; }
@@ -468,4 +456,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

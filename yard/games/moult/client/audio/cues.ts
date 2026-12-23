@@ -10,7 +10,7 @@ import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../pa
 import { game } from "../../content/index.ts";
 import { lead } from "../stage/blows.ts";
 import type { Coming } from "../stage/told.ts";
-import { CATCH_MS, COMES, GREAT as COMES_GREAT, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, moveBlow, pitOf } from "../stage/told.ts";
+import { CATCH_MS, COMES, GREAT as COMES_GREAT, HANGS, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, moveBlow, pitOf } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
@@ -168,7 +168,9 @@ function shell(e: Event<"block">, within: Within, at: At): Ask[] {
   const hers = e.unit.unit === "player";
   // What she walks in with is laid on her from the feet up.
   if (e.delta > 0 && hers && fightOf(at.before) === null && at.level !== "off") return [{ sound: "shell.climbs" }];
-  if (e.delta > 0) return [{ sound: "shell.on", rate: hers ? semitones(held(4 - e.after / 5, -5, 4)) : 0.8, gain: hers ? 0 : -5 }];
+  if (e.delta > 0) return [{ sound: "shell.on", rate: hers ? semitones(held(4 - e.after / 5, -5, 4)) : 0.8, gain: hers ? 0 : -5, after: hers && at.level !== "off" && inside(within, "endTurn") !== null && (viewOf(fightOf(at.before))?.hung ?? 0) > 0 ? HANGS.down : 0 }];
+  // Taken off whole and hung on its nail (stage/told.ts).
+  if (hers && e.after === 0 && at.level !== "off" && (viewOf(fightOf(at.obs))?.hung ?? 0) > (viewOf(fightOf(at.before))?.hung ?? 0)) return [{ sound: "cast.stands", after: HANGS.up - 60, gain: -4 }];
   if (e.after > 0 || inside(within, "enemyTurn") === null) return [];
   if (hers) return [{ sound: "shell.breaks", rate: semitones(held(6 - 0.45 * -e.delta, -10, 5)), dip: 5 }];
   return [{ sound: "shell.breaks", rate: 1.2, gain: -6 }];

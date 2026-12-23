@@ -11,6 +11,10 @@ const TURNS = /:|^(continue|new-run|start|back|to-title|credits|go-on|give|again
 /** Controls that lay a drawer over the page or take it off. The shell tells nobody of a drawer (audio/install.ts `overOf`), so it is heard here. */
 const LAYS = /^(deck|relics|map|rules|settings|drawer-close)$/;
 
+/** A choice in the settings, by what the shell calls them. */
+const PINS = /^(sound|speed|motion|labels|record|skin)-/;
+/** A volume let go is heard by the blow that is as loud (client/audio.ts `blow`). */
+const VOLUMES = /^(music|effects)$/;
 /** A card picked out of the deck: at the shop to be taken out, at a rest to be laid beside what it becomes (pages/out.tsx, pages/rest.tsx). What a card costs or gives is heard by its cues. */
 const PICKS: ReadonlySet<string | undefined> = new Set(["remove", "study"]);
 /** Where she goes and what she answers: the road and the bargain are heard a fifth of a second after the finger. */
@@ -41,6 +45,8 @@ export function touch(what: Touch, on: Touched): Ask | null {
     case "refused": return { sound: tooDear() ? "price.short" : "refused" };
     case "press":
       if (LAYS.test(on.id)) return { sound: "corner" };
+      if (PINS.test(on.id)) return { sound: "pin" };
+      if (VOLUMES.test(on.id)) return null;
       if (on.kind === "card") return PICKS.has(on.zone) ? { sound: "card.up" } : null;
       return putsBack(on.id) ? { sound: "card.back" } : TURNS.test(on.id) && !SETS_OUT.test(on.id) ? null : { sound: "press" };
   }
