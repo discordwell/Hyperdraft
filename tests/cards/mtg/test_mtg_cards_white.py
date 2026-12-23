@@ -1,8 +1,7 @@
 """White cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
 from mtg_card_kit import MTG, Table
-from src.engine.queries import get_power, get_toughness
-from src.engine.types import CardType, Event, EventType, ZoneType
+from src.engine.types import Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
 
 GROUND = "Bear Cub"
@@ -165,39 +164,3 @@ def test_beza_gives_for_each_thing_the_opponent_has_more_of_and_nothing_else():
         assert (new, t.life(), [c.name for c in t.hand()]) == {
             "lands": (["Treasure"], 20, []), "life": ([], 19, []), "creatures": (["Fish", "Fish"], 20, []),
             "cards": ([], 20, ["Island"]), "nothing": ([], 20, [])}[more], more
-
-
-@card_test(MTG, "Pinnacle Starcage", text_sha="160aaaefc47f5dd909020be168c63c4b2ec017583479f17a067a93eb06c0d714")
-@covers("When this artifact enters, exile all artifacts and creatures with mana value 2 or less until this artifact leaves the battlefield.",
-        "{6}{W}{W}: Put each card exiled with this artifact into its owner's graveyard, then create a 2/2 colorless Robot artifact creature token for each card put into a graveyard this way.",
-        "Sacrifice this artifact.")
-def test_pinnacle_starcage_takes_what_is_small_and_makes_robots_of_it():
-    def caged(*theirs):
-        t = Table()
-        small = [t.card(n, owner=t.opp) for n in theirs]
-        cage = t.card("Pinnacle Starcage", ZoneType.HAND)
-        t.lands("Plains", 11)
-        return t, cage, small
-
-    t, cage, small = caged("Hired Claw", GROUND, "Soul-Guide Lantern")
-    big, mine, rip = t.card("Fire Elemental", owner=t.opp), t.card("Llanowar Elves"), t.card("Seam Rip")  # 5; yours; an enchantment
-    t.cast(cage)
-    with play(t.game):
-        t.resolve()
-    assert {o.zone for o in [*small, mine]} == {ZoneType.EXILE}
-    assert {o.zone for o in (big, rip, cage)} == {ZoneType.BATTLEFIELD}
-    t.happen(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": cage.id}))
-    t.resolve(answers=[[cage.id]])  # the Lantern enters again and takes a card from a graveyard
-    assert {o.zone for o in [*small, mine]} == {ZoneType.BATTLEFIELD}
-    assert (small[0].controller, mine.controller) == (t.opp.id, t.you.id)
-
-    for theirs in ([GROUND], [GROUND, "Hired Claw"]):
-        t, cage, small = caged(*theirs)
-        t.cast(cage)
-        t.resolve()
-        t.activate(cage, "{6}{W}{W}")
-        with play(t.game):
-            t.resolve()
-        assert cage.zone == ZoneType.GRAVEYARD and all(o in t.graveyard(t.opp) for o in small)
-        robots = [o for o in t.battlefield(t.you) if o.name == "Robot"]
-        assert [(get_power(r, t.state), get_toughness(r, t.state)) for r in robots] == [(2, 2)] * len(theirs)

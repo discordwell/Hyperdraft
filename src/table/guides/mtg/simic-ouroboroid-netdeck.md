@@ -20,7 +20,7 @@ A mana creature and two lands with green. Better still with Ouroboroid or Nature
 
 ## Traps
 
-- Everything into play against a deck with Day of Judgment, Pinnacle Starcage or Deadly Cover-Up loses to one card. Keep a creature or a Rhythm back once the board already wins.
+- Everything into play against a deck with Day of Judgment or Deadly Cover-Up loses to one card. Keep a creature or a Rhythm back once the board already wins.
 - The small creatures that make mana should not attack or block before Ouroboroid has made them big.
 
 ## Against Mono-Red Aggro

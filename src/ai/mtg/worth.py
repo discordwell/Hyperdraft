@@ -77,7 +77,7 @@ NOTES: dict[str, Note] = {
     "Quantum Riddler": Note(hand=6.5, stays=1.0), "Sentinel of the Nameless City": Note(stays=1.5),
     "Spider Manifestation": Note(stays=0.0), "The Unagi of Kyoshi Island": Note(6.0, 2.0, "late"),
     # what stands by
-    "Aang's Iceberg": Note(4.0, 0.6, "kill"), "Artist's Talent": Note(2.6, 3.8), "Pinnacle Starcage": Note(stays=1.5), "Elixir": Note(3.0, 5.0),
+    "Aang's Iceberg": Note(4.0, 0.6, "kill"), "Artist's Talent": Note(2.6, 3.8), "Elixir": Note(3.0, 5.0),
     "Earthbender Ascension": Note(4.0, 2.5),
     "Monument to Endurance": Note(3.2, 4.5), "Rest in Peace": Note(1.5, 1.2), "Sapling Nursery": Note(4.5, 7.5, "fight"),
     "Seam Rip": Note(2.8, 0.4), "Soul-Guide Lantern": Note(1.2, 1.5), "Stormchaser's Talent": Note(2.4, 1.6),
@@ -101,7 +101,7 @@ NOTES: dict[str, Note] = {
     "Winternight Stories": Note(3.2),
 }
 NOTHING = Note()
-SWEEPERS = {"Day of Judgment": 4.2, "Deadly Cover-Up": 4.4, "Ultima": 4.4, "Pinnacle Starcage": 3.6}      # held, against a player with an empty hand
+SWEEPERS = {"Day of Judgment": 4.2, "Deadly Cover-Up": 4.4, "Ultima": 4.4}      # held, against a player with an empty hand
 TO_COME = 0.7           # and for each card in it, up to four: what they may still put down
 FLASHED_BACK = {"Nature's Rhythm": 1.5, "Winternight Stories": 1.2, "Qarsi Revenant": 0.8}     # in its owner's graveyard
 STAY_CREATURES = frozenset({"Soulstone Sanctuary"})     # lands that are creatures for good, and are lost with them

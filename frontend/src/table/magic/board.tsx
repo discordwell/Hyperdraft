@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { Here, type Play } from '../here';
 import type { Beat, Move, Who } from '../types';
 import type { BoardProps } from '../module';
-import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, usePlay, type Preview } from '../kit';
+import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Question, Skull, Stat, Thing, unpack, usePlay, type Preview } from '../kit';
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { Blows } from './Blows';
@@ -175,7 +175,7 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
       <span className="mx-who">{name}</span>
       <span className="mx-life">
         <Life
-          who={who} now={<Stat of={`${who}.life`} label="Life" late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs).felt) : undefined} />}
+          who={who} now={<Stat of={`${who}.life`} label="Life" late={table.beat?.kind === 'blow' ? Math.round(clockOf(table.beatMs, table.beat).felt) : undefined} />}
           after={showAfter && (
             <em data-way={least < side.life ? 'bad' : 'good'} data-dead={most <= 0 ? '' : undefined} title={least < most ? 'It depends on what is still to be chosen' : undefined}>
               {least <= 0 ? <Skull /> : least}{most > Math.max(0, least) && <><i>–</i>{most}</>}
@@ -526,8 +526,17 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
   /** A deck named by its colours says them from the start; another shows them as its lands come. */
   const colours = (who: Who): Colour[] => (/^[WUBRG]{1,5}$/.test(page.decks[who].id) ? [...page.decks[who].id] as Colour[]
     : COLOURS.filter((c) => board[who].lands.some((l) => landColour(board.cards[l]?.name) === c)));
+  // What is in your hand has its painting ready for the table.
+  const inHand = board.you.hand.join();
+  useEffect(() => {
+    for (const id of board.you.hand) {
+      const art = drawn(board.cards[id]?.art);
+      if (art) void unpack(art, has(board.cards[id], 'Land') ? 620 : 250);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inHand]);
   return (
-    <div className="mx" data-dress={dress} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind}>
+    <div className="mx" data-dress={dress} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
 
       <div className="mx-far" data-window="down">

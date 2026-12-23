@@ -39,7 +39,7 @@ export interface Struck {
   clock: Times;
 }
 /** Until a blow has got there, everybody stands as before it: nobody loses a part, or falls, while the other still draws back. */
-function useStanding(board: Clankers, { beat, beatMs }: BoardProps<Clankers>['table']): { board: Clankers; struck: Struck | null } {
+function useStanding(board: Clankers, { beat, beatMs }: BoardProps<Clankers>['table']): { board: Clankers; struck: Struck | null; there: boolean } {
   const stood = useRef(board), [done, setDone] = useState<typeof beat>(null), told = useRef<Struck | null>(null);
   if (told.current?.beat !== beat) told.current = beat && !still() ? { beat, blow: isBlow(beat, stood.current), clock: timesOf(beat, stood.current, beatMs) } : null;
   const struck = told.current, waits = beat !== done && struck ? struck.clock.gives : 0;
@@ -51,7 +51,7 @@ function useStanding(board: Clankers, { beat, beatMs }: BoardProps<Clankers>['ta
   useLayoutEffect(() => {
     if (!waits) stood.current = board;
   });
-  return { board: waits ? stood.current : board, struck };
+  return { board: waits ? stood.current : board, struck, there: !waits };
 }
 
 /** Where a part sat on the robot that has just lost it. */
@@ -88,7 +88,7 @@ function asks(board: Clankers, yours: boolean): string | null {
 
 export function Board({ board: now, table }: BoardProps<Clankers>) {
   const play = usePlay<Clankers>();
-  const { board, struck } = useStanding(now, table);
+  const { board, struck, there } = useStanding(now, table);
   const [ref, hall] = useHall();
   useCrowd(table);
   const { zone, hold, by, preview, bind } = play;
@@ -143,7 +143,8 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const stays = mine && by === 'drag' && !(hold?.source && board.attack?.lanes.some((l) => l.attacker === hold.source));
   const sent = mine && by === 'drag' && !stays; // and one that is sent already comes back only on your own half
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
-  const eyes = table.over ? (table.over.won ? '^' : 'x') : board.active === 'you' ? 'o' : 'O';
+  // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
+  const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
   const words = asks(board, table.yours);
   const half = (who: Who) => (
     <>
@@ -161,7 +162,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
     </>
   );
   return (
-    <div ref={ref} className="clk" data-phone={hall.phone ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
+    <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-phone={hall.phone ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
       data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>

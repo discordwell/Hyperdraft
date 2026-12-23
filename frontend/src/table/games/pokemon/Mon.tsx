@@ -1,31 +1,30 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
-import { Arrow, Painting, pic, Thing, usePlay } from '../../kit';
+import { Arrow, Painting, Thing, usePlay } from '../../kit';
 import type { Play } from '../../here';
 import type { Move, Who } from '../../types';
 import { LaidOn, useLaid } from './lay';
+import { ahead, hasCome, layers, painted } from './pictures';
 import { Bead, COLOURS, CONDITIONS, ConditionSign, EyeSign, FlagSign, Glyph, PersonSign } from './signs';
 import type { Card, PokemonBoard, Strike } from './types';
 
-/** The addresses that have come once: a card made anew (lifted, played, evolved) shows its picture in its first moment. */
-const come = new Map<string, string>();
+/** How wide the Active is drawn. */
+const FRONT = 360;
 
 /** A whole card's picture. Until it has come, the card is there in its colour, with its name and the sign of what it is. */
 export function Scan({ card, width, className = '' }: { card: Card; width: number; className?: string }) {
   const colour = card.type ? COLOURS[card.type] : card.kind === 'Supporter' ? '#e08a4a' : card.kind === 'Stadium' ? '#5fae5c' : card.kind === 'Tool' ? '#8d6bc0' : '#4c9fd4';
-  const key = `${card.art} ${width}`;
-  // While the large picture comes, the small one of the Bench, which is mostly here already, stands in for it.
-  const seen = come.get(key) ?? (width > 320 ? pic(card.art, window.devicePixelRatio > 1 ? 300 : 150) : undefined);
+  const here = painted(card.art, width);
   const keep = (e: SyntheticEvent<HTMLDivElement>) => {
-    const img = e.target as HTMLImageElement;
-    if (!img.currentSrc || come.get(key) === img.currentSrc) return;
-    come.set(key, img.currentSrc);
-    e.currentTarget.style.backgroundImage = `url("${img.currentSrc}")`; // a copy of this card takes it along
+    const { currentSrc } = e.target as HTMLImageElement;
+    if (!currentSrc || !card.art || painted(card.art, width)[0] === currentSrc) return;
+    hasCome(card.art, width, currentSrc);
+    e.currentTarget.style.backgroundImage = layers(painted(card.art, width))!; // a copy of this card takes it along
   };
   return (
-    <div className={`pk-scan ${className}`} style={{ '--kind': colour, backgroundImage: seen && `url("${seen}")` } as CSSProperties} onLoadCapture={keep}>
-      {!seen && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' ? <FlagSign /> : <EyeSign />}</i><small>{card.stage ?? card.kind}</small></span>}
+    <div className={`pk-scan ${className}`} style={{ '--kind': colour, backgroundImage: layers(here) } as CSSProperties} onLoadCapture={keep}>
+      {!here.length && <span className="pk-scan-plain"><b>{card.name}</b><i>{card.type ? <Glyph type={card.type} /> : card.kind === 'Supporter' ? <PersonSign /> : card.kind === 'Stadium' ? <FlagSign /> : <EyeSign />}</i><small>{card.stage ?? card.kind}</small></span>}
       <Painting art={card.art} width={width} alt="" />
     </div>
   );
@@ -413,6 +412,11 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
   const card = find(id);
   const grown = useGrown(card);
   const falls = useLaid(id).left === 0 && !ghost;
+  const waits = active || ghost ? null : card?.art;
+  useEffect(() => { // who waits on the Bench may step up at any time: its large picture is here by then
+    const soon = waits ? setTimeout(() => ahead(waits, FRONT), 900) : undefined;
+    return () => clearTimeout(soon);
+  }, [waits]);
   if (!card?.name) return <div className="pk-mon pk-unknown">?</div>;
   const whose = card.side ?? 'you';
   const then = !ghost && preview && hold ? (preview.board as PokemonBoard).cards[id] : undefined;
@@ -429,9 +433,9 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
       {grown && <i className="pk-rays" aria-hidden />}
       <div className="pk-stand">
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
-        <Scan card={card} width={active ? 360 : 150} />
-        {grown && <Scan card={grown} width={active ? 360 : 150} className="pk-was" />}
-        {instead && <Scan card={instead} width={active ? 360 : 150} className="pk-becomes" />}
+        <Scan card={card} width={active ? FRONT : 150} />
+        {grown && <Scan card={grown} width={active ? FRONT : 150} className="pk-was" />}
+        {instead && <Scan card={instead} width={active ? FRONT : 150} className="pk-becomes" />}
         {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} title={tool.name}><Painting art={tool.art} width={150} /></span>}
         {active ? <Strikes id={id} card={card} whose={whose} /> : <AbilityTag id={id} card={card} active={false} />}
         <Beads id={id} card={card} />

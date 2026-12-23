@@ -278,3 +278,10 @@
   .t-choice-one .mx-face { width: 104px; } .mx-ends .mx-face { width: 176px; } .mx-ends .mx-answers .t-button { font-size: 16px; padding: 0 12px; }
   .mx-ends:has(.mx-seen) { right: 50%; transform: translateX(50%); padding: 10px 12px; gap: 8px; } .mx-seen { gap: 12px; } .mx-ends .mx-seen .mx-face { width: 158px; } .mx-seen .t-button { font-size: 16px; padding: 0 6px; }
 }
+
+/* ---- the end: what the loser had goes over the edge of the table, card by card, and their window is shut */
+.mx[data-lost=foe] .mx-row[data-who=foe] .mx-unit-in, .mx[data-lost=you] .mx-row[data-who=you] .mx-unit-in { animation: mx-lost .72s calc(.22s + var(--at, 0) * 75ms) cubic-bezier(.4, 0, .9, .7) both; }
+.mx[data-lost=foe] .mx-row[data-who=foe] { --way: -1; } .mx[data-lost=you] .mx-row[data-who=you] { --way: 1; }
+.mx-row > :nth-child(2) { --at: 1; } .mx-row > :nth-child(3) { --at: 2; } .mx-row > :nth-child(4) { --at: 3; } .mx-row > :nth-child(5) { --at: 4; } .mx-row > :nth-child(n+6) { --at: 5; }
+@keyframes mx-lost { 22% { transform: translateY(calc(var(--way) * -12px)) rotate(-3deg) scale(1.05); } 100% { transform: translateY(calc(var(--way) * 46vh)) rotate(calc(17deg - var(--at, 0) * 9deg)); } }
+@media (prefers-reduced-motion: reduce) { .mx[data-lost] .mx-unit-in { animation: none !important; } }
