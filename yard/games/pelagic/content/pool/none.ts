@@ -14,8 +14,8 @@ export const NONE: Cards = {
       rule: ["cast: mana(1+(inkedturn>0)); draw(1 if inkedturn else 0)"],
     },
     practised: {
-      text: "Gain 1 mana of any colour, or 2 if you inked this turn. When you ink, this comes back to your hand.",
-      rule: ["cast: mana(1+(inkedturn>0))", "spent ink: tohand(me)"],
+      text: "Gain 1 mana of any colour, or 2 if you inked this turn. When you ink with other cards, this comes back to your hand.",
+      rule: ["cast: mana(1+(inkedturn>0))", "spent ink if not myink: tohand(me)"],
     },
   }),
 

@@ -1,0 +1,9406 @@
+{
+ "about": {
+  "game": "moult",
+  "build": "34a77dd4e",
+  "difficulty": "hard",
+  "player": "five runs played by hand by a model that reads the screen, all five won",
+  "what": "each run as it stood when Act 2 and Act 3 began: cards by id with a plus for each tier, relics and jars by id, and under run the whole run state of the core"
+ },
+ "runs": [
+  {
+   "seed": 2000003,
+   "act": 2,
+   "health": 61,
+   "max": 70,
+   "gold": 160,
+   "cards": [
+    "after",
+    "after",
+    "crusher",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "elbow",
+    "eyes",
+    "four",
+    "four+",
+    "grit_in",
+    "miss",
+    "plate",
+    "plate",
+    "plate",
+    "rivets",
+    "skin",
+    "stool+",
+    "worry"
+   ],
+   "relics": [
+    "wedge",
+    "cuirass",
+    "moss",
+    "bud",
+    "jaws"
+   ],
+   "jars": [
+    "lime",
+    "spirit",
+    "meat"
+   ],
+   "run": {
+    "seed": 2000003,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_hornet"
+      },
+      "2": {
+       "boss": "a2_victualler"
+      }
+     },
+     "last": []
+    },
+    "act": 2,
+    "day": 1,
+    "hp": 61,
+    "maxHp": 70,
+    "gold": 160,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "rivets",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/rivets#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "four",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/four#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "stool",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d3/reward/0/stool#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d5/reward/0/after#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "skin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d6/reward/0/skin#0"
+     },
+     "21": {
+      "uid": 21,
+      "card": "four",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d8/fence/0/four#0"
+     },
+     "25": {
+      "uid": 25,
+      "card": "worry",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d9/reward/0/worry#0"
+     },
+     "29": {
+      "uid": 29,
+      "card": "elbow",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d12/reward/0/elbow#0"
+     },
+     "33": {
+      "uid": 33,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d13/reward/0/after#0"
+     },
+     "37": {
+      "uid": 37,
+      "card": "miss",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/miss#0"
+     }
+    },
+    "nextCardUid": 38,
+    "relics": [
+     "wedge",
+     "cuirass",
+     "moss",
+     "bud",
+     "jaws"
+    ],
+    "flags": [
+     "broke_hornet"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_trapjaw",
+     "a1_watchman",
+     "a1_heap",
+     "a1_slater",
+     "a1_waiting",
+     "a1_tempers",
+     "a1_pismires",
+     "a1_widow",
+     "a1_hornet"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 1,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a1_hornet",
+     "result": "victory",
+     "way": "passed",
+     "turns": 3
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "4g",
+        "event": "squires",
+        "choice": 0
+       },
+       {
+        "act": 1,
+        "stop": "7g",
+        "event": "scales",
+        "choice": 1
+       }
+      ],
+      "tally": {
+       "fights": 9,
+       "turns": 33,
+       "moults": 9,
+       "might": 12,
+       "blow": {
+        "n": 70,
+        "card": {
+         "id": "crusher",
+         "tier": 0
+        }
+       },
+       "cast": "lies",
+       "had": {
+        "gold": 72,
+        "jars": 2,
+        "hp": 34,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 2,
+       "relics": []
+      },
+      "dawn": {
+       "act": 2,
+       "at": null,
+       "had": 5
+      },
+      "wore": 0,
+      "owed": [
+       {
+        "what": "limb",
+        "n": 1,
+        "lasts": "run",
+        "from": "Plate by the Pound"
+       }
+      ],
+      "did": {
+       "act": 1,
+       "stop": "7g",
+       "event": "scales",
+       "choice": 1,
+       "pays": [
+        {
+         "glyph": "limb",
+         "n": 1,
+         "text": "Walk into every fight from now on a limb short",
+         "done": "You walk into every fight from now on a limb short"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "relic",
+         "n": null,
+         "text": "Get Moss Bandage",
+         "done": "You have Moss Bandage",
+         "relic": "moss"
+        }
+       ]
+      }
+     }
+    },
+    "map": {
+     "act": 2,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "2b"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "2d",
+        "2e"
+       ]
+      },
+      {
+       "id": "1e",
+       "row": 0,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "2f"
+       ]
+      },
+      {
+       "id": "1g",
+       "row": 0,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "2f"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "3a"
+       ]
+      },
+      {
+       "id": "2d",
+       "row": 1,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "2e",
+       "row": 1,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "3e"
+       ]
+      },
+      {
+       "id": "2f",
+       "row": 1,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "3f",
+        "3g"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_cellar",
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3e",
+       "row": 2,
+       "col": 4,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "4e"
+       ]
+      },
+      {
+       "id": "3f",
+       "row": 2,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "4e"
+       ]
+      },
+      {
+       "id": "3g",
+       "row": 2,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_locks",
+       "to": [
+        "4g"
+       ]
+      },
+      {
+       "id": "4b",
+       "row": 3,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "5a",
+        "5b"
+       ]
+      },
+      {
+       "id": "4e",
+       "row": 3,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5d",
+        "5e"
+       ]
+      },
+      {
+       "id": "4g",
+       "row": 3,
+       "col": 6,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "5g"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "6b"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6b"
+       ]
+      },
+      {
+       "id": "5d",
+       "row": 4,
+       "col": 3,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6c"
+       ]
+      },
+      {
+       "id": "5e",
+       "row": 4,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6e"
+       ]
+      },
+      {
+       "id": "5g",
+       "row": 4,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "6f"
+       ]
+      },
+      {
+       "id": "6b",
+       "row": 5,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_panels",
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6c",
+       "row": 5,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6e",
+       "row": 5,
+       "col": 4,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "7e"
+       ]
+      },
+      {
+       "id": "6f",
+       "row": 5,
+       "col": 5,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "7e"
+       ]
+      },
+      {
+       "id": "7b",
+       "row": 6,
+       "col": 1,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "8b",
+        "8c"
+       ]
+      },
+      {
+       "id": "7e",
+       "row": 6,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_chinches",
+       "to": [
+        "8e",
+        "8f"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9a",
+        "9b"
+       ]
+      },
+      {
+       "id": "8c",
+       "row": 7,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "9b"
+       ]
+      },
+      {
+       "id": "8e",
+       "row": 7,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_cavity",
+       "to": [
+        "9e"
+       ]
+      },
+      {
+       "id": "8f",
+       "row": 7,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "9e"
+       ]
+      },
+      {
+       "id": "9a",
+       "row": 8,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "10a"
+       ]
+      },
+      {
+       "id": "9b",
+       "row": 8,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10a",
+        "10c"
+       ]
+      },
+      {
+       "id": "9e",
+       "row": 8,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10e"
+       ]
+      },
+      {
+       "id": "10a",
+       "row": 9,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "11a",
+        "11b"
+       ]
+      },
+      {
+       "id": "10c",
+       "row": 9,
+       "col": 2,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "11c"
+       ]
+      },
+      {
+       "id": "10e",
+       "row": 9,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "11e",
+        "11f"
+       ]
+      },
+      {
+       "id": "11a",
+       "row": 10,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "12a"
+       ]
+      },
+      {
+       "id": "11b",
+       "row": 10,
+       "col": 1,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "12b"
+       ]
+      },
+      {
+       "id": "11c",
+       "row": 10,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "12d"
+       ]
+      },
+      {
+       "id": "11e",
+       "row": 10,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "12d"
+       ]
+      },
+      {
+       "id": "11f",
+       "row": 10,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "12e"
+       ]
+      },
+      {
+       "id": "12a",
+       "row": 11,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13a"
+       ]
+      },
+      {
+       "id": "12b",
+       "row": 11,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_chinches",
+       "to": [
+        "13a"
+       ]
+      },
+      {
+       "id": "12d",
+       "row": 11,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "13d",
+        "13e"
+       ]
+      },
+      {
+       "id": "12e",
+       "row": 11,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13e"
+       ]
+      },
+      {
+       "id": "13a",
+       "row": 12,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_cavity",
+       "to": [
+        "14b"
+       ]
+      },
+      {
+       "id": "13d",
+       "row": 12,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14d"
+       ]
+      },
+      {
+       "id": "13e",
+       "row": 12,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "14d",
+        "14f"
+       ]
+      },
+      {
+       "id": "14b",
+       "row": 13,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14d",
+       "row": 13,
+       "col": 3,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14f",
+       "row": 13,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-hasp"
+     ]
+    },
+    "favors": [
+     "lime",
+     "spirit",
+     "meat"
+    ]
+   }
+  },
+  {
+   "seed": 2000003,
+   "act": 3,
+   "health": 61,
+   "max": 70,
+   "gold": 312,
+   "cards": [
+    "after",
+    "after",
+    "arm",
+    "chin",
+    "claw",
+    "crusher",
+    "cut",
+    "cut",
+    "cut",
+    "cut+",
+    "elbow",
+    "eyes",
+    "four+",
+    "four+",
+    "grit_in",
+    "left+",
+    "left+",
+    "miss",
+    "pick",
+    "pick",
+    "plate",
+    "plate",
+    "plate+",
+    "rivets",
+    "skin",
+    "skinoff",
+    "stool+",
+    "tomorrow",
+    "worry"
+   ],
+   "relics": [
+    "wedge",
+    "cuirass",
+    "moss",
+    "bud",
+    "jaws",
+    "peg",
+    "creel",
+    "blanket",
+    "steel",
+    "shoehorn",
+    "token",
+    "bed"
+   ],
+   "jars": [
+    "spirit",
+    "guts"
+   ],
+   "run": {
+    "seed": 2000003,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_hornet"
+      },
+      "2": {
+       "boss": "a2_victualler"
+      }
+     },
+     "last": []
+    },
+    "act": 3,
+    "day": 1,
+    "hp": 61,
+    "maxHp": 70,
+    "gold": 312,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "rivets",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/rivets#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "four",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/four#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "stool",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d3/reward/0/stool#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d5/reward/0/after#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "skin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d6/reward/0/skin#0"
+     },
+     "21": {
+      "uid": 21,
+      "card": "four",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d8/fence/0/four#0"
+     },
+     "25": {
+      "uid": 25,
+      "card": "worry",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d9/reward/0/worry#0"
+     },
+     "29": {
+      "uid": 29,
+      "card": "elbow",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d12/reward/0/elbow#0"
+     },
+     "33": {
+      "uid": 33,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d13/reward/0/after#0"
+     },
+     "37": {
+      "uid": 37,
+      "card": "miss",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/miss#0"
+     },
+     "41": {
+      "uid": 41,
+      "card": "skinoff",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d1/reward/0/skinoff#0"
+     },
+     "44": {
+      "uid": 44,
+      "card": "left",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d2/reward/0/left#0"
+     },
+     "45": {
+      "uid": 45,
+      "card": "chin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d4/fence/0/chin#0"
+     },
+     "49": {
+      "uid": 49,
+      "card": "arm",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d5/reward/0/arm#0"
+     },
+     "52": {
+      "uid": 52,
+      "card": "pick",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d6/reward/0/pick#0"
+     },
+     "56": {
+      "uid": 56,
+      "card": "pick",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d8/reward/0/pick#0"
+     },
+     "60": {
+      "uid": 60,
+      "card": "left",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d11/reward/0/left#0"
+     },
+     "64": {
+      "uid": 64,
+      "card": "claw",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d12/reward/0/claw#0"
+     },
+     "68": {
+      "uid": 68,
+      "card": "tomorrow",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d15/reward/0/tomorrow#0"
+     }
+    },
+    "nextCardUid": 69,
+    "relics": [
+     "wedge",
+     "cuirass",
+     "moss",
+     "bud",
+     "jaws",
+     "peg",
+     "creel",
+     "blanket",
+     "steel",
+     "shoehorn",
+     "token",
+     "bed"
+    ],
+    "flags": [
+     "broke_hornet",
+     "broke_victualler"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_trapjaw",
+     "a1_watchman",
+     "a1_heap",
+     "a1_slater",
+     "a1_waiting",
+     "a1_tempers",
+     "a1_pismires",
+     "a1_widow",
+     "a1_hornet",
+     "a2_men",
+     "a2_beetles",
+     "a2_deathwatch",
+     "a2_panels",
+     "a2_thumb",
+     "a2_corners",
+     "a2_drill",
+     "a2_victualler"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 1,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a2_victualler",
+     "result": "victory",
+     "way": "passed",
+     "turns": 3
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "4g",
+        "event": "squires",
+        "choice": 0
+       },
+       {
+        "act": 1,
+        "stop": "7g",
+        "event": "scales",
+        "choice": 1
+       },
+       {
+        "act": 2,
+        "stop": "3c",
+        "event": "butter",
+        "choice": 2
+       },
+       {
+        "act": 2,
+        "stop": "9b",
+        "event": "yard",
+        "choice": 1
+       },
+       {
+        "act": 2,
+        "stop": "13d",
+        "event": "cupboard",
+        "choice": "leave"
+       }
+      ],
+      "tally": {
+       "fights": 17,
+       "turns": 54,
+       "moults": 22,
+       "might": 31,
+       "blow": {
+        "n": 160,
+        "card": {
+         "id": "crusher",
+         "tier": 0
+        }
+       },
+       "cast": "stands",
+       "had": {
+        "gold": 175,
+        "jars": 1,
+        "hp": 27,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 3,
+       "relics": []
+      },
+      "dawn": {
+       "act": 3,
+       "at": null,
+       "had": 12
+      },
+      "wore": 10,
+      "owed": [
+       {
+        "what": "limb",
+        "n": 1,
+        "lasts": "run",
+        "from": "Plate by the Pound"
+       }
+      ],
+      "did": {
+       "act": 2,
+       "stop": "9b",
+       "event": "yard",
+       "choice": 1,
+       "pays": [
+        {
+         "glyph": "health",
+         "n": 4,
+         "text": "Lose 4 health",
+         "done": "4 health lost"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "upgrade",
+         "n": 2,
+         "text": "Upgrade a Cut and a Plate",
+         "done": "A Cut and a Plate are upgraded",
+         "cards": [
+          {
+           "id": "cut",
+           "from": 0,
+           "to": 1
+          },
+          {
+           "id": "plate",
+           "from": 0,
+           "to": 1
+          }
+         ]
+        }
+       ]
+      }
+     }
+    },
+    "map": {
+     "act": 3,
+     "stops": [
+      {
+       "id": "1b",
+       "row": 0,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1c",
+       "row": 0,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1g",
+       "row": 0,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2f"
+       ]
+      },
+      {
+       "id": "2c",
+       "row": 1,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3b",
+        "3d"
+       ]
+      },
+      {
+       "id": "2f",
+       "row": 1,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3e"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_corridor",
+       "to": [
+        "4a",
+        "4b"
+       ]
+      },
+      {
+       "id": "3d",
+       "row": 2,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_passage",
+       "to": [
+        "4c",
+        "4d"
+       ]
+      },
+      {
+       "id": "3e",
+       "row": 2,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4d"
+       ]
+      },
+      {
+       "id": "4a",
+       "row": 3,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "5a"
+       ]
+      },
+      {
+       "id": "4b",
+       "row": 3,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5b"
+       ]
+      },
+      {
+       "id": "4c",
+       "row": 3,
+       "col": 2,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "5d"
+       ]
+      },
+      {
+       "id": "4d",
+       "row": 3,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_chair",
+       "to": [
+        "5d",
+        "5e"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_vinegar",
+       "to": [
+        "6b"
+       ]
+      },
+      {
+       "id": "5d",
+       "row": 4,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6c",
+        "6d"
+       ]
+      },
+      {
+       "id": "5e",
+       "row": 4,
+       "col": 4,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "6d"
+       ]
+      },
+      {
+       "id": "6a",
+       "row": 5,
+       "col": 0,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6b",
+       "row": 5,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_petitions",
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6c",
+       "row": 5,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_battery",
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6d",
+       "row": 5,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_petitions",
+       "to": [
+        "7c",
+        "7e"
+       ]
+      },
+      {
+       "id": "7b",
+       "row": 6,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8b",
+        "8c"
+       ]
+      },
+      {
+       "id": "7c",
+       "row": 6,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "8d"
+       ]
+      },
+      {
+       "id": "7e",
+       "row": 6,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "8f"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "9b"
+       ]
+      },
+      {
+       "id": "8c",
+       "row": 7,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "9d"
+       ]
+      },
+      {
+       "id": "8d",
+       "row": 7,
+       "col": 3,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "9e"
+       ]
+      },
+      {
+       "id": "8f",
+       "row": 7,
+       "col": 5,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9e"
+       ]
+      },
+      {
+       "id": "9b",
+       "row": 8,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10b"
+       ]
+      },
+      {
+       "id": "9d",
+       "row": 8,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10e"
+       ]
+      },
+      {
+       "id": "9e",
+       "row": 8,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10e",
+        "10f"
+       ]
+      },
+      {
+       "id": "10b",
+       "row": 9,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "11b",
+        "11c"
+       ]
+      },
+      {
+       "id": "10e",
+       "row": 9,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_stall",
+       "to": [
+        "11f"
+       ]
+      },
+      {
+       "id": "10f",
+       "row": 9,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "11g"
+       ]
+      },
+      {
+       "id": "11b",
+       "row": 10,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12a"
+       ]
+      },
+      {
+       "id": "11c",
+       "row": 10,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "12b"
+       ]
+      },
+      {
+       "id": "11f",
+       "row": 10,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12e",
+        "12g"
+       ]
+      },
+      {
+       "id": "11g",
+       "row": 10,
+       "col": 6,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "12g"
+       ]
+      },
+      {
+       "id": "12a",
+       "row": 11,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "13a"
+       ]
+      },
+      {
+       "id": "12b",
+       "row": 11,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "13a"
+       ]
+      },
+      {
+       "id": "12e",
+       "row": 11,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "13d"
+       ]
+      },
+      {
+       "id": "12g",
+       "row": 11,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13f",
+        "13g"
+       ]
+      },
+      {
+       "id": "13a",
+       "row": 12,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "14a",
+        "14b"
+       ]
+      },
+      {
+       "id": "13d",
+       "row": 12,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14c"
+       ]
+      },
+      {
+       "id": "13f",
+       "row": 12,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14g"
+       ]
+      },
+      {
+       "id": "13g",
+       "row": 12,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "14g"
+       ]
+      },
+      {
+       "id": "14a",
+       "row": 13,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14b",
+       "row": 13,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14c",
+       "row": 13,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14g",
+       "row": 13,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-king"
+     ]
+    },
+    "favors": [
+     "spirit",
+     "guts"
+    ]
+   }
+  },
+  {
+   "seed": 2000010,
+   "act": 2,
+   "health": 58,
+   "max": 70,
+   "gold": 339,
+   "cards": [
+    "after",
+    "climb+",
+    "crusher+",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "door",
+    "elbow+",
+    "eyes",
+    "grit_in",
+    "isthat",
+    "pickin+",
+    "plate",
+    "plate",
+    "plate",
+    "plate",
+    "set",
+    "stand",
+    "teneral",
+    "topple"
+   ],
+   "relics": [
+    "wedge",
+    "cuirass",
+    "grindstone",
+    "hook",
+    "token",
+    "steel",
+    "bed"
+   ],
+   "jars": [
+    "glue",
+    "lime",
+    "blister"
+   ],
+   "run": {
+    "seed": 2000010,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_wallfish"
+      },
+      "2": {
+       "boss": "a2_nine"
+      }
+     },
+     "last": []
+    },
+    "act": 2,
+    "day": 1,
+    "hp": 58,
+    "maxHp": 70,
+    "gold": 339,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "stand",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/stand#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "topple",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/topple#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "climb",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d3/reward/0/climb#0"
+     },
+     "16": {
+      "uid": 16,
+      "card": "elbow",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d4/reward/0/elbow#0"
+     },
+     "18": {
+      "uid": 18,
+      "card": "door",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d5/reward/0/door#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d7/reward/0/after#0"
+     },
+     "22": {
+      "uid": 22,
+      "card": "pickin",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d9/reward/0/pickin#0"
+     },
+     "23": {
+      "uid": 23,
+      "card": "set",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d10/fence/0/set#0"
+     },
+     "28": {
+      "uid": 28,
+      "card": "isthat",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d12/reward/0/isthat#0"
+     },
+     "31": {
+      "uid": 31,
+      "card": "teneral",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/teneral#0"
+     }
+    },
+    "nextCardUid": 32,
+    "relics": [
+     "wedge",
+     "cuirass",
+     "grindstone",
+     "hook",
+     "token",
+     "steel",
+     "bed"
+    ],
+    "flags": [
+     "broke_wallfish"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_watchman",
+     "a1_trapjaw",
+     "a1_keds",
+     "a1_pismires",
+     "a1_annis",
+     "a1_tempers",
+     "a1_slater",
+     "a1_waiting",
+     "a1_antlion",
+     "a1_wallfish"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 0,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a1_wallfish",
+     "result": "victory",
+     "way": "passed",
+     "turns": 6
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "13g",
+        "event": "heap",
+        "choice": 1
+       }
+      ],
+      "tally": {
+       "fights": 10,
+       "turns": 36,
+       "moults": 13,
+       "might": 24,
+       "blow": {
+        "n": 156,
+        "card": {
+         "id": "crusher",
+         "tier": 1
+        }
+       },
+       "cast": null,
+       "had": {
+        "gold": 217,
+        "jars": 2,
+        "hp": 23,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 2,
+       "relics": []
+      },
+      "dawn": {
+       "act": 2,
+       "at": null,
+       "had": 7
+      },
+      "wore": 0,
+      "owed": [],
+      "did": {
+       "act": 1,
+       "stop": "13g",
+       "event": "heap",
+       "choice": 1,
+       "pays": [
+        {
+         "glyph": "health",
+         "n": 7,
+         "text": "Lose 7 health",
+         "done": "7 health lost"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "gold",
+         "n": 65,
+         "text": "Get 65 gold",
+         "done": "65 gold"
+        }
+       ]
+      }
+     }
+    },
+    "map": {
+     "act": 2,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2b"
+       ]
+      },
+      {
+       "id": "1c",
+       "row": 0,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2b"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2d"
+       ]
+      },
+      {
+       "id": "1f",
+       "row": 0,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2e"
+       ]
+      },
+      {
+       "id": "1g",
+       "row": 0,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2f"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3a",
+        "3c"
+       ]
+      },
+      {
+       "id": "2d",
+       "row": 1,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "2e",
+       "row": 1,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3f"
+       ]
+      },
+      {
+       "id": "2f",
+       "row": 1,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3f"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_locks",
+       "to": [
+        "4c"
+       ]
+      },
+      {
+       "id": "3f",
+       "row": 2,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "4f",
+        "4g"
+       ]
+      },
+      {
+       "id": "4a",
+       "row": 3,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_chinches",
+       "to": [
+        "5b"
+       ]
+      },
+      {
+       "id": "4c",
+       "row": 3,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5c",
+        "5d"
+       ]
+      },
+      {
+       "id": "4f",
+       "row": 3,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5f"
+       ]
+      },
+      {
+       "id": "4g",
+       "row": 3,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_panels",
+       "to": [
+        "5f"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6c"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "6d"
+       ]
+      },
+      {
+       "id": "5d",
+       "row": 4,
+       "col": 3,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6e"
+       ]
+      },
+      {
+       "id": "5f",
+       "row": 4,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6f",
+        "6g"
+       ]
+      },
+      {
+       "id": "6c",
+       "row": 5,
+       "col": 2,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "7c"
+       ]
+      },
+      {
+       "id": "6d",
+       "row": 5,
+       "col": 3,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "7c"
+       ]
+      },
+      {
+       "id": "6e",
+       "row": 5,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_cellar",
+       "to": [
+        "7d"
+       ]
+      },
+      {
+       "id": "6f",
+       "row": 5,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_cavity",
+       "to": [
+        "7f"
+       ]
+      },
+      {
+       "id": "6g",
+       "row": 5,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "7g"
+       ]
+      },
+      {
+       "id": "7c",
+       "row": 6,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8b",
+        "8d"
+       ]
+      },
+      {
+       "id": "7d",
+       "row": 6,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8e"
+       ]
+      },
+      {
+       "id": "7f",
+       "row": 6,
+       "col": 5,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "8e"
+       ]
+      },
+      {
+       "id": "7g",
+       "row": 6,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "8g"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "9b"
+       ]
+      },
+      {
+       "id": "8d",
+       "row": 7,
+       "col": 3,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9e"
+       ]
+      },
+      {
+       "id": "8e",
+       "row": 7,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_chinches",
+       "to": [
+        "9e",
+        "9f"
+       ]
+      },
+      {
+       "id": "8g",
+       "row": 7,
+       "col": 6,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "9g"
+       ]
+      },
+      {
+       "id": "9b",
+       "row": 8,
+       "col": 1,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "10b"
+       ]
+      },
+      {
+       "id": "9e",
+       "row": 8,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10d",
+        "10e"
+       ]
+      },
+      {
+       "id": "9f",
+       "row": 8,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10e"
+       ]
+      },
+      {
+       "id": "9g",
+       "row": 8,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10f"
+       ]
+      },
+      {
+       "id": "10b",
+       "row": 9,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "11b"
+       ]
+      },
+      {
+       "id": "10d",
+       "row": 9,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "11c"
+       ]
+      },
+      {
+       "id": "10e",
+       "row": 9,
+       "col": 4,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "11e"
+       ]
+      },
+      {
+       "id": "10f",
+       "row": 9,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "11e"
+       ]
+      },
+      {
+       "id": "11b",
+       "row": 10,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "12b"
+       ]
+      },
+      {
+       "id": "11c",
+       "row": 10,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12d"
+       ]
+      },
+      {
+       "id": "11e",
+       "row": 10,
+       "col": 4,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "12d",
+        "12f"
+       ]
+      },
+      {
+       "id": "12b",
+       "row": 11,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12d",
+       "row": 11,
+       "col": 3,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13c",
+        "13e"
+       ]
+      },
+      {
+       "id": "12f",
+       "row": 11,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "13e",
+        "13g"
+       ]
+      },
+      {
+       "id": "13b",
+       "row": 12,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14b"
+       ]
+      },
+      {
+       "id": "13c",
+       "row": 12,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "14b"
+       ]
+      },
+      {
+       "id": "13e",
+       "row": 12,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "14e",
+        "14f"
+       ]
+      },
+      {
+       "id": "13g",
+       "row": 12,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14f"
+       ]
+      },
+      {
+       "id": "14b",
+       "row": 13,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14e",
+       "row": 13,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14f",
+       "row": 13,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-hasp"
+     ]
+    },
+    "favors": [
+     "glue",
+     "lime",
+     "blister"
+    ]
+   }
+  },
+  {
+   "seed": 2000010,
+   "act": 3,
+   "health": 67,
+   "max": 70,
+   "gold": 431,
+   "cards": [
+    "after",
+    "backout+",
+    "climb+",
+    "crusher+",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "door",
+    "elbow+",
+    "grit_in",
+    "isthat",
+    "left+",
+    "pickin+",
+    "plate",
+    "plate",
+    "plate",
+    "plate",
+    "set",
+    "skin+",
+    "slab+",
+    "stand",
+    "stretch",
+    "swing+",
+    "teneral",
+    "topple+",
+    "topple+"
+   ],
+   "relics": [
+    "wedge",
+    "cuirass",
+    "grindstone",
+    "hook",
+    "token",
+    "steel",
+    "bed",
+    "peg",
+    "kettle",
+    "jack",
+    "bud",
+    "sinkers",
+    "trap"
+   ],
+   "jars": [
+    "glue",
+    "chalk",
+    "slime"
+   ],
+   "run": {
+    "seed": 2000010,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_wallfish"
+      },
+      "2": {
+       "boss": "a2_nine"
+      }
+     },
+     "last": []
+    },
+    "act": 3,
+    "day": 1,
+    "hp": 67,
+    "maxHp": 70,
+    "gold": 431,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "stand",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/stand#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "topple",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/topple#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "climb",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d3/reward/0/climb#0"
+     },
+     "16": {
+      "uid": 16,
+      "card": "elbow",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d4/reward/0/elbow#0"
+     },
+     "18": {
+      "uid": 18,
+      "card": "door",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d5/reward/0/door#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d7/reward/0/after#0"
+     },
+     "22": {
+      "uid": 22,
+      "card": "pickin",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d9/reward/0/pickin#0"
+     },
+     "23": {
+      "uid": 23,
+      "card": "set",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d10/fence/0/set#0"
+     },
+     "28": {
+      "uid": 28,
+      "card": "isthat",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d12/reward/0/isthat#0"
+     },
+     "31": {
+      "uid": 31,
+      "card": "teneral",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/teneral#0"
+     },
+     "38": {
+      "uid": 38,
+      "card": "slab",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d2/reward/0/slab#0"
+     },
+     "42": {
+      "uid": 42,
+      "card": "topple",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d3/reward/0/topple#0"
+     },
+     "46": {
+      "uid": 46,
+      "card": "skin",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d5/reward/0/skin#0"
+     },
+     "50": {
+      "uid": 50,
+      "card": "swing",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d8/reward/0/swing#0"
+     },
+     "51": {
+      "uid": 51,
+      "card": "backout",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d10/fence/4/backout#0"
+     },
+     "55": {
+      "uid": 55,
+      "card": "stretch",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d11/reward/0/stretch#0"
+     },
+     "59": {
+      "uid": 59,
+      "card": "left",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d13/reward/0/left#0"
+     }
+    },
+    "nextCardUid": 63,
+    "relics": [
+     "wedge",
+     "cuirass",
+     "grindstone",
+     "hook",
+     "token",
+     "steel",
+     "bed",
+     "peg",
+     "kettle",
+     "jack",
+     "bud",
+     "sinkers",
+     "trap"
+    ],
+    "flags": [
+     "broke_wallfish",
+     "broke_number_nine"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_watchman",
+     "a1_trapjaw",
+     "a1_keds",
+     "a1_pismires",
+     "a1_annis",
+     "a1_tempers",
+     "a1_slater",
+     "a1_waiting",
+     "a1_antlion",
+     "a1_wallfish",
+     "a2_beetles",
+     "a2_men",
+     "a2_locks",
+     "a2_queue",
+     "a2_thumb",
+     "a2_deathwatch",
+     "a2_clutch",
+     "a2_nine"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 1,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a2_nine",
+     "result": "victory",
+     "way": "passed",
+     "turns": 2
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "13g",
+        "event": "heap",
+        "choice": 1
+       },
+       {
+        "act": 2,
+        "stop": "4c",
+        "event": "locks",
+        "choice": 0
+       },
+       {
+        "act": 2,
+        "stop": "7c",
+        "event": "left",
+        "choice": 2
+       }
+      ],
+      "tally": {
+       "fights": 18,
+       "turns": 55,
+       "moults": 22,
+       "might": 64,
+       "blow": {
+        "n": 330,
+        "card": {
+         "id": "crusher",
+         "tier": 1
+        }
+       },
+       "cast": null,
+       "had": {
+        "gold": 314,
+        "jars": 2,
+        "hp": 60,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 3,
+       "relics": []
+      },
+      "dawn": {
+       "act": 3,
+       "at": null,
+       "had": 13
+      },
+      "wore": 0,
+      "owed": [
+       {
+        "what": "holds",
+        "n": 12,
+        "lasts": "run",
+        "from": "Good Locks"
+       },
+       {
+        "what": "wears",
+        "n": 4,
+        "lasts": "run",
+        "from": "Good Locks"
+       }
+      ],
+      "did": {
+       "act": 2,
+       "stop": "7c",
+       "event": "left",
+       "choice": 2,
+       "pays": [
+        {
+         "glyph": "gold",
+         "n": 70,
+         "text": "Pay 70 gold",
+         "done": "70 gold paid"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "health",
+         "n": 28,
+         "text": "Heal 27",
+         "done": "27 health back"
+        }
+       ]
+      }
+     }
+    },
+    "map": {
+     "act": 3,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2b"
+       ]
+      },
+      {
+       "id": "1b",
+       "row": 0,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2b"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1g",
+       "row": 0,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2f",
+        "2g"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3a",
+        "3b"
+       ]
+      },
+      {
+       "id": "2c",
+       "row": 1,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3b"
+       ]
+      },
+      {
+       "id": "2f",
+       "row": 1,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3g"
+       ]
+      },
+      {
+       "id": "2g",
+       "row": 1,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3g"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_corridor",
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_passage",
+       "to": [
+        "4b",
+        "4c"
+       ]
+      },
+      {
+       "id": "3g",
+       "row": 2,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_corridor",
+       "to": [
+        "4f",
+        "4g"
+       ]
+      },
+      {
+       "id": "4b",
+       "row": 3,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_stall",
+       "to": [
+        "5b",
+        "5c"
+       ]
+      },
+      {
+       "id": "4c",
+       "row": 3,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5c"
+       ]
+      },
+      {
+       "id": "4f",
+       "row": 3,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5f"
+       ]
+      },
+      {
+       "id": "4g",
+       "row": 3,
+       "col": 6,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "5g"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6b"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "6d"
+       ]
+      },
+      {
+       "id": "5f",
+       "row": 4,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6g"
+       ]
+      },
+      {
+       "id": "5g",
+       "row": 4,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6g"
+       ]
+      },
+      {
+       "id": "6b",
+       "row": 5,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_vinegar",
+       "to": [
+        "7c"
+       ]
+      },
+      {
+       "id": "6d",
+       "row": 5,
+       "col": 3,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "7e"
+       ]
+      },
+      {
+       "id": "6g",
+       "row": 5,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "7f",
+        "7g"
+       ]
+      },
+      {
+       "id": "7c",
+       "row": 6,
+       "col": 2,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "8b"
+       ]
+      },
+      {
+       "id": "7e",
+       "row": 6,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8e",
+        "8f"
+       ]
+      },
+      {
+       "id": "7f",
+       "row": 6,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_chair",
+       "to": [
+        "8f"
+       ]
+      },
+      {
+       "id": "7g",
+       "row": 6,
+       "col": 6,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "8f"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "9a"
+       ]
+      },
+      {
+       "id": "8e",
+       "row": 7,
+       "col": 4,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9f"
+       ]
+      },
+      {
+       "id": "8f",
+       "row": 7,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "9f",
+        "9g"
+       ]
+      },
+      {
+       "id": "9a",
+       "row": 8,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10b"
+       ]
+      },
+      {
+       "id": "9f",
+       "row": 8,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10e",
+        "10g"
+       ]
+      },
+      {
+       "id": "9g",
+       "row": 8,
+       "col": 6,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "10g"
+       ]
+      },
+      {
+       "id": "10b",
+       "row": 9,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_battery",
+       "to": [
+        "11a"
+       ]
+      },
+      {
+       "id": "10e",
+       "row": 9,
+       "col": 4,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "11d"
+       ]
+      },
+      {
+       "id": "10g",
+       "row": 9,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "11f",
+        "11g"
+       ]
+      },
+      {
+       "id": "11a",
+       "row": 10,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_petitions",
+       "to": [
+        "12a"
+       ]
+      },
+      {
+       "id": "11d",
+       "row": 10,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12c"
+       ]
+      },
+      {
+       "id": "11f",
+       "row": 10,
+       "col": 5,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "12e"
+       ]
+      },
+      {
+       "id": "11g",
+       "row": 10,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_vinegar",
+       "to": [
+        "12f"
+       ]
+      },
+      {
+       "id": "12a",
+       "row": 11,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12c",
+       "row": 11,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_battery",
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12e",
+       "row": 11,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13d"
+       ]
+      },
+      {
+       "id": "12f",
+       "row": 11,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13e"
+       ]
+      },
+      {
+       "id": "13b",
+       "row": 12,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14a",
+        "14c"
+       ]
+      },
+      {
+       "id": "13d",
+       "row": 12,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14c",
+        "14e"
+       ]
+      },
+      {
+       "id": "13e",
+       "row": 12,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14e"
+       ]
+      },
+      {
+       "id": "14a",
+       "row": 13,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14c",
+       "row": 13,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14e",
+       "row": 13,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-king"
+     ]
+    },
+    "favors": [
+     "glue",
+     "chalk",
+     "slime"
+    ]
+   }
+  },
+  {
+   "seed": 2000017,
+   "act": 2,
+   "health": 68,
+   "max": 70,
+   "gold": 231,
+   "cards": [
+    "after",
+    "backout",
+    "claw",
+    "crusher",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "eyes",
+    "grit_in",
+    "miss",
+    "pickin+",
+    "plate",
+    "plate",
+    "plate",
+    "plate",
+    "room",
+    "slab",
+    "takedoor",
+    "topple",
+    "under"
+   ],
+   "relics": [
+    "wedge",
+    "cuirass",
+    "couple",
+    "hook",
+    "moss",
+    "kettle",
+    "trap"
+   ],
+   "jars": [
+    "clove",
+    "chalk",
+    "broth"
+   ],
+   "run": {
+    "seed": 2000017,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_stag"
+      },
+      "2": {
+       "boss": "a2_victualler"
+      }
+     },
+     "last": []
+    },
+    "act": 2,
+    "day": 1,
+    "hp": 68,
+    "maxHp": 70,
+    "gold": 231,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "miss",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/miss#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "backout",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/backout#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "topple",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d3/reward/0/topple#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "claw",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d4/reward/0/claw#0"
+     },
+     "18": {
+      "uid": 18,
+      "card": "room",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d5/fence/3/room#0"
+     },
+     "19": {
+      "uid": 19,
+      "card": "takedoor",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d5/fence/1/takedoor#0"
+     },
+     "21": {
+      "uid": 21,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d6/reward/0/after#0"
+     },
+     "24": {
+      "uid": 24,
+      "card": "under",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d9/reward/0/under#0"
+     },
+     "30": {
+      "uid": 30,
+      "card": "pickin",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d13/reward/0/pickin#0"
+     },
+     "34": {
+      "uid": 34,
+      "card": "slab",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/slab#0"
+     }
+    },
+    "nextCardUid": 35,
+    "relics": [
+     "wedge",
+     "cuirass",
+     "couple",
+     "hook",
+     "moss",
+     "kettle",
+     "trap"
+    ],
+    "flags": [
+     "broke_stag"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_watchman",
+     "a1_trapjaw",
+     "a1_sextons",
+     "a1_heap",
+     "a1_annis",
+     "a1_slater",
+     "a1_antlion",
+     "a1_tempers",
+     "a1_stag"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 0,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a1_stag",
+     "result": "victory",
+     "way": "passed",
+     "turns": 4
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "8g",
+        "event": "crown",
+        "choice": 0
+       },
+       {
+        "act": 1,
+        "stop": "12g",
+        "event": "trestle",
+        "choice": 0
+       }
+      ],
+      "tally": {
+       "fights": 9,
+       "turns": 32,
+       "moults": 10,
+       "might": 8,
+       "blow": {
+        "n": 72,
+        "card": {
+         "id": "room",
+         "tier": 0
+        }
+       },
+       "cast": "lies",
+       "had": {
+        "gold": 138,
+        "jars": 2,
+        "hp": 58,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 2,
+       "relics": []
+      },
+      "dawn": {
+       "act": 2,
+       "at": null,
+       "had": 7
+      },
+      "wore": 0,
+      "owed": [
+       {
+        "what": "limb",
+        "n": 1,
+        "lasts": 1,
+        "from": "Plates Set, Limbs Off"
+       }
+      ],
+      "did": {
+       "act": 1,
+       "stop": "12g",
+       "event": "trestle",
+       "choice": 0,
+       "pays": [
+        {
+         "glyph": "limb",
+         "n": 1,
+         "text": "Walk into your next 3 fights a limb short",
+         "done": "You walk into your next 3 fights a limb short"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "health",
+         "n": 18,
+         "text": "Heal 18",
+         "done": "18 health back"
+        }
+       ]
+      }
+     }
+    },
+    "map": {
+     "act": 2,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2b"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2d",
+        "2e"
+       ]
+      },
+      {
+       "id": "1f",
+       "row": 0,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2e",
+        "2f"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "2d",
+       "row": 1,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3d"
+       ]
+      },
+      {
+       "id": "2e",
+       "row": 1,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3d",
+        "3f"
+       ]
+      },
+      {
+       "id": "2f",
+       "row": 1,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3g"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3d",
+       "row": 2,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4c",
+        "4e"
+       ]
+      },
+      {
+       "id": "3f",
+       "row": 2,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "4g"
+       ]
+      },
+      {
+       "id": "3g",
+       "row": 2,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "4g"
+       ]
+      },
+      {
+       "id": "4b",
+       "row": 3,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "5a"
+       ]
+      },
+      {
+       "id": "4c",
+       "row": 3,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_chinches",
+       "to": [
+        "5b"
+       ]
+      },
+      {
+       "id": "4e",
+       "row": 3,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_cavity",
+       "to": [
+        "5d"
+       ]
+      },
+      {
+       "id": "4g",
+       "row": 3,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5f"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "6b"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6c"
+       ]
+      },
+      {
+       "id": "5d",
+       "row": 4,
+       "col": 3,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "6c"
+       ]
+      },
+      {
+       "id": "5f",
+       "row": 4,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6g"
+       ]
+      },
+      {
+       "id": "6b",
+       "row": 5,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "7a"
+       ]
+      },
+      {
+       "id": "6c",
+       "row": 5,
+       "col": 2,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6g",
+       "row": 5,
+       "col": 6,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "7f",
+        "7g"
+       ]
+      },
+      {
+       "id": "7a",
+       "row": 6,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8b"
+       ]
+      },
+      {
+       "id": "7b",
+       "row": 6,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "8b",
+        "8c"
+       ]
+      },
+      {
+       "id": "7f",
+       "row": 6,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_panels",
+       "to": [
+        "8g"
+       ]
+      },
+      {
+       "id": "7g",
+       "row": 6,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "8g"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "9a",
+        "9c"
+       ]
+      },
+      {
+       "id": "8c",
+       "row": 7,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "9d"
+       ]
+      },
+      {
+       "id": "8g",
+       "row": 7,
+       "col": 6,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9f",
+        "9g"
+       ]
+      },
+      {
+       "id": "9a",
+       "row": 8,
+       "col": 0,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "10a"
+       ]
+      },
+      {
+       "id": "9c",
+       "row": 8,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_locks",
+       "to": [
+        "10d"
+       ]
+      },
+      {
+       "id": "9d",
+       "row": 8,
+       "col": 3,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "10e"
+       ]
+      },
+      {
+       "id": "9f",
+       "row": 8,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_cellar",
+       "to": [
+        "10f"
+       ]
+      },
+      {
+       "id": "9g",
+       "row": 8,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "10g"
+       ]
+      },
+      {
+       "id": "10a",
+       "row": 9,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "11a"
+       ]
+      },
+      {
+       "id": "10d",
+       "row": 9,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "11c"
+       ]
+      },
+      {
+       "id": "10e",
+       "row": 9,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "11f"
+       ]
+      },
+      {
+       "id": "10f",
+       "row": 9,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "11g"
+       ]
+      },
+      {
+       "id": "10g",
+       "row": 9,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "11g"
+       ]
+      },
+      {
+       "id": "11a",
+       "row": 10,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "12b"
+       ]
+      },
+      {
+       "id": "11c",
+       "row": 10,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_panels",
+       "to": [
+        "12b"
+       ]
+      },
+      {
+       "id": "11f",
+       "row": 10,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12e"
+       ]
+      },
+      {
+       "id": "11g",
+       "row": 10,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12f",
+        "12g"
+       ]
+      },
+      {
+       "id": "12b",
+       "row": 11,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_cellar",
+       "to": [
+        "13a",
+        "13b"
+       ]
+      },
+      {
+       "id": "12e",
+       "row": 11,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13f"
+       ]
+      },
+      {
+       "id": "12f",
+       "row": 11,
+       "col": 5,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "13g"
+       ]
+      },
+      {
+       "id": "12g",
+       "row": 11,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "13g"
+       ]
+      },
+      {
+       "id": "13a",
+       "row": 12,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14b"
+       ]
+      },
+      {
+       "id": "13b",
+       "row": 12,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "14b"
+       ]
+      },
+      {
+       "id": "13f",
+       "row": 12,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14e"
+       ]
+      },
+      {
+       "id": "13g",
+       "row": 12,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14f",
+        "14g"
+       ]
+      },
+      {
+       "id": "14b",
+       "row": 13,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14e",
+       "row": 13,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14f",
+       "row": 13,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14g",
+       "row": 13,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-hasp"
+     ]
+    },
+    "favors": [
+     "clove",
+     "chalk",
+     "broth"
+    ]
+   }
+  },
+  {
+   "seed": 2000017,
+   "act": 3,
+   "health": 70,
+   "max": 70,
+   "gold": 444,
+   "cards": [
+    "after",
+    "backout",
+    "chin",
+    "claw",
+    "crusher",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "door",
+    "eyes",
+    "grit_in",
+    "miss",
+    "pickin+",
+    "pickin+",
+    "plate",
+    "plate",
+    "plate",
+    "plate",
+    "room",
+    "slab+",
+    "takedoor",
+    "topple+",
+    "under"
+   ],
+   "relics": [
+    "wedge",
+    "cuirass",
+    "couple",
+    "hook",
+    "moss",
+    "kettle",
+    "trap",
+    "silk",
+    "fare"
+   ],
+   "jars": [
+    "clove",
+    "chalk",
+    "glue"
+   ],
+   "run": {
+    "seed": 2000017,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_stag"
+      },
+      "2": {
+       "boss": "a2_victualler"
+      }
+     },
+     "last": []
+    },
+    "act": 3,
+    "day": 1,
+    "hp": 70,
+    "maxHp": 70,
+    "gold": 444,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "miss",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/miss#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "backout",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/backout#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "topple",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d3/reward/0/topple#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "claw",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d4/reward/0/claw#0"
+     },
+     "18": {
+      "uid": 18,
+      "card": "room",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d5/fence/3/room#0"
+     },
+     "19": {
+      "uid": 19,
+      "card": "takedoor",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d5/fence/1/takedoor#0"
+     },
+     "21": {
+      "uid": 21,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d6/reward/0/after#0"
+     },
+     "24": {
+      "uid": 24,
+      "card": "under",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d9/reward/0/under#0"
+     },
+     "30": {
+      "uid": 30,
+      "card": "pickin",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d13/reward/0/pickin#0"
+     },
+     "34": {
+      "uid": 34,
+      "card": "slab",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/slab#0"
+     },
+     "38": {
+      "uid": 38,
+      "card": "chin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d1/reward/0/chin#0"
+     },
+     "45": {
+      "uid": 45,
+      "card": "pickin",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d3/reward/0/pickin#0"
+     },
+     "61": {
+      "uid": 61,
+      "card": "door",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d15/reward/0/door#0"
+     }
+    },
+    "nextCardUid": 62,
+    "relics": [
+     "wedge",
+     "cuirass",
+     "couple",
+     "hook",
+     "moss",
+     "kettle",
+     "trap",
+     "silk",
+     "fare"
+    ],
+    "flags": [
+     "broke_stag",
+     "broke_victualler"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_watchman",
+     "a1_trapjaw",
+     "a1_sextons",
+     "a1_heap",
+     "a1_annis",
+     "a1_slater",
+     "a1_antlion",
+     "a1_tempers",
+     "a1_stag",
+     "a2_beetles",
+     "a2_men",
+     "a2_corners",
+     "a2_queue",
+     "a2_deathwatch",
+     "a2_clutch",
+     "a2_thumb",
+     "a2_victualler"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 0,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a2_victualler",
+     "result": "victory",
+     "way": "passed",
+     "turns": 2
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "8g",
+        "event": "crown",
+        "choice": 0
+       },
+       {
+        "act": 1,
+        "stop": "12g",
+        "event": "trestle",
+        "choice": 0
+       },
+       {
+        "act": 2,
+        "stop": "4g",
+        "event": "locks",
+        "choice": 0
+       },
+       {
+        "act": 2,
+        "stop": "10g",
+        "event": "left",
+        "choice": "leave"
+       },
+       {
+        "act": 2,
+        "stop": "11g",
+        "event": "cupboard",
+        "choice": "leave"
+       },
+       {
+        "act": 2,
+        "stop": "13g",
+        "event": "dent",
+        "choice": 1
+       }
+      ],
+      "tally": {
+       "fights": 17,
+       "turns": 44,
+       "moults": 18,
+       "might": 10,
+       "blow": {
+        "n": 110,
+        "card": {
+         "id": "room",
+         "tier": 0
+        }
+       },
+       "cast": null,
+       "had": {
+        "gold": 342,
+        "jars": 2,
+        "hp": 70,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 3,
+       "relics": []
+      },
+      "dawn": {
+       "act": 3,
+       "at": null,
+       "had": 9
+      },
+      "wore": 47,
+      "owed": [
+       {
+        "what": "holds",
+        "n": 12,
+        "lasts": "run",
+        "from": "Good Locks"
+       },
+       {
+        "what": "wears",
+        "n": 4,
+        "lasts": "run",
+        "from": "Good Locks"
+       },
+       {
+        "what": "wears",
+        "n": -6,
+        "lasts": 2,
+        "from": "Number Twelve"
+       },
+       {
+        "what": "might",
+        "n": 2,
+        "lasts": 2,
+        "from": "Number Twelve"
+       }
+      ],
+      "did": {
+       "act": 2,
+       "stop": "13g",
+       "event": "dent",
+       "choice": 1,
+       "pays": [
+        {
+         "glyph": "shell",
+         "n": 6,
+         "text": "Walk into your next 3 fights wearing 6 less Shell",
+         "done": "You walk into your next 3 fights wearing 6 less Shell"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "might",
+         "n": 2,
+         "text": "Walk into your next 3 fights with 2 Might",
+         "done": "You walk into your next 3 fights with 2 Might"
+        }
+       ]
+      }
+     }
+    },
+    "map": {
+     "act": 3,
+     "stops": [
+      {
+       "id": "1b",
+       "row": 0,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1c",
+       "row": 0,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1f",
+       "row": 0,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "2e"
+       ]
+      },
+      {
+       "id": "1g",
+       "row": 0,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "2f"
+       ]
+      },
+      {
+       "id": "2c",
+       "row": 1,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "3b",
+        "3d"
+       ]
+      },
+      {
+       "id": "2e",
+       "row": 1,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "3d"
+       ]
+      },
+      {
+       "id": "2f",
+       "row": 1,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "3e"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4a",
+        "4c"
+       ]
+      },
+      {
+       "id": "3d",
+       "row": 2,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_corridor",
+       "to": [
+        "4d",
+        "4e"
+       ]
+      },
+      {
+       "id": "3e",
+       "row": 2,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4e"
+       ]
+      },
+      {
+       "id": "4a",
+       "row": 3,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "5b"
+       ]
+      },
+      {
+       "id": "4c",
+       "row": 3,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_chair",
+       "to": [
+        "5c"
+       ]
+      },
+      {
+       "id": "4d",
+       "row": 3,
+       "col": 3,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "5d"
+       ]
+      },
+      {
+       "id": "4e",
+       "row": 3,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_passage",
+       "to": [
+        "5d",
+        "5f"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "6c"
+       ]
+      },
+      {
+       "id": "5d",
+       "row": 4,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_battery",
+       "to": [
+        "6c"
+       ]
+      },
+      {
+       "id": "5f",
+       "row": 4,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6g"
+       ]
+      },
+      {
+       "id": "6a",
+       "row": 5,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6c",
+       "row": 5,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "7b",
+        "7d"
+       ]
+      },
+      {
+       "id": "6g",
+       "row": 5,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "7f"
+       ]
+      },
+      {
+       "id": "7b",
+       "row": 6,
+       "col": 1,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "8a",
+        "8b"
+       ]
+      },
+      {
+       "id": "7d",
+       "row": 6,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8e"
+       ]
+      },
+      {
+       "id": "7f",
+       "row": 6,
+       "col": 5,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "8f"
+       ]
+      },
+      {
+       "id": "8a",
+       "row": 7,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "9a"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9a"
+       ]
+      },
+      {
+       "id": "8e",
+       "row": 7,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_vinegar",
+       "to": [
+        "9d"
+       ]
+      },
+      {
+       "id": "8f",
+       "row": 7,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_stall",
+       "to": [
+        "9e"
+       ]
+      },
+      {
+       "id": "9a",
+       "row": 8,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_petitions",
+       "to": [
+        "10a"
+       ]
+      },
+      {
+       "id": "9d",
+       "row": 8,
+       "col": 3,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "10c"
+       ]
+      },
+      {
+       "id": "9e",
+       "row": 8,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10d"
+       ]
+      },
+      {
+       "id": "10a",
+       "row": 9,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "11a",
+        "11b"
+       ]
+      },
+      {
+       "id": "10c",
+       "row": 9,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "11b"
+       ]
+      },
+      {
+       "id": "10d",
+       "row": 9,
+       "col": 3,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "11c"
+       ]
+      },
+      {
+       "id": "11a",
+       "row": 10,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12a",
+        "12b"
+       ]
+      },
+      {
+       "id": "11b",
+       "row": 10,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "12b",
+        "12c"
+       ]
+      },
+      {
+       "id": "11c",
+       "row": 10,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "12d"
+       ]
+      },
+      {
+       "id": "12a",
+       "row": 11,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13a"
+       ]
+      },
+      {
+       "id": "12b",
+       "row": 11,
+       "col": 1,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12c",
+       "row": 11,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13d"
+       ]
+      },
+      {
+       "id": "12d",
+       "row": 11,
+       "col": 3,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "13e"
+       ]
+      },
+      {
+       "id": "13a",
+       "row": 12,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_stall",
+       "to": [
+        "14a"
+       ]
+      },
+      {
+       "id": "13b",
+       "row": 12,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14b",
+        "14c"
+       ]
+      },
+      {
+       "id": "13d",
+       "row": 12,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_stall",
+       "to": [
+        "14e"
+       ]
+      },
+      {
+       "id": "13e",
+       "row": 12,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "14f"
+       ]
+      },
+      {
+       "id": "14a",
+       "row": 13,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14b",
+       "row": 13,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14c",
+       "row": 13,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14e",
+       "row": 13,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14f",
+       "row": 13,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-king"
+     ]
+    },
+    "favors": [
+     "clove",
+     "chalk",
+     "glue"
+    ]
+   }
+  },
+  {
+   "seed": 2000024,
+   "act": 2,
+   "health": 62,
+   "max": 70,
+   "gold": 455,
+   "cards": [
+    "after",
+    "better",
+    "crusher+",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "eatone+",
+    "eyes",
+    "grit_in",
+    "left",
+    "left",
+    "one",
+    "pickin",
+    "plate",
+    "plate",
+    "plate",
+    "plate",
+    "shutin",
+    "topple"
+   ],
+   "relics": [
+    "wedge",
+    "gaff",
+    "hook",
+    "splint",
+    "cuirass",
+    "trap"
+   ],
+   "jars": [
+    "broth"
+   ],
+   "run": {
+    "seed": 2000024,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_stag"
+      },
+      "2": {
+       "boss": "a2_victualler"
+      }
+     },
+     "last": []
+    },
+    "act": 2,
+    "day": 1,
+    "hp": 62,
+    "maxHp": 70,
+    "gold": 455,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/after#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "pickin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/pickin#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "left",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d6/reward/0/left#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "left",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d7/reward/0/left#0"
+     },
+     "24": {
+      "uid": 24,
+      "card": "eatone",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d8/reward/0/eatone#0"
+     },
+     "25": {
+      "uid": 25,
+      "card": "one",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d11/reward/0/one#0"
+     },
+     "27": {
+      "uid": 27,
+      "card": "topple",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d12/reward/0/topple#0"
+     },
+     "29": {
+      "uid": 29,
+      "card": "better",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d13/reward/0/better#0"
+     },
+     "31": {
+      "uid": 31,
+      "card": "shutin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/shutin#0"
+     }
+    },
+    "nextCardUid": 32,
+    "relics": [
+     "wedge",
+     "gaff",
+     "hook",
+     "splint",
+     "cuirass",
+     "trap"
+    ],
+    "flags": [
+     "broke_stag"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_trapjaw",
+     "a1_watchman",
+     "a1_keds",
+     "a1_tempers",
+     "a1_slater",
+     "a1_antlion",
+     "a1_longface",
+     "a1_heap",
+     "a1_stag"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 0,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a1_stag",
+     "result": "victory",
+     "way": "passed",
+     "turns": 3
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "3a",
+        "event": "scales",
+        "choice": 1
+       },
+       {
+        "act": 1,
+        "stop": "4b",
+        "event": "weight",
+        "choice": 0
+       },
+       {
+        "act": 1,
+        "stop": "5c",
+        "event": "heap",
+        "choice": 1
+       }
+      ],
+      "tally": {
+       "fights": 9,
+       "turns": 31,
+       "moults": 10,
+       "might": 14,
+       "blow": {
+        "n": 103,
+        "card": {
+         "id": "crusher",
+         "tier": 1
+        }
+       },
+       "cast": "lies",
+       "had": {
+        "gold": 356,
+        "jars": 0,
+        "hp": 38,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 2,
+       "relics": []
+      },
+      "dawn": {
+       "act": 2,
+       "at": null,
+       "had": 6
+      },
+      "wore": 0,
+      "owed": [
+       {
+        "what": "limb",
+        "n": 1,
+        "lasts": "run",
+        "from": "Plate by the Pound"
+       }
+      ],
+      "did": {
+       "act": 1,
+       "stop": "5c",
+       "event": "heap",
+       "choice": 1,
+       "pays": [
+        {
+         "glyph": "health",
+         "n": 7,
+         "text": "Lose 7 health",
+         "done": "7 health lost"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "gold",
+         "n": 65,
+         "text": "Get 65 gold",
+         "done": "65 gold"
+        }
+       ]
+      }
+     }
+    },
+    "map": {
+     "act": 2,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2b"
+       ]
+      },
+      {
+       "id": "1b",
+       "row": 0,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2b"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2d",
+        "2e"
+       ]
+      },
+      {
+       "id": "1f",
+       "row": 0,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "2e"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3a",
+        "3b"
+       ]
+      },
+      {
+       "id": "2d",
+       "row": 1,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "2e",
+       "row": 1,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "3e",
+        "3f"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3e",
+       "row": 2,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_cellar",
+       "to": [
+        "4f"
+       ]
+      },
+      {
+       "id": "3f",
+       "row": 2,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4g"
+       ]
+      },
+      {
+       "id": "4b",
+       "row": 3,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "5a",
+        "5c"
+       ]
+      },
+      {
+       "id": "4f",
+       "row": 3,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5e"
+       ]
+      },
+      {
+       "id": "4g",
+       "row": 3,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_cavity",
+       "to": [
+        "5f"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_locks",
+       "to": [
+        "6b"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6b",
+        "6d"
+       ]
+      },
+      {
+       "id": "5e",
+       "row": 4,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_panels",
+       "to": [
+        "6e"
+       ]
+      },
+      {
+       "id": "5f",
+       "row": 4,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6g"
+       ]
+      },
+      {
+       "id": "6b",
+       "row": 5,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "7a",
+        "7b"
+       ]
+      },
+      {
+       "id": "6d",
+       "row": 5,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "7e"
+       ]
+      },
+      {
+       "id": "6e",
+       "row": 5,
+       "col": 4,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "7f"
+       ]
+      },
+      {
+       "id": "6g",
+       "row": 5,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_chinches",
+       "to": [
+        "7f"
+       ]
+      },
+      {
+       "id": "7a",
+       "row": 6,
+       "col": 0,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "8a"
+       ]
+      },
+      {
+       "id": "7b",
+       "row": 6,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8a"
+       ]
+      },
+      {
+       "id": "7e",
+       "row": 6,
+       "col": 4,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "8e"
+       ]
+      },
+      {
+       "id": "7f",
+       "row": 6,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "8f",
+        "8g"
+       ]
+      },
+      {
+       "id": "8a",
+       "row": 7,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_cellar",
+       "to": [
+        "9a",
+        "9b"
+       ]
+      },
+      {
+       "id": "8e",
+       "row": 7,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_cavity",
+       "to": [
+        "9f"
+       ]
+      },
+      {
+       "id": "8f",
+       "row": 7,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "9f"
+       ]
+      },
+      {
+       "id": "8g",
+       "row": 7,
+       "col": 6,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9g"
+       ]
+      },
+      {
+       "id": "9a",
+       "row": 8,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10a"
+       ]
+      },
+      {
+       "id": "9b",
+       "row": 8,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "10c"
+       ]
+      },
+      {
+       "id": "9f",
+       "row": 8,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10f",
+        "10g"
+       ]
+      },
+      {
+       "id": "9g",
+       "row": 8,
+       "col": 6,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "10g"
+       ]
+      },
+      {
+       "id": "10a",
+       "row": 9,
+       "col": 0,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "11b"
+       ]
+      },
+      {
+       "id": "10c",
+       "row": 9,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_panels",
+       "to": [
+        "11d"
+       ]
+      },
+      {
+       "id": "10f",
+       "row": 9,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "11f"
+       ]
+      },
+      {
+       "id": "10g",
+       "row": 9,
+       "col": 6,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "11f"
+       ]
+      },
+      {
+       "id": "11b",
+       "row": 10,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12a"
+       ]
+      },
+      {
+       "id": "11d",
+       "row": 10,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12c"
+       ]
+      },
+      {
+       "id": "11f",
+       "row": 10,
+       "col": 5,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "12f",
+        "12g"
+       ]
+      },
+      {
+       "id": "12a",
+       "row": 11,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12c",
+       "row": 11,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13d"
+       ]
+      },
+      {
+       "id": "12f",
+       "row": 11,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_locks",
+       "to": [
+        "13f",
+        "13g"
+       ]
+      },
+      {
+       "id": "12g",
+       "row": 11,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_locks",
+       "to": [
+        "13g"
+       ]
+      },
+      {
+       "id": "13b",
+       "row": 12,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_chinches",
+       "to": [
+        "14a"
+       ]
+      },
+      {
+       "id": "13d",
+       "row": 12,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "14c"
+       ]
+      },
+      {
+       "id": "13f",
+       "row": 12,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14f"
+       ]
+      },
+      {
+       "id": "13g",
+       "row": 12,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "14f",
+        "14g"
+       ]
+      },
+      {
+       "id": "14a",
+       "row": 13,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14c",
+       "row": 13,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14f",
+       "row": 13,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14g",
+       "row": 13,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-hasp"
+     ]
+    },
+    "favors": [
+     "broth"
+    ]
+   }
+  },
+  {
+   "seed": 2000024,
+   "act": 3,
+   "health": 65,
+   "max": 70,
+   "gold": 257,
+   "cards": [
+    "after",
+    "after",
+    "arm",
+    "better",
+    "climb",
+    "climb+",
+    "crusher+",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "drop",
+    "eatone+",
+    "eyes",
+    "four+",
+    "grit_in",
+    "left",
+    "left",
+    "legs",
+    "makedo",
+    "one",
+    "one+",
+    "pad+",
+    "pickin",
+    "plate",
+    "plate",
+    "plate",
+    "same",
+    "shutin",
+    "topple",
+    "topple"
+   ],
+   "relics": [
+    "wedge",
+    "gaff",
+    "hook",
+    "splint",
+    "cuirass",
+    "trap",
+    "cord",
+    "kettle",
+    "couple",
+    "silk",
+    "aniseed",
+    "blanket",
+    "fare"
+   ],
+   "jars": [
+    "blister",
+    "pepper",
+    "slime"
+   ],
+   "run": {
+    "seed": 2000024,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_stag"
+      },
+      "2": {
+       "boss": "a2_victualler"
+      }
+     },
+     "last": []
+    },
+    "act": 3,
+    "day": 1,
+    "hp": 65,
+    "maxHp": 70,
+    "gold": 257,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/after#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "pickin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/pickin#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "left",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d6/reward/0/left#0"
+     },
+     "20": {
+      "uid": 20,
+      "card": "left",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d7/reward/0/left#0"
+     },
+     "24": {
+      "uid": 24,
+      "card": "eatone",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d8/reward/0/eatone#0"
+     },
+     "25": {
+      "uid": 25,
+      "card": "one",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d11/reward/0/one#0"
+     },
+     "27": {
+      "uid": 27,
+      "card": "topple",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d12/reward/0/topple#0"
+     },
+     "29": {
+      "uid": 29,
+      "card": "better",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d13/reward/0/better#0"
+     },
+     "31": {
+      "uid": 31,
+      "card": "shutin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/shutin#0"
+     },
+     "33": {
+      "uid": 33,
+      "card": "four",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d1/reward/0/four#0"
+     },
+     "36": {
+      "uid": 36,
+      "card": "makedo",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d2/reward/0/makedo#0"
+     },
+     "38": {
+      "uid": 38,
+      "card": "climb",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d3/reward/0/climb#0"
+     },
+     "41": {
+      "uid": 41,
+      "card": "after",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d5/reward/0/after#0"
+     },
+     "43": {
+      "uid": 43,
+      "card": "legs",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d6/reward/0/legs#0"
+     },
+     "45": {
+      "uid": 45,
+      "card": "pad",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d7/reward/0/pad#0"
+     },
+     "48": {
+      "uid": 48,
+      "card": "topple",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d8/reward/0/topple#0"
+     },
+     "49": {
+      "uid": 49,
+      "card": "arm",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d10/fence/4/arm#0"
+     },
+     "50": {
+      "uid": 50,
+      "card": "drop",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d10/fence/2/drop#0"
+     },
+     "51": {
+      "uid": 51,
+      "card": "same",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d10/fence/3/same#0"
+     },
+     "55": {
+      "uid": 55,
+      "card": "one",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d11/reward/0/one#0"
+     },
+     "59": {
+      "uid": 59,
+      "card": "climb",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d12/reward/0/climb#0"
+     }
+    },
+    "nextCardUid": 63,
+    "relics": [
+     "wedge",
+     "gaff",
+     "hook",
+     "splint",
+     "cuirass",
+     "trap",
+     "cord",
+     "kettle",
+     "couple",
+     "silk",
+     "aniseed",
+     "blanket",
+     "fare"
+    ],
+    "flags": [
+     "broke_stag",
+     "broke_victualler"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_trapjaw",
+     "a1_watchman",
+     "a1_keds",
+     "a1_tempers",
+     "a1_slater",
+     "a1_antlion",
+     "a1_longface",
+     "a1_heap",
+     "a1_stag",
+     "a2_beetles",
+     "a2_men",
+     "a2_cellar",
+     "a2_panels",
+     "a2_thumb",
+     "a2_drill",
+     "a2_queue",
+     "a2_deathwatch",
+     "a2_locks",
+     "a2_victualler"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 1,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a2_victualler",
+     "result": "victory",
+     "way": "passed",
+     "turns": 2
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "3a",
+        "event": "scales",
+        "choice": 1
+       },
+       {
+        "act": 1,
+        "stop": "4b",
+        "event": "weight",
+        "choice": 0
+       },
+       {
+        "act": 1,
+        "stop": "5c",
+        "event": "heap",
+        "choice": 1
+       },
+       {
+        "act": 2,
+        "stop": "4f",
+        "event": "butter",
+        "choice": 2
+       },
+       {
+        "act": 2,
+        "stop": "13f",
+        "event": "left",
+        "choice": 2
+       }
+      ],
+      "tally": {
+       "fights": 19,
+       "turns": 52,
+       "moults": 20,
+       "might": 14,
+       "blow": {
+        "n": 103,
+        "card": {
+         "id": "crusher",
+         "tier": 1
+        }
+       },
+       "cast": null,
+       "had": {
+        "gold": 172,
+        "jars": 3,
+        "hp": 52,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 3,
+       "relics": []
+      },
+      "dawn": {
+       "act": 3,
+       "at": null,
+       "had": 13
+      },
+      "wore": 0,
+      "owed": [
+       {
+        "what": "limb",
+        "n": 1,
+        "lasts": "run",
+        "from": "Plate by the Pound"
+       }
+      ],
+      "did": {
+       "act": 2,
+       "stop": "13f",
+       "event": "left",
+       "choice": 2,
+       "pays": [
+        {
+         "glyph": "gold",
+         "n": 70,
+         "text": "Pay 70 gold",
+         "done": "70 gold paid"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "health",
+         "n": 28,
+         "text": "Heal 28",
+         "done": "28 health back"
+        }
+       ]
+      },
+      "trophies": 3,
+      "sold": [
+       "jar:2/10g:slime"
+      ]
+     }
+    },
+    "map": {
+     "act": 3,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2a",
+        "2b"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2e"
+       ]
+      },
+      {
+       "id": "1e",
+       "row": 0,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2e"
+       ]
+      },
+      {
+       "id": "1g",
+       "row": 0,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2g"
+       ]
+      },
+      {
+       "id": "2a",
+       "row": 1,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3a"
+       ]
+      },
+      {
+       "id": "2b",
+       "row": 1,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "2e",
+       "row": 1,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3d",
+        "3f"
+       ]
+      },
+      {
+       "id": "2g",
+       "row": 1,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3g"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_passage",
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4d"
+       ]
+      },
+      {
+       "id": "3d",
+       "row": 2,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4d"
+       ]
+      },
+      {
+       "id": "3f",
+       "row": 2,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_corridor",
+       "to": [
+        "4e"
+       ]
+      },
+      {
+       "id": "3g",
+       "row": 2,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4g"
+       ]
+      },
+      {
+       "id": "4b",
+       "row": 3,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "5a"
+       ]
+      },
+      {
+       "id": "4d",
+       "row": 3,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_vinegar",
+       "to": [
+        "5c"
+       ]
+      },
+      {
+       "id": "4e",
+       "row": 3,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5f"
+       ]
+      },
+      {
+       "id": "4g",
+       "row": 3,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "5g"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_chair",
+       "to": [
+        "6b"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_stall",
+       "to": [
+        "6b",
+        "6c"
+       ]
+      },
+      {
+       "id": "5f",
+       "row": 4,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "6e"
+       ]
+      },
+      {
+       "id": "5g",
+       "row": 4,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_petitions",
+       "to": [
+        "6f"
+       ]
+      },
+      {
+       "id": "6b",
+       "row": 5,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "7a",
+        "7b"
+       ]
+      },
+      {
+       "id": "6c",
+       "row": 5,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6e",
+       "row": 5,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_battery",
+       "to": [
+        "7d"
+       ]
+      },
+      {
+       "id": "6f",
+       "row": 5,
+       "col": 5,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "7f"
+       ]
+      },
+      {
+       "id": "7a",
+       "row": 6,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8b"
+       ]
+      },
+      {
+       "id": "7b",
+       "row": 6,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "8b",
+        "8c"
+       ]
+      },
+      {
+       "id": "7d",
+       "row": 6,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8c"
+       ]
+      },
+      {
+       "id": "7f",
+       "row": 6,
+       "col": 5,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "8f"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "9a",
+        "9c"
+       ]
+      },
+      {
+       "id": "8c",
+       "row": 7,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_petitions",
+       "to": [
+        "9d"
+       ]
+      },
+      {
+       "id": "8f",
+       "row": 7,
+       "col": 5,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9e"
+       ]
+      },
+      {
+       "id": "9a",
+       "row": 8,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10b"
+       ]
+      },
+      {
+       "id": "9c",
+       "row": 8,
+       "col": 2,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "10d"
+       ]
+      },
+      {
+       "id": "9d",
+       "row": 8,
+       "col": 3,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10d",
+        "10e"
+       ]
+      },
+      {
+       "id": "9e",
+       "row": 8,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "10e"
+       ]
+      },
+      {
+       "id": "10b",
+       "row": 9,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "11a"
+       ]
+      },
+      {
+       "id": "10d",
+       "row": 9,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "11c",
+        "11e"
+       ]
+      },
+      {
+       "id": "10e",
+       "row": 9,
+       "col": 4,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "11e",
+        "11f"
+       ]
+      },
+      {
+       "id": "11a",
+       "row": 10,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "12b"
+       ]
+      },
+      {
+       "id": "11c",
+       "row": 10,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12c"
+       ]
+      },
+      {
+       "id": "11e",
+       "row": 10,
+       "col": 4,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "12e",
+        "12f"
+       ]
+      },
+      {
+       "id": "11f",
+       "row": 10,
+       "col": 5,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12g"
+       ]
+      },
+      {
+       "id": "12b",
+       "row": 11,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12c",
+       "row": 11,
+       "col": 2,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12e",
+       "row": 11,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13e"
+       ]
+      },
+      {
+       "id": "12f",
+       "row": 11,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_passage",
+       "to": [
+        "13g"
+       ]
+      },
+      {
+       "id": "12g",
+       "row": 11,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13g"
+       ]
+      },
+      {
+       "id": "13b",
+       "row": 12,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14a"
+       ]
+      },
+      {
+       "id": "13e",
+       "row": 12,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14e"
+       ]
+      },
+      {
+       "id": "13g",
+       "row": 12,
+       "col": 6,
+       "kind": "fight",
+       "case": "a3_chair",
+       "to": [
+        "14f",
+        "14g"
+       ]
+      },
+      {
+       "id": "14a",
+       "row": 13,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14e",
+       "row": 13,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14f",
+       "row": 13,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14g",
+       "row": 13,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-king"
+     ]
+    },
+    "favors": [
+     "blister",
+     "pepper",
+     "slime"
+    ]
+   }
+  },
+  {
+   "seed": 2000031,
+   "act": 2,
+   "health": 63,
+   "max": 70,
+   "gold": 317,
+   "cards": [
+    "arm",
+    "arm",
+    "crusher+",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "eatone+",
+    "eyes",
+    "four+",
+    "grit_in",
+    "milk",
+    "pickin",
+    "plate",
+    "plate",
+    "plate",
+    "plate",
+    "teneral"
+   ],
+   "relics": [
+    "wedge",
+    "cord",
+    "aniseed",
+    "sinkers",
+    "cover",
+    "rasp"
+   ],
+   "jars": [
+    "honey",
+    "glue",
+    "lime"
+   ],
+   "run": {
+    "seed": 2000031,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_wallfish"
+      },
+      "2": {
+       "boss": "a2_victualler"
+      }
+     },
+     "last": []
+    },
+    "act": 2,
+    "day": 1,
+    "hp": 63,
+    "maxHp": 70,
+    "gold": 317,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "arm",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/arm#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "eatone",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/eatone#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "four",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d5/reward/0/four#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "arm",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d7/reward/0/arm#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "pickin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d9/reward/0/pickin#0"
+     },
+     "19": {
+      "uid": 19,
+      "card": "teneral",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d12/reward/0/teneral#0"
+     },
+     "22": {
+      "uid": 22,
+      "card": "milk",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/milk#0"
+     }
+    },
+    "nextCardUid": 23,
+    "relics": [
+     "wedge",
+     "cord",
+     "aniseed",
+     "sinkers",
+     "cover",
+     "rasp"
+    ],
+    "flags": [
+     "broke_wallfish"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_trapjaw",
+     "a1_watchman",
+     "a1_annis",
+     "a1_heap",
+     "a1_antlion",
+     "a1_flies",
+     "a1_slater",
+     "a1_wallfish"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 0,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a1_wallfish",
+     "result": "victory",
+     "way": "passed",
+     "turns": 4
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "3g",
+        "event": "trestle",
+        "choice": 1
+       },
+       {
+        "act": 1,
+        "stop": "4g",
+        "event": "lick",
+        "choice": 0
+       },
+       {
+        "act": 1,
+        "stop": "13g",
+        "event": "heap",
+        "choice": 0
+       }
+      ],
+      "tally": {
+       "fights": 8,
+       "turns": 29,
+       "moults": 8,
+       "might": 11,
+       "blow": {
+        "n": 96,
+        "card": {
+         "id": "crusher",
+         "tier": 1
+        }
+       },
+       "cast": "lies",
+       "had": {
+        "gold": 214,
+        "jars": 2,
+        "hp": 44,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 2,
+       "relics": []
+      },
+      "dawn": {
+       "act": 2,
+       "at": null,
+       "had": 6
+      },
+      "wore": 21,
+      "owed": [
+       {
+        "what": "wears",
+        "n": 3,
+        "lasts": "run",
+        "from": "Plates Set, Limbs Off"
+       },
+       {
+        "what": "wears",
+        "n": 2,
+        "lasts": "run",
+        "from": "The Lick"
+       },
+       {
+        "what": "wears",
+        "n": -6,
+        "lasts": 1,
+        "from": "The Heap"
+       }
+      ],
+      "did": {
+       "act": 1,
+       "stop": "13g",
+       "event": "heap",
+       "choice": 0,
+       "pays": [
+        {
+         "glyph": "shell",
+         "n": 6,
+         "text": "Walk into your next 2 fights wearing 6 less Shell",
+         "done": "You walk into your next 2 fights wearing 6 less Shell"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "health",
+         "n": 18,
+         "text": "Heal 18",
+         "done": "18 health back"
+        }
+       ]
+      },
+      "trophies": 2
+     }
+    },
+    "map": {
+     "act": 2,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "2a"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1e",
+       "row": 0,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "2f"
+       ]
+      },
+      {
+       "id": "1f",
+       "row": 0,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_men",
+       "to": [
+        "2g"
+       ]
+      },
+      {
+       "id": "2a",
+       "row": 1,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "3b"
+       ]
+      },
+      {
+       "id": "2c",
+       "row": 1,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "3c"
+       ]
+      },
+      {
+       "id": "2f",
+       "row": 1,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "3f"
+       ]
+      },
+      {
+       "id": "2g",
+       "row": 1,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_beetles",
+       "to": [
+        "3f",
+        "3g"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "fight",
+       "case": "a2_locks",
+       "to": [
+        "4b"
+       ]
+      },
+      {
+       "id": "3f",
+       "row": 2,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_cellar",
+       "to": [
+        "4e",
+        "4f"
+       ]
+      },
+      {
+       "id": "3g",
+       "row": 2,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4g"
+       ]
+      },
+      {
+       "id": "4a",
+       "row": 3,
+       "col": 0,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "5a"
+       ]
+      },
+      {
+       "id": "4b",
+       "row": 3,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_panels",
+       "to": [
+        "5a"
+       ]
+      },
+      {
+       "id": "4e",
+       "row": 3,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5e"
+       ]
+      },
+      {
+       "id": "4f",
+       "row": 3,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "5f"
+       ]
+      },
+      {
+       "id": "4g",
+       "row": 3,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "5f"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "6a",
+        "6b"
+       ]
+      },
+      {
+       "id": "5e",
+       "row": 4,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_chinches",
+       "to": [
+        "6f"
+       ]
+      },
+      {
+       "id": "5f",
+       "row": 4,
+       "col": 5,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "6f"
+       ]
+      },
+      {
+       "id": "6a",
+       "row": 5,
+       "col": 0,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6b",
+       "row": 5,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6f",
+       "row": 5,
+       "col": 5,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "7e",
+        "7f"
+       ]
+      },
+      {
+       "id": "7b",
+       "row": 6,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "8a",
+        "8b"
+       ]
+      },
+      {
+       "id": "7e",
+       "row": 6,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8f"
+       ]
+      },
+      {
+       "id": "7f",
+       "row": 6,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "8f",
+        "8g"
+       ]
+      },
+      {
+       "id": "8a",
+       "row": 7,
+       "col": 0,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9b"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_cavity",
+       "to": [
+        "9b"
+       ]
+      },
+      {
+       "id": "8f",
+       "row": 7,
+       "col": 5,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "9e",
+        "9g"
+       ]
+      },
+      {
+       "id": "8g",
+       "row": 7,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "9g"
+       ]
+      },
+      {
+       "id": "9b",
+       "row": 8,
+       "col": 1,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "10a",
+        "10b"
+       ]
+      },
+      {
+       "id": "9e",
+       "row": 8,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_corners",
+       "to": [
+        "10e"
+       ]
+      },
+      {
+       "id": "9g",
+       "row": 8,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10f",
+        "10g"
+       ]
+      },
+      {
+       "id": "10a",
+       "row": 9,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "11b"
+       ]
+      },
+      {
+       "id": "10b",
+       "row": 9,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "11b"
+       ]
+      },
+      {
+       "id": "10e",
+       "row": 9,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "11e"
+       ]
+      },
+      {
+       "id": "10f",
+       "row": 9,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "11e"
+       ]
+      },
+      {
+       "id": "10g",
+       "row": 9,
+       "col": 6,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "11f"
+       ]
+      },
+      {
+       "id": "11b",
+       "row": 10,
+       "col": 1,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "12a",
+        "12b"
+       ]
+      },
+      {
+       "id": "11e",
+       "row": 10,
+       "col": 4,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12e",
+        "12f"
+       ]
+      },
+      {
+       "id": "11f",
+       "row": 10,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "12g"
+       ]
+      },
+      {
+       "id": "12a",
+       "row": 11,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13a"
+       ]
+      },
+      {
+       "id": "12b",
+       "row": 11,
+       "col": 1,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12e",
+       "row": 11,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13e"
+       ]
+      },
+      {
+       "id": "12f",
+       "row": 11,
+       "col": 5,
+       "kind": "fight",
+       "case": "a2_door",
+       "to": [
+        "13e"
+       ]
+      },
+      {
+       "id": "12g",
+       "row": 11,
+       "col": 6,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13g"
+       ]
+      },
+      {
+       "id": "13a",
+       "row": 12,
+       "col": 0,
+       "kind": "fight",
+       "case": "a2_tank",
+       "to": [
+        "14a"
+       ]
+      },
+      {
+       "id": "13b",
+       "row": 12,
+       "col": 1,
+       "kind": "fight",
+       "case": "a2_clutch",
+       "to": [
+        "14b"
+       ]
+      },
+      {
+       "id": "13e",
+       "row": 12,
+       "col": 4,
+       "kind": "fight",
+       "case": "a2_drill",
+       "to": [
+        "14d",
+        "14e"
+       ]
+      },
+      {
+       "id": "13g",
+       "row": 12,
+       "col": 6,
+       "kind": "fight",
+       "case": "a2_locks",
+       "to": [
+        "14g"
+       ]
+      },
+      {
+       "id": "14a",
+       "row": 13,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14b",
+       "row": 13,
+       "col": 1,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14d",
+       "row": 13,
+       "col": 3,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14e",
+       "row": 13,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14g",
+       "row": 13,
+       "col": 6,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-hasp"
+     ]
+    },
+    "favors": [
+     "honey",
+     "glue",
+     "lime"
+    ]
+   }
+  },
+  {
+   "seed": 2000031,
+   "act": 3,
+   "health": 61,
+   "max": 70,
+   "gold": 116,
+   "cards": [
+    "already",
+    "arm",
+    "arm",
+    "arm",
+    "crusher+",
+    "cut",
+    "cut",
+    "cut",
+    "cut",
+    "door",
+    "drop+",
+    "eatone+",
+    "eyes",
+    "four+",
+    "four+",
+    "four+",
+    "grit_in",
+    "milk",
+    "pickin+",
+    "plate",
+    "plate",
+    "plate",
+    "plate",
+    "skin",
+    "swing",
+    "teneral",
+    "tryon"
+   ],
+   "relics": [
+    "wedge",
+    "cord",
+    "aniseed",
+    "sinkers",
+    "cover",
+    "rasp",
+    "kettle",
+    "sledge",
+    "stone",
+    "splint",
+    "pauldron",
+    "steel",
+    "trap"
+   ],
+   "jars": [
+    "glue",
+    "slime",
+    "guts"
+   ],
+   "run": {
+    "seed": 2000031,
+    "forced": {},
+    "difficulty": "hard",
+    "coldOpen": "a1_watchman",
+    "deal": {
+     "places": {
+      "1": {
+       "boss": "a1_wallfish"
+      },
+      "2": {
+       "boss": "a2_victualler"
+      }
+     },
+     "last": []
+    },
+    "act": 3,
+    "day": 1,
+    "hp": 61,
+    "maxHp": 70,
+    "gold": 116,
+    "deck": {
+     "1": {
+      "uid": 1,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "1"
+     },
+     "2": {
+      "uid": 2,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "2"
+     },
+     "3": {
+      "uid": 3,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "3"
+     },
+     "4": {
+      "uid": 4,
+      "card": "cut",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "4"
+     },
+     "5": {
+      "uid": 5,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "5"
+     },
+     "6": {
+      "uid": 6,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "6"
+     },
+     "7": {
+      "uid": 7,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "7"
+     },
+     "8": {
+      "uid": 8,
+      "card": "plate",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "8"
+     },
+     "9": {
+      "uid": 9,
+      "card": "crusher",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "9"
+     },
+     "10": {
+      "uid": 10,
+      "card": "eyes",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "10"
+     },
+     "11": {
+      "uid": 11,
+      "card": "grit_in",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "11"
+     },
+     "12": {
+      "uid": 12,
+      "card": "arm",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d1/reward/0/arm#0"
+     },
+     "13": {
+      "uid": 13,
+      "card": "eatone",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d2/reward/0/eatone#0"
+     },
+     "14": {
+      "uid": 14,
+      "card": "four",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d5/reward/0/four#0"
+     },
+     "15": {
+      "uid": 15,
+      "card": "arm",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d7/reward/0/arm#0"
+     },
+     "17": {
+      "uid": 17,
+      "card": "pickin",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a1d9/reward/0/pickin#0"
+     },
+     "19": {
+      "uid": 19,
+      "card": "teneral",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d12/reward/0/teneral#0"
+     },
+     "22": {
+      "uid": 22,
+      "card": "milk",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a1d15/reward/0/milk#0"
+     },
+     "26": {
+      "uid": 26,
+      "card": "arm",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d1/reward/0/arm#0"
+     },
+     "29": {
+      "uid": 29,
+      "card": "four",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d2/reward/0/four#0"
+     },
+     "32": {
+      "uid": 32,
+      "card": "already",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d4/fence/4/already#0"
+     },
+     "33": {
+      "uid": 33,
+      "card": "door",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d6/board/door#0"
+     },
+     "36": {
+      "uid": 36,
+      "card": "tryon",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d6/reward/0/tryon#0"
+     },
+     "38": {
+      "uid": 38,
+      "card": "skin",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d7/reward/0/skin#0"
+     },
+     "40": {
+      "uid": 40,
+      "card": "drop",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d8/reward/0/drop#0"
+     },
+     "43": {
+      "uid": 43,
+      "card": "four",
+      "tier": 1,
+      "lifetime": "run",
+      "origin": "a2d11/reward/0/four#0"
+     },
+     "46": {
+      "uid": 46,
+      "card": "swing",
+      "tier": 0,
+      "lifetime": "run",
+      "origin": "a2d13/reward/0/swing#0"
+     }
+    },
+    "nextCardUid": 49,
+    "relics": [
+     "wedge",
+     "cord",
+     "aniseed",
+     "sinkers",
+     "cover",
+     "rasp",
+     "kettle",
+     "sledge",
+     "stone",
+     "splint",
+     "pauldron",
+     "steel",
+     "trap"
+    ],
+    "flags": [
+     "broke_wallfish",
+     "broke_victualler"
+    ],
+    "leads": [],
+    "offered": [],
+    "closed": [
+     "a1_trapjaw",
+     "a1_watchman",
+     "a1_annis",
+     "a1_heap",
+     "a1_antlion",
+     "a1_flies",
+     "a1_slater",
+     "a1_wallfish",
+     "a2_men",
+     "a2_beetles",
+     "a2_door",
+     "a2_thumb",
+     "a2_drill",
+     "a2_queue",
+     "a2_deathwatch",
+     "a2_clutch",
+     "a2_victualler"
+    ],
+    "offDutyLeft": 2,
+    "actLog": {
+     "followed": 0,
+     "lastOffDuty": 0
+    },
+    "removals": 0,
+    "rarePity": -400,
+    "fenceVisits": 0,
+    "lastEncounter": {
+     "case": "a2_victualler",
+     "result": "victory",
+     "way": "passed",
+     "turns": 2
+    },
+    "mech": {
+     "moult": {
+      "met": [
+       {
+        "act": 1,
+        "stop": "3g",
+        "event": "trestle",
+        "choice": 1
+       },
+       {
+        "act": 1,
+        "stop": "4g",
+        "event": "lick",
+        "choice": 0
+       },
+       {
+        "act": 1,
+        "stop": "13g",
+        "event": "heap",
+        "choice": 0
+       },
+       {
+        "act": 2,
+        "stop": "5a",
+        "event": "locks",
+        "choice": 1
+       }
+      ],
+      "tally": {
+       "fights": 17,
+       "turns": 48,
+       "moults": 19,
+       "might": 28,
+       "blow": {
+        "n": 279,
+        "card": {
+         "id": "crusher",
+         "tier": 1
+        }
+       },
+       "cast": null,
+       "had": {
+        "gold": 18,
+        "jars": 2,
+        "hp": 34,
+        "stop": "15a"
+       }
+      },
+      "frail": 0,
+      "left": {
+       "act": 3,
+       "relics": []
+      },
+      "dawn": {
+       "act": 3,
+       "at": null,
+       "had": 13
+      },
+      "wore": 15,
+      "owed": [
+       {
+        "what": "wears",
+        "n": 3,
+        "lasts": "run",
+        "from": "Plates Set, Limbs Off"
+       },
+       {
+        "what": "wears",
+        "n": 2,
+        "lasts": "run",
+        "from": "The Lick"
+       }
+      ],
+      "did": {
+       "act": 2,
+       "stop": "5a",
+       "event": "locks",
+       "choice": 1,
+       "pays": [
+        {
+         "glyph": "shell",
+         "n": 6,
+         "text": "Walk into your next 2 fights wearing 6 less Shell",
+         "done": "You walk into your next 2 fights wearing 6 less Shell"
+        }
+       ],
+       "gets": [
+        {
+         "glyph": "card",
+         "n": null,
+         "text": "Get Too Big for the Door",
+         "done": "Too Big for the Door is in your deck",
+         "card": {
+          "id": "door",
+          "tier": 0
+         }
+        }
+       ]
+      },
+      "trophies": 5
+     }
+    },
+    "map": {
+     "act": 3,
+     "stops": [
+      {
+       "id": "1a",
+       "row": 0,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2a"
+       ]
+      },
+      {
+       "id": "1c",
+       "row": 0,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1d",
+       "row": 0,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2c"
+       ]
+      },
+      {
+       "id": "1f",
+       "row": 0,
+       "col": 5,
+       "kind": "fight",
+       "case": "a3_seam",
+       "to": [
+        "2e"
+       ]
+      },
+      {
+       "id": "2a",
+       "row": 1,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3a"
+       ]
+      },
+      {
+       "id": "2c",
+       "row": 1,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3b",
+        "3c"
+       ]
+      },
+      {
+       "id": "2e",
+       "row": 1,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_coursers",
+       "to": [
+        "3d"
+       ]
+      },
+      {
+       "id": "3a",
+       "row": 2,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3b",
+       "row": 2,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_passage",
+       "to": [
+        "4a"
+       ]
+      },
+      {
+       "id": "3c",
+       "row": 2,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_corridor",
+       "to": [
+        "4b",
+        "4c"
+       ]
+      },
+      {
+       "id": "3d",
+       "row": 2,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "4c"
+       ]
+      },
+      {
+       "id": "4a",
+       "row": 3,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5a",
+        "5b"
+       ]
+      },
+      {
+       "id": "4b",
+       "row": 3,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "5b"
+       ]
+      },
+      {
+       "id": "4c",
+       "row": 3,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_stall",
+       "to": [
+        "5c",
+        "5d"
+       ]
+      },
+      {
+       "id": "5a",
+       "row": 4,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6a"
+       ]
+      },
+      {
+       "id": "5b",
+       "row": 4,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_battery",
+       "to": [
+        "6b",
+        "6c"
+       ]
+      },
+      {
+       "id": "5c",
+       "row": 4,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "6c"
+       ]
+      },
+      {
+       "id": "5d",
+       "row": 4,
+       "col": 3,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "6e"
+       ]
+      },
+      {
+       "id": "6a",
+       "row": 5,
+       "col": 0,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "7a"
+       ]
+      },
+      {
+       "id": "6b",
+       "row": 5,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_vinegar",
+       "to": [
+        "7b"
+       ]
+      },
+      {
+       "id": "6c",
+       "row": 5,
+       "col": 2,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "7c"
+       ]
+      },
+      {
+       "id": "6e",
+       "row": 5,
+       "col": 4,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "7e"
+       ]
+      },
+      {
+       "id": "7a",
+       "row": 6,
+       "col": 0,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "8a"
+       ]
+      },
+      {
+       "id": "7b",
+       "row": 6,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "8b"
+       ]
+      },
+      {
+       "id": "7c",
+       "row": 6,
+       "col": 2,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "8b",
+        "8c"
+       ]
+      },
+      {
+       "id": "7e",
+       "row": 6,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_chair",
+       "to": [
+        "8d"
+       ]
+      },
+      {
+       "id": "8a",
+       "row": 7,
+       "col": 0,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "9a"
+       ]
+      },
+      {
+       "id": "8b",
+       "row": 7,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "9b",
+        "9c"
+       ]
+      },
+      {
+       "id": "8c",
+       "row": 7,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_table",
+       "to": [
+        "9c"
+       ]
+      },
+      {
+       "id": "8d",
+       "row": 7,
+       "col": 3,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "9c"
+       ]
+      },
+      {
+       "id": "9a",
+       "row": 8,
+       "col": 0,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "10a"
+       ]
+      },
+      {
+       "id": "9b",
+       "row": 8,
+       "col": 1,
+       "kind": "chest",
+       "case": null,
+       "to": [
+        "10b"
+       ]
+      },
+      {
+       "id": "9c",
+       "row": 8,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_petitions",
+       "to": [
+        "10c",
+        "10d"
+       ]
+      },
+      {
+       "id": "10a",
+       "row": 9,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_stall",
+       "to": [
+        "11a"
+       ]
+      },
+      {
+       "id": "10b",
+       "row": 9,
+       "col": 1,
+       "kind": "fight",
+       "case": "a3_petitions",
+       "to": [
+        "11b"
+       ]
+      },
+      {
+       "id": "10c",
+       "row": 9,
+       "col": 2,
+       "kind": "shop",
+       "case": null,
+       "to": [
+        "11b"
+       ]
+      },
+      {
+       "id": "10d",
+       "row": 9,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "11c",
+        "11d"
+       ]
+      },
+      {
+       "id": "11a",
+       "row": 10,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "12a"
+       ]
+      },
+      {
+       "id": "11b",
+       "row": 10,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "12a",
+        "12b"
+       ]
+      },
+      {
+       "id": "11c",
+       "row": 10,
+       "col": 2,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "12b"
+       ]
+      },
+      {
+       "id": "11d",
+       "row": 10,
+       "col": 3,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "12d"
+       ]
+      },
+      {
+       "id": "12a",
+       "row": 11,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "13a",
+        "13b"
+       ]
+      },
+      {
+       "id": "12b",
+       "row": 11,
+       "col": 1,
+       "kind": "hard",
+       "case": null,
+       "to": [
+        "13b"
+       ]
+      },
+      {
+       "id": "12d",
+       "row": 11,
+       "col": 3,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "13e"
+       ]
+      },
+      {
+       "id": "13a",
+       "row": 12,
+       "col": 0,
+       "kind": "fight",
+       "case": "a3_embrasure",
+       "to": [
+        "14a"
+       ]
+      },
+      {
+       "id": "13b",
+       "row": 12,
+       "col": 1,
+       "kind": "event",
+       "case": null,
+       "to": [
+        "14a",
+        "14c"
+       ]
+      },
+      {
+       "id": "13e",
+       "row": 12,
+       "col": 4,
+       "kind": "fight",
+       "case": "a3_kennels",
+       "to": [
+        "14f"
+       ]
+      },
+      {
+       "id": "14a",
+       "row": 13,
+       "col": 0,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14c",
+       "row": 13,
+       "col": 2,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "14f",
+       "row": 13,
+       "col": 5,
+       "kind": "rest",
+       "case": null,
+       "to": [
+        "15a"
+       ]
+      },
+      {
+       "id": "15a",
+       "row": 14,
+       "col": 0,
+       "kind": "last",
+       "case": null,
+       "to": []
+      }
+     ],
+     "at": null,
+     "taken": [],
+     "passed": [],
+     "scenes": [
+      "to-king"
+     ]
+    },
+    "favors": [
+     "glue",
+     "slime",
+     "guts"
+    ]
+   }
+  }
+ ]
+}

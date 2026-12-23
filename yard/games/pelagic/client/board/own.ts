@@ -18,6 +18,8 @@ export type Own = {
   readonly now: string | null;
   /** The turn it does by itself what it waits to do; null once it has. */
   readonly until: number | null;
+  /** The health its rule has put on it: there is so much more of it. */
+  readonly grown: number;
   /** The plan wakes it: the turn it strikes from. */
   readonly wakes: number | null;
   /** Whom of hers it has swallowed, by their figures, and whom the plan adds. */
@@ -37,6 +39,32 @@ export type Own = {
   /** The health at which it does, where that is what turns it; null once it has. */
   readonly at: number | null;
 };
+/** A long rule in one row: pointing at it, or a tap, says all of it. */
+export function shortRule(own: Own): string | null {
+  switch (own.word) {
+    case "carries": return own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now";
+    case "sword": return own.turned ? "His sword is broken" : "A guard that lives keeps his sword";
+    case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
+    case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
+    case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
+    case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
+    case "barrels": return "It takes your smallest each turn";
+    case "bites": return "The small ones bite your biggest";
+    case "sleeps": return own.wakes !== null ? "This wakes it" : own.until !== null ? "It grows till something wakes it" : "It is awake";
+    // While there is nothing to count, what would be.
+    case "lamps": return "Your ink strikes you next turn";
+    case "cannibal": return "It eats its own dead, and strikes more";
+    default: return null;
+  }
+}
+/**
+ * What is written of it under its life. Of a boss's one line (the lead's list, 2026-12-23), and how its fight will turn, as
+ * the owner asked on 2026-12-21, but only the head of that: what comes of it, and what is so now, is on pointing.
+ */
+export function plateOf(own: Own, boss: boolean): Pick<Own, "says" | "now" | "later"> {
+  if (boss) return { says: shortRule(own) ?? own.says, now: null, later: own.later?.split(/[,:]/)[0]!.replace(/\.$/, "") ?? null };
+  return { says: own.says, now: own.wakes === null ? own.now : `This wakes it: it strikes from turn ${own.wakes}.`, later: own.later };
+}
 /** Whom of hers will stay tapped by the plan: each that struck, under a tail nobody can guard; or each that guards and lives, on its hooks. */
 export type Tail = { readonly by: "tail" | "hooks"; readonly on: readonly number[] };
 
@@ -63,7 +91,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
   const turned = own.turned !== null;
-  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null };
+  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, grown: own.grown, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
@@ -74,6 +102,11 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
     const cost = Math.min(most, n + Math.max(0, foe.hp - hp));
     const jet = { had: n / most, will: cost / most };
     return { ...says, then: cost === n ? null : cost, ...(own.word === "jets" ? { wears: jet.had, will: jet.will } : { wears, will: end?.figure ?? wears }), jet };
+  }
+  // What her ink lights is lit as she inks and burns in its next turn: by the plan's end that count has begun again.
+  if (own.word === "lamps") {
+    const lit = key?.fall.hunter?.own?.count?.n ?? n;
+    return { ...says, then: lit === n ? null : lit, wears: n, will: lit };
   }
   if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };

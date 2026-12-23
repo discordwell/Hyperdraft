@@ -4,12 +4,14 @@
 // a press is kept, and one sees that it was (packages/shell/src/app/early.ts). No orange on black, here or anywhere in the game: what is pressed first is as pale as what is hers (the
 // owner, by the lead, 2026-12-23). The colours are the look's: play/grid/pieces/palette.js, by theme.ts.
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import type { Shape } from "./engine.ts";
+import { plate } from "../play/grid/pieces/plate.js";
+import { placeOf, savedRun } from "./saved.ts";
 import { MENU } from "./window.ts";
 
 const CSS = `
@@ -18,10 +20,11 @@ const CSS = `
 .sa-title h1{font:700 clamp(44px,14vh,132px)/.9 var(--font-display);margin:0;letter-spacing:normal;text-transform:none}
 .sa-title p{margin:0;max-width:34em;font-size:clamp(15px,2.4vh,21px);line-height:1.35}
 .sa-title .sa-go{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
-.sa-title button{text-transform:none;letter-spacing:normal;font:700 clamp(18px,2.8vh,24px)/1.1 var(--font-display);padding:12px 20px;text-align:left;display:grid;gap:3px;align-content:start}
+.sa-title button{text-transform:none;letter-spacing:normal;font:700 clamp(18px,2.8vh,24px)/1.1 var(--font-display);padding:12px 20px;text-align:left;display:grid;gap:3px;align-content:start;border:1px solid;--plate:var(--game-sea);--lit:var(--game-line);--seam:var(--game-line);--cut:11px}
+${plate(".sa-title button")}
 .sa-title button:not(:has(small)){align-content:center}
 .sa-title button small{font:500 14px/1.25 var(--font-body)}
-.sa-title .sa-first{background:var(--game-first);color:var(--game-dark);border-color:var(--game-white)}
+.sa-title .sa-first{--plate:var(--game-first);--lit:#fff;--seam:var(--game-pale);color:var(--game-dark)}
 .sa-title.sa-leaves{pointer-events:none;animation:sa-leaves .3s ease-out forwards}
 @keyframes sa-leaves{to{opacity:0}}
 .sa-title .sa-say{font-size:15px;min-height:1.35em;max-width:none}
@@ -42,6 +45,12 @@ export function Title({ model, send }: ViewProps<Shape>) {
   const saved = save.kind === "ok";
   /** How hard the run would be that takes the place of the saved one: asked for once more before it is given up. */
   const [sure, setSure] = useState<Difficulty | null>(null);
+  /** Where the saved run stands. It has its line from the first, for the page before the script does not know it yet. */
+  const [place, setPlace] = useState("");
+  useEffect(() => {
+    const run = saved ? savedRun(store.game as never) : null;
+    setPlace(run === null ? "" : placeOf(run));
+  }, [store, saved]);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: null });
   // When a run begins the words go out over the ship that stays (play.tsx): what React takes away at once is left there as a picture of itself.
   const page = useRef<HTMLDivElement>(null);
@@ -74,7 +83,7 @@ export function Title({ model, send }: ViewProps<Shape>) {
           <div className="sa-go">
             {saved && (
               <button type="button" className="sa-first" data-control="continue" onClick={() => send({ kind: "continue" })}>
-                {save.won === true ? "See the end again" : "Continue"}
+                {save.won === true ? "See the end again" : <>Continue<small>{place || "\u00a0"}</small></>}
               </button>
             )}
             {WAYS.map((w, i) => (

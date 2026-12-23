@@ -34,7 +34,7 @@ export const CARDS = {
   ahead: { cost: 1, order: 'me', go: 4 },
   over: { cost: 2, order: 'wheel' }, // once a fight
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
-  hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn; next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
+  hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
   jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
 }
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
@@ -52,7 +52,7 @@ up('tender', { mends: 4 })
 up('decoy', { hull: 3 })
 up('destroyer', { sends: 1 })
 up('layer', { lays: 3 })
-up('torpedo', { turns: 1 })
+up('torpedo', { through: 1 }) // whatever it breaks, it runs on over (the lead, 2026-12-23: that it turned once was worth nothing, taken 4 of 81 times)
 up('slow', { turns: 1 })
 up('mine', { holds: 2 })
 up('spread', { both: 1 }) // from every free bay of both sides
@@ -87,6 +87,7 @@ export const PARTS = {
   rack: { every: 3 }, // every so many turns a mine lies right behind her
   patrol: { ship: 'fighters', bay: 1, fuel: 1 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more
   escort: { ship: 'corvette', bay: 4 },
+  bulkheads: { most: 5 }, // most: so much hull one turn costs her, whatever strikes her (the lead, 2026-12-23: "a captain whom no single blow brings down, whom one has to wear out")
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
 /** from: the act a thing can first be met in, 1 where nothing is said. Of a pair that breaks the game the first half lies in act 1 and the second later, so that it is found and not dealt: every flight here, what makes them work twice or come home at once there. */

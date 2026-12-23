@@ -20,7 +20,11 @@
 // adds them beside this stage (LN381): a test that names a card, a foe or a number reads it from the pack.
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
+import type { Brought } from "./homing.tsx";
+import type { Told as ToldSoFar } from "./told.ts";
+import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
 import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
@@ -90,11 +94,13 @@ export function draftOf(payload: string): FallPayload | null {
  * turn's own end among them, each stays where the player left it while it still stands and may still act there, and waits
  * where it may not (engine.tsx `redraft`): the game gives no order of its own.
  * `spending` is the spend step: END TURN was pressed with the hand above its limit, and `draft.spend` is being marked.
+ * `stands`: a water of the first lesson (lesson/waters.ts), whose fight stays on the page when it is won or lost.
  */
 export type PgState = {
   readonly inner: GameState;
   readonly draft: FallPayload | null;
   readonly spending: boolean;
+  readonly stands?: true;
 };
 
 /** An action: the pack's own (by the pack's key), or one of the client's own keys. */
@@ -318,19 +324,21 @@ export type PgObs = Observation & {
   readonly deck: DeckView | null;
   /** The cards each way of the Unknown she stands at gives one of, by the way's offer (mechanics/fall/gang.ts `wayCards`); none anywhere else. */
   readonly ways: Readonly<Record<string, readonly string[]>>;
+  /** The Unknown she stands at, by its piece in the story, from its ways to the last card it asks; null anywhere else. */
+  readonly unknown: string | null;
   /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
   readonly won: string | null;
   /** The boss at the foot of this act's slope, by its fight's key: which of the act's two the run was dealt, known from the act's first day. */
   readonly foot: string;
+  /** Who a lost run was lost to, by its id in the content; null while it goes on, for one won, and where no hunt ended it. */
+  readonly beatBy: string | null;
 };
 
-/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does. */
-export type PgView = View;
+/** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
+export type PgView = View & { readonly told?: ToldSoFar | undefined; readonly turned?: Turned | undefined };
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
-/** A hand card picked up, and what has been said of it so far: its way in, the foe and the things named. */
-export type HandHeld = { readonly card: number; readonly way: PlayWay; readonly foe: number | null; readonly things: readonly Thing[] };
 
 /** An act that begins on a picture: the first begins on the introduction. */
 export type ActBegun = 2 | 3;
@@ -345,7 +353,8 @@ export type InkCard = { readonly card: number; readonly colour?: Colour };
  * whether the shop's clean-out shows the deck (LN539: shown on a click, with a way back that removes nothing).
  */
 export type Local = {
-  readonly hand: HandHeld | null;
+  /** The hand card picked up by a press, waiting for its place. */
+  readonly hand: number | null;
   readonly arms: readonly InkCard[];
   /** How many of the cards in her arms were given since the last step: each is one press of UNDO, before any step is. */
   readonly laid: number;
@@ -363,6 +372,8 @@ export type Local = {
   readonly went: Went | null;
   /** Whether the newest step was a night's sleep at a Rest, whose den stands over the slope a moment (rest.tsx `Slept`). */
   readonly slept?: boolean;
+  /** What the newest step brought her between two hunts, seen home once (homing.tsx). */
+  readonly brought?: Brought | null;
 };
 
 /** The cards a step sent home, those it brought back into the deck, and those with a bigger body in the fights to come, by uid. */
@@ -374,7 +385,7 @@ export type Went = { readonly out: readonly number[]; readonly back: readonly nu
  */
 export type Kept = "draw" | "look" | "shuffle" | "intent" | "arrive" | "turn" | "step";
 export type Msg =
-  | { readonly t: "hand"; readonly held: HandHeld }
+  | { readonly t: "hand"; readonly card: number }
   | { readonly t: "drop" }
   | { readonly t: "pick"; readonly follower: number | null }
   /** The follower whose Act waits for what it names. */
@@ -413,6 +424,9 @@ export type Shape = {
 
 /** The observation a page draws: the one presented now, else the newest. Every view reads this, never `obs` alone. */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): PgObs | null => m.shown ?? m.obs;
+
+/** Whether a fight that still stands on the page is won or lost: only the lesson's does (`PgState.stands`). */
+export const endedHere = (o: PgObs): boolean => o.screen.view === "encounter" && (o.run.hp <= 0 || o.screen.enemies.length === 0);
 
 /** The fight's own view on a fight page, or null off one. */
 export function mechOf(o: Observation | null): { readonly fall: FallView } | null {
@@ -485,14 +499,16 @@ export const ART = {
   card: (card: string) => `card/${card}`,
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
+  /** A follower's figure, by its card: `crew/<card id>`. */
+  crew: (card: string) => `crew/${card}`,
   /** A keepsake's picture: `relic/<relic id>`. */
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */
   intro: (n: number) => `panel/intro_${n}`,
   /** The picture an act begins on: `panel/act_2`, `panel/act_3`, and by the boss just won where it was the act's other one: `panel/act_2_boss-1b`. */
   act: (n: ActBegun, won: string | null) => `panel/act_${n}${won !== null && SECOND_BOSSES.includes(won) ? `_${won}` : ""}`,
-  /** The picture a run ends on: `panel/won`, `panel/lost`. */
-  ending: (result: "won" | "lost") => `panel/${result}`,
+  /** The picture a won run ends on. */
+  won: "panel/won",
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
   met: (piece: string) => `met/${piece}`,
   /** The place a stop is, by its name in the skin (skin/stops/index.ts): `stop/rest-1`. */
@@ -543,19 +559,19 @@ export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted:
 
 /**
  * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);
- * `e<uid>`, `f<id>`, `s<uid>`, `c<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
+ * `e<uid>`, `f<id>`, `s<uid>`, `card:<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
  * one that may come whole or young; `maren` a card given her as ink, `pearl:<colour>` the colour of one that has none;
  * `pool` a source over her mana, as good as the water; `act` a follower's Act; `rise` the hand's band, for one with Rise; `place:<order>` a follower: the attack zone, the water
  * behind Maren, the seabed, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
  */
 export const DROP = {
-  stage: "stage",
+  stage: TABLE,
   maren: "maren",
   pool: "pool",
   foe: (uid: number) => `e${uid}`,
   follower: (id: number) => `f${id}`,
   source: (uid: number) => `s${uid}`,
-  card: (uid: number) => `c${uid}`,
+  card: cardPlace,
   way: (w: "whole" | "young") => `way:${w}`,
   pearl: (c: Colour) => `pearl:${c}`,
   act: "act",

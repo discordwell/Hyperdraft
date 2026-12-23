@@ -1,10 +1,10 @@
-# Only Skating: the build of the night of 23 December 2026 with a trick at every ordinary fight of Act 2 (ada1e05f1), read by 07:25 UTC
+# Only Skating: the build of 23 December 2026 with a trick at every fight of all three acts (3c643b6c5), read by 08:15 UTC
 
-- **A strong human should win about six runs in ten on Hard.** Our strongest test player, going boldly over the map, won 19 of 30 runs, so 46 to 78 in 100. The player with a person's habits won 18 of 29, so 44 to 77.
-- **Lord Alabaster, Act 3's boss, is mended.** With habits he ended 1 of 21 meetings, where he ended 9 of 24. He still costs a run now and then: three of the bold player's 23 meetings, two of them begun with less than 30 health.
-- **Act 2's ordinary fights now cost nothing or everything.** Of 234 meetings 167 took 4 health or less and 15 took 40 or more. The Larder took 80 of 85 health by the end of turn 2 once, and nothing in most other meetings. Gravy, The Floating Man, The Crater and The Long Trench do the same.
-- **A run can end in two turns from good health.** Of the 22 lost runs 12 were at 60 health or more three turns before the end.
-- **The bosses are light.** The four of them take 2 to 10 health each, and the last fight ended 3 of 40 runs.
-- **Decks win early.** Decks that ordinary runs come to hold won 8 of 18 boss and hard fights by turn 2 with nothing added. No two things together play themselves: of 25,368 pairs tried, twelve win at once and none is right every turn whatever else lies in the hand.
-- **What to change first:** in those five fights, split the great blow or show it a turn earlier with a way to meet it, and give the quiet turns before it some price. The Teeming and The Flyover, which cost up to 22 and ended nobody, are how a dear room should feel.
-- How: 59 runs on Hard from the same 30 starts, by players that see only what a player sees. One start with habits did not end within the hour given to it. The live build has a trick at every fight of all three acts and is being played now.
+- **A strong human should win a little over half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30 runs, so 36 to 70 in 100. The player with a person's habits won 20 of 30, so 49 to 81. On the starts they share with the build before (ada1e05f1) the two won 33 of 56 now and 35 of 56 then: no change that chance would not make.
+- **The new tricks of Act 3 are not felt yet.** Of its 170 ordinary fights 152 took 4 health or less. In the build before it was 157 of 172.
+- **Act 2 is as it was: nothing or everything.** Of 233 ordinary fights 166 took 4 health or less, 15 took 40 or more, and 9 ended the run.
+- **Gravy is the dearest room of the game.** It takes 24.5 health on average and ended 4 of 23 meetings. The Larder, The Crater, Bad News and The Ditch take little in most meetings and then 60 to 85 health in one.
+- **Half the lost runs were lost from good health.** Of 24 lost runs 12 ended in a fight that began with 60 health or more and was over by its third turn.
+- **The bosses are light, all but Lord Alabaster.** The Pay Wagon takes 3 health and Suet the Cook 4. Lord Alabaster takes 7 on average, 33 or more in some meetings, and ended 5 of 43. The Last Park ended 2 of 38.
+- **What to change first:** let the tricks of Act 3's ordinary rooms cost something a strong deck feels each time, 5 to 10 health, and take the same off the great blows of Gravy, The Larder and The Crater, shown a turn earlier with a way to meet them.
+- How: 60 runs on Hard from the same 30 starts, by players that see only what a player sees. The builds that went live after it change looks, sound and a few rules of Act 3; those have not been played yet.

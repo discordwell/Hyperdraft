@@ -9,6 +9,7 @@
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, StatusChip } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
@@ -31,6 +32,9 @@ const SIZES = {
   desk: { band: 200, left: 100, right: 352, card: { w: 140, h: 170 }, widest: 140, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
   phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, widest: 104, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
 } as const;
+
+/** The least size a card's words are drawn at on a desk, whatever it costs its picture, in design px. */
+export const HAND_WORDS = 14;
 
 /** The form a box is laid out for. */
 export const formOf = (box: DesignBox): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
@@ -91,14 +95,8 @@ export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, windo
   return o === null || mechOf(o) === null ? null : layoutOf(box, { ...(window === undefined ? {} : { window }), top: barHeight(box, o) });
 }
 
-/**
- * Where a card of the hand stands. `brief`: too narrow for its words, so its picture, cost, name and numbers stand alone
- * (the shell's Card `brief`); `less`: narrower than a card is drawn, so its whole face is shown when it is pointed at.
- */
-export type HandSlot = Rect & { readonly brief: boolean; readonly less: boolean };
-
-/** The narrowest a card's words read on it; the narrowest a card is drawn, a finger's width. */
-const WORDS_LEAST = 72;
+/** The narrowest a card is drawn whole: past it its rules are read in the look; and the narrowest it is drawn, a finger's width. */
+const WHOLE = 118;
 const SLOT_LEAST = PHONE.tap;
 
 /**
@@ -106,9 +104,9 @@ const SLOT_LEAST = PHONE.tap;
  * each its room, so every card shows its picture and a fish its numbers however many are held (Pelagic's screen,
  * 2026-12-22: past eight on a desk the row was laid as a fan, and all but the last card were white strips). A desk's row
  * keeps `least` slots' places, so a card played moves few of the others. Past a finger's width each, the row scrolls
- * along (fight.tsx), and says so.
+ * along, and says so.
  */
-export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number): readonly HandSlot[] {
+export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number): readonly HandSpot[] {
   const z = sizesOf(box);
   const phone = formOf(box) === "phone";
   const k = phone ? Math.max(1, n) : Math.max(1, n, z.least);
@@ -117,7 +115,7 @@ export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number)
   const w = eased > z.card.w ? Math.min(z.widest, eased) : Math.max(SLOT_LEAST, Math.min(z.card.w, Math.floor((l.hand.w - gap * (k - 1)) / k)));
   const between = k < 2 ? 0 : Math.max(gap, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
   const x0 = phone ? 0 : Math.max(0, (l.hand.w - w * k - between * (k - 1)) / 2);
-  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + between)), y: 0, w, h: z.card.h, brief: phone || w < WORDS_LEAST, less: phone || w < z.card.w }));
+  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + between)), y: 0, w, h: z.card.h, narrow: phone || w < WHOLE, inSight: w }));
 }
 
 // ---- the foes ---------------------------------------------------------------------------------------------------------

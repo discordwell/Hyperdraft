@@ -18,17 +18,21 @@ import { brief, cardFace, counted, spread } from './card.js'
 import { dealer, lifter } from './hand.js'
 import { title } from './title.js'
 import { presses } from './press.js'
+import { foot, plate } from '../pieces/plate.js'
 
 const WHITE = '#ffffff' // never orange on black (the owner, 2026-12-23)
 const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const same = (a, b) => String(a) === String(b)
 
+/** Who is a plate; what color it is stands with the rest of it in the css. Labels on the board are small ones: only their corners are cut. */
+const PLATES = plate(':where(.tb button,.box:not(.ends,.spreads),.tb-info,.tb-guide,.tb-say:not(.opens),.tb-way,.tb-him,.piles,.beside>p)') + foot(':where(.box:not(.ends,.spreads)>.last)') + '.tag:is(.hit,.dealt,.when,.on,.brings,.short,.shut,.takes,.does,.chip,.armor,.armorword,.soon,.runs,.ram,.burns,.stopsit,.sinkable,.part,.waits),.tag.own strong,.tag.own em.rests,.tag.fly.why span,.tb-him :is(q,u),.tb-ghost::before,.tb-orders button::after{corner-shape:bevel}'
+
 export function mountTable(root, toy, words = {}, given = {}) {
   const options = { ...given } // dawn(table): what a won voyage ends with, a promise. first(table): what one begins with, over the board that stands already
   let rules = toy // a toy that gives make('square' | 'hex') can be played on both, and the menu says so
   const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
-  root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''
+  root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''; document.head.append(Object.assign(document.createElement('style'), { textContent: PLATES }))
   const wide = !!(rules.OPEN && rules.deals); root.classList.toggle('open', wide) // the futures of the wheel in rows, on the left
   for (const [k, v] of Object.entries(css)) root.style.setProperty(k, v)
   const canvas = el('canvas', '', '', root), shade = el('div', 'tb-shade', '', root), tags = el('div', 'tb-tags', '', root), top = el('div', 'tb-top', '', root), left = el('div', 'tb-left', '', root), info = el('div', 'tb-info', '', root), calls = el('div', 'tb-info wants', '', root) /* what he asks of whoever meets him */, right = el('div', 'tb-right', '', root), hand = el('div', 'tb-hand', '', root), ghost = el('div', 'tb-ghost', '', root), say = el('div', 'tb-say', '', root), first = el('p', 'tb-first', '', root), panel = el('div', 'tb-panel', '', root)
@@ -53,12 +57,19 @@ export function mountTable(root, toy, words = {}, given = {}) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []; least = 0
-    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; cardsOf.anew(); root.classList.remove('ended', 'alone', 'leads'); root.querySelector('.tb-holds')?.remove()
+    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; cardsOf.anew(); root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelector('.tb-holds')?.remove()
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
-    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; sc.world(road?.on ? road.state.act : 0); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); refresh(); layout() /* it draws: before that, what was ahead in the last fight was drawn into this one, and its rubble broke there, seen and heard */; frame(V, F); sc.settle(bodies(V)); if (!road?.on && !fronts) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, thought = fronts ? null : thinks(); if (thought) { busy = true; void thought.then(() => { if (film === mine) finish(true) }) } draw(); for (const id of sunk()) void sc.dies(id, true); if (!by && V.him && rules.over(S)) root.classList.add('ended')
+    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; sc.world(road?.on ? road.state.act : 0); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); const starts = !by && V.turn === 1 && !past.length && !rules.over(S) && !!V.hand?.length; if (starts) cardsOf.holds(() => root.classList.remove('enters')); refresh(); layout() /* it draws: before that, what was ahead in the last fight was drawn into this one, and its rubble broke there, seen and heard */; frame(V, F); sc.settle(bodies(V)); if (!road?.on && !fronts) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, thought = fronts ? null : thinks(); if (thought) { busy = true; void thought.then(() => { if (film === mine) finish(true) }) } draw(); if (starts) void begins(thought); for (const id of sunk()) void sc.dies(id, true); if (!by && V.him && rules.over(S)) root.classList.add('ended'); sings()
   }
+  /** A fight begins: the board, then the names and the orders, then the cards out of their pile, one by one. A press shows all of it. (The list of 2026-12-23, 12.) */
+  let entering = null; async function begins(thought) {
+    const on = entering = {}, live = () => entering === on && root.classList.contains('enters'), wait = (ms) => new Promise((go) => setTimeout(go, ms)); root.classList.add('enters'); await wait(0); let flown = false; while (live() && (sc.flying || root.matches('.flies,.leads'))) { flown = true; await wait(16) }
+    if (live()) await sc.arrived(); if (thought) await Promise.race([thought, wait(1500)]); if (!live()) return; root.classList.remove('enters'); draw() /* where a name stands is reckoned from where the eye has come to */; await wait(flown ? 60 : 240); if (entering === on) cardsOf.deal()
+  }
+  /** What she sings here (../her/sings.js): a fight, or his, nearer as he comes. How it ends is said by ending(). */
+  function sings() { if (fronts || rules.over(S)) return sc.voice.plays(null); const { him, me } = V; if (!him) return sc.voice.plays('fight'); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name) }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
     tape = all.map(({ key, state }) => ({ key, state })); const now = S
@@ -154,16 +165,18 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function show(events, before, end) {
     const mine = end ? ++film : film, live = () => mine === film
     if (end) { sc.settle(before); last = Promise.resolve() }
-    const told = async (events, before, sent) => { try { await sc.run(acts(events, before).map((a) => (sent ? { ...a, sent } : a)), land, live) } catch (e) { wrong(e); if (live()) sc.stands() } } // a fault in the picture cuts it short and never holds the match up (a player on the phone sat before a picture that stood still, 2026-12-23)
-    plays++; last = last.then(() => (live() ? told(events, before, !end) : null)).then(async () => { const said = end ? await mind : null; plays--; if (!live()) return; if (said?.events.length) await told(said.events, said.before, true); if (!live()) return; if (end) { frame(V, F, 0.9, true); await sc.arrived(); if (!live()) return } if (end || !busy) finish(end) })
+    const won = end && !V.him && rules.over(S) === 'won', told = async (events, before, sent) => { try { await sc.run(acts(events, before).map((a) => (sent ? { ...a, sent } : a)), land, live, won) } catch (e) { wrong(e); if (live()) sc.stands() } } // a fault in the picture cuts it short and never holds the match up (a player on the phone sat before a picture that stood still, 2026-12-23)
+    plays++; last = last.then(() => (live() ? told(events, before, !end) : null)).then(async () => { const said = end ? await mind : null; plays--; if (!live()) return; if (said?.events.length) await told(said.events, said.before, true); if (!live()) return; if (won) { await sc.rests(); if (!live()) return } if (end) { frame(V, F, 0.9, true); await sc.arrived(); if (!live()) return } if (end || !busy) finish(end) })
     return last
   }
-  function finish(end) { if (end) { busy = swings = false; loads = null; root.classList.remove('playing') } if (busy) return; if (wide) frame(V, F, 1); else if (end && !rules.over(S) /* how a match ends has a way of its own there: ending() */) frame(V, F, 0, true); sc.settle(bodies(V)); hull = V.me.hull; his = V.him?.hull; if (end || rules.over(S)) dress(); gauge(); draw(); if (end && V.chase && V.turn === V.chase && !rules.over(S)) sc.voice.comes(V.him.name, (V.him.at[0] - V.me.at[0]) / 9); if (rules.over(S)) void ending() }
+  function finish(end) { if (end) { busy = swings = false; loads = null; root.classList.remove('playing') } if (busy) return; if (wide) frame(V, F, 1); else if (end && !rules.over(S) /* how a match ends has a way of its own there: ending() */) frame(V, F, 0, true); sc.settle(bodies(V)); hull = V.me.hull; his = V.him?.hull; if (end || rules.over(S)) dress(); gauge(); draw(); if (end && V.chase && V.turn === V.chase && !rules.over(S)) sc.voice.comes(V.him.name, (V.him.at[0] - V.me.at[0]) / 9); if (!rules.over(S)) return void (end && sings()); void ending() }
   /** The great ships that are no more. */
   const sunk = () => (rules.over(S) ? [V.me.hull <= 0 && 'me', V.him && V.him.hull <= 0 && 'him'].filter(Boolean) : [])
   /** How a match ends is what was played for: the picture holds on it before anything lies over it, and it moves over for the box. Any press goes on. (The lead, 2026-12-23.) */
+  /** and what she sings ends with it: it comes to rest when he has broken up, or at once where nobody great was; with her it runs down */
+  const stills = (dead) => sc.voice.plays(dead.includes('me') ? 'lost' : rules.over(S) === 'won' ? 'won' : null, 0, '', dead.length ? 1.6 : 0)
   let closing = null; async function ending() {
-    const dead = sunk(); if (guide) { for (const id of dead) void sc.dies(id); return } if (!V.him && !dead.length) return result()
+    const dead = sunk(); stills(dead); if (guide) { for (const id of dead) void sc.dies(id); return } if (!V.him && !dead.length) return result()
     root.classList.add('ended'); layout(); frame(V, null, 0.9, true); let on = null; const seen = new Promise((go) => { on = closing = go }); void Promise.all([...dead.map((id) => sc.dies(id)), least ? sc.arrived() : new Promise((go) => setTimeout(go, dead.length ? 2000 : 900))]).then(() => (least && closing === on ? together() : null)).then(() => on()); await seen; if (closing !== on) return; closing = null; if (least) void together(true); result()
   }
   /** Both fell in one turn, and she stands: the best end a match can have. His end first; then her bar comes down to her, what she has lost goes out of it, and her last mark is lit alone. It flickers for as long as she creaks (../her/voice.js, stays) and stands when she has settled, and then it is said. now: a press went on, so all of it is there at once.
@@ -186,7 +199,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** The same for an order within the turn, which holds nobody up. */
   function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
   let lastly = null, asked = false // the words of the last page while they are not there yet, and that somebody has pressed for them
-  function skip() { if (lastly) { lastly(); return true } if (sc.flying) { sc.voice.cut(); sc.lands(); return true } if (closing) { asked = true; closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
+  function skip() { if (lastly) { lastly(); return true } if (sc.flying) { sc.voice.cut(); sc.lands(); cardsOf.rest(); return true } if (closing) { asked = true; closing(); return true } if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); if (mind) { sc.settle(bodies(V)); void mind.then(() => { if (busy) finish(true) }) } else finish(true); return true } // his answer is waited for, however often one presses
   function undo() {
     if (!past.length || road && !road.undoes()) return
     sc.sound('taken'); const p = past.pop(); S = p.S; if (!guide) tape.pop(); row = p.row; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V), p.ship ? 0.35 : 0); draw()
@@ -326,6 +339,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const up = t.own || t.him != null, k = on ? (t.own ? 0.1 : 0.6) : up ? 0.3 : 0.2 /* the light in the bay is seen through it */, p = up ? sc.high : sc.low, y = up ? sc.UP + 0.5 : 0.8
     const b = t.of && (on || whom()) && bodies(V).find((q) => q.id === t.of); if (b) { const at = [b.at, t.cells[0]].map(sc.flat); sc.low.line(at, on ? 5 : 2, on ? WHITE : YOU, 0.9); sc.low.tip(at[1], Math.atan2(at[1][1] - at[0][1], at[1][0] - at[0][0]), on ? 22 : 13, on ? WHITE : YOU, 1) }
     if (t.cells) { for (const c of t.cells) p.poly(sc.poly(c, 0.9), YOU, k, y); outline(p, t.cells, on ? WHITE : YOU, 0.95, { w: on ? (t.own ? 4.6 : 3.4) : 2, y: y + 0.3 }) }
+    if (t.ahead) { const row = t.ahead.slice(0, 3).filter((c) => !bodies(V).some((b) => b.cells.some((q) => same(q, c)))); for (const c of row) sc.low.poly(sc.poly(c, 0.9), YOU, on ? 0.45 : 0.2, 1.2); if (row.length) outline(sc.low, row, on ? WHITE : YOU, 0.95, { w: on ? 4 : 2.4, y: 1.5 }) } // a Torpedo goes into the tube at her bow, and the spaces before it say so (the lead, 2026-12-23)
     if (t.wheel) { sc.low.line(t.wheel, on ? 12 : 7, on ? WHITE : YOU, 0.9); const [a, b] = t.wheel.slice(-2); sc.low.tip(b, Math.atan2(b[1] - a[1], b[0] - a[0]), on ? 40 : 30, on ? WHITE : YOU, 1) }
   }
   const aims = new Map() // whom the card in hand can go to and who lies outside the picture: named at the rim, and the name takes the card (a fresh player, 2026-12-22: Fighters were lit and nobody was seen for them)
@@ -348,19 +362,22 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function nowhere(x, y) { const uid = drag?.uid ?? lifted, out = ship(uid), id = [...V.hand, ...(V.fleet ?? [])].find((c) => c.uid === uid)?.id; stays({ here: true, why: out ? shutTo(out, x, y) || 'way blocked' : spots().length ? cards[id]?.goes : rules.refuses?.(S, uid)?.[0]?.why ?? cards[id]?.goes, at: sc.cellUnder(x, y) }) }
   /** The place under the finger, if there is one near enough. Where the toy `refuses` the card and that is nearer, it is no place but says why: { why, at }. */
   function under(x, y, reach = phone ? 46 : 44) {
-    const no = rules.refuses?.(S, drag?.uid ?? lifted) ?? [], hers = onHer(x, y, no); if (hers) return hers
-    let best = null, d = reach; const first = options.finds?.(api)
-    for (const r of no) { const at = r.to.own ?? r.to.cell, p = sc.px(sc.flat(at), r.to.own ? sc.UP : 0), k = Math.hypot(p[0] - x, p[1] - y); if (k < d) { d = k; best = { why: r.why, at, cell: r.cell ?? r.to.cell } } }
-    const row = spots().find((t) => t.box && x >= t.box.x && x <= t.box.right && y >= t.box.y && y <= t.box.bottom); if (row) return row
-    for (const [key, e] of aims) { const q = e.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return spots().find((t) => t.key === key) }
-    for (const t of spots()) { if (t.board && y < hand.getBoundingClientRect().top - 10) return t; for (const p of t.pts) { const k = Math.hypot(p[0] - x, p[1] - y) - (first?.has(t.key) ? 16 : 0) /* what can stop what comes is what the finger finds first */; if (k < d) { d = k; best = t } } }
+    const no = rules.refuses?.(S, drag?.uid ?? lifted) ?? [], all = spots(), within = (t, on) => t.cells?.some((c) => [0, 1].every((i) => Math.abs(c[i] - on[i]) <= 0.5)), flat = all.find((t) => !t.own && t.him == null && within(t, sc.cellUnder(x, y))) ?? all.find((t) => t.ahead && within({ cells: t.ahead }, sc.cellUnder(x, y))) /* what lies before her bow is the tube's */, his = all.find((t) => t.him != null && within(t, sc.cellUnder(x, y, sc.UP))) /* the lit space and the lit bay of his that the pointer is in */, drawn = sc.bodyUnder(x, y)?.id, away = (pts) => Math.min(...pts.map((p) => Math.hypot(p[0] - x, p[1] - y))), hers = onHer(x, y, no)
+    const foe = all.find((t) => t.who && t.who.id === drawn); if (foe) return foe // a foe that is drawn there is meant, at her side and between the four spaces of a Gunship too, where nothing took the Grapple (the list of 2026-12-23, 2)
+    if (hers) return flat && (hers.why || drawn !== 'me' && !within(hers, sc.cellUnder(x, y, sc.UP)) || away([sc.px(sc.flat(flat.cells.length > 1 ? mid(flat.cells) : flat.cells[0]))]) < away([...(hers.cells ?? [hers.at]).map(sc.flat), ...(hers.cells ? [mid(hers.cells)] : [])].map((q) => sc.px(q, sc.UP)))) ? flat : hers // she stands high, and a lit space right behind her lies half under her: where her hull is drawn the nearer of the two is meant, beside it the space (a fresh player, 2026-12-23: "the label ate my press", an order was spent)
+    let best = null, d = reach; const first = options.finds?.(api), eases = (t, p) => (first?.has(t.key) ? Math.min(16, ...all.filter((o) => o !== t).flatMap((o) => o.pts).map((o) => Math.hypot(o[0] - p[0], o[1] - p[1]) / 2)) : 0) // what can stop what comes is what the finger finds first, and never where another lit place has its middle
+    if (!flat && !his) for (const r of no) { const at = r.to.own ?? r.to.cell, p = sc.px(sc.flat(at), r.to.own ? sc.UP : 0), k = Math.hypot(p[0] - x, p[1] - y); if (k < d) { d = k; best = { why: r.why, at, cell: r.cell ?? r.to.cell } } }
+    const row = all.find((t) => t.box && x >= t.box.x && x <= t.box.right && y >= t.box.y && y <= t.box.bottom); if (row) return row
+    if (!flat) for (const [key, e] of aims) { const q = e.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return all.find((t) => t.key === key) }
+    const on = drawn === 'him' && his || flat || his; if (on) return on // what is lit takes it, at any point of it: the middles lie askew, and at a corner the next one's was nearer (the same)
+    for (const t of all) { if (t.board && y < hand.getBoundingClientRect().top - 10) return t; for (const p of t.pts) { const far = Math.hypot(p[0] - x, p[1] - y), k = (t.him != null && drawn === 'him' && far < reach * 2.5 ? Math.min(far, reach - 1) /* any point of him goes to the lit bay that is next to it */ : far) - eases(t, p); if (k < d) { d = k; best = t } } }
     return best
   }
   /** Why the card in hand cannot go where it is held: said while it is there, and who lies in the way is marked. (A fresh player, 2026-12-22: a Torpedo that is dragged and cannot go says nothing.) */
   let going = false // the picture moves, or something new stands in it
   let no = null; function tell(t) { const r = t?.why ? t : null; if (no?.here && !t) return; if (no?.why === r?.why && String(no?.at) === String(r?.at)) return; no = r; ghost.dataset.why = r?.why ?? ''; draw() }
   /** After the card went back it stands there a while longer. (A fresh player, 2026-12-22, saw no word of it while it rose and went in a second.) */
-  const stays = (t) => { no = t; sc.sound('dead'); setTimeout(() => { if (no === t) { no = null; draw() } }, 2600) }
+  const stays = (t, dead = true) => { no = t; if (dead) sc.sound('dead'); setTimeout(() => { if (no === t) { no = null; draw() } }, 2600) }
   function look(key) {
     if ((peek?.key ?? null) === (key ?? null)) return
     const t = key && D.length > 1 && spots().find((q) => q.key === key && q.deal > 0)
@@ -401,7 +418,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     return row.map((q) => cards.find((c) => c.uid === q.uid) ?? null)
   }
   /** No card is cut: its words are as small as they must be. Again when the letters have come, and when the hand has another width: the shell shows this page only after it was drawn. */
-  function fit() { for (const c of hand.querySelectorAll('.card')) { const p = c.querySelector('p'); p.style.fontSize = ''; for (let n = parseFloat(getComputedStyle(p).fontSize); n > 8 && c.clientHeight && c.scrollHeight > c.clientHeight; n -= 0.5) p.style.fontSize = `${n - 0.5}px` } root.style.setProperty('--tall', `${Math.max(0, ...[...hand.querySelectorAll('.card')].map((c) => c.offsetHeight))}px`) }
+  function fit() { for (const c of hand.querySelectorAll('.card')) { const p = c.querySelector('p'); p.style.fontSize = ''; for (let n = parseFloat(getComputedStyle(p).fontSize); n > 8 && c.clientHeight && c.scrollHeight > c.clientHeight; n -= 0.5) p.style.fontSize = `${n - 0.5}px` } root.style.setProperty('--tall', `${Math.max(0, ...[...hand.querySelectorAll(phone ? '.card' : '.card, .piles')].map((c) => c.offsetHeight))}px`) }
   new ResizeObserver(fit).observe(hand)
   /** Why a grey card cannot be played, for the card as a whole. (A fresh player, 2026-12-23: Corvette and Guard Flight were grey and nobody said why.) */
   function grey(uid) { const all = rules.refuses?.(S, uid) ?? [], why = new Set(all.map((r) => r.why)); return why.size === 1 ? all[0].why : !all.length ? '' : all.every((r) => r.to.own) ? 'No bay is open for it this turn' : all[0].why }
@@ -413,21 +430,21 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const hit = presses(root, sc)
   const cardsOf = dealer(hand, { sound: (name, later) => sc.sound(name, later), her: () => sc.px(sc.flat(V.me.at)) }); addEventListener('keydown', () => cardsOf.rest(), true)
   // A press while cards are on their way ends that, and falls on what then lies under it: nobody waits for a card, and no press goes by.
-  addEventListener('pointerdown', (e) => { if (!cardsOf.moves) return; cardsOf.rest(); if (e.target.closest?.('.card')) return; /* a card caught on its way is the card that was meant */ const on = document.elementFromPoint(e.clientX, e.clientY); if (!on || on === e.target) return; e.stopImmediatePropagation(); on.dispatchEvent(new PointerEvent(e.type, e)) }, true)
+  addEventListener('pointerdown', (e) => { if (!cardsOf.moves) return; cardsOf.rest(); const on = document.elementFromPoint(e.clientX, e.clientY); if (!on || on === e.target || (e.target.closest?.('.card') && !on.closest('button'))) return; /* a card caught on its way is the card that was meant, but over a button it was the button: 23 December, End turn went by */ e.stopImmediatePropagation(); on.dispatchEvent(new PointerEvent(e.type, e)) }, true)
   /** The one card that stands large: the one that is pressed, or lies under the pointer, or was picked up with a finger or by its number. Once it is carried, or a place is looked at, it is small again and out of the way. */
-  const large = lifter(root); let over = null, byKey = false, asks = false, ends = false // asks: the card that is pointed at changes the board (options.near). ends: End turn is pointed at
+  const large = lifter(root); let over = null, home = null /* the card that was let go over nothing: it goes to its place, and is one card until it is pressed again */, byKey = false, asks = false, ends = false // asks: the card that is pointed at changes the board (options.near). ends: End turn is pointed at
   function raise() {
-    const uid = busy || gaze !== null || !panel.hidden || drag?.moved ? null : drag && !drag.ship ? drag.uid : over ?? (lifted && !peek && (phone || byKey) ? lifted : null), c = uid && !cardsOf.moves ? hand.querySelector(`.card[data-uid="${uid}"]`) : null
+    const uid = busy || gaze !== null || !panel.hidden || drag?.moved ? null : drag && !drag.ship ? drag.uid : over ?? (lifted && lifted !== home && !peek && (phone || byKey) ? lifted : null), c = uid && !cardsOf.moves ? hand.querySelector(`.card[data-uid="${uid}"]`) : null
     large.show(c); root.classList.toggle('reads', !!c); if (uid && cardsOf.moves) setTimeout(raise, 60)
   }
   hand.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; over = e.target.closest('.card')?.dataset.uid ?? null; if (over) byKey = false; raise(); near() }); hand.addEventListener('pointerleave', () => { over = null; raise(); near() })
   let nears = null; const near = () => { if (over === nears || busy) return; nears = over; const is = !!over && !!options.near?.(api, over); if (is || asks) draw(); asks = is }
-  right.addEventListener('pointermove', (e) => { const on = e.pointerType !== 'touch' && !busy && !!e.target.closest('.tb-end') && !!(e.movementX || e.movementY); if (on !== ends && (on || !e.target.closest('.tb-end'))) { ends = on; draw() } }); right.addEventListener('pointerleave', () => { if (ends) { ends = false; draw() } }) // it is asked by a hand that moves there, and not by one that has rested on it since the turn before
+  right.addEventListener('pointermove', (e) => { const on = e.pointerType !== 'touch' && !busy && !!e.target.closest('.tb-end') && !!(e.movementX || e.movementY); if (on !== ends && (on || !e.target.closest('.tb-end'))) { ends = on; draw() } }); right.addEventListener('pointerleave', () => { if (ends) { ends = false; draw() } }); right.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !busy && e.target.closest('.tb-end')) { ends = true; draw() } }); for (const what of ['pointerup', 'pointercancel']) addEventListener(what, (e) => { if (e.pointerType === 'touch' && ends) { ends = false; if (!busy) draw() } }) /* a finger that rests on it sees the same, and may slide off it */ // it is asked by a hand that moves there, and not by one that has rested on it since the turn before
   /** While a turn plays the old one stands, and what was not played goes down (press); what comes is written when the turn is over (finish). (Polish 4, 2026-12-23.) */
   function dress() {
     if (busy) { raise(); return about() }
     const count = `${V.turn}${lasts() ? ` of ${lasts().of}` : ''}` // against a captain it stands in his bar, beside the line he has to be brought down to by then (the lead, 2026-12-23: it was not understood for longest)
-    top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull" title="Her hull"><span>${'<i class="on"></i>'.repeat(V.me.hullMax)}</span><b>${V.me.hull}</b><small>of ${V.me.hullMax}${phone ? '' : ` ${esc(her)}`}</small></div><span class="tb-turn">${V.him ? (phone ? road?.title()?.replace(/ of \d+/, '') : road?.title())?.replace(/, turn$/, '') ?? '' : `${(phone ? road?.title()?.replace(/ of \d+/, '') : road?.title()) ?? (trip && !guide ? `Fight ${trip.leg + 1} of ${Voyage.legs(rules)}, turn` : 'Turn')} ${count}`}</span>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${words.turn ? '<button data-do="how" title="How a turn goes">?</button>' : ''}${V.him ? `<div class="tb-him${lasts()?.near ? ' near' : ''}" data-do="him"><u>Turn ${count}</u><small>${esc(V.him.name ?? '')}</small><b>${V.him.hull}</b><span>${Array.from({ length: V.him.hullMax }, (_, i) => `<i class="on${lasts() && i === V.him.hullMax - lasts().half ? ' half' : ''}"></i>`).join('')}</span>${lasts() ? `<q>${esc(lasts().rule)}</q>` : ''}</div>` : ''}`; gauge()
+    top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull" title="Her hull${V.me.most ? `. ${esc(words.most?.(V.me.most) ?? '')}` : ''}"><span>${Array.from({ length: V.me.hullMax }, (_, i) => `${i && i === V.me.hull - V.me.most ? '<s></s>' : ''}<i class="on"></i>`).join('')}</span><b>${V.me.hull}</b><small>of ${V.me.hullMax}${phone ? '' : ` ${esc(her)}`}</small></div><span class="tb-turn">${V.him ? (phone ? road?.title()?.replace(/ of \d+/, '') : road?.title())?.replace(/, turn$/, '') ?? '' : `${(phone ? road?.title()?.replace(/ of \d+/, '') : road?.title()) ?? (trip && !guide ? `Fight ${trip.leg + 1} of ${Voyage.legs(rules)}, turn` : 'Turn')} ${count}`}</span>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${words.turn ? '<button data-do="how" title="How a turn goes">?</button>' : ''}${V.him ? `<div class="tb-him${lasts()?.near ? ' near' : ''}" data-do="him"><u>Turn ${count}</u><small>${esc(V.him.name ?? '')}</small><b>${V.him.hull}</b><span>${Array.from({ length: V.him.hullMax }, (_, i) => `${V.him.most < V.him.hull && i === V.him.hullMax - V.him.hull + V.him.most ? '<s></s>' : ''}<i class="on${lasts() && i === V.him.hullMax - lasts().half ? ' half' : ''}"></i>`).join('')}</span>${lasts() || V.him.most ? `<q>${esc([lasts()?.rule, V.him.most && words.most?.(V.him.most)].filter(Boolean).join(' '))}</q>` : ''}</div>` : ''}`; gauge()
     const asked = V.turn === 1 && !past.length && !guide && !rules.over(S) && options.wants?.(api); calls.hidden = !asked; if (asked) { calls.innerHTML = asked; aways(V.him, calls) } // from the start of a match until the first order (the lead, 2026-12-23: in the box one gets by pointing at him nobody read it)
     first.textContent = options.note?.(api) ?? V.note ?? (V.turn === 1 && !guide && !V.me.sides ? words.first ?? '' : '')
     const two = phone && standing.some((k) => /^(tugs|ring):/.test(k.key)), list = two ? standing.toSorted((a, b) => PAIRS.indexOf(keyOf(a)) - PAIRS.indexOf(keyOf(b))) : standing
@@ -465,9 +482,15 @@ export function mountTable(root, toy, words = {}, given = {}) {
     { const b = e.parentElement; b.classList.remove('tall'); b.classList.toggle('tall', phone && b.scrollHeight > b.clientHeight + 1) }
   }
   /** What is said of a ship lies neither on it nor on a great ship, where there is a place that does not. */
-  const PLACES = ['', 'left', 'mid', 'low', 'left low', 'mid low'], bare = (e = info) => e.classList.remove('left', 'mid', 'low'); function aways(q, box = info) {
-    const pts = [...q.cells, ...q.cells, ...q.cells /* whose words they are is what one looks at: his bow, before all (a player on the phone, 2026-12-23) */, ...bodies(V).flatMap((b) => (['me', 'him'].includes(b.id) ? b.cells : [...b.cells, ...b.cells])) /* and nobody small lies under it: what comes at her least of all (the phone player, 2026-12-23) */].map((c) => sc.px(sc.flat(c), sc.UP)), set = (c) => { bare(box); if (c) box.classList.add(...c.split(' ')) }
-    const under = (c) => { set(c); const r = box.getBoundingClientRect(); return pts.filter(([x, y]) => x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14).length }; set(PLACES.map((c) => [under(c), c]).sort((a, b) => a[0] - b[0])[0][1])
+  const bare = (e = info) => { e.style.left = e.style.top = e.style.right = e.style.bottom = '' }
+  /** Beside whom it is about, on the side where it hides least; where all of them are full it stands at the edge of the page. (The list, 2: "its box, beside it".) */
+  function aways(q, box = info) {
+    bare(box); const w = box.offsetWidth, h = box.offsetHeight, gap = phone ? 10 : 20, great = ['me', 'him'].includes(q.id), W = innerWidth, H = innerHeight; if (!w || !q?.cells?.length) return
+    const pts = [...bodies(V).flatMap((b) => (['me', 'him'].includes(b.id) ? b.cells : [...b.cells, ...b.cells])) /* nobody small lies under it: what comes at her least of all (the phone player, 2026-12-23) */].map((c) => sc.px(sc.flat(c), sc.UP)).concat(sc.hull('me'), sc.hull('him') /* his bow plates lie before the cells he has */), on = q.cells.flatMap((c) => sc.poly(c, 1).flatMap((p) => (great ? [sc.px(p, 0), sc.px(p, sc.UP)] : [sc.px(p, 0), sc.px(p, 14)]))), r = { left: Math.min(...on.map((p) => p[0])), right: Math.max(...on.map((p) => p[0])), top: Math.min(...on.map((p) => p[1])), bottom: Math.max(...on.map((p) => p[1])) }, x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2
+    const walls = [...root.querySelectorAll('.tb-top > *, .tb-left > section, .tb-right > *, .tb-hand .card, .tb-hand .piles, .tb-first:not(:empty)')].map((e) => e.getBoundingClientRect()).filter((c) => c.width), over = (l, t, c) => Math.max(0, Math.min(l + w, c.right) - Math.max(l, c.left)) * Math.max(0, Math.min(t + h, c.bottom) - Math.max(t, c.top))
+    const free = [...[r.right + gap, r.left - gap - w].flatMap((l) => [0.5, 0.15, 0.85].map((k) => [l, y - h * k])), ...[r.top - gap - h, r.bottom + gap].flatMap((t) => [0.5, 0.1, 0.9].map((k) => [x - w * k, t])), [W - w - 20, phone ? 34 : 78], [phone ? 128 : 250, phone ? 34 : 78]].map(([l, t]) => [Math.max(8, Math.min(W - w - 8, l)), Math.max(phone ? 34 : 66, Math.min(H - h - 8, t))])
+    const bad = ([l, t]) => over(l, t, r) / 400 + walls.reduce((n, c) => n + over(l, t, c), 0) / 300 + pts.filter(([u, v]) => u > l - 14 && u < l + w + 14 && v > t - 14 && v < t + h + 14).length * 3 + Math.hypot(l + w / 2 - x, t + h / 2 - y) / 150, [l, t] = free.map((c) => [bad(c), c]).sort((a, b) => a[0] - b[0])[0][1]
+    Object.assign(box.style, { left: `${l.toFixed(0)}px`, top: `${t.toFixed(0)}px`, right: 'auto', bottom: 'auto' })
   }
   function about() {
     bare()
@@ -478,8 +501,10 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const bolted = words.parts ? V.me.parts ?? [] : [], shown = focus?.startsWith('part:') ? [bolted[Number(focus.slice(5))]] : [] // nothing of the run lies over the board when a fight begins (a fresh player, 2026-12-23: the box of a part covered his ship)
     if (shown.length) { info.hidden = false; info.innerHTML = shown.map((q) => `<h3>${esc(words.parts[q.id].name)}${q.row ? `<span>row ${q.row}</span>` : ''}</h3><p>${esc(words.parts[q.id].text)}</p>`).join(''); aways({ cells: shown.flatMap((q) => V.me.bays?.[q.bay]?.cells ?? []) }); return }
     const told = focus && options.told?.(api, F, focus); if (told) { info.hidden = false; info.innerHTML = told; aways(V.me); return }
+    const laid = focus?.startsWith('bay:') && [...V.me.bays ?? [], V.me.tube].find((c) => c && `bay:${c.bay}` === focus), what = laid && laid.id && cards[laid.id]; if (what) { info.hidden = false; info.innerHTML = `<h3>${esc(what.name)}${laid.of ? `<span>${laid.hull} of ${laid.of}</span>` : ''}</h3><p>${esc(what.text)}</p><p class="does">${esc(stands(laid))}</p>`; aways({ cells: laid.cells }); return } // the card that is laid there, and not the great ship it lies in (letter 29)
     const due = focus && V.comes?.find((b) => b.id === focus) // told, and not here yet: a foe with a name and no box (a fresh player, 2026-12-22)
     if (due) { const w = kinds[due.kind]; info.hidden = false; info.innerHTML = `<h3>${esc(w.name)}<span>${due.size}</span></h3><p>${esc(w.text)}</p><p class="does">It comes ${due.in === 1 ? 'next turn' : `in ${due.in} turns`}.</p>`; aways(due); return }
+    if (focus === 'rubble' && words.rubble && stones) { info.hidden = false; info.innerHTML = `<h3>${esc(words.rubble.name)}</h3>${words.rubble.text.map((l) => `<p>${esc(l)}</p>`).join('')}`; const all = [stones]; for (const c of all) all.push(...V.rubble.filter((q) => !all.includes(q) && Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]) === 1)); aways({ cells: all }); return } // the whole block it is part of
     const q = focus && bodies(V).find((b) => b.id === focus); info.hidden = !q; if (!q) return; if (q.id === 'him' && options.him) { info.hidden = phone && !!flank /* a finger on a side of his asks for the numbers there; his whole page opens from his name in the bar */; info.innerHTML = options.him(api); aways(q); return }
     const out = ship(q.id), w = kinds[q.id === 'me' ? 'her' : q.kind] ?? cards[out?.card ?? q.kind] ?? { name: q.kind, text: '' }, size = q.size ?? q.hull
     const more = out ? [out.does, out.fuel != null && `fuel ${out.fuel}`, out.sent && 'sent this turn'] : q.id === 'me' ? [] : [q.reached ? `${q.reached} of ${size} this turn` : '', q.held && `held ${q.held}`, q.fires > 1 && !q.aims && `fires in ${q.fires - 1}`]
@@ -556,7 +581,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   root.addEventListener('click', (e) => {
     wakes()
     if (e.target === panel) return does.close() // a press beside a box closes it
-    const b = e.target.closest('button, [data-do]'); if (!b) return // his name and his bar open what he has, and are no button
+    const b = e.target.closest('button, [data-do]') ?? document.elementFromPoint(e.clientX, e.clientY)?.closest('.tag button') /* pointing at it draws the marks anew, and a quick press begins on one and ends on the next */; if (!b) return // his name and his bar open what he has, and are no button
     if (b.dataset.do) does[b.dataset.do]()
     else if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); choice[k] = v; if (k === 'lineup') choice.deck = fights.find((l) => l.id === v).deck ?? choice.deck; menu() }
     else if (b.dataset.pick) pick(...b.dataset.pick.split(':'))
@@ -579,7 +604,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   left.addEventListener('pointerleave', (e) => { if (drag || e.pointerType === 'touch') return; cool = false; warm(null); look(null); look3(null) })
   hand.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.card'); if (!c || c.classList.contains('fixed') || e.button > 0) return
-    e.preventDefault(); whose = null; if (gaze !== null) look3(null); if (e.pointerType === 'touch') point(null)
+    e.preventDefault(); whose = home = null; if (gaze !== null) look3(null); if (e.pointerType === 'touch') point(null)
     const r = c.getBoundingClientRect(); drag = { uid: c.dataset.uid, el: c, x: e.clientX, y: e.clientY, dx: Math.max(0, Math.min(r.width, e.clientX - r.x)), dy: Math.max(0, Math.min(r.height, e.clientY - r.y)), w: r.width, moved: false, was: lifted === c.dataset.uid, id: e.pointerId }; root.setPointerCapture(e.pointerId); raise()
   })
   root.addEventListener('pointermove', (e) => {
@@ -600,9 +625,15 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** Her ships that can be given an order there, the nearest first: under a finger they win over whatever can only be read, her card in the bay beside them, a part, a foe. (The phone player, 2026-12-23: five tries for one Corvette beside her hull.) */
   const ready = (x, y) => (V.ships ?? []).filter(sendable).map((q) => { const [u, v] = sc.px(sc.flat(q.cell), 0); return [Math.hypot(u - x, v - y), q] }).filter(([d]) => d < (phone ? 34 : 26)).sort((a, b) => a[0] - b[0]).map(([, q]) => q)
   let grip = null // where one was taken up last: a second tap there takes the other one that lies under the finger
-  const whoAt = (x, y) => { const [first] = ready(x, y); if (first) return first.id
+  let stones = null // the block of rubble the pointer came on first: the box stands at it
+  const bayAt = (x, y) => { const at = sc.cellUnder(x, y, sc.UP); return [...V.me.bays ?? [], ...(V.me.tube ? [V.me.tube] : [])].find((c) => c.cells.some((q) => Math.abs(q[0] - at[0]) <= 0.5 && Math.abs(q[1] - at[1]) <= 0.5)) }
+  /** Why a ship of hers will not do what one wants of it, or what lies in a bay will not leave it: in one or two words. (Letter 29, 2026-12-23: a Corvette was pressed and dragged six times, "nothing lit, no word".) */
+  const bars = (q) => (q.sent ? 'sent already' : q.held ? 'it is held' : q.rests ? 'rests this turn' : q.load === 0 ? 'must load' : !q.foes?.length && !q.him?.length ? 'nobody in reach' : '')
+  const stands = (c) => (c.shut === 'boarded' ? 'held shut' : c.waits ? (c.bay === 'bow' ? 'way blocked' : V.out && V.out[0] >= V.out[1] ? `waits: ${V.out[0]} are out` : 'waits') : c.holds === 'gun' ? 'waits for Fire' : 'leaves at End turn')
+  const whoAt = (x, y) => { const drawn = sc.bodyUnder(x, y)?.id; if (drawn && drawn !== 'me' && !['part', 'over'].includes(drawn)) return drawn /* what is drawn there is what is meant */; const [first] = ready(x, y); if (first) return first.id
     const on = words.parts ? (V.me.parts ?? []).findIndex((q) => { const [u, v] = sc.px(partAt(q), sc.UP); return Math.hypot(u - x, v - y) < (phone ? 22 : 26) }) : -1; if (on >= 0) return `part:${on}`
-    let best = null, d = phone ? 40 : 34; for (const b of [...bodies(V), ...(V.comes ?? []).filter((q) => q.id)]) for (const c of b.cells) { const [u, v] = sc.px(sc.flat(c), b.id === 'me' ? sc.UP : 0), k = Math.hypot(u - x, v - y) - (b.id === 'me' ? 0 : 6); if (k < d) { d = k; best = b.id } } return best }
+    let best = null, d = phone ? 40 : 34; for (const b of [...bodies(V), ...(V.comes ?? []).filter((q) => q.id)]) for (const c of b.cells) { const [u, v] = sc.px(sc.flat(c), b.id === 'me' ? sc.UP : 0), k = Math.hypot(u - x, v - y) - (b.id === 'me' ? 0 : 6); if (k < d) { d = k; best = b.id } }
+    if ((!best || best === 'me') && (!drawn || drawn === 'me')) { const c = bayAt(x, y); if (c && c.holds) return `bay:${c.bay}` } if (best) return best; if (drawn) return drawn; const [u, v] = sc.cellUnder(x, y, 8), rock = V.rubble?.find((c) => Math.abs(c[0] - u) <= 0.5 && Math.abs(c[1] - v) <= 0.5); if (!rock) return null; if (focus !== 'rubble') stones = rock; return 'rubble' }
   /** A finger covers the place it is on: that place is named over it, on the card or over the ship that is carried. The place itself stays under the finger, for her bays lie closer together on a phone than a finger is thick. */
   let upright = null; /** The card leans the way it is moved and stands up again when the hand rests. Over a place it is small and beside it, on the inner side of a bay, so that one sees what the place does before it is let go. */
   function leans(by, t = null) {
@@ -629,25 +660,32 @@ export function mountTable(root, toy, words = {}, given = {}) {
     else if (t?.pick) return choose(t.pick, d.uid)
     else if (t?.key) { peek = null; gaze = null; press(t.key); return }
     if (gaze !== null) look3(null)
-    peek = null; lifted = d.was || d.moved && !lost && !t?.why ? null : d.uid; if (!t?.why && !lost) picked(d.el); if (d.moved) hit.back(d.el, hung); if (lost) nowhere(e.clientX, e.clientY); hand.querySelectorAll('.card').forEach((c) => c.classList.toggle('up', c.dataset.uid === lifted)); byKey = false; cost(); way(); draw(); raise()
+    peek = null; lifted = d.was || d.moved && !lost && !t?.why ? null : d.uid; if (!t?.why && !lost) picked(d.el); if (d.moved) { over = null; home = d.uid; hit.back(d.el, hung) } if (lost) nowhere(e.clientX, e.clientY); hand.querySelectorAll('.card').forEach((c) => c.classList.toggle('up', c.dataset.uid === lifted)); byKey = false; cost(); way(); draw(); raise()
   }
   root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop)
+  /** What is held is put down again: a card goes home. Escape does it, and the other button of the mouse, while it is carried too. (The list of 2026-12-23, 7: "Escape does nothing.") */
+  function lets() {
+    const d = drag; if (!d && !lifted) return false; if (d) { if (root.hasPointerCapture(d.id)) root.releasePointerCapture(d.id); const hung = ghost.getBoundingClientRect(); ghost.dataset.to = ghost.dataset.why = ''; ghost.classList.remove('on', 'over'); d.el?.classList.remove('away'); if (d.moved && d.el) { over = null; home = d.uid; hit.back(d.el, hung) } }
+    drag = lifted = no = null; byKey = false; hand.querySelectorAll('.up').forEach((c) => c.classList.remove('up')); if (gaze !== null) look3(null); look(null); cost(); way(); draw(); raise(); sc.sound('pressed'); return true
+  }
+  root.addEventListener('mousedown', (e) => { if (e.button === 2) lets() }); root.addEventListener('contextmenu', (e) => e.preventDefault())
   canvas.addEventListener('pointerdown', (e) => {
     if (skip()) return
     if (!lifted) hurry()
     // The second press is the place of a lifted card. With none lifted, a press on a side that is ready tells it to fire, and the next one to hold.
     // A press on a ship of hers picks it up and sends nothing: it goes when it is let go over a place, or with a second press.
     const tapped = e.pointerType === 'touch' && !lifted && options.taps?.(api, e.clientX, e.clientY); if (tapped) return point(tapped) // a number that says more when it is pressed
-    const all = ready(e.clientX, e.clientY), i = all.findIndex((q) => q.id === lifted), other = i >= 0 && all.length > 1 && grip && Math.hypot(grip[0] - e.clientX, grip[1] - e.clientY) < 26 ? all[(i + 1) % all.length] : null, mine = other ?? ship(whoAt(e.clientX, e.clientY)); if (sendable(mine) && mine.id !== whoIs(lifted) && (other || !(lifted && under(e.clientX, e.clientY)?.key))) { grip = [e.clientX, e.clientY]; whose = null; hand.querySelectorAll('.up').forEach((c) => c.classList.remove('up')); lifted = null; drag = { uid: mine.id, ship: true, x: e.clientX, y: e.clientY, moved: false, was: false, id: e.pointerId }; focus = mine.id; root.setPointerCapture(e.pointerId); about(); draw(); return }
-    if (lifted) { const t = under(e.clientX, e.clientY); if (t?.why) { if (!no) { stays(t); draw() } return } if (t?.pick) return choose(t.pick, lifted); if (t) { press(t.key); return } nowhere(e.clientX, e.clientY); draw(); return } // under a mouse the reason stands there already
+    const all = ready(e.clientX, e.clientY), i = all.findIndex((q) => q.id === lifted), other = i >= 0 && all.length > 1 && grip && Math.hypot(grip[0] - e.clientX, grip[1] - e.clientY) < 26 ? all[(i + 1) % all.length] : null, mine = other ?? ship(whoAt(e.clientX, e.clientY)); if (sendable(mine) && mine.id !== whoIs(lifted) && (other || !(lifted && under(e.clientX, e.clientY)?.key))) { grip = [e.clientX, e.clientY]; whose = null; hand.querySelectorAll('.up').forEach((c) => c.classList.remove('up')); lifted = null; drag = { uid: mine.id, ship: true, x: e.clientX, y: e.clientY, moved: false, was: false, id: e.pointerId }; { const why = bars(mine); if (why) stays({ here: true, why, at: mine.cell }, false) } focus = mine.id; root.setPointerCapture(e.pointerId); about(); draw(); return }
+    if (lifted) { const t = under(e.clientX, e.clientY); if (t?.why) { if (!no || no.here) { stays(t); draw() } return } if (t?.pick) return choose(t.pick, lifted); if (t) { press(t.key); return } nowhere(e.clientX, e.clientY); draw(); return } // under a mouse the reason stands there already
     else if (V.me.sides) { const on = sideAt(e.clientX, e.clientY), k = on && legal.find((q) => q.to?.side === on && !q.card); if (e.pointerType === 'touch') { hot = on; about() } if (k) { press(k.key); return } if (on) { draw(); return } }
-    if (mine && !lifted) { const r = rules.refuses?.(S, mine.id)[0]; if (r && (mine.sent || mine.held)) stays({ here: true, why: r.why, at: mine.cell }) } // it was sent already, or is held: said where it lies
+    if (mine && !lifted && !busy) { const why = bars(mine); if (why) { stays({ here: true, why, at: mine.cell }); draw() } } // said where it lies
+    else if (!lifted && !busy && !guide) { const c = whoAt(e.clientX, e.clientY)?.startsWith('bay:') && bayAt(e.clientX, e.clientY); if (c && (c.waits || c.shut)) { stays({ here: true, why: stands(c), at: c.at }); draw() } }
     if (e.pointerType === 'touch') { points(e.clientX, e.clientY); if (focus) sc.sound('pressed') }
   })
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase()
     if (e.repeat && !/^ARROW|^TAB$/.test(k)) { e.preventDefault(); return } // a key held down is one press: Enter held on Sail ended turn after turn of the fight that came (a reader, 23 December)
-    if (k === 'ESCAPE') { if (!panel.hidden) does.close(); else if (lifted) { lifted = null; look(null); dress(); draw() } return } // one step back, and it never opens anything (a stranger, 23 December)
+    if (k === 'ESCAPE') { if (!panel.hidden) does.close(); else lets(); return } // one step back, and it never opens anything (a stranger, 23 December)
     if (!panel.hidden) return
     if (skip()) { e.preventDefault(); return }
     if (k === ' ') { e.preventDefault(); if (!skip()) hurry(); return } if (k === 'Z' || k === 'BACKSPACE') { const b = right.querySelector('[data-do=undo]'); if (b?.disabled) hit.balks(b); else { undo(); hit.gives(b) } return } if (k === 'M') return does.sound()
@@ -670,9 +708,9 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** For the shell this page may stand in: who holds the run, the two pages its drawer opens, its switch for the sound. */
   const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } },
     /** What whoever plays has set: how loud she is and how loud the room, 0 to 1, and whether a turn plays quicker. */
-    tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() } }
+    tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() }, /** Or it was only pointed at: a soft tick, once anything is heard at all. */ pointed: () => { if (woken) sc.voice.tick?.() } }
   if (options.host?.tuned) shell.tune(options.host.tuned())
-  const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, costs: cost, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, root, tag, fly, outline }
+  const api = { esc, get review() { return match() ? review : null }, ...shell, nameOf: (id) => esc((brief(cards[id]) ? null : cards[id]?.short) ?? cards[id]?.name ?? id), draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get flank() { return focus === 'him' && !busy ? flank : null }, get held() { return drag?.uid ?? lifted }, get near() { return busy ? null : over }, get focus() { return busy ? null : focus }, get atEnd() { return ends && !busy }, costs: cost, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, dawn: () => options.dawn?.(api), get road() { return road }, choice, scene: sc, spots, under, whoAt, root, tag, fly, outline }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null
   /** The first page (title.js), for a shell that writes the name and the buttons over it. Nobody orders anything there, and nothing of the table is seen. shows(): it is drawn. */
   api.front = async (state, shows) => {
@@ -687,6 +725,17 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (words) { const mine = lastly = () => { lastly = null; root.classList.remove('leads'); words() }; root.classList.add('leads'); setTimeout(() => { if (lastly === mine) mine() }, asked ? 0 : 500); asked = false } else root.classList.add('flies')
     const last = sc.flies(1.7, () => last.classList.add('leaves'), () => { if (words) return lastly?.(); root.classList.remove('flies'); for (const e of root.children) if (e.tagName !== 'CANVAS') e.animate([{ opacity: 0 }, {}], 350) })
     last.className = 'tb-last'; last.addEventListener('animationend', () => last.remove()); canvas.after(last)
+  }
+  /** Whoever waits in this fight comes before her (entrance.js): his name stands under him, and the page and the hand come when the eye has come up to where the board has it. Any press is the end of it. last: he holds the end of an act, and takes longer. */
+  api.enters = (name, what, last) => {
+    const e = document.createElement('div'), pace = sc.meets(last, () => { e.remove(); root.classList.remove('flies'); for (const q of root.children) if (q.tagName !== 'CANVAS' && q !== e && !q.contains(hand)) q.animate([{ opacity: 0 }, {}], 350); draw() /* the names, the orders and the hand come as in every fight: begins() */ }); if (!pace) return false
+    e.className = 'tb-comes'; e.innerHTML = `<b>${esc(name)}</b><span>${esc(what)}</span>`; e.style.cssText = `--comes:${last ? 0.4 : 0.15}s;--gone:${pace.rises + 0.35}s`; root.append(e); root.classList.add('flies'); sc.voice.enters?.(choice.lineup, pace.seconds); return true
+  }
+  /** The picture that was there goes out over the one that is there now. */
+  api.melts = (last) => { last.className = 'tb-last'; canvas.after(last); last.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => last.remove()) }
+  /** The next position while somebody learns: what stood there goes out over it, and whoever sails against her flies in. (The list of 23 December, 9: "One foe goes, the next flies in, 400 ms.") */
+  api.follows = (state, by) => {
+    const last = sc.shot(); begin(state, undefined, by); api.melts(last); sc.enters(0.4); tags.animate([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, {}], 550); hand.animate([{ opacity: 0 }, {}], 300)
   }
   /** From the first page into the run its holder has now. lessons: they come before it. */
   api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); if (loud) sc.hear(true); api.passes(); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }

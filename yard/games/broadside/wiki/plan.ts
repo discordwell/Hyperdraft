@@ -114,13 +114,13 @@ const deckPools = (id: string): readonly (readonly [string, Pool])[] => [
   [`kinds-${id}`, inTime(kindsOf(id).flatMap(ofKind), cardId)],
 ];
 type Lies = typeof CAPTAIN | typeof END;
-/** What he leaves: a card, those of his own deck first, then others of its kinds; and besides that his part. At an end the rarest of his deck come first. His yard crew is no thing one keeps. */
-function leaves(id: string, act: number, { cards, odds: by }: Lies, end: boolean): readonly Offer[] {
+/** What he leaves: a card, those of his own deck first, then others of its kinds; and besides that his part. At an end the rarest of his deck come first, and beside his part lie others she has not. His yard crew is no thing one keeps. */
+function leaves(id: string, act: number, { cards, odds: by, parts }: Lies, end: boolean): readonly Offer[] {
   const draws: Draw[] = [];
   let left = cards;
   (end ? ranks(id).map((of, i) => [`deck-${id}-${i}`, of.length] as const) : [[`deck-${id}`, ranks(id).flat().length] as const]).forEach(([from, n]) => { const times = Math.min(left, n); if (times > 0) draws.push({ pool: from, times }); left -= times; });
   if (left > 0) draws.push({ pool: `kinds-${id}`, odds: odds(kindsOf(id), by, act), times: left });
-  return [{ how: "choose", draws, acts: [act + 1], note: `A ${RARE.plain} one is refitted.` }, ...(run.captain(id).parts.length > 0 ? [{ how: "choose" as const, draws: [{ pool: `ship-${id}` }], acts: [act + 1] }] : [])];
+  return [{ how: "choose", draws, acts: [act + 1], note: `A ${RARE.plain} one is refitted.` }, ...(run.captain(id).parts.length > 0 ? [{ how: "choose" as const, draws: [{ pool: `ship-${id}` }, ...(parts > 1 ? [{ pool: "parts", times: parts - 1 }] : [])], acts: [act + 1] }] : [])];
 }
 /** His ship and his deck, a line each. */
 export const shipOf = (id: string): readonly [string, string] => {
@@ -217,7 +217,7 @@ const STOPS: readonly Stop[] = [
   },
   {
     id: END_STOP, name: STOP_NAMES[END_STOP]!, as: "boss",
-    gives: [`Won, it pays ${END.steel} steel, and you are whole again.`, `One of ${END.cards} cards, the rarest of his deck, or none. And a part off his ship, or none.`, `After the last one the run is won.`],
+    gives: [`Won, it pays ${END.steel} steel, and you are whole again.`, `One of ${END.cards} cards, the rarest of his deck, or none. And one of ${END.parts} parts, or none: his own, and ${END.parts - 1} you do not have.`, `After the last one the run is won.`],
   },
 ];
 
@@ -282,7 +282,7 @@ export const deal: Deal = (n, route, pick) => {
     if (h.signal !== undefined) return { free: [], sale: [...cards([h.card]), ...parts([h.part])] };
     if (h.stock !== undefined) return { free: [], sale: [...parts(h.stock.map((q) => q.id)), ...cards((h.goods ?? []).map((q) => q.id))] };
     const [found] = h.finds ?? [];
-    return { free: [...cards([...(h.offer ?? []), found?.card]), ...parts([h.one?.part, found?.part])], sale: [] };
+    return { free: [...cards([...(h.offer ?? []), found?.card]), ...parts([...(h.one?.parts ?? []), found?.part])], sale: [] };
   };
   /** Takes any of what is his to take, does what costs nothing, and goes on along the first lane. */
   const goes = (): void => {
@@ -292,7 +292,7 @@ export const deal: Deal = (n, route, pick) => {
       const keys = R.legal(s).map((k) => k.key);
       const of = (...starts: readonly string[]): readonly string[] => keys.filter((k) => starts.some((q) => k.startsWith(q)));
       const free = Object.entries(SIGNALS[s.here!.signal ?? ""]?.choices ?? {}).filter(([, c]) => Object.keys(c[1]).length === 0).map(([id]) => `pick:${id}`);
-      const may = asks === "card" ? of("card:").filter((k) => k !== "card:none") : asks === "one" ? of("part", "none") : asks === "pick" ? of(...free) : asks === "keep" ? of("keep:") : asks === "course" ? of(s.ordered === null && s.want.next === undefined ? "next:0" : "after:0") : of(`${asks}:`);
+      const may = asks === "card" ? of("card:").filter((k) => k !== "card:none") : asks === "one" ? of("part:", "none") : asks === "pick" ? of(...free) : asks === "keep" ? of("keep:") : asks === "course" ? of(s.ordered === null && s.want.next === undefined ? "next:0" : "after:0") : of(`${asks}:`);
       s = R.step(s, may[pick(may.length)]!).state;
     }
     s = R.step(s, "sail").state;

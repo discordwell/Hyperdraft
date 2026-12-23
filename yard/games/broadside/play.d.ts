@@ -5,7 +5,7 @@ declare module "*/run/road.mjs" {
   export type Rarity = "plain" | "seldom" | "old";
   export type Stop = { readonly kind: string; readonly id?: string; readonly signal?: string; readonly trade?: number };
   /** What lies at the stop she is at. */
-  export type Here = { readonly offer?: readonly string[]; readonly one?: { readonly part: string | null; readonly crew: number }; readonly part?: string | null; readonly signal?: string; readonly card?: string | null; readonly finds?: readonly { readonly card?: string; readonly part?: string; readonly steel?: number }[]; readonly stock?: readonly { readonly id: string; readonly price: number }[]; readonly goods?: readonly { readonly id: string; readonly price: number }[] };
+  export type Here = { readonly offer?: readonly string[]; /** what a captain leaves besides: one of the parts he holds out, or his crew */ readonly one?: { readonly parts: readonly string[]; readonly crew: number }; readonly part?: string | null; readonly signal?: string; readonly card?: string | null; readonly finds?: readonly { readonly card?: string; readonly part?: string; readonly steel?: number }[]; readonly stock?: readonly { readonly id: string; readonly price: number }[]; readonly goods?: readonly { readonly id: string; readonly price: number }[] };
   /** The run: plain JSON, which only `step` changes. */
   export type Run = {
     readonly v: number; readonly seed: number; readonly hard: Hard;
@@ -28,6 +28,7 @@ declare module "*/run/road.mjs" {
   export type Happened = { readonly t: string; readonly [k: string]: unknown };
   export type Road = {
     start(seed: number, hard: Hard): Run;
+    /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
     legal(s: Run): readonly Key[];
     step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happened[] };
     migrate(s: Run): Run | null;
@@ -79,6 +80,10 @@ declare module "*/players/captain.mjs" {
   export function captain(state: Fight): readonly string[];
 }
 
+/** The rule that makes a plate of whoever these selectors name: --plate its face, --lit its upper edge, --seam, --cut how deep. */
+declare module "*/pieces/plate.js" {
+  export const plate: (who: string) => string;
+}
 declare module "*/pieces/palette.js" {
   export const INK: Readonly<Record<"space" | "star" | "night" | "dusk" | "day" | "her" | "herToo" | "herDark" | "herEdge" | "hers" | "hersToo" | "hersMark" | "him" | "himToo" | "himDark" | "himEdge" | "foe" | "foeToo" | "foeMark" | "lamp" | "fire" | "ice" | "rock", string>>;
 }
@@ -126,8 +131,8 @@ declare module "*/run/table.mjs" {
   export const JAM: { readonly at: number; readonly brings: number };
   export const REFUSED: number;
   export const LUCK: { readonly start: number; readonly adds: number };
-  export const CAPTAIN: { readonly steel: number; readonly crew: number; readonly cards: number; readonly odds: Readonly<Record<Rarity, number>> };
-  export const END: { readonly steel: number; readonly cards: number; readonly odds: Odds };
+  export const CAPTAIN: { readonly steel: number; readonly crew: number; readonly parts: number; readonly cards: number; readonly odds: Readonly<Record<Rarity, number>> };
+  export const END: { readonly steel: number; readonly parts: number; readonly cards: number; readonly odds: Odds };
   export const WRECK: { readonly odds: Readonly<Record<"card" | "part" | "steel", number>>; readonly card: Odds; readonly steel: number; readonly looks: readonly number[] };
   export const QUIET: { readonly watches: number; readonly mend: { readonly hull: number }; readonly strip: { readonly hull: number } };
   export const YARD: { readonly parts: number; readonly price: Readonly<Record<"small" | "great", number>>; readonly cards: { readonly odds: Odds; readonly refitted: number; readonly price: Readonly<Record<Rarity, number>> }; readonly plates: { readonly price: number; readonly hull: number }; readonly rebuild: number; readonly strike: number; readonly more: number; readonly dearer: number };
