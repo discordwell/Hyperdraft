@@ -352,8 +352,9 @@ describe("the parts at work", () => {
     const r = endTurn(game, s, `land:${firstFoe(s)}`);
     expect(lineIn(game, r.state).cards.map((c) => [c.key, c.points])).toEqual([["fifty_fifty", P.boltsTimes * points]]);
     expect(lineIn(game, r.state).trickPoints).toBe(P.boltsTimes * points);
-    // Landed again with nothing put to it, it is worth twice as much again.
-    const again = endTurn(game, r.state, `land:${firstFoe(r.state)}`);
+    // Landed again behind one plain card, it is worth twice as much again.
+    const next = plantHand(game, r.state, ["ollie"], 1);
+    const again = endTurn(game, play(game, next, one(next, "ollie")).state, `land:${firstFoe(next)}`);
     expect(lineIn(game, again.state).trickPoints).toBe(P.boltsTimes ** 2 * points);
     expect(lineIn(game, r.state).bar).toEqual({ spin: 0, grind: 1, hands: 0, flip: 0 });
     expect(seen(r.events)).toContainEqual(["bolts", P.boltsTimes * points]);
