@@ -1055,9 +1055,10 @@ export type PastVideo = {
 /**
  * What this device keeps across runs (`Slice.device`, under `yard.<ns>.device`): its past videos, newest last, at most
  * `VIDEOS_KEPT`; and the Site's book (screens.json: "a page a thing, in the file's flat voice, for every kind this player
- * has caged"), every kind of thing shut in on this device, by content id, in the order first shut in.
+ * has caged"), every kind of thing shut in on this device, by content id, in the order first shut in; and the scenes
+ * between acts gone through here (seam.ts `between`), by id, absent for none.
  */
-export type History = { readonly videos: readonly PastVideo[]; readonly book: readonly string[] };
+export type History = { readonly videos: readonly PastVideo[]; readonly book: readonly string[]; readonly scenes?: readonly string[] };
 
 /** The past videos a device keeps: the oldest goes when a new one would pass this. */
 export const VIDEOS_KEPT = 12;

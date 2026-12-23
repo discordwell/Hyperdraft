@@ -93,7 +93,7 @@ import type { Does, Dropped } from "./vending.tsx";
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
-import { chapterAct, seamPictures } from "./seam.ts";
+import { chapterAct, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
 import { InHerHands, StudyCard, studyPlace, studyFit, studyRows } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
@@ -1885,12 +1885,12 @@ function MapDrawer(props: Props) {
 
 // ---- a scene over the page ----------------------------------------------------------------------------------------------
 
-/** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
-export function scenePictures(o: Observation | null): readonly ScenePicture[] {
+/** Each picture of the scenes the run plays now (core `MapView.scenes`) but those `seen` holds, in order: its art key, and its lines by who says them. */
+export function scenePictures(o: Observation | null, seen?: readonly string[]): readonly ScenePicture[] {
   // His own lines are named as every other speaker's are, as the intro and the fight's captions name him. Regression (the
   // lookers, T7 r1 p1, 2026-12-11): a scene dropped his name, so in Cell One "I told him to go first." read as nobody's,
   // or as another's, and VOICE.md has no narrator.
-  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: panelLines(p) })));
+  return rowScenes(o, seen).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: panelLines(p) })));
 }
 
 /**
@@ -1904,7 +1904,7 @@ export function scenesNow(m: Model): readonly ScenePicture[] {
   const shown = pageObs(m);
   const ids = (o: Observation | null): string => (o?.run.map?.scenes ?? []).map((x) => x.id).join("+");
   // G2 (the architect): an act's seam the last step told (seam.ts), before the scenes of the row it came to.
-  return [...seamPictures(m.seam), ...(ids(shown) === ids(m.obs) ? scenePictures(shown) : [])];
+  return [...seamPictures(m.seam), ...(ids(shown) === ids(m.obs) ? scenePictures(shown, m.history?.scenes) : [])];
 }
 
 /**
@@ -1958,13 +1958,16 @@ export const RESTED_WORDS = { title: "Go on", go: "GO ON", ...healedWords("rest"
 function RestedOver(props: Dressed) {
   const heal = props.model.rest?.heal ?? 0;
   const words = healedWords(props.model.rest?.by ?? "other");
-  const o = pageObs(props.model);
+  // The heal between acts is said in the act he comes to: over the page he left, its place and his health were that
+  // page's, and both changed under the words a second later (seen on the clock, 2026-12-23).
+  const model = props.model.rest?.by === "acts" ? { ...props.model, shown: null } : props.model;
+  const o = pageObs(model);
   const rect = windowOf(props.dress, props.box, o);
   const tip = useTip({ title: RESTED_WORDS.title, line: words.line(heal) });
   const radius = props.dress?.frame.radius ?? 0;
   return (
     <>
-      <RestBehind model={props.model} at={rect} radius={radius} />
+      <RestBehind model={model} at={rect} radius={radius} />
       {/* It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
       integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
       under this panel, and stood on its inert page until it timed out. */}
@@ -2004,6 +2007,7 @@ function RestedOver(props: Dressed) {
 export function overOf(m: Model): "scene" | "rested" | null {
   const scenes = m.scene < scenesNow(m).length;
   // The heal between acts comes after the act's closing (core days.ts `endDay`), so the seam's pictures are drawn first.
+  // With no picture of it to play, it waits until the page has come to the act it leads to (`RestedOver`).
   // A bonus taken leaves its page standing, and says what it healed on its place there (`BonusDone`).
   // Over a page he is leaving it would go again by itself with the page. Regression (seen, 2026-12-23): GO ON stood over the
   // Rest room for the 0.3 s his sleep was told, and was gone before it could be pressed.
