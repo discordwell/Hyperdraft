@@ -73,6 +73,8 @@ export type Fish = {
   readonly rise: RiseView | null;
   readonly takes: number;
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
+  /** What its strike has beyond its power, from a keepsake, its shoal or a held trick: seen on it while it stands to strike (a 1/1 with the Bill Chip hit for 5 and said 1/1, 2026-12-23). */
+  readonly adds: number;
   /** Each of its strikes, in order: the first may be the harder one ("37 x2" was read as 74 and dealt 70: a stranger's play, 2026-12-23). */
   readonly blows: readonly number[];
   /** What it throws at a hunter that does not take all of it: no hit takes so much from it, its kin ward it, or it is curled up; null where all of it lands. */
@@ -346,6 +348,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       slimes: (out?.told ?? []).find((x) => x.ev === FALL_EV.slimes && isOf(x, f.id))?.n ?? null,
       past: a?.past ?? 0,
       parts: out?.strikers[f.id]?.parts ?? [],
+      adds: (out?.strikers[f.id]?.parts ?? []).reduce((n, x) => n + (x.by === "power" ? 0 : x.n), 0),
       doubt: a?.doubt === true && !over,
       pulled: pulled.get(f.id) ?? null,
       riders: ridersOf(f),
