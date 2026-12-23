@@ -136,6 +136,9 @@ describe("Abe Sorkin", () => {
 /** Two cards that ask for energy, one of them with a pocket. */
 const POCKET = { ...attackCard("verify_pocket", ["key"], [damage(1)], 1, ["pocket"]) };
 const DEAR = attackCard("verify_dear", ["boot"], [damage(1)], 3);
+/** One that goes back to the hand, and one that draws two: a pair of these would bring each other round without end. */
+const BACK = attackCard("verify_back", ["boot"], [damage(1), { op: "comeBack", to: "hand" }], 1);
+const ROUND = skill("verify_round", ["book"], [{ op: "draw", n: 2 }], 1);
 const more = gameWith({ cases: [QUIET, HARD, BARE], cards: [HIT, POCKET, DEAR] });
 const told = (id: string): Game => withNamedTuning({ ...more, tunings: { ...shipped.tunings!, base: more.content } }, `deal-${id}`);
 
@@ -218,6 +221,40 @@ describe("Fingers Farrow", () => {
     s = play(game, s, enc(s).piles.hand[0]!.uid as number, 1);
     expect(enc(s).player.energy).toBe(energy);
     expect(enc(end(game, s)).piles.hand.length).toBe(3);
+  });
+
+  // Jab+ goes back to the hand and costs nothing here: it was played until everybody was down, on turn 1 of every case.
+  it("plays no card twice in a turn: not one that comes back, nor one a shuffle brings round; next turn it plays again", () => {
+    const back = gameWith({ cases: [QUIET], cards: [BACK, ROUND] });
+    const free = withNamedTuning({ ...back, tunings: { ...shipped.tunings!, base: back.content } }, "deal-fingers-farrow");
+    let s = start(free, { case: "verify_quiet", deck: ["verify_back", "verify_round", "verify_round"] });
+    const of = (id: string) => enc(s).piles.hand.map((h) => h.uid as number).filter((uid) => Object.entries(s.run.deck).some(([n, c]) => Number(n) === uid && c?.card === id));
+    const jab = of("verify_back")[0]!;
+    s = play(free, s, jab, 1);
+    expect(of("verify_back")).toEqual([jab]);
+    const v = observe(free, s).screen;
+    expect(v.view === "encounter" ? v.hand.find((c) => c.uid === jab)?.why : null).toBe("it has been played this turn");
+    for (const uid of of("verify_round")) s = play(free, s, uid);
+    expect(of("verify_round")).toEqual([]);
+    s = end(free, s);
+    expect(observe(free, s).screen).toMatchObject({ hand: [{ why: null }, { why: null }, { why: null }] });
+  });
+
+  // Lot Thirty-One must be followed, and there a card you spend pays what it costs. Free, no card paid anything.
+  it.each(["fingers-farrow", "big-sal"])("under %s a card is worth at the auction what it is worth in any run", (id) => {
+    const lot = (game: Game) => {
+      const v = observe(game, start(game, { case: "lot_thirty_one", deck: ["jab", "rough_up", "duck", "gumshoe"] })).screen;
+      return v.view === "encounter" ? v.hand.map((c) => c.symbols.length).sort() : null;
+    };
+    expect(lot(withNamedTuning(shipped, `deal-${id}`))).toEqual(lot(shipped));
+    expect(lot(shipped)).toEqual([1, 1, 1, 2]);
+  });
+
+  it.each(["fingers-farrow", "big-sal"])("under %s nothing on offer counts the energy that is left", (id) => {
+    const g = gameOf(opened(id));
+    const counts = [...Object.values(content.cards), ...Object.values(content.relics)].filter((d) => JSON.stringify(d).includes('"count":"energy"')).map((d) => d.id);
+    expect(counts.length).toBeGreaterThan(2);
+    expect(counts.filter((c) => isOffered(g, c))).toEqual([]);
   });
 
   it("offers no card and no relic that only gives energy", () => {
