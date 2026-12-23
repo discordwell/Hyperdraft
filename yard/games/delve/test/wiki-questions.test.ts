@@ -828,7 +828,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(cardsOf(after(s, on("removeCard")))).toEqual(less);
       const rest = atRest();
       const burn = legalActions(game, rest).find((l) => l.action.t === "mech" && l.action.payload.startsWith("burn:"))!;
-      expect(cardsOf(after(rest, burn.action)).length).toBe(cardsOf(rest).length - 1);
+      const burnt = Object.values(rest.run.deck).find((c) => burn.action.t === "mech" && burn.action.payload === `burn:${c.uid}`)!;
+      expect(cardsOf(after(rest, burn.action))).toEqual(cardsOf(rest).filter((c) => c !== `${burnt.card}@${burnt.tier}`));
       expect(cardsOf(after(rest, { t: "offDuty", what: "rest" }))).toEqual(cardsOf(rest));
     },
   },
