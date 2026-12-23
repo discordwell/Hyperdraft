@@ -171,11 +171,12 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       return asking(s).filter((a) => a.me.ask === me.ask && a.uid < uid).length;
     },
     sign: (kind, on, n, to) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }), ...(to === undefined ? {} : { to }) }),
-    take: (cards) => {
+    take: (cards, as = "takes") => {
       if (cards.length === 0) return;
       for (const card of cards) port.take(card);
       me.holds = [...(me.holds ?? []), ...cards];
-      x.sign("takes", { thing: uid }, cards.length);
+      if (as === "takes") x.sign("takes", { thing: uid }, cards.length);
+      else for (const card of cards) x.sign("sinks", { card });
     },
     giveBack: (cards = me.holds ?? []) => {
       if (cards.length === 0) return;

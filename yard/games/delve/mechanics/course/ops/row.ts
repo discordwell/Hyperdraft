@@ -429,7 +429,7 @@ export const ROW_OPS: Family<RowOp> = {
   reachToWalls: op<"reachToWalls">(
     {},
     (_op, x) => x.port.reachToWalls(x.s.uid),
-    () => "until your next turn, every hit meets your walls before your Guard, even one that reaches past walls or comes from behind. The Guard you have left then hits the front foe",
+    () => "until your next turn every hit meets your walls first, even one past walls or from behind. The Guard left then hits the front foe",
   ),
 
   // S45 Lucky Find: for each foe this card's `hits` felled in this fire, ore of the seam's metal goes to the pack beside

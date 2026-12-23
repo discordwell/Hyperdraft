@@ -4,7 +4,7 @@
 
 import * as T from 'three';
 import { box, cord, egg, loft, plate, rod } from '../materials.ts';
-import { CONE, across, card, footAt, hanger, plinth, ropes, shine, written } from '../museum.ts';
+import { CONE, across, card, footAt, hanger, plain, plinth, ropes, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
 
@@ -79,13 +79,14 @@ const set: SpotSet = {
     } else {
       // A long way down the hall, under the one lamp: her bag.
       const z = -7, spot = k.pin(.418, footAt(floor, z), z);
-      plinth(spot, 0, 58, 0, 96, 58, P.aged, P.alabaster, false); hanger(spot, 0, 300, 0, 54, 260, P.shadow);
+      plinth(spot, 0, 58, 0, 112, 58, P.stone, P.pewter, false); hanger(spot, 0, 300, 0, 54, 260, P.shadow);
       shine(spot, 330, 300, [0, 152, 30], [1, .86, .58], CONE(.1, .6, .62), clock); shine(spot, 420, 60, [0, 6, 34], [1, .8, .5], 's=.42*max(0.,1.-dot(q,q));', clock);
-      bag = k.part(spot, 0, 58, 10);
-      plate(bag, P.hide, [[-46, 0], [-52, 22], [-46, 58], [-20, 66], [26, 62], [46, 52], [52, 20], [44, 0]], -18, 34, 3);
-      plate(bag, P.bark, [[-50, 30], [-49, 60], [-20, 69], [27, 65], [49, 54], [50, 26], [22, 20], [-20, 22]], 18, 5, 1); rod(bag, P.moss, [-44, 74, 0], [42, 68, 0], 14);
-      for (const s of [-1, 1]) { box(bag, P.scrap, s*22, 32, 26, 9, 40, 3); box(bag, P.brass, s*22, 16, 28, 13, 10, 4); }
-      cord(bag, P.hide, [[-46, 46, 16], [-66, 14, 34], [-62, -26, 40], [-40, -40, 40], [-26, -14, 40]], 3.4, false);
+      // It stands in front of its light, so that it keeps its own colour.
+      const HIDE = plain(0x3a2218), FLAP = plain(0x692f20); bag = k.part(spot, 0, 58, 46);
+      plate(bag, plain(0x9c5030), [[-52, 0], [-60, 14], [-57, 52], [-42, 66], [42, 66], [57, 52], [60, 14], [52, 0]], -26, 34, 2);
+      plate(bag, FLAP, [[-59, 34], [-57, 54], [-42, 69], [42, 69], [57, 54], [59, 34], [42, 25], [-42, 25]], 10, 4, 1); cord(bag, HIDE, [[-24, 66, 2], [-22, 92, 2], [0, 103, 2], [22, 92, 2], [24, 66, 2]], 4.4, false);
+      for (const s of [-1, 1]) { box(bag, HIDE, s*27, 38, 17, 9, 58, 3); box(bag, plain(0xe0b458), s*27, 19, 20, 15, 12, 3); box(bag, HIDE, s*27, 19, 22, 7, 5, 2); }
+      cord(bag, HIDE, [[-57, 50, 6], [-76, 14, 8], [-74, -30, 10], [-54, -44, 12], [-38, -14, 12]], 3.8, false);
     }
 
     // ---- morning, down through the glass of the dome ----
@@ -110,7 +111,7 @@ const set: SpotSet = {
     return {
       play: far ? {
         // Somebody lifts it down and is off with it, back the way he came.
-        bag(t) { const g = bag!, e = t*t*(3-2*t); g.position.set(210*e, 58+26*Math.sin(Math.PI*Math.min(1, t*3))-30*e, 10+60*e); g.rotation.z = .25*Math.sin(t*30)*(1-t); g.visible = t<1; },
+        bag(t) { const g = bag!, e = t*t*(3-2*t); g.position.set(210*e, 58+26*Math.sin(Math.PI*Math.min(1, t*3))-30*e, 46+24*e); g.rotation.z = .25*Math.sin(t*30)*(1-t); g.visible = t<1; },
       } : { case: drop },
       idle(time) { clock.value = time; },
     };

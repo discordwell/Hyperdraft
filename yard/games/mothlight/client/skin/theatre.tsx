@@ -13,12 +13,15 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeCalm } from "../phone/calm.ts";
+import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import { FELT_MS } from "../fell.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, PAGE, beaconAt, eclipseOf, say } from "./light.ts";
+import type { Place } from "./places.ts";
+import { PASSAGE, wayAt } from "./places.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 
@@ -127,13 +130,16 @@ function makeWeather(first: Mood) {
 
 /** What each foe's body is told (tells.ts), every number on its way to where it was sent, by the figure's id. */
 function makeTold() {
-  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number }>();
+  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number; gapes: readonly [from: number, until: number]; belly: { readonly said: number; readonly own: number | null } }>();
   return {
     /** `came`: it joined a fight under way, so it is seen to get up. */
-    set(t: number, id: string, next: Tells, still: boolean, came: boolean) {
+    set(t: number, id: string, now: Tells, still: boolean, came: boolean) {
       let f = figures.get(id);
+      // What it was seen to swallow or give up stands until the page says as much.
+      const said = now.belly ?? 0, own = f?.belly.said === said && !still ? f.belly.own : null, next = own === null ? now : { ...now, belly: own };
+      if (f !== undefined) f.belly = { said, own };
       if (f === undefined) {
-        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER }));
+        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER, gapes: [NEVER, NEVER], belly: { said, own } }));
         const fresh = new Drift(came && !still ? 1 : 0);
         fresh.send(t + 200, 0, 1300);
         f.numbers.set("fresh", fresh);
@@ -143,6 +149,15 @@ function makeTold() {
       if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
       for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
       for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
+    },
+    /** Its mouth opens at `t`: `n` more go down it, or all it holds come up. */
+    gapes(t: number, id: string, n: number | "up") {
+      const f = figures.get(id), had = f?.numbers.get("belly");
+      if (f === undefined || had === undefined) return;
+      const down = n !== "up", late = down ? 520 : 60;
+      f.belly = { ...f.belly, own: down ? had.to + n : 0 };
+      had.send(t + late, f.belly.own!, 420);
+      f.gapes = [t < f.gapes[1] ? f.gapes[0] : t, t + (down ? 560 + 110 * n : 620)];
     },
     keep(ids: ReadonlySet<string>) { for (const id of figures.keys()) if (!ids.has(id)) figures.delete(id); },
     /** `fell`: when it was felled, if it was. */
@@ -154,6 +169,7 @@ function makeTold() {
         ...Object.fromEntries([...f.numbers].map(([k, n]) => [k, n.at(t)])),
         fed: fed < 0 || fed > 3200 ? 0 : Math.min(1, fed / 350, (3200 - fed) / 900),
         braced: braced < 0 || braced > 720 ? 0 : Math.min(1, braced / 90, (720 - braced) / 170),
+        gapes: Math.min(1, Math.max(0, (t - f.gapes[0]) / 180)) * Math.min(1, Math.max(0, (f.gapes[1] + 160 - t) / 160)),
         fallen: fell === undefined ? 0 : Math.min(1, Math.max(0, (t - fell) / 260)),
       };
     },
@@ -183,6 +199,23 @@ function makeHome() {
   };
 }
 
+/** Where the fight goes on, and the way there when that changes in the middle of it. */
+export function makePassage() {
+  let place: Place | null = null, from: Place | null = null, since = NEVER;
+  const way = (t: number): number => wayAt(t - since, place !== null);
+  return {
+    go(t: number, to: Place | null) { if (to !== place) [from, place, since] = [place, to, t]; },
+    /** It is there: a way to it already under way is gone to its end, unless `still`. */
+    settle(to: Place | null, still: boolean) { if (still || to !== place) [from, place, since] = [to, to, NEVER]; },
+    at(t: number): NonNullable<Lights["within"]> | null {
+      const of = place ?? from;
+      return of === null || (place === null && way(t) <= 0) ? null : { place: of, way: way(t) };
+    },
+    to: () => place,
+    moving: (t: number) => t - since < PASSAGE.wait + PASSAGE.ms,
+  };
+}
+
 export function Crossing(props: StageProps) {
   const latest = useRef(props);
   latest.current = props;
@@ -206,7 +239,7 @@ export function Crossing(props: StageProps) {
       return made;
     };
     let driver = castOff(), director = driver.director;
-    let weather = makeWeather(moodNow()), home = makeHome();
+    let weather = makeWeather(moodNow()), home = makeHome(), passage = makePassage();
     const fray = makeFray(), told = makeTold();
     let show: ReturnType<typeof makeShow>;
     const gaveUp = () => { fail(true); stageGaveUp(); };
@@ -218,6 +251,8 @@ export function Crossing(props: StageProps) {
     /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
     const felled = new Map<string, readonly [from: number, gone: number, at: number]>();
     let opened = false;
+    /** Who has fallen since the fight last stood still. */
+    const out = new Set<string>();
     /** Who can still come into this fight, as the show knows them; and whether their bodies are all built. */
     let coming: readonly string[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
@@ -269,7 +304,7 @@ export function Crossing(props: StageProps) {
         return { rig, pose, rise, size, act, stand };
       });
       const ground = (h / 2 - feet) * unit - 0.09;
-      show.draw(cast.map((c) => c.stand), ground, weather.lights(stamp, time), (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
+      show.draw(cast.map((c) => c.stand), ground, { ...weather.lights(stamp, time), within: passage.at(stamp) }, (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
       const figures = cast.map(({ rig, pose, rise, size, act }) => {
         const [across, up] = show.stands(rig.who), x = pose.x + across * size, y = pose.y - up * size;
         return {
@@ -277,7 +312,7 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp), renders: ++renders };
+      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
     }
@@ -293,6 +328,8 @@ export function Crossing(props: StageProps) {
         // The new one's clock begins again, so nothing runs on from the old one's.
         weather = makeWeather(mood);
         home = makeHome();
+        passage = makePassage();
+        out.clear();
         fray.clear();
         told.keep(new Set());
         opened = false;
@@ -307,6 +344,10 @@ export function Crossing(props: StageProps) {
       if (hero !== undefined) home.set(driver.time.now(), hero, page === PAGE.open && before !== PAGE.covered && !still && !held);
       weather.set(driver.time.now(), mood, still || held);
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
+      if (!playing || !opened) {
+        out.clear();
+        passage.settle(placeOf(now.scene.figures.map((f) => f.art)), still || held);
+      }
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
       coming = page !== PAGE.fight ? [] : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
@@ -334,6 +375,20 @@ export function Crossing(props: StageProps) {
         const gone = t + director.goingMs(b.who, "fall", null);
         felled.set(b.who, [Math.max(t + 120, gone - SINK_MS), gone, t]);
       }
+      if (!still) for (const b of cue.beats) {
+        const gulp = b.beat === "pose" ? /^gulp:(\d+)$/.exec(b.pose) : null;
+        if (b.beat === "pose" && gulp !== null) told.gapes(t, b.who, Number(gulp[1]));
+        if (b.beat === "card" && b.from === "taken") for (const id of director.rigs.keys()) told.gapes(t, id, "up");
+      }
+      // As the last of those who belonged there falls, the fight goes where the next of them stand.
+      for (const b of cue.beats) if (b.beat === "defeat") {
+        out.add(b.who);
+        const id = director.rigs.get(b.who)?.art.replace(/^enemy\//, ""), stand = [...director.rigs.values()].flatMap((r) => (r.art.startsWith("enemy/") && !out.has(r.who) ? [r.art] : []));
+        const heirs = id === undefined ? [] : comingAfter([id as EnemyId], moodNow().act, moodNow().tier === 2), to = placeOf(heirs.length > 0 ? heirs : stand);
+        if (still) passage.settle(to, true);
+        else passage.go(t, to);
+      }
+      if (cue.snap) passage.settle(passage.to(), true);
       if (cue.snap) fray.clear();
       else fray.cue(cue.beats, t, dur, still);
       driver.onCue(cue);
@@ -353,7 +408,7 @@ export function Crossing(props: StageProps) {
         if (now - coveredAt > COVERS_MS + 400) dress(moodNow());
         return active;
       }
-      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp);
+      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
         end.ask();

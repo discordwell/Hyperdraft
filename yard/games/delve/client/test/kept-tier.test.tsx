@@ -17,7 +17,7 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
-import { cardText } from "../../mechanics/course/words.ts";
+import { cardText, neverRaised } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { CourseView } from "../../mechanics/course/words.ts";
@@ -213,14 +213,15 @@ describe("what a raise gives is shown before it is bought", () => {
 
   // Regression (2026-12-22, a fresh player on Hard): Struck Lode's right-click showed three raised cards, each the card it
   // was, and nothing said no forge raises it. Temper was the other. The Heirloom's right-click showed raises of one tier.
-  it("a right-click shows the raises the forge makes and no other, and a card with none says no forge raises it", () => {
+  // 2026-12-23: the right-click with no raised face says it ("No further upgrade."), and the forge's list.
+  it("a right-click shows the raises the forge makes and no other, and none for a card no forge raises", () => {
     const none: string[] = [];
     for (const def of Object.values(game.content.cards)) {
       if (def.type === "junk") continue;
       const face = cardFace(def.id)!;
       const shown = [face, ...upgradesOf(face, null)!];
       expect(new Set(shown.map((f) => f.text)).size, def.name).toBe(shown.length);
-      expect(cardText(game, def, 1, [])!.includes("The forge can't raise it."), def.name).toBe(shown.length === 1);
+      expect(neverRaised(game, def.id), def.name).toBe(shown.length === 1);
       if (shown.length === 1) none.push(def.name);
     }
     expect(none).toContain("Struck Lode");

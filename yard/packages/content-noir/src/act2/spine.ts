@@ -150,9 +150,11 @@ export const unionHallTheLastRally: CaseDef = {
           onFill: [fleeAll(SANDHOG), { op: "swapAction", actor: { actor: "enemy", enemy: PICKET_CAPTAIN }, from: CALL_THE_LINE.id, to: SIGN.id }],
           line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." },
         }),
-        step("hold_the_floor", "Hold the floor", [symbols(4, "boot", "lips")], { at: 0.3, pose: "lips" }),
+        step("hold_the_floor", "Hold the floor", [symbols(4, "boot", "lips")], { at: 0.3, pose: "lips", subject: { thing: "the floor microphone", at: 0.36 } }),
       ],
-      place: { ...unionHall, mirror: true },
+      // The hall's second painting has the microphone where he holds the floor: from this side the first one's stood behind
+      // the last of the men who face him, its head over his hat.
+      place: { ...unionHall, plate: "bg/case/union_hall_the_last_rally", mirror: true },
       people: [{ who: CHAIRMAN, at: { x: 0.08, lift: 0.18 }, figure: "person.chairman_seated" }, { who: DOT, at: 0.1, figure: "person.dot_clerk" }],
     },
   ],

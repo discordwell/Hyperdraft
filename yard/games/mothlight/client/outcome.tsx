@@ -86,3 +86,7 @@ export function Loss({ at, lost, falls = false, block = null }: { readonly at: P
     </span>
   );
 }
+
+/** The mouth of one who swallows cards: where they come up from (the page's place for the `taken` pile). */
+export const Mouth = ({ at, marks }: { readonly at: Placed; readonly marks: readonly { readonly glyph: string }[] }) =>
+  marks.some((m) => m.glyph === "foe-swallows") ? <span data-zone="taken" aria-hidden="true" style={{ position: "absolute", left: at.feet.x - at.height * 0.96, top: at.feet.y - at.height * 0.72, width: 8, height: 8, pointerEvents: "none" }} /> : null;

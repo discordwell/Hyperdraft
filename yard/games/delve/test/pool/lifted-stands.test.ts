@@ -13,7 +13,7 @@ import { cardDefOf, KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { idleAt, isTable, ridesDigs, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { CourseView } from "../../mechanics/course/words.ts";
-import { NEVER_RAISED, cardText, growsTo } from "../../mechanics/course/words.ts";
+import { cardText, growsTo } from "../../mechanics/course/words.ts";
 import type { CourseCardData, CourseOp } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { fight } from "../helpers/pack-fight.ts";
@@ -64,7 +64,7 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
       const plain = countsOf(key, own);
       const def = PACK.content.cards[kindId(key)]!;
       // The plain pack's counts are one at every metal, so more of its cards say that no forge raises them.
-      const said = (text: string | null) => text?.replace(` ${NEVER_RAISED}`, "");
+      const said = (text: string | null) => text;
       expect(said(cardText(PACK, def, own + 1, [], own))).toBe(said(cardText(plain, plain.content.cards[def.id]!, own + 1)));
       const lifted = play([key, own], PACK, 1);
       const forged = play([key, own + 1], plain, 0);

@@ -1,6 +1,6 @@
 import type { Animal } from '../figures.ts'
 import type { Place } from '../places.ts'
-import { p, sequence, type Act } from '../palette.ts'
+import { outline, p, sequence, type Act } from '../palette.ts'
 import type { Motion } from '../poses.ts'
 import { eyeOf, placement, profile, type Held } from '../profile.ts'
 import type { Knot } from '../sculpt.ts'
@@ -84,8 +84,11 @@ export function shade(id: Animal, act: Act, x: number, y: number, width: number,
 const root: readonly Knot[] = [[-8,0,-5,6],[-6,-5,1,8],[-3,-4,-8,6],[10,-3,-7,7],[14,-1,-1,6],[11,-4,6,7],[9,-3,11,7],[0,-3,11,8]]
 /** An arm laid by hand: the points of the picture it goes through, each with its half width there, and whether it lies before her body. */
 export type Laid = { readonly to: readonly (readonly [x: number, y: number, r?: number])[], readonly front?: boolean }
-/** Maren `width` across as she is at rest, her body in the same place whatever her arms do; with `ink`, her outline alone in that colour. */
-export function octopus(act: Act, x: number, y: number, width: number, { arms = {}, flip = false, angle = 0, ink, ...held }: { arms?: Readonly<Record<number,Laid>>, ink?: string } & Stand & Partial<Motion> = {}) {
+/**
+ * Maren `width` across as she is at rest, her body in the same place whatever her arms do; with `ink`, her outline alone in
+ * that colour; with `stump`, the arm gone that she goes down to the Bottom without.
+ */
+export function octopus(act: Act, x: number, y: number, width: number, { arms = {}, flip = false, angle = 0, ink, stump = false, ...held }: { arms?: Readonly<Record<number,Laid>>, ink?: string, stump?: boolean } & Stand & Partial<Motion> = {}) {
   const rest = profile('maren',act), k = width/rest.w, a = angle*PI/180, side = flip ? -1 : 1
   const reach = Object.fromEntries(Object.entries(arms).map(([i,{ to, front = false }]) => {
     const [rx,ry,rz,r0] = root[Number(i)]!
@@ -95,9 +98,9 @@ export function octopus(act: Act, x: number, y: number, width: number, { arms = 
     })]
     return [i,knots]
   }))
-  const art = profile('maren',act,false,{ ...held, reach })
+  const art = profile('maren',stump ? 'bottom' : act,false,{ ...held, reach })
   const u = (art.x-rest.x)*k*side, v = (rest.y-art.y)*k, z = round(1000*k/art.scale)/1000
-  return `<g transform="translate(${round(x)} ${round(y)}) rotate(${angle}) translate(${round(u)} ${round(v)}) scale(${flip ? `-${z} ` : ''}${z})">${ink ? art.shadow(ink) : outlined(art.body,z)}</g>`
+  return `<g transform="translate(${round(x)} ${round(y)}) rotate(${angle}) translate(${round(u)} ${round(v)}) scale(${flip ? `-${z} ` : ''}${z})">${ink ? art.shadow(ink) : outlined(stump ? art.body.replaceAll(outline.bottom,outline[act]) : art.body,z)}</g>`
 }
 
 /** The rock she stands on: its lit top along `edge`, its body falling away under it to the foot of the picture. */

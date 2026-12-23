@@ -1,0 +1,183 @@
+// What a fight's beats are heard as (2026-12-23, as asked: "A blow has a WIND-UP, a CONTACT and a CONSEQUENCE, in picture
+// and in sound"). The cue table (beats.tsx) says what is seen of an event; this adds the sounds of it, each on the
+// millisecond the stage does it: a pick's air before it lands, what it lands with and what it lands on, how hard. Every
+// foe drew back in silence before, and each blow, of 3 or of 80, on wolf or on stone, was one sound.
+//
+// Where a sound stands in its cue is `after`, ms at Normal, so Fast brings it as much sooner as what is seen. A sound of
+// an event that takes no time of its own (a wall built, a thing that breaks) starts with the last cue that took some
+// (packages/shell/src/stage/timeline.ts `anchor`), so it is told how long that one's work takes: a wall was heard 270 ms
+// before it was set down.
+
+import type { Beat, FigureId } from "../../../packages/shell/src/game.ts";
+import { FALL_MS } from "../../../packages/shell/src/stage/director.ts";
+import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
+import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
+import type { DelveSound } from "../audio/cues.ts";
+import { soundOf } from "../audio/cues.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
+import { signIn } from "../mechanics/course/forecast.ts";
+import type { FoeSign } from "../mechanics/types.ts";
+import { COURSE } from "../mechanics/types.ts";
+import { planOf } from "./plan.ts";
+import type { DelveEvent } from "./shape.tsx";
+import { moveOf } from "./skin/acts.ts";
+import { FALLS, STAFF } from "./skin/foes.ts";
+
+type Ask = Extract<Beat, { readonly beat: "sound" }>;
+const ask = (sound: DelveSound, how: Omit<Ask, "beat" | "sound"> = {}): Ask => ({ beat: "sound", sound, ...how });
+
+/** What a body is made of, which a blow on it is heard by, and its own blow before it comes. */
+export type Body = "stone" | "hide" | "shell" | "man" | "boss";
+/** Every foe's, by its content id. One the pack has and this has not fails its test (test/beats.test.tsx). */
+const BODY: Readonly<Record<string, Body>> = {
+  delve_wolf: "hide", delve_bear: "hide", delve_dam: "hide", delve_gnawer: "hide", delve_eel: "hide", delve_serpent: "hide",
+  delve_stone: "stone", delve_pebble: "stone", delve_ringstone: "stone", delve_hound: "stone", delve_thaw: "stone",
+  delve_shell: "shell", delve_crawler: "shell",
+  delve_noonman: "man", delve_delver: "man", delve_watch: "man", delve_hod: "man", delve_climber: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
+  delve_hungry: "man", delve_toll: "man", delve_hornblower: "man", delve_thief: "man", delve_bearer: "man", delve_hallminer: "man",
+  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss",
+};
+/** What each boss is struck on: the Tor is a hill. */
+const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone" };
+export const bodyOf = (foe: string | undefined): Body | null => (foe === undefined ? null : (BODY[foe] ?? null));
+const madeOf = (foe: string | undefined): Exclude<Body, "boss"> | null => {
+  const b = bodyOf(foe);
+  return b === "boss" ? (UNDER[foe ?? ""] ?? "man") : b;
+};
+
+/** How long each wind-up runs until it is at its loudest, ms as drawn (audio/patches.ts): the blow lands there. */
+const PEAK = { "swing.pick": 165, "swing.light": 185, "wind.boss": 390 } as const;
+
+/** How a blow of `n` is heard, dB and pitch against a full one (20 and over): a small one lighter and higher. */
+const loud = (n: number): number => Math.round(Math.max(-8, Math.min(0, 8 * Math.log10(Math.max(1, n) / 20))) * 10) / 10;
+const pitch = (n: number): number => Math.round((1.12 - 0.2 * Math.min(1, n / 30)) * 100) / 100;
+
+/** What one of her cards lands with: a thing of light, a thing that comes down or is thrown, or her pick's iron. */
+export type Lands = "edge" | "light" | "flung";
+export function landsWith(card: string | null): Lands {
+  const pieces = card === null ? [] : moveOf(card).pieces.map((p) => p.of);
+  return pieces.some((p) => p === "beam" || p === "glow") ? "light" : pieces.some((p) => p === "throw" || p === "fall" || p === "roof" || p === "roll" || p === "ore") ? "flung" : "edge";
+}
+const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung" };
+
+/** Whether the cue table places an event's sound, where every other event's is the sound table's (audio.ts `eventSound`). */
+export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "status" || (e.e === "mech" && e.by === COURSE);
+
+/** What the sounds of a cue are read from, beside its beats. */
+export type Heard = {
+  /** Its event, where its sound is placed here (`placed`). */
+  readonly event: DelveEvent | null;
+  /** The content id of a figure who has been in this fight. */
+  readonly foe: (who: FigureId) => string | undefined;
+  /** What the blow the cue lands is struck with, where it is hers. */
+  readonly lands: Lands;
+  /** How long the work of the cue before runs, for an event that takes no time of its own. */
+  readonly after: number;
+  /** The wall's part of a blow was heard as the blow landed. */
+  readonly walled: boolean;
+  /** With motion off nobody winds up. */
+  readonly off: boolean;
+};
+
+/** A blow lands: what it lands with, what it lands on, and the floor under a heavy one. */
+function contact(b: Extract<Beat, { readonly beat: "hit" }>, h: Heard): readonly Ask[] {
+  const hero = b.who.startsWith("hero"), gain = loud(b.amount), rate = pitch(b.amount), deep = heavyBlow(b.amount, b.by) ? [ask("blow.deep", { gain: Math.min(0, -9 + b.amount / 5) })] : [];
+  // Her walls' stone takes its part as it lands.
+  const wall = h.event?.e === "hit" && (h.event.taken ?? 0) > 0 ? [ask("course.walled", { gain: loud(h.event.taken ?? 0) })] : [];
+  if (b.blocked || b.amount <= 0) return [...(wall.length > 0 ? wall : [ask("hit.guarded", { gain: Math.min(0, gain + 2) })]), ...deep];
+  const made = hero ? null : madeOf(h.foe(b.who));
+  return [ask(hero ? "hit.wren" : CONTACT[h.lands], { gain, rate }), ...(made === null ? [] : [ask(`body.${made}`, { gain, rate })]), ...wall, ...deep];
+}
+
+/** Somebody winds up to strike. A blow struck from where one stands comes sooner than one he goes to her for. */
+function windUp(b: Extract<Beat, { readonly beat: "attack" }>, h: Heard, stays: number | null): readonly Ask[] {
+  if (b.hits <= 0) return [];
+  const foe = h.foe(b.who), body = bodyOf(foe), goes = b.swing === "sweep" || b.swing === "throw" || b.swing === "shot" ? 0 : 1;
+  // A snap back at the blow that woke it comes in a tenth of a second.
+  const snaps = h.event?.e === "mech" && h.event.ev === "snapped";
+  if (snaps) return [ask(body === "stone" || body === "boss" ? "wind.stone" : body === "shell" ? "wind.shell" : b.swing === "bite" ? "wind.snarl" : "wind.arm", { rate: 1.7 })];
+  if (body === "boss") return [ask("wind.boss", { after: Math.max(0, (stays ?? 460) - PEAK["wind.boss"]) })];
+  const heavy = b.weight === "heavy" ? { rate: 0.82 } : {};
+  if (b.swing === "bite") return [ask(body === "shell" ? "wind.shell" : body === "stone" ? "wind.stone" : "wind.snarl", { after: goes * 60, ...heavy })];
+  return [ask(body === "stone" ? "wind.stone" : body === "shell" ? "wind.shell" : "wind.arm", { after: goes * (b.weight === "heavy" ? 180 : 90), ...heavy })];
+}
+
+/** What one does as it falls begins with the blow that fells it, whose beat for it takes no time (beats.tsx `goesDown`): it is heard there, and not again at its fall. */
+const begun = (ms: number, sound: DelveSound, rate: number): readonly Ask[] => (ms > 0 ? [] : [ask(sound, { rate })]);
+
+/** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. */
+const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
+  [ROLLS_INTO]: () => [ask("move.roll")],
+  [DIGS_SEAM]: (ms) => [ask("course.dug", { after: Math.max(0, ms - 40) })],
+  [GOES_UNDER]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 520) })],
+  [COMES_UP]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 560), rate: 1.15 })],
+  [GNAWS]: (ms) => [ask("status.ravenous", { after: Math.max(0, ms - 360) })],
+  [FREEZES]: () => [ask("wind.breath")],
+  [ROUNDS]: () => [ask("move.drag", { gain: -5, rate: 0.85 })],
+  [LETS_GO]: (ms) => begun(ms, "swing.throw", 0.8),
+  [HURLS]: (ms) => begun(ms, "swing.throw", 0.9),
+  [RUNS_BACK]: (ms) => begun(ms, "swing.throw", 0.7),
+  [TOPPLES]: (ms) => begun(ms, "wind.stone", 0.8),
+  [STONE_FROM]: () => [ask("swing.throw", { rate: 1.25, gain: -5 })],
+  [CRACKS_ON]: (ms) => [ask("body.stone", { after: Math.max(0, ms - 40), rate: 0.85 })],
+  [MASON_HAULS]: () => [ask("move.drag")],
+  [MASON_RINGS]: () => [ask("course.rang", { rate: 0.7, gain: -3 })],
+  // He calls, and nobody is struck: his staff on the slab, and what stirs in the rows.
+  [KING_CALLS]: () => [ask("king.staff", { after: 60, rate: 1.1, gain: -3 })],
+  [KING_DARKENS]: () => [ask("wind.breath", { rate: 0.7, gain: -2 })],
+  [TOR_GATHERS]: () => [ask("wind.stone", { rate: 0.55 }), ask("course.stood", { after: 260, rate: 0.7 })],
+  [KING_SETS]: () => [ask("king.staff", { after: STAFF.sets * STAFF.down })],
+  [KING_HEAVES]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400) })],
+  [KING_HELD]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400), gain: -3 })],
+  // He goes down in his own few seconds: the blow that ends him, then his weight.
+  [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75 })],
+};
+
+/** What a foe's own rule moves, takes or lays down on her course, by the sign's kind, where its act has no move of its own to be heard by. */
+const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
+  stone: [ask("course.built")],
+  takes: [ask("row.lift", { rate: 0.8 })],
+  gives: [ask("card.draw")],
+  hands: [ask("course.beside", { rate: 0.85 })],
+  eats: [ask("status.ravenous", { rate: 1.15 })],
+  throws: [ask("swing.throw", { rate: 0.8 }), ask("hit.flung", { after: 240, gain: -4 })],
+  loosens: [ask("move.drag", { gain: -4 })],
+  turns: [ask("move.drag", { gain: -5, rate: 1.2 })],
+  lowers: [ask("move.drag", { gain: -5, rate: 0.9 })],
+};
+
+/** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */
+function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard, boss: boolean): readonly Ask[] {
+  if (b.beat === "defeat" && b.how === "flee") return [ask("foe.flee")];
+  if (b.beat === "defeat" && !h.off && !boss) return [];
+  const after = h.off ? 0 : b.beat === "own" ? Math.round(FALLS.ms * FALLS.down) : FALL_MS;
+  return [ask("foe.fall", { after }), ...(madeOf(h.foe(b.who)) === "stone" ? [ask("course.broke", { after, gain: -4 })] : []), ask("blow.deep", { after, gain: -8 })];
+}
+
+/** The sounds of a cue's beats and of its event, beside the ones the beats ask for themselves. */
+export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
+  const out: Ask[] = [];
+  const own = beats.find((b): b is Extract<Beat, { readonly beat: "own" }> => b.beat === "own");
+  for (const b of beats) {
+    if (b.beat === "hit") out.push(...contact(b, h));
+    if (b.beat === "defeat" || (b.beat === "own" && b.move === FELLED)) out.push(...fallsAs(b, h, own?.move === BOSS_FALLS));
+    if (h.off) continue;
+    const plan = planOf(b);
+    if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {
+      const sound = h.lands === "light" ? "swing.light" : "swing.pick";
+      out.push(ask(sound, { after: Math.max(0, plan.lead - PEAK[sound]) }));
+    }
+    if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
+    if (b.beat === "own") out.push(...(MOVES[b.move]?.(b.ms) ?? []));
+  }
+  const sign = h.event?.e === "mech" ? signIn(h.event) : null;
+  if (sign !== null) out.push(...(SIGNS[sign.kind] ?? []).filter((a) => !out.some((o) => o.sound === a.sound)));
+  // A stamp is heard as it slams on.
+  const stamped = beats.some((b) => b.beat === "status") && !h.off ? STAMP.land : 0;
+  const e = h.event;
+  // A blow whose way was all there is to see of it (up through the block, on to the wall that holds it) lands as that way ends.
+  if (e?.e === "hit" && e.amount > 0 && !beats.some((b) => b.beat === "hit")) out.push(ask((e.taken ?? 0) > 0 ? "course.walled" : "hit.guarded", { after: h.after }));
+  const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
+  if (said !== null && !out.some((a) => a.sound === said)) out.push(ask(said, h.after + stamped > 0 ? { after: h.after + stamped } : {}));
+  return out;
+}

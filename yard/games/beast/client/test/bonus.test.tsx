@@ -36,7 +36,7 @@ const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "
 /** A fight of this room's, with a deck of ten Surprise!. */
 const fight = (key: string): GameState => encounterState(game, { caseId: CASE(key), difficulty: "regular", soured: false, deck: Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false })), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
 
-/** The room's fight on a run's plan, won with every thing it holds shut behind one door: its reward page follows. `opens`: it is the run's first fight, which Nan's three things follow. */
+/** The room's fight on a run's plan, won with every thing it holds shut behind one door: its reward page follows. `opens`: it is the run's first fight, which the opening's three things follow. */
 function wonIn(key: string, opens = false): GameState {
   const state = cloneState(newRun(game, { seed: seed(DEV!), difficulty: "regular" }));
   const map = state.run.map!;
@@ -141,9 +141,9 @@ describe("a room's bonus on the reward page", () => {
     expect(box(desk, "span")).not.toBe("");
   });
 
-  // Regression (seen on the pages, 2026-12-23): Nan's opening after the first fight's cards offers the bonus too, and has
+  // Regression (seen on the pages, 2026-12-23): the opening after the first fight's cards offers the bonus too, and has
   // no pay line, so the bonus taken there left the page, and what it healed was said nowhere.
-  it("keeps its place on Nan's three things too, where the first fight's bonus is still on offer", () => {
+  it("keeps its place on the opening's three things too, where the first fight's bonus is still on offer", () => {
     const state = wonIn("showers", true);
     state.run.hp = 40;
     const clock = new ManualClock();
