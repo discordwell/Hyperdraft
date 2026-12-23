@@ -102,8 +102,8 @@ function Pointer(props: { readonly at: string }) {
     setPlace((p) => (p === to || (p !== null && to !== null && p.x === to.x && p.y === to.y && p.w === to.w && p.h === to.h) ? p : to));
   };
   useLayoutEffect(measure);
-  // What it points at moves (a card dealt, the hand closing up, a window resized): it goes along with it, picture by picture.
-  // Four looks a second left it standing beside a card that had slid (2026-12-23).
+  // What it points at moves (a card dealt, the hand closing up, a window resized): looked for in every picture.
+  // Four looks a second left the ring standing beside a card that had slid (2026-12-23).
   useEffect(() => {
     let next = requestAnimationFrame(function follow() {
       measure();
