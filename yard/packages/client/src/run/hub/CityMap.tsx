@@ -27,7 +27,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
 import { LeadCard, OpenDays, useCardWords } from "../LeadCard.tsx";
-import { dayWayOn, mustToday } from "./way-on.ts";
+import { mustToday } from "./way-on.ts";
 import { Fact, PayCoin } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
@@ -470,16 +470,12 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
   const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
   const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
-  // On a day the office's door takes on (a forced day's lead) that lead's card here carries FOLLOW too: somebody who
-  // came by the map, as on every other day, goes on from it.
-  const way = dayWayOn(props.obs, store.game.content);
-  const follow = way === null || (way.to === "case" && way.lead === props.lead.lead);
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
       <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
       <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: h }}>
-        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} shut={props.must || props.obs.screen.view !== "board" ? null : mustToday(props.obs.screen)} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow shut={props.must || props.obs.screen.view !== "board" ? null : mustToday(props.obs.screen)} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
       </div>
     </>
   );
