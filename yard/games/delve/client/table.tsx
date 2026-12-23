@@ -1777,7 +1777,7 @@ function wallLine(wall: WallData, tier: number, t: CourseTuning): string {
   const health = per === undefined ? `${base}` : `${base > 0 ? `${base}+` : ""}${n(per.per)}×${g(countGlyph(per.count))}`;
   const gain = n(wall.mend);
   const bites = wall.bites === undefined ? "" : ` ${statusGlyph(wall.bites.status)}${n(wall.bites.stacks)}`;
-  return `${g("wall")}${health}${gain > 0 ? ` +${gain}${wall.byWall === true ? `${g("wall")}` : ""}` : ""}${bites}${wall.guards === true ? ` ${g("guard")}+` : ""}`;
+  return `${g("wall")}${health}${gain > 0 ? ` +${gain}` : ""}${bites}${wall.guards === true ? ` ${wall.byWall === true ? g("wall") : ""}${g("guard")}+` : ""}`;
 }
 
 /** A space no line breaks at. */
