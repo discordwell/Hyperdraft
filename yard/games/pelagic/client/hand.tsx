@@ -177,8 +177,9 @@ function heldCss(card: CardHeld, phone: boolean, arm: number): string {
 /**
  * What the shared hand has no word for yet, said in its own marks on the page. The place the card is over is lit lime; the
  * water by its edge, but while Maren would take the card; a card has a card's corners; Maren, the sources and the two ways
- * in are lit by what is drawn there. The rings lie under the creatures' numbers, and the held card off them. Her fish have
- * the number keys, so the cards show none.
+ * in are lit by what is drawn there. The rings lie under the creatures' numbers, and the held card off them. A place that
+ * takes no card lies over the water's own, which would take its press and play the card. Her fish have the number keys, so
+ * the cards show none.
  */
 export function HandLook(props: { readonly card: CardHeld | null; readonly phone: boolean; readonly arm: number; readonly room: number | null }) {
   const { card, room } = props;
@@ -193,6 +194,7 @@ export function HandLook(props: { readonly card: CardHeld | null; readonly phone
 ${card === null ? "" : heldCss(card, props.phone, props.arm)}
 ${card === null || card.view.aims.cards.length > 0 ? "" : "[data-hand] > [data-at-once] { z-index: 2 !important; }"}
 ${table ? '[data-region="water"] * { pointer-events: none !important; }' : ""}
+[data-refuses]:not([data-refuses="${DROP.stage}"]) { z-index: 2; }
 ${of("card:", "^=")} { border-radius: 11px !important; }
 ${of(DROP.stage)} { border: none !important; border-radius: 0 !important; box-shadow: ${edge} !important; background: none !important; }
 ${[of(DROP.maren), of("pearl:", "^="), of("way:", "^=")].join(", ")} { border-color: transparent !important; box-shadow: none !important; background: none !important; }
@@ -252,7 +254,7 @@ export function PhoneLook(props: { readonly card: OneCard; readonly view: HandVi
     return () => window.removeEventListener("pointerdown", away, { capture: true });
   });
   return (
-    <div data-peek="" aria-hidden="true" onClick={close} style={{ position: "absolute", left: phonePeekX(l, w, props.view), top: l.bandTop - h - 4, width: w, height: h, zIndex: 100, pointerEvents: "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
+    <div data-peek="" aria-hidden="true" onClick={close} style={{ position: "absolute", left: phonePeekX(l, w, props.view), top: l.bandTop - h - 4, width: w, height: h, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
       <Card face={{ ...card.face, uid: -1 }} w={w} h={h} zone="peek" playable={props.playable} kindWord={false} />
       {card.why !== undefined && (
         <span data-words="why" className="display" style={{ position: "absolute", left: 6, right: 6, bottom: 34, padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>

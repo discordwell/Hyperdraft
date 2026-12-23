@@ -2,6 +2,7 @@
 
 Met by playing Pelagic on `packages/shell`'s hand. Line numbers are of `ui/hand/Hand.tsx` at `yard-trunk` 148408a3f, and the way round of each is in `client/hand.tsx` where no other file is named: it goes when the hand has the thing.
 
+- :576 A BUG: what refuses a press on a `shut` place has no z-index, and the open table's control has 1 (:204), so where the card can also be played on the table the press goes there and plays it. Seen with a guest pressed on a fish that is full: it swam off by itself (client/test/guests.browser.ts holds it). Wanted: it lies over the table's. Round it: `[data-refuses]` in `HandLook`.
 - :652 the lifted card has one size and is always drawn: over a place it covers the numbers the play would make there. Wanted: by the place it is over, a size, how far over the pointer, or not drawn at all (DragLayer has `sizeAt` and `clear`). Round it: `heldCss`.
 - :487 on a desk a press or a pull on a card that can go nowhere is silent: only its tooltip says why, after a moment. Wanted: the `why` over the card, as for one let go on the table. Round it: `onPointerDown` round `<Hand>` in client/fight.tsx.
 - :133 on a phone a tap on a card that can go nowhere opens its tooltip as a page over the game's own `look`, which :487 opens by the same tap. Wanted: the look alone. Round it: `TAP_WHOLE` round `<Hand>` in client/fight.tsx.
