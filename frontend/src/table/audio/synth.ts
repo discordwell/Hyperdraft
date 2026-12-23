@@ -82,14 +82,14 @@ export class Synth {
     return f;
   }
 
-  /** Opens over `attack` from `at`, then dies away: 60 dB down after `decay` seconds. */
-  env(at: number, attack: number, decay: number, peak = 1): GainNode {
+  /** Opens over `attack` from `at`, stays `hold` seconds, then dies away: 60 dB down after `decay` seconds. */
+  env(at: number, attack: number, decay: number, peak = 1, hold = 0): GainNode {
     const g = this.ctx.createGain();
     const open = at + Math.max(0.0005, attack);
     g.gain.setValueAtTime(0, 0);
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(peak, open);
-    g.gain.setTargetAtTime(0, open, decay / 6.9);
+    g.gain.setTargetAtTime(0, open + hold, decay / 6.9);
     return g;
   }
 
@@ -128,9 +128,9 @@ export class Synth {
     this.chain(this.noise(o.at, o.dur + 0.02), f, this.env(o.at, o.attack ?? 0.002, o.dur, o.peak));
   }
 
-  /** A plucked tone. `to`: its pitch goes there (a drum falls). */
-  tone(o: { type: Shape; freq: number; at: number; dur: number; to?: number; attack?: number; peak?: number }): void {
-    this.chain(this.osc(o.type, o.freq, o.at, o.dur, o.to), this.env(o.at, o.attack ?? 0.003, o.dur, o.peak));
+  /** A plucked tone. `to`: its pitch goes there (a drum falls). `hold`: it stays full so long before it dies away. */
+  tone(o: { type: Shape; freq: number; at: number; dur: number; to?: number; attack?: number; peak?: number; hold?: number }): void {
+    this.chain(this.osc(o.type, o.freq, o.at, o.dur + (o.hold ?? 0), o.to), this.env(o.at, o.attack ?? 0.003, o.dur, o.peak, o.hold));
   }
 
   /** Partials struck at once: wood, metal, glass, by how they lie and how long they ring. */
