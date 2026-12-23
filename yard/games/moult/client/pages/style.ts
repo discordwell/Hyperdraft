@@ -196,7 +196,7 @@ const MAP = `
 .m-map[data-form="phone"] .m-track-chalk { stroke-width: 4.5px; }
 .m-map[data-form="phone"] .m-boss { translate: -50% -50%; width: 130px; height: 100px; }
 .m-map[data-form="phone"] .m-boss img { right: auto; left: 0; bottom: 20px; width: 100%; height: 80px; object-fit: contain; }
-.m-map[data-form="phone"] .m-boss b { left: 0; right: 0; top: auto; bottom: -8px; translate: none; text-align: center; font-size: 20px; }
+.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% - 15px); translate: none; max-width: 104px; white-space: normal; text-align: right; font-size: 20px; line-height: .95; }
 .m-map[data-form="phone"] .m-ahead { left: auto; right: 14px; top: 6px; width: auto; }
 .m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; }
 `;
