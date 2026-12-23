@@ -144,13 +144,31 @@ function joinsHand(play: Play<PokemonBoard>, id: string, from: 'discard' | 'priz
   ], { duration: 340, delay: nth * 85, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
 }
 
+/** The cards that were laid out leave as they lay there, all in one; the one you chose is on its way already. */
+function closes(spread: HTMLElement, into: Element, play: Play<PokemonBoard>) {
+  if (typeof spread.animate !== 'function') return;
+  for (const card of spread.querySelectorAll<HTMLElement>('[data-thing]')) {
+    if (play.el(`thing:${card.dataset.thing}`)) card.style.visibility = 'hidden';
+    card.removeAttribute('data-thing');
+  }
+  spread.dataset.goes = '';
+  spread.setAttribute('aria-hidden', 'true');
+  into.append(spread);
+  const goes = spread.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(22px) scale(.975)' }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+  goes.onfinish = goes.oncancel = () => spread.remove();
+}
+
 export function Lands() {
   const play = usePlay<PokemonBoard>();
   const { board, table } = play;
   const { step, lookingBack } = table;
   const layer = useRef<HTMLDivElement>(null);
   const was = useRef<{ board: PokemonBoard; step: Step | null; back: boolean } | null>(null);
+  const spread = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
+    const court = layer.current?.parentElement, laid = spread.current;
+    spread.current = court?.querySelector<HTMLElement>('.pk-spread:not([data-goes])') ?? null;
+    if (court && laid && !laid.isConnected && !still()) closes(laid, court, play);
     const prev = was.current;
     was.current = { board, step, back: lookingBack };
     if (!prev || prev.board === board || !prev.step || !step || lookingBack || prev.back || step.undoes !== null || !layer.current) return;
