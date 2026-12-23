@@ -33,8 +33,8 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
-import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
-import { DEALS_DRESS } from "./deals.tsx";
+import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DEALS_DRESS, HandedContract } from "./deals.tsx";
 import { Card } from "./pictured.tsx";
 import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -42,7 +42,6 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
@@ -88,10 +87,10 @@ import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import type { CardNumber } from "./table.tsx";
 import { cardNumbers, faceOf, forThisFight, loudFace, pileCards, raisedNumbers } from "./table.tsx";
-import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
+import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { TAP } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, drawerBodyW } from "./phone/views.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PHONE_BLOCK, PHONE_CONTRACT_W, drawerBodyW } from "./phone/views.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
@@ -745,11 +744,6 @@ function BonusDone(props: { readonly b: BonusTaken }) {
   );
 }
 
-/** A trophy offered, drawn as what it is: its picture, its name and what it does, the whole the button that keeps it. */
-function TrophyOffer(props: { readonly t: TrophyOffered; readonly n: number }) {
-  return <ThingOffer thing={{ picture: `relic/${props.t.relic}`, name: props.t.name, text: props.t.text }} actionKey={props.t.k} width={offerWidth(props.n)} take={keepWords(props.t)} moveOn="relic" />;
-}
-
 /**
  * A line of the story said over a page between fights, whole and in its speaker's name, in the caption's inks: not a
  * caption said over the stage, so it is not cut to a caption's twelve words. Regression (the cold read, T7 r1 p1,
@@ -786,7 +780,7 @@ export function Heading(props: { readonly glyph: GlyphName; readonly words: stri
 export function rewardHeading(o: (Observation & { readonly wonLast?: string | null }) | null): { readonly glyph: GlyphName; readonly words: string } | null {
   if (o === null || o.screen.view !== "reward") return null;
   // The run's own first choice (LN125, content `firstChoice`): the game's words for it, never a fight's reward's or the
-  // Stores'. They name the page to what reads it; the lockers' sign is all it shows (storeroom.tsx).
+  // Stores'. A trophy's words name the page to what reads it; the lockers' sign is all it shows (`lockerSign`).
   const opening = wordsOf(gameAt(o)).opening;
   if (o.screen.opening === true && opening !== undefined) return { glyph: "trophy", words: opening };
   const c = o.screen.choice.choice;
@@ -802,6 +796,17 @@ export function rewardHeading(o: (Observation & { readonly wonLast?: string | nu
   const room = c === "bossRelic" ? bossRoom(o) : null;
   if (room !== null) return { glyph: "boss", words: `${room}'s room: ${pick}` };
   return { glyph: "trophy", words: one ? "A trophy" : "Pick a trophy" };
+}
+
+/**
+ * The sign over the lockers a trophy is taken from (storeroom.tsx): the place they stand in. Exact wording asked for,
+ * 2026-12-23: "LOW SECURITY" over the run's first. After a Hard fight they are those of what is held harder.
+ */
+export function lockerSign(o: BeastObs): string {
+  if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
+  if (o.screen.choice.choice === "prizeRelic") return "THE STORES";
+  const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
+  return room === null ? "HIGH SECURITY" : `${room}'s room`.toUpperCase();
 }
 
 /** The boss just beaten, by name: the fight the reward follows (`wonLast`), else the act's last stop as the plan names it. */
@@ -894,6 +899,9 @@ export function CellsPaid(props: { readonly paid: Paid }) {
 /** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
 const REWARD_W = 208;
 const REWARD_REST = 200;
+/** What the lockers leave under them on a trophy's page: the pay's row and the bonus's. */
+const PAID_H = 34;
+const BONUS_H = 56;
 /** The fight's cells over the cards they gave (offer.tsx `CardsCell`): a share of what the page has left, never so low that nobody in them is known. */
 export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(150, (room.h - REWARD_REST) * 0.27)));
 
@@ -911,7 +919,6 @@ function Reward(props: Dressed) {
   const parts = rewardParts(props.model);
   const o = pageObs(props.model);
   const head = rewardHeading(o);
-  const opening = o?.screen.view === "reward" && o.screen.opening === true;
   const shut = shutInOf(o);
   const taken = bonusTaken(props.model);
   return (
@@ -921,8 +928,8 @@ function Reward(props: Dressed) {
         const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - cellH });
         return (
         <>
-          {opening && parts.trophies.length > 0 && <Storeroom things={parts.trophies} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP} form="desk" />}
-          {!opening && head !== null && <Heading glyph={head.glyph} words={head.words} />}
+          {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - FOOT_H - GAP - (o.paid === undefined ? 0 : PAID_H + GAP) - (parts.bonus.length > 0 || taken !== null ? BONUS_H + GAP : 0)} form="desk" />}
+          {parts.trophies.length === 0 && head !== null && <Heading glyph={head.glyph} words={head.words} />}
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
           {parts.cards.length > 0 && (
             <div className="col" style={{ flex: "none", alignItems: "center", gap: 8 }}>
@@ -931,13 +938,6 @@ function Reward(props: Dressed) {
             </div>
           )}
           {o !== null && parts.cards.length > 0 && <BagLine o={o} by={1} said style={{ maxWidth: 560, flex: "none" }} />}
-          {!opening && parts.trophies.length > 0 && (
-            <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-              {parts.trophies.map((t) => (
-                <TrophyOffer key={t.relic} t={t} n={parts.trophies.length} />
-              ))}
-            </div>
-          )}
           {(parts.bonus.length > 0 || taken !== null) && (
             <div data-region="bonus" className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
               {taken !== null && <BonusDone b={taken} />}
@@ -1218,12 +1218,17 @@ export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; r
   copy: { glyph: "deck", press: "Click it to take a second one.", act: "TAKE A SECOND", says: (title) => `Take a second ${title}` },
 };
 
-/** Ruth's page: each card of the deck she can make better, drawn as it will be, and done; or each card that can go, or be had twice. */
+/**
+ * Ruth's page: each card of the deck she can make better, drawn as it will be, and done; or each card that can go, or be
+ * had twice. Where one goes, the cards his deck keeps stand after them with no key, each saying why (`keptWhy`), as in the
+ * Shop's take-out: 2026-12-23, ten of his twelve stood there and nothing said where Hello, Everybody! was.
+ */
 export function studyParts(m: Model): { readonly cards: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
   const cards = o?.screen.view === "study" ? o.screen.upgrades.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => (a.t === "upgrade" || a.t === "removeCard" || a.t === "copyCard") && a.card === c.uid) })) : [];
-  return { cards, plain: leftOver(legal, cards.map((c) => c.k)) };
+  const keeps = o !== null && workOf(o) === "remove" ? o.run.deck.filter((d) => cards.every((c) => c.uid !== d.uid)).map((d) => ({ card: d, uid: d.uid, k: null })) : [];
+  return { cards: [...cards, ...keeps], plain: leftOver(legal, cards.map((c) => c.k)) };
 }
 
 /** A place on Ruth's page: a card she can make better, or one made better on this visit, as the deck holds it now. */
@@ -1385,6 +1390,10 @@ const PHONE_ENDS: CSSProperties = { flex: "1 1 0", minHeight: TAP, padding: "2px
 
 /** What stands under the ways on where a phone's deals lie over them, in px. */
 const ENDS_FOOT = 12;
+/** A phone's window whose picture, at its narrowest, has no room for a contract beside his block at its full width. */
+const NARROW = 790;
+/** How tall a contract lies over an ending's picture on a desk. */
+const CONTRACT_H = 268;
 
 /** A page of the ending: its picture, the lines said over it, and whether it is the video's end card. */
 export type EndingPage = { readonly picture: string; readonly lines: readonly Said[]; readonly card?: true };
@@ -1492,10 +1501,10 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * `BlockCard`), each cell's heads and days as the facts give them, at the picture's top right and no lower than the
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
-function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number }) {
+function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; /** A contract lies beside it. */ readonly beside: boolean }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  if (phone) return <PhonePinnedBlock block={props.block} h={props.rect.h} />;
+  if (phone) return <PhonePinnedBlock block={props.block} h={props.rect.h} {...(props.beside && props.rect.w < NARROW ? { w: BLOCK_W } : {})} />;
   return (
     <div data-region="ending-block" style={{ position: "absolute", right: PAD, top: PAD, width: BLOCK_W }}>
       <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, props.rect.h - endingFoot(props.rows) - 2 * PAD)} />
@@ -1528,6 +1537,9 @@ function Ending(props: Dressed) {
   // On a phone the deals he holds out take the window, and the ways on stand in one row under them with what the win did.
   // Regression (webkit, 712 by 300, 2026-12-22): the ways stood in two rows, and a deal lay over TITLE SCREEN.
   const under = offer && phone;
+  // The contract a run lost in Act 3 brought him, on both pages in one place: by the ways on, left of where his block is
+  // pinned; on a phone over the picture's left, what beat him at its right.
+  const fresh = useFreshDeal();
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
   // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose
   // picture his block takes.
@@ -1543,8 +1555,11 @@ function Ending(props: Dressed) {
   const pinned = (
     <>
       {backIn && <Everybody block={o.block} game={gameAt(o)} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
-      {beside && <PinnedRun />}
-      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} />}
+      {beside && <PinnedRun aside={fresh !== null} />}
+      {blocked && <PinnedBlock block={o.block} rect={rect} rows={rows} beside={fresh !== null} />}
+      {fresh !== null && (
+        <HandedContract key="contract" deal={fresh} send={props.send} from={phone ? "left" : "right"} style={phone ? { left: PHONE_BLOCK.pad, width: `max(${PHONE_CONTRACT_W}px, 100% - ${PHONE_BLOCK.w + 3 * PHONE_BLOCK.pad}px)`, top: PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, maxHeight: 240, margin: "auto 0" } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, height: CONTRACT_H }} />
+      )}
     </>
   );
   const ends = phone ? PHONE_ENDS : undefined;
@@ -1603,7 +1618,7 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {!beside && !won && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
+      {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
       {under && (
         <div data-region="ending-ways" className="row" style={{ position: "absolute", left: 16, right: 16, bottom: ENDS_FOOT, height: TAP, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <EndLine style={{ flex: "none", ...SAID_OVER, fontSize: 14 }} />
@@ -1612,7 +1627,7 @@ function Ending(props: Dressed) {
         </div>
       )}
       {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
-      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: CONTRACT_H }) }} />}
     </div>
   );
 }

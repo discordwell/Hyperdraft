@@ -350,6 +350,12 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
   }, 1),
 
   // ---- The cage's bars
+  // One that ran in is up against them: a body's thud, and the whole row rings and chatters in its frame.
+  "cage.rattle": fx(520, -4, (s) => {
+    thump(s, 0, 88, 0.12, 0.9);
+    for (const [i, f] of [310, 437, 372, 506].entries()) steel(s, i * s.vary(0.045, 0.15), s.vary(f, 0.03), 0.3 - 0.05 * i, 0.7 - 0.13 * i);
+    s.grains({ at: 0.02, span: 0.24, count: 14, dur: [0.003, 0.007], freq: [900, 2600], q: 4, db: [-20, -8] });
+  }),
   // A bar up: dropped into its slot, a clank and its ring.
   "bars.up": fx(420, -3, (s) => {
     steel(s, 0, s.vary(520, 0.05), 0.32);
@@ -421,6 +427,18 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 4; i++) chalk(s, 0.22 + i * 0.13, 0.08, 0.8);
     chalk(s, 0.8, 0.14, 0.9);
   }, 1),
+  // A cell set down in its place: the weight of it on the floor, and its frame settling.
+  "cell.sits": fx(420, -5, (s) => {
+    thump(s, 0, 62, 0.16);
+    steel(s, 0.012, s.vary(236, 0.03), 0.22, 0.6);
+    s.grains({ at: 0.05, span: 0.1, count: 6, dur: [0.003, 0.006], freq: [500, 1500], q: 3, db: [-22, -12] });
+  }),
+  // One more of the prices a cell pays, on its tag: a key of the till, and its small bell.
+  "price.counts": fx(260, -5, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 2100, q: 1.6, attack: 0.0004, peak: 0.7 });
+    bell(s, 0.004, 1318.5, 0.24, 0.8);
+    bell(s, 0.004, 2637, 0.12, 0.3);
+  }),
   // A thing caged: one more subscribed, the bell rings (style packet 2: the bell's count is the caged).
   "cell.head": fx(620, -5, (s) => {
     const f = s.vary(1568, 0.04);

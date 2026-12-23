@@ -91,7 +91,7 @@ describe("run examples", () => {
     }
     const with_ = (ex: RunExample, at: number, step: RunExample["script"][number]): RunExample => ({ ...ex, script: ex.script.map((x, i) => (i === at ? step : x)) });
     // F1 without its condition's bonus: Snoop at Drunk 2 would reveal 3.
-    expect(runRunExample(noir, with_(scryMoreWhenDrunk, 7, { expect: [{ check: "scry", window: ["DuckB", "DuckC"], revealed: ["JabB", "JabC", "SweetTalk"] }] })).ok).toBe(false);
+    expect(runRunExample(noir, with_(scryMoreWhenDrunk, 8, { expect: [{ check: "scry", window: [], revealed: ["JabB", "JabC", "SweetTalk"] }] })).ok).toBe(false);
     // F5 with the Habit in play only after its text: its own Grit would deal nothing.
     expect(runRunExample(noir, with_(habitHearsItsOwnText, 2, { expect: [{ check: "enemyHp", enemy: "Mugger", is: 32 }] })).ok).toBe(false);
     // F6 with the scry after the watchers: Bar Tab would have drawn before the scry showed.
