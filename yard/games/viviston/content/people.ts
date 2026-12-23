@@ -58,13 +58,10 @@ export const PEOPLE = {
   },
   pim: {
     tier: "ship", looks: "nerve",
+    // Nothing is asked for it: a hand that opened after two turns was a line to read and no choice (asked for so, 2026-12-23).
     fight: rule({
-      n: { turns: 2 }, text: "Any hand can grab a container, wreck or missile and throw it in the same turn.",
+      n: {}, text: "Any hand can grab a container, wreck or missile and throw it in the same turn.",
       on: { again: (c, _a, _n, id) => c.thing(id) !== undefined },
-      asks: {
-        text: "A hand lets go of a container, wreck or missile after {turns:word} turns.",
-        on: { foesDone: (c, _a, n) => { for (const x of inHands(c)) if (x.held + 1 >= n.turns) for (const a of c.holders(x.id)) c.letGo(a, "made", x.id); } },
-      },
     }),
   },
   ulla: {
@@ -232,19 +229,11 @@ export const PEOPLE = {
   },
   ngaire: {
     tier: "plain", looks: "net",
+    // Loose wrecks are rare, and a rule about them saved nothing: this one is about what a hand holds in every fight
+    // (asked for so, 2026-12-23, and the words).
     fight: rule({
-      n: {}, text: "A hand with a container, wreck or missile can grab another: they become one, numbers added.",
-      on: {
-        canAlso: (c, a, _n, id) => c.thing(a.on)?.card === null && c.thing(id)?.card === null,
-        grab: (c, a) => {
-          const xs = c.held(a).flatMap((id) => c.thing(id) ?? []);
-          const one = xs.length > 1 ? c.bundle(xs) : undefined;
-          if (!one) return;
-          c.memo(one, "each", 1);
-          c.memo(one, "ngaire", 1);
-        },
-      },
-      asks: { text: "With a wreck among them, only the largest wreck pays.", on: { grab: (c, a) => { const x = c.thing(a.on); if (x?.memo["ngaire"] === 1) c.memo(x, "each", 0); } } },
+      n: { x: 4 }, text: "A container, wreck or missile in a hand grows by {x} as each turn ends.",
+      on: { after: (c, _a, n) => { for (const x of inHands(c)) c.grow(x, n.x); } },
     }),
   },
   lucian: {

@@ -391,7 +391,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
 
 export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   tam: "Once in each fight. The ships are hurt before anything bleeds. The hands on them let go only after the ships have acted, so a ship that was caught does nothing on that turn. A hand on a ship Tam cannot hurt keeps it. A ship that breaks by it leaves its wreck in the hand that held it. An Iron Jaw does not let go.",
-  pim: "Not ships. What has been held for two ends of turns is let go of when hands tire. Wrecks too.",
+  pim: "Not ships.",
   ulla: "The line holds and squeezes as a hand does, needs no place, and never tires. Lines on one ship add up. Alone they can catch it, but it takes a hand to throw it. Only a slip leaves one, not a hand opened by you or by a ship.",
   keepDry: "The top one and the next in that stack. If there is none, the top one of the nearest stack. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is on our back again, on the lowest stack.",
   sixtieth: "Once for each ship in a fight. A hand that goes over to something else has let go, too. A throw or a slip is no letting go. Other hands can stay on that ship. It does nothing at all that turn: it does not burn us either.",
@@ -404,7 +404,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   luis: "Again each time it slips. The hand stays in its place, rested, and one fewer is drawn. A Hauling Hook stays in its place too, and is no use for a turn.",
   agnieszka: "Any hand, however small its grip. It is asked after the squeeze, as the wounds bleed. A hand that slips does so later, so the wound does not bleed that turn.",
   abernathys: "As the turn ends, before what has drifted long enough goes. It comes back as a whole container, whatever number it had.",
-  ngaire: "It is the hand's act of a later turn. Two containers are still paid as two. Two wrecks pay as the larger one.",
+  ngaire: "Before the ships strike. It grows once, however many hands are on it, and only for this fight: a larger container pays no more, and a larger wreck feeds and strips no more.",
   lucian: "Every blow of a ship that turn goes to it, wherever it was aimed, whatever becomes of the hand; missiles that come down that turn, too. A ship that is caught strikes nobody, not itself either. What burns us still reaches us. Once it is broken, the others strike you again.",
   fatoumata: "A missile or a plate is not asked. If a container and a wreck are equally small, she takes the wreck.",
   warden: "Missiles too. The page does not let you put anything in front of that rib.",
