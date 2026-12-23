@@ -269,7 +269,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   // What the step before has left to look at; one with beats has shown it.
   const was = n > 1 && others(last) ? (last.beats.length ? null : fallsOn(steps[n - 2].board, last.board, newly(n - 1), game.dies)) : undefined;
   if (!theirs) { // at once; only a blow of your own waits until what came or fell before it is through
-    return told(step.kind === 'turn' ? Math.max(restsIn(steps, n, game), still) : inside.length ? still : 0, inside.length && others(last) ? LEFT[OnThem] : 0);
+    return told(step.kind === 'turn' ? Math.max(restsIn(steps, n, game), still) : inside.length ? still : 0, inside.length && others(last) && game.goesOn?.(step, last) !== true ? LEFT[OnThem] : 0);
   }
 
   // The step itself.

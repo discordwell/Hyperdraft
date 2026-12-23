@@ -139,7 +139,5 @@ export const shopOf = (core: string | undefined): Shop =>
   (core?.startsWith('MIRTH') ? 'mirth' : core?.startsWith('ETHOS') ? 'ethos' : core?.startsWith('BULWARK') ? 'bulwark' : 'forge');
 /** The name of the files of a card: its painting's. */
 export const fileOf = (card: Pick<Card, 'art'>): string => decodeURIComponent(card.art.split('/').pop() ?? '').replace(/\.png$/, '');
-/** It was built this turn and still hangs on the crane's chains: it goes nowhere before your next one. */
-export const hangs = (robot: Robot): boolean => !!robot.built_this_turn && !robot.ready && !robot.may_attack && !robot.sent;
 /** How heavy it is, 0 to 1, by the body it was made with. */
 export const bulkOf = (card: Card): number => Math.min(1, ((card.chassis_full_body ?? card.full_body ?? card.body ?? 2) + (card.parts?.length ?? 0) * 1.5) / 12);

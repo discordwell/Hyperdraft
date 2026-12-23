@@ -1,10 +1,11 @@
 /** What breaks, breaks into pieces: the frame lays a copy of what is gone where it stood (`data-gone`), and it falls apart here. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { chips, dust, footOf, rays } from './grit';
+import { gulp, swallow } from './maw';
 import { ready } from './paintings';
-import type { Tone } from './Slab';
+import { panOf, useCourt, type Tone } from './Slab';
 import { STONE } from './stone';
 import type { DuelBoard } from './types';
 
@@ -182,13 +183,23 @@ const quiet = (copy: HTMLElement) => { copy.style.visibility = 'hidden'; };
 const goes = (what: string | undefined, node: HTMLElement) => (what === 'tribute' ? rise : !what && node.dataset.up !== undefined && node.classList.contains('yg-back') ? (node.dataset.away !== undefined ? quiet : spend) : fall)(node);
 
 export function Shards() {
-  const { table } = usePlay<DuelBoard>(), beat = useRef<string>();
-  beat.current = (table.beat as { what?: string } | null)?.what;
+  const { table, el } = usePlay<DuelBoard>(), court = useCourt(), now = table.beat as { what?: string; card?: string; who?: 'you' | 'foe' } | null, beat = useRef<string>();
+  beat.current = now?.what;
+  const eats = now?.what === 'swallow' && now.card ? { id: now.card, el, ms: table.beatMs } : null, eater = useRef(eats);
+  eater.current = eats;
+  useLayoutEffect(() => {
+    if (eats) gulp(eats.ms, panOf(court, footOf(el(`thing:${eats.id}`))?.x ?? court.W / 2), now!.who === 'foe');
+  }, [eats && `${table.coming?.n}.${table.beats.length}`]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const over = document.querySelector('.t-moving');
     if (!over || still() || typeof MutationObserver === 'undefined') return;
     const watch = new MutationObserver((list) => {
       for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof HTMLElement && node.dataset.gone && node.classList.contains('yg-block')) {
+        const eats = eater.current, by = eats?.el(`thing:${eats.id}`)?.querySelector<HTMLElement>('.yg-body');
+        if (by) {
+          swallow(node, eats!.id, by, eats!.ms);
+          continue;
+        }
         const hole = /^(destroy|banish)$/.test(beat.current ?? '') && mouth(node);
         if (hole) sink(node, hole);
         else if (node.dataset.gone === 'dies') goes(beat.current, node);

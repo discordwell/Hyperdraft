@@ -49,9 +49,13 @@ export function foil(x: number, y: number, n: number, way = 0): void {
 
 export { useCovered } from '../../../../turning';
 
-/** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. */
+/** A slice of the pile is so wide, for its painting. */
+export const SLICE = 160;
+/** The pictures of these cards, fetched and unpacked before they are turned up: at most `most` ms are waited for them. Then, before
+ *  one of them can be taken, their paintings as they lie on the pile. */
 export function atHand(names: readonly string[], cards: Record<string, PackCard>, most: number): Promise<unknown> {
-  // The card as it lies in the pack (`MagicFace`, large), and its painting as it lies on the pile.
-  const all = names.flatMap((n) => ([[drawn(cards[n]?.face), 320], [drawn(cards[n]?.art), 160]] as const)).flatMap(([art, width]) => (art ? [unpack(art, width)] : []));
-  return Promise.race([Promise.all(all), new Promise((done) => { setTimeout(done, most); })]);
+  const all = (of: 'face' | 'art', width: number) => Promise.all(names.flatMap((n) => (cards[n]?.[of] ? [unpack(drawn(cards[n][of]!), width)] : [])));
+  const faces = all('face', 320);
+  void faces.then(() => all('art', SLICE));
+  return Promise.race([faces, new Promise((done) => { setTimeout(done, most); })]);
 }

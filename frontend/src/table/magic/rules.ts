@@ -53,6 +53,16 @@ const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of l
 /** What a land says of its mana and of how it comes in: nobody has to stop for that when the other side lays one. */
 const ONLY_MANA = /^$|^\{T\}: Add [^.]*\.( Activate only if [^.]*\.)?$|enters tapped|^When this land enters, surveil 1\.$/;
 
+/** What nobody has played comes from where it was: a card out of its pile, a token out of who made it, and one that nobody has seen until now off its library. */
+export function outOf(id: string, step: Pick<Step<MagicBoard>, 'source'>, before: MagicBoard, now: MagicBoard): string | null {
+  const card = now.cards[id];
+  if (!card || has(card, 'Land')) return null; // a land is a window, and opens
+  for (const who of ['you', 'foe'] as const) for (const pile of ['graveyard', 'exile'] as const) if (before[who][pile].includes(id)) return `zone:${who}.${pile}`;
+  const by = now.stack.find((it) => it.card === id)?.by ?? (now.you.creatures.includes(id) || now.you.others.includes(id) ? 'you' : 'foe');
+  if (card.token) return step.source && step.source !== id ? `thing:${step.source}` : null;
+  return id in before.cards || now[by].hand_size < before[by].hand_size ? null : `zone:${by}.library`;
+}
+
 export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'saysGone' | 'cause' | 'ends' | 'lands' | 'goesOn' | 'heavy'> = {
   terms: TERMS,
   signs: withSigns,
@@ -65,7 +75,8 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),
   // Who has been read goes to its place, or goes off, at once; and so does what it does as it comes.
-  goesOn: (step, last) => (step.source !== null && step.source === last.source && /^(resolve|trigger)$/.test(step.kind)) || undefined,
+  // What was read, and whom it has just been aimed at: that happens now.
+  goesOn: (step, last) => (/^(resolve|trigger)$/.test(step.kind) && ((step.source !== null && step.source === last.source) || (last.kind === 'choose' && last.by === step.by && last.targets.some((t) => step.targets.includes(t))))) || undefined,
   heavy: (card, id, board) => (board.stack.some((i) => i.id === id) ? 0.1 : heavyOf(card)), // a spell is put down lightly, a creature when it stands
   ends: () => (still() ? 1300 : 2300), // what the loser had falls first
   tell,
@@ -82,7 +93,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
   endMove,
   endWord,
   pickWord: (move) => ({ cast: 'Cast it', act: 'Use it', guard: 'Block' }[move.kind] ?? 'This one'),
-  asking: (board) => board.ask?.source ?? null,
+  asking: (board, on) => ([board.you.creatures, board.you.others, board.you.lands].flat().includes(on) ? null : board.ask?.source ?? null), // your own ground is where it goes: whoever stands there is not meant
   modeName: (move, board) => {
     const card = board.cards[move.source ?? ''], mode = move.modes.map((m) => card?.modes?.[m]).filter(Boolean).join(' ') || undefined;
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;

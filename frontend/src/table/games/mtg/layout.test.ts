@@ -1,11 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { abreast, layout, line, outside, type Body } from './layout';
+import { abreast, layout, line, outside, rows, type Body } from './layout';
 
-const l = layout(1728, 894), wide = l.wide!, body = (id: string, w = 190, h = 190): Body => ({ ids: [id], w, h, tag: 90 });
+const l = layout(1728, 894), wide = l.wide!, body = (id: string, w = 190, h = 190): Body => ({ ids: [id], w, h, tag: 90, bare: 78 });
 const besides = (n: number, banners: { x: number; w: number }[]) => {
   const last = banners[banners.length - 1];
   return outside(Array.from({ length: n }, (_, i) => body(`c${i}`)), l.row.you, wide, banners[0].x - banners[0].w / 2, last.x + last.w / 2, l.aside.you.k * 1.15);
 };
+
+// On 2026-12-23 a match of twenty turns on a phone showed eight creatures and more as a row of numbers with nobody over them: what is written had made them small.
+describe('many creatures on a phone', () => {
+  const p = layout(390, 800), many = (n: number, tag: number): Body[] => Array.from({ length: n }, (_, i) => ({ ids: [`c${i}`], w: 190, h: 190, tag, bare: 44 }));
+  it('are as large as their pictures have room, however much is written under them', () => {
+    const k = (tag: number) => line(many(8, tag), p.aside.you, 10, 0).k;
+    expect(k(94)).toBeCloseTo(k(10), 1);
+    expect(k(94) * 190).toBeGreaterThan(44);
+  });
+  it('twelve stand in two ranks behind the banners, and no number lies on another', () => {
+    const spots = rows(many(12, 94), p.aside.you, 0).map(([, s]) => s), feet = [...new Set(spots.map((s) => s.y))];
+    expect(feet).toHaveLength(2);
+    expect(Math.min(...feet) - 190 * spots[0].k).toBeGreaterThan(p.lane.deep!.foot - 20);
+    for (const y of feet) for (const [i, s] of spots.filter((o) => o.y === y).slice(1).entries()) expect(s.x - spots.filter((o) => o.y === y)[i].x).toBeGreaterThanOrEqual(44);
+  });
+});
 
 describe('a fight at a desk is no smaller than the peace before it', () => {
   it('whoever stays out of it keeps the size and the ground it had, left and right of the banners', () => {
@@ -19,6 +35,11 @@ describe('a fight at a desk is no smaller than the peace before it', () => {
     const banners = abreast(l, [250, 250]);
     for (const [, { x, k }] of besides(3, banners)!) expect(Math.abs(x - l.W / 2) - (190 * k) / 2).toBeGreaterThan(250);
     expect(besides(7, abreast(l, [250, 250, 250]))).toBeNull();
+  });
+  it('twelve who stay behind a fight can all be read, and stand clear of the buttons', () => {
+    const spots = rows(Array.from({ length: 12 }, (_, i) => body(`c${i}`)), l.aside.you, 0).map(([, s]) => s.x);
+    for (const [i, x] of spots.slice(1).entries()) expect(x - spots[i]).toBeGreaterThanOrEqual(90);
+    expect(spots[11] + 45).toBeLessThan(l.W - 316);
   });
   it('the head of one that flies stays on the board, in the back rank too', () => {
     for (const h of [120, 234, 260]) for (const [, { y, k }] of line([{ ...body('bat', 100, h + 28), air: 28 }], { ...l.row.foe, y: l.row.foe.y - l.row.foe.rise }, 8, 0).spots) expect(y - 28 - h * k).toBeGreaterThanOrEqual(8);

@@ -128,7 +128,7 @@ function Deck({ side }: { side: Side }) {
         <span className="yg-count">{n}</span>
         {n <= LOW && <span className="yg-lasts">{n === 0 ? 'Empty' : 'Last cards'}</span>}
       </button>
-      {open && <Sheet title="Their cards you have not seen" count={theirs} onClose={() => setOpen(false)}><Unknown cards={board.unseen} /></Sheet>}
+      {open && <Sheet title="Their cards you have not seen" count={theirs} onClose={() => setOpen(false)} from={`zone:${side}.deck`}><Unknown cards={board.unseen} /></Sheet>}
     </>
   );
 }

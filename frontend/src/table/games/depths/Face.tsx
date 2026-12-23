@@ -26,8 +26,8 @@ export function fetchPaintings(cards: Record<string, Card>): void {
 /** The boat itself, as it will swim in the sea, large on its painting: in the hand it is known by its shape. A long slim one reaches out of the picture by the stern. */
 function Swims({ card }: { card: Card }) {
   const hull = hullOf(card), high = hull.h / hull.w;
-  const wide = high > 0.8 ? 0.8 / high : Math.min(1.26, Math.max(1.02, 0.42 / high));
-  return <span className="dp-face-boat"><img src={hullUrl(hull)} alt="" draggable={false} style={{ width: `${100 * wide}%`, left: `${(1 - wide) * (wide > 1 ? 72 : 50)}%` }} /></span>;
+  const wide = high > 0.8 ? 0.8 / high : Math.min(1.36, Math.max(1.02, 0.42 / high));
+  return <span className="dp-face-boat"><img src={hullUrl(hull)} alt="" draggable={false} data-slim={wide > 1.1 ? '' : undefined} style={{ width: `${100 * wide}%`, left: `${(1 - wide) * (wide > 1 ? 62 : 50)}%` }} /></span>;
 }
 
 export function Face({ card, size }: FaceProps<Card>) {

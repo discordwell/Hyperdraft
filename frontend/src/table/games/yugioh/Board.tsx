@@ -20,6 +20,7 @@ import { Felt, Life, Piles, Theirs } from './Sides';
 import { Place3 } from './Slab';
 import { Stirs } from './Stirs';
 import { thrown } from './thrown';
+import { great } from './towers';
 import { Turns, Water } from './Turns';
 import noon from './court.webp';
 import low from './court-phone.webp';
@@ -36,10 +37,10 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
   const carries = !!hold?.source && board.you.monsters.includes(hold.source);
   const lands = !!hold?.source && ['you.monsters', 'you.backs'].some((path) => zone(path).some((c) => c.ghost && c.id === hold.source));
-  const picks = (!!hold && !sent) || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk';
+  const picks = (!!hold && !sent) || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk', falls = table.beat as { what?: string; card?: string } | null;
   return (
     <div
-      className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lays={!sent && hold?.source && board.you.hand.includes(hold.source) ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
+      className="yg-court" data-own-blow="" data-own-light="" data-own-spent={board.chain.length || (falls?.what === 'land' && great(board.cards[falls.card ?? ''])) ? '' : undefined} data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lays={!sent && hold?.source && board.you.hand.includes(hold.source) ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
       data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" decoding="sync" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
@@ -67,7 +68,7 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
         </>
       )}
       <Sinks asked={asked} />
-      <Passing board={board} landed={landed} court={court} el={el} cast={castOf(board, table)} />
+      <Passing board={board} beat={table.beat} step={table.coming ?? table.step} landed={landed} court={court} el={el} cast={castOf(board, table)} />
       <Tray />
       <Felt />
       <div className="yg-grit" data-of="chips" aria-hidden />

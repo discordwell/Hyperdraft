@@ -138,6 +138,12 @@ export interface PkBeat {
   last?: boolean;
   arts?: string[];
   names?: string[];
+  /** Of cards they take or throw away: the card or the Ability that asked for it. */
+  asked_by?: string;
+  /** Only the other side has to do with it: it goes by small, on their side of the court (`aside.ts`). */
+  aside?: boolean;
+  /** Of damage counters that an attack or an Ability put on the other side: whose. They fall like any blow. */
+  struck_by?: string;
   /** Of a search that finds nothing: which pile. */
   where?: 'deck' | 'discard';
   /** Of cards off the top of the deck: none of them could be taken. */

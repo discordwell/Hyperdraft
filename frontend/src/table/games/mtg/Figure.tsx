@@ -35,7 +35,7 @@ export const tuftOf = (card: Card, dyes: Dye[], grain: number): Job | null => {
 const footOf = (card: Card): number => Math.max(70, Math.round((sizeOf(card).w * 0.74) / 10) * 10);
 
 /** On and off the cloth, one over the other: which of the two is seen is the page's affair (`data-off`). */
-export const Body = memo(function Body({ card, dyes, lit = false }: { card: Card; dyes: Dye[]; lit?: boolean }) {
+export const Body = memo(function Body({ card, dyes, lit = false, dim = false }: { card: Card; dyes: Dye[]; lit?: boolean; dim?: boolean }) {
   const grain = useGrain(), cut = cutOf(card), art = paintingOf(card);
   const job = useMemo(() => figureOf(card, dyes, grain), [art, cut, grain, dyes[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   const got = useBaked(job), round = !cut.d, foot = footOf(card), tuft = useBaked(tuftOf(card, dyes, grain));
@@ -44,10 +44,10 @@ export const Body = memo(function Body({ card, dyes, lit = false }: { card: Card
   return (
     <>
       {lit && got?.on.width ? <Lights of={got.on} style={lies} /> : null}
-      <Sheet of={got?.off} className="ty-off" style={{ left: `${-pad}%`, right: `${-pad}%`, width: `calc(100% + ${pad * 2}%)`, height: `calc(100% + ${hang}%)`, top: `${-pad}%` }} />
-      <Sheet of={got?.on} className="ty-on" style={lies} />
+      <Sheet of={got?.off} dim={dim} className="ty-off" style={{ left: `${-pad}%`, right: `${-pad}%`, width: `calc(100% + ${pad * 2}%)`, height: `calc(100% + ${hang}%)`, top: `${-pad}%` }} />
+      <Sheet of={got?.on} dim={dim} className="ty-on" style={lies} />
       {!got && (cut.d && cut.box ? <Unwoven art={art} cut={cut} /> : <span className="ty-round"><Painting art={drawn(card.art)} width={320} /></span>)}
-      {tuft && <Sheet of={tuft.on} className="ty-tuft" style={{ width: u(foot), height: u(52) }} />}
+      {tuft && <Sheet of={tuft.on} dim={dim} className="ty-tuft" style={{ width: u(foot), height: u(52) }} />}
     </>
   );
 });
@@ -58,14 +58,14 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
   const { card: find } = usePlay<MagicBoard>();
   const card = find(id);
   const { w, h } = size;
-  const flies = !!card?.keywords?.includes('flying');
+  const flies = !!card?.keywords?.includes('flying'), tapped = !!card?.tapped && !fights;
   return (
     <Thing
-      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={card?.tapped && !fights ? '' : undefined} data-doom={doom ? '' : undefined}
+      id={id} ghost={ghost} className="ty-fig" data-air={flies ? '' : undefined} data-tapped={tapped ? '' : undefined} data-doom={doom ? '' : undefined}
       style={{ width: u(w), height: u(h), zIndex: Math.round(spot.z * 10), '--k': spot.k, transform: `translate(${u(spot.x - w / 2)}, ${u(spot.y - h)}) scale(${spot.k.toFixed(3)})` } as CSSProperties}
     >
       <span className="ty-lift">
-        {card?.name && <Body card={card} dyes={dyes} lit />}
+        {card?.name && <Body card={card} dyes={dyes} lit dim={tapped} />}
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
       </span>
       {flies && <Cloud />}
@@ -138,20 +138,20 @@ export function Plate({ id, spot, ghost, fall, then, count, mine, children }: {
   const [p0, t0] = card.base ?? [];
   const way = (v: number | undefined, printed: number | undefined) => (v === undefined || printed === undefined || v === printed ? undefined : v > printed ? 'grown' : 'hurt');
   const goes = (v: number | undefined, old: number | undefined) => (v === old ? undefined : v! > old! ? 'up' : 'down');
-  const signs = signsOf(card), later = stays ? signsOf(next) : signs, all = [...signs, ...later.filter((w) => !signs.includes(w))], half = all.length > 2 ? Math.ceil(all.length / 2) : all.length;
+  const signs = signsOf(card), later = stays ? signsOf(next) : signs, all = [...signs, ...later.filter((w) => !signs.includes(w))], half = spot.bare ? 0 : all.length > 2 ? Math.ceil(all.length / 2) : all.length;
   const sign = (w: string) => <i key={w} className="ty-sign" title={w === 'ward' && card.ward ? `Ward. Whoever aims at it pays ${card.ward} more, or nothing happens.` : meaning(w)} data-lost={later.includes(w) ? undefined : ''} data-gained={signs.includes(w) ? undefined : ''}><SignOf word={w} /></i>;
   const more = num((stays ? next! : card).counters?.['+1/+1']);
   return (
-    <div className="ty-plate" data-of={id} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} style={at}>
+    <div className="ty-plate" data-of={id} data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} data-bare={spot.bare ? '' : undefined} style={at}>
       <span className="ty-tag">
-        {waits(card, mine) && SNAIL}
+        {waits(card, mine) && !spot.bare && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
         <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? ': it dies' : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
           {fall?.dies ? <em className="ty-will" data-dies=""><Skull /></em> : changes && <em className="ty-will"><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
           <b data-way={way(was.p, p0)}>{was.p}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t}</b>
           {!!more && <em className="ty-more" title={`${more} +1/+1 counters`}>+{more}</em>}
         </span>
-        {all.length > half && <span className="ty-signs">{all.slice(half).map(sign)}</span>}
+        {(all.length > half || (spot.bare && waits(card, mine))) && <span className="ty-signs">{all.slice(half).map(sign)}{spot.bare && waits(card, mine) && SNAIL}</span>}
         {warped && !fall?.dies && (
           <span className="ty-leaves" title={`Cast for its warp cost: it leaves at end of turn, and ${mine ? 'you' : 'they'} may cast it again on a later turn.`}>
             {ghost && <span>{withSigns(`Warp ${warped}`)}</span>}<span><Moon />Leaves at end of turn</span>{ghost && <span>Cast it again later</span>}
