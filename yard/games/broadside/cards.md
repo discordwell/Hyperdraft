@@ -30,7 +30,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Slow Torpedo | 1 | 2 plain | Two spaces a turn. 8. The first shot does not stop it. (+) Turns once |
 | Mine | 0 | 2 plain | Lies outside its bay. 4, past any armor, to whoever ends a turn on it or is pushed over it, and to a great ship that passes over it. (+) A small one cannot move on for two turns |
 | Spread | 1 | 2 seldom | One torpedo of 2 from every free bay of one side. (+) Of both |
-| Gun | 1 | 2 plain | Loaded, it brings 2 when she fires. (+) And 2 more if nothing else is loaded on its side |
+| Gun | 1 | 2 plain | Loaded, it brings 3 when she fires. (+) And 2 more if nothing else is loaded on its side. Three guns of any kind on one side bring 1 more each |
 | Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |
 | Close Gun | 1 | 2 seldom | Goes off by itself, once a turn, at the first foe right beside its bay: 3. It does not wait for Fire and stays loaded: it keeps a side as long as it lies there. (+) What it does not break cannot move next turn |
 
@@ -44,7 +44,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 | Again | 2 | 0 old | Every ship that is out works twice this turn |
 | Run Again | 1 | 2 seldom | Every torpedo of yours that is out runs twice this turn |
 | Full Burn | 1 | 1 seldom | She goes four this turn. Her way shows it at once. No swing can be ordered in the same turn, nor this when a swing is under way. (+) It can |
-| Seal the Bays | 1 | 1 plain | Every side has 3 more armor this turn, in a fight against small foes too, where there is none. Nothing leaves the bays. (+) It does all the same |
+| Seal the Bays | 1 | 1 plain | Every side has 3 more armor this turn, in a fight against small foes too, where there is none; what it stops at the bow costs no plate. Nothing leaves the bays. (+) It does all the same |
 | Hold Fire | 1 | 1 seldom | No Fire this turn. What fires next turn stays loaded, so it can fire again the turn after. (+) They can fire this turn too, and stay loaded then as well |
 | Swing Now | 2 | 1 old | She swings this turn. Once a fight |
 
@@ -57,7 +57,7 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 | Second Hangar | Seven ships out, not five, and each has 1 more hull | Nothing | 2 |
 | Long Tanks | Every ship goes one space further | A hit on a bay with something in it takes that, and hull as well | 1 |
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
-| Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | Her bow has 2 armor in a match, not 4 | 1 |
+| Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | Her bow begins a match with 2 armor, not 4 | 1 |
 | Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 1 more | Nothing | 1 |
 | Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
 | Throttle | She goes one more or one less, 1 to 4 | An order | 1 |

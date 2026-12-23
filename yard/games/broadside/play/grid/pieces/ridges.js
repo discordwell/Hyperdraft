@@ -58,7 +58,7 @@ function met(she) {
   const c = Math.cos(she.rotation.y), n = Math.sin(she.rotation.y)
   for (const k of doomed) { const h = cells.get(k); if (!h || Math.hypot(h.at[0] - she.position.x, h.at[1] - she.position.z) > LONG + 70) continue
     for (const s of h.list) { if (s.hit) continue; const x = s.x - she.position.x, z = s.z - she.position.z, a = x * c - z * n, b = x * n + z * c, wide = HALF * Math.min(1, 0.55 + Math.max(0, LONG - a) / 110) + s.s; if (Math.abs(a) > LONG + s.s || Math.abs(b) > wide) continue
-      const o = Math.sign(b) || 1, on = 0.45 + 0.5 * s.seed; burst(s, clock, n * o + c * on, c * o - n * on, wide + 34 + 50 * s.seed - Math.abs(b)); if (h.hit === null) { h.hit = clock; sound('deep') } } }
+      const o = Math.sign(b) || 1, on = 0.45 + 0.5 * s.seed; burst(s, clock, n * o + c * on, c * o - n * on, wide + 34 + 50 * s.seed - Math.abs(b)); if (h.hit === null) { h.hit = clock; if (she.kind === 'her') sound('ice', she) } } }
 }
 const TAIL = 26, ALONG = new T.Quaternion(), FORE = new T.Vector3(1, 0, 0)
 /** What a rock that moves leaves behind it: drawn out along its way, thinner and smaller the farther back. Behind a cell that has another behind it there is no room for it. gx, gz: how far it still has to go; fast: 1 in the middle of its move */
