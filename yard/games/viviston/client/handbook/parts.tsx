@@ -12,10 +12,11 @@ import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, actsOf, carriersOf, entryAt, le
 import { book, nameOf, tongue } from "../../wiki/source.ts";
 import { USUAL } from "../../wiki/usual.ts";
 import { HERS_SAY, PARTS_SAY, words } from "../../wiki/words.ts";
+import { Craft } from "../craft.tsx";
 import { Mark } from "../marks.tsx";
 import { Grain } from "../card.tsx";
 import { faceOf } from "../face.ts";
-import { Answers, Chance, Changed, FoeArt, HersNow, Leaf, OnNow, PartArt, Say, To, Weighs, bare, stopMark } from "./bits.tsx";
+import { Answers, Chance, Changed, HersNow, Leaf, OnNow, PartArt, Say, To, Weighs, bare, stopMark } from "./bits.tsx";
 
 const { numbers, cards } = book;
 const ALL = PART_IDS;
@@ -133,7 +134,7 @@ function Sources({ id }: { readonly id: string }) {
       {starts > 0 && <p><Say text={PARTS_SAY.start(starts)} own={`c:${id}`} /></p>}
       <ul>
         {carriers.map(({ f, p }) => (
-          <li key={f}><To to={`e:${f}`} className="hb-from-foe"><FoeArt id={f} w={86} /><b>{nameOf(f)}</b></To><Chance p={p} /><span>{PARTS_SAY.perWreck}<small>{actsOf(f).map((a) => ACTS[a - 1]).join(", ")}{rankOf(f) === "fight" ? "" : `. ${PARTS_SAY.ranks[rankOf(f) as "hard" | "boss"]}`}</small></span></li>
+          <li key={f}><To to={`e:${f}`} className="hb-from-foe"><Craft id={f} w={86} /><b>{nameOf(f)}</b></To><Chance p={p} /><span>{PARTS_SAY.perWreck}<small>{actsOf(f).map((a) => ACTS[a - 1]).join(", ")}{rankOf(f) === "fight" ? "" : `. ${PARTS_SAY.ranks[rankOf(f) as "hard" | "boss"]}`}</small></span></li>
         ))}
         {rows.map((r) => <li key={r.line}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(bare(r.to))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><Chance p={r.p} /><span>{r.line}</span></li>)}
         {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}

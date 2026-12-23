@@ -83,9 +83,10 @@ test("the two scenes of the last fight are told once each, and let go of", () =>
 });
 
 // Player one, 2026-12-22: "The Big Loud One" lay among the wrecks as an empty card; it had been written before it was drawn.
-test("every part has its picture: one painted for all of it, or one made of her for each of its ways", () => {
+// What comes off a wreck shows whose it was until it is painted.
+test("every part has its picture: one painted for all of it, the sign of whose it was, or one made of her for each of its ways", () => {
   const there = (file: string): boolean => existsSync(new URL(`../${file}.webp`, import.meta.url));
-  for (const id of PART_IDS) if (!there(`client/art/organ/${id}`)) for (const way of ["", "-own", "-metal"]) expect(there(`art/part/${id}${way}`), `${id}${way}`).toBe(true);
+  for (const id of PART_IDS) if (!there(`client/art/organ/${id}`) && madeBy(id) === null) for (const way of ["", "-own", "-metal"]) expect(there(`art/part/${id}${way}`), `${id}${way}`).toBe(true);
 });
 test("a part says whose it was: ours, or one people's when it is cut off a wreck", () => {
   for (const id of PART_IDS) expect([id, madeBy(id) !== null]).toEqual([id, tongue.card(id, null).family === "taken"]);

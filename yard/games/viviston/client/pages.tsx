@@ -13,7 +13,8 @@ import type { Pile } from "./face.ts";
 import { faceOf, linesOf, named, piles } from "./face.ts";
 import type { Laid } from "./fit.ts";
 import { below, fit, letters, lettersAt } from "./fit.ts";
-import { Box, Figure, Hand, Hands, Mark, WreckShape } from "./marks.tsx";
+import { Wreck } from "./craft.tsx";
+import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
@@ -70,7 +71,7 @@ export function WrecksPage(props: Props) {
       <div className="hf-wrecks">
         {page.wrecks.map((x, i) => (
           <section key={i} className="hf-wreck" data-fate={x.fate ?? "held"}>
-            <span className="hf-held" {...(x.fate === null ? { "data-held": "" } : {})}><WreckShape id={x.foe} n={i + 1} w={phone ? 92 : 214} h={phone ? 50 : 122} /></span>
+            <span className="hf-held" {...(x.fate === null ? { "data-held": "" } : {})}><Wreck id={x.foe} n={i + 1} w={phone ? 72 : 176} /></span>
             <h2>{nameOf(x.foe)}</h2>
             <div className="hf-fated">
               <div className="hf-offers" inert={x.fate !== null}>
