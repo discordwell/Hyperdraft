@@ -73,7 +73,7 @@ export const READ_DIGIT_MS = 60;
  * How far apart two changes stay at off where the first number is read on under the second (Beat "under"): nothing leads
  * the eye from one to the other there, so nearer together they are taken for one.
  */
-export const APART_MS = 160;
+export const APART_MS = 200;
 
 /** How long the number `n` stands to be read at off (`READ_MS`). */
 export function readMs(n: number): number {
