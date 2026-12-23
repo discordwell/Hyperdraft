@@ -35,10 +35,10 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
 /** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
-export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', stays = 0, far = 3, last = null, then = null, orders = RULES.orders }) {
+export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', stays = 0, far = 3, last = null, then = null, chase = null, orders = RULES.orders }) {
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], home: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0 }
-  s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, then, deck: deck.slice() }; s.waits = 1
+  s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, then, chase, deck: deck.slice() }; s.waits = 1
   them(s, () => draw(s, RULES.hand))
 }
 
@@ -57,10 +57,11 @@ function springs(s) { const { from, near, temper } = s.captain.then; if (s.turn 
  *  (On Regular one Carrier stood at turn 40 with 5 hull, 23 December.) */
 function comes(s) {
   const { last } = s.captain, n = s.turn - RULES.lasts; s.captain = { ...s.captain, temper: { ...last, pull: last.pull + n / 2, care: Math.max(last.bite / 2, last.care - n / 2) } }
-  const to = hunts(s, s.him.speed, s.speed, s.turn), by = to - s.him.speed; if (by) them(s, () => { s.speed = to; say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }) })
 }
+/** He makes the speed he hunts at. */
+function chases(s) { const to = hunts(s, s.him.speed, s.speed, s.turn), by = to - s.him.speed; if (by) them(s, () => { s.speed = to; say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }) }) }
 /** The speed of a captain in that turn, his own and hers given: what is told of the turn after this one reckons with it (cone, also). */
-const hunts = (s, his, hers, turn) => (s.captain.last && turn >= RULES.hunts ? Math.max(his, Math.min(PARTS.telegraph.fast, hers + 1)) : his)
+const hunts = (s, his, hers, turn) => (turn >= (s.captain.chase ?? (s.captain.last ? RULES.hunts : Infinity)) ? Math.max(his, Math.min(PARTS.telegraph.fast, hers + 1)) : his)
 export function match(s, weigh) {
   both(s, () => { if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) } })
   for (let i = 0, n = Math.max(rounds(s), rounds(s.him)); i <= n; i++) fights(s, i)
@@ -72,6 +73,7 @@ export function match(s, weigh) {
   if (s.over || weigh) return s
   if (s.captain.then) springs(s)
   if (s.captain.last && s.turn >= RULES.lasts) comes(s)
+  chases(s)
   if (s.captain.stays && s.turn >= RULES.lasts && s.turn % 2 === 0) them(s, () => { if (out(s) < mayOut(s)) shipIn(s, 'corvette', cell(s, -5, 0)) }) // never more than he may have out
   theyAim(s)
   both(s, () => { s.pile.push(...s.hand.map((c) => c.id)); s.hand = []; draw(s, RULES.hand); s.home.forEach((id, i) => s.hand.push({ uid: `${s.turn}.h${i}`, id })); s.home = [] })

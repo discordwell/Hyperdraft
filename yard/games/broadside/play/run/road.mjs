@@ -134,7 +134,7 @@ export function road(toy) {
       mend(s, gives.hull ?? 0); s.steel += gives.steel ?? 0; if (gives.card) gets(s, card); if (gives.refit && want.refit) refit(s, want.refit); if (gives.strike && want.strike) strike(s, want.strike)
     },
     wreck(s, { finds, shown }, { keep = {} }) { for (const [i, f] of finds.slice(0, shown).entries()) if (f.steel) s.steel += f.steel; else if (keep[i]) { s.hull -= f.hull ?? 0; if (f.card) gets(s, f.card) } },
-    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull); else if (what === 'strip') { mend(s, hullOf(id)); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
+    quiet(s, here, { does = [] }) { for (const d of does) { const [what, id] = d.split(':'); if (what === 'mend') mend(s, QUIET.mend.hull); else if (what === 'strip') { mend(s, Math.min(QUIET.strip.most, hullOf(id))); strike(s, id) } else if (what === 'clear') strike(s, JAMMED); else refit(s, id) } },
     yard(s, { stock, rebuild, plates, strike: price }, { buys = [], builds = [], plates: n = 0, strike: out }) {
       s.steel -= n * plates; mend(s, n * YARD.plates.hull)
       for (const id of buys) s.steel -= stock.find((q) => q.id === id).price
@@ -225,7 +225,7 @@ export function road(toy) {
     s.hull = left; s.steel += steel; jams(s, jammed)
     if (kind === 'end') {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }
-      s.act++; s.at = 0; s.way = []; s.ordered = null; s.hull = s.of; s.chart = null; lays(s)
+      s.act++; s.at = 0; s.way = []; s.ordered = null; mend(s, Math.ceil((s.of - s.hull) * END.mends)); s.chart = null; lays(s)
     } else if (kind === 'fight') mend(s, s.hard === 'hard' ? pays.mended : REGULAR.mended)
     const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : { one: leaves(s, die, id, pays) }
     s.here = { won: { ...brings, mended: s.hull - left }, ...lies }; s.place = 'stop'

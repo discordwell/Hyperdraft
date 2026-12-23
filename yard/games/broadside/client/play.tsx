@@ -14,16 +14,30 @@ import type { Run } from "../play/run/road.mjs";
 import type { Shape } from "./engine.ts";
 import { Title } from "./title.tsx";
 import picture from "./title.webp?inline";
-import { MENU, setPage } from "./window.ts";
+import { MENU, pageNow, setPage, tunedOf } from "./window.ts";
 import type { Host, PageWindow } from "./window.ts";
-import { pageNow } from "./window.ts";
 
+/** What the shell lays over the page. */
+const OVER = '[data-region="drawer-menu"],[data-region="wiki"],[data-region="page-rules"]';
 const CSS = `
 body[data-page-kind="ending"] [data-region="page-rules"]{display:none}
 .sa-picture{background:var(--game-night) 50% 30%/cover no-repeat;transition:opacity .35s linear,visibility 0s .35s}
 .sa-picture.sa-gone{opacity:0;visibility:hidden}
 .sa-comes{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--game-pale);transform-origin:0 0;animation:sa-comes 6s .4s cubic-bezier(.1,.6,.3,1) both}
 @keyframes sa-comes{from{transform:scaleX(0)}to{transform:scaleX(.95)}}
+/* What the shell lays over the game is of the same steel and has the same letters as the game's own pages (play/grid/board/table.css): the drawer, the rules, the two ways in the title's corner. */
+:is(${OVER}) :is(h1,h2,h3,button,.display){text-transform:none;letter-spacing:normal;font-weight:700}
+:is(${OVER}) button:not(.wiki-row){border:1px solid var(--game-line);border-radius:6px;background:var(--game-sea);color:var(--game-white)}
+:is(${OVER}) button:hover:not(:disabled){outline:none;border-color:var(--game-white)}
+:is(${OVER}) button:active:not(:disabled),.sa-title button:active{translate:0 1px;filter:brightness(1.25)}
+:is(${OVER}) button[data-selected="true"]{background:var(--game-first);color:var(--game-dark);border-color:var(--game-white);outline:none}
+:is(${OVER}) :is(h2,button:not(.wiki-row,.sa-menu *)){text-transform:lowercase}
+:is(${OVER}) :is(h2,button:not(.wiki-row,.sa-menu *))::first-letter{text-transform:uppercase}
+[data-region="wiki"] .kw{font-variant:normal;text-transform:none;letter-spacing:normal;font-weight:700}
+[data-region="wiki"] input{background:var(--game-night);color:var(--game-white);border:1px solid var(--game-line)!important;border-radius:6px}
+[data-region="drawer-menu"],[data-region="wiki"]>[role="dialog"]{border-left:1px solid var(--game-line)!important;animation:sa-in .16s ease-out}
+@keyframes sa-in{from{translate:28px 0;opacity:0}}
+@media (prefers-reduced-motion:reduce){[data-region="drawer-menu"],[data-region="wiki"]>[role="dialog"]{animation:none}}
 `;
 
 type Box = ViewProps<Shape>["box"];
@@ -46,7 +60,11 @@ export function Game(props: ViewProps<Shape>) {
   const seen = useRef<Run | null>(null);
 
   useEffect(() => {
-    if (!front) return pageNow()?.goesOn?.();
+    if (!front) {
+      // The press is answered first: the name and the buttons go. What the page does then takes longer than a picture.
+      let goes = requestAnimationFrame(() => (goes = window.setTimeout(() => pageNow()?.goesOn?.())));
+      return () => (cancelAnimationFrame(goes), clearTimeout(goes));
+    }
     setStands(false);
     let drawn = requestAnimationFrame(() => (drawn = requestAnimationFrame(() => setVisit((n) => n + 1))));
     return () => cancelAnimationFrame(drawn);
@@ -74,6 +92,7 @@ export function Game(props: ViewProps<Shape>) {
       menu: () => void store.send({ kind: "drawer", open: MENU }),
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
+      tuned: () => tunedOf(store.getSnapshot().shell.settings),
       front: () => store.getSnapshot().shell.screen !== "game",
       stands: () => setStands(true),
     };
@@ -101,8 +120,17 @@ export function Game(props: ViewProps<Shape>) {
     if (!front && seen.current !== null && store.obs() !== null && store.obs() !== seen.current) pageNow()?.road?.back();
   }, [store, front, snap.shell.revision, snap.shell.session, snap.obs]);
 
-  const { sound } = snap.shell.settings;
-  useEffect(() => pageNow()?.hear(sound), [sound]);
+  const { settings } = snap.shell;
+  useEffect(() => pageNow()?.hear(settings.sound), [settings.sound]);
+  useEffect(() => pageNow()?.tune(tunedOf(settings)), [settings]);
+  // Every press beside the page is heard as one in it (play/grid/board/table.js).
+  useEffect(() => {
+    const heard = (e: MouseEvent): void => {
+      if ((e.target as Element).closest?.("button, a, input")) pageNow()?.pressed();
+    };
+    document.addEventListener("click", heard);
+    return () => document.removeEventListener("click", heard);
+  }, []);
   // The keys go to the page when nothing lies over it.
   const { drawer } = snap.shell;
   useEffect(() => {

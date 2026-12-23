@@ -40,7 +40,7 @@ export const FIGHT = {
  *  Whoever has got away, he or she, leaves steel and no choice. (The lead, 2026-12-23: "By act 3 she owned all eight parts, so a part is no choice. A captain leaves ONE thing.") */
 export const CAPTAIN = { steel: 20, crew: 4, cards: 3, odds: { seldom: 3, old: 1 } }
 /** The captain at the end of an act: the gap is open, whoever comes up through it makes her whole again, and so no crew stays. Of the three cards the rarest of his deck come first. */
-export const END = { steel: 40, cards: 3, odds: { seldom: 1, old: 1 } }
+export const END = { steel: 40, mends: 1 /* of what is missing */, cards: 3, odds: { seldom: 1, old: 1 } }
 /** The fight that brings her down to this share of her hull has jammed a hold. */
 export const JAM = { at: 0.5, brings: 1 }
 /** An old card comes likelier by 1 with every card shown that was not one, and starts over when one comes. */
@@ -53,7 +53,7 @@ export const REFUSED = 2
 export const WRECK = { odds: { card: 60, part: 40 }, card: { seldom: 1, old: 2 }, refitted: 1, steel: 20, looks: [2, 2, 3] }
 /** Cover: so many hours, and each of these takes one. `strip`: a ship of hers is broken up for its plates: what hull it has is hers, and it is out of the deck.
  *  (It was 4 for any ship against 2 for mending, and so always the poorest ship: an answer that is always right is none.) */
-export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1 }, refit: { watches: 1 }, clear: { watches: 1 } }
+export const QUIET = { watches: 2, mend: { watches: 1, hull: 3 }, strip: { watches: 1, most: 9 /* hull, whatever ship it is */ }, refit: { watches: 1 }, clear: { watches: 1 } }
 /** The foundry: bought, for steel. `plates`: so much hull, as often as he likes. `more`: what each card struck off makes the next one dearer. `dearer`: with a part that says so.
  *  (A run comes to one or two foundries and earns 400 steel. At 40 and 60 for a part it could buy all three every time and had 220 left at the end: nothing was a choice.) */
 export const YARD = { parts: 3, price: { small: 60, great: 90 }, plates: { price: 20, hull: 3 }, rebuild: 25, strike: 30, more: 10, dearer: 10 }
