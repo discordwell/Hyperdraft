@@ -1,12 +1,12 @@
-import { living } from '../alive.ts'
+import { calmer, living } from '../alive.ts'
 import type { Act } from '../palette.ts'
 import { inked } from '../scenes/kit.ts'
 import { fallenArt } from './fallen.ts'
 import { frame } from './frame.ts'
-import { restArt, type Part } from './rest.ts'
+import { restArt, restPieces, type Part } from './rest.ts'
 import { shopArt, shopPieces } from './shop.ts'
 import { bound, hoop } from './things.ts'
-import { treasureArt } from './treasure.ts'
+import { treasureArt, treasurePieces } from './treasure.ts'
 
 const acts: readonly Act[] = ['blue','sparks','bottom']
 type Size = { readonly w: number, readonly h: number }
@@ -18,17 +18,18 @@ const filled = ({ w, h }: Size): Size => { const high = h < 480 ? 700 : 1000; re
 const filling = (size: Size, art: (w: number, h: number) => string): Drawing => { const f = filled(size); return { ...f, body: art(f.w,f.h) } }
 
 /**
- * The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`; `shop-1`, `treasure-1`; or
- * `fallen-` and the key of a hunt, for where its hunter went down (a key of no hunt still has its act's); none for any other.
+ * The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`, `rest-1-empty`; `shop-1`, `treasure-1`; or
+ * `fallen-` and the key of a hunt, for where its hunter went down (a key of no hunt still has its act's), with `-aside` where
+ * cards stand between the two of them; none for any other.
  */
 export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
-  const rest = /^rest-([123])(-full)?(?:-(sleep|practise|asleep))?$/.exec(name)
+  const rest = /^rest-([123])(-full)?(?:-(sleep|practise|asleep|empty))?$/.exec(name)
   if (rest) {
     const body = restArt(acts[Number(rest[1])-1]!,(rest[3] ?? 'whole') as Part,rest[2] !== undefined)
     return () => ({ ...frame, body })
   }
-  const [, hunt, depth] = /^fallen-((?:a|boss-)([123]).*)$/.exec(name) ?? []
-  if (hunt) return size => filling(size,(w,h) => fallenArt(hunt,acts[Number(depth)-1]!,w,h))
+  const [, hunt, depth, aside] = /^fallen-((?:a|boss-)([123]).*?)(-aside)?$/.exec(name) ?? []
+  if (hunt) return size => filling(size,(w,h) => fallenArt(hunt,acts[Number(depth)-1]!,w,h,aside !== undefined))
   const [, kind, act] = /^(shop|treasure)-([123])$/.exec(name) ?? []
   const wide = kind && { shop: shopArt, treasure: treasureArt }[kind]
   if (wide) return size => filling(size,(w,h) => wide(acts[Number(act)-1]!,w,h))
@@ -37,13 +38,19 @@ export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
 
 /** The last place drawn alive: a page asks for its own again each time it is drawn, and no other. */
 let last: { readonly of: string, readonly html: string } | null = null
-/** The same picture alive, for a page (alive.ts `living`), `w` by `h` in its own px; null for one that is a still drawing. */
-export function stopAlive(name: string, size: Size): (Size & { readonly html: string }) | null {
-  const act = acts[Number(/^shop-([123])$/.exec(name)?.[1] ?? 0)-1]
-  if (!act) return null
-  const f = filled(size), of = `${name} ${f.w} ${f.h}`
-  if (last?.of !== of) last = { of, html: living(name,shopPieces(act,f.w,f.h),f.w,f.h) }
-  return { ...f, html: last.html }
+/**
+ * The same picture alive, for a page (alive.ts `living`), `w` by `h` in its own px; null for one that is a still drawing.
+ * Lively, it goes as it is drawn; else slower and less far.
+ */
+export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 'lively'): (Size & { readonly html: string }) | null {
+  const [, kind, act, full] = /^(shop|rest|treasure)-([123])(-full)?$/.exec(name) ?? []
+  if (!kind) return null
+  const f = kind === 'rest' ? frame : filled(size), of = `${name} ${f.w} ${f.h} ${level}`, depth = acts[Number(act)-1]!
+  if (last?.of !== of) {
+    const all = kind === 'rest' ? restPieces(depth,full !== undefined) : (kind === 'shop' ? shopPieces : treasurePieces)(depth,f.w,f.h)
+    last = { of, html: living(name,level === 'light' ? calmer(all) : all,f.w,f.h) }
+  }
+  return { w: f.w, h: f.h, html: last.html }
 }
 
 /** Half of a hoop of the act's yard (things.ts `hoop`), `rx` and `ry` to its sides, with `room` round it for its thickness. */

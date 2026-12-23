@@ -709,7 +709,7 @@ function Why(props: { readonly text: string }) {
 
 export function Trader(props: Props) {
   const o = pageObs(props.model);
-  const s = o === null ? null : stallOf(o, props.model.legal);
+  const s = o === null ? null : stallOf(o, o.legal);
   if (o === null || s === null) return <Page {...props} region="fence">{null}</Page>;
   return <DeskStall {...props} o={o} s={s} />;
 }
