@@ -24,22 +24,22 @@ describe("the Dining Car's cards", () => {
       plus: "Play: Draw # cards. Gain # energy for every # cards you've drawn this turn. Couple: Whenever you draw your third or ninth card this turn, gain # energy.",
       grows: [SCALE_COUNTS.drawn],
     },
-    whistle_stop: { says: "Play: Deal # damage for each card drawn this turn past your hand. Couple: Deal # damage for each card drawn this turn past your hand.", grows: [SCALE_COUNTS.drawnPast] },
-    kitchen_car: { says: "Play: Deal # damage for each card you've played this turn. Couple: Whenever you play a card, deal # damage.", grows: [SCALE_COUNTS.cardsPlayed] },
-    milk_run: { says: "Play: Deal # damage and draw a card. Couple: Deal # damage; # if you've drawn past your hand this turn." },
+    whistle_stop: { says: "Play: Deal # damage for each extra card drawn this turn. Couple: Deal # damage for each extra card drawn this turn.", grows: [SCALE_COUNTS.drawnPast] },
+    kitchen_car: { says: "Play: Deal # damage for each card you've played this turn, this one too. Couple: Whenever you play a card, deal # damage.", grows: [SCALE_COUNTS.cardsPlayed] },
+    milk_run: { says: "Play: Deal # damage and draw a card. Couple: Deal # damage; # if you've drawn an extra card this turn." },
     graze: {
       says: "Play: Gain # Block. The next card you play this turn costs # less. Couple: Every third card you play in a turn, gain # Block.",
       plus: "Play: Gain # Block. The next card you play this turn costs # less. Couple: Every second card you play in a turn, gain # Block.",
       grows: [SCALE_COUNTS.cardsPlayed],
     },
-    hot_lunch: { says: "Play: Draw # cards and gain # Heat. Couple: Whenever you draw a card past your hand, generate # Heat.", grows: [SCALE_COUNTS.drawnPast] },
+    hot_lunch: { says: "Play: Draw # cards and generate # Heat. Couple: Whenever you draw an extra card, generate # Heat.", grows: [SCALE_COUNTS.drawnPast] },
     chew_the_cud: {
       says: "Play: Draw # cards now and # more next turn. Couple: At the end of your turn, each energy you have left draws you # cards next turn.",
       grows: [SCALE_COUNTS.energy],
     },
     ticket_punch: { says: "Play: Deal # damage for each other card in your hand. Couple: Deal # damage for each card in your hand.", grows: [SCALE_COUNTS.hand] },
-    dine_and_dash: { says: "Play: Gain # energy. Lose # health. Couple for #: You can play cards you can't pay for. Lose # health for each energy you're short." },
-    porter: { says: "Play: Draw until you hold # cards. Couple: Whenever you draw a card past your hand, gain # Block.", grows: [SCALE_COUNTS.drawnPast] },
+    dine_and_dash: { says: "Play: Gain # energy and draw a card. Lose # health. Couple for #: You can play cards you can't pay for. Lose # health for each energy you're short." },
+    porter: { says: "Play: Draw until you hold # cards. Couple: Whenever you draw an extra card, gain # Block.", grows: [SCALE_COUNTS.drawnPast] },
     greener_grass: {
       says: "Play: Discard your hand. Draw that many cards and # more. Couple: If you hold a Cinder, discard it and draw a card.",
       plus: "Play: Discard your hand. Draw that many cards and # more. Couple: If you hold a Cinder, discard it and draw # cards.",
@@ -55,10 +55,10 @@ describe("the Dining Car's cards", () => {
       grows: [SCALE_COUNTS.laid],
     },
     baggage_car: { says: "Play: Draw # cards. You keep your hand at the end of this turn. Couple: You keep your hand at the end of each turn." },
-    gravy_train: { says: "Play: Gain # energy. Couple: Whenever you shuffle your deck, gain # energy." },
+    gravy_train: { says: "Play: Gain # energy. Couple: Whenever you shuffle, gain # energy." },
     round_trip: {
-      says: "Play: Shuffle your discard pile into your draw pile. Draw # cards. Couple: Whenever you shuffle your deck, every other carriage activates.",
-      plus: "Play: Shuffle your discard pile into your draw pile. Draw # cards. Couple: Whenever you shuffle your deck, every other carriage activates twice.",
+      says: "Play: Shuffle your discard pile into your draw pile. Draw # cards. Couple: Whenever you shuffle, every other carriage activates.",
+      plus: "Play: Shuffle your discard pile into your draw pile. Draw # cards. Couple: Whenever you shuffle, every other carriage activates twice.",
     },
   });
 

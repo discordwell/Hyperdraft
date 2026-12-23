@@ -58,7 +58,7 @@ describe("the title over a saved run", () => {
     const fit = boxOf(size, tiny.forms ?? ["desk", "phone"]);
     if (!fit.ok) throw new Error("no box");
     const html = titleOf(tiny as unknown as GameClient<GameShape>, { save, runs: 1, streak: save === "won", device: null })(fit.box);
-    return [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<[^>]*>/g, "").trim()).slice(0, 2);
+    return [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<small\b.*?<\/small>|<[^>]*>/gs, "").trim()).slice(0, 2);
   };
 
   it("goes back to one that goes on, and over one that is won begins the next first and says what is left of the other", () => {

@@ -74,7 +74,7 @@ export function Grip({ face, size }: { readonly face: PartFace; readonly size: n
 }
 const Name = ({ face, times = 1 }: { readonly face: PartFace; readonly times?: number }) => <b className="hf-card-name">{face.name}{times > 1 && <Times n={times} />}{face.way !== null && <i>{face.way}</i>}</b>;
 /** So many of the same. */
-const Times = ({ n }: { readonly n: number }) => <span className="hf-times"> &times;{n}</span>;
+const Times = ({ n }: { readonly n: number }) => <>{" "}<span className="hf-times">&times;{n}</span></>;
 /** Whether the parts shown here still lie in wrecks. */
 export const InWreck = createContext(false);
 /** Whose it was, and how rare it is. */

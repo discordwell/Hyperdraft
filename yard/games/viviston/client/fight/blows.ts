@@ -15,6 +15,7 @@ export type Pose = {
   /** How far it stands open, or is lifted, 1 to 0; `late`: its other half. */ readonly open?: number; readonly late?: number;
   /** How far it is out, 0 drawn back to 1, and a little more where it goes in. */ readonly out?: number;
   /** It is at work, 0 to 1. */ readonly bite?: number;
+  /** What it sent out is lost, 0 to 1. */ readonly gone?: number;
   /** How far the dark has it, 0 to 1: from its stern to its bow. And how many times as large as in its place it is, its bow where it was. */ readonly dark?: number; readonly large?: number;
   /** Sent out by a ship that stays where it is: how far back that is, in points. */ readonly long?: number;
 };

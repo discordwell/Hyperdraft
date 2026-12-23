@@ -11,7 +11,7 @@ import { healBy } from "../rules/reckon.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
-import { PartStamp, PartTile } from "./card.tsx";
+import { Grip, Organ } from "./card.tsx";
 import { partWide, partsRoom } from "./chart-css.ts";
 import type { Cost } from "../fight/cost.ts";
 import { useCost, useReckoning } from "./cost.ts";
@@ -19,7 +19,7 @@ import { Craft } from "./craft.tsx";
 import { CITY, Quarters } from "./city.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { painting } from "./fight.tsx";
-import { linesOf } from "./face.ts";
+import { faceOf, linesOf } from "./face.ts";
 import { calm, under } from "./her-layer.tsx";
 import { useLights } from "./move/arrive.tsx";
 import { pace, quick, sails as wayMs } from "./move/pace.ts";
@@ -32,6 +32,7 @@ import { ROOM, daysOn } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
+import { partIn } from "../look/parts.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
@@ -112,10 +113,23 @@ function City({ shown, lit: has, to: then, max, r, x, y }: { readonly shown: num
         <Quarters s={s} shown={shown} far of={max} style={{ left: w * 0.02, top: h * 0.44 - s * 500 * CITY }}
           quarter={(n) => ({ "data-lit": n < lit, "data-goes": n < lit && n >= to, "data-comes": n >= lit && n < to, "data-out": n >= lit && n < came, style: n < Math.min(lit, to) ? flickers(n) : undefined })} />
       </span>
-      <b>{CHART.city(lit)}</b><small>{CHART.fires(lit)}</small>
+      <b>{CHART.city(lit)}</b><small>{CHART.helps(lit)}</small>
     </div>
   );
 }
+
+/** What a ship may carry, on the dark plate itself, `w` by `h` with its name under it: in the hand that is painted with it, down to its wrist, or alone while there is none (asked for so, 2026-12-23). */
+function Carried({ id, w, h, size }: { readonly id: string; readonly w: number; readonly h: number; readonly size: number }) {
+  const card = { id, level: 0, way: null } as const, face = faceOf(card), held = partIn(id);
+  return (
+    <span className="hf-stamp pl-carried" style={{ width: w, fontSize: size }}>
+      <span style={{ width: w, height: h }}>{held !== null ? <img src={held.src} alt="" draggable={false} style={{ width: (h / HANDFUL / held.hand.h) * held.hand.w }} /> : <Organ card={card} w={w} h={h} />}<Grip face={face} size={Math.min(20, h * 0.44)} /></span>
+      <b>{face.name}</b>
+    </span>
+  );
+}
+/** So much of a painted hand, from the top, is the thing and the fingers on it. */
+const HANDFUL = 0.66;
 
 /** How large the pictures of the ships are that stand at a stop, by how many they are. */
 const shipsWide = (kind: SeenStop["kind"], n: number, phone: boolean): number => (kind === "boss" ? 150 : kind === "hard" ? Math.min(112, 260 / n) : [0, 78, 64, 104][n] ?? 46) * (phone ? 0.56 : 1);
@@ -125,15 +139,15 @@ const badgeSize = (kind: SeenStop["kind"], phone: boolean): number => badgeWide(
 /** Whether its own ships say what it is: a fight she can take now. */
 const isLight = (kind: SeenStop["kind"], ships: number): boolean => kind === "fight" && ships > 0;
 /** How wide and high its mark is, where so many ships of its own lie round it. */
-const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : reach(kind, size); };
+const markOf = (kind: SeenStop["kind"], ships: number, phone: boolean): readonly [w: number, h: number] => { const size = badgeSize(kind, phone); return isLight(kind, ships) ? [size * 0.6, size * 0.6] : /* another ship than the Harrow lies beside its badge */ kind === "boss" && ships > 0 ? [size, size] : reach(kind, size); };
 /** How far it reaches from its middle, its rim with it; round a mere light there is as much room as round a badge. */
 const badgeEdge = (kind: SeenStop["kind"], ships: number, phone: boolean): number => Math.max(badgeSize(kind, phone), markOf(kind, ships, phone)[0]) / 2 + (kind === "boss" || kind === "hard" ? 4 : 2);
 /** The fight the trial of the new look opens before (asked for so, 2026-12-23): its stop calls, and until it is fought its ships alone lie on the chart. */
 const CALLS = "lookThree";
 /** How wide the ring round it is, from its middle. */
 const CALLED = 29;
-/** Whose ships lie on the chart: of the stops she can take now, and of what ends the act. */
-const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : open || kind === "boss" ? foes : []); };
+/** Whose ships lie on the chart: of the stops she can take now, and of what ends the act, but for the Harrow, which is its own stop. */
+const drawnIn = (stops: readonly SeenStop[]) => { const waits = stops.some((s) => s.group === CALLS && !s.been); return ({ group, foes, open, been, kind }: SeenStop): SeenStop["foes"] => (been ? [] : waits ? (group === CALLS ? foes : []) : kind === "boss" ? (peopleOf(foes[0]?.id ?? "") === "melk" ? [] : foes) : open ? foes : []); };
 
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
@@ -448,7 +462,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
           {pays !== null && (
             <section className="pl-may">
               <h3>{CHART.carries}</h3>
-              <div className="hf-row" style={{ maxWidth: cols * (stamp + 8) }}>{parts.map((id) => { const card = { id, level: 0, way: null } as const; return <Tile key={id} card={card} send={send}>{few ? <PartTile card={card} w={tile} /> : <PartStamp card={card} w={stamp} h={phone ? 28 : 36} size={phone ? 10 : tight ? 12 : 13} />}</Tile>; })}</div>
+              <div className="hf-row" style={{ maxWidth: cols * (stamp + 8) }}>{parts.map((id) => { const card = { id, level: 0, way: null } as const; return <Tile key={id} card={card} send={send}><Carried id={id} w={stamp} h={few ? 86 : phone ? 28 : 44} size={few ? 15 : phone ? 10 : tight ? 12 : 13} /></Tile>; })}</div>
             </section>
           )}
           {pays !== null && !phone && (

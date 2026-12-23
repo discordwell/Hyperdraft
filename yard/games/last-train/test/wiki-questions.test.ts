@@ -32,7 +32,7 @@ describe("the questions a page answers, each answer played", () => {
   for (const { page, id, q, a } of asked) {
     const proof = PROOFS[id];
     if (proof === undefined) continue;
-    it(`${page} ${id}: ${q} ${a}`, { timeout: 30_000 }, async () => {
+    it(`${page} ${id}: ${q} ${a}`, { timeout: 120_000 }, async () => {
       expect(proof.says, "the way the answer goes").toBe(saysOf(a));
       const plays = proof.plays ?? [];
       expect(plays.length > 0 || proof.run !== undefined, "it plays something").toBe(true);

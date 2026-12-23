@@ -34,6 +34,9 @@ type Manner = { readonly strains: readonly [number, number]; readonly cools: num
 const MANNER: Readonly<Record<People, Manner>> = {
   melk: { strains: [0.07, 7.3], cools: 1.1, fire: [1, 0.24, 0.035] }, bitaxi: { strains: [0.05, 11], cools: 2.2, fire: [0.16, 0.62, 0.32] }, court: { strains: [0.012, 3.1], cools: 0.8, fire: [0.80, 0.68, 0.36] },
 };
+/** How long a picture is in radii of its ship, for one of the usual size; and that of a kind. */
+const RADII = 2.85;
+export const long = (kind: string): number => { const name = pictureOf(kind); return RADII * ((name === null ? undefined : sizeOf(name)?.size) ?? 1); };
 /** A shutter that is open, with him behind it. */
 const OPEN_ONE = "stationOpen";
 /** The shield goes out first; so many seconds after it the ship comes apart at the earliest. */
@@ -89,7 +92,7 @@ class Yard {
     const { gl } = this, dt = clamp(now - this.now, 0, 0.1); this.now = now;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     if (this.cold.length > 0) this.warm();
-    this.parts = this.parts.filter((x) => now - x.t < 2.8 && now >= x.t - LATE - 0.01);
+    this.parts = this.parts.filter((x) => now - x.t < 1.8 && now >= x.t - LATE - 0.01);
     for (const x of this.parts) this.part(x, now, calm);
     if (this.slack !== null) { const { hull: h, from, ends, t } = this.slack, age = calm ? 1 : Math.max(0, now - t) / 1.6, seen = h.alpha * (1 - smooth(0.4, 1, age)); if (age >= 1) this.slack = null; else { this.rope(from, ends.on, h, h.r * 0.16, h.r * 0.10 * age, 0, seen); this.rope(ends.off, h.rope!.to, h, h.r * 0.9 * age, h.r * 0.06 * age, 0, seen); } }
     const all = hulls.map((h) => {
@@ -116,11 +119,11 @@ class Yard {
     }
     for (const [id, m] of this.had) if (now - m.seen > 3) { this.had.delete(id); this.from.delete(id); }
   }
-  /** What is not kept of one that broke: it drifts apart, turns over, and is gone. */
+  /** What is not kept of one that broke: it drifts apart, turns over, and is gone. Nothing holds it: it never hangs where it broke (asked for so, 2026-12-23). */
   private part({ hull: h, cut, t, side, rag }: Part, now: number, calm: boolean): void {
-    const age = calm ? 1.2 : Math.max(0, now - t), [cx, cy] = tearOf(cut), away = 0.65 * (1 - Math.exp(-age * 1.7)), go = side * away, by = rag * away * 0.7, r = h.r, kind = peopleOf(h.kind);
+    const age = calm ? 1.2 : Math.max(0, now - t), [cx, cy] = tearOf(cut), away = calm ? 0.57 : 0.4 * (1 - Math.exp(-age * 3)) + 0.5 * age, go = side * away, by = rag * away * 0.7, r = h.r, kind = peopleOf(h.kind);
     const at = { x: h.at.x + (cx * go - cy * by) * r, y: h.at.y - (cy * go + cx * by) * r }, turn = kind === "court" ? 0.10 * age : 0.30 * age;
-    const hull: Hull = { ...h, wreck: false, hurt: Math.max(0.55, h.hurt), hands: [], gripped: 0, aims: null, lit: 0, shake: 0, at, lean: h.lean + side * (0.08 * Math.min(1, age * 4) + turn) * rag, r: r * (1 - 0.04 * age), alpha: h.alpha * (1 - smooth(1.5, 2.7, now - t)), number: NOWHERE };
+    const hull: Hull = { ...h, wreck: false, hurt: Math.max(0.55, h.hurt), hands: [], gripped: 0, aims: null, lit: 0, shake: 0, at, lean: h.lean + side * (0.08 * Math.min(1, age * 4) + turn) * rag, r: r * (1 - 0.04 * age), alpha: h.alpha * (1 - smooth(0.7, 1.7, now - t)), number: NOWHERE };
     const as: As = { cut, side, rag, hot: Math.exp(-age * MANNER[kind].cools), m: null };
     this.one(hull, this.stance(hull, now, calm, as), calm, as);
     if (side === -1 && rag !== 1 && now >= t) this.flies(h.at, h.r * 1.5, age, hashed(cut), h.alpha, kind);
@@ -145,7 +148,7 @@ class Yard {
   /** How it lies on the canvas now; null while its picture has not come. */
   private stance(h: Hull, now: number, calm: boolean, { cut, side, m }: As, name = pictureOf(h.kind, h.wreck)) {
     const pic = name === null ? null : this.pics.now(name); if (name === null || pic === null || h.alpha < 0.004) return null; const facts = sizeOf(name), size = h.wreck ? 1 : facts?.size ?? 1, [ax, ay] = h.wreck ? MIDDLE : facts?.hold ?? MIDDLE;
-    const people = peopleOf(h.kind), manner = MANNER[people], seed = hashed(h.kind + (side === 0 ? h.id : cut)), d = drift(hashed(h.id), now, calm || FAST.has(h.kind)), big = Math.max(pic.w, pic.h), k = (h.r * 2.85 * size) / big * (h.wreck ? Math.min(1.42, 0.86 / Math.max(pic.h / big, (0.62 * pic.w) / big)) : 1), squeezed = h.squeezed ?? 0, [longer, thinner] = [1 + 0.06 * squeezed, 1 - 0.3 * squeezed], hw = ((pic.w * k) / 2) * (pic.w >= pic.h ? longer : thinner), hh = ((pic.h * k) / 2) * (pic.w >= pic.h ? thinner : longer), R = Math.max(hw, hh), tear = tearOf(cut), still = calm ? 0 : 1;
+    const people = peopleOf(h.kind), manner = MANNER[people], seed = hashed(h.kind + (side === 0 ? h.id : cut)), d = drift(hashed(h.id), now, calm || FAST.has(h.kind)), big = Math.max(pic.w, pic.h), k = (h.r * RADII * size) / big * (h.wreck ? Math.min(1.42, 0.86 / Math.max(pic.h / big, (0.62 * pic.w) / big)) : 1), squeezed = h.squeezed ?? 0, [longer, thinner] = [1 + 0.06 * squeezed, 1 - 0.3 * squeezed], hw = ((pic.w * k) / 2) * (pic.w >= pic.h ? longer : thinner), hh = ((pic.h * k) / 2) * (pic.w >= pic.h ? thinner : longer), R = Math.max(hw, hh), tear = tearOf(cut), still = calm ? 0 : 1;
     // Aiming, it turns its side to where it will fire; held, it strains against the hands, and once it is caught it lies over and only shivers.
     const aim = h.aims === null ? null : Math.atan2(h.aims.y - h.at.y, h.aims.x - h.at.x), strain = h.gripped * (1 - h.gripped * 0.7) * still, caught = smooth(0.85, 1, h.gripped), [far, fast] = manner.strains;
     const to = aim === null ? 0 : Math.cos(aim) * 0.30; if (m !== null) m.yaw += (to - m.yaw) * (calm ? 1 : 0.06);
@@ -187,6 +190,7 @@ export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
     struck(id, from, what, by, hard, after) { return yard.struck(id, from, what, by, hard, after); },
     shields() { return yard.shields; },
     there(kind) { return yard.there(kind); },
+    long,
     size(w, h, dpr) { sheet.size(w, h, dpr); yard.w = sheet.w; yard.h = sheet.h; },
     async ready(kinds) { await Promise.all(kinds.map((k) => yard.ready(k))); },
     rest() { yard.forget(); sheet.rest(); },

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { answers } from "../client/move/answer.ts";
 
 const heard: string[] = [];
-const says = { feels: () => void heard.push("take"), lay: () => void heard.push("lay"), no: () => void heard.push("no") };
+const says = { feels: () => void heard.push("take"), lay: () => void heard.push("lay"), no: () => void heard.push("no"), empty: () => void heard.push("empty") };
 
 /** Enough of a page to be pointed at. */
 class Thing { readonly isConnected = true; closest(css: string): Thing | null { return css.startsWith("button") ? this : null; } }

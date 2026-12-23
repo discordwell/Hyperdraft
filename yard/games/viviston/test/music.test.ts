@@ -9,7 +9,7 @@ import type { Observation } from "../rules/observe.ts";
 import type { RunState } from "../rules/types.ts";
 import { begin, must, quick } from "./quick.ts";
 
-const place = (bed: string | readonly string[] | null): string => String(bed).replace(/\+\d$/, "");
+const place = (bed: string | readonly string[] | null): string => String(bed).replace(/(\+\d|\.opens)$/, "");
 /** The music of a page, without how grown she is; and what is drawn meanwhile. */
 const plays = (o: Observation): string => place(SOUND.bed("run", SOUND.at!(o)));
 const drawn = (o: Observation): string[] => SOUND.soon!("run", SOUND.at!(o)).map(place);
@@ -71,4 +71,30 @@ test("whoever may be met next has been drawn on the page before: the Court, the 
   }
   expect([...late]).toEqual([]);
   expect(Math.max(...first)).toBeLessThan(NEAR.court);
+});
+
+// The boss's music began as the run stood in its fight, while the page was still the chart: 3.7 s of it on a slow machine, and then a cut (2026-12-23).
+test("to a boss she comes in silence from the moment the run is there, and nothing ends its music a second time", async () => {
+  const end = vi.fn();
+  SOUND.bedHand!({ sink: () => undefined, end, again: () => undefined, play: () => undefined });
+  const { was, is } = [...steps(12)].find((x) => "at" in x.is.page && x.is.page.at === "fight" && x.is.page.rank === "boss" && plays(x.was) !== plays(x.is))!;
+  const there = { ...is, page: { ...is.page, fight: { rank: "boss", turn: 1, arms: [] } } } as Observation;
+  for (const o of [was, there, there]) {
+    SOUND.soon!("run", SOUND.at!(o));
+    await Promise.resolve();
+  }
+  expect(end.mock.calls).toEqual([[0]]);
+});
+
+test("the chart a run begins on has the first part of its music, which is there sooner, and the whole of it once she has been anywhere else", async () => {
+  const { was, is } = [...steps(1)].find((x) => plays(x.was) === "chart.1" && plays(x.is) !== "chart.1")!;
+  const anew = async () => {
+    vi.resetModules();
+    const { SOUND } = await import("../client/sound/index.ts");
+    return (page: "title" | "run", o: typeof was) => String(SOUND.bed(page, SOUND.at!(o)));
+  };
+  const first = await anew();
+  expect([first("run", was), first("title", was), first("run", was), first("run", is), first("run", was)]).toEqual(["chart.1.opens", "title", "chart.1.opens", plays(is), "chart.1"]);
+  const loadedElsewhere = await anew();
+  expect([loadedElsewhere("run", is), loadedElsewhere("run", was)]).toEqual([plays(is), "chart.1"]);
 });

@@ -10,7 +10,7 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cardId, endTurnPlan, topTier } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import { STARTER, fight } from "../../content/keys.ts";
+import { STARTER, fight, part } from "../../content/keys.ts";
 import { lineOf } from "../../mechanics/state.ts";
 import { edit, endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { engine } from "../engine.tsx";
@@ -211,6 +211,13 @@ describe("the controls the turn offers", () => {
     expect(turnOf(empty)).toMatchObject({ sticker: END.ride, noRide: null });
     expect(turnOf(empty)!.ends.map((e) => e.key)).toEqual([END.ride]);
     expect(turnOf(troopersWithALine())).toMatchObject({ sticker: END.ride, noRide: null });
+  });
+
+  it("says who loses his turn by the ride, and that a landing leaves it to them", () => {
+    const s = edit(game, troopersWithALine(), (es) => void (es.run.relics = [part("provosts_whistle")]));
+    const { ends } = turnOf(s)!;
+    expect(ends.find((e) => e.kind === "ride")!.stops).toEqual(read(game, s).enc.enemies.map((e) => e.uid as number));
+    expect(ends.filter((e) => e.kind === "land" && e.stops !== undefined)).toEqual([]);
   });
 
   it("lands on the grabber alone while she is Grabbed, and rides on out of it at the price the sticker says; Whistled draws the sticker off and says why", () => {

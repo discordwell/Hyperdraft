@@ -9,9 +9,11 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { BarItem, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { SPENT, buttons } from "../../content/economy.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { BehindItem } from "../grid.tsx";
 import { LanternItem } from "../lantern.tsx";
+import { useLanded } from "../sums.ts";
 import { listed } from "./words.tsx";
 
 type Send = ViewProps<Shape>["send"];
@@ -20,14 +22,14 @@ type Send = ViewProps<Shape>["send"];
 const SHOWN = 5;
 
 export function Relics({ o, most = SHOWN, size = 26 }: { readonly o: MothObs; readonly most?: number; readonly size?: number }) {
-  const held = o.run.relics;
+  const held = o.run.relics, come = useLanded("relics", held.length);
   const tip = useTip(listed(held.length === 1 ? "Your relic" : `Your ${held.length} relics`, "", held.map((r) => ({ art: `relic/${r.relic}`, name: r.name, line: r.text }))));
   if (held.length === 0) return null;
   const more = held.length - most;
   return (
     <span {...tip} data-region="relics" role="img" aria-label={held.map((r) => r.name).join(", ")} className="ph-relics">
-      {held.slice(0, more === 1 ? most + 1 : most).map((r) => (
-        <span key={r.relic} data-held={`relic/${r.relic}`} style={{ width: size, height: size }}>
+      {held.slice(0, more === 1 ? most + 1 : most).map((r, i) => (
+        <span key={r.relic} className="held-relic" data-comes={i < come ? undefined : ""} data-held={`relic/${r.relic}`} style={{ width: size, height: size }}>
           <Art artKey={`relic/${r.relic}`} w={size} h={size} fit="contain" />
         </span>
       ))}
@@ -54,13 +56,13 @@ export function Strip(props: { readonly o: MothObs; /** What is told of them so 
   return (
     <div data-region="run-bar" data-tip-through="" className="ph-strip display">
       {props.left}
-      <BarItem glyph="gold" n={gold} valueOf="gold" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }} />
+      <BarItem glyph="gold" n={useLanded("gold", gold)} valueOf="gold" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }} />
       <span className="ph-middle">{failed === null ? props.middle : "Not saving: this browser blocked storage."}</span>
       {deal !== null && <DealInBar deal={deal} />}
       <Relics o={kept} />
       <LanternItem o={kept} />
       <BehindItem o={o} />
-      <BarItem glyph="deck" n={cards} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
+      <BarItem glyph="deck" n={useLanded("deck", cards)} valueOf="deck" label={`Deck ${cards}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }} />
       {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => send({ kind: "local", msg: { t: "chart", open: props.chart !== true } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}
       <Settings send={send} />
     </div>

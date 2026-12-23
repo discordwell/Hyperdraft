@@ -69,23 +69,46 @@ describe("the store", () => {
     expect(store.getSnapshot().obs?.hand.map((h) => h.uid)).not.toContain(plays[1]!.action.t === "play" ? plays[1]!.action.uid : -1);
   });
 
-  // Regression (three games' leads, 2026-12-23): for 70 to 480 ms a page that was being left drew the next page's moves as
-  // plain buttons.
-  it("offers on a page that a step leaves only what does the same on both, until the picture changes", () => {
+  // Regression (a player's films of ten games, 2026-12-23): START came back up at once and stood there until the run came
+  // (ui/pressed.ts holds it down for as long as this says).
+  it("is at work from the press that begins a run until the run is there, or is taken back", () => {
+    let here = (): void => {}, stopped = 0;
+    const { store } = testStore({ newest: (_, then) => ((here = then), () => void stopped++) });
+    const start = () => store.send({ kind: "newRun", difficulty: "regular", variant: null });
+    store.openNewRun();
+    expect(store.atWork()).toBe(false);
+    start();
+    expect(store.atWork()).toBe(true);
+    here();
+    expect([store.getSnapshot().shell.screen, store.atWork()]).toEqual(["game", false]);
+    store.openNewRun();
+    start();
+    store.toTitle();
+    expect([store.atWork(), stopped]).toEqual([false, 1]);
+  });
+
+  // Regression (a player's film and four games' leads, 2026-12-23): for 70 to 480 ms a page that was being left drew the next
+  // page's moves as plain buttons, the reward's Skip as "Go to the Fight"; and with those kept off it, its own went pale.
+  it("leaves the page a step is taken on its own controls, by their own names, until the picture changes", () => {
     const { legal, name, step } = tiny.engine;
     // Two moves told by their place: a way out that is the same on every page, and the first thing of each.
     const more = ["leave", "first"].map((k) => ({ key: key(k), action: { t: "take", card: null } as const }));
     const game: typeof tiny = { ...tiny, engine: { ...tiny.engine, legal: (o) => [...legal(o), ...more], name: (o, k) => ((k as string) === "leave" ? "Leave" : (k as string) === "first" ? `The first of the ${o.page}` : name(o, k)),
-      undoable: () => true,
+      undoable: () => true, own: () => true,
       // What is taken off the reward is seen to go before the page changes.
       step: (state, k) => {
+        if ((k as string) === "leave") return { ok: false, reason: "The way out is shut." };
         const r = step(state, k);
         return r.ok && r.action.t === "take" ? { ...r, log: [{ e: "guard", who: "hero", amount: 0, block: 0 }, ...r.log] } : r;
       } } };
     const { store, clock } = testStore({ speed: "normal", game });
-    const keys = (of: readonly { readonly key: unknown }[]) => of.map((l) => l.key);
+    const keys = (of: readonly { readonly key: unknown }[]) => of.map((l) => l.key as string);
     store.newRun("regular", { seed: 1, mode: "fixture" });
-    const press = (starts: string) => store.press(store.getSnapshot().legal.find((l) => (l.key as string).startsWith(starts))!.key);
+    let had: readonly string[] = [];
+    const press = (starts: string) => {
+      had = keys(store.getSnapshot().legal);
+      return store.press(had.find((k) => k.startsWith(starts))!);
+    };
     for (let i = 0; i < 40 && store.getSnapshot().obs!.page === "fight"; i++) {
       const o = store.getSnapshot().obs!, hit = o.hand.find((h) => h.card === "hit");
       press(hit !== undefined ? `play:${hit.uid}` : o.pile > 0 ? "draw" : "end");
@@ -96,19 +119,34 @@ describe("the store", () => {
       expect(keys(s.offered)).toEqual(keys(s.legal));
       store.settleNow();
     }
-    // The last blow falls: the fight still stands there, and the reward's moves are not on it.
+    // The last blow falls: the fight still stands there with what it had, and the reward's moves are not on it.
     const falls = store.getSnapshot();
     expect(falls.shown!.page).toBe("fight");
     expect(keys(falls.legal)).toContain("take:hit");
-    expect(keys(falls.offered)).toEqual(["leave"]);
-    expect(keys(falls.model.legal)).toEqual(["leave"]);
-    for (let i = 0; i < 400 && store.getSnapshot().shown!.page === "fight"; i++) clock.advance(10);
-    expect(keys(store.getSnapshot().offered), "once the picture has changed").toEqual(keys(store.getSnapshot().legal));
-    store.settleNow();
-    // The reward is left for the next fight.
-    press("take:hit");
+    expect(had).not.toContain("take:hit");
+    expect(keys(falls.offered)).toEqual(had);
+    expect(store.atWork()).toBe(true);
+    expect(keys(falls.model.legal)).toEqual(had);
+    expect(store.nameOf("first")).toBe("The first of the fight");
+    // The first of the fight is another's on the next page: a press on it is taken for neither. The way out is the same there,
+    // and a press on it is one on the next page.
+    expect(store.press("first")).toBe("skipped");
+    expect(store.getSnapshot().shown!.page).toBe("fight");
+    expect(store.press("leave")).toBe("That is no longer possible.");
     expect(store.getSnapshot().shown!.page).toBe("reward");
-    expect(keys(store.getSnapshot().offered)).toEqual(["leave"]);
+    expect(keys(store.getSnapshot().offered), "once the picture has changed").toEqual(keys(store.getSnapshot().legal));
+    expect(store.nameOf("first")).toBe("The first of the reward");
+    store.settleNow();
+    // The reward is left for the next fight. A second press on what was taken is that step's, and hurries nothing.
+    expect(press("take:hit")).toBeNull();
+    const leaves = store.getSnapshot();
+    expect(leaves.shown!.page).toBe("reward");
+    expect(keys(leaves.offered)).toEqual(had);
+    expect(store.press("take:hit")).toBe("skipped");
+    expect(store.getSnapshot().shell).toMatchObject({ busy: true, revision: leaves.shell.revision, status: null });
+    expect(store.replayer.progress()!.rate ?? 1).toBe(1);
+    expect(store.press("first")).toBe("skipped");
+    expect(store.replayer.progress()!.rate).toBeGreaterThan(1);
     // Taken back, the page has all its own again.
     expect(store.undo()).toBe(true);
     expect(keys(store.getSnapshot().offered)).toEqual(keys(store.getSnapshot().legal));
@@ -212,7 +250,7 @@ describe("the store", () => {
     store.send({ kind: "newRun", difficulty: "regular", variant: null });
     expect(store.currentSession()?.profile).toEqual({ runs: 2, wins: 0 });
     store.send({ kind: "title" });
-    expect(store.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "base" });
+    expect(store.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "base", at: "In fight 1" });
     // Another game's save in this game's slot is refused.
     const raw = JSON.parse(storage.getItem(storageKey(store.game.ns, "save"))!) as Record<string, unknown>;
     storage.setItem(storageKey(store.game.ns, "save"), JSON.stringify({ ...raw, game: "other" }));

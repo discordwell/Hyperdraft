@@ -149,7 +149,28 @@
     "look.left",
     "guard",
     "stagger",
-    "recover"
+    "recover",
+    "low"
+   ]
+  },
+  "augie_diver": {
+   "height": 0.4611,
+   "canvas": [
+    911,
+    958
+   ],
+   "baseline": 954,
+   "anchor": 477,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "hurt",
+    "idle"
+   ],
+   "head": [
+    0.6553,
+    0.2418,
+    0.0699
    ]
   },
   "bandsman": {
@@ -1240,6 +1261,7 @@
    "facing": "left",
    "poses": [
     "attack",
+    "hit",
     "idle"
    ],
    "head": [
@@ -1624,6 +1646,26 @@
     0.4823,
     0.2044,
     0.084
+   ]
+  },
+  "man_on_the_lid": {
+   "height": 0.2947,
+   "canvas": [
+    582,
+    654
+   ],
+   "baseline": 610,
+   "anchor": 305,
+   "facing": "left",
+   "poses": [
+    "attack",
+    "hit",
+    "idle"
+   ],
+   "head": [
+    0.4607,
+    0.2259,
+    0.0895
    ]
   },
   "man_with_a_bag": {
@@ -3070,6 +3112,96 @@
     "hit",
     "contact"
    ]
+  },
+  "nell_asleep": {
+   "height": 0.38,
+   "canvas": [
+    250,
+    723
+   ],
+   "baseline": 719,
+   "anchor": 134,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4103,
+    0.1499,
+    0.0845
+   ]
+  },
+  "doc_asleep": {
+   "height": 0.3668,
+   "canvas": [
+    280,
+    698
+   ],
+   "baseline": 694,
+   "anchor": 144,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3983,
+    0.1489,
+    0.0863
+   ]
+  },
+  "rosa_asleep": {
+   "height": 0.3868,
+   "canvas": [
+    223,
+    736
+   ],
+   "baseline": 732,
+   "anchor": 106,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3949,
+    0.1381,
+    0.0814
+   ]
+  },
+  "tuesday_asleep": {
+   "height": 0.3732,
+   "canvas": [
+    268,
+    710
+   ],
+   "baseline": 706,
+   "anchor": 126,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.31,
+    0.14,
+    0.0887
+   ]
+  },
+  "ida_asleep": {
+   "height": 0.3568,
+   "canvas": [
+    252,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 135,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4019,
+    0.1517,
+    0.0851
+   ]
   }
  },
  "people": {
@@ -3293,6 +3425,21 @@
    "anchor": 134,
    "facing": "left"
   },
+  "doc_asleep": {
+   "height": 0.3668,
+   "canvas": [
+    280,
+    698
+   ],
+   "baseline": 694,
+   "anchor": 136,
+   "facing": "right",
+   "head": [
+    0.6017,
+    0.1489,
+    0.0863
+   ]
+  },
   "doc_back": {
    "height": 0.378,
    "canvas": [
@@ -3492,6 +3639,21 @@
    "baseline": 700,
    "anchor": 119,
    "facing": "left"
+  },
+  "ida_asleep": {
+   "height": 0.3568,
+   "canvas": [
+    252,
+    680
+   ],
+   "baseline": 676,
+   "anchor": 117,
+   "facing": "right",
+   "head": [
+    0.5981,
+    0.1517,
+    0.0851
+   ]
   },
   "inspector": {
    "height": 0.4074,
@@ -3723,6 +3885,21 @@
    "anchor": 120,
    "facing": "right"
   },
+  "nell_asleep": {
+   "height": 0.38,
+   "canvas": [
+    250,
+    723
+   ],
+   "baseline": 719,
+   "anchor": 116,
+   "facing": "right",
+   "head": [
+    0.5897,
+    0.1499,
+    0.0845
+   ]
+  },
   "ninth_ward_voters": {
    "height": 0.3905,
    "canvas": [
@@ -3792,6 +3969,21 @@
    "baseline": 755,
    "anchor": 78,
    "facing": "right"
+  },
+  "rosa_asleep": {
+   "height": 0.3868,
+   "canvas": [
+    223,
+    736
+   ],
+   "baseline": 732,
+   "anchor": 117,
+   "facing": "right",
+   "head": [
+    0.6051,
+    0.1381,
+    0.0814
+   ]
   },
   "sid_pomeroy": {
    "height": 0.3695,
@@ -3912,6 +4104,21 @@
    "baseline": 739,
    "anchor": 228,
    "facing": "right"
+  },
+  "tuesday_asleep": {
+   "height": 0.3732,
+   "canvas": [
+    268,
+    710
+   ],
+   "baseline": 706,
+   "anchor": 142,
+   "facing": "right",
+   "head": [
+    0.69,
+    0.14,
+    0.0887
+   ]
   },
   "vendor": {
    "height": 0.4074,

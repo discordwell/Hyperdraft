@@ -16,6 +16,9 @@ export const pace = (): number => (typeof window !== "undefined" && (new URLSear
 /** She goes from page to page herself (`leave.ts`): the shell's picture of the last page, laid over the next, would show her twice. Only over a drawer she lies still. */
 export const turns = (from: string, to: string): null | undefined => (/^drawer:/.test(from) || /^drawer:/.test(to) ? undefined : null);
 
+/** One page after the other: what was written on the last is gone before the next one's words come, and both take no longer than one of them did; ms as drawn. */
+export const TURN = { goes: 90, comes: 190 } as const;
+
 /** She sails for so long, ms as drawn: a day after the other, but the whole way is never long. */
 const DAY = 330, WAY = 940;
 export const sails = (days: number): number => Math.min(DAY * days, WAY);

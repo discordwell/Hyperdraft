@@ -16,7 +16,8 @@ import { hintNow, hintsAfter } from "./hints.tsx";
 import { sayFor } from "./phone/words.tsx";
 import type { HintId, Model, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
-import { encounterOf, faceLine, pageObs, playedGame, windowGlyph } from "./table.tsx";
+import { pinnedOf } from "./skin.tsx";
+import { encounterOf, faceLine, pageObs, playedGame, signSize, windowGlyph } from "./table.tsx";
 
 type Game = typeof game;
 const defOf = (g: Game, id: string): CardDef | undefined => (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[id];
@@ -31,7 +32,8 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const t = courseTuning(g);
   const w = cardWidth(def, data, t);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));
-  return { uid: 0, id: def.id, tier, title: def.name, text: faceLine(data, shown, w, t, undefined, undefined, tier), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false };
+  const line = faceLine(data, shown, w, t, undefined, undefined, tier);
+  return { uid: 0, id: def.id, tier, title: def.name, text: line, kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown, signSize(line)) }) };
 }
 
 /** A card's face by its pack id at the starter's tier, as an offer draws it: the wiki's page `c:<id>`. */
@@ -40,10 +42,10 @@ export function cardFace(id: string): CardFace | null {
   return def === undefined ? null : packFace(game, def, game.content.tuning.starterTier ?? 0, []);
 }
 
-/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx). */
-export function cardFaceAt(id: string, tier: number): CardFace | null {
+/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx) and where a sentence says its metal (named.tsx), as the keepsakes `held` leave it. */
+export function cardFaceAt(id: string, tier: number, held: readonly string[] = []): CardFace | null {
   const def = defOf(game, id);
-  return def === undefined ? null : packFace(game, def, tier, []);
+  return def === undefined ? null : packFace(game, def, tier, held);
 }
 
 /**
@@ -82,10 +84,10 @@ const GUIDE_AT: Readonly<Record<HintId, string>> = { lay: '[data-block="0"]', wo
 
 /**
  * What the guide's words keep off: the bar over the page, every figure, its plate and marks, the line spoken over the
- * field, and the course. The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
+ * field, the course, and the lamp on Work, which its own step lay over (2026-12-23). The first one lay over Wren's own marks (the owner's fresh player, 2026-12-22), and on a phone
  * over her line.
  */
-const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block]";
+const GUIDE_CLEAR = "[data-region=run-bar], [data-figure-tip], [data-plate-of], [data-marks-of], [data-stage-line] > *, [data-block], [data-work-lamp]";
 
 /**
  * The first fight's guide (the YARD kit's design 2.5), from the first-time hints (hints.tsx `HINTS`): lay a card, press

@@ -46,6 +46,11 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     expect(said).toContain("In Acts 2 and 3 more come in on turn two, and the wall behind you opens.");
   });
 
+  // 2026-12-23, as asked: "in a line of its own what Hard does ... without pointing at anything".
+  it("says what Hard does in a line of its own, before Hard is picked", () => {
+    for (const [w, h] of SIZES) expect(page("newRun", w, h)).toMatch(/<p data-region="hard-says"><b>HARD<\/b> In Acts 2 and 3 more come in on turn two, and the wall behind you opens\.<\/p>/);
+  });
+
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
   it("says in one small line what a win on Hard opens, and draws no mark of a wager not met", () => {
     for (const [w, h] of SIZES) {
@@ -68,6 +73,17 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
       const title = page("title", w, h);
       expect(title).toContain('data-cinema="title"');
       expect(title).toContain(".mine-title h2{");
+    }
+  });
+
+  // 2026-12-23, as asked: "DELVE! of blocks stays standing on its ledge", "START the yellow block NEW RUN was".
+  it("has the title's name where the title has it, and START in the title's yellow", () => {
+    for (const [w, h] of SIZES) {
+      const [title, newRun] = [page("title", w, h), page("newRun", w, h)];
+      const name = (html: string) => /:is\(\.mine-title \[data-region=title\] h1,\.mine-title \[data-region=new-run\]>h2\)\{[^}]*\}/.exec(html)?.[0];
+      expect(name(title), `${w}x${h}`).toContain("image-rendering:pixelated");
+      expect(name(newRun), `${w}x${h}`).toBe(name(title));
+      expect(newRun).toContain("[data-region=new-run]>.row>button[data-control=start]");
     }
   });
 
