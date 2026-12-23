@@ -1248,8 +1248,9 @@ export function cageNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): Cage
   const newest = cageOf(m.obs);
   if (m.told?.burst === true) return newest ?? page;
   const taken = m.told?.shut;
-  const stood = page === null || taken === undefined ? page : atDoor(m) ? { ...shutOn(page, taken), pays: page.pays, ...(page.offer === undefined ? {} : { offer: page.offer }) } : shutOn(page, taken);
-  const cage = stood === null || m.told == null ? stood : countedSoFar(stood, m.told, newest);
+  // What went up before the door shut is there for its cell to take.
+  const stood = page === null || m.told == null ? page : countedSoFar(page, m.told, newest);
+  const cage = stood === null || taken === undefined ? stood : atDoor(m) ? { ...shutOn(stood, taken), pays: stood.pays, ...(stood.offer === undefined ? {} : { offer: stood.offer }) } : shutOn(stood, taken);
   // Who has come in this step has its line from the moment it stands there.
   const came = cameIn(m).flatMap((e) => lineOf(newest, e.uid as unknown as number) ?? []);
   return cage === null || came.length === 0 ? cage : { ...cage, things: [...cage.things, ...came] };
