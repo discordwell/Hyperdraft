@@ -46,7 +46,7 @@ export function Board(p: BoardProps & Rest) {
     const it = mount(p.under(), at.current as HTMLElement, {
       rules, calm: calm(), brief: quick, longer, say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
-        place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: body.arms, ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.tool === undefined ? {} : { tool: body.tool }), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
+        place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: phone ? body.arms : (body.cranes ?? body.arms), ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.tool === undefined ? {} : { tool: body.tool }), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
         boxes: () => Array.from({ length: Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
       },
     });

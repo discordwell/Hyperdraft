@@ -44,6 +44,8 @@ export type Told = {
   readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
   /** These of her containers turn gold where they lie: 1 when the light has gone all over it, and it settles until 4. All that are not named are as they are painted. It stays as it was told last. */
   readonly golden?: Readonly<Record<string, number>>;
+  /** What her eye is on, a place in the window; null: nothing. It stays as it was told last. */
+  readonly sees?: Spot | null;
   /** Who looks out between her ribs, from her bow on. It stays as it was told last. */
   readonly aboard?: readonly Aboard[];
   /** How hard a ship in her hands pulls at her, about 0 to 1: she goes up with it. It stays as it was told last. */
@@ -82,6 +84,8 @@ export type HerBody = {
   make(host: HTMLElement, how: { readonly still: boolean; readonly quality: "low" | "high" }): Her;
   /** Her arms at work, on canvases of their own at the end of `host`. */
   arms(host: HTMLElement): Arms;
+  /** The same for a fight on a desk, where they stand up over her back like cranes; left out, `arms` (asked for so, 2026-12-23). */
+  cranes?(host: HTMLElement): Arms;
   /** Each of her hands on a ship has a place of its own on the hull (`fight/grasp.ts`), and does not stand round it with the others. */
   readonly grasps?: boolean;
   /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */
