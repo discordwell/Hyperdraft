@@ -15,6 +15,9 @@ const termsIn = (card: Card) => ['Rate', 'Credit', 'Debt', 'Capital'].filter((t)
 
 const KINDS: Record<Card['kind'], string> = { trader: 'Trader', gear: 'Gear, worn by a Trader', order: 'Order', hidden: 'Order, laid face down', fixture: 'Fixture' };
 
+/** "Play Groundhog: leave the Rate at 0" beside the card itself: "Leave the Rate at 0". */
+const wayWord = (label: string) => { const way = label.split(': ')[1]; return way && way[0].toUpperCase() + way.slice(1); };
+
 export default defineGame<FinanceBoard>({
   id: 'finance',
   name: 'Finance',
@@ -55,6 +58,6 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
-  modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : undefined),
+  modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),
   dies: (from, to) => /\.(floor|fixtures|face_down)$/.test(from) && (to === null || /discard/.test(to)),
 });

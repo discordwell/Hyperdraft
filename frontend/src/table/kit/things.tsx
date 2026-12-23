@@ -280,7 +280,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       </button>}
       {children}
       {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>
-        : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
+        : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
         : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
           : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current)}</button>

@@ -1133,12 +1133,28 @@ class Ctx:
         return mill(self.g, self.ctl, n)
 
     def scry(self, n: int) -> None:
+        """All of them are seen at once, and one answer settles them: ("scry", who stays, the next draw first, who goes under)."""
         g, seat = self.g, self.ctl
-        top = g.lib[seat][:n]
+        top = tuple(g.lib[seat][:n])
         if not top:
             return
         g.peeks[seat] += 1
         g.known = tuple(k | set(top) if s == seat else k for s, k in enumerate(g.known))
+        begun = self.answers[self.used] if self.used < len(self.answers) else None
+        if len(top) == 1 or isinstance(begun, tuple) and begun[0] in ("top", "bottom"):
+            self._one_by_one(top)
+            return
+        ways: dict[tuple, tuple] = {}
+        for k in range(len(top), -1, -1):
+            for stay in itertools.permutations(top, k):     # two Islands are one and the same
+                ways.setdefault(tuple(alike(g, i) for i in stay), ("scry", stay, tuple(i for i in top if i not in stay)))
+        _, stay, under = self.choose(ways.values(), "Scry")
+        g.lib[seat][:len(top)] = stay
+        g.lib[seat].extend(under)
+
+    def _one_by_one(self, top: tuple) -> None:
+        """One card alone; and two in a match that was at this question before 2026-12-22, when each was asked about by itself."""
+        g, seat = self.g, self.ctl
         keep = []
         for oid in top:
             if self.choose((("top", oid), ("bottom", oid)), "Scry", source=oid)[0] == "top":

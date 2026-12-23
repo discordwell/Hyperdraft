@@ -492,11 +492,12 @@ _add("Herobrine", MONSTER, "2i2r", 5, 5, "", "As he comes, every torch goes out,
 
 
 def _skin_ask(w: World, m: Piece) -> list[str]:
-    return [o.id for o in C.mobs(w) if o is not m and not o.card.token]
+    others = [o.id for o in C.mobs(w) if o.card is not m.card and not o.card.token]
+    return [*others, m.id] if others else []  # its own id: it stays what it is
 
 
-_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it becomes a copy of any mob.", ask=_skin_ask,
-     chosen=lambda w, m, t: C.become(w, m, w.pieces[t].card))
+_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob.", ask=_skin_ask,
+     chosen=lambda w, m, t: t != m.id and C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
 _add("Drag to the Dark", EVENT, "1i1r", text="Destroy a mob that stands in the dark.",
      aim=lambda w, seat: [m.id for m in C.mobs(w, 1 - seat) if not C.piece_lit(w, m)], does=lambda w, seat, t: C.destroy(w, w.pieces[t]))
