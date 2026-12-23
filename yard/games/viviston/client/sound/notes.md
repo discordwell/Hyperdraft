@@ -63,9 +63,9 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.gapes()` | New look: her jaws part for what is held before them. The bite itself is heard as what a step did |
 | `sound.sleeper()` | New look: her hand lies on a hull, and through it she feels somebody breathe in there, twice |
 | `sound.snaps()`, `sound.strains(n)`, `sound.tears()`, `sound.thrown(i)`, `sound.rams(harm)`, `sound.sinks()` | New look, the last ship of the first act (`harrow.ts`): it shuts its jaw over her; hauls at the hands that hold it, the `n`th time with nothing in between; tears itself open under them, and throws off the `i`th; its ram; its end |
-| `sound.hatch(open)` | New look: a hatch in her hide opens, or shuts: said as its two leaves begin to move, a quarter of a second. Four takes each |
+| `sound.hatch(open)` | New look: a hatch in her hide opens, or shuts: said by look/her.ts as its two leaves begin to move, a quarter of a second; many at once are one, and louder. Four takes each |
 | `sound.rack()`, `sound.leaves()` | In the new look a container is let down into a bay (`box.stands`), or lifted out of it (`box.leaves`): said as it touches, and as the hand has it |
-| `sound.sits()` | New look: a piece is set into her strip: said as its foot touches her; it is in at 0.4 s, and her hide has closed round it at 1 |
+| `sound.sits()` | New look: a piece is set into her strip: said as its foot touches her; it is in at 0.4 s, and her hide has closed round it at 1. look/her.ts says it, and `bay`, when a part has joined her (`joins`) |
 | `sound.bay(whose)` | New look: the third piece is in, and a bay opens for good: said as its hatches begin to move; they stand at 0.42 s, and its machine runs at 1.4. `whose` is `machineOf` of look/pieces.ts |
 | `sound.waits(on)` | Something stands over her and waits: the music stands back 6 dB until it is told false |
 | `sound.trinket()`, `sound.halves()` | A small hard thing comes to rest in her palm; half of the four hundred pull and half let go |
@@ -94,7 +94,7 @@ The Harrow is the frightening one, so most of what it does is not heard (asked f
 
 Her hold is in `bays.ts` (asked for so, 2026-12-23): two leaves of living hide that slide and meet, with no metal in it and no breath of air; a container that is let down, one edge first and then all of it, steel on steel, and nothing dropped; a piece whose foot goes into her; and a bay that opens for good, one sound for each people: plate and winch, springs that are wound one after another until a spar sings, one tone that comes up as if it had always been there, and flesh that is drawn tight, beats, and has a throat.
 
-What her hands do where nobody fights is in `places.ts`: the bite (`eat.look`), a part set against a rib (`fits.look`), plates that come off a wreck (`strips.look`) are said by what the step did (`heard.ts`); the rest by the page, at the moment it is seen.
+What her hands do where nobody fights is in `places.ts`: the bite (`eat.look`), plates that come off a wreck (`strips.look`) are said by what the step did (`heard.ts`); the rest by the page, at the moment it is seen.
 
 Nothing is shot: eleven weapons, and each is known with the eyes shut (asked for by the lead, 2026-12-23). A blow is three sounds: her shield dints (`dints`), the weapon is in the rib (`strikes.ts`, one drawing for each people that has it, beginning at the moment of the impact), and she answers (`wound`). Held at her shield, it is `stops` and no weapon.
 

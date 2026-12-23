@@ -62,19 +62,6 @@ export const PLACES = {
       }
     },
   },
-  /** A part of a ship is set against a rib: iron on bone, it turns until it sits, and skin closes round it. That it then grows in is `grow`. */
-  "fits.look": {
-    bus: "effects", takes: 2, ms: 1000, level: -4,
-    draw: (b, take, out) => {
-      const g = near(b, 0.25, out);
-      thud(b, 0.006, 124 - take * 7, 58, 0.18, 0.8, g);
-      slab(b, 0.007, 176 + take * 12, 0.45, g, 0.1);
-      rubs(b, [[0.1, 0], [0.16, 0.5], [0.34, 0.4], [0.4, 0]], [[0.1, 300], [0.4, 430]], g, 20);
-      thud(b, 0.41, 98, 46, 0.26, 0.9, g);
-      slab(b, 0.411, 121 + take * 8, 0.4, g, 0.09);
-      wet(b, 0.44, 0.86, 230, 700, 0.55, g);
-    },
-  },
   /** She strips a ship for what is still good of it: plate after plate comes off in her fingers. The container is then set on its rack (`rack`). */
   "strips.look": {
     bus: "effects", takes: 2, ms: 1000, level: -4,

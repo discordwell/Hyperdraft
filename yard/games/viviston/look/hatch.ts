@@ -18,6 +18,9 @@ export function slides(all: readonly Hatch[], to: (h: Hatch) => number, dt: numb
   return is;
 }
 
+/** How many of them begin to open now, and how many to shut: that is when each is heard (asked for so, 2026-12-23). One that turns round half way is not heard again. */
+export const begin = (all: readonly Hatch[], to: (h: Hatch) => number): { readonly opens: number; readonly shuts: number } => ({ opens: all.filter((h) => h.open === 0 && to(h) > 0).length, shuts: all.filter((h) => h.open === 1 && to(h) < 1).length });
+
 /** A container behind a hatch: `room` where it stands, `paint` #rrggbb, how brightly it is lit, and how far it has turned to gold. */
 export type Behind = { readonly room: Room; readonly paint: string; readonly lit: number; readonly gold?: number };
 /** A mark, in dots, and how far apart two are. */
