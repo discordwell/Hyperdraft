@@ -546,6 +546,17 @@ describe("what it takes from you", () => {
     expect(blows).toEqual([0, 1, 2]);
   });
 
+  it("a Chorister sings back half of the hardest hit a card gave it, this turn only", () => {
+    const s = fight("2_pool", ["ember", "flash", "fold", "fold", "fold", ...FILL], { hp: 300, lit: 1 }), light = play(s, "play:2:e1"), hard = play(light, "play:1:e1");
+    const took = (from: GameState, to: GameState) => hps(from)[0]! - hps(to)[0]!, blow = (state: GameState) => shown(foes(state)[0]!);
+    expect(marks(s)).toEqual({ echoes: 0 });
+    expect([blow(light) - blow(s), blow(hard) - blow(s)]).toEqual([Math.floor(took(s, light) / 2), Math.floor(took(light, hard) / 2)]);
+    expect(took(light, hard)).toBeGreaterThan(took(s, light));
+    // The others heard nothing, and a lighter hit after it adds nothing.
+    expect(foes(hard).slice(1).map(shown)).toEqual(foes(s).slice(1).map(shown));
+    expect(marks(end(hard))).toEqual({ echoes: 0 });
+  });
+
   it("the Blue Chime rings: every foe gains Flame as your second turn starts, and as each after it does", () => {
     const s = fight("2_pier", FILL, { hp: 300, lit: 1 }), grit = (state: GameState) => foes(state).map((e) => e.statuses["grit"] ?? 0);
     const two = play(s, "endTurn:");
