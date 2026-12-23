@@ -76,6 +76,8 @@ ${plates}
 .card[data-card-kind="junk"] .card-window { color: ${INK.umber}; }
 .card .card-window > svg, .card .card-window > [data-glyph] { position: absolute; left: 50%; top: 13%; translate: -50% 0; width: auto; height: 76%; filter: drop-shadow(9px 6px 0 ${INK.cast}); }
 .card .card-kind { display: none; }
+/* On a narrow card two lines of a name come near the lame's edge: the bar's words stand a little higher there. */
+@container (max-width: 159.9px) { .card .card-bar > * { translate: 0 -3.5px; } }
 /* Its picture: the whole width of the card, from under the head down to the words. The words take what they need and stand on the foot; the picture has all the rest, up to the whole of it (3 to 2), and is cut below where that is less. --row is one height for the cards of a row (pages/face.tsx, useLevel). */
 .card { container-type: inline-size; }
 ${ART} { --in: 7px; overflow: visible !important; }

@@ -30,6 +30,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "card/show": new URL("./pictures/card/show.webp", import.meta.url).href,
   "card/sit": new URL("./pictures/card/sit.webp", import.meta.url).href,
   "card/slip": new URL("./pictures/card/slip.webp", import.meta.url).href,
+  "card/spall": new URL("./pictures/card/spall.webp", import.meta.url).href,
   "card/split": new URL("./pictures/card/split.webp", import.meta.url).href,
   "card/stand": new URL("./pictures/card/stand.webp", import.meta.url).href,
   "card/stretch": new URL("./pictures/card/stretch.webp", import.meta.url).href,
