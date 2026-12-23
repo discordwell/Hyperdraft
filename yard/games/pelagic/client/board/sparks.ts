@@ -48,7 +48,7 @@ const cuts = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "cuts";
 export const cutBy = (b: Pick<Board, "fish" | "hunter">): readonly Fish[] => (cuts(b.hunter) ? b.fish.filter((f) => f.strike?.at === "h" && f.strike.n > 0) : []);
 
 /** One that takes only so much in a turn, then jets out of reach; and whether it has. */
-export const jets = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "jets";
+export const jets = (h: Pick<Hunter, "own"> | null): boolean => h?.own?.jet != null;
 export const jetted = (s: Pick<Scene, "sparks">): boolean => s.sparks.jet.at !== null;
 /** Where it is then: small, up in the corner of the water, as far off as it goes. */
 export const farOff = (m: Measure): Pt & { readonly s: number } => ({ x: m.W - 84, y: 58, s: 0.4 });
@@ -96,13 +96,13 @@ export function stepSparks(s: Scene, dt: number): void {
   const { board: b, sparks: now } = s;
   const H = b.hunter === null ? undefined : s.actor(b.hunter.fig);
   // Full, it goes; and comes back for the hunt's turn.
-  const away = jets(b.hunter) && H !== undefined && !H.gone && !s.past.dead.has(H.id) && !s.past.hunt && s.wears() >= 1;
+  const away = jets(b.hunter) && H !== undefined && !H.gone && !s.past.dead.has(H.id) && !s.past.hunt && (b.playing ? s.past.jetted : s.had() >= 1);
   if (away && now.jet.at === null) {
     now.jet.at = s.clock;
     s.puffs(H!.x, H!.y);
   } else if (!away) now.jet.at = null;
   follow(now.jet, "ink", away ? 1 : 0, away ? 16 : 3.4, dt);
-  const soon = !away && jets(b.hunter) && b.planning && (b.hunter!.own?.will ?? 0) >= 1 && s.spent();
+  const soon = !away && jets(b.hunter) && b.planning && b.hunter!.own!.jet!.will >= 1 && s.spent();
   follow(now.jet, "soon", soon ? 1 : 0, soon ? 13 : 8, dt);
   if (!b.playing && !s.telling()) now.bitten.clear();
   const lit = !behindLights(b.hunter) ? [] : b.kin.filter((k) => shines(k) && !s.past.dead.has(k.fig) && s.actor(k.fig)?.gone === false && s.actor(k.fig)?.out === false);
@@ -132,9 +132,10 @@ export function stepSparks(s: Scene, dt: number): void {
   follow(now.hook, "shut", taken ? 1 : 0, taken ? 30 : 8, dt);
   if (prey === undefined && now.hook.way < 0.04) now.hook.who = null;
   // One for each cloud she inked, and pale the ones the card in her hand would light.
-  const all = lights(b.hunter) ? Math.max(s.wears(), b.planning ? b.hunter!.own!.will : 0) : 0;
+  const burns = lights(b.hunter) ? s.worn() : 0;
+  const all = lights(b.hunter) ? Math.max(burns, b.planning ? b.hunter!.own!.will : 0) : 0;
   while (now.lamps.length < all) now.lamps.push({ v: {}, on: 0 });
-  now.lamps.forEach((q, i) => follow(q, "on", i < s.wears() ? 1 : i < all ? 0.5 : 0, i < all ? 11 : 16, dt, 0.6));
+  now.lamps.forEach((q, i) => follow(q, "on", i < burns ? 1 : i < all ? 0.5 : 0, i < all ? 11 : 16, dt, 0.6));
   while (now.lamps.length > all && now.lamps.at(-1)!.on < 0.03) now.lamps.pop();
   const seen = crowdOf(b);
   for (const f of seen) if (!now.crowd.has(f.id)) now.crowd.set(f.id, { v: {}, art: f.art, open: 0, lit: 0 });

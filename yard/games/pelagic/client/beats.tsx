@@ -97,6 +97,7 @@ const MS = {
   feeds: { on: 320, off: 240 },
   curls: { on: 460, off: 120 },
   slimes: { on: 400, off: 120 },
+  jets: { on: 620, off: 140 },
   hooks: { on: 280, off: 80 },
   second: { on: 1500, off: 300 },
   // What a boss's does.
@@ -105,7 +106,7 @@ const MS = {
   lightOut: { on: 900, off: 300 },
   meal: { on: 760, off: 240 },
   clasp: { on: 520, off: 180 },
-  letsGo: { on: 760, off: 260 },
+  letsGo: { on: 1560, off: 300 },
   bite: { on: 260, off: 180 },
   circles: { on: 460, off: 200 },
   mad: { on: 1300, off: 300 },
@@ -515,6 +516,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         return fish === null ? [] : [own(lv, "slimes", fish, { n: e.n })];
       case FALL_EV.curls:
         return [own(lv, "curls", FIG.foe(hunterOf(at) ?? 0))];
+      case FALL_EV.jets:
+        return foe === undefined ? [] : [own(lv, "jets", FIG.foe(foe))];
       case FALL_EV.rests:
         return foe === undefined ? [] : [own(lv, "rests", FIG.foe(foe))];
       case FALL_EV.ring:

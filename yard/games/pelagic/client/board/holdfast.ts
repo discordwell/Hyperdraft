@@ -35,21 +35,26 @@ export type HoldNow = Moving & {
   arms: number;
   has: Inside | null;
   let: boolean;
-  /** How far she has turned, 0 to 1: her arms empty, the light gone, the cold in. */
+  /** When she opened the arm he was in, while he sinks out of it. */
+  opened: number;
+  /** How far she has turned, 0 to 1: her arms empty and her eyes wide. The light goes and the cold comes in behind that. */
   turn: number;
+  cold: number;
   /** How tight the ring round Maren's middle is, and when it was last drawn tighter. */
   tight: number;
   squeezed: number;
   jelly: Adrift | null;
   /** When Maren pulled out of her arm the one she still had, as she went down. */
   freed: number | null;
+  /** Under which root the arm of hers is that has an arm of Maren's in it, once Maren has left it. */
+  left: number | null;
   /** How far each ring still open shows. */
   rings: { v: Record<string, number>; k: number }[];
 };
 export const ARMS = 8;
 /** How high Whisk is drawn in her arm. */
 export const HELD = 60;
-export const newHold = (): HoldNow => ({ v: {}, reach: [], arms: 0, has: null, let: false, turn: 0, tight: 0, squeezed: -9, jelly: null, freed: null, rings: Array.from({ length: ARMS }, () => ({ v: {}, k: 0 })) });
+export const newHold = (): HoldNow => ({ v: {}, reach: [], arms: 0, has: null, let: false, opened: -9, turn: 0, cold: 0, tight: 0, squeezed: -9, jelly: null, freed: null, left: null, rings: Array.from({ length: ARMS }, () => ({ v: {}, k: 0 })) });
 
 /** The fifth: round her middle, wider than the others. */
 export const MIDDLE = 4;
@@ -122,7 +127,8 @@ export function stepHold(s: Scene, dt: number): void {
   const M = s.actor(FIG.hero);
   if (at === null || H === undefined || M === undefined) return;
   const down = H.gone || s.past.dead.has(H.id);
-  follow(now, "turn", now.let ? 1 : 0, now.let ? 7 : 20, dt);
+  follow(now, "turn", now.let ? 1 : 0, now.let ? 9 : 20, dt);
+  follow(now, "cold", now.let ? 1 : 0, now.let ? 2.2 : 20, dt);
   follow(now, "tight", now.let && !down ? tightness(squeezeOf(s) ?? 0) : 0, 4, dt);
 
   // Each shut ring has its arm; when she is beaten all of them let go but the first.
@@ -183,11 +189,27 @@ export function clasped(s: Scene, n: number): void {
   now.arms = Math.max(now.arms, n);
 }
 
-/** She goes down: every arm lets go but the first, and Maren has whoever was still in one of them out of it. */
+/** She goes down: every arm lets go but the first, which takes hold as she does if none had yet, and Maren has whoever was still in one of them out of it. */
 export function lost(s: Scene, H: Actor): void {
   const now = s.boss.hold;
+  now.arms = Math.max(1, now.arms);
   if (now.has !== null) now.freed = s.clock;
   if (!now.let && !s.calm) now.jelly = { at: s.clock, from: lapOf(s, H) };
+}
+/** How long the arm that has not let go drags Maren down with her, and when Maren leaves her own arm in it. */
+export const DRAGS = { from: 0.34, till: 0.98 } as const;
+/** Maren has left it: that arm goes home with what it has, and nothing more comes round her. */
+export function parted(s: Scene): void {
+  const now = s.boss.hold;
+  now.left = now.reach.find((q) => q.ring === 0)?.root ?? null;
+  now.arms = 0;
+}
+
+/** Where whoever she has let go of is, sinking out of her opened arm till he finds his fins, and which way he is turned. */
+export function slipAt(s: Pick<Scene, "marks" | "clock" | "calm"> & { readonly boss: Pick<Scene["boss"], "hold"> }, H: Pick<Actor, "x" | "y" | "w" | "h">): Pt & { readonly rot: number; readonly f: number } {
+  const from = s.marks.get("maw") ?? { x: H.x - H.w * 0.3, y: H.y - H.h * 0.14 };
+  const t = s.calm ? 0 : clamp(s.clock - s.boss.hold.opened, 0, 1.4);
+  return { x: from.x - 58 * t, y: from.y + 26 * t * t - 12 * Math.sin(Math.min(1, t * 2.4) * Math.PI), rot: 1.15 * (1 - smooth(0.1, 1.1, t)) + 0.16 * Math.sin(t * 15) * (1 - t / 1.4), f: lerp(-1, 1, smooth(0.15, 0.7, t)) };
 }
 /** How long he takes from there to Maren. */
 export const FREED = 1.1;

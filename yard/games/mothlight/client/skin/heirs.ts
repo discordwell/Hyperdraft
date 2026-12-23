@@ -32,9 +32,10 @@ function rest(ids: readonly EnemyId[]): readonly EnemyId[] {
   return [];
 }
 
-/** The second wave of the rooms of this act that those standing could be the first of, or what the first left as it fell. */
-const wave = (ids: readonly EnemyId[], act: number): readonly EnemyId[] =>
-  Object.values(game.content.cases).filter((c) => c.act === act && ids.every((id) => c.enemies.some((e) => e.enemy === id || heirsOf(e.enemy).includes(id)))).flatMap((c) => ((c.mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap(all));
+/** The second wave of the rooms of this act that those standing could be the first of, or what the first left as it fell: of its
+    last rooms at a `keeper`, and of the others elsewhere. */
+const wave = (ids: readonly EnemyId[], act: number, keeper: boolean): readonly EnemyId[] =>
+  Object.values(game.content.cases).filter((c) => c.act === act && (c.tier === "boss") === keeper && ids.every((id) => c.enemies.some((e) => e.enemy === id || heirsOf(e.enemy).includes(id)))).flatMap((c) => ((c.mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap(all));
 
 /** `keeper`: the fight is an act's last. A chorister is met in others too, and brings no bell there. */
-export const comingAfter = (ids: readonly EnemyId[], act: number, keeper: boolean): readonly EnemyId[] => [...ids.flatMap(heirsOf), ...(keeper ? rest(ids) : wave(ids, act))];
+export const comingAfter = (ids: readonly EnemyId[], act: number, keeper: boolean): readonly EnemyId[] => [...ids.flatMap(heirsOf), ...(keeper ? rest(ids) : []), ...wave(ids, act, keeper)];
