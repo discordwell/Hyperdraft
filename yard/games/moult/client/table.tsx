@@ -15,7 +15,7 @@ import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { viewOf } from "../mechanics/moult.ts";
-import { glyphOf, spokenText, terms } from "./pack.tsx";
+import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { beastOf } from "./stage/beasts.ts";
 import { reachOf, tallOf } from "./stage/outline.ts";
 import { CAST_AT } from "./stage/told.ts";
@@ -354,7 +354,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     marks: marksOf(text, MARKS),
     kind: c.type,
     rarity: c.rarity,
-    art: null,
+    art: artOf(c.card),
     glyph: glyphOf(c.card, plus > 0 ? 1 : 0),
     cost: c.cost,
     upgraded: plus > 0,
