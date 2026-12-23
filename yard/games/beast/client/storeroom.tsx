@@ -45,7 +45,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
       <Art artKey={`relic/${t.relic}`} w={at.thing} h={at.thing} fit="contain" />
     </span>
   );
-  const tag: CSSProperties = { flex: "none", height: at.tag, boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: PALETTE.paper, color: PALETTE.ink, textAlign: "center" };
+  const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: PALETTE.paper, color: PALETTE.ink, textAlign: "center" };
   if (form === "desk")
     return (
       <ActionButton {...button} style={{ ...BARE, ...box }} attrs={{ "data-offer": `relic/${t.relic}` }}>
