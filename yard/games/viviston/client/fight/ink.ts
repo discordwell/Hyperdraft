@@ -74,10 +74,12 @@ export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
   g.fill();
 }
 
+/** The smallest writing on the board of a desk, in a window 934 high; as `--least` in css.ts has it for the pages (asked for so by the lead, 2026-12-23). */
+export const SMALL = 16.3;
 /** No words under a hand are set smaller than this, in pixels of whatever window (asked for by the lead, 2026-12-23). */
 export const LEAST = 11.5;
 /** The words under a hand, for a window 934 high, `z` being how large this one is beside that: two lines that are read in passing, in a short form of the rule (`content/shorts.ts`). The whole rule is on the hand's card, which opens by pointing (asked for so by the lead, 2026-12-23). */
-export const UNDER = 2, under = (z: number): number => Math.max(16, LEAST / z);
+export const UNDER = 2, under = (z: number): number => Math.max(SMALL, LEAST / z);
 
 /** A name under a hand, no wider than its place so that it never runs into the next one: smaller, or on more lines. `unit`: pixels for each px of these sizes. */
 export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {
