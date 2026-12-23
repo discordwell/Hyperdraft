@@ -373,6 +373,14 @@ test('a Grapple holds a great ship for two turns, hers and his, its swing waits,
   assert.ok(!rules.legal(press(begin(false, 'grapple', 8), 'his:')).some((k) => k.key === 'card:g:him'), 'five spaces are too far')
 })
 
+test('a Long Gun goes on through a loaded bay it breaks and into the hull, hers and his, and a Gun stops there', () => { // 23 December: the card has said so from the first, and against a great ship it stopped at whatever lay in the bay
+  for (const his of [false, true]) for (const [id, more] of [['long', CARDS.long.brings - RULES.armor.port - 1 /* what lay there */], ['gun', 0]]) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), card = () => ({ card: 'corvette', what: 'gun', hull: 1 }); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1, helm: null }); [s.him.x, s.him.y] = cell(s, 0, 5); Object.assign(s.him, { face: s.face, ships: [], hand: [], parts: [], helm: null, speed: s.speed, bays: Array(6).fill(null) }); s.bays = Array(6).fill(null)
+    const [who, whom] = his ? [s.him, s] : [s, s.him]; for (const b of his ? [3, 4, 5] : [0, 1, 2]) whom.bays[b] = card(); who.bays[his ? 1 : 4] = { card: id, what: 'gun', hull: 1 }
+    const hit = rules.step(press(s, his ? 'his:fire' : 'his:', ...(his ? [] : ['fire'])), 'end').events.filter((e) => e.t === 'hit' && e.to === (his ? 'me' : 'him')); assert.deepEqual(hit.map((e) => [e.by, e.lost, e.dmg]), [[id, true, more]])
+  }
+})
+
 test('under Hold Fire each loaded gun stops one torpedo or small ship at its side, hers and his, and stays loaded', () => { // the lead, 2026-12-23: a card laid in 2 of 100 turns has to do something at once
   const begin = () => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [{ uid: 'x', id: 'hold' }], waits: 1 }); [s.him.x, s.him.y] = cell(s, 0, 14); s.him.ships = []; s.him.hand = [{ uid: 'y', id: 'hold' }]; return s }
   const gun = () => ({ card: 'gun', what: 'gun', hull: 1 }), arm = (s, own, mine) => { own.bays[3] = gun(); own.bays[4] = gun(); for (const t of [3, 0, -3]) { const [x, y] = cell(own, t, 4); s.torps.push({ id: s.next++, kind: 'torpedo', card: 'torpedo', mine, x, y, face: (own.face + 3) % 4, n: 4, run: 3, turns: 0, hull: 1 }) } }
