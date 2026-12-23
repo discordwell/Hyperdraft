@@ -318,7 +318,8 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   m.joint(s.reach, neck + (s.down ? -2 : s.hit ? 1 : 0), 0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
     if (hero) {
       face(m, s.hit || s.down, 0);
-      return braid(m, NAPE, ...HANGS);
+      // A blow throws it forward over her shoulder, so her hit pose takes no more room behind her than her body does (table.tsx `HIT_REACH`).
+      return s.hit ? braid(m, NAPE, 12, 18, 3) : braid(m, NAPE, ...HANGS);
     }
     const head = king ? 14 : guard || id === "delver" ? 13 : tender ? 10 : 11;
     b(king ? I.slateDeep : p.hood, -1,0,0, head,11,10, king ? "rock" : "weave");
