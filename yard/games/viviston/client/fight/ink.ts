@@ -59,14 +59,17 @@ export function drop(g: CanvasRenderingContext2D, x: number, y: number, r: numbe
 
 /**
  * A text for a small place, never cut inside a sentence: in the first of these sizes in which it has room, else only its first whole
- * sentences and a mark that there is more. `most`: so many lines there may be at a size.
+ * sentences and a mark that there is more. No lines: not one sentence has room, and the mark belongs beside the name. `most`: so many
+ * lines there may be at a size.
  */
-export function whole(text: string, sizes: readonly { readonly px: number; readonly most: number }[], lines: (text: string, px: number) => readonly string[]): { readonly lines: readonly string[]; readonly px: number } {
-  for (const { px, most } of sizes) { const all = lines(text, px); if (all.length <= most) return { lines: all, px }; }
+export function whole(text: string, sizes: readonly { readonly px: number; readonly most: number }[], lines: (text: string, px: number) => readonly string[]): { readonly lines: readonly string[]; readonly px: number; /** Something of it is not said. */ readonly more: boolean } {
+  for (const { px, most } of sizes) { const all = lines(text, px); if (all.length <= most) return { lines: all, px, more: false }; }
   const { px, most } = sizes.at(-1) as { px: number; most: number }, sentences = text.split(/(?<=[.!?])\s+/);
-  for (let n = sentences.length - 1; n > 0; n--) { const some = lines(`${sentences.slice(0, n).join(" ")} \u2026`, px); if (some.length <= most) return { lines: some, px }; }
-  return { lines: ["\u2026"], px };
+  for (let n = sentences.length - 1; n > 0; n--) { const some = lines(`${sentences.slice(0, n).join(" ")} ${MORE}`, px); if (some.length <= most) return { lines: some, px, more: true }; }
+  return { lines: [], px, more: true };
 }
+/** There is more, and it is on the card. */
+export const MORE = "\u2026";
 /** No words under a hand are set smaller than this, in pixels of whatever window (asked for by the lead, 2026-12-23). */
 export const LEAST = 11.5;
 /**
@@ -75,6 +78,17 @@ export const LEAST = 11.5;
  * hand's card (`whole`): it is not shrunk until nobody can read it.
  */
 export const under = (room: number, z: number): readonly { readonly px: number; readonly most: number }[] => [...[14.5, 13, 12].filter((px) => px * z > LEAST), LEAST / z].map((px) => ({ px, most: Math.max(1, Math.floor((room - 6.5 - 1.43 * px) / (1.1 * px)) + 1) }));
+
+/**
+ * How far the words under a hand may go where its own place, `wide` round `x`, is too narrow for them: over the half of the place beside
+ * it, too, where nobody has words, but not under the name there (`left`, `right`: how far that one reaches from its middle; 0: nobody is
+ * there; null: that place is in use). `from` and `to`: what stands at the ends of the row.
+ */
+export function spread(x: number, wide: number, step: number, left: number | null, right: number | null, from: number, to: number): { readonly x: number; readonly wide: number } {
+  const more = (name: number | null): number => (name === null ? 0 : Math.max(0, Math.min(step / 2, step - wide / 2 - name)));
+  const a = Math.max(from, x - wide / 2 - more(left)), b = Math.min(to, x + wide / 2 + more(right));
+  return { x: (a + b) / 2, wide: b - a };
+}
 
 /** A name under a hand, no wider than its place so that it never runs into the next one: smaller, or on more lines. `unit`: pixels for each px of these sizes. */
 export function named(g: CanvasRenderingContext2D, name: string, wide: number, sizes: readonly { readonly px: number; readonly most: number }[], unit: number): { readonly lines: readonly string[]; readonly px: number; readonly fits: boolean } {
