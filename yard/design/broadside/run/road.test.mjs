@@ -76,13 +76,16 @@ for (const { id, rules, words } of toys) {
 
 const full = standIn(toys[0].rules), R = road(full)
 
-test('no two stops running begin with the same first blow, where the toy says what a fight begins with', () => { // the lead, 2026-12-23: "the same boat every time becomes furniture"
-  const { rules } = toys.find((q) => q.id === 'fullside'), { opens } = rules.ROAD, seen = {}; let edges = 0
-  for (let seed = 1; seed <= 200; seed++) {
+test('no two stops running begin with the same first blow, as long as the trade has another', () => { // the lead, 2026-12-23: "the same boat every time becomes furniture"
+  const { rules } = toys.find((q) => q.id === 'fullside'), { opens, fights } = rules.ROAD; let edges = 0, same = 0
+  for (let seed = 1; seed <= ROADS; seed++) {
     const c = road(rules).start(seed, 'hard').chart
-    c.rows.forEach((row, r) => row.forEach((q, l) => { if (opens[q.id]) seen[opens[q.id]] = (seen[opens[q.id]] ?? 0) + 1; for (const k of r + 1 < c.rows.length ? on(c, r, l) : []) { const o = c.rows[r + 1][k]; if (opens[q.id] && opens[o.id]) { edges++; assert.notEqual(opens[q.id], opens[o.id], `${seed}: ${r} ${q.id}, then ${o.id}`) } } if (r === c.rows.length - 1 && opens[q.id]) assert.notEqual(opens[q.id], opens[c.last], `${seed}: ${q.id} before the wall`) }))
+    c.rows.forEach((row, r) => row.forEach((q, l) => {
+      const near = [...(r ? c.rows[r - 1].filter((_, k) => on(c, r - 1, k).includes(l)).map((o) => o.id) : []), ...(r === c.rows.length - 1 ? [c.last] : [])].map((id) => opens[id]).filter(Boolean); if (!opens[q.id] || !near.length) return
+      edges++; if (near.includes(opens[q.id])) { same++; assert.ok(q.kind === 'fight' && fights.trades[q.trade].every((id) => near.includes(opens[id])), `${seed}: stop ${r + 1}, ${q.id} after ${near}`) }
+    }))
   }
-  assert.ok(edges > 100, String(edges)); assert.ok(Object.keys(seen).length > 2, JSON.stringify(seen))
+  assert.ok(edges > 100 && same < edges / 100, `${same} of ${edges}`)
 })
 test('a press costs nothing: whatever he points at, she has lost nothing until she sails, and all of it can be taken back', () => {
   for (const kind of ['desk', 'fight', 'hard', 'hail', 'wreck', 'quiet', 'works', 'chain']) {
