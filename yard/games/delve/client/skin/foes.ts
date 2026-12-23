@@ -74,8 +74,8 @@ const BLOWS = {
   /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
   erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
 
-  /** Its head comes out first, and it is up with its mouth open; then it shakes the earth off. */
-  rouse: { keys: [[0,STILL],[.02,{nod:22,low:3}],[.34,{nod:26,low:2,jaw:2}],[.56,{nod:-6,low:0,up:3,tilt:10,reach:-3,jaw:7,arm:70},out],[.68,{up:0,low:2,nod:12,jaw:2,tilt:-4,arm:20}],[.76,{nod:-12}],[.84,{nod:10,low:1}],[1,STILL]] },
+  /** Its head comes out of its hollow first, and up it is with its mouth open; it runs in low; its feet hold it where it stands, and it shakes itself. */
+  rouse: { keys: [[0,STILL],[.02,{nod:20,low:2,jaw:2}],[.25,{nod:10,up:4,low:0,jaw:7,arm:70,tilt:8},out],[.36,{up:0,nod:4,jaw:3,tilt:-10,arm:30}],[.7,{tilt:-10,nod:0}],[.77,{tilt:9,low:3,nod:14,jaw:7,arm:50},out],[.87,{tilt:-2,low:1,nod:-10,jaw:2,arm:10}],[1,STILL]] },
 
   /** Its head goes back as it draws breath, and down and out as it blows, from one side to the other. */
   breathe: { keys: [[0,STILL],[.34,{tilt:5,nod:13,reach:3,rise:0,jaw:1},out],[.5,{tilt:-9,nod:-16,reach:-5,rise:-1,low:1,jaw:5},fall],[.62,{nod:-24}],[.74,{nod:-10}],[.84,{nod:-20,jaw:5,tilt:-8,reach:-5}],[1,STILL]] },
@@ -197,6 +197,9 @@ export const REELS = { blow: "reel", ms: 760 } as const satisfies { readonly blo
 /** How long (ms) he is about setting his staff, how far through that and through his blow from under the floor its foot is down, and how far through the blow's beat it is up through the block. */
 export const STAFF = { sets: 900, down: .66, drives: .56, up: .8 } as const;
 
+/** Who the noise woke (heard.ts `WAKE`): so much of what he does he climbs out of his hollow, by `home` he is in his place, and by `held` the replay goes on. */
+export const WOKEN = { stays: .25, home: .75, held: .77 } as const;
+
 /** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), how far short of its block it stops, of its height, how much of it is over as it turns for home, where that is later than its beat's end, whether it is there from the start, with no way to go, and whether it stays at home and only what it does goes to the block. */
 export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number; readonly stays?: number; readonly there?: true; readonly home?: true; /** So long (ms) however long its beat is: the replay does not wait for it. */ readonly ms?: number }>> = {
   [MASON_HAULS]: { blow: "haul", held: .55 },
@@ -210,7 +213,7 @@ export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; reado
   [GNAWS]: { blow: "gnaw", held: .64, short: 1.2, stays: .84 },
   [GOES_UNDER]: { blow: "burrow", held: 1 },
   [COMES_UP]: { blow: "erupt", held: .5, there: true, stays: .96 },
-  [WAKES_UP]: { blow: "rouse", held: 1 },
+  [WAKES_UP]: { blow: "rouse", held: WOKEN.held },
   [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };
@@ -227,7 +230,7 @@ const AFTER = 360, CALL = 680;
 
 type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** How much of its motion it makes, 0 to 1; absent: all of it. */ readonly much?: number; /** Felled: how far back it is thrown. It lies there until it is gone. */ readonly thrown?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
 /** How far across and down from its own place, and how much of the act is over as it turns for home. */
-type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start: it comes up out of the ground. */ readonly there?: true };
+type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start: it comes up out of the ground. */ readonly there?: true; /** It comes in from there, facing the way it goes: with so much of the act over it is home, up on the stage's floor well before. */ readonly home?: number };
 const NOWHERE = { x: 0, y: 0 } as const;
 /** A foe that was off its own place goes on from there over this long. */
 const ONWARD = 240, BLEND = 90;
@@ -261,8 +264,14 @@ export class Foes {
       return { x: a.from.way.x*left, y: a.from.way.y*left };
     }
     if (a?.way === undefined || a.over === undefined) return NOWHERE;
-    const at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began))), u = at < .5 ? a.way.there === true ? 1 : (at/.5)**1.8 : 1-Math.max(0, (at-a.way.stays)/(1-a.way.stays))**1.3;
-    return { x: a.way.x*u, y: a.way.y*u };
+    const { stays, there, home } = a.way, at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began)));
+    const u = at < .5 && there !== true ? (at/.5)**1.8 : 1-Math.min(1, Math.max(0, (at-stays)/((home ?? 1)-stays)))**1.3;
+    return { x: a.way.x*u, y: a.way.y*(home === undefined ? u : u**3) };
+  }
+  /** Which way `who` runs at `t`, on its way in from its hollow: 1 to the right, away from her. Null for one who stands in its place. */
+  comes(who: FigureId, t: number): 1 | -1 | null {
+    const a = this.acts.get(who);
+    return a?.way?.home === undefined || a.over === undefined || (t-a.began)/(a.over-a.began) >= a.way.home ? null : a.way.x < 0 ? 1 : -1;
   }
 
   /** A blow on somebody of hers landed at `t`. */
@@ -313,8 +322,8 @@ export class Foes {
       return null;
     }
     const whole = poseAt(BLOW[a.blow], at, next, STILL), own = a.much === undefined ? whole : between(STILL, whole, a.much), u = a.from === undefined ? 1 : Math.min(1, (t-a.began)/BLEND);
-    const body = u === 1 ? own : between(a.from!.body, own, u), walks = Math.min(1, Math.max(0, at < .5 ? (.36-at)/.1 : a.way === undefined ? (at-.6)/.12 : (at-a.way.stays)/.04));
-    return gone < 1 || walks === 0 || (a.way?.there === true && at < .5) ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
+    const body = u === 1 ? own : between(a.from!.body, own, u), walks = Math.min(1, Math.max(0, at < .5 && a.way?.there !== true ? (.36-at)/.1 : a.way === undefined ? (at-.6)/.12 : (at-a.way.stays)/.04));
+    return gone < 1 || walks === 0 ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
   }
 
   /** Whether any foe is still about its blow. */

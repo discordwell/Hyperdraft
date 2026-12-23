@@ -39,7 +39,7 @@ import type { Heavier } from "../mechanics/noise/index.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
-import { INK } from "./skin.tsx";
+import { INK, RUN } from "./skin.tsx";
 import { TopBar } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
@@ -755,8 +755,8 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   );
 }
 
-/** How long a fight's opening stands over its stage, fading in and out, in ms. */
-export const OPENING_MS = 3200;
+/** How long a fight's opening stands over its stage, coming and going, in ms: an act's or a boss's, and a fight's name alone, which every fight opens with. */
+const OPENING_MS = { told: 3200, name: 2000 } as const;
 
 /** How long the stage's line stands over the field at most, in ms: a line of up to 12 words, read once (ADDENDUM 10 item 6a). */
 export const STAGE_LINE_MS = 6000;
@@ -811,33 +811,64 @@ export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">, l
   return { x: Math.round(room.x + (room.w - w) / 2), y: Math.round(line ? room.y : room.y + (room.h - h) / 2), w, h, px };
 }
 
+/** How tall a row of marks over a foe's head stands at most, their names on. */
+const HEAD_H = 46;
+/** And how far to each side of the middle of his head. */
+const HEAD_W = 80;
+/** A title in the sky is no smaller than this: a sky too low for it leaves it to the room under the marks. */
+const SKY_PX = 28;
+
 /**
- * A fight's opening over its stage, as the fight comes in: a new act's number and place, or a boss's name. It takes no
- * press, stands where no intent, plate or control is (`openingRoom`), and goes by itself (T7 r3 fixer, 2026-12-09,
- * looker-rules 4, looker-first-timer F10).
+ * The opening's box in the sky: over every foe's marks, or where a foe stands too tall for that, between him and Wren
+ * (`figures`: she, and each foe, as wide as they stand); null where neither holds it. 2026-12-23: every fight opens with its
+ * name since that day, and in the room under the marks it lay across who comes, for the three seconds they come in.
  */
-function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly line: boolean; /** A phone's free places, the title's first (phone/ground.ts); none on a desk. */ readonly free: readonly Rect[]; readonly onGone?: (() => void) | undefined }) {
+export function openingSky(l: FightLayout, o: Pick<Opening, "over" | "title">, figures: readonly Rect[]): (Rect & { readonly px: number }) | null {
+  const y = l.stage.y + OPENING_GAP, foes = l.figures.slice(1), h = Math.min(...foes.map((f) => f.intent.y)) - HEAD_H - y;
+  const b = openingBox(l, o);
+  if (b.px < SKY_PX) return null;
+  if (b.h <= h) return { ...b, y: Math.round(y + (h - b.h) / 2) };
+  const room = openingRoom(l), tall = { x: room.x, y, w: room.w, h: room.y + room.h - y };
+  const gap = widestGap(tall, [...figures, ...foes.map((f) => ({ x: f.intent.x - HEAD_W, y: f.intent.y - HEAD_H, w: 2 * HEAD_W, h: HEAD_H }))]);
+  return gap.w - 2 * OPENING_GAP < b.w ? null : { ...b, x: Math.round(gap.x + (gap.w - b.w) / 2), y: Math.round(y + OPENING_GAP + HEAD_H / 2) };
+}
+
+/**
+ * A fight's opening over its stage, as the fight comes in: a new act's number and place, a boss's name, or the fight's. It
+ * takes no press, stands where no intent, plate or control is (`openingSky`, else `openingRoom`), and goes by itself (T7 r3
+ * fixer, 2026-12-09, looker-rules 4, looker-first-timer F10). It is the slab the map's place stands on, let down and drawn up.
+ */
+function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly line: boolean; readonly sky: ReturnType<typeof openingSky>; /** A phone's free places, the title's first (phone/ground.ts); none on a desk. */ readonly free: readonly Rect[]; readonly onGone?: (() => void) | undefined }) {
   const [gone, setGone] = useState(false);
   const motion = levelOf(useSnap().shell.settings.motion);
   const ref = useRef<HTMLDivElement>(null);
   const onGone = useRef(props.onGone);
   onGone.current = props.onGone;
   useEffect(() => {
-    const node = ref.current;
-    if (motion !== "off" && node !== null && typeof node.animate === "function") node.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: OPENING_MS, fill: "forwards" });
-    const t = setTimeout(() => {
+    const node = ref.current, stands = props.opening.over === null ? OPENING_MS.name : OPENING_MS.told, moves = 220 / stands;
+    const up = { opacity: 0, transform: "translateY(-18px)" }, down = { opacity: 1, transform: "none" };
+    const over = () => {
       setGone(true);
       onGone.current?.();
-    }, OPENING_MS);
+    };
+    if (motion !== "off" && node !== null && typeof node.animate === "function") {
+      const a = node.animate([{ ...up, easing: "cubic-bezier(.2, .8, .3, 1)" }, { ...down, offset: moves }, { ...down, offset: 1 - moves, easing: "ease-in" }, up], { duration: stands, fill: "both" });
+      a.onfinish = over;
+      return () => a.cancel();
+    }
+    const t = setTimeout(over, stands);
     return () => clearTimeout(t);
   }, []);
+  // Where it was let down it stays, whatever comes to stand under it meanwhile.
+  const { on, b } = useMemo(() => {
+    const on = props.free.flatMap((r) => openingOn(r, props.opening) ?? [])[0] ?? null;
+    return { on, b: on ?? props.sky ?? openingBox(props.l, props.opening, props.line) };
+  }, [props.l.stage.w, props.l.stage.h]);
   if (gone) return null;
-  const on = props.free.flatMap((r) => openingOn(r, props.opening) ?? [])[0] ?? null;
-  const b = on ?? openingBox(props.l, props.opening, props.line);
   const over = on === null ? OPENING_OVER.px : ON_GROUND.over;
   const lead = on === null ? 1 : ON_GROUND.lead;
   return (
-    <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: on === null ? `${OPENING_PAD.y}px 0` : `${ON_GROUND.pad.y}px ${ON_GROUND.pad.x}px`, textAlign: "center", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 8, pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: on === null ? "nowrap" : "normal" }}>
+    <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: on === null ? `${OPENING_PAD.y}px 0` : `${ON_GROUND.pad.y}px ${ON_GROUND.pad.x}px`, textAlign: "center", background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: on === null ? "nowrap" : "normal" }}>
       {props.opening.over !== null && <span style={{ fontSize: over, lineHeight: lead }}>{props.opening.over}</span>}
       <span style={{ fontSize: b.px, lineHeight: lead }}>{props.opening.title}</span>
     </div>
@@ -854,7 +885,13 @@ export const LINE_LEAST = 200;
  * the whole room.
  */
 export function lineRoom(l: FightLayout, figures: readonly Rect[]): Rect {
-  const room = openingRoom(l);
+  const room = openingRoom(l), gap = widestGap(room, figures);
+  const pad = OPENING_GAP;
+  return gap.w - 2 * pad >= LINE_LEAST ? { x: gap.x + pad, y: room.y, w: gap.w - 2 * pad, h: room.h } : room;
+}
+
+/** The widest stretch across `room` that nothing of `figures` stands in. */
+function widestGap(room: Rect, figures: readonly Rect[]): { readonly x: number; readonly w: number } {
   const stand = figures.filter((f) => f.y < room.y + room.h && f.y + f.h > room.y).map((f) => [Math.max(room.x, f.x), Math.min(room.x + room.w, f.x + f.w)] as const).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
   let best = { x: room.x, w: 0 };
   let from = room.x;
@@ -862,8 +899,7 @@ export function lineRoom(l: FightLayout, figures: readonly Rect[]): Rect {
     if (a - from > best.w) best = { x: from, w: a - from };
     from = Math.max(from, b);
   }
-  const pad = OPENING_GAP;
-  return best.w - 2 * pad >= LINE_LEAST ? { x: best.x + pad, y: room.y, w: best.w - 2 * pad, h: room.h } : room;
+  return best;
 }
 
 /**
@@ -1367,8 +1403,6 @@ export function Fight(props: Props) {
   // The first-time hints are the shell's guide now (client/wiki.tsx `tutorial`, from hints.tsx: the YARD kit's design
   // 2.5): beside what each names, by the player's own act, never drawn here as well.
   const phone = isPhone(l) ? l : null;
-  // Whether the fight's opening stands over its line, each in its place, rather than before it.
-  const shares = phone === null && m.opening !== null && stageLineOf(o) !== null && openingShares(l, m.opening);
   // Each foe's marks on the course, and which plate names each kind of mark (`namedFirst`).
   const hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
   const afters = aftersOf(after);
@@ -1408,6 +1442,9 @@ export function Fight(props: Props) {
   const headRow = headRows(foes.map((e, i) => ({ x: placed(foeFigure(e.uid as unknown as number)).intent.x, marks: headMarks(plates[i]!.plate.intent, names) })), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
   // Where Wren and the foes stand, and how far the marks over the foes' heads reach (phone/ground.ts).
   const bodies = [figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))];
+  // Whether the fight's opening stands over its line, each in its place, rather than before it.
+  const sky = phone === null && m.opening !== null ? openingSky(l, m.opening, bodies) : null;
+  const shares = phone === null && m.opening !== null && stageLineOf(o) !== null && (sky !== null || openingShares(l, m.opening));
   const heads = foes.map((e, i) => {
     const w = headWidth(headMarks(plates[i]!.plate.intent, names), headRow[i]!, "phone");
     return { x: placed(foeFigure(e.uid as unknown as number)).intent.x - w / 2, w };
@@ -1476,7 +1513,7 @@ export function Fight(props: Props) {
       })}
       <HeldCards at={foes.flatMap((e) => (HOLDS_CARDS.has(course?.foes.find((x) => x.uid === (e.uid as unknown as number))?.ask ?? "") ? [{ uid: e.uid as unknown as number, r: figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))) }] : []))} done={foesDid(m)} hand={new Set(v.hand.map((c) => c.uid as unknown as number))} />
       <Rim l={l} m={m} noise={noise} after={after} />
-      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} free={free === null ? [] : [free.between, free.past]} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}
+      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} sky={sky} free={free === null ? [] : [free.between, free.past]} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}
       {/* Where the stage is too short for both, a phone's always, the line waits while the opening stands (verify-r1: the
           boss's opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={bodies} free={free === null ? [] : [free.past, free.between]} />}
