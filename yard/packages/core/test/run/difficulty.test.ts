@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaseDef, EnemyDef, RelicDef, RelicId } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
-import { effectiveCase, enemyMaxHp, symbolsWay, healAfterCase, healBetweenActs, leadLifespan } from "../../src/run/difficulty.ts";
+import { effectiveCase, enemyMaxHp, symbolsWay, healAfterCase, healBetweenActs, leadLifespan, onSetting } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
 import { caseSteps } from "../../src/query.ts";
 import { withTuning } from "../../src/rules.ts";
@@ -155,6 +155,18 @@ describe("souring (rule 148)", () => {
     const later = withTuning(game, { waveOffset: 1 });
     expect(turns(effectiveCase(later, runAt("regular", 1), C("waves"), false))).toEqual([3, [4, 5], [5, 6], null]);
     expect(turns(effectiveCase(later, runAt("hard", 1), C("waves"), false))).toEqual([2, [3, 4], [4, 5], null]);
+  });
+
+  // Delve's hard rooms (2026-12-23, as asked): one foe more on Hard, and Regular's room as it was.
+  it("a wave kept to Hard is in the case on Hard alone, where it comes on its turn", () => {
+    const made = mkCase("kept", { waves: [3, 2] });
+    const [every, kept] = made.waves;
+    const kase: CaseDef = { ...made, waves: [every!, { ...kept!, hardOnly: true }] };
+    const g = world({ cases: [...cases, kase], acts: [mkAct()] });
+    const on = (difficulty: "regular" | "hard") => effectiveCase(g, sim(g, { difficulty }).state.run, C("kept"), false).waves;
+    expect(on("regular")).toEqual([every]);
+    expect(on("hard")).toEqual([{ ...every, turn: 2 }, { ...kept, hardOnly: true }]);
+    expect([onSetting(kase, "regular").waves.length, onSetting(kase, "hard")]).toEqual([1, kase]);
   });
 
   it("leaves the content's case untouched", () => {

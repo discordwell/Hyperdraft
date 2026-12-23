@@ -67,6 +67,11 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
   return first === second ? first : [first, second];
 }
 
+/** The case with the waves its setting has: one kept to Hard (content `WaveDef.hardOnly`) is not in it on Regular. */
+export function onSetting(def: CaseDef, difficulty: RunState["difficulty"]): CaseDef {
+  return difficulty === "hard" || !def.waves.some((w) => w.hardOnly === true) ? def : { ...def, waves: def.waves.filter((w) => w.hardOnly !== true) };
+}
+
 /**
  * The case as played: every wave's turn 1 earlier on Hard (134) and 1 earlier
  * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; each
@@ -76,7 +81,7 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
  * papers say (readOut), all adding up. "Largest" ties go to the earliest step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
-  const plain = caseDef(game.content, caseId);
+  const plain = onSetting(caseDef(game.content, caseId), run.difficulty);
   const own = caseSteps(plain).some((s) => asked(game, s, run.difficulty) !== s);
   const def = own ? { ...plain, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(game, s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
   const { economy, tuning } = game.content;

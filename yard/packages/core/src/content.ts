@@ -654,6 +654,8 @@ export type WaveDef = {
   readonly afterTurnEnd?: true;
   /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
   readonly onItsTurn?: true;
+  /** It comes on Hard alone (run/difficulty.ts `onSetting`): on Regular the case has no such wave. Written after the case's other waves, so a wave has one place on both. */
+  readonly hardOnly?: true;
 };
 
 /**
