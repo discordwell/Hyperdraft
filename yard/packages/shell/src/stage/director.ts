@@ -389,8 +389,6 @@ export type Rig = {
   past: boolean;
   /** The blows landed on it in a row: the knock builds 1, 1.5, 2 times while one attacker keeps hitting. */
   chain: { readonly by: FigureId | null; readonly n: number; readonly until: number };
-  /** When one with a going of its own (game.ts Beat "defeat" `own`) gives way: he stands in the bend of the last blow until then. */
-  gives: { readonly t0: number; readonly t1: number } | null;
   /** The last hit it took, so a fall in the same moment makes it a killing blow's. */
   took: { readonly t: number; readonly amount: number; readonly blocked: boolean; readonly by: FigureId | null; readonly hs: number; readonly through: number; readonly force?: number } | null;
   /** The last blow it answers with its own body, from when (`struckBy`). */
@@ -538,7 +536,6 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     past: false,
     chain: { by: null, n: 0, until: Number.NEGATIVE_INFINITY },
     took: null,
-    gives: null,
     struck: null,
     walked: null,
     coil: null,
@@ -1762,14 +1759,14 @@ export class Director {
    * at the whole of the bend as long as whoever struck it is held, while the light falls to half, so his body shows; then
    * he comes back up once, slower towards the end. A blow the game built up to bends and lights as far as it says
    * (`force`). One it felled does not come back up: he goes over from there (`goDown`), so the bend runs out as the floor
-   * takes him; nor does one with a going of his own, until he gives way (`ownGoing`). Block that stopped it whole bends him a little.
+   * takes him. Block that stopped it whole bends him a little.
    */
   bentAt(r: Rig, t: number): { readonly bend: number; readonly light: number } {
     const k = r.took;
     if (this.reduced || k === null || t < k.t) return UNBENT;
     const since = t - k.t - k.hs;
     const over = r.fellAt !== null;
-    const part = since <= 0 ? 1 : r.gives !== null ? 1 - ease.in(Math.min(1, Math.max(0, (t - r.gives.t0) / (r.gives.t1 - r.gives.t0)))) : over ? 1 - ease.in(Math.min(1, since / GOES_DOWN.fall)) : since < RISES_MS ? (1 - since / RISES_MS) ** 2 : 0;
+    const part = since <= 0 ? 1 : over ? 1 - ease.in(Math.min(1, since / GOES_DOWN.fall)) : since < RISES_MS ? (1 - since / RISES_MS) ** 2 : 0;
     if (part === 0) return UNBENT;
     if (k.through <= 0) return { bend: BRACED * part, light: 0 };
     const grown = (least: number): number => (k.force === undefined ? 1 : least + (1 - least) * k.force);
@@ -2537,7 +2534,6 @@ export class Director {
     for (const c of [r.knock, r.lunge]) c.set(held, c.at(held));
     r.walk = null;
     const first = t + (own.knocks[0] ?? 0) * k, last = t + (own.knocks.at(-1) ?? own.ms) * k;
-    r.gives = { t0: first - GOES_DOWN.gives * k, t1: first };
     r.pool.to(first, last - first + beat.lightOff, 0, ease.in);
     r.value.to(first, last - first + beat.lightOff, r.bright * LIES.light, ease.inOut);
     for (const at of own.knocks) {
@@ -2553,7 +2549,6 @@ export class Director {
     r.kind = "fighter";
     r.fall = null;
     r.fellAt = null;
-    r.gives = null;
     r.took = null;
     r.ink.cut(t, false);
     r.stone.cut(t, false);
