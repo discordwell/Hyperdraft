@@ -5,7 +5,7 @@
 // content. The colours of each figure are the style packet's (`docs/yard/beast/style/packet-gloss.md`, "Character
 // colours"); a figure's `look` here is its shape alone.
 //
-// The ids are the story's keys where it gives one (`player`, `villain`, `keeper`, `trader`, `runner`), and the pool's
+// The ids are the story's keys where it gives one (`player`, `villain`, `keeper`, `runner`), and the pool's
 // for every enemy of content (`beast_counting` is the story's `boss-1`). The style stage's kennel dog, fence walker and
 // Thing from the Bottom keep its ids, their kept pictures under them; Act 3's pool names each (`beast_a3_<key>`) with
 // the same words, until the art stage moves the pictures to the pool's ids.
@@ -798,30 +798,14 @@ export const art: GameArt = {
       height: 0.2,
       poses: { idle: FALLEN_POSE },
     },
-    trader: {
-      name: "Nan",
-      kind: "Nan, the oldest thing in the site, a tiny old woman",
-      noun: "old woman",
-      look: "A tiny old woman sitting very upright in a big wing-backed armchair. A cardigan buttoned to the neck over a dress, thick stockings, small slippers that do not reach the floor. Hair in a neat bun, round spectacles, a small sharp nose, a pleasant closed-mouth smile, hands folded on a small handbag in her lap. Something about her is not quite right",
-      from: "idle",
-      facing: "right",
-      height: 0.5,
-      poses: {
-        idle: "seated in the armchair, seen in three-quarter view facing screen-right, the whole armchair in the picture",
-      },
-    },
   },
-  // The pool's people, each one face (B5.14-skin), for the redo (G1, 2026-12-17). Ruth and Nan are the figures above in
-  // the colours of their packet lines, said here since a face's prompt reads no colour line; the Director is the story's
+  // The pool's people, each one face (B5.14-skin), for the redo (G1, 2026-12-17). Ruth is the figure above in
+  // the colours of her packet line, said here since a face's prompt reads no colour line; the Director is the story's
   // (synthesis 214: "a voice on the speakers, then a woman in a coat with a key"), seen first at Act 2's end.
   people: {
     beast_keeper: {
       who: "Ruth, a young junior member of the site's staff, a woman in her twenties",
       look: "Slight, patient and tired, with pale skin and very deep night-blue dark hair tied back in a low ponytail. A slate-blue cardigan over a pale cream staff shirt, a lanyard round her neck holding a blank pale card, and the top of a fat cream ring binder hugged to her chest",
-    },
-    beast_trader: {
-      who: "Nan, the oldest thing in the site, a tiny old woman",
-      look: "A tiny old woman with white hair in a neat bun, round spectacles over pale, flat, unblinking eyes, a small sharp nose and a pleasant closed-mouth smile. A soft lavender-grey cardigan buttoned to the neck over a sage-green dress, and behind her the faded teal velvet wing of her armchair. Something about her is not quite right",
     },
     beast_boss_2: {
       // 2026-12-21, LN702: the site director's name is O-5.

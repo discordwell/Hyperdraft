@@ -197,7 +197,7 @@ export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): stri
   }
 }
 
-/** What a Rest, Ruth's page or Nan's hatch offers, in the game's words. */
+/** What a Rest, Ruth's page or the Shop offers, in the game's words. */
 function doesSays(o: Observation, does: "rest" | "study" | "fence", g: Game = game): string {
   const e = g.content.economy;
   if (does === "rest") return `sleep, and heal up to ${mulBps(o.run.maxHp, e.restHeal)}`;

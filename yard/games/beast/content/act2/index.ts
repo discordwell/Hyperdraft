@@ -376,7 +376,7 @@ const CLOSING: readonly EndingSlot[] = panelsOf("a2-close", sceneOf("a2-close").
 
 /**
  * The people the act's rooms and scenes show or give a line, by the bible's role, named as the cast names them: Ruth,
- * Nan, Gus, O-5 (on the speakers and in her cell), the Porter (on her microphone) and the Thing from the Bottom.
+ * Gus, O-5 (on the speakers and in her cell), the Porter (on her microphone) and the Thing from the Bottom.
  */
 const PEOPLE: readonly PersonDef[] = (() => {
   const roles = new Set<string>(["keeper", "runner"]);

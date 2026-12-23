@@ -138,7 +138,7 @@ function forgetGone(d: DreadState, port: CagePort): number {
 
 /**
  * The Dread's trophies' numbers (synthesis 6, draft numbers set high to tune down from): Creepy Doll's Creeped Out on
- * every thing as a fight starts, Bedtime Story's more on each give, Glow Stick's on a thing a burst lets out, and Found
+ * every thing as a fight starts, Incident Report's more on each give, Glow Stick's on a thing a burst lets out, and Found
  * Footage's price, the push more of a Creeped Out thing in the cage. Each rule, its words and its worth read them here.
  */
 export const DREAD_TROPHY = { doll: 2, bedtime: 1, glow: 3, footagePush: 2 } as const;
@@ -147,7 +147,7 @@ export const DREAD_TROPHY = { doll: 2, bedtime: 1, glow: 3, footagePush: 2 } as 
 
 type Giver = { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx };
 
-/** Give a thing n Creeped Out from `src` (Bedtime Story's more where he holds it), told with its new total. */
+/** Give a thing n Creeped Out from `src` (Incident Report's more where he holds it), told with its new total. */
 function give(g: Giver, uid: number, n: number, src: string, by: "creeped" | "doll" | "glow" = "creeped"): void {
   if (n <= 0) return;
   const more = g.ctx.r.bedtime ? DREAD_TROPHY.bedtime : 0;
@@ -525,7 +525,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:creeped":
       return `${thing} is Creeped Out ${n}.`;
     case "dread:bedtime":
-      return `Bedtime Story: ${it ?? "a thing"} is Creeped Out ${n}.`;
+      return `Incident Report: ${it ?? "a thing"} is Creeped Out ${n}.`;
     case "dread:doll":
       return `Creepy Doll: ${it ?? "a thing"} is Creeped Out ${n}.`;
     case "dread:glow":
