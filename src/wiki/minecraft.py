@@ -39,6 +39,16 @@ def constants() -> dict[str, object]:
     }
 
 
+def mined() -> dict[str, str]:
+    """Where each thing one owns comes from: what a finger on it is told (`words.json`), and the wiki."""
+    def where(kind: int) -> str:
+        first = {lane: next((d for d in range(1, C.DEEPEST + 1) if C.GROUND[lane, d][kind]), None) for lane in range(3)}
+        at = sorted((depth, C.LANES[lane]) for lane, depth in first.items() if depth)
+        return "Mined " + ", and ".join(f"in the {name}" + ("" if depth == 1 else f"{',' if len(at) == 1 else ''} from the {('second', 'third')[depth - 2]} time on")
+                                        for depth, name in at) + "."
+    return {name: where(kind) for kind, name in enumerate(C.MATERIALS)}
+
+
 # id, heading, paragraphs, questions, the test that plays it
 MANUAL = (
     ("you", "You", (
@@ -135,17 +145,20 @@ MANUAL = (
 )
 
 _PROOF = {id: proof for id, _, _, _, proof in MANUAL}
-# Words the cards use that are no keyword: term, sentence, the section whose test plays it
+# Words the cards and the signs use that are no keyword: term, sentence, the section whose test plays it. On the table they are
+# told by the same sentences (`words.json`).
 WORDS = (
     ("Folk", "Come into lit lanes only.", "light"),
     ("Monster", "Comes into dark lanes, and at night onto dark, empty squares of the enemy's base.", "light"),
     ("Mob", "Folk or a monster.", "mobs"),
     ("Guard", "While it is not tired, enemies must strike it before anything else in its lane.", "strikes"),
-    ("Tired", "It has acted, and guards nothing until its owner's next turn.", "mobs"),
+    ("Tired", "It does nothing more, and guards nothing, until its owner's next turn.", "mobs"),
+    ("Frozen", "Tired, and still tired through its owner's next turn.", "words"),
     ("Dark", "The cave, and everything at night, where no torch shines.", "light"),
     ("Block", "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.", "words"),
     ("Building", "Stands on a square of your base and takes strikes, and does what it says.", "base"),
     ("Gear", "You wear it: one weapon, one armor, one tool.", "crafting"),
+    ("Graveyard", "Where cards lie once they are used, destroyed or discarded. Either side may look through both.", "words"),
 )
 _PLAYED = {**_PROOF, "words": "test_the_keywords_do_what_they_say"}
 

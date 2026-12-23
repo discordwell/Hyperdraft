@@ -693,7 +693,7 @@ function Foe() {
   const { board: { foe }, bind } = usePlay<DepthsBoard>();
   return (
     <div className="dp-foe">
-      <span aria-label={`Their wrecks: ${foe.wreck.length}`} data-say={WRECKS}><Pile of="foe.wreck" label="Their wrecks"><Wreck /></Pile></span>
+      <span><Pile of="foe.wreck" label="Their wrecks" says={WRECKS}><Wreck /></Pile></span>
       <Pile of="foe.library" label="Their deck"><Chart /></Pile>
       <span className="dp-count" data-their-hand="" role="img" aria-label={`Cards in their hand: ${foe.hand_size}`} data-say="They draw one at the start of each of their turns."><Chart /><Chart /><Stat of="foe.hand_size" floats={false} label="Cards in their hand" /></span>
       <span role="img" aria-label={`Their Sonar: ${foe.sonar}`} data-say={`It pays for looking at your dark boats, and for diving. They get ${foe.sonar_a_turn} more each turn.`}><Plate is="sonar">{foe.sonar}</Plate></span>
@@ -881,7 +881,7 @@ function Purse({ held, lens: { own, out, over, armed, hand } }: { held: Held | n
       </button>
       <span className="dp-piles">
         <Pile of="you.library" label="Your deck"><Chart /></Pile>
-        <span aria-label={`Your wrecks: ${you.wreck.length}`} data-say={WRECKS}><Pile of="you.wreck" label="Your wrecks"><Wreck /></Pile></span>
+        <span><Pile of="you.wreck" label="Your wrecks" says={WRECKS}><Wreck /></Pile></span>
       </span>
     </div>
   );
