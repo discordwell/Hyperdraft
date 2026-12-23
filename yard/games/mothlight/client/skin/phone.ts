@@ -264,7 +264,8 @@ const CSS = `
 /* More below: the row at the foot of what scrolls fades out. */
 [data-form="phone"] .shore :is(.deal, .market)[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
 [data-form="phone"] .shore[data-region="ending"] h1 { font-size: 26px; line-height: 1.2; }
-[data-form="phone"] .shore .deal-card[data-gone] { opacity: 0.35; }
+[data-form="phone"] .shore .deal-card[data-gone] { filter: saturate(0.5) brightness(0.6); }
+[data-form="phone"] .shore .deal > [data-sold] { visibility: hidden; }
 [data-form="phone"] .shore .thing { transition: opacity 140ms; border-radius: 16px; }
 [data-form="phone"] .shore .things:has([data-picked]) .thing:not([data-picked]) { opacity: 0.5; }
 [data-form="phone"] .shore .thing[data-picked] .thing-words b { color: rgb(${LAMP}); }
