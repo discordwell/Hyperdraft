@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym } from "@yard/core";
-import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
+import { activeTriggers, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, observeMech, openBeatIndex, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, wayPaid, waysHere } from "@yard/core";
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
 import { lastingValue, wonWorth } from "./lasting.ts";
@@ -26,6 +26,18 @@ export type EvalWeights = {
    * style, not a skill. 0 for every shipped player; a rush at the named enemy is `--eval defeatTarget=N`.
    */
   readonly defeatTarget: number;
+  /**
+   * What a fight won here is worth for each of a number a module shows (`mech.wick.won.lit`, its path in the observation),
+   * on top of what the module itself says: a habit, not a skill. People keep Mothlight's lantern lit where the search puts
+   * it out for the health (2026-12-23). Empty for every shipped player; `--wish wick.won.lit=N` sets one.
+   */
+  readonly wish: Readonly<Record<string, number>>;
+  /**
+   * What a win is worth less where such a number is 0. Near `win` and above it the player holds the last blow back for a
+   * turn that leaves more, as people do for their light, while waiting costs it less health than what is over `win`: the
+   * search sets a fight not yet won far below any win, so by `wish` alone it never waited (2026-12-23). `--unless wick.won.lit=N`.
+   */
+  readonly unless: Readonly<Record<string, number>>;
   readonly enemyAlive: number;
   readonly enemyStatus: Statuses;
   readonly playerStatus: Statuses;
@@ -104,6 +116,8 @@ export const EVAL_WEIGHTS: EvalWeights = {
   hp: 1,
   enemyHp: 0.6,
   defeatTarget: 0,
+  wish: {},
+  unless: {},
   enemyAlive: 4,
   // Exposed 2 -> 0.5 (bots-leaf, 2026-12-03), with stacks counted only for the enemy's life: sim:ab on T2, act damage
   // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
@@ -863,6 +877,20 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es);
 }
 
+/** What the player's own wishes make of a win (EvalWeights.wish, `unless`): 0 where the module shows no such number. */
+function wished(es: EncSim, { wish, unless }: EvalWeights): number {
+  let sum = 0;
+  for (const path in wish) sum += wish[path]! * (shownAt(es, path) ?? 0);
+  for (const path in unless) if (shownAt(es, path) === 0) sum -= unless[path]!;
+  return sum;
+}
+
+/** The number a module shows at this path of the observation's `mech`, if it shows one. */
+function shownAt(es: EncSim, path: string): number | undefined {
+  const shown = path.split(".").reduce<unknown>((at, k) => (at as Readonly<Record<string, unknown>> | null | undefined)?.[k], observeMech(es));
+  return typeof shown === "number" ? shown : undefined;
+}
+
 /** What the fight itself is worth at a leaf. */
 function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   const enc = es.enc;
@@ -875,7 +903,7 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
   const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0) + (feeLost(es) ? FEE : 0);
   const mech = mechValue(es) + owed;
-  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
+  if (enc.outcome === "victory") return w.win + w.hp * hp + mech + wished(es, w) - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
   let v = w.hp * hp + caseValue(es, w) + mech - paid;
   const pace = paceOf(es, w);
   const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));

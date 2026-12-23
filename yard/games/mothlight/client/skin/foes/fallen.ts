@@ -3,7 +3,7 @@
 // its flanks, and what floats goes round it, two cards of yours among it and one of your lights.
 
 import type { Build, Finish, P3 } from "./kit.ts";
-import { EYES, TAU, blink, clamp, dice, fade, gold, ink, ivory, lit, max, mix, ramp, sides, times } from "./kit.ts";
+import { EYES, TAU, blink, clamp, dice, fade, gold, ink, ivory, lit, max, mix, ramp, sides, thrownOver, times } from "./kit.ts";
 
 const { sin, cos, exp, abs, min, sqrt, acos, atan2, PI } = Math;
 /** Its bright side; the light in its cracks; what is written on your cards, and your light. */
@@ -11,6 +11,8 @@ const SHINE = 2, SPLITS = 3, YOURS = 4;
 const R = 60;
 /** Where the sea stands on it. */
 const SEA = -21;
+/** How far under that the foot of the sea about it goes, out of sight till a blow lifts them both. */
+const FOOT = 25;
 
 type Dir = P3;
 const unit = ([x, y, z]: P3): Dir => { const l = sqrt(x * x + y * y + z * z); return [x / l, y / l, z / l]; };
@@ -126,8 +128,8 @@ export const fallen: Build = (kit) => {
   const TONGUES = [[-0.72, 0.1, 9], [-1.12, 0.15, 25], [-1.62, 0.12, 17], [-2.1, 0.17, 30], [-2.75, 0.14, 22], [0.78, 0.1, 8], [1.12, 0.14, 21], [1.5, 0.12, 14], [1.92, 0.17, 31], [2.55, 0.15, 23]] as const;
   const climbs = (a: number): number => 3 + 0.7 * sin(a * 9) + TONGUES.reduce((h, [at, wide, high]) => h + high * bump(atan2(sin(a - at), cos(a - at)), wide), 0);
   const girth = (y: number): number => sqrt(max(0, 1 - ((y + SEA) / R) ** 2)) * R;
-  tide.skin({ from: ["#0a1338", 0.12, 0.3, 0.02], to: ["#dcefff", 0.1, 0.36, 0.4], start: 0, end: 1, along: "y" }, 200, 14, (u, v) => {
-    const a = u * TAU, high = climbs(a), y = mix(-7, high, v ** 1.5), r = girth(y) + 1.8 + 24 * (1 - v) ** 1.9 + (v > 0.97 ? -3 : 0);
+  tide.skin({ from: ["#0a1338", 0.12, 0.3, 0.02], to: ["#dcefff", 0.1, 0.36, 0.4], start: 0, end: 1, along: "y" }, 200, 16, (u, v) => {
+    const a = u * TAU, high = climbs(a), y = mix(-FOOT, high, v ** 1.1), r = girth(max(y, -5)) + 1.8 + 30 * clamp(-y / 18) ** 1.7 - 34 * clamp((-y - 18) / (FOOT - 18)) ** 2.4 + (v > 0.97 ? -3 : 0);
     return [r * sin(a), y, r * cos(a)];
   }, true, (u, v) => ramp(v + 0.04 * sin(u * TAU * 23), 0.84, 0.95) + 0.3 * ramp(v, 0.45, 0.8) * (0.5 + 0.5 * sin(u * TAU * 34 + v * 3)) ** 3);
   falls.forEach((drops, k) => times(11, (i) => { const a = 0.95 + ((i + k / 3) / 11) * (TAU - 1.9), r = 66 + 12 * roll(), size = 0.5 + 0.9 * roll() ** 2; drops.vessel(["#cfeaff", 0.3, 0.12, 0.4], r * sin(a), 9 * roll(), r * cos(a), [[0, 0], [size, 0.5 * size], [size * 0.9, 1.5 * size], [0, 4 * size]], 8); }));
@@ -180,10 +182,12 @@ export const fallen: Build = (kit) => {
     crumbs.rotation.set(0.3, time * 0.22, -0.54);
 
     // The sea stands up to it, sinks before a blow of its own, and lies flat once nothing pulls.
-    const high = pulls * (1 + 0.1 * sin(time * 1.1) + (surges ? 1.25 * strike - 0.62 * wind : 0.25 * strike));
+    const high = pulls * (1.15 + 0.1 * sin(time * 1.1) + (surges ? 1.25 * strike - 0.62 * wind : 0.25 * strike));
     tide.visible = high > 0.02;
-    tide.scale.set(1 + 0.05 * (surges ? strike : 0), max(0.02, high), 1 + 0.05 * (surges ? strike : 0));
-    tide.rotation.set(0.012 * sin(time * 0.9), 0.05 * sin(time * 0.5), 0.02 * sin(time * 0.74));
+    const drawn = 34 * max(0, 1 - high), round = (girth(-drawn) / girth(0)) * (1 + 0.14 * max(0, high - 1));
+    tide.position.y = SEA - drawn;
+    tide.scale.set(round, max(1, high), round);
+    tide.rotation.set(0.012 * sin(time * 0.9), 0.05 * sin(time * 0.5), 0.02 * sin(time * 0.74) - thrownOver(tide));
     falls.forEach((drops, k) => {
       const t = (time * 0.22 + k / 3) % 1;
       drops.visible = pulls > 0.05;

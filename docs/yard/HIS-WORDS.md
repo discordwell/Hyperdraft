@@ -40,7 +40,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "It's like the game is choosing for me instead of doing things to me." (12-21, of a forced ability)
 - "Taking unavoidable T1 damage feels bad." (12-21) New foes "should not attack right away". (12-06)
 - Against stalling, one plain clause: "Maybe after N turns fish start scaling?" (12-21) Never punish attacking.
-- A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex)
+- A boss "has to do things to threaten you, the player". (12-11) "Bosses are supposed to be hard." (12-12, to Codex) They
+  "are often just kinda there": an act gets several, "to give players some variety". (12-23)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 
@@ -80,6 +81,10 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Of two games: "There are a lot of words and they just mean nothing." (12-23) No line whose only work is to sound.
 - "There's a concept of having an explanation for something and not needing to say it." (12-23) Of a person who only hands out the first
   relic: "What is she doing?" It is "fine if you pick one up from a low-security area". Where there is no reason, the thing changes, not the text.
+- "It's something that exists and it informs decisions but it's not thrust upon the player. [...] You can just enjoy it, jump in, start battling." And games
+  "become significantly stronger where the story, aesthetics, and gameplay all match". (12-23)
+- Of an agent whose idea went further than he had asked: "giving agents creativity for this is a good thing and I'm going to say yes". (12-23)
+- "Bosses are often just kinda there", and an act will have several, "to give players some variety". (12-23)
 - "Go very light on essential story beats." (12-02)
 - Of the detective game: "You're kind of like a dungeon master and whatever track the players went on ends up being the right one." (12-07)
 - Of the detective game too: between acts, a scene "to cap off the previous act and to provide motivation for the new act". (12-07) Of any: "I kinda skip through it to get straight to the gameplay." (12-20)
