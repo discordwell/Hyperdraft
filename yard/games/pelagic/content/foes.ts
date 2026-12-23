@@ -168,7 +168,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(6), heavy(9)]] },
   // Strike before you guard: what she takes off it is a strike that never comes. (Nothing grows on turn 1.)
   "a1-barracudinas": { name: "Barracudinas", several: true, health: 24,
-    own: { word: "fewer", each: 4, says: "It strikes once for every 4 health left, or part of 4." },
+    own: { word: "fewer", each: 4, says: "They strike once for every 4 health left, or part of 4." },
     turns: [[rest("Circle")], [light(1)], [light(1)], [light(2)], [light(3)], [light(3)], [light(3)]],
     frenzy: [[light(3)]] },
   // Whose the food is: fed, it is gone sooner and strikes harder, so it never strikes three times. It needs a floor that can
@@ -319,7 +319,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(8), heavy(12), light(3)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", several: true, health: 115,
-    own: { word: "smells", says: "Its strikes are 1 stronger for each food in the fall." },
+    own: { word: "smells", says: "Their strikes are 1 stronger for each food in the fall." },
     turns: [[grow(1)], [light(6), light(3), stir(2)], [heavy(9), light(4), stir(2)], [light(7), light(4), stir(2)], [heavy(10), light(4), stir(2)]],
     // Two strikes and not three: each food is on every one of them.
     frenzy: [[light(7), heavy(10), stir(2)]], grows: 2 },
