@@ -128,6 +128,8 @@ if (typeof document !== "undefined") {
   dress.dataset["turns"] = "";
   dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
+  // The built page's title is drawn in Node, where a document stands in for the sheets and nobody presses. Regression
+  // (2026-12-23): this listened on a window there, and the built game opened on a bare waiting page.
   if (typeof window !== "undefined") watchNo();
 }
 

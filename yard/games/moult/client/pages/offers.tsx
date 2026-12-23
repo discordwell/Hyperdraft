@@ -21,8 +21,8 @@ import type { Paid } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { Falls, Opens, fetchOyster, useOpens } from "./oyster.tsx";
 import type { Props } from "./page.tsx";
-import { Beside, Heading, Page, Said, Way, keyOf, onPhone, pageObs, useStill } from "./page.tsx";
-import { Prize } from "./prize.tsx";
+import { Heading, Page, Said, Way, keyOf, onPhone, pageObs, useStill } from "./page.tsx";
+import { InOyster, Prize } from "./prize.tsx";
 import { Takes } from "./takes.tsx";
 
 export function Reward(props: Props) {
@@ -38,11 +38,11 @@ export function Reward(props: Props) {
   const chest = last?.kind === "chest";
   const { fought } = moreOf(o), ground = fought === null ? undefined : groundOf({ enemies: [], case: { id: fought } } as never);
   // What a boss leaves is chosen beside what is left of it.
-  const fell = chest || fought === null ? [] : foughtIn(fought), boss = relics.length === 0 ? null : greatOne(fell), beside = chest && relics.length > 0;
+  const fell = chest || fought === null ? [] : foughtIn(fought), boss = relics.length === 0 ? null : greatOne(fell), oyster = chest && relics.length > 0;
   // The replay holds this page once she has taken one: the run has it already, and the page not yet.
   const has = (of: Observation | null, r: string): boolean => of?.run.relics.some((x) => x.relic === r) ?? false;
-  const taken = beside || boss !== null ? (relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null) : null, still = useStill();
-  const opens = useOpens(chest && relics.length > 0 && !still ? `${o!.run.act} ${last!.id} ${o!.run.day} ${o!.run.gold} ${o!.run.deck.map((c) => c.uid).join()}` : null) && taken === null;
+  const taken = oyster || boss !== null ? (relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null) : null, still = useStill();
+  const opens = useOpens(oyster && !still ? `${o!.run.act} ${last!.id} ${o!.run.day} ${o!.run.gold} ${o!.run.deck.map((c) => c.uid).join()}` : null) && taken === null;
   useEffect(() => { if (chest) fetchOyster(); }, [chest]);
   const ways = on.map((l) => (
     <Way key={l.key} k={l.key} on={l.action.t === "skipCard" ? "skip" : "leave"}>
@@ -60,32 +60,29 @@ export function Reward(props: Props) {
       </Page>
     );
   }
-  if (o !== null && boss !== null) {
+  if (o !== null && (oyster || boss !== null)) {
+    const offers = { box, act: o.run.act, took: taken?.relic ?? null, none: taken === null && ways, paid: <PaidOut paid={moreOf(o).paid} brief={oyster} />, things: relics.map((r) => ({ id: r.relic, name: r.name, says: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) };
     return (
       <Page {...props} region="reward">
-        <Prize
-          box={box} act={o.run.act} ground={ground ?? null} foe={boss} his={taken === null || !isHis(taken.relic)} took={taken?.relic ?? null} none={taken === null && ways} paid={<PaidOut paid={moreOf(o).paid} brief={false} />}
-          things={relics.map((r) => ({ id: r.relic, name: r.name, says: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) }))}
-        />
+        {boss === null ? <InOyster {...offers} over={still ? undefined : taken !== null ? (room) => <Falls room={room} /> : opens ? (room) => <Opens room={room} /> : undefined} /> : <Prize {...offers} ground={ground ?? null} foe={boss} his={taken === null || !isHis(taken.relic)} />}
       </Page>
     );
   }
   return (
     <Page {...props} region="reward" ground={chest ? undefined : ground} fell={fell} className="m-offer">
-      {chest && relics.length > 0 && <Beside box={box} act={o?.run.act ?? 1} picture={taken === null ? "page/chest-1" : "page/chest-shut"} over={still ? undefined : taken !== null ? (room) => <Falls room={room} /> : opens ? (room) => <Opens room={room} /> : undefined} from={836} fromPhone={480} />}
       <div className="m-top">
         <Heading>{relics.length > 1 ? "Take one" : "Take it"}</Heading>
-        <PaidOut paid={moreOf(o).paid} brief={beside} />
+        <PaidOut paid={moreOf(o).paid} brief={false} />
       </div>
       {relics.length > 0 && (
-        <div data-region="options" className="m-things" data-as={beside ? "rows" : undefined}>
+        <div data-region="options" className="m-things">
           {relics.map((r) => (
-            <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" gone={taken !== null && taken !== r} />
+            <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" />
           ))}
         </div>
       )}
       <div className="m-foot">
-        {taken === null && ways}
+        {ways}
       </div>
     </Page>
   );
@@ -121,13 +118,13 @@ function JarFound(props: { readonly id: string; readonly name: string; readonly 
 }
 
 /** A thing she can have: its picture, its name and what it does, all of it the press that takes it. */
-export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string; readonly gone?: boolean }) {
+export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string }) {
   const store = useStore();
   // On a phone a hold is how a thing is read, and what the tile itself says may lie below the edge.
   const words = useForm() === "phone" ? { title: props.name, line: props.says } : { title: (props.k === null ? undefined : store.nameOf(props.k)) ?? props.name, line: "" };
   const tip = useTipOn(words, props.says);
   return (
-    <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
+    <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })}>
       <span data-goes={props.art.replace("/", ":")}><Art artKey={props.art} w={200} h={200} fit="contain" /></span>
       <b>{props.name}</b>
       <span data-words="rules"><Words text={props.says} way="mark" /></span>

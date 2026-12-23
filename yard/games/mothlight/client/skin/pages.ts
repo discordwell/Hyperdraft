@@ -21,8 +21,10 @@ body h1, body h2, body h3, body .display, body button { text-transform: none; le
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
 body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
-body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 10.5px; letter-spacing: 0.01em; padding: 0 7px; background: var(--kind, var(--card)); color: var(--card); }
+body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 16px; height: 19px; line-height: 18px; letter-spacing: 0.01em; padding: 0 8px; background: var(--kind, var(--card)); color: var(--card); }
 body .card-kind::first-letter { text-transform: uppercase; }
+/* A page of a few large cards draws them larger as a whole. */
+body .deal-card .card-kind { font-size: 10.5px; height: 13px; line-height: 13px; padding: 0 7px; }
 /* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
@@ -38,7 +40,7 @@ ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; fo
 ${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; border-radius: 50%; font-size: 15px; background: rgba(${NIGHT}, 0.7); border-color: rgba(${MOON}, 0.4); color: var(--paper); }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
-body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
+body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
 .gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
 .gem svg { display: block; overflow: visible; }
 .card { --kind: #44607c; isolation: isolate; }
@@ -81,14 +83,17 @@ ${fireInks}
 .shore-head h2 { font-size: ${u(40, 21)}; line-height: 1.15; }
 .shore-head p { margin: ${u(6)} 0 0; font-size: ${u(20, 13)}; color: var(--line); }
 .shore-main { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* What fills the width of a page stands beside Pip's boat. */
+.shore:has(> [data-region="boat"]) .shore-page[data-wide] > .shore-main { padding-left: var(--boat); }
 .shore-page[data-stand="quay"] .shore-main { justify-content: flex-end; }
 .shore-side { grid-area: left; align-self: end; display: flex; justify-content: center; min-width: 0; }
 .shore-side[data-at="right"] { grid-area: right; }
+.shore:has(> [data-region="boat"]) .shore-side:not([data-at]) { padding-bottom: ${u(116)}; }
 /* On the sea itself Pip stands at the left, and what is said of the lantern is said at his feet. */
 .shore[data-sea] { background: none; }
 .shore[data-sea]::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(${NIGHT}, 0.72), transparent 34%), linear-gradient(180deg, rgba(${NIGHT}, 0.5), transparent 26%); }
 .shore[data-sea] .shore-page:not([data-wide]) { grid-template-columns: var(--side) minmax(0, 1fr) var(--other); }
-.shore[data-sea] .shore-side:not([data-at]) { position: absolute; left: 0; width: var(--side); top: calc(var(--feet) + ${u(8, 4)}); align-self: start; }
+.shore[data-sea] .shore-side:not([data-at]) { grid-area: 1 / 1 / -1 / -1; padding-bottom: 0; position: absolute; left: 0; width: var(--side); top: calc(var(--feet) + ${u(8, 4)}); align-self: start; }
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
 
 /* What is pressed to go on, and what is pressed to do without */
@@ -99,11 +104,6 @@ ${fireInks}
 .shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 
 ${cornerStyle}
-/* The run bar lies on the coast, not over it. */
-.shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
-[data-region="run-bar"] button { background: transparent; }
-[data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
-
 /* The lantern, and whatever else stands at the side */
 .stand { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .stand-thing { position: relative; width: ${u(188, 84)}; aspect-ratio: 1; }
@@ -290,10 +290,9 @@ ${PANEL_CSS}
 /* The line of the page before it goes first: two of them over each other are neither. */
 .shore[data-follows] .shore-head { animation-delay: calc(130ms * var(--pace, 1)); }
 .deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
-/* The dark it lies on comes as well, but where the last page lay on the same; and the run bar, after a page with none. */
+/* The dark it lies on comes as well, but where the last page lay on the same. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
-[data-region="run-bar"][data-comes] { animation: page-dark 300ms ease-out both; }
-.held-relic { display: inline-flex; transition: opacity 160ms; }
+.held-relic { transition: opacity 160ms; }
 .held-relic[data-comes] { opacity: 0; transition: none; }
 /* What was not pressed goes dim by itself, not in one frame. */
 :where(.shore, .harbour, .road-page) button { transition: opacity 140ms; }
@@ -328,8 +327,6 @@ ${PANEL_CSS}
 /* Its plate comes, and its name over that, once it stands. */
 [data-region="fight"] > [data-coming] { opacity: 0; }
 [data-region="fight"] > :is([data-foe], [data-column]):not([data-coming]) { transition: opacity 240ms ease-out; }
-[data-fight-name] { transition: opacity 300ms ease-out; }
-[data-comes] [data-fight-name] { opacity: 0; transition: none; }
 [data-keeper-name] { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transition: opacity 260ms ease-out; }
 [data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
 [data-keeper-name][data-unseen] { opacity: 0; }

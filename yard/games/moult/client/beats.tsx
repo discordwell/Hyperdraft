@@ -364,7 +364,8 @@ export const cues: CueTable<Shape> = {
       const blow = cardBlow(card);
       // Whom it is done to, where nobody is hit: who eats what she throws, and who is shut in.
       const given = first === undefined ? flat(b).flatMap((x) => (x.e === "mech" && (x.ev === "busy" || x.ev === "shutIn") ? [(x.about as { readonly foe?: number } | undefined)?.foe] : []))[0] : undefined;
-      const to = first !== undefined ? whoOf(first.target) : given === undefined ? undefined : enemyId(given);
+      const wet = blow.flies !== "jar" ? undefined : flat(b).flatMap((x) => ("unit" in x && x.unit?.unit === "enemy" ? [whoOf(x.unit)] : []))[0];
+      const to = first !== undefined ? whoOf(first.target) : given === undefined ? wet : enemyId(given);
       return [own(cardWord(card), HERO, still ? 0 : blow.mark === "none" || first !== undefined ? lead(blow) : 0, { ...(to === undefined ? {} : { to }), ...(first === undefined ? {} : { n: inARow(b, first) }) })];
     }
     if (b.block === "enemyAct") {
