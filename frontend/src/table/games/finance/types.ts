@@ -22,6 +22,10 @@ export interface Card {
   debt?: number;
   can_borrow?: number;
   can_repay?: number;
+  /** The part of its Debt that cannot be paid back yet. */
+  debt_taken_this_turn?: number;
+  /** Made by a card, and nowhere once it leaves the floor. */
+  token?: boolean;
   due_if_it_dies?: number;
   printed_attack?: number;
   printed_health?: number;
