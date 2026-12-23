@@ -11,6 +11,7 @@ import { edgeAt, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import { signed } from './bets';
+import rules from './rules.json';
 import { Patch, Tag } from './Signs';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type PlaceName, type Who } from './types';
 
@@ -95,19 +96,21 @@ export function useSpots(at: Layout, over: PlaceName | null, bout: boolean): Spo
 
   // Your hand on the blanket: a cat that would win sits up, one that would lose lies low.
   const hand = zone('you.hand'), n = hand.length, step = Math.min(at.hand.step, at.hand.w / Math.max(n, 1));
+  // Many cats are smaller, and sit that much higher: their labels are narrow and tall, and would cover the numbers.
+  const handU = at.hand.u * Math.min(1, (step / at.hand.step) * 1.12), base = at.hand.base - (at.hand.u - handU) * 110 * at.s;
   hand.forEach((c, i) => {
     const mark = c.ghost ? undefined : board.marks[c.id], card = find(c.id), lost = mark?.wins === false;
-    const x = at.hand.x + at.hand.w / 2 + (i - (n - 1) / 2) * step, y = at.hand.base + (edgeAt(at.lap, x) - at.lap.y) * 0.3;
+    const x = at.hand.x + at.hand.w / 2 + (i - (n - 1) / 2) * step, y = base + (edgeAt(at.lap, x) - at.lap.y) * 0.3;
     const raised = play.raised === c.id && !play.hold;
     out.push({
-      id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: at.hand.u * Math.min(1, (step / at.hand.step) * 1.12), flip: false,
+      id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
       pose: lost && !raised ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark,
       box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: numberOf(mark, card, null), won: mark?.wins === true,
     });
   });
 
   // What you know of their hand looks over the hedge.
-  const known = zone('foe.hand'), all = Math.max(board.foe.hand_size, known.length), gap = at.ears.w / Math.max(5, all);
+  const known = zone('foe.hand'), all = Math.max(board.foe.hand_size, known.length), gap = at.ears.w / Math.max(rules.hand, all);
   known.forEach((c, i) => {
     const card = find(c.id), x = at.ears.x + (i - (all - 1) / 2) * gap, y = at.ears.y, u = at.ears.u;
     const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', 'sit', u * at.s);

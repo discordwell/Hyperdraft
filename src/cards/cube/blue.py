@@ -140,7 +140,7 @@ def _course(c):
 rule("Chart a Course", **spell(_course))
 rule("Curiosity", Trigger("hits player", lambda g, me, e: e["id"] == me.att and e["seat"] != me.ctl, may_draw), aura=GOOD)
 rule("Cloudkin Seer", etb(draws(1)))
-rule("Spectral Sailor", acts=(Act("{3}{U}", draws(1), stops="end", label="Draw a card"),), stops="end blocks")
+rule("Spectral Sailor", acts=(Act("{3}{U}", draws(1), stops="end", label="Draw a card"),), stops="attack blocks end")
 
 
 def _hack(c):

@@ -1,11 +1,11 @@
 /**
  * The numbers of the room, each kind with a form of its own: brass on a collar is how strong a cat is, white on blue
- * enamel is points, a ticket is what a move would bring: green when that is good for you, red when it is not. A sick
- * bowl's enamel turns the colour of moss.
+ * enamel is points, a ticket is what a move would bring: green when that is good for you, red when it is not, and torn in two
+ * where it hangs on who wins. A sick bowl's enamel turns the colour of moss.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { usePlay } from '../../kit';
-import { betAt, betOf, between, brings, rivalsSay, signed, usually, wayOf, type Rival, type Span } from './bets';
+import { betAt, betOf, between, outcomes, rivalsSay, signed, takes, usually, wayOf, type Bet, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import rules from './rules.json';
@@ -49,18 +49,28 @@ function Rosette() {
 }
 
 /** A ticket with what a move would change here: green when that is good for you, red when it is not. `by` null: it cannot
- * be told. With `say` it tells what it hangs on, and between what it lies; without, one that is mostly nothing is left out. */
-export function Ticket({ by, who, kind = 'points', say }: { by: Span | null; who: Who; kind?: 'points' | 'better'; say?: string | null }) {
-  if (by && !by[1] && (say === undefined || (!by[0] && !by[2]))) return null;
+ * be told. `when` is the end of the trick it is for. */
+function Ticket({ by, who, kind = 'points', when, children }: { by: Span | null; who: Who; kind?: 'points' | 'better'; when?: string | null; children: string }) {
   return (
     <span className="cats-ticket" data-way={by ? wayOf(by, who) : 'open'} data-kind={kind}>
-      <Num size="1em">{by ? usually(by) : '?'}</Num>
-      {by && (say || between(by)) && say !== undefined && <small>{[say, between(by)].filter(Boolean).join(': ')}</small>}
+      {when && <small>{when}</small>}
+      <b>{children.split(' to ').map((n, i) => <Fragment key={i}>{i > 0 && <small>to</small>}<Num size="1em">{n}</Num></Fragment>)}</b>
     </span>
   );
 }
 
-const one = (by: number | null): Span | null => (by === null ? null : [by, by, by]);
+const WINS: Record<Who, string> = { you: 'you win', foe: 'they win' };
+const ASKS: Record<Who, string> = { you: 'you choose', foe: 'they choose' };
+
+/** What a bet may bring a house, torn in two where it hangs on who wins: your win on the left, theirs on the right. */
+function Torn({ bet, who, what = 'points', say, plain }: { bet: Bet; who: Who; what?: 'points' | 'better'; say: (by: Span) => string; plain?: boolean }) {
+  const ends = outcomes(bet, who, what, say);
+  return ends.length ? <span className="cats-torn">{ends.map((e) => <Ticket key={e.if} by={e.by} who={who} kind={what} when={plain ? null : e.if ? WINS[e.if] : e.asks && e.by[0] !== e.by[2] ? ASKS[e.asks] : null}>{say(e.by)}</Ticket>)}</span> : null;
+}
+
+/** What is certain, or "?". Nothing changes: no ticket. */
+const Sure = ({ by, who, kind }: { by: number | null | undefined; who: Who; kind?: 'points' | 'better' }) =>
+  (by ? <Ticket by={[by, by, by]} who={who} kind={kind}>{signed(by)}</Ticket> : by === null ? <Ticket by={null} who={who} kind={kind}>?</Ticket> : null);
 
 /** What a preview would change at a path: a number, null when nobody can say yet, undefined when nothing changes. */
 export function useChange(path: string): number | null | undefined {
@@ -75,7 +85,7 @@ const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 export function PlaceSign({ who, place, size, over, style }: { who: Who; place: PlaceName; size: number; over: PlaceName | null; style?: CSSProperties }) {
   const { board, bind, preview, hold } = usePlay<CatsBoard>(), house = board[who], couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`), points = useChange(`${who}.points.${place}`);
-  const bet = betAt(board, hold, place), may = bet && brings(bet, who), blind = !!board.trick?.covered && hold !== null;
+  const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null, meant = over === place || blind;
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
   return (
     <span className="cats-sign" data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
@@ -90,12 +100,12 @@ export function PlaceSign({ who, place, size, over, style }: { who: Who; place: 
         </span>
       )}
       <span className="cats-tickets">
-        {may ? <>{couch && <Ticket by={may.better} who={who} kind="better" />}<Ticket by={may.points} who={who} /></> : (
-          <>
-            {couch && better !== undefined && !(blind && better === null) && <Ticket by={one(better)} who={who} kind="better" />}
-            {points !== undefined && !(blind && points === null) && <Ticket by={one(points)} who={who} />}
-          </>
-        )}
+        {(couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
+          if (bet && meant) return <Torn key={what} bet={bet} who={who} what={what} say={usually} plain={what === 'points'} />; // whose half is whose stands at the score
+          const by = bet && takes(bet, who)[what], sure = what === 'better' ? better : points;
+          if (by) return by[1] ? <Ticket key={what} by={by} who={who} kind={what}>{usually(by)}</Ticket> : null;
+          return blind && sure === null ? null : <Sure key={what} by={sure} who={who} kind={what} />;
+        })}
       </span>
       {place === 'bowl' && <Mouths eat={house.counts.bowl} then={typeof eats === 'number' ? eats : null} holds={house.holds} />}
     </span>
@@ -114,13 +124,10 @@ function Mouths({ eat, then, holds }: { eat: number; then: number | null; holds:
   );
 }
 
-const IF: Record<Who, string> = { you: 'if you win', foe: 'if they win' };
-const ASKS: Record<Who, string> = { you: 'you choose', foe: 'they choose' };
-
 /** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. */
 export function Score({ who, size, over, style }: { who: Who; size: number; over: PlaceName | null; style?: CSSProperties }) {
   const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`), { score, points: { more } } = board[who];
-  const bet = hold && betOf(board, hold, over), may = bet && brings(bet, who);
+  const bet = hold && betOf(board, hold, over);
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
       <span className="cats-plate" key={score} data-look={`${who}_points`} aria-label={`${who === 'you' ? 'Your' : 'Their'} points: ${score}`}>
@@ -129,7 +136,7 @@ export function Score({ who, size, over, style }: { who: Who; size: number; over
       <span ref={bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''} aria-label={`${more} more from what cats do`}>
         <Paw /><Num size="calc(var(--h) * .26)">{signed(more)}</Num>
       </span>
-      {may ? <Ticket by={may.points} who={who} say={may.if ? IF[may.if] : may.asks && between(may.points) ? ASKS[may.asks] : null} /> : change !== undefined && <Ticket by={one(change)} who={who} />}
+      {bet ? <Torn bet={bet} who={who} say={between} /> : <Sure by={change} who={who} />}
     </span>
   );
 }

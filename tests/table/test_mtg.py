@@ -281,6 +281,15 @@ def test_the_tokens_every_set_makes_do_what_such_a_token_does():
     assert match.board()["you"]["life"] == 23 and not names(match, "you", "others")
 
 
+def test_a_card_that_exploring_turned_up_cannot_be_forgotten():
+    """A Map read the top card of the library, and the move could be taken back."""
+    match = table({"board": ["Forest"] * 4, "hand": ["Sentinel of the Nameless City"], "library": ["Shock"] * 9}, {})
+    do(match, "Cast Sentinel")
+    assert match.undo_refusal is None
+    do(match, "Map")
+    assert "Map: Leave Shock on top" in [a.label for a in match.legal()] and match.undo_refusal is not None
+
+
 def test_mistrise_village_shields_a_spell_while_an_ability_waits():
     """The spell its ability shields stopped the match when a triggered ability was waiting too."""
     match = table({"board": ["Hallowed Fountain"] * 8 + ["Mistrise Village", "Artist's Talent"],
@@ -556,6 +565,18 @@ def test_a_choice_is_told_once_with_the_cards_it_took():
     do(match, "Choose your Llanowar Elves")
     told = [s.label for s in match.steps[since:] if "Llanowar Elves" in s.label]
     assert len(told) == 1 and told[0].count("Llanowar Elves") == 1, told
+
+
+def test_what_is_chosen_in_their_turn_is_told_in_that_turn():
+    """A choice after which the turn went on carried the board of where it all ended: the record went to the next turn and back, and told an exile twice."""
+    match = table({"board": ["Island", "Plains", "Island"], "hand": ["Aang's Iceberg"]}, {"board": ["Badgermole Cub", "Llanowar Elves"]},
+                  active="foe", bot=lambda: Passer(["Attack with"]))
+    do(match, "Cast Aang's Iceberg")
+    do(match, "Choose their Badgermole Cub")
+    turns = [s.board["turn"] for s in match.steps]
+    assert turns == sorted(turns) and turns[-1] > turns[0]
+    there = [any(s.board["cards"][i]["name"] == "Badgermole Cub" for i in s.board["foe"]["creatures"]) for s in match.steps]
+    assert "exiled" in match.steps[there.index(False)].label, "it is gone from the board where the record says so, and not before"
 
 
 def test_a_warped_card_says_what_it_was_paid_and_that_it_leaves():
@@ -882,9 +903,32 @@ def test_insatiable_avarice_draws_the_card_it_put_on_top():
     match = table({"board": ["Swamp"] * 5, "hand": ["Insatiable Avarice"], "library": ["Negate"] * 9 + ["Ouroboroid"]}, {})
     do(match, "Cast Insatiable Avarice on you: Search")
     assert match.board()["you"]["life"] == 20 and not names(match, "you", "hand"), "first the search, then the draw"
-    assert "Choose nothing" not in moves(match), "a search for a card finds one"
+    assert "Take none" not in moves(match), "a search for a card finds one"
     do(match, "Choose your Ouroboroid")
     assert match.board()["you"]["life"] == 17 and "Ouroboroid" in names(match, "you", "hand")
+
+
+def test_a_card_looked_at_says_where_it_goes_either_way():
+    match = table({"board": ["Island"], "hand": ["Meticulous Archive"], "library": ["Hallowed Fountain", "Island"]}, {})
+    do(match, "Play Meticulous Archive")
+    assert {(a.label, a.placement) for a in match.legal()} == {
+        ("Keep Hallowed Fountain on top", "top"), ("Put Hallowed Fountain into your graveyard", "grave")}
+    do(match, "Keep Hallowed Fountain")
+    assert not names(match, "you", "graveyard")
+    match.undo()
+    do(match, "Put Hallowed Fountain")
+    assert names(match, "you", "graveyard") == ["Hallowed Fountain"]
+
+
+@pytest.mark.parametrize("you, foe, first, said", [
+    ({"board": ["Island"] * 4 + ["Aang's Iceberg"], "library": ["Negate", "Island"]}, {}, "Aang's Iceberg: W", "Keep both on top"),
+    ({"board": ["Island", "Plains", "Island"], "hand": ["Aang's Iceberg"]}, {"board": ["Llanowar Elves"]}, "Cast Aang", "Exile nothing"),
+    ({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm"], "library": ["Llanowar Elves"]}, {}, "Cast Nature's Rhythm with X = 3", "Take none"),
+])
+def test_to_choose_nothing_says_what_then_is(you, foe, first, said):
+    match = table(you, foe)
+    do(match, first)
+    assert said in moves(match)
 
 
 @pytest.mark.parametrize("land", ["Watery Grave", "Multiversal Passage"])

@@ -12,7 +12,8 @@ Two to four lands with green among them, and a play on turn one or two. Llanowar
 
 - Turn two Demon Wall, turn three Annex: a 3/3 blocker, a card and a drain of 2 each turn.
 - Sentinel makes a Map when it enters and at each attack. A Map used on Demon Wall may put a counter on it, and then it may attack.
-- Ouroboroid with three other creatures wins in two turns. Hold it back if they have shown a kill spell and you can wait a turn for mana to protect your lead.
+- Deep-Cavern Bat on turn two shows you their hand and takes the one card you have no answer to.
+- Maelstrom Pulse destroys every permanent with the same name: a row of tokens, or two copies of a Talent.
 - Requiting Hex kills what costs two or less; with blight it gains 2 life and gives one of your creatures a -1/-1 counter. A counter on Demon Wall also lets it attack.
 - Qarsi Revenant is as good dead: from the graveyard, for three mana, it gives a creature flying, deathtouch and lifelink.
 - Soulstone Sanctuary, made a creature, has every creature type: it is a Demon for the Annex.
@@ -28,12 +29,12 @@ Kill the mana creatures early, and Ouroboroid as soon as you may. Its first trig
 
 ## Against Mono-Green Landfall
 
-Earthbender Ascension beat you in all three matches lost here: from its fourth counter on, each land is a counter and trample for good, and with Mightform Harmonizer one attacker strikes for 15. The Bat takes it before anything else, and Maelstrom Pulse the first copy, or all of them at once. With three on the table it was too late: whatever was played next, that position was won one time in six.
+Earthbender Ascension is what beats you: from its fourth counter on, each land is a counter and trample for good, and with Mightform Harmonizer one attacker strikes for 15. The Bat takes it before anything else, and Maelstrom Pulse the first copy, or all of them at once. With three on the table it is too late.
 
 ## Against the control decks
 
 Annex, one creature at a time, Restless Cottage and the Sanctuary for attacks after a sweeper. Bat first, to see what they hold.
 
-## What some three hundred matches showed
+## What the matches showed
 
-Turns two and three decide it. With Badgermole Cub cast it won 38 of 50, without 18 of 33; with Sentinel 37 of 51. A Llanowar Elves without either is a poor hand. It has no bad opponent; Mono-Red is even, and Dimir close to it.
+Unholy Annex decides it: with one cast it won 33 of 55, without 8 of 22. Sentinel comes next (29 of 48, 12 of 29 without). Badgermole Cub made no difference (33 of 61). Simic is the hard opponent (3 of 11); Mono-Green Landfall and Dimir are close, and Mono-Red fears you.
