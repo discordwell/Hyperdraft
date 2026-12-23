@@ -789,7 +789,7 @@ function TrickTag(props: { readonly stop: string; readonly trick: string; readon
   return (
     <span aria-hidden="true" data-trick-of={props.stop} data-trick={props.trick} className="display" style={{ position: "absolute", left: props.x, top: props.y - h / 2, transform: "translateX(-50%)", height: h, padding: "0 4px", display: "flex", alignItems: "center", gap: 4, background: INK.tag, border: `var(--stroke-hair) solid ${INK.pencil}`, borderRadius: h / 2, fontSize: props.px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", opacity: props.faded ? 0.55 : 1 }}>
       {pays.map((p, i) => (
-        <PayMark key={i} pay={p} size={props.px} />
+        <PayMark key={i} pay={p} size={props.px} bare />
       ))}
     </span>
   );

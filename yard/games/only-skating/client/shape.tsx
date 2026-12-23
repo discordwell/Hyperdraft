@@ -128,7 +128,8 @@ export type End = {
   readonly took: readonly Took[];
   /**
    * Their turn after this end, as the step went: the health she is down (their hits, the closing-in hit, a wipe-out), the
-   * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. Null when an
+   * coin a loot or a fee takes, the Grip she spends, whether she wipes out and what Dead Hang holds after it. `bail`: it
+   * would be all her health, and Bail Money pays; the health she stands up at. Null when an
    * intent their turn holds is hidden (the Forewarned on a ride): the page says it cannot know, and reveals nothing.
    */
   readonly after: {
@@ -137,6 +138,7 @@ export type End = {
     readonly grip: number;
     readonly wipeOut: boolean;
     readonly held: number;
+    readonly bail?: number;
   } | null;
 };
 
