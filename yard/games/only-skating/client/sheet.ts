@@ -161,7 +161,7 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 [data-form="desk"] ${MARKED} > :first-child { display: contents !important; }
 [data-form="desk"] ${MARKED} > :first-child > :not([data-hp-bar]) { grid-row: 1 / 3; }
 [data-form="desk"] ${MARKED} > [data-status-row] { grid-area: 1 / 3; min-height: 0 !important; flex-wrap: nowrap !important; }
-${TIGHT.desk} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 2px 5px !important; align-items: center; }
+${TIGHT.desk} { display: grid !important; grid-template-columns: auto auto 1fr; gap: 2px 5px !important; align-items: start; }
 ${TIGHT.desk} > :first-child { display: contents !important; }
 ${TIGHT.desk} > :first-child > [data-value-of] { grid-area: 1 / 1 / 3 / 2; }
 ${TIGHT.desk} > :first-child > :not([data-value-of], [data-hp-bar]) { grid-area: 1 / 2; margin-block: 0 !important; }

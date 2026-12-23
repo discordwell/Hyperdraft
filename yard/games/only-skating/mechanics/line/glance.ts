@@ -66,10 +66,15 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
 }
 
 const PAID: Readonly<Record<Purse, TakeOf>> = { coin: "coin", grip: "grip", block: "block", hand: "cards", energy: "energy" };
-/** The counts a price goes by that her bar says. */
-const ON_BAR: Readonly<Partial<Record<CountKey, Kind>>> = { otherSpins: "spin", otherGrinds: "grind", otherFlips: "flip" };
+/** The counts a price goes by, before the card itself is laid. */
+const COUNTED: Readonly<Partial<Record<CountKey, (her: Her) => number | undefined>>> = {
+  otherSpins: (her) => her.bar?.spin,
+  otherGrinds: (her) => her.bar?.grind,
+  otherFlips: (her) => her.bar?.flip,
+  otherFlipsTurn: (her) => her.flipsThisTurn,
+};
 
-/** What a face and its clauses take from her, as `her` stands: a price in coin or by her bar comes to a figure in a fight, and energy she spends all of is in the cost shown there (data.ts `costShown`). */
+/** What a face and its clauses take from her, as `her` stands: a price in coin, or by what she has done, comes to a figure in a fight, and energy she spends all of is in the cost shown there (data.ts `costShown`). */
 function takesOf(game: Game, face: CardFace, does: readonly Clause[], her: Her): readonly Take[] {
   const all = new Map<TakeOf, number | null>();
   const take = (of: TakeOf, n: number | null): void => {
@@ -82,8 +87,8 @@ function takesOf(game: Game, face: CardFace, does: readonly Clause[], her: Her):
       if (of !== "energy" || her.energy === undefined) take(of, of === "coin" ? (her.coin ?? null) : null);
     } else if (c.spend !== undefined) take(of, c.spend);
     for (const d of c.do) {
-      const kind = d.per === undefined ? undefined : ON_BAR[d.per];
-      if (d.act === "lose") take("health", d.per === undefined ? d.n : kind === undefined || her.bar === undefined ? null : d.n * her.bar[kind]);
+      const times = d.per === undefined ? 1 : COUNTED[d.per]?.(her);
+      if (d.act === "lose") take("health", times === undefined ? null : d.n * times);
       else if (d.act === "wipe") take("health", lineTuning(game).wipeOut.hp);
       else if (d.act === "later") take("cards", d.n === 1 ? 1 : null);
       else if (d.act === "pebble") take("junk", d.n);
