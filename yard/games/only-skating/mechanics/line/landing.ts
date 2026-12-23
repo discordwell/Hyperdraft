@@ -25,6 +25,7 @@ import { partNow } from "./fit.ts";
 import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
+import type { ThingNow } from "./spots.ts";
 import { beforeBlow, bossHere, spotCounts, spotOut, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
@@ -116,9 +117,9 @@ export const owedBy = (s: Pick<LineState, "owes">, foe: EnemyUid): number => (s.
  * The landing on `foe` as it stands: trick points times the multiplier, plain
  * points after, the 720, blessings (Edge, Blood In) and parts (the Wheels, Trench Wheels), then sand
  * and the mark last; the foes it fells in carry order, Velvet stopping at 1; Dead Hang's held hit it would pay; and the
- * spot's trick where it does it. With no `foe` it is on the thing in the row (spots.ts), and each of them gets `share` of it.
+ * spot's trick where it does it. With no `foe` it is on the thing in the row (`on`, spots.ts `targetNow`), and each of them gets his share of it, or all the thing holds.
  */
-export function landingOf(es: EncSim, s: LineState, foe: number | null, share = 1): Landing {
+export function landingOf(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null = null): Landing {
   const t = lineTuning(es.game);
   const items: LandingItem[] = [];
   const bar = barLanded(es, s.bar);
@@ -190,9 +191,12 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, share = 
     deals -= n;
     items.push({ what: "sand", n, words: `- ${n} sand` });
   }
-  if (share !== 1) {
-    deals = floorOf(deals * share);
-    items.push({ what: "thing", n: share, words: `${shareWord(share)} on each` });
+  if (on?.share !== undefined) {
+    deals = floorOf(deals * on.share);
+    items.push({ what: "thing", n: on.share, words: `${shareWord(on.share)} on each` });
+  } else if (on?.all !== undefined) {
+    items.push({ what: "thing", n: on.all, words: `${on.name}'s ${on.all} on each` });
+    deals = on.all;
   }
 
   const carry = reckon(es, s, foe as EnemyUid | null, deals);
@@ -367,22 +371,22 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
   return l;
 }
 
-/** Deals the landing on the thing in the row (`landingOf` with no foe): each of them its share of it, against his own Block. Returns it. */
-export function dealThing(es: EncSim, s: LineState, share: number): Landing {
-  const l = landingOf(es, s, null, share);
+/** Deals the landing on the thing in the row (`landingOf` with no foe): each of them what he gets of it, against his own Block. Returns it. */
+export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
+  const l = landingOf(es, s, null, on);
   beforeBlow(es, s, l);
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   s.keeps = keepsDown(es, s);
   // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
   for (const uid of inReach(es, s)) {
     if (es.enc.outcome !== null) break;
-    if (enemyByUid(es, uid) !== null) hitWith(es, s, uid, l.deals);
+    if (enemyByUid(es, uid) !== null) hitWith(es, s, uid, l.deals, on.all === undefined);
   }
   return l;
 }
 
 /** One foe takes its part of a landing of `left`: whether it falls, and what goes on to the next. */
-function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { readonly fells: boolean; readonly on: number } {
+function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number, hers = true): { readonly fells: boolean; readonly on: number } {
   const e = enemyByUid(es, uid)!;
   const r = onFoe(es, s, uid, left);
   const had = e.hp;
@@ -396,7 +400,8 @@ function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { reado
   s.biggestOn[uid - 1] = Math.max(s.biggestOn[uid - 1]!, left);
   while (s.mostTaken.length < uid) s.mostTaken.push(0);
   s.mostTaken[uid - 1] = Math.max(s.mostTaken[uid - 1]!, e.maxHp - leaves);
-  landedOnHabit(es, uid, had - leaves);
+  // What comes over them out of the thing in the row is none of her landing: no fat spits back at it.
+  if (hers) landedOnHabit(es, uid, had - leaves);
   return r;
 }
 

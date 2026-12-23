@@ -32,6 +32,7 @@ import type { ActionDef, ActionId, Amount, EnemyDef, HowDone, NonEmpty, Op, Trai
 import { actionId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
+import { DIP } from "../mechanics/line/spots-bosses.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import type { Later, Orders } from "./act1.ts";
@@ -200,18 +201,12 @@ export const FOES2: readonly Foe[] = [
     traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
     cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4, { inAll: CRAWLERS }), onLine("eat")])],
   },
-  // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab, the pot (the header), the cleaver and 4 more each
-  // swing, a bite that mends 6. Every act takes health; the hits are under the simulation's, since what is spat back
-  // at a landing (`fat`) and his second part (`getsUp`) take the rest.
+  // The Cook: the cleaver and more each swing; he takes hold of her; and he dips her in the pot, for as much as it is
+  // hot (mechanics/line/spots-bosses.ts). What is spat back at a landing (`fat`) takes the rest.
   {
-    key: "cook", name: castName("boss-2"), hp: 130, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 }, getsUp: true },
-    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 4 more each time he swings it." }],
-    cycle: [
-      move("Grab for the Pot", "fist", [hit(6), onLine("grab")]),
-      move("Into the Pot", "flame", [hit(11)]),
-      move("Cleaver", "knife", [hit(6)], 4),
-      move("Taste", "bite", [hit(8), mend(6)]),
-    ],
+    key: "cook", name: castName("boss-2"), hp: 338, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 } },
+    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }],
+    cycle: [move("Cleaver", "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")]), move(DIP, "flame", [hit(5)])],
   },
 ];
 
@@ -246,8 +241,8 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-pots": ["brute", "crawler", "crawler"],
   "a2-gap": ["front_trooper", "front_trooper", "front_trooper"],
   "a2-road": ["crawler", "crawler", "crawler"],
-  // His two who brought Nibs in stand between her and the pot.
-  "a2-boss": ["brute", "brute"],
+  // The two who brought Nibs in, and himself behind the pot.
+  "a2-boss": ["brute", "brute", "cook"],
 };
 
 /**
@@ -269,8 +264,6 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-larder": ["brute"],
   "a2-pots": ["brute"],
   "a2-gap": ["front_trooper", "front_trooper"],
-  // Himself, once she is through his two: whatever the first turn built is spent before he picks up the cleaver.
-  "a2-boss": ["cook"],
 };
 
 /**
