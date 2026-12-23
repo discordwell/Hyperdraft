@@ -117,7 +117,8 @@ const letters = (): Promise<readonly Letter[]> =>
         if (m != null) k = Math.hypot(m.a, m.b);
       } else {
         for (let e: HTMLElement | null = el; e !== null; e = e.parentElement) if (e.offsetWidth > 20) {
-          k = e.getBoundingClientRect().width / e.offsetWidth;
+          // A long name is drawn narrower and as tall as any (hand.tsx `closer`).
+          k = Math.max(e.getBoundingClientRect().width / e.offsetWidth, e.getBoundingClientRect().height / e.offsetHeight);
           break;
         }
       }

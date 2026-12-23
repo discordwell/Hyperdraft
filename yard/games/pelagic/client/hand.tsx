@@ -274,7 +274,7 @@ const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL] = [100, 80, 70,
  */
 export function PhoneFaces(props: { readonly w: number }) {
   if (props.w >= ONE_LINE) return null;
-  const [mark, body] = props.w >= TWO_COLOURS ? [14, ""] : props.w >= TWO_SMALL ? [12.5, "padding: 2px 2px 2px 3px !important;"] : [10.5, "padding: 2px 1px 2px 2px !important; font-size: 11px !important;"];
+  const [mark, body] = props.w >= TWO_COLOURS ? [14, ""] : props.w >= TWO_SMALL ? [12.5, "padding: 2px 2px 2px 3px !important;"] : [props.w < 47 ? 9 : 10.5, "padding: 2px 1px 2px 2px !important; font-size: 11px !important;"];
   const closer = (step: number, by: number): string => `[data-hand-card] [data-fit-name='${step}'] { align-self: flex-start; width: ${by * 100}%; transform: scaleX(${1 / by}); transform-origin: left; }`;
   return (
     <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost] > span:first-child { gap: 0 !important; }
