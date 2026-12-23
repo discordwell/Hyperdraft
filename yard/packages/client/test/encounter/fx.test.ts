@@ -9,7 +9,7 @@ import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
-import { DISC, EncounterFx, acceptsOf, pickTokens, tokenAt } from "../../src/encounter/fx/fx.ts";
+import { DISC, EncounterFx, LOSS, acceptsOf, pickTokens, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -195,6 +195,29 @@ describe("the effects layer", () => {
     // It lies there until the next page is up, and the coins are in the purse.
     expect(fx.closed()?.stamp).toEqual({ words: "CASE CLOSED", scale: 1 });
     expect(fx.active().filter((it) => it.kind === "coin")).toEqual([]);
+  });
+
+  // Regression (2026-12-23): the large number of a hard blow lay over the next man's warning for half a second.
+  it("keeps what a blow took off what the next man is about to do", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, cards: ["haymaker", "haymaker", "haymaker", "haymaker", "haymaker"] }));
+    clock.advance(1000);
+    store.timeline.finish();
+    const warning = { x: 560, y: 180, w: 90, h: 36 };
+    const at: Record<string, Rect> = { '[data-enemy-uid="1"]': { x: 500, y: 400, w: 100, h: 40 }, '[data-intent-of="1"]': { x: 440, y: 180, w: 90, h: 36 }, '[data-intent-of="2"]': warning };
+    const fx = new EncounterFx(store, (q) => at[q] ?? null);
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 }, { w: 1440, h: 778 });
+    store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key.endsWith(":e1"))!.key);
+    let loss = null;
+    for (let t = 0; t < 1500 && loss === null; t += 20) {
+      clock.advance(20);
+      loss = fx.active().find((it) => it.kind === "loss") ?? null;
+    }
+    if (loss?.kind !== "loss") throw new Error("no loss told");
+    expect(loss.at.x + loss.size / 2).toBeGreaterThan(warning.x);
+    expect(loss.at.y - LOSS.rise - loss.size / 2).toBeGreaterThanOrEqual(warning.y + warning.h);
   });
 
   // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.

@@ -22,15 +22,16 @@ import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
+import { rowOf } from "../../mechanics/line/spots.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
-import { lies } from "../skin/chalk.ts";
 import { BELOW_IDS } from "../skin/below/names.ts";
 import { heights, panel } from "../skin/pictures.ts";
 import { HOURS } from "../skin/hours.ts";
+import { PAGES, faultOf, ringOn, signAt, stageOf } from "../skin/render/ring.ts";
 import { fetchSet, setHere } from "../skin/sets.ts";
 import { kit } from "../skin/spot.ts";
 import type { SpotId } from "../spots.ts";
-import { SPOTS, SPOT_IDS, signOf, spotOf, spotOfFight } from "../spots.ts";
+import { SPOTS, SPOT_IDS, spotOf, spotOfFight } from "../spots.ts";
 import { trickFor, plays } from "../skin/plays.ts";
 import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
 import { trickOf } from "../skin/tricks.ts";
@@ -1234,22 +1235,29 @@ describe("the look in the played game (T7 r5)", () => {
     expect(heavy, "places heavier than their act's own").toEqual([]);
   });
 
-  // The mark is chalked on the thing its trick is done to (skin/chalk.ts), so there must be a thing there, at the desk's
-  // stage and at the phone's, which has the set elsewhere.
-  it("chalks each spot's mark on something that stands there", () => {
-    const air: string[] = [];
-    for (const id of SPOT_IDS) {
-      if (setHere(id) === null) continue;
-      const worldAt = worldFor(PLATE[id]);
-      for (const wide of [2.5, 3.9]) {
-        const at = signOf(id, wide);
-        if (at === null) continue;
-        const on = lies(worldAt(wide).getObjectByName("spot")!, at, wide, 16);
-        if (on < 0.4) air.push(`${id} at ${wide}: ${on}`);
+  // The mark is chalked on the thing its trick is done to (skin/chalk.ts). Regression (2026-12-23): it was held only to have
+  // two fifths of itself on any surface, and in a third of the fights it lay broken over folds, half behind a foe, over a
+  // word or on the bare wall beside the thing.
+  it("lays each trick's mark whole on its thing, nobody before it, no letter and nothing of the page over it", async () => {
+    const wrong: string[] = [];
+    for (const fight of SPOT_IDS.flatMap((id) => spotOf(id).fights)) {
+      for (const [w, h] of PAGES) {
+        const stage = await stageOf(fight, w, h), at = rowOf(fight) === null ? null : signAt(stage), fault = at === null ? null : faultOf(ringOn(stage, at));
+        if (fault !== null) wrong.push(`${fight} at ${w} by ${h}: ${fault}`);
       }
     }
-    expect(air, "marks that hang in the air").toEqual([]);
-  }, 60_000);
+    expect(wrong, "marks that cannot be seen whole").toEqual([]);
+  }, 240_000);
+
+  // Regression (2026-12-23): the foot of the ring ran over on to the plates under the pot it is chalked on, and a yellow
+  // scrap of it stood on them once the pot had come down.
+  it("chalks the pots' mark on the one pot alone, which takes it along as it falls", async () => {
+    for (const [w, h] of PAGES) {
+      const on: string[] = [];
+      (await stageOf("a2-pots", w, h)).set.traverse((o) => void (o.name === "chalk" && on.push(o.parent!.uuid)));
+      expect(on.length, `at ${w} by ${h}`).toBe(1);
+    }
+  });
 
   // Regression: `player~spin` was no key the cast knew, so a blessed Scuff drew as the plain stand-in, and a Bailiff's
   // god never reached his blade.

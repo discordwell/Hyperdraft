@@ -2,47 +2,27 @@
 // and are as loud as their wicks are turned up; every other choice is a row of lanterns on one line, and the one chosen
 // burns (2026-12-23: a page of the game's own, where five of these games had one page of settings between them).
 
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { useEffect, useRef } from "react";
-import { RECORD_NOTE } from "../../../packages/protocol/src/runlog/words.ts";
-import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Settings, ViewProps } from "../../../packages/shell/src/game.ts";
-import { playLesson } from "../../../packages/shell/src/lesson/play.ts";
-import { CREDITS_DRAWER } from "../../../packages/shell/src/ui/Credits.tsx";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
+import type { SettingOption, SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
+import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
 import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Shape } from "./engine.tsx";
 import { WICK, tableLamp, wheel, wheelRim, wickFlame, wickOut } from "./relic-art/table-lamp.ts";
 import { lampSvg, lineSvg, paperOf } from "./road/skin/way-line.ts";
 import { lampRoomStyle, panesSvg } from "./skin/lamp-room.ts";
 
-type Choice<T> = { readonly v: T; readonly word: string; readonly line: string };
-type Row<K extends keyof Settings = keyof Settings> = { readonly key: K; readonly name: string; readonly title: string; readonly paper: string; readonly picks: readonly Choice<Settings[K]>[] };
-const row = <K extends keyof Settings>(key: K, name: string, title: string, paper: string, picks: readonly Choice<Settings[K]>[]): Row => ({ key, name, title, paper, picks }) as unknown as Row;
-
-const SPEED = row("speed", "speed", "Speed", "fight", [
-  { v: "normal", word: "Normal", line: "Every step at its own pace." },
-  { v: "fast", word: "Fast", line: "Every step in half the time." },
-  { v: "instant", word: "Instant", line: "Only the end of every step." },
-]);
-const MOTION = row("motion", "motion", "Motion", "shop", [
-  { v: "system", word: "As device", line: "As this device is set." },
-  { v: "reduced", word: "Still", line: "Nothing shakes or slides." },
-  { v: "full", word: "Light", line: "Things move a little." },
-  { v: "lively", word: "Lively", line: "Things move a lot." },
-]);
-const NAMES = row("labels", "labels", "Names", "wreck", [
-  { v: true, word: "On", line: "The name of each symbol stands under it." },
-  { v: false, word: "Off", line: "Point at a symbol for its name." },
-]);
-const RECORD = row("record", "record", "Record runs", "dark", [
-  { v: true, word: "On", line: "Each run is recorded." },
-  { v: false, word: "Off", line: "No run is recorded." },
-]);
-
-/** A way on from here. `id` is the control's name on every page of these games. */
-export type RoomWay = { readonly id: "rules" | "lesson" | "guide-again" | "credits" | "to-title"; readonly word: string; readonly line: string; readonly go: () => void };
+/** How this room says what the shell lets a player set (its settings.ts): shorter where a lantern's foot is narrow, and in which paper. A row not named here hangs in a paper of its own, as the shell says it. */
+const SAID: Partial<Record<SettingRow["id"], { readonly title?: string; readonly paper: string; readonly words?: Readonly<Record<string, string>> }>> = {
+  speed: { title: "Speed", paper: "fight" },
+  motion: { paper: "shop", words: { system: "As device", reduced: "Still" } },
+  labels: { paper: "wreck" },
+  record: { paper: "dark" },
+};
+const titleOf = (r: SettingRow): string => SAID[r.id]?.title ?? r.title;
 
 type Form = { readonly pitch: number; readonly gap: number; readonly lamp: number; readonly ends: number; readonly low: number; readonly thread: number; readonly high: number; readonly head: number };
 const DESK: Form = { pitch: 106, gap: 58, lamp: 60, ends: 0, low: 34, thread: 9, high: 170, head: -40 };
@@ -57,35 +37,33 @@ export function groupsOn(counts: readonly number[], wide: number, form: Form): {
   return { pitch, starts, lowAt: (at) => form.low - (form.low - form.ends) * ((2 * at) / wide - 1) ** 2 };
 }
 
-function Lantern(props: { readonly paper: string; readonly name: string; readonly title: string; readonly pick: Choice<unknown>; readonly on: boolean; readonly go: () => void; readonly left: number; readonly top: number; readonly pitch: number; readonly form: Form }) {
-  const { pick, on, form, pitch } = props, tip = useTip({ title: `${props.title}: ${pick.word.toLowerCase()}`, line: pick.line }), side = form.lamp, x = (pitch - side) / 2;
-  const v = typeof pick.v === "boolean" ? (pick.v ? "on" : "off") : String(pick.v);
+function Lantern(props: { readonly of: SettingRow; readonly pick: SettingOption; readonly left: number; readonly top: number; readonly pitch: number; readonly form: Form }) {
+  const { of, pick, form, pitch } = props, title = titleOf(of), word = SAID[of.id]?.words?.[pick.v] ?? pick.label, paper = SAID[of.id]?.paper ?? "cove";
+  const tip = useTip({ title: `${title}: ${word.toLowerCase()}`, line: pick.line }), side = form.lamp, x = (pitch - side) / 2;
   return (
-    <button type="button" {...tip} role="radio" aria-checked={on} aria-label={`${props.title}: ${pick.word}`} data-setting={`${props.name}-${v}`} className="room-pick" onClick={props.go}
-      style={{ left: props.left, top: props.top, width: pitch, height: form.high, ["--paper-lit" as string]: paperOf(props.paper) }}>
+    <button type="button" {...tip} role="radio" aria-checked={of.value === pick.v} aria-label={`${title}: ${word}`} data-setting={`${of.id}-${pick.v}`} className="room-pick" onClick={() => of.pick(pick.v)}
+      style={{ left: props.left, top: props.top, width: pitch, height: form.high, ["--paper-lit" as string]: paperOf(paper) }}>
       <b style={{ height: form.thread }} />
       <i className="room-glow" style={{ left: x - side * 0.75, top: form.thread - side * 0.6, width: side * 2.5, height: side * 2.5 }} />
-      <i style={{ left: x, top: form.thread, width: side, height: side * 1.16 }} dangerouslySetInnerHTML={{ __html: lampSvg(props.paper, "", false) }} />
-      <i className="room-lit" style={{ left: x, top: form.thread, width: side, height: side * 1.16 }} dangerouslySetInnerHTML={{ __html: lampSvg(props.paper, "", true) }} />
-      <em style={{ top: form.thread + side * 1.16 + side * 0.12 }}>{pick.word}</em>
+      <i style={{ left: x, top: form.thread, width: side, height: side * 1.16 }} dangerouslySetInnerHTML={{ __html: lampSvg(paper, "", false) }} />
+      <i className="room-lit" style={{ left: x, top: form.thread, width: side, height: side * 1.16 }} dangerouslySetInnerHTML={{ __html: lampSvg(paper, "", true) }} />
+      <em style={{ top: form.thread + side * 1.16 + side * 0.12 }}>{word}</em>
     </button>
   );
 }
 
-function Line(props: { readonly rows: readonly Row[]; readonly settings: Settings; readonly set: (patch: Partial<Settings>) => void; readonly wide: number; readonly form: Form; readonly style: CSSProperties; readonly note?: CSSProperties }) {
-  const { rows, settings, form, wide } = props, { pitch, starts, lowAt } = groupsOn(rows.map((r) => r.picks.length), wide, form);
+function Line(props: { readonly rows: readonly SettingRow[]; readonly wide: number; readonly form: Form; readonly style: CSSProperties; readonly note?: CSSProperties }) {
+  const { rows, form, wide } = props, { pitch, starts, lowAt } = groupsOn(rows.map((r) => r.options.length), wide, form);
   return (
     <div className="room-line" style={{ width: wide, height: form.high + form.low, ...props.style }}>
       <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: lineSvg(wide, form.high, form.ends, form.low, form === PHONE ? 1.5 : 2.4) }} />
       {rows.map((r, g) => {
-        const start = starts[g]!, width = r.picks.length * pitch;
+        const start = starts[g]!, width = r.options.length * pitch;
         return (
-          <div key={r.key} className="room-group" role="radiogroup" aria-label={r.title} style={{ left: start, width }}>
-            <h3 style={{ top: form.head + lowAt(start + width / 2) }}>{r.title}</h3>
-            {r.picks.map((p, i) => (
-              <Lantern key={p.word} paper={r.paper} name={r.name} title={r.title} pick={p} on={settings[r.key] === p.v} go={() => props.set({ [r.key]: p.v })} left={i * pitch} top={lowAt(start + (i + 0.5) * pitch)} pitch={pitch} form={form} />
-            ))}
-            {r.key === "record" && props.note !== undefined && <p className="room-note" style={props.note}>{RECORD_NOTE}</p>}
+          <div key={r.id} className="room-group" role="radiogroup" aria-label={titleOf(r)} style={{ left: start, width }}>
+            <h3 style={{ top: form.head + lowAt(start + width / 2) }}>{titleOf(r)}</h3>
+            {r.options.map((p, i) => <Lantern key={p.v} of={r} pick={p} left={i * pitch} top={lowAt(start + (i + 0.5) * pitch)} pitch={pitch} form={form} />)}
+            {r.id === "record" && props.note !== undefined && <p className="room-note" style={props.note}>{r.note}</p>}
           </div>
         );
       })}
@@ -94,7 +72,7 @@ function Line(props: { readonly rows: readonly Row[]; readonly settings: Setting
 }
 
 /** A lamp on the sill: its flame is as tall as what it stands for is loud. Up and down by the pointer, a finger or the keys. */
-function Wick(props: { readonly name: "music" | "effects"; readonly title: string; readonly value: number; readonly on: (v: number) => void; readonly left: number | string; readonly side: number }) {
+function Wick(props: { readonly name: "music" | "effects"; readonly title: string; readonly value: number; readonly on: (v: number) => void; /** Let go. */ readonly rests?: () => void; readonly left: number | string; readonly side: number }) {
   const { value, side } = props, at = side / 200, tall = WICK.tall * at * (0.42 + 0.58 * value), out = value <= 0;
   const tip = useTip({ title: props.title, line: "Turn the wick up or down." });
   const { x, y } = WICK;
@@ -109,15 +87,15 @@ function Wick(props: { readonly name: "music" | "effects"; readonly title: strin
         <i className="wick-teeth" />
       </span>
       <input {...tip} type="range" min={0} max={1} step={0.05} value={value} aria-label={props.title} aria-valuetext={`${Math.round(value * 100)} of 100`} data-control={props.name} data-setting={props.name}
-        onChange={(e) => { props.on(Number(e.currentTarget.value)); }} />
+        onChange={(e) => props.on(Number(e.currentTarget.value))} onPointerUp={props.rests} onKeyUp={props.rests} />
       <em aria-hidden="true">{props.title}</em>
     </div>
   );
 }
 
-function Plate(props: { readonly way: RoomWay }) {
-  const { id, word, line, go } = props.way, tip = useTip({ title: word, line });
-  return <button type="button" {...tip} className="room-plate" data-control={id} onClick={go}>{word}</button>;
+function Plate(props: { readonly way: SettingWay }) {
+  const { id, title, line, go } = props.way, tip = useTip({ title, line });
+  return <button type="button" {...tip} className="room-plate" data-control={id} onClick={go}>{title}</button>;
 }
 
 type Sounds = Pick<Settings, "sound" | "music" | "effects">;
@@ -129,20 +107,12 @@ export function turned(settings: Sounds, name: "music" | "effects", v: number): 
   return { ...next, sound: next.music > 0 || next.effects > 0 };
 }
 
-/** The page as the shell opens it: from the title, and in the middle of a run. */
+/** The page as the shell opens it: from the title, and in the middle of a run. What there is to set and the ways out are the shell's. */
 export function SettingsPage({ box, model, send }: ViewProps<Shape>) {
-  const store = useStore(), snap = useSnap();
-  const ways: readonly RoomWay[] = [
-    { id: "rules", word: "Rules", line: "Every word and symbol, explained.", go: () => openWiki() },
-    { id: "lesson", word: "First lesson", line: "A few steps to play again. Your run waits.", go: () => playLesson(store) },
-    ...((store.game.words.credits ?? []).length > 0 ? [{ id: "credits", word: "Credits", line: "Who made what this game takes, and under what licence.", go: () => store.openDrawer(CREDITS_DRAWER) } as const] : []),
-    ...(snap.obs === null ? [] : [{ id: "to-title", word: "Back to the title", line: model.shell.mode === "run" ? "Stop here. Your run is saved." : "Leave this and go to the title.", go: () => send({ kind: "title" }) } as const]),
-  ];
-  return <LampRoom box={box} settings={model.shell.settings} set={(patch) => send({ kind: "settings", patch })} ways={ways} close={() => store.openDrawer(null)} />;
-}
-
-export function LampRoom(props: { readonly box: DesignBox; readonly settings: Settings; readonly set: (patch: Partial<Settings>) => void; readonly ways: readonly RoomWay[]; readonly close: () => void; readonly children?: ReactNode }) {
-  const { box, settings, set } = props, phone = box.form === "phone", ref = useRef<HTMLDivElement>(null), closes = useTip({ title: "Close", line: "Back to the game." });
+  const store = useStore(), { rows, ways } = useSettings(), settings = model.shell.settings, set = (patch: Partial<Settings>) => send({ kind: "settings", patch }), close = () => store.openDrawer(null);
+  const phone = box.form === "phone", ref = useRef<HTMLDivElement>(null), closes = useTip({ title: "Close", line: "Back to the game." });
+  // Music and sounds are the two lamps on the sill, and both turned out are all sound off.
+  const hung = rows.filter((r) => r.id !== "sound" && r.slides === undefined), half = Math.ceil(hung.length / 2), record = hung.find((r) => r.id === "record");
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     ref.current?.focus();
@@ -154,6 +124,8 @@ export function LampRoom(props: { readonly box: DesignBox; readonly settings: Se
     // The music is heard as it is turned; the sounds let one be heard at each notch.
     if (name === "effects") sayTouch("back", { kind: "control", id: "wick" });
   };
+  // As it rests, one of this game's own blows is heard as loud as they are now.
+  const rests = () => { if (heard.effects > 0) rows.find((r) => r.id === "effects")?.slides?.let(heard.effects); };
   const arrows = (e: KeyboardEvent) => {
     const from = (e.target as HTMLElement).closest<HTMLElement>(".room-pick"), by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (from === null || by === 0) return;
@@ -177,18 +149,18 @@ export function LampRoom(props: { readonly box: DesignBox; readonly settings: Se
       <h2>Settings</h2>
       {phone ? (
         <>
-          <Line rows={[SPEED, MOTION]} settings={settings} set={set} wide={box.size.w - 280} form={PHONE} style={{ left: 262, top: 74 }} />
-          <Line rows={[NAMES, RECORD]} settings={settings} set={set} wide={box.size.w - 280} form={PHONE} style={{ left: 262, top: 188 }} />
-          <p className="room-note" style={{ left: 280, width: box.size.w - 310, bottom: 80, textAlign: "center", textWrap: "balance" }}>{RECORD_NOTE}</p>
+          <Line rows={hung.slice(0, half)} wide={box.size.w - 280} form={PHONE} style={{ left: 262, top: 74 }} />
+          <Line rows={hung.slice(half)} wide={box.size.w - 280} form={PHONE} style={{ left: 262, top: 188 }} />
+          <p className="room-note" style={{ left: 280, width: box.size.w - 310, bottom: 80, textAlign: "center", textWrap: "balance" }}>{record?.note}</p>
         </>
       ) : (
-        <Line rows={[SPEED, MOTION, NAMES, RECORD]} settings={settings} set={set} wide={box.size.w} form={DESK} style={{ top: 188 }} note={{ left: -70, right: -70, top: 200, textAlign: "center" }} />
+        <Line rows={hung} wide={box.size.w} form={DESK} style={{ top: 188 }} note={{ left: -70, right: -70, top: 200, textAlign: "center" }} />
       )}
       <div className="room-sill" />
       <Wick name="music" title="Music" value={heard.music} on={turn("music")} left={left} side={side} />
-      <Wick name="effects" title="Sounds" value={heard.effects} on={turn("effects")} left={left + apart} side={side} />
-      <div className="room-ways">{props.ways.map((way) => <Plate key={way.id} way={way} />)}</div>
-      <button type="button" {...closes} className="room-close" data-control="drawer-close" aria-label="Close" onClick={props.close}>✕</button>
+      <Wick name="effects" title="Sounds" value={heard.effects} on={turn("effects")} rests={rests} left={left + apart} side={side} />
+      <div className="room-ways">{ways.map((way) => <Plate key={way.id} way={way} />)}</div>
+      <button type="button" {...closes} className="room-close" data-control="drawer-close" aria-label="Close" onClick={close}>✕</button>
     </div>
   );
 }

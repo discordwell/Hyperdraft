@@ -297,6 +297,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
           )}
         </>
       )}
+      {t.asks && <span className="enc-tile-asks" data-asks="true" aria-hidden="true" />}
       {/* Rule 193: the step wears the kit's piece it is worked with, in its corner, filled or not (K4). */}
       {t.piece !== null && (
         <span className="enc-tile-piece" data-tile-piece={t.piece.kind} aria-hidden="true" style={{ width: 22 * u, height: 22 * u }}>

@@ -3,8 +3,9 @@
 // new run replaces it (the save has one slot, §3.5). The words build (BUILD-WORDS
 // W10, 2026-12-09; first-run.new.md screen 2): no heading and no quotation, since
 // the title's NEW RUN was just pressed; what a run starts with is a heart, a coin
-// and the deck with their numbers, each named by its tooltip's title; HARD's
-// note is its tooltip; the record notice shows before a profile's first run only.
+// and the deck with their numbers, each named by its tooltip's title; under HARD,
+// a line of what it does (hard-does.ts), for nobody points at a button to learn
+// that; the record notice shows before a profile's first run only.
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (Room 9 after a death says so; the heart's tooltip on the
 // run bar did, and the words table cut it with the screen's other lines).
@@ -26,6 +27,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { openWiki } from "../shared/wiki/store.ts";
 import { Fact } from "./parts.tsx";
+import { hardDoes } from "./hard-does.ts";
 import { Tally } from "./Streak.tsx";
 import { Folder } from "./Bench.tsx";
 import { frontChoice } from "./TitlePage.tsx";
@@ -75,7 +77,8 @@ export function NewRunMenu() {
   const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
   const economy = game.content.economy;
   const deck = game.content.starterDeck.length;
-  const hard = useTip({ page: "t:hard", title: "Hard", line: `Enemies come in a turn earlier, a ${game.content.cards[game.content.hardJunk]!.name} is in your deck for good, and you have to follow the first lead ringed in red.`, below: true });
+  const does = hardDoes(game.content);
+  const hard = useTip({ page: "t:hard", title: "Hard", line: does.rest, below: true });
   // The lit one is what he played last (two runs by hand, 2026-12-22, F47).
   const last = snap.past.last[0]?.difficulty ?? "regular";
   const option = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
@@ -125,6 +128,9 @@ export function NewRunMenu() {
           ?
         </button>
       </div>
+      <p className="serif hard-does" data-region="hard-does" style={{ margin: 0, ...(phone ? { fontSize: "var(--fs-sm)" } : {}) }}>
+        <Words text={does.line} />
+      </p>
       <Folder />
       {/* On a phone its room is kept on later visits, hidden, so the buttons stand where they stood: the words build's screen
           look (2026-12-09) found every button 60 px higher on the second visit, the same click landing on the start row. */}
