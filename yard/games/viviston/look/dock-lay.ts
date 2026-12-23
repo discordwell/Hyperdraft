@@ -2,21 +2,31 @@
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { STEP } from './beside.ts';
+import { FLANK, SITS } from './flank.ts';
 import type { Handed } from './parts.ts';
 import { outlineOf, partIn } from './parts.ts';
 import { lies } from './stand.ts';
 
-/** How high a hand stands with what it holds, at the most, as a rule at the least, and where there is no room at all; and how much lower than in a fight she lies. */
-const HIGH = { most: 268, least: 188, low: 150, lower: 42 } as const;
+/** How high a hand stands with what it holds, at the most, as a rule at the least, and where there is no room at all. */
+const HIGH = { most: 268, least: 188, low: 150 } as const;
 /** The bar above; and all that stands under a hand but its sentence: the station, the name. */
 const BAR = 54, UNDER = 58;
-/** So far her arms reach up over the middle of her place, and so far she hangs under it, for her length. */
-export const OVER_HER = 0.075, UNDER_HER = 0.234;
-/** The words stand clear of her arms: where they are long the hands of the station get smaller, and then she lies lower and is smaller, by as much as the longest need (asked for so, 2026-12-23). */
-export function clear(box: DesignBox, words: number): { readonly high: number; readonly stand: Stand } {
-  const at = lies(box), { w, h } = box.size, others = BAR + 6 + UNDER + words + 8, long = (high: number): number => (h - 6 - others - high) / (OVER_HER + UNDER_HER), put = (high: number, w: number): { readonly high: number; readonly stand: Stand } => ({ high: Math.round(high), stand: { ...at, w, y: Math.max(Math.min(at.y + HIGH.lower, h - 6 - UNDER_HER * w), others + high + OVER_HER * w) } });
-  const high = Math.max(HIGH.least, Math.min(HIGH.most, h - 6 - others - (OVER_HER + UNDER_HER) * at.w)), wide = Math.min(at.w, long(high));
-  return wide >= 0.66 * w ? put(high, wide) : put(HIGH.low, Math.max(0.5 * w, Math.min(0.66 * w, long(HIGH.low))));
+/** How far she and what is hers go from the middle of the room a page gives her, for her length: up over her back with arms that rest there, down to her belly, and down to the finger tips of the hands that hang under her. */
+export const OVER_HER = FLANK.bays === undefined ? 0.075 : 0.096, UNDER_HER = 0.234, HANGS = UNDER_HER + 0.142;
+/** The words of a place at a dock: from where to where on the page, and how high they are. */
+export type Words = { readonly from: number; readonly to: number; readonly deep: number };
+/** The line of her back under these words, as far under the middle of her place, for her length. */
+const backUnder = ({ from, to }: Words, { x, w }: Pick<Stand, 'x' | 'w'>): number => {
+  const dot = (at: number): number => ((at - x) / w - SITS.x + 0.5) * FLANK.w, [a, b] = [dot(from), dot(to)], line = FLANK.back, at = (d: number): number => { const i = line.findIndex(([q]) => q >= d); if (i <= 0) return line.at(i === 0 ? 0 : -1)![1]; const [p, q] = [line[i - 1]!, line[i]!]; return p[1] + ((q[1] - p[1]) * (d - p[0])) / (q[0] - p[0]); };
+  return SITS.y - FLANK.h / FLANK.w / 2 + Math.min(at(a), at(b), ...line.filter(([d]) => d > a && d < b).map(([, y]) => y)) / FLANK.w;
+};
+/** At a dock her hands hang under her, as they do in a fight, and all the words end over her back: the hands of the station are as high as that leaves them room, and then she is as long as she can be (asked for so, 2026-12-23). */
+export function clear(box: DesignBox, words: readonly Words[]): { readonly high: number; readonly stand: Stand } {
+  const at = lies(box), { w, h } = box.size, stands = (long: number): Stand => ({ ...at, w: long, y: h - 6 - HANGS * long });
+  const fits = (high: number, long: number): boolean => { const stand = stands(long); return words.every((q) => BAR + 6 + high + UNDER + q.deep + 8 <= stand.y + backUnder(q, stand) * long); };
+  const most = (from: number, to: number, is: (x: number) => boolean): number => { let x = from; while (x > to && !is(x)) x -= 4; return Math.max(x, to); };
+  const high = [0.7, 0.64].map((share) => most(HIGH.most, HIGH.least, (x) => fits(x, share * w))).find((x, i) => fits(x, [0.7, 0.64][i]! * w)) ?? HIGH.low;
+  return { high, stand: stands(most(at.w, 0.5 * w, (long) => fits(high, long))) };
 }
 
 /** Where the places of a row stand along it. `ends`: whoever comes in over a side of the page stands at that very edge. */
@@ -71,7 +81,7 @@ function sides(ways: readonly (readonly ((less: number) => Need)[])[]): readonly
 /** A place of a row, from the left edge of the page. */
 export type At = { readonly left: number; readonly wide: number; /** So wide is the room of the hand by itself: on a phone the words stand beside it. */ readonly hand: number; /** The middle of the collar in it. */ readonly wrist: number; /** So much smaller is what it holds, that would lie on what is beside it. */ readonly less: number; /** Where what it costs begins in it; null: that has its place already. */ readonly cost: number | null };
 /** The hands of a full row are all smaller by the same, down to `even`; from there on only the broadest get smaller, down to `least`. */
-const FULL = { even: 0.8, least: 0.36 } as const;
+const FULL = { even: 0.66, least: 0.36 } as const;
 const longOf = (need: (less: number) => Need, less: number): number => { const { left, right } = need(less); return left + right; };
 /** How much smaller something has to be that there is `room` for it and for what it costs. */
 function fits(need: (less: number) => Need, room: number, most = 1): number { for (let less = most; less > FULL.least; less -= 0.01) if (longOf(need, less) <= room) return less; return FULL.least; }

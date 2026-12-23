@@ -5,6 +5,7 @@ import type { Spot } from '../client/fight/arms-types.ts';
 import type { Room } from './bays.ts';
 import { type End, HELD, lasts, type Way } from './lift.ts';
 import { type Load, loadsOn } from './loads.ts';
+import { lying, type Twin } from './pieces.ts';
 import type { Stowed } from './stow.ts';
 
 /** How fast one goes, and one that is to be out of the way. */
@@ -22,7 +23,7 @@ type Asks = {
   readonly place: (what: string) => Stood | null;
   /** Where that arm grows out of her, and where over her back its hand rests, and half of its palm. */ readonly arm: (arm: Haul['arm']) => { readonly root: Spot; readonly rests: Spot; readonly palm: number } | null;
   /** Whether she has it in its place in the picture that is seen of her now. */ readonly has: (what: string) => boolean;
-  /** A container by its picture, and a part by its piece. */ readonly look: (what: string) => Pick<Stowed, 'picture' | 'paint'> | { readonly piece: string } | null; /** a dot of her picture */ readonly dot: () => number;
+  /** A container by its picture, and a part by its piece. */ readonly look: (what: string) => Pick<Stowed, 'picture' | 'paint'> | { readonly piece: string; readonly twin: Twin } | null; /** a dot of her picture */ readonly dot: () => number;
   /** The hatch behind which this container stands is to be open now. */ readonly opens: (what: string) => void;
   /** So far the foot of this piece has sunk in; null: it stands there and nothing more is to be said of it. */ readonly sinks: (what: string, how: number | null) => void;
 };
@@ -47,8 +48,8 @@ export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): P
       const own = asks.arm(arm), stood = what === null ? null : asks.place(what), /* the place of another one in her */ there = typeof goal === 'string' ? asks.place(goal) : null, to = typeof goal === 'string' ? there : goal; if (typeof goal === 'string' && there === null) return null; if (own === null || (from ?? stood) === null || (to ?? stood) === null) return null;
       // In her, or where it goes into her, it is as large as `inner`, and away from her as `outer`.
       const high = stood?.high ?? small?.high ?? FADES * (large?.high ?? 0), inner = { wide: stood?.wide ?? 0, high }, outer = box === null ? { wide: 0, high: large?.high ?? high } : size ?? inner, inside = (is: Spot | null, begins: boolean): boolean => is === null || (what === null && begins === (small?.leaves === true)), ends = [inside(from, true), there !== null || inside(to, false)] as const;
-      const shown = other ?? piece, its = piece ?? other; if (box === null && (shown == null || its == null)) return null;
-      const look: Load['look'] = box !== null ? { ...box, sizes: [ends[0] ? inner : outer, ends[1] ? inner : outer] } : { ends: [ends[0] ? { picture: its!, high } : { picture: shown!, high: outer.high }, ends[1] ? { picture: its!, high } : { picture: shown!, high: outer.high }], fades: stood === null && small === undefined };
+      const shown = other == null ? null : { picture: other }, its = piece == null ? shown : got !== null && 'twin' in got ? lying(piece, got.twin) : { picture: piece }; if (box === null && its === null) return null;
+      const look: Load['look'] = box !== null ? { ...box, sizes: [ends[0] ? inner : outer, ends[1] ? inner : outer] } : { ends: [ends[0] ? { ...its!, high } : { ...(shown ?? its!), high: outer.high }, ends[1] ? { ...its!, high } : { ...(shown ?? its!), high: outer.high }], fades: stood === null && small === undefined };
       // The hand has it by its upper edge: that is where it is to be, however high it is there. A piece is set on her a little over its seat.
       const deep = to === null ? stood!.deep : 0, at = (p: Spot, tall: number): End => { const y = p.y + (high - tall) / 2; return { x: p.x, y, out: { x: p.x, y: y - 0.5 * high } }; }, hand = rests ?? own.rests;
       const goes: Way = { from: at(from ?? stood!, ends[0] ? high : outer.high), to: at(to ?? { x: stood!.x, y: stood!.y - deep }, ends[1] ? high : outer.high), high, before: hand, after: hand, ...(deep > 0 ? { sinks: { deep, long: SINKS } } : {}) }, dim = stood === null || stood.deck || box === null ? 0 : 1;

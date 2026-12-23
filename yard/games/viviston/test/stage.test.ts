@@ -17,10 +17,10 @@ import { lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
 import { keys, RULES, stacking, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
-import { bayOf, frontOf, standOf, standsIn } from "../look/bays.ts";
+import { bayOf, frontOf, postOf, standsIn } from "../look/bays.ts";
 import { FLANK, SITS } from "../look/flank.ts";
 import type { Mark } from "../client/ship.ts";
-import { fights } from "../look/stand.ts";
+import { fights, footAt } from "../look/stand.ts";
 import { BOOK, K, ask, board, end } from "./board.ts";
 
 const door = makeDoor(BOOK);
@@ -94,9 +94,10 @@ let astray = 0;
 let backed = false;
 /** Whether she lies where the new look paints her: her ribs, and the line of her back. */
 let painted = false;
+const near = (line: readonly (readonly [number, number])[], x: number): number => line.reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a))[1];
 const lying = (w: number, h: number): { readonly place: (id: string) => Mark | null; readonly under: (x: number) => Spot } => {
   const at = fights({ form: "desk", size: { w, h } } as Parameters<typeof fights>[0]), long = at.w, k = long / FLANK.w, ox = at.x - long / 2 + SITS.x * long, oy = at.y - (FLANK.h * k) / 2 + SITS.y * long, { back, wounds, bays } = FLANK, seen = (p: Spot, r = 30): Mark => ({ x: ox + p.x * k, y: oy + p.y * k, r: r * k });
-  return { place: (id) => { const [what, which = ""] = id.split(":"), [i, many] = which.split("/").map(Number) as [number, number]; if (what === "rib" || what === "bleeds") return seen(wounds[i]!); if (what === "front") return seen(frontOf(bays!, i)); if (what !== "arm" && what !== "hand") return null; const stand = standOf(bays!, i, many); return stand === null ? null : seen(what === "hand" ? { x: stand.hangs, y: stand.y } : stand, 26); }, under: (x) => ({ x, y: oy + (back.reduce((a, b) => (Math.abs(b[0] - (x - ox) / k) < Math.abs(a[0] - (x - ox) / k) ? b : a))[1] + 6) * k }) };
+  return { place: (id) => { const [what, which = ""] = id.split(":"), [i, many] = which.split("/").map(Number) as [number, number]; if (what === "rib" || what === "bleeds") return seen(wounds[i]!); if (what === "front") return seen(frontOf(bays!, i)); if (what === "blows") { const [left, right] = postOf(bays!, wounds[i]!.x), top = near(back, wounds[i]!.x) + 32, foot = wounds[i]!.y - wounds[i]!.high / 2 - 3; return { ...seen({ x: (left + right) / 2, y: (top + foot) / 2 }), wide: (right - left + 12) * k, high: (foot - top) * k } as Mark; } if (what !== "arm" && what !== "under") return null; const x = footAt(i, many) * FLANK.w; return seen({ x, y: near(back, x) + (what === "arm" ? 0 : 0.2 * FLANK.w) }, 26); }, under: (x) => ({ x, y: oy + (near(back, (x - ox) / k) + 6) * k }) };
 };
 /** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
 let heel: ((id: string) => Spot | null) | null = null;

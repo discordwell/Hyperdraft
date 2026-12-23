@@ -4,6 +4,7 @@ import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import type { Written } from '../client/fit.ts';
 import { highIn } from '../client/fit.ts';
+import { BACK } from './flank.ts';
 
 /** A place by its upper left corner, in the page's own pixels; those of the list count from its own top. */
 export type Area = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -44,7 +45,7 @@ const ASPECT = 0.8;
 export function listed(box: Pick<DesignBox, 'size' | 'form'>, groups: readonly Group[], bar: number): Listed {
   const phone = box.form === 'phone', of = phone ? 'phone' : 'desk', { w, h } = box.size, z = phone ? SIZES.phone : { ...SIZES.desk, hand: [Math.min(1, w / 1665) * SIZES.desk.hand[0], SIZES.desk.hand[1]] as const }, [air] = AIR[of], name = NAMED[of], side = phone ? 6 : 40;
   // On a desk she lies at the foot of the page with what is pointed at beside her, on a phone at the right of the list.
-  const long = phone ? 190 : Math.min(600, w * 0.36), stand: Stand = { x: w - (phone ? 6 : 30) - 0.5 * long, y: h - (phone ? 6 : 14) - 0.234 * long, w: long }, back = stand.y - 0.026 * long;
+  const long = phone ? 190 : Math.min(600, w * 0.36), stand: Stand = { x: w - (phone ? 6 : 30) - 0.5 * long, y: h - (phone ? 6 : 14) - 0.234 * long, w: long }, back = stand.y + BACK * long;
   const foot = phone ? h : back - 140, col = 300, title: Area = phone ? { x: w - col, y: bar + 4, w: col - 8, h: 52 } : { x: side + 14, y: bar + 8, w: w - 2 * side - 200, /* clear of what closes it, where there is no bar */ h: bar > 0 ? 42 : 58 };
   const over = phone ? 74 : 132, raised: Area = { x: stand.x - 0.4 * long, y: back - over, w: 0.8 * long, h: over };
   const place: Area = phone ? { x: w - col, y: title.y + title.h, w: col - 8, h: back - 78 - title.y - title.h } : { x: side + 14, y: foot + 14, w: w - long - 30 - side - 14 - 24, h: h - foot - 82 };

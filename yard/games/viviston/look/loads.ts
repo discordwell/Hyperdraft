@@ -4,13 +4,14 @@ import { clamp, layer, picture } from './art.ts';
 import { elbowOf } from './crane.ts';
 import { STRIP } from './cuff.ts';
 import { armsOn } from './high-arms.ts';
+import type { Lying } from './pieces.ts';
 import { type End, lasts, lift, type Posed, type Way } from './lift.ts';
 import { box, type Stowed } from './stow.ts';
 
 /** A container, and how large it is at both ends of its way. Or something that joins her or leaves her: its picture and how high that is at both ends, one going over into the other on the way (asked for so, 2026-12-23); `fades`: at its end it goes into her and nothing of it stays. */
 export type Look = Pick<Stowed, 'picture' | 'paint'> & { readonly sizes: readonly [Size, Size] } | { readonly ends: readonly [Shown, Shown]; readonly fades: boolean };
 type Size = { readonly wide: number; readonly high: number };
-export type Shown = { readonly picture: HTMLImageElement; readonly high: number };
+export type Shown = Pick<Lying, 'picture'> & Partial<Lying> & { readonly high: number };
 /** `root`: where the arm grows out of her, and how high her back is there. All in the window's own pixels. */
 export type Load = { readonly id: string; readonly way: Way; readonly root: Spot; /** in seconds */ readonly began: number; /** when it was first seen: it may be in the hand by then */ readonly born: number; readonly quick: number; readonly look: Look; /** half of its palm, as it is at rest */ readonly palm: number; /** a dot of her picture */ readonly k: number; /** how much of a bay's shade lies on it where it is taken and where it is set down */ readonly shade: readonly [number, number]; /** She has it again and draws it herself: only the hand is still to be seen */ readonly hers: () => boolean };
 
@@ -53,7 +54,7 @@ export async function loadsOn(host: HTMLElement, before: Element): Promise<Loads
           if ('ends' in look) {
             // It hangs from the hand by its upper edge, and is as high as it is by now.
             const [from, to] = look.ends, over = clamp((is.on - TURNS[0]) / (TURNS[1] - TURNS[0])), gone = look.fades ? clamp((is.on - 0.86) / 0.14) : 0;
-            g.save(); g.setTransform(d, 0, 0, d, d * is.hand.x, d * is.hand.y); g.rotate(is.box.turn); for (const [{ picture: im }, on] of [[from, 1 - over ** 2], [to, 1 - (1 - over) ** 2]] as const) if (on > 0) { const w = (im.naturalWidth / im.naturalHeight) * high; g.globalAlpha = on * (1 - gone); g.drawImage(im, -w / 2, 0, w, high); } g.restore();
+            g.save(); g.setTransform(d, 0, 0, d, d * is.hand.x, d * is.hand.y); g.rotate(is.box.turn); for (const [{ picture: im, lies }, on] of [[from, 1 - over ** 2], [to, 1 - (1 - over) ** 2]] as const) if (on > 0) { const w = (im.width / im.height) * high; g.save(); g.translate(0, high); if (lies !== undefined) { g.rotate(lies.turn); g.scale(lies.way * lies.size, lies.size); } g.globalAlpha = on * (1 - gone); g.drawImage(im, -w / 2, -high, w, high); g.restore(); } g.restore();
           } else {
             const [from, to] = look.sizes, wide = from.wide + (to.wide - from.wide) * is.on, tall = from.high + (to.high - from.high) * is.on, more = 1 + Math.max(NEAR[0], Math.min(NEAR[1], (WIDE * q.palm) / wide - 1)) * is.up, m = d * k;
             /* it grows from the edge that the hand has */ g.save(); g.setTransform(m, 0, 0, m, d * is.box.x, d * (is.box.y + (tall * more - q.way.high) / 2)); g.rotate(is.box.turn); box(g, { at: { x: 0, y: 0, wide: (wide * more) / k, high: (tall * more) / k, deck: false }, picture: look.picture, paint: look.paint, lit: 0, shade: (is.stands ? q.shade[1] : q.shade[0]) * (1 - is.up) }); g.restore();
