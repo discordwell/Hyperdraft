@@ -91,7 +91,7 @@ export const FIGURE_INKS = {
 } as const;
 
 /** The page's typefaces (fonts/, its licence beside them). League Gothic is narrow: it is drawn a quarter larger than a size says, so one size fits a line of any of them. */
-const FACES: readonly ({ readonly family: string; readonly url: string } & FontFaceDescriptors)[] = [
+const FACES: readonly ({ readonly family: string; readonly url: string; readonly sizeAdjust?: string } & FontFaceDescriptors)[] = [
   { family: "League Gothic", url: gothic, weight: "400", sizeAdjust: "125%" },
   { family: "Source Serif 4", url: serif, weight: "400" },
   { family: "Source Serif 4", url: serifItalic, weight: "400", style: "italic" },

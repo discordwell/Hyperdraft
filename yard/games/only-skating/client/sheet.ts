@@ -2,6 +2,7 @@
 // title and the new-run page round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
+import { PACE_SHEET } from "./pace.ts";
 import { TURNS } from "./turns.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
@@ -48,7 +49,7 @@ ${NEW_RUN} { align-items: flex-start !important; justify-content: flex-start !im
 ${NEW_RUN} [role="radiogroup"] { gap: 44px !important; }
 ${NEW_RUN} [role="radio"] { ${BARE}; position: relative; height: 56px; font-size: ${gothic(40)}; }
 ${NEW_RUN} [role="radio"][data-selected="true"] { outline: none; opacity: 1; color: var(--game-bone); }
-${NEW_RUN} [role="radio"][data-selected="true"]::after { content: ""; position: absolute; inset: auto -8px -5px; height: 14px; background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull 120ms cubic-bezier(.15,.75,.3,1) both; }
+${NEW_RUN} [role="radio"][data-selected="true"]::after { content: ""; position: absolute; inset: auto -8px -5px; height: 14px; background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride) both; }
 @keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
 ${NEW_RUN} p { max-width: 560px !important; text-align: left !important; font: 400 18px/24px var(--font-body) !important; }
 ${NEW_RUN} [data-region="deals"] { justify-content: flex-start !important; }
@@ -64,16 +65,19 @@ ${NEW_RUN} button[data-control="start"]:not([data-deal]) { ${PLATE}; width: 340p
 [data-form="phone"] ${NEW_RUN} button[data-control="start"]:not([data-deal]) { width: 210px; height: 46px; font-size: ${gothic(32)}; }
 `;
 
+/** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
+const picture = `[data-region="cover-picture"] > div:has([data-cinema="title"]) { animation: none !important; }`;
+
 /** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
 const PLAIN = "button:not(:disabled, [data-hand-card] *, [data-own-touch], :has([data-card]))";
 const buttons = `
-button { transition: translate var(--let-go, 120ms) ease-out, filter var(--let-go, 120ms) ease-out, opacity var(--let-go, 120ms) ease-out, color var(--let-go, 120ms) ease-out; }
+button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease-out, opacity var(--let-go) ease-out, color var(--let-go) ease-out; }
 @media (hover: hover) {
   button:hover:not(:disabled) { outline: none; }
-  ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab, 80ms); }
+  ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
 }
 ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
-export const SHEET = [buttons, title, newRun, TURNS].join("\n");
+export const SHEET = [PACE_SHEET, buttons, title, newRun, picture, TURNS].join("\n");

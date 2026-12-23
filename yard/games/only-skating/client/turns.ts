@@ -3,9 +3,9 @@
 // right, and going back runs the other way. Each turn's time is here and its look; the times are ms at Normal.
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
+import { RIDE } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
 
-const RIDE = "cubic-bezier(.15,.75,.3,1)";
 /** Some of a turn's own time, so that a faster setting makes all of it shorter. */
 const part = (ms: number, of: number): string => `calc(var(--turn-ms) * ${(ms / of).toFixed(4)})`;
 const turning = (from: string, to: string): string => `html[data-turn-from="${from}"][data-turn-to="${to}"]`;
@@ -26,14 +26,22 @@ ${at} [data-region="${comes}"] ${each} { animation: skate-rides-in ${part(160, W
 ${[2, 3, 4, 5, 6].map((n) => `${at} [data-region="${comes}"] ${each}:nth-child(${n}) { animation-delay: ${part(35 * (n - 1), WORDS_MS)}; }`).join("\n")}`;
 };
 
+/** She has ridden out to the right, and the first picture comes from behind her: the page that goes is taken off from its left. */
+const BEHIND_MS = 240;
+const behindHer = ["intro", "fight", "run"].map((to) => `${turning("newRun", to)}::view-transition-old(root)`).join(", ");
+
 export const TURNS = `
 @keyframes skate-leaves { to { opacity: 0; translate: -72px 0; } }
 @keyframes skate-rides-in { from { opacity: 0; translate: -48px 0; } }
+@keyframes skate-behind-her { from { mask-position: 100% 0; } to { mask-position: 0 0; } }
+${behindHer} { mask: linear-gradient(to right, transparent 45%, black 55%) 0 0 / 220% 100% no-repeat; animation: skate-behind-her var(--turn-ms) linear both; }
+[data-leaves] > * { transition: translate var(--short) var(--ride), opacity var(--short) linear; translate: -72px 0; opacity: 0; }
 ${words("title", "newRun", "title", "new-run", "> *")}
 ${words("newRun", "title", "new-run", "title", ":is(p, button)")}
 `;
 
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   if ((from === "title" && to === "newRun") || (from === "newRun" && to === "title")) return { ms: WORDS_MS };
+  if (from === "newRun") return { ms: BEHIND_MS };
   return undefined;
 };
