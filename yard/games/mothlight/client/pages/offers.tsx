@@ -18,10 +18,11 @@ import { lanternFire } from "../relic-art/lanterns.ts";
 import { paceOf } from "../pace.ts";
 import { useSea } from "../sea.tsx";
 import type { ShoreProps } from "../shore.tsx";
-import { Shore, unitOf } from "../shore.tsx";
+import { berthOf } from "../berth.ts";
+import { Shore, boatOn, underLine, unitOf } from "../shore.tsx";
 import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
 import { useReading } from "../phone/sheet.tsx";
-import { HERO, barOf, faceOf, upgradesOf } from "../table.tsx";
+import { HERO, faceOf, upgradesOf } from "../table.tsx";
 import type { Sum } from "../sums.ts";
 import { pour } from "../taken.ts";
 import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
@@ -29,7 +30,7 @@ import { Pile, pilesOf } from "./deck.tsx";
 import { ABOVE, APART, Float, SITS, floatVars } from "./float.tsx";
 
 type Box = ShoreProps["box"];
-/** What a page of a run is given: the shell's props and the run bar over it. */
+/** What a page of a run is given: the shell's props, and the line and the boat over it. */
 export type PageProps = { readonly box: Box; readonly model: Model; readonly bar: ReactNode };
 
 const pageObs = (m: Model) => m.shown ?? m.obs;
@@ -83,16 +84,20 @@ export function floatFit(n: number, room: { readonly w: number; readonly h: numb
 
 /**
  * The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side,
- * `strip` where a phone's head stands in the strip over it, as it does on a page full of cards (skin/phone.ts); `sea`
+ * `strip` where a phone's head stands beside its buttons, as it does on a page full of cards (skin/phone.ts); `sea`
  * where Pip has one of the sides (water.ts).
  */
 export function roomOf(box: Box, sides: boolean, strip = !sides, sea = false): { readonly w: number; readonly h: number } {
   const u = unitOf(box);
   const head = box.form === "phone" && strip ? 6 : Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15;
   const foot = Math.max(52, 88 * u);
-  if (sides && sea) return { w: box.size.w - sideOf(box) - otherOf(box, false), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
-  return { w: box.size.w - 2 * (sides ? (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : Math.max(12, 40 * u)), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
+  if (sides && sea) return { w: box.size.w - sideOf(box) - otherOf(box, false), h: box.size.h - underLine(box) - head - foot - Math.max(12, 34 * u) };
+  const free = sides ? 2 * (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : boatOn(box) + Math.max(12, 40 * u);
+  return { w: box.size.w - free, h: box.size.h - underLine(box) - head - foot - Math.max(12, 34 * u) };
 }
+
+/** Whether one row of a phone's cards with a price under each ends over Pip's boat, and may be as wide as the page. */
+export const overBoat = (box: Box): boolean => box.size.h - berthOf(box, false).h + 10 >= underLine(box) + 6 + FACE.phone.h + 24;
 
 /**
  * `copies`: what taking each of the same cards under this one does. `deed`, `now`: what a phone's sheet says takes the
@@ -208,7 +213,7 @@ export function Reward(props: PageProps) {
   );
 }
 
-/** What was last seen to go to the run bar. */
+/** What was last seen to go to the boat. */
 let poured: Model["paid"] = null;
 
 /** What the fight just won paid, before anything is chosen: gold, and the health won back. */
@@ -236,7 +241,7 @@ function Paid({ model }: { readonly model: Model }) {
   );
 }
 
-function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum on the run bar. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
+function PaidRow(props: { readonly art: string; readonly n: number; readonly says: string; /** Its sum in the boat. */ readonly to: Sum; readonly at?: number; /** Few enough to lie there one by one. */ readonly counted?: boolean }) {
   const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says} style={{ "--n": props.at ?? 0 } as CSSProperties}>

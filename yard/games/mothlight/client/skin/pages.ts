@@ -82,14 +82,17 @@ ${fireInks}
 .shore-head h2 { font-size: ${u(40, 21)}; line-height: 1.15; }
 .shore-head p { margin: ${u(6)} 0 0; font-size: ${u(20, 13)}; color: var(--line); }
 .shore-main { grid-area: main; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+/* What fills the width of a page stands beside Pip's boat. */
+.shore:has(> [data-region="boat"]) .shore-page[data-wide] > .shore-main { padding-left: var(--boat); }
 .shore-page[data-stand="quay"] .shore-main { justify-content: flex-end; }
 .shore-side { grid-area: left; align-self: end; display: flex; justify-content: center; min-width: 0; }
 .shore-side[data-at="right"] { grid-area: right; }
+.shore:has(> [data-region="boat"]) .shore-side:not([data-at]) { padding-bottom: ${u(116)}; }
 /* On the sea itself Pip stands at the left, and what is said of the lantern is said at his feet. */
 .shore[data-sea] { background: none; }
 .shore[data-sea]::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(${NIGHT}, 0.72), transparent 34%), linear-gradient(180deg, rgba(${NIGHT}, 0.5), transparent 26%); }
 .shore[data-sea] .shore-page:not([data-wide]) { grid-template-columns: var(--side) minmax(0, 1fr) var(--other); }
-.shore[data-sea] .shore-side:not([data-at]) { position: absolute; left: 0; width: var(--side); top: calc(var(--feet) + ${u(8, 4)}); align-self: start; }
+.shore[data-sea] .shore-side:not([data-at]) { grid-area: 1 / 1 / -1 / -1; padding-bottom: 0; position: absolute; left: 0; width: var(--side); top: calc(var(--feet) + ${u(8, 4)}); align-self: start; }
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
 
 /* What is pressed to go on, and what is pressed to do without */
@@ -100,11 +103,6 @@ ${fireInks}
 .shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
 
 ${cornerStyle}
-/* The run bar lies on the coast, not over it. */
-.shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.88), rgba(${NIGHT}, 0.55)); border-bottom: none !important; border-radius: 0; }
-[data-region="run-bar"] button { background: transparent; }
-[data-region="run-bar"] button:hover { color: rgb(${LAMP}); }
-
 /* The lantern, and whatever else stands at the side */
 .stand { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .stand-thing { position: relative; width: ${u(188, 84)}; aspect-ratio: 1; }
@@ -291,10 +289,9 @@ ${PANEL_CSS}
 /* The line of the page before it goes first: two of them over each other are neither. */
 .shore[data-follows] .shore-head { animation-delay: calc(130ms * var(--pace, 1)); }
 .deal > *, .things > * { animation: page-dealt calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both, page-dark calc(340ms * var(--pace, 1)) linear calc((90ms + 85ms * min(var(--n, 0), 9)) * var(--pace, 1)) both; }
-/* The dark it lies on comes as well, but where the last page lay on the same; and the run bar, after a page with none. */
+/* The dark it lies on comes as well, but where the last page lay on the same. */
 .shore[data-sea]:not([data-shaded])::before, .shore[data-sea]:not([data-veiled]) > .shore-quiet { animation: page-dark calc(300ms * var(--pace, 1)) ease-in-out both; }
-[data-region="run-bar"][data-comes] { animation: page-dark 300ms ease-out both; }
-.held-relic { display: inline-flex; transition: opacity 160ms; }
+.held-relic { transition: opacity 160ms; }
 .held-relic[data-comes] { opacity: 0; transition: none; }
 /* What was not pressed goes dim by itself, not in one frame. */
 :where(.shore, .harbour, .road-page) button { transition: opacity 140ms; }
@@ -329,8 +326,6 @@ ${PANEL_CSS}
 /* Its plate comes, and its name over that, once it stands. */
 [data-region="fight"] > [data-coming] { opacity: 0; }
 [data-region="fight"] > :is([data-foe], [data-column]):not([data-coming]) { transition: opacity 240ms ease-out; }
-[data-fight-name] { transition: opacity 300ms ease-out; }
-[data-comes] [data-fight-name] { opacity: 0; transition: none; }
 [data-keeper-name] { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transition: opacity 260ms ease-out; }
 [data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
 [data-keeper-name][data-unseen] { opacity: 0; }

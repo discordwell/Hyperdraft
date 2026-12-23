@@ -17,7 +17,7 @@ import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
 import { sew } from "./sewn.ts";
 import { holds, saidOf } from "./sums.ts";
-import { bump, takeAway } from "./taken.ts";
+import { bump, lastRelic, takeAway } from "./taken.ts";
 
 export type PageForm = "open" | "covered";
 type Spot = { readonly x: number; readonly y: number };
@@ -34,12 +34,14 @@ const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
 const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card`, LIT = "button:hover, button:focus-visible";
 const STOOD = ["opacity", "translate", "transform", "filter"], INKS = ["color", "background-color", "border-color", "box-shadow"];
-/** The pages with no run bar over them. */
+/** The pages with no string of lights over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
 /** What begins a run: the page answers it at once, though a newer build may have to be asked for first (the shell's app/newest.ts). */
 const SETS_OUT = '[data-control="start"], [data-control="again"], [data-deal]';
 /** Longer than the shell takes to begin a run whatever happens. */
 const GONE_MS = 4000;
+/** What lies over every page of a run, and is not the page's own. */
+const OVERS = '[data-region="run-bar"], [data-region="boat"]';
 /** What a reader of the page finds a thing by: a copy has none of it. */
 const NAMES = ["data-region", "data-zone", "data-control", "data-setting", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-opens", "data-offer", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-words", "id", "role", "aria-label", "tabindex"];
 
@@ -49,8 +51,8 @@ export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button");
   // The shell dims a button that is inert, as all of a copy is.
   copy.querySelectorAll("button").forEach((b, i) => { b.style.opacity = getComputedStyle(buttons[i]!).opacity; });
-  // The run bar is the next page's too, with what changed on it.
-  copy.querySelector('[data-region="run-bar"]')?.remove();
+  // The string of lights and Pip's boat are the next page's too, with what changed on them.
+  for (const x of copy.querySelectorAll(OVERS)) x.remove();
   for (const x of [copy, ...copy.querySelectorAll("*")]) for (const name of NAMES) x.removeAttribute(name);
   // A copy of a painted canvas is blank.
   const from = el.querySelectorAll("canvas");
@@ -94,9 +96,9 @@ export function middle(el: Element, inside: HTMLElement): Spot {
   return { x: (r.left + r.width / 2 - a.left) / k, y: (r.top + r.height / 2 - a.top) / k };
 }
 
-/** The place of a relic just won is the last of its row, and a card's is the deck. */
+/** The place of a relic just won is the last lamp of the string, and a card's is the deck. */
 const landing = (thing: Element): Element | null =>
-  (thing.matches(".thing") ? document.querySelector('[data-region="run-bar"] [data-region="relics"]')?.lastElementChild : null) ?? document.querySelector('[data-value-of="deck"]');
+  (thing.matches(".thing") ? lastRelic() : null) ?? document.querySelector('[data-value-of="deck"]');
 
 /** Where a page has what is chosen go, in its own px (`data-goes`, "x y"): the lantern in Pip's hand. */
 function handOf(page: HTMLElement): Spot | null {
@@ -104,7 +106,7 @@ function handOf(page: HTMLElement): Spot | null {
   return said === undefined ? null : { x: said[0]!, y: said[1]! };
 }
 
-/** That, or the deck's or the relics' place on the run bar. */
+/** That, or the deck's or the relic's own place. */
 function chosenGoes(thing: Element, page: HTMLElement): Spot | null {
   const at = handOf(page) === null ? landing(thing) : null;
   return at === null ? handOf(page) : middle(at, page);
@@ -125,11 +127,8 @@ export function fadeAway(el: HTMLElement, home: Element, ms: number, after = 0, 
   return copy;
 }
 
-/** What the run bar says on some pages only, where you are, on a phone, and the way to the chart; and what it said of that at the last press. */
-const barSays = (): readonly (Element | null)[] => [".ph-middle", '[data-control="map"]'].map((of) => document.querySelector(`[data-region="run-bar"] ${of}`));
-let barSaid: readonly (string | undefined)[] = [];
 
-/** The controls in the corner of a page with no run bar: the shell draws them over the page. */
+/** The controls in the corner of a page with no quay: the shell draws them over the page. */
 const corner = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="page-rules"]');
 /** A copy of them from the last press: as the page is left, the shell has taken them off already. */
 let cornerStood: HTMLElement | null = null;
@@ -157,9 +156,9 @@ type Left = {
   readonly dark: HTMLElement | null;
   readonly form: PageForm;
   readonly pace: number;
-  /** No run bar was over it. */
+  /** No string of lights was over it. */
   readonly bare: boolean;
-  /** What the run bar said as it was left. */
+  /** What was owned as it was left. */
   readonly had: { readonly deck: number | null; readonly relics: number | null };
 };
 let left: Left | null = null;
@@ -180,7 +179,7 @@ const shadeOf = (el: HTMLElement): { readonly image: string; readonly opacity: s
   return at === null || at.backgroundImage === "none" ? null : { image: at.backgroundImage, opacity: at.opacity };
 };
 
-/** The shade and the veil an open page lies on, for a layer under the page that comes: over it, they lay on that page's run bar too. */
+/** The shade and the veil an open page lies on, for a layer under the page that comes: over it, they lay on that page's lights too. */
 function darkOf(el: HTMLElement): HTMLElement | null {
   const dark = document.createElement("div"), shade = shadeOf(el), veil = el.querySelector<HTMLElement>(":scope > .shore-quiet");
   dark.setAttribute("aria-hidden", "true");
@@ -323,8 +322,7 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     const last = el.dataset["region"] === "ending", over = corner();
     if (takes > 0 && moves(over)) over.animate([{ opacity: 0 }, {}], { duration: TURNS.falls * takes, easing: "ease-in-out" });
     if (left !== null) el.dataset["follows"] = "";
-    if (left?.bare === true) document.querySelector('[data-region="run-bar"]')?.setAttribute("data-comes", "");
-    else if (left !== null && takes > 0) for (const [i, x] of barSays().entries()) if (moves(x) && x.textContent !== barSaid[i]) x.animate([{ opacity: 0 }, {}], { duration: TURNS.falls * takes, easing: "ease-in-out" });
+    if (left?.bare === true) for (const x of document.querySelectorAll(OVERS)) x.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
       const waits = left === null ? 0 : waitOf(left);
@@ -344,7 +342,6 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     const pressed = (e: Event) => {
       if (!(e.target instanceof Element)) return;
       keepCorner();
-      barSaid = barSays().map((x) => x?.textContent);
       if (e.target.closest(SETS_OUT) !== null && now.current.pace > 0) {
         el.dataset["going"] = "";
         clearTimeout(going);

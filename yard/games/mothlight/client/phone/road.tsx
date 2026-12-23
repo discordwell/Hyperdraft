@@ -12,12 +12,13 @@ import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { buttons } from "../../content/economy.ts";
 import { game } from "../../content/index.ts";
-import type { Shape } from "../engine.tsx";
+import type { MothObs, Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import type { Dealt, PageProps } from "../pages/offers.tsx";
-import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
+import { Deal, OnButton, Thing, fitCards, keyOf, overBoat, roomOf } from "../pages/offers.tsx";
 import { pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
 import { bedShown, restSaid } from "../road/cove.tsx";
@@ -43,7 +44,7 @@ import { PhoneChart } from "./chart.tsx";
 import { overWindow, windowIn } from "./edges.ts";
 import { ReadCard } from "./face.tsx";
 import { Down, Scrolls, useBelow } from "./more.tsx";
-import { Relics } from "./strip.tsx";
+import { listed } from "./words.tsx";
 
 type Props = ViewProps<Shape> & { readonly bar: ReactNode };
 
@@ -63,7 +64,7 @@ export function PhoneRoad(props: Props) {
   return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? moves(props) ? null : model.got : `+${model.rest.heal} health`} />{bar}</>;
 }
 
-/** The chart held open over a fight or another page, the strip over it as it was. */
+/** The chart held open over a fight or another page. */
 export function PhoneChartOver(props: Props) {
   const o = obsOf(props);
   if (o?.run.map === undefined) return null;
@@ -123,7 +124,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
   const leave = keyOf(legal, (a) => a.t === "leaveFence");
-  const room = roomOf(box, false);
+  const over = overBoat(box), room = over ? box.size.w - 24 : roomOf(box, false).w;
   const price = (n: number) => <span className="tag" data-short={n > gold ? "" : undefined}><Gold n={n} /></span>;
   return (
     <Shore
@@ -152,10 +153,10 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
         </>
       }
     >
-      <div ref={shelves.ref} className="market" data-scrolls="">
+      <div ref={shelves.ref} className="market" data-over={over ? "" : undefined} data-scrolls="">
         <Deal
           zone="shop"
-          fit={{ ...fitCards(Math.max(1, stock.cards.length), { w: room.w, h: 0 }, unitOf(box), true, 24), scrolls: false }}
+          fit={{ ...fitCards(Math.max(1, stock.cards.length), { w: room, h: 0 }, unitOf(box), true, 24), scrolls: false }}
           cards={stock.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), deed: <>Buy <Gold n={c.price} /></>, sold: c.sold, under: price(c.price) }))}
         />
         <div className="things" data-of="relic">
@@ -181,7 +182,7 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     </div>
   );
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide head="A quiet cove" ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`} />}
+    <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`} />}
       foot={
         <div className="ph-three">
           {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
@@ -253,6 +254,18 @@ function AnswerRow({ answer, given, picked, pick }: { readonly answer: AnswerVie
   );
 }
 
+/** What was carried, in one press that names all of it. */
+function Carried({ relics }: { readonly relics: MothObs["run"]["relics"] }) {
+  const tip = useTip(listed(relics.length === 1 ? "Your relic" : `Your ${relics.length} relics`, "", relics.map((r) => ({ art: `relic/${r.relic}`, name: r.name, line: r.text })))), more = relics.length - 12;
+  if (relics.length === 0) return null;
+  return (
+    <span {...tip} data-region="relics" role="img" aria-label={relics.map((r) => r.name).join(", ")} className="ph-relics">
+      {relics.slice(0, more === 1 ? 13 : 12).map((r) => <RelicPicture key={r.relic} relic={r.relic} size={36} />)}
+      {more > 1 && <b>+{more}</b>}
+    </span>
+  );
+}
+
 /** How far down the window what a last page scrolls begins, less the room between the ferry and the words. */
 const PAGE_TOP = 17;
 /** And after a run lost: the water in front of whoever ended it, in shares of the window. */
@@ -307,7 +320,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
         </header>
         <div className="ph-last-row">
           <DeckPack cards={run.deck.length} send={send} className="quiet" />
-          <Relics o={o} most={12} size={36} />
+          <Carried relics={run.relics} />
           <LastRuns />
         </div>
       </div>
