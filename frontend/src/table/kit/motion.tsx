@@ -9,6 +9,7 @@ import { changeAt, diesByDefault, fatesOf, zonesOf } from './compare';
 import { thing } from './acting';
 import { ARMOUR, GREAT, LIFE, wholeLife } from '../heard';
 import { drawn, goesDown, heavyOf } from './carry';
+import { onward } from './drift';
 import { beside, flies } from './flies';
 import { landsAt, LUNGES, reach, RECOILS_MS, recoils, strikes, swingOf, SWINGS, type Swing } from './strike';
 
@@ -282,7 +283,7 @@ class Mover extends Component<Drawn & { play: Play }> {
           : away
             ? [{ translate: '0 0', scale: '1' }, { translate: `${away.x}px ${away.y}px`, scale: String(pile!.width / at.width), opacity: 0.6 }]
             : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.8' }],
-        { duration: dies ? 620 : away ? 380 : 240, delay: dies ? lands : 0, easing: 'ease-in', fill: 'forwards' },
+        { duration: dies ? 620 : away ? 380 : 240, delay: dies ? lands : 0, easing: away && at !== was.rect ? onward(at.width, Math.hypot(away.x, away.y), 380) : 'ease-in', fill: 'forwards' },
       );
       goes.onfinish = () => rest.remove();
       goes.oncancel = () => rest.remove();
@@ -322,7 +323,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     const there = to && { translate: `${x}px ${y}px`, scale: String(Math.max(0.12, Math.min(1, to.width / rect.width, to.height / rect.height))) };
     const goes = face.animate(
       there
-        ? [{ translate: '0 0', scale: '1', easing: 'ease-out' }, { translate: `${(-x / far) * 16}px ${(-y / far) * 16}px`, scale: '1.04', offset: 0.24, easing: 'cubic-bezier(.6,0,.9,.6)' }, { ...there, opacity: 1, offset: 0.88 }, { ...there, opacity: 0 }]
+        ? [{ translate: '0 0', scale: '1', easing: onward(rect.width, far, GOES_MS * 0.88) }, { ...there, opacity: 1, offset: 0.88 }, { ...there, opacity: 0 }] // it was on its way there while it was read, and does not stop for it
         : [{ opacity: 1, translate: '0 0', scale: '1' }, { opacity: 0, translate: '0 -10px', scale: '.94' }],
       { duration: there ? GOES_MS : GOES_MS / 2, easing: there ? 'linear' : 'ease-in', fill: 'forwards' },
     );
