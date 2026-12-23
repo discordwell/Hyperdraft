@@ -164,7 +164,8 @@ describe("a thing's hover", () => {
     const [first] = doorman.traits!;
     expect(says.startsWith(`${first!.name}: `)).toBe(true);
     expect(says).toContain(`Fright ${thing!.fright} of ${thing!.nerve}`);
-    expect(says).toMatch(/Next: [^.]+, then [^.]+, then [^.]+\.$/);
+    // His other rule follows where the lines still hold it.
+    expect(says).toMatch(/Next: [^.]+, then [^.]+, then [^.]+\.(?: |$)/);
     // A move that is hidden is hidden here too.
     expect(hoverSays({ enemy: doorman.id as string, stands: "", asks: false, next: { ...enemy, intentHidden: true } })).not.toContain("Next: ");
   });
