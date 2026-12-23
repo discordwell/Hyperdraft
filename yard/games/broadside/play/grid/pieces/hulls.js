@@ -8,7 +8,7 @@ import { FLAT, INK, vec } from './palette.js'
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return s - Math.floor(s) }
 
-/** the light of what flies at a great ship and of what strikes it: blows.js, hurt.js, boom.js. `ice`: what a light gives to what lies round it */
+/** the light of what flies at a great ship and of what strikes it: blows.js, hurt.js. `ice`: what a light gives to what lies round it */
 export const COLD = { lamp: '#e2f3ff', drive: '#58b4ff', ice: '#6fb2ff' }, WARM = { lamp: '#ffe0ae', drive: '#ffab52', ice: '#ffd8a4' }
 /** the light of the small ships: what burns in their engines, and what they shoot */
 const OURS = { lamp: INK.fire, drive: INK.hersShot, ice: INK.star }, THEIRS = { lamp: INK.fire, drive: INK.foeShot, ice: INK.foeToo }
