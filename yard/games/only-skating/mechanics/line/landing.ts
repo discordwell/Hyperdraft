@@ -404,6 +404,7 @@ function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { reado
  */
 export function dealAll(es: EncSim, s: LineState): Landing {
   const each = es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
+  const was = new Map(es.enc.enemies.map((e) => [e.uid, e.enemy]));
   beforeBlow(es, s, each[0]!.landing);
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   const fells: EnemyUid[] = [];
@@ -413,5 +414,8 @@ export function dealAll(es: EncSim, s: LineState): Landing {
     const r = hitWith(es, s, uid, landing.deals);
     if (r.fells) fells.push(uid);
   }
-  return { ...each[0]!.landing, fells, up: fells.filter((uid) => enemyByUid(es, uid) !== null), takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), endsFight: es.enc.outcome === "victory", heldLands: es.enc.outcome === null ? s.held : 0 };
+  // What it keeps is by the blow on it or on her: the others' carry on to nobody here.
+  const { keeps: _, ...first } = each[0]!.landing;
+  const keeps = each.find((x) => x.landing.keeps !== undefined && ["velvet", "receiver"].includes(foeLineOf(es.game, was.get(x.uid)!)?.role ?? ""))?.landing.keeps;
+  return { ...first, ...(keeps === undefined ? {} : { keeps }), fells, up: fells.filter((uid) => enemyByUid(es, uid) !== null), takes: each.reduce((n, x) => n + Math.min(x.landing.takes, x.landing.deals), 0), endsFight: es.enc.outcome === "victory", heldLands: es.enc.outcome === null ? s.held : 0 };
 }

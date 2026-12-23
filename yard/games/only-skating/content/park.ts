@@ -11,8 +11,9 @@
 //   under the arm `own` sends them off. They collect no debt of Scuff's: hers come in through the debt as in any fight.
 // - While Velvet hangs at 1 the Receiver's arm reaches out of her, and hits harder every turn; hit her again, and it
 //   stands up out of her shadow at full health (LN620, promise 31): the true last boss and the hardest foe of the run
-//   (LN601). It is a collector, so its odd rule is its own: the Block she has left after its hit is its to wear, and its
-//   hits grow with interest (mechanics/line/park.ts, which brings it in and counts it). Its reach takes a trick off a
+//   (LN601). It stands up again each time she puts it down, keeps the cards that did it for a turn and hits her with them
+//   (spots4.ts, park.ts "its parts"). It is a collector: the Block she has left after its hit is its to wear, and its hits
+//   grow with interest (mechanics/line/park.ts, which brings it in and counts it). Its reach takes a trick off a
 //   line that rides, one the crowd didn't call while there is one (`pocket`).
 // - A crowd is there, and asks what she came to do (mechanics/line/crowd.ts): each trick of the kind she calls pays more
 //   than the one before it, all fight, which the Receiver's health is set against.
@@ -53,14 +54,14 @@ const velvet = (at: ParkLevel): Foe => ({
   other: [move("Reach Out of Her", "reach", hit(at.arm), line("collect"))],
 });
 
-/** The Receiver: a long reach, a blow from behind its Block, then three hooks, and after each it takes the Block she has left. Its interest is on every hook, so the third turn is the one to be ready for, or to win before. */
+/** The Receiver: a long reach, two hooks, then a blow from behind its Block, and after each it takes the Block she has left. Its interest is on every hook; the Block it holds up makes the reach after it the one to break it before. */
 const receiver = (at: ParkLevel): Foe => ({
   name: castName("holder"),
   hp: at.parts[0],
   habit: INTEREST,
   parts: { regular: PARK_LEVEL.regular, hard: PARK_LEVEL.hard },
   traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears." }],
-  cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect"))],
+  cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hooks", "hook", hits(at.hooks, 2), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect"))],
 });
 
 /** One foe from the two settings': Regular's numbers on its face, Hard's beside them. */
