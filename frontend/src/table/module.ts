@@ -230,6 +230,9 @@ export interface GameModule<B extends Board = Board> {
   /** The only thing that what is held can do: what the menu says of it, with its words. It was touched and is read there, so one
    * press more does it, on a phone too. Default: as every way, which a finger points out first. */
   lone?: (move: Move, board: B) => ReactNode | undefined;
+  /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
+   * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
+  refusal?: (own: readonly Move[]) => string;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 
